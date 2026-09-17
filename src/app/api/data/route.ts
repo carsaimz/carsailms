@@ -9,7 +9,7 @@ import type { Profile } from '@/lib/types'
 export const dynamic = 'force-dynamic'
 
 type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete'
-interface Filter { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col: string; val: unknown }
+type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
   order?: { col: string; ascending?: boolean }; limit?: number; range?: [number, number]
@@ -283,9 +283,8 @@ export async function POST(req: NextRequest) {
     if (body.op === 'select') {
       q = q.select('*', { count: body.count ? 'exact' : undefined })
       for (const f of filters) {
-        // @ts-expect-error índice dinâmico
         if (f.op === 'or') q = q.or(f.val as string)
-        else q = q[f.op](f.col, f.val)
+        else q = q[f.op](f.col as string, f.val)
       }
       if (body.order) q = q.order(body.order.col, { ascending: body.order.ascending !== false })
       if (body.range) q = q.range(body.range[0], body.range[1])
@@ -307,28 +306,23 @@ export async function POST(req: NextRequest) {
 
     // mutações
     if (body.op === 'insert' && payload) {
-      // @ts-expect-error cliente dinâmico
       const res = await client.from(T).insert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       return NextResponse.json({ data: res.data, demo })
     }
     if (body.op === 'upsert' && payload) {
-      // @ts-expect-error cliente dinâmico
       const res = await client.from(T).upsert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       return NextResponse.json({ data: res.data, demo })
     }
     if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
-      // @ts-expect-error cliente dinâmico
-      let mq = client.from(T)
-      // @ts-expect-error cliente dinâmico
+      let mq: any = client.from(T)
       mq = body.op === 'update' ? mq.update(payload) : mq.delete()
       for (const f of filters) {
         if (f.op === 'or') continue
-        // @ts-expect-error índice dinâmico
         mq = mq[f.op](f.col, f.val)
       }
-      const res = await (body.op === 'update' ? mq.select().single() : mq)
+      const res = await (body.op === 'update' ? mq.select().single() : mq) as { error: { message: string } | null; data: unknown }
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       return NextResponse.json({ data: res.data, demo })
     }

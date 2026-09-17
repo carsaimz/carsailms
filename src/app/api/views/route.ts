@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
         const data = list.map((c) => {
           const otherId = c.participant1 === uid ? c.participant2 : (uid ? c.participant1 : c.participant2)
           const other = profiles.find((p) => p.id === otherId)
-          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
+          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1))[0]
           return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_role: other?.role || '', last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
         return NextResponse.json({ data })
@@ -211,9 +211,10 @@ export async function POST(req: NextRequest) {
         if (!isStaff && t.user_id !== uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const data = {
           ...t, user_name: profiles.find((p) => p.id === t.user_id)?.full_name || '',
-          replies: replies.filter((r) => r.ticket_id === t.id)
+          replies: (replies as Record<string, unknown>[])
+            .filter((r) => r.ticket_id === t.id)
             .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || '' }))
-            .sort((a, b) => (a.created_at > b.created_at ? 1 : -1)),
+            .sort((a, b) => (String((a as Record<string, unknown>).created_at) > String((b as Record<string, unknown>).created_at) ? 1 : -1)),
         }
         return NextResponse.json({ data })
       }
@@ -248,7 +249,7 @@ export async function POST(req: NextRequest) {
           ...c, category_name: cats.find((k) => k.id === c.category_id)?.name || '',
           total_lessons: lessons.filter((l) => l.course_id === c.id).length,
           total_students: enrollments.filter((e) => e.course_id === c.id).length,
-          rating: (() => { const rv = reviews.filter((r) => r.course_id === c.id); return rv.length ? Math.round((rv.reduce((s, r) => s + r.rating, 0) / rv.length) * 10) / 10 : 0 })(),
+          rating: (() => { const rv = reviews.filter((r) => r.course_id === c.id); return rv.length ? Math.round((rv.reduce((s, r) => s + Number(r.rating || 0), 0) / rv.length) * 10) / 10 : 0 })(),
         })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -294,7 +295,7 @@ export async function POST(req: NextRequest) {
           ...a, user_name: profiles.find((p) => p.id === a.user_id)?.full_name || '',
           quiz_title: quizzes.find((q) => q.id === a.quiz_id)?.title || '',
           lesson_title: lessons.find((l) => l.id === (a as { lesson_id?: string }).lesson_id)?.title || '',
-        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        })).sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1))
         return NextResponse.json({ data })
       }
 
@@ -334,7 +335,7 @@ export async function POST(req: NextRequest) {
           ...p,
           enrollments: enrollments.filter((e) => e.student_id === p.id).length,
           courses: courses.filter((c) => c.instructor_id === p.id).length,
-        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        })).sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1))
         return NextResponse.json({ data })
       }
 
@@ -390,7 +391,7 @@ export async function POST(req: NextRequest) {
         const data = comments.map((c) => ({
           ...c, user_name: profiles.find((p) => p.id === c.user_id)?.full_name || '',
           post_title: posts.find((p) => p.id === c.post_id)?.title || '',
-        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        })).sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1))
         return NextResponse.json({ data })
       }
 
@@ -407,13 +408,13 @@ export async function POST(req: NextRequest) {
       case 'logs_admin': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const logs = await all('activity_logs')
-        return NextResponse.json({ data: logs.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200) })
+        return NextResponse.json({ data: logs.sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1)).slice(0, 200) })
       }
 
       case 'notifications_for_me': {
         const notifs = await all('notifications')
         const data = notifs.filter((n) => n.user_id === uid || n.user_id === null || isStaff)
-          .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 50)
+          .sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1)).slice(0, 50)
         return NextResponse.json({ data })
       }
 

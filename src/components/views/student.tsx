@@ -530,7 +530,7 @@ export function CertificatesPage() {
 
   useEffect(() => {
     if (!profile) return
-    api.view<Certificate & { course_title?: string }>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
+    api.view<(Certificate & { course_title?: string })[]>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -578,12 +578,12 @@ export function MessagesPage() {
 
   const loadConvs = useCallback(() => {
     if (!profile) return
-    api.view<Record<string, unknown>>('conversations_full').then((r) => setConvs(r.data || [])).catch(() => {})
+    api.view<Record<string, unknown>[]>('conversations_full').then((r) => setConvs(r.data || [])).catch(() => {})
   }, [profile])
 
   const loadMsgs = useCallback(() => {
     if (!sel) return
-    api.view<Record<string, unknown>>('messages_full', { conversation_id: sel }).then((r) => setMsgs(r.data || [])).catch(() => {})
+    api.view<Record<string, unknown>[]>('messages_full', { conversation_id: sel }).then((r) => setMsgs(r.data || [])).catch(() => {})
   }, [sel])
 
   useEffect(() => { loadConvs() }, [loadConvs])
@@ -707,7 +707,7 @@ export function SupportPage() {
 
   const load = useCallback(() => {
     if (!profile) return
-    api.view<Ticket & { user_name?: string }>('tickets_full').then((r) => setTickets(r.data)).catch(() => setTickets([]))
+    api.view<(Ticket & { user_name?: string })[]>('tickets_full').then((r) => setTickets(r.data)).catch(() => setTickets([]))
   }, [profile])
   useEffect(() => { load() }, [load])
 
@@ -721,7 +721,7 @@ export function SupportPage() {
     try {
       await api.data({ op: 'insert', table: 'tickets', payload: { user_id: profile.id, subject: form.subject, category: form.category, priority: form.priority, status: 'open' } })
       if (form.body) {
-        const r = await api.view<Ticket>('tickets_full')
+        const r = await api.view<Ticket[]>('tickets_full')
         const last = (r.data || []).find((x) => x.subject === form.subject)
         if (last) await api.data({ op: 'insert', table: 'ticket_replies', payload: { ticket_id: last.id, user_id: profile.id, body: form.body, is_admin: false } })
       }
@@ -827,7 +827,7 @@ export function StudentNotifications() {
   const { t } = useI18n()
   const [notifs, setNotifs] = useState<(Record<string, unknown>)[] | null>(null)
   useEffect(() => {
-    api.view<Record<string, unknown>>('notifications_for_me').then((r) => setNotifs(r.data)).catch(() => setNotifs([]))
+    api.view<Record<string, unknown>[]>('notifications_for_me').then((r) => setNotifs(r.data)).catch(() => setNotifs([]))
   }, [])
   if (!notifs) return <Loading />
   return (

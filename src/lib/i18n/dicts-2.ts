@@ -1,5 +1,5 @@
 // Carsai LMS — Dicionários (parte 2: fr, de, ar)
-import type { Dict } from './dict-types'
+import type { Dict } from './dicts-types'
 import { PT } from './dicts-1'
 
 // Francês — base completo com override das chaves principais

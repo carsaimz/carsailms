@@ -1,5 +1,5 @@
 // Carsai LMS — Dicionários (parte 3: sw, zh)
-import type { Dict } from './dict-types'
+import type { Dict } from './dicts-types'
 import { PT } from './dicts-1'
 
 // Suaíli (Kiswahili)

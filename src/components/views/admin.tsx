@@ -140,7 +140,7 @@ export function UsersAdmin() {
   const [q, setQ] = useState('')
 
   const load = useCallback(() => {
-    api.view<Profile & { enrollments?: number; courses?: number }>('users_admin').then((r) => setUsers(r.data)).catch(() => setUsers([]))
+    api.view<(Profile & { enrollments?: number; courses?: number })[]>('users_admin').then((r) => setUsers(r.data)).catch(() => setUsers([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -214,7 +214,7 @@ export function CoursesAdmin() {
   const [courses, setCourses] = useState<(Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number })[] | null>(null)
 
   const load = useCallback(() => {
-    api.view<Course>('courses_admin').then((r) => setCourses(r.data)).catch(() => setCourses([]))
+    api.view<(Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number })[]>('courses_admin').then((r) => setCourses(r.data)).catch(() => setCourses([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -265,7 +265,7 @@ export function CategoriesAdmin() {
   const [editing, setEditing] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    api.data<Category>({ op: 'select', table: 'categories', order: { col: 'name' } }).then((r) => setCats((r.data as Category[]) || [])).catch(() => setCats([]))
+    api.data<Category[]>({ op: 'select', table: 'categories', order: { col: 'name' } }).then((r) => setCats(r.data || [])).catch(() => setCats([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -315,7 +315,7 @@ export function PaymentsAdmin() {
   const [filter, setFilter] = useState('all')
 
   const load = useCallback(() => {
-    api.view<Payment & { user_name?: string; course_title?: string }>('payments_full').then((r) => setPays(r.data)).catch(() => setPays([]))
+    api.view<(Payment & { user_name?: string; course_title?: string })[]>('payments_full').then((r) => setPays(r.data)).catch(() => setPays([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -386,7 +386,7 @@ export function CouponsAdmin() {
   const [form, setForm] = useState<Partial<Coupon>>({ code: '', discount_percent: 10, max_uses: 100 })
 
   const load = useCallback(() => {
-    api.data<Coupon>({ op: 'select', table: 'coupons', order: { col: 'created_at', ascending: false } }).then((r) => setCoupons((r.data as Coupon[]) || [])).catch(() => setCoupons([]))
+    api.data<Coupon[]>({ op: 'select', table: 'coupons', order: { col: 'created_at', ascending: false } }).then((r) => setCoupons(r.data || [])).catch(() => setCoupons([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -434,7 +434,7 @@ export function CertificatesAdmin() {
   const { t } = useI18n()
   const [certs, setCerts] = useState<(Certificate & { student_name?: string; course_title?: string })[] | null>(null)
   useEffect(() => {
-    api.view<Certificate & { student_name?: string; course_title?: string }>('certificates_admin').then((r) => setCerts(r.data)).catch(() => setCerts([]))
+    api.view<(Certificate & { student_name?: string; course_title?: string })[]>('certificates_admin').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [])
   if (!certs) return <Loading />
   return (
@@ -474,7 +474,7 @@ export function PostsAdmin() {
   const [dialog, setDialog] = useState<null | Partial<Post>>(null)
 
   const load = useCallback(() => {
-    api.view<Post & { author_name?: string; comments_count?: number }>('posts_admin').then((r) => setPosts(r.data)).catch(() => setPosts([]))
+    api.view<(Post & { author_name?: string; comments_count?: number })[]>('posts_admin').then((r) => setPosts(r.data)).catch(() => setPosts([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -544,7 +544,7 @@ export function CommentsAdmin() {
   const { t } = useI18n()
   const [comments, setComments] = useState<(Comment & { user_name?: string; post_title?: string })[] | null>(null)
   const load = useCallback(() => {
-    api.view<Comment & { user_name?: string; post_title?: string }>('comments_admin').then((r) => setComments(r.data)).catch(() => setComments([]))
+    api.view<(Comment & { user_name?: string; post_title?: string })[]>('comments_admin').then((r) => setComments(r.data)).catch(() => setComments([]))
   }, [])
   useEffect(() => { load() }, [load])
   const del = async (c: Comment) => {
@@ -581,7 +581,7 @@ export function NotificationsAdmin() {
   const [users, setUsers] = useState<Profile[]>([])
 
   useEffect(() => {
-    api.view<Profile>('users_admin').then((r) => setUsers((r.data as Profile[]) || [])).catch(() => {})
+    api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => {})
   }, [])
 
   const send = async () => {
@@ -634,7 +634,7 @@ export function TicketsAdmin() {
   const [reply, setReply] = useState('')
 
   const load = useCallback(() => {
-    api.view<Ticket & { user_name?: string }>('tickets_full').then((r) => setTickets(r.data)).catch(() => setTickets([]))
+    api.view<(Ticket & { user_name?: string })[]>('tickets_full').then((r) => setTickets(r.data)).catch(() => setTickets([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -702,7 +702,7 @@ export function LogsAdmin() {
   const { t } = useI18n()
   const [logs, setLogs] = useState<ActivityLog[] | null>(null)
   useEffect(() => {
-    api.view<ActivityLog>('logs_admin').then((r) => setLogs(r.data)).catch(() => setLogs([]))
+    api.view<ActivityLog[]>('logs_admin').then((r) => setLogs(r.data)).catch(() => setLogs([]))
   }, [])
   if (!logs) return <Loading />
   return (
@@ -754,7 +754,7 @@ export function SettingsAdmin() {
   }
 
   const upd = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
-  const methods = (form.payment_methods as { name: string; details: string }[]) || []
+  const methods = (form.payment_methods as { name: string; details: string; icon?: string }[]) || []
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-10" data-testid="admin-settings">

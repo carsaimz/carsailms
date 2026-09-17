@@ -439,7 +439,7 @@ export function BlogPage() {
   const { t } = useI18n()
   const { navigate } = useApp()
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
-  useEffect(() => { api.view<Post>('blog_list').then((r) => setPosts(r.data)).catch(() => setPosts([])) }, [])
+  useEffect(() => { api.view<(Post & { author_name?: string; comments_count?: number })[]>('blog_list').then((r) => setPosts(r.data)).catch(() => setPosts([])) }, [])
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">

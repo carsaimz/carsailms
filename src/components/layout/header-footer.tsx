@@ -46,7 +46,7 @@ export function Header() {
     let alive = true
     const load = async () => {
       try {
-        const { data } = await api.view<{ read_at?: string | null }[]>('notifications_for_me')
+        const { data } = await api.view<{ read_at?: string | null; user_id?: string | null }[]>('notifications_for_me')
         if (alive) setNotifCount((data || []).filter((n) => !n.read_at && n.user_id).length)
       } catch { /* ignore */ }
     }

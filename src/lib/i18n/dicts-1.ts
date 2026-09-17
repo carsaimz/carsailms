@@ -1,5 +1,5 @@
 // Carsai LMS — Dicionários (parte 1: pt, en, es)
-import type { Dict } from './dict-types'
+import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
   // comum

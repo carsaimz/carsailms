@@ -99,6 +99,12 @@ export function persistDemo() {
   persist()
 }
 
+/** Repõe os dados demo originais (apaga o ficheiro persistido; o próximo load re-semeia) */
+/** Restores the original demo data (deletes the persisted file; next load re-seeds) */
+export function resetDemo() {
+  try { fs.rmSync(DB_FILE, { force: true }) } catch { /* ignore */ }
+}
+
 import type { Profile } from './types'
 
 // ─── Query builder compatível com supabase ───────────────────────

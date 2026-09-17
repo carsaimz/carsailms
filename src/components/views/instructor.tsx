@@ -110,7 +110,7 @@ export function InstructorCourses() {
   const [courses, setCourses] = useState<ICourse[] | null>(null)
 
   const load = useCallback(() => {
-    api.view<ICourse>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
+    api.view<ICourse[]>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -183,7 +183,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
 
   useEffect(() => {
-    api.data<Category>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
+    api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats(r.data || [])).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -200,7 +200,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
   const loadLessons = () => {
     if (!courseId || courseId === 'new') return
-    api.view<Lesson & { quiz_title?: string | null }>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
+    api.view<(Lesson & { quiz_title?: string | null })[]>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
   }
 
   const saveMeta = async (silent = false) => {
@@ -286,7 +286,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }], payload: qPayload })
       } else {
         const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
-        quizId = (r.data as unknown as Quiz)?.id || null
+        quizId = (r.data as unknown as Quiz)?.id || undefined
       }
       if (!quizId) throw new Error('quiz id')
       // sincronizar perguntas
@@ -423,7 +423,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             <div className="mt-5 pt-4 border-t space-y-2">
               <p className="text-xs font-semibold text-muted-foreground uppercase">{t('n.quizzes')}</p>
               {quizzes.map((q) => (
-                <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score, time_limit: q.time_limit, questions: [] })}
+                <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score ?? null, time_limit: q.time_limit ?? null, questions: [] })}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-sm">
                   <span>📋 {q.title}</span>
                   <span className="text-xs text-muted-foreground">{t('st.minRequired')}: {q.passing_score}%</span>
@@ -593,7 +593,7 @@ export function InstructorStudents() {
   const { t } = useI18n()
   const [data, setData] = useState<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[] | null>(null)
   useEffect(() => {
-    api.view<Enrollment & { student_name?: string; student_email?: string; course_title?: string }>('course_students').then((r) => setData(r.data)).catch(() => setData([]))
+    api.view<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[]>('course_students').then((r) => setData(r.data)).catch(() => setData([]))
   }, [])
   if (!data) return <Loading />
   return (
@@ -635,7 +635,7 @@ export function InstructorEarnings() {
   const [total, setTotal] = useState(0)
 
   useEffect(() => {
-    api.view<Record<string, unknown>>('payments_full').then((r) => {
+    api.view<Record<string, unknown>[]>('payments_full').then((r) => {
       const approved = (r.data || []).filter((p) => p.status === 'approved')
       setPays(approved)
       setTotal(approved.reduce((s, p) => s + Number(p.amount || 0), 0))
@@ -683,7 +683,7 @@ export function InstructorReviews() {
   const { t } = useI18n()
   const [reviews, setReviews] = useState<(Review & { user_name?: string; course_title?: string })[] | null>(null)
   useEffect(() => {
-    api.view<Review & { user_name?: string; course_title?: string }>('reviews_full').then((r) => setReviews(r.data)).catch(() => setReviews([]))
+    api.view<(Review & { user_name?: string; course_title?: string })[]>('reviews_full').then((r) => setReviews(r.data)).catch(() => setReviews([]))
   }, [])
   if (!reviews) return <Loading />
   return (

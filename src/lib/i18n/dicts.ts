@@ -1,5 +1,5 @@
 // Carsai LMS — Agregador de dicionários
-import type { Dict } from './dict-types'
+import type { Dict } from './dicts-types'
 import { PT, EN, ES } from './dicts-1'
 import { FR, DE, AR } from './dicts-2'
 import { SW, ZH } from './dicts-3'
