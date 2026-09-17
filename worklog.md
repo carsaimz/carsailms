@@ -191,3 +191,27 @@ Stage Summary:
 - v2.7 live: recuperação de palavra-passe completa (espera apenas SMTP do utilizador), e-mails nos 8 idiomas segundo o perfil, slugs garantidos para SEO
 - vercel-env-sync funcional pela primeira vez — quando o utilizador adicionar VERCEL_TOKEN (+SUPABASE_*) nos segredos GitHub, as credenciais sincronizam automaticamente para a Vercel
 - Próximos passos do utilizador (P0 ROADMAP): VERCEL_TOKEN nos segredos; Supabase real no wizard; SMTP Gmail em Configurações → Email; testar recuperação de palavra-passe ponta-a-ponta
+
+---
+Task ID: 9
+Agent: Super Z (main)
+Task: v2.8 — Gamificação (pontos idempotentes + medalhas automáticas + leaderboard), admin de medalhas, blog SSR /b/[slug], perfis de formadores /t/[id]
+
+Work Log:
+- Schema (supabase/schema.sql): tabelas points_ledger (unique(user_id,action,ref_id) → idempotência), user_points, badges, user_badges com RLS; RPC add_points (insere no ledger, incrementa total só quando é novo) e check_badges (auto-award: first_lesson/first_quiz/first_course/first_certificate + limiares points_100/500/1000/2500); seed de 8 medalhas; seguro re-executar (if not exists + on conflict)
+- Motor de pontos (src/lib/points.ts): POINTS_TABLE {lesson:10, quiz:25, enrollment:5, course:100, certificate:50, review:15}; awardForMutation chamado em insert/update/upsert do /api/data (lição via upsert é o caminho principal); erros engolidos — gamificação nunca bloqueia a operação
+- /api/data: ALLOWED += badges/user_badges/user_points/points_ledger; políticas (badges: select público, escrita admin; user_points/ledger: só leitura, ledger filtra user_id)
+- /api/views: leaderboard (top 50 público, sem dados sensíveis), my_gamification (pontos, rank, badges, actividade), gamification_admin (stats, catálogo, concessões, top 10), trainer_public (perfil + cursos publicados + total inscrições)
+- SSR /b/[slug]: JSON-LD Article (headline/autor/datas/publisher), canonical, OG/Twitter, fallback id, texto sanitizado (strip tags); posts no sitemap.xml
+- SSR /t/[id]: JSON-LD Person + OfferCatalog, bio/avatar/cursos → /c/[slug]; /c/[slug] agora liga o nome do formador a /t/[id]
+- UI estudante: nova página /student/leaderboard (gamification.tsx: top 50 com 🥇🥈🥉, meu destaque, medalhas com estado conquistada/bloqueada, "como ganhar pontos", actividade recente); dashboard ganha 5º cartão com pontos (my_gamification silencioso)
+- UI admin: GamificationAdmin (admin/gamification + ADMIN_NAV): stats, CRUD de medalhas (código/nome/descrição/ícone/pontos/auto_award), atribuição manual a estudante, top 10, últimas pontuações
+- i18n: scripts/add_i18n_v28.py inseriu 53 chaves (n.leaderboard, gm.*, ad.gam*) nos 8 idiomas; i18n-check: 718 chaves × 8, 0 em falta
+- Versão 2.8.0 (package.json, capacitor.config, footer); CHANGELOG v2.8.0; ROADMAP: v2.8 concluído + P0 re-importar schema (gamificação) + novos TODO (streaks, desafios semanais, contextualização CarsaiBot)
+- Validação: tsc 0 erros; eslint 0 erros (6 warnings pré-existentes); build ok com rotas /b/[slug], /t/[id] registadas
+- Deploy: commit 0eaae02 pushed
+
+Stage Summary:
+- v2.8: gamificação end-to-end (motor idempotente no banco, UI estudante, gestão admin), SEO blog + formadores em SSR
+- Passo do utilizador: re-importar supabase/schema.sql (idempotente) para criar as tabelas de gamificação; medalhas/pontos ficam activos de imediato
+- Próximos candidatos (ROADMAP): streaming do CarsaiBot, editor de quiz com banco de perguntas, streaks/desafios semanais
