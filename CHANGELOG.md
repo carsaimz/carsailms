@@ -5,6 +5,15 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.1.1] — 2026-09-17
+
+### Correcções / Bug fixes
+- fix: android-build anexa APKs à release via workflow_run (GITHUB_TOKEN não dispara workflows em tag) (`fe144d4` — @carsaimz)
+- fix: typecheck 100% verde — 0 erros TS em todo o projecto / full green typecheck (`f1d6f41` — @carsaimz)
+
+### CI/CD & Infra / CI/CD & Infra
+- chore: remover log tsc do repo / remove tsc log from repo (`f6ad393` — @carsaimz)
+
 ## [v2.1.0] — 2026-09-17
 
 ### Novas funcionalidades / Features
