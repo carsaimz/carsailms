@@ -803,9 +803,10 @@ export function BecomeInstructorPage() {
 // Autenticação
 // ─────────────────────────────────────────────────────────────
 export function AuthPage({ tab: initialTab }: { tab?: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { navigate, loadSession } = useApp()
   const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login')
+  const [mode, setMode] = useState<'form' | 'forgot' | 'forgotSent'>('form')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -814,11 +815,23 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
     setError('')
     setBusy(true)
     try {
-      await api.auth(tab === 'login' ? 'login' : 'register', form)
+      await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang })
       await loadSession()
       const p = useApp.getState().profile
       toast.success(`${t('c.login')} ✓`)
       navigate(p?.role === 'admin' ? 'admin/dashboard' : p?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
+  }
+
+  const submitForgot = async () => {
+    setError('')
+    if (!form.email) { setError(t('au.resetNoToken')); return }
+    setBusy(true)
+    try {
+      await api.auth('forgot', { email: form.email })
+      setMode('forgotSent')
     } catch (e) {
       setError(e instanceof Error ? e.message : t('c.error'))
     } finally { setBusy(false) }
@@ -834,40 +847,158 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
         </div>
         <Card className="py-0 border-border/60 shadow-2xl" data-testid="auth-card">
           <CardContent className="p-6 sm:p-8">
-            <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">{t('c.login')}</TabsTrigger>
-                <TabsTrigger value="register">{t('c.register')}</TabsTrigger>
-              </TabsList>
-              <div className="mt-6 space-y-4">
-                {tab === 'register' && (
+            {mode === 'form' ? (
+              <Tabs value={tab} onValueChange={setTab}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login">{t('c.login')}</TabsTrigger>
+                  <TabsTrigger value="register">{t('c.register')}</TabsTrigger>
+                </TabsList>
+                <div className="mt-6 space-y-4">
+                  {tab === 'register' && (
+                    <div>
+                      <Label>{t('c.name')}</Label>
+                      <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
+                    </div>
+                  )}
                   <div>
-                    <Label>{t('c.name')}</Label>
-                    <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
+                    <Label>{t('c.email')}</Label>
+                    <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
                   </div>
+                  <div>
+                    <Label>{t('c.password')}</Label>
+                    <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5"
+                      onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="auth-password" />
+                  </div>
+                  {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
+                  <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">
+                    {busy ? t('c.loading') : tab === 'login' ? t('c.login') : t('c.register')}
+                  </Button>
+                  {tab === 'login' && (
+                    <p className="text-center">
+                      <button className="text-sm text-primary font-medium hover:underline" onClick={() => { setMode('forgot'); setError('') }} data-testid="auth-forgot">
+                        {t('au.forgot')}
+                      </button>
+                    </p>
+                  )}
+                  <p className="text-center text-sm text-muted-foreground">
+                    {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
+                    <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>
+                      {tab === 'login' ? t('c.register') : t('c.login')}
+                    </button>
+                  </p>
+                </div>
+              </Tabs>
+            ) : (
+              <div className="space-y-4">
+                <h2 className="text-lg font-bold text-center">{t('au.forgotTitle')}</h2>
+                {mode === 'forgot' ? (
+                  <>
+                    <p className="text-sm text-muted-foreground text-center">{t('au.forgotSub')}</p>
+                    <div>
+                      <Label>{t('c.email')}</Label>
+                      <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5"
+                        onKeyDown={(e) => e.key === 'Enter' && submitForgot()} placeholder="voce@exemplo.co.mz" data-testid="forgot-email" />
+                    </div>
+                    {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{error}</p> : null}
+                    <Button className="w-full h-11" onClick={submitForgot} disabled={busy} data-testid="forgot-submit">
+                      {busy ? t('c.loading') : t('au.forgotSend')}
+                    </Button>
+                    <p className="text-center">
+                      <button className="text-sm text-primary font-medium hover:underline" onClick={() => { setMode('form'); setError('') }}>
+                        ← {t('au.backToLogin')}
+                      </button>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-lg px-3 py-2" data-testid="forgot-sent">{t('au.forgotSent')}</p>
+                    <Button className="w-full h-11" onClick={() => { setMode('form'); setError('') }}>
+                      ← {t('au.backToLogin')}
+                    </Button>
+                  </>
                 )}
-                <div>
-                  <Label>{t('c.email')}</Label>
-                  <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
-                </div>
-                <div>
-                  <Label>{t('c.password')}</Label>
-                  <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5"
-                    onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="auth-password" />
-                </div>
-                {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
-                <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">
-                  {busy ? t('c.loading') : tab === 'login' ? t('c.login') : t('c.register')}
-                </Button>
-                <p className="text-center text-sm text-muted-foreground">
-                  {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
-                  <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>
-                    {tab === 'login' ? t('c.register') : t('c.login')}
-                  </button>
-                </p>
-                <p className="text-xs text-muted-foreground text-center">{t('au.forgot')} {t('au.resetInfo')}</p>
               </div>
-            </Tabs>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Página de redefinição de palavra-passe (/reset-password?token=…)
+// ─────────────────────────────────────────────────────────────
+export function ResetPasswordPage({ token }: { token?: string }) {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  if (!token) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
+        <Card className="py-0 border-border/60 shadow-xl max-w-md w-full" data-testid="reset-invalid">
+          <CardContent className="p-6 sm:p-8 text-center space-y-4">
+            <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
+            <p className="text-sm text-muted-foreground">{t('au.resetNoToken')}</p>
+            <Button className="w-full h-11" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const submit = async () => {
+    setError('')
+    if (password !== confirm) { setError(t('au.resetMismatch')); return }
+    setBusy(true)
+    try {
+      await api.auth('reset', { token, password })
+      setDone(true)
+      toast.success(t('au.resetOk'))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('au.resetInvalid'))
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
+            <BrandMark variant="red" className="h-full w-auto" />
+          </div>
+        </div>
+        <Card className="py-0 border-border/60 shadow-2xl" data-testid="reset-card">
+          <CardContent className="p-6 sm:p-8">
+            {done ? (
+              <div className="space-y-4 text-center">
+                <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
+                <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-lg px-3 py-2" data-testid="reset-ok">{t('au.resetOk')}</p>
+                <Button className="w-full h-11" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <h2 className="text-lg font-bold text-center">{t('au.resetTitle')}</h2>
+                <div>
+                  <Label>{t('au.resetNew')}</Label>
+                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5" placeholder="••••••••" data-testid="reset-password" />
+                </div>
+                <div>
+                  <Label>{t('au.resetConfirm')}</Label>
+                  <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1.5"
+                    onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="reset-confirm" />
+                </div>
+                {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="reset-error">{error}</p> : null}
+                <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="reset-submit">
+                  {busy ? t('c.loading') : t('au.resetSave')}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -76,6 +76,29 @@ async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<b
   return !!data && (data as Record<string, unknown>).instructor_id === user.id
 }
 
+// ── v2.7: slug garantido para conteúdo público (páginas SSR /c/[slug]) ──
+function slugifyText(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
+}
+
+const SLUG_TABLES = new Set(['courses', 'posts', 'categories'])
+
+/** Gera/normaliza slug e garante unicidade (sufixo -2, -3, …). */
+async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string, excludeId: string | null): Promise<string> {
+  const prefix = T === 'courses' ? 'curso' : T === 'posts' ? 'post' : 'cat'
+  let slug = slugifyText(desired || sourceTitle)
+  if (!slug) slug = `${prefix}-${Date.now().toString(36)}`
+  let candidate = slug
+  for (let i = 1; ; i++) {
+    let q = db().from(T).select('id').eq('slug', candidate).limit(1)
+    if (excludeId) q = q.neq('id', excludeId)
+    const { data } = await q.maybeSingle()
+    if (!data) return candidate
+    candidate = `${slug}-${i + 1}`
+  }
+}
+
 export async function POST(req: NextRequest) {
   const limited = guard(req, 'data', 300, 60_000)
   if (limited) return limited
@@ -319,6 +342,17 @@ async function handleData(req: NextRequest) {
   // ── Executar ──────────────────────────────────────────────────
   try {
     const client = db()
+
+    // v2.7: slug automático — no insert gera a partir do título se ausente;
+    // no update só normaliza quando o slug vem no payload (nunca reescreve por conta própria)
+    if (payload && (body.op === 'insert' || (body.op === 'update' && 'slug' in payload)) && SLUG_TABLES.has(T)) {
+      payload.slug = await ensureUniqueSlug(
+        T,
+        String(payload.slug || ''),
+        String(payload.title || payload.name || ''),
+        body.op === 'update' ? String(filters.find((f) => f.col === 'id')?.val || '') || null : null,
+      )
+    }
      
     let q: any = client.from(T)
 

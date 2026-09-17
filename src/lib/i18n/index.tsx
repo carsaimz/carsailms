@@ -2,6 +2,7 @@
 'use client'
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { DICTS } from './dicts'
+import { useApp } from '@/store/app'
 
 export interface LangInfo { code: string; name: string; native: string; rtl: boolean }
 
@@ -40,9 +41,30 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dir = rtl ? 'rtl' : 'ltr'
   }, [lang])
 
+  // v2.7: novo dispositivo — adopta o idioma guardado no perfil (sem preferência local)
+  useEffect(() => {
+    const unsub = useApp.subscribe((s) => {
+      if (!s.profile || localStorage.getItem('carsai_lang')) return
+      const l = typeof s.profile.preferences?.language === 'string' ? s.profile.preferences.language : ''
+      if (l && DICTS[l]) setLangState(l)
+    })
+    return unsub
+  }, [])
+
   const setLang = (l: string) => {
     setLangState(l)
     localStorage.setItem('carsai_lang', l)
+    // v2.7: persiste o idioma no perfil (servidor usa nos e-mails automáticos)
+    try {
+      const prof = useApp.getState().profile
+      if (prof?.id) {
+        const prefs = { ...(prof.preferences || {}), language: l }
+        void fetch('/api/data', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: prof.id }], payload: { preferences: prefs } }),
+        }).catch(() => {})
+      }
+    } catch { /* silencioso */ }
   }
 
   const t = (key: string, fallback?: string) => {

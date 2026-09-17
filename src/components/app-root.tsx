@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
-  ContactPage, StaticPage, BecomeInstructorPage, AuthPage,
+  ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage,
 } from '@/components/views/public'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
@@ -75,6 +75,7 @@ function Router() {
       case 'donate': return <DonatePage />
       case 'tools': return <ToolsPage />
       case 'auth': return <AuthPage tab={q.tab} />
+      case 'reset-password': return <ResetPasswordPage token={q.token} />
       case 'wizard': return <WizardPage />
       // estudante
       case 'student/dashboard': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
@@ -117,7 +118,7 @@ function Router() {
     }
   })()
 
-  if (p === 'auth' || p === 'wizard') return <>{content}</>
+  if (p === 'auth' || p === 'wizard' || p === 'reset-password') return <>{content}</>
 
   return (
     <div className="min-h-screen flex flex-col">

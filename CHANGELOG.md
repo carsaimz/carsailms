@@ -5,6 +5,19 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.7.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- feat: **recuperação de palavra-passe completa** — "Esqueceu a palavra-passe?" no início de sessão envia link de redefinição por e-mail (SMTP da marca); nova página `/reset-password?token=…` com confirmação de palavra-passe; tabela `password_resets` no schema (token guardado apenas como SHA-256, expira em 1 h, uso único, tokens anteriores invalidados); rate limiting dedicado (5 pedidos/15 min) / full password reset flow with emailed single-use hashed token and dedicated rate limit
+- feat: **idioma dos e-mails** — as notificações automáticas são enviadas no idioma do utilizador (preferência guardada em `profiles.preferences.language`, sincronizada automaticamente ao mudar o idioma na UI); todos os templates (boas-vindas, pagamento, certificado, inscrição, suporte, resposta, doações, recuperação) traduzidos nos 8 idiomas; e-mails para a equipa de suporte permanecem em PT / transactional emails in the user's language (8 languages), team emails stay PT
+- feat: **slug automático garantido** — a API gera slug a partir do título (ou nome) nos inserts de cursos/posts/categorias, com normalização de acentos e resolução de colisões (-2, -3); no update só normaliza quando o slug é explicitamente alterado; migração SQL preenche slugs vazios com fallback determinístico / automatic unique slug generation with migration backfill
+
+### Corrigido / Fixed
+- fix: página SSR `/c/[slug]` aceita também o id do curso quando o slug não resolve (links antigos e cursos legados continuam acessíveis; canonical aponta para o slug)
+
+### Técnico / Technical
+- chore: bump 2.7.0; i18n: 13 chaves au.* (recuperação) nos 8 idiomas; `scripts/i18n-check.ts` sem chaves em falta
+
 ## [v2.6.0] — 2026-09-17
 
 ### Novas funcionalidades / Features

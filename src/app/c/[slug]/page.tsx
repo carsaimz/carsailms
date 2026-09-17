@@ -26,15 +26,27 @@ interface PageCourse {
   total_students?: number
 }
 
-async function getCourse(slug: string): Promise<PageCourse | null> {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function getCourse(slugOrId: string): Promise<PageCourse | null> {
   const client = getAdminClient()
   if (!client) return null
-  const { data } = await client
+  let { data } = await client
     .from('courses')
     .select('id, title, slug, short_description, description, price, discount_price, currency, level, language, is_free, thumbnail_base64, instructor_id, status')
-    .eq('slug', slug)
+    .eq('slug', slugOrId)
     .eq('status', 'published')
     .maybeSingle()
+  // fallback v2.7: slug vazio/legado — aceita também o id do curso (canonical resolve para /c/[slug])
+  if (!data && UUID_RE.test(slugOrId)) {
+    const byId = await client
+      .from('courses')
+      .select('id, title, slug, short_description, description, price, discount_price, currency, level, language, is_free, thumbnail_base64, instructor_id, status')
+      .eq('id', slugOrId)
+      .eq('status', 'published')
+      .maybeSingle()
+    data = byId.data
+  }
   const course = data as Record<string, unknown> | null
   if (!course) return null
   // nome do instrutor e total de alunos (opcional, tolerante a falhas)

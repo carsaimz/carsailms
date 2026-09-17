@@ -30,8 +30,8 @@ export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout', payload: Record<string, unknown>) =>
-    post<{ profile?: ProfileLite; error?: string; message?: string }>('/api/auth', { action, ...payload }),
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>
+    post<{ profile?: ProfileLite; error?: string; message?: string; ok?: boolean }>('/api/auth', { action, ...payload }),
   me: async () => {
     const r = await fetch('/api/auth')
     return r.json() as Promise<{ profile: ProfileLite | null }>
@@ -57,6 +57,7 @@ export interface ProfileLite {
   bio?: string | null
   phone?: string | null
   status?: string
+  preferences?: Record<string, unknown>
 }
 
 export function fmtMoney(n: number, currency = 'MZN') {

@@ -715,6 +715,28 @@ create policy "papps_insert" on partner_applications for insert with check (true
 drop policy if exists "papps_admin" on partner_applications;
 create policy "papps_admin" on partner_applications for all using (public.is_admin()) with check (public.is_admin());
 
+-- ─── Recuperação de palavra-passe (v2.7) ─────────────────────
+-- Tokens guardados apenas como hash; sem políticas RLS → só a service
+-- role (API) acede. Expira em 1 hora e é invalidado após uso.
+create table if not exists password_resets (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_password_resets_token on password_resets(token_hash);
+alter table password_resets enable row level security;
+-- (sem políticas: apenas service role pode ler/gravar)
+
+-- ─── Migração: slugs garantidos (v2.7) ───────────────────────
+-- Cursos/posts/categorias criados sem slug ficam com um fallback
+-- determinístico baseado no id (a API também gera slug a partir do título).
+update courses set slug = 'curso-' || left(replace(id::text, '-', ''), 12) where coalesce(slug, '') = '';
+update posts set slug = 'post-' || left(replace(id::text, '-', ''), 12) where coalesce(slug, '') = '';
+update categories set slug = 'cat-' || left(replace(id::text, '-', ''), 12) where coalesce(slug, '') = '';
+
 -- ============================================================
--- Fim do schema — Carsai LMS v2.3
+-- Fim do schema — Carsai LMS v2.7
 -- ============================================================
