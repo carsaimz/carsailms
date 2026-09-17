@@ -133,7 +133,7 @@ export const FR: Dict = {
   'wz.skip': 'Ignorer cette étape', 'wz.done': 'Installation terminée ! La plateforme est prête à l\'emploi.',
   'wz.goHome': "Aller à l'accueil", 'wz.importEnv': 'Importer les variables d\'environnement vers Vercel',
   'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': 'Posez vos questions sur les cours, paiements...',
-  'cb.welcome': "Bonjour ! Je suis CarsaiBot, l'assistant IA de Carsai LMS. Je vois la page que vous consultez et je connais le catalogue — posez vos questions sur les inscriptions, les prix, les paiements ou l'assistance.,",$
+  'cb.welcome': "Bonjour ! Je suis CarsaiBot, l'assistant IA de Carsai LMS. Je vois la page que vous consultez et je connais le catalogue — posez vos questions sur les inscriptions, les prix, les paiements ou l'assistance.",
   'cb.clear': 'Effacer la conversation', 'cb.you': 'Vous',
 }
 
