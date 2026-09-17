@@ -215,3 +215,31 @@ Stage Summary:
 - v2.8: gamificação end-to-end (motor idempotente no banco, UI estudante, gestão admin), SEO blog + formadores em SSR
 - Passo do utilizador: re-importar supabase/schema.sql (idempotente) para criar as tabelas de gamificação; medalhas/pontos ficam activos de imediato
 - Próximos candidatos (ROADMAP): streaming do CarsaiBot, editor de quiz com banco de perguntas, streaks/desafios semanais
+---
+Task ID: 10
+Agent: Super Z (main)
+Task: v2.9 — banco de perguntas reutilizável, streak diário, CarsaiBot com streaming SSE, CarsaiBot na ⌘K, hreflang 8 idiomas
+
+Work Log:
+- Push pendente resolvido: v2.8 (0eaae02) já estava no remoto; apenas worklog faltava — sincronizado
+- Dependabot: 4 PRs de GitHub Actions merged (upload-artifact v7, first-interaction v3, send-mail v21, setup-node v7); npm majors (recharts 3, eslint 10, prisma 7, etc.) ficam abertos — exigem teste local dedicado
+- Schema v2.9: tabela question_bank (RLS owner+admin, difficulty/type/text/options/answer/points/tags), study_streaks (user_id pk, current/longest, last_study_date), migração do check constraint de points_ledger para aceitar acção 'streak', RPC touch_streak (idempotente por dia, bónus marcos 3/7/14/30 → +10/+30/+50/+100, chama check_badges), check_badges reescrito com loop streak_3/7/14/30 (points_required = dias), seed de 4 medalhas de constância (flame)
+- /api/data: ALLOWED += question_bank/study_streaks; políticas: formador gere só o seu banco (owner_id), streak só leitura (escrita via RPC)
+- /api/views: leaderboard com streak 🔥 por linha; my_gamification com streak {current, longest, last}; gamification_admin com active_streaks/best_streak
+- src/lib/points.ts: touchStreak() chamado em lesson_progress concluída e quiz_attempts insert (nunca bloqueia)
+- Streaming /api/chat: stream:true → SSE (data: {t}) com sseStream(); streamOpenAICompat (Z.ai env/OpenAI/Groq/OpenRouter/custom), iterUpstreamSSE genérico OpenAI+Gemini alt=sse; SDK Z.ai em bloco único (stream do SDK é não-standard — bytes crus verificados em teste); fallback local e fallback JSON no cliente
+- Widget: api.chatStream() (client.ts) lê ReadableStream e actualiza a mensagem em tempo real; listener carsai:open-chat
+- Command Palette: item "Perguntar ao CarsaiBot" (Sparkles, laranja) dispara carsai:open-chat
+- hreflang: sitemap alternates x-default + 8 idiomas via ?lang=; I18nProvider reconhece ?lang=xx (aplica, persiste, limpa da URL)
+- QuizBuilder (instructor): botão "Guardar no banco" por pergunta; diálogo banco com pesquisa+dificuldade+multi-selecção+delete; interface BankQuestion; import Database icon
+- Gamificação UI: StatCard streak com Flame, banner de constância (current+longest), 🔥 no leaderboard, ad.gamStreaks no admin
+- i18n: scripts/add_i18n_v29.py — 21 chaves (qb.*×13, cp.askBot, gm.streak*×6, ad.gamStreaks) × 8 idiomas; i18n-check: 739 × 8, 0 em falta
+- Versão 2.9.0 (package.json, capacitor, footer); CHANGELOG v2.9.0; ROADMAP v2.9 concluído + checkboxes actualizados (quiz bank, streak, streaming, palette, hreflang, blog P4)
+- Validação: tsc 0 erros, eslint 0 erros (fix disable-comment no i18n/index.tsx), build ok; browser: ?lang=en aplica, palette→CarsaiBot abre widget, streaming IA real renderizado (respondeu em inglês), /student/leaderboard com guard OK, sitemap.xml com 108 alternates hreflang
+- Deploy: commit 76bb723 (após rebase com 35e9e9e); ci ✓, deploy-vercel ✓, code-analysis ✓, contributors ✓, vercel-env-sync ✓
+- Produção: v2.9.0 live; /api/chat stream testado em produção (SSE + fallback local OK); sitemap hreflang live
+
+Stage Summary:
+- v2.9 live em carsailms.vercel.app: banco de perguntas reutilizável, streak diário com bónus e medalhas, CarsaiBot com streaming token-a-token, CarsaiBot no ⌘K, hreflang nos 8 idiomas
+- Passo do utilizador: re-importar supabase/schema.sql (idempotente) para criar question_bank/study_streaks/RPCs; provedor IA ou ZAI_* env para streaming completo
+- Próximos candidatos (ROADMAP): desafios semanais, painel de conversas do CarsaiBot no admin, RAG pgvector, paginação/cache nas listagens, 7 PRs npm majors a aguardar decisão
