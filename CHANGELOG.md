@@ -5,6 +5,21 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.1.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- feat: Carsai LMS v2.0 — Next.js 16 + Supabase + Capacitor (`a4d36b1` — @carsaimz)
+
+### Documentação / Documentation
+- docs: worklog (`cf84d8e` — @carsaimz)
+
+### CI/CD & Infra / CI/CD & Infra
+- ci: CI/CD 'Sem PC' completo — 11 workflows, CarsaiBot, docs bilíngues (`7433042` — @carsaimz)
+
+### Outros / Other
+- d44ae80a-d6bb-4cbd-931a-8a4c8a93263a (`720ce1b` — @carsaimz)
+- Initial commit (`68c23dd` — @Z User)
+
 ## [v2.0.1] — 2026-09-17
 
 ### Correcções / Bug fixes
