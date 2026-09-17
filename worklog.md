@@ -169,3 +169,25 @@ Work Log:
 Stage Summary:
 - v2.6: URLs reais em produção, i18n 8/8 completo, sistema de e-mail completo (automático + manual), ícones Android oficiais no pipeline
 - Passo do utilizador: 1) Configurações → Email: smtp.gmail.com/587 + palavra-passe de aplicação + Testar SMTP; 2) próximo build Android (tag ou dispatch) já sai com os ícones novos; 3) links antigos /#/... continuam a funcionar
+
+---
+Task ID: 8
+Agent: Super Z (main)
+Task: v2.7 — recuperação de palavra-passe (SMTP + token único), e-mails no idioma do utilizador (8 idiomas), slug automático garantido; fix YAML do vercel-env-sync
+
+Work Log:
+- Confirmado v2.6 live (2.6.0 em produção, URLs limpas 200); CI do push d22c0e5 não tinha corrido — disparado manualmente via workflow_dispatch (correu e passou)
+- v2.7 Recuperação de palavra-passe: tabela password_resets no schema.sql (token só como SHA-256, expira 1h, uso único, tokens anteriores invalidados); acções forgot/reset no /api/auth (resposta genérica anti-enumeration; rate limit dedicado 5/15min; password via auth.admin.updateUserById); UI "Esqueceu a palavra-passe?" no AuthPage (modo forgot + estado enviado) e nova página /reset-password?token=… (rota pública full-screen); sendPasswordResetEmail no mailer
+- v2.7 E-mails no idioma do utilizador: src/lib/mail-strings.ts (71 chaves × 8 idiomas pt/en/es/fr/de/ar/sw/zh); mailer reescrito com brandedEmail(title, body, cfg, site, lang) + dir=rtl para ar; getEmailOfUser → getContactOfUser (email+nome+idioma de profiles.preferences.language); e-mails para a equipa de suporte ficam em PT; sendWelcomeEmail aceita lang; registo passa lang do UI
+- v2.7 Preferência de idioma: setLang do I18nProvider persiste preferences.language no perfil via /api/data (merge); em dispositivo novo, idioma do perfil é adoptado se não houver localStorage; ProfileLite ganhou preferences
+- v2.7 Slugs: API /api/data gera slug único (slugify + colisões -2/-3) em inserts de courses/posts/categories; update só normaliza quando slug vem no payload; migração SQL preenche slugs vazios; /c/[slug] aceita id como fallback (UUID_RE) com canonical para o slug
+- i18n: 13 chaves au.* novas (recuperação) inseridas nos 8 idiomas; i18n-check: 665 chaves × 8, 0 em falta
+- BUG crítico corrigido: .github/workflows/vercel-env-sync.yml tinha YAML inválido desde a v2.4 (python inline na coluna 1 fechava o bloco run:|) — o workflow nunca correu; corrigido (python em linha única), todos os .yml validados; workflow disparado com sucesso e passou (avisa graciosamente: VERCEL_TOKEN ausente nos segredos)
+- Validação: tsc 0 erros, eslint 0 erros (8 warnings pré-existentes), build ok; browser local: forgot form OK (erro 503 sem banco), /reset-password sem token OK, com token OK, /#/donate → /donate OK; screenshots v27-*.png
+- Deploy: commits 4a5c0f8 (v2.7) + 4d68eba (fix YAML) pushed; ci ✓, deploy-vercel ✓, vercel-env-sync ✓ (primeira execução real), code-analysis ✓, contributors ✓; produção a servir 2.7.0 com /reset-password 200
+- CHANGELOG v2.7.0; ROADMAP: v2.7 concluído, P0 duplicado fundido, secção "P0 — Acções do utilizador" criada; bump 2.7.0 (package.json, capacitor, footer)
+
+Stage Summary:
+- v2.7 live: recuperação de palavra-passe completa (espera apenas SMTP do utilizador), e-mails nos 8 idiomas segundo o perfil, slugs garantidos para SEO
+- vercel-env-sync funcional pela primeira vez — quando o utilizador adicionar VERCEL_TOKEN (+SUPABASE_*) nos segredos GitHub, as credenciais sincronizam automaticamente para a Vercel
+- Próximos passos do utilizador (P0 ROADMAP): VERCEL_TOKEN nos segredos; Supabase real no wizard; SMTP Gmail em Configurações → Email; testar recuperação de palavra-passe ponta-a-ponta
