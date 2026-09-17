@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
 
       case 'course_learn': {
         if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-        const [courses, lessons, lp, quizzes, enrollment] = await Promise.all([
+        const [courses, lessons, lp, quizzes, enrollments] = await Promise.all([
           all('courses'), all('lessons'), all('lesson_progress'), all('quizzes'), all('enrollments'),
         ])
         const course = (courses as unknown as Course[]).find((c) => c.id === params.course_id)
