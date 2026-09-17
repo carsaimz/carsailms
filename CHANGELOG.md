@@ -5,6 +5,24 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.5.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- feat: **SEO completo** — robots.txt, sitemap.xml dinâmico (cursos publicados do banco), JSON-LD EducationalOrganization + WebSite no layout e páginas SSR por curso em `/c/[slug]` com metadata OG/Twitter e JSON-LD Course / full SEO with dynamic sitemap, JSON-LD and SSR course landing pages
+- feat: **Command Palette (⌘K / Ctrl+K)** — pesquisa global com cursos publicados (banco real), navegação por páginas e acções de conta; botão de pesquisa no header / global search + quick navigation
+- feat: **QR code nos certificados** — cada certificado mostra QR que abre a verificação automática em `/#/tools?verify=SERIAL` / certificates now carry a QR code that opens automatic verification
+- feat: **Exportação CSV no admin** — Utilizadores, Pagamentos e Certificados (UTF-8 BOM + `;` para Excel) / CSV export for users, payments and certificates
+
+### Segurança / Security
+- feat: **Rate limiting** nas APIs públicas — chat 20/5min, auth 30/5min, verify 60/min, data 300/min, settings 120/min + 30/min (PUT), installer 60/min; respostas 429 com `Retry-After` / in-memory sliding-window rate limiting on all public APIs
+
+### Corrigido / Fixed
+- fix: robots.txt antigo em `public/` sombreava o novo gerado pela app — removido / removed stale static robots.txt that shadowed the app-generated one
+
+### Técnico / Technical
+- chore: bump 2.5.0 (package.json, capacitor, footer); dependências actualizadas pelo Dependabot (50 minor/patch)
+- i18n: chaves cp.* (palette), ad.exportCsv, st.qr* nos 8 idiomas
+
 ## [v2.4.0] — 2026-09-17
 
 ### Novas funcionalidades / Features

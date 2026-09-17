@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'
 import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -37,6 +38,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = guard(req, 'installer', 60, 60_000)
+  if (limited) return limited
   const body = await req.json().catch(() => ({}))
   const action = body.action as string
 

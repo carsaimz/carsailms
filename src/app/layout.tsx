@@ -41,6 +41,36 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
+/** JSON-LD institucional (SEO) */
+const jsonLdOrg = {
+  '@context': 'https://schema.org',
+  '@type': 'EducationalOrganization',
+  name: 'Carsai Mozambique',
+  url: 'https://carsailms.vercel.app',
+  logo: 'https://carsailms.vercel.app/icon-512.png',
+  sameAs: [
+    'https://facebook.com/carsaimz',
+    'https://instagram.com/carsaimz',
+    'https://youtube.com/@carsaimz',
+    'https://github.com/carsaimz',
+    'https://linkedin.com/company/carsaimz',
+    'https://x.com/carsaimz',
+    'https://tiktok.com/@carsaimz',
+    'https://t.me/carsaimz',
+  ],
+}
+const jsonLdSite = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Carsai LMS',
+  url: 'https://carsailms.vercel.app',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: 'https://carsailms.vercel.app/#/courses?q={search_term_string}',
+    'query-input': 'required name=search_term_string',
+  },
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -50,6 +80,8 @@ export default function RootLayout({
     <html lang="pt" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSite) }} />
       </head>
       <body className="antialiased bg-background text-foreground min-h-screen">
         <ThemeProvider>

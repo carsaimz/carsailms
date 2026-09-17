@@ -45,7 +45,7 @@
 - [x] Redes sociais no footer (Facebook, Instagram, YouTube, GitHub, LinkedIn, X, TikTok, WhatsApp, Telegram) com campos no admin
 - [x] Zero mock: todo o conteúdo vem do banco (estatísticas reais, estados vazios controlados)
 
-### v2.4 — Temas, produção e ferramentas *(actual)*
+### v2.4 — Temas, produção e ferramentas
 - [x] **Modo escuro + temas**: claro/escuro/sistema + 5 cores de destaque (Carsai Red, Ocean, Forest, Royal, Mono), persistentes, sem flash
 - [x] **Botões legíveis**: primária = vermelho da marca (texto branco) nos dois modos; botões outline em fundos escuros corrigidos
 - [x] **Zero referências demo**: contas demo, dados demo e modo demo removidos — só produção
@@ -55,6 +55,14 @@
 - [x] **Logo vermelho como ícone principal** (fundo branco — legível em claro e escuro)
 - [x] **Página Ferramentas**: Pomodoro, Flashcards, Notas rápidas (local) + Verificação pública de certificados (banco real)
 - [x] i18n das novidades nos 8 idiomas
+
+### v2.5 — SEO, pesquisa, segurança e relatórios *(actual)*
+- [x] **SEO**: robots.txt + sitemap.xml dinâmicos (cursos publicados) + JSON-LD (EducationalOrganization, WebSite, Course) + **páginas SSR por curso** em `/c/[slug]` com metadata OG/Twitter e CTA para a app
+- [x] **Command Palette (⌘K / Ctrl+K)**: pesquisa global de cursos (banco real) + navegação rápida por páginas e conta; botão de pesquisa no header
+- [x] **Rate limiting** nas APIs públicas: chat 20/5min, auth 30/5min, verify 60/min, data 300/min, settings 120/min, installer 60/min (429 com Retry-After)
+- [x] **QR code nos certificados**: cada certificado tem QR que abre `/#/tools?verify=SERIAL` — a página Ferramentas verifica automaticamente (deep-link)
+- [x] **Exportação CSV no admin**: Utilizadores, Pagamentos e Certificados (UTF-8 BOM, separador `;` amigável para Excel)
+- [x] i18n das novidades nos 8 idiomas (cp.*, ad.exportCsv, st.qr*)
 
 ---
 
@@ -66,6 +74,7 @@
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros
 - [ ] SMTP transaccional (emails de boas-vindas, recuperação de senha, confirmação de pagamentos)
 - [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
+- [ ] Slugs de cursos garantidos no wizard/schema (fallback automático se vazio) para as páginas `/c/[slug]`
 
 ### P1 — Pagamentos e monetização
 - [ ] Integração directa M-Pesa (API Vodacom) — confirmação automática de pagamentos
@@ -80,10 +89,10 @@
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [ ] Editor de quiz com banco de perguntas reutilizável por curso
 - [ ] Trabalhos com prazo + rubricas de avaliação
-- [ ] Certificado com QR code para verificação `/tools` (código + QR)
 - [ ] Trilhas de aprendizagem (learning paths) com pré-requisitos
 - [ ] Gamificação: pontos, medalhas, leaderboard semanal
 - [ ] Webinars/aulas ao vivo (integração Google Meet/Jitsi)
+- [ ] Página pública de perfil de formador (bio, cursos, avaliações)
 
 ### P3 — IA (CarsaiBot)
 - [ ] Streaming de respostas (token a token) no widget
@@ -92,20 +101,21 @@
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
 - [ ] Geração assistida de quizzes/planos de aula para formadores
 - [ ] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos)
+- [ ] CarsaiBot na Command Palette: perguntar directamente no ⌘K
 
 ### P4 — Plataforma e infra
 - [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
-- [ ] Pesquisa global (cursos, blog, aulas) com Command Palette (⌘K)
-- [ ] Relatórios em PDF/CSV (vendas, alunos, conclusões) no admin
+- [ ] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos)
 - [ ] Cache e paginação nas listagens grandes (cursos, logs)
 - [ ] MFA para admins (Supabase Auth factors)
-- [ ] Auditoria de segurança: rate limiting nas APIs públicas
+- [ ] Rate limiting global distribuído (Upstash/Supabase) — actual é por instância
 - [ ] Backup automático do Supabase (schedule) + runbook de restauro
 - [ ] Monitorização: Sentry (front) + alertas de uptime
 - [ ] Testes E2E (Playwright) no pipeline para fluxos críticos (inscrição, pagamento, certificado)
+- [ ] Blog SSR (`/b/[slug]`) com JSON-LD Article — mesmo padrão dos cursos
 
 ### P5 — Crescimento
-- [ ] SEO: sitemap.xml, robots.txt, JSON-LD de cursos, páginas SSR por curso
+- [ ] SEO avançado: índice de cursos no sitemap com imagens, hreflang para 8 idiomas
 - [ ] Programa de referências (link único por aluno com recompensa)
 - [ ] Loja de templates/recursos digitais (vendida com M-Pesa)
 - [ ] Assinatura premium (acesso ilimitado a um catálogo por mensalidade)

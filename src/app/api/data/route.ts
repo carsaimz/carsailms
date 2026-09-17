@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -75,6 +76,8 @@ async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<b
 }
 
 export async function POST(req: NextRequest) {
+  const limited = guard(req, 'data', 300, 60_000)
+  if (limited) return limited
   try {
     return await handleData(req)
   } catch (e) {

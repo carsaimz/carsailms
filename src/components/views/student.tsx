@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
+import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
@@ -527,11 +528,29 @@ export function CertificatesPage() {
   const { t } = useI18n()
   const { profile } = useApp()
   const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
+  const [qrMap, setQrMap] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!profile) return
     api.view<(Certificate & { course_title?: string })[]>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [profile])
+
+  // gera QR code (URL de verificação) por certificado
+  useEffect(() => {
+    if (!certs?.length) return
+    let alive = true
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    ;(async () => {
+      const map: Record<string, string> = {}
+      for (const c of certs) {
+        try {
+          map[c.serial] = await QRCode.toDataURL(`${origin}/#/tools?verify=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
+        } catch { /* ignore */ }
+      }
+      if (alive) setQrMap(map)
+    })()
+    return () => { alive = false }
+  }, [certs])
 
   if (!profile) return <Empty title="Sessão necessária" />
   if (!certs) return <Loading />
@@ -549,10 +568,21 @@ export function CertificatesPage() {
                 <h3 className="font-bold text-lg leading-snug">{c.course_title}</h3>
                 <p className="text-sm mt-2 text-white/85">{profile.full_name}</p>
               </div>
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground">{t('st.certSerial')}: <span className="font-mono">{c.serial}</span></p>
-                <p className="text-xs text-muted-foreground">{t('st.issuedAt')}: {fmtDate(c.issued_at)}</p>
-                <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => window.print()}>
+              <CardContent className="p-4 space-y-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">{t('st.certSerial')}: <span className="font-mono">{c.serial}</span></p>
+                  <p className="text-xs text-muted-foreground">{t('st.issuedAt')}: {fmtDate(c.issued_at)}</p>
+                </div>
+                {qrMap[c.serial] && (
+                  <div className="flex items-center gap-3 rounded-xl border bg-secondary/30 p-3">
+                    <img src={qrMap[c.serial]} alt={`QR ${c.serial}`} className="w-20 h-20 rounded-lg bg-white p-1" />
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      <p className="font-semibold text-foreground">{t('st.qrTitle')}</p>
+                      <p className="mt-0.5">{t('st.qrHint')}</p>
+                    </div>
+                  </div>
+                )}
+                <Button variant="outline" size="sm" className="w-full" onClick={() => window.print()}>
                   <Printer className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
                 </Button>
               </CardContent>

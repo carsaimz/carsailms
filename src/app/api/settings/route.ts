@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,9 @@ async function isAdminUser() {
   return false
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = guard(req, 'settings', 120, 60_000)
+  if (limited) return limited
   try {
     const admin = await isAdminUser()
      
@@ -48,6 +51,8 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const limited = guard(req, 'settings_put', 30, 60_000)
+  if (limited) return limited
   if (!(await isAdminUser())) return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })

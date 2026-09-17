@@ -181,6 +181,14 @@ export const FR: Dict = {
   'tl.notePlaceholder': 'Ãcrivez une note rapideâ¦', 'tl.addNote': 'Enregistrer la note', 'tl.noNotes': 'Aucune note enregistrÃ©e sur cet appareil.',
   'tl.certCode': 'Code du certificat', 'tl.validCert': 'Certificat valide', 'tl.invalidCert': 'Certificat introuvable',
   'tl.issued': 'DÃ©livrÃ© le', 'tl.course': 'Cours', 'tl.verifyNote': 'Le code figure sur le PDF du certificat (format CS-XXXX-XXXX). La vÃ©rification interroge la base officielle de la plateforme.',
+  // palette de commandes (⌘K)
+  'cp.open': 'Ouvrir la recherche', 'cp.search': 'Rechercher…', 'cp.placeholder': 'Rechercher cours et pages…',
+  'cp.noResults': 'Aucun rÃ©sultat.', 'cp.courses': 'Cours', 'cp.pages': 'Pages', 'cp.account': 'Compte',
+  'cp.allCourses': 'Voir tous les cours',
+  // export CSV
+  'ad.exportCsv': 'Exporter CSV',
+  // QR sur certificat
+  'st.qrTitle': 'VÃ©rification par QR', 'st.qrHint': 'Pointez la camÃ©ra sur le code : ouvre la vÃ©rification automatique du certificat.',
   // v2.4 â assistant (Vercel d'abord)
   'wz.vercelFirstSub': 'Ãtape recommandÃ©e : connectez Vercel avant la base de donnÃ©es',
   'wz.vercelFirstNote': 'Le token n’est utilisÃ© que dans cette session pour synchroniser automatiquement les variables Supabase Ã  l’Ã©tape suivante â sans copie manuelle.',
@@ -371,6 +379,14 @@ export const DE: Dict = {
   'tl.notePlaceholder': 'Kurze Notiz schreiben…', 'tl.addNote': 'Notiz speichern', 'tl.noNotes': 'Keine Notizen auf diesem Gerät gespeichert.',
   'tl.certCode': 'Zertifikatscode', 'tl.validCert': 'Gültiges Zertifikat', 'tl.invalidCert': 'Zertifikat nicht gefunden',
   'tl.issued': 'Ausgestellt am', 'tl.course': 'Kurs', 'tl.verifyNote': 'Der Code steht auf dem Zertifikat-PDF (Format CS-XXXX-XXXX). Die Prüfung fragt die offizielle Datenbank der Plattform ab.',
+  // Befehlspalette (⌘K)
+  'cp.open': 'Suche öffnen', 'cp.search': 'Suchen…', 'cp.placeholder': 'Kurse und Seiten suchen…',
+  'cp.noResults': 'Keine Ergebnisse.', 'cp.courses': 'Kurse', 'cp.pages': 'Seiten', 'cp.account': 'Konto',
+  'cp.allCourses': 'Alle Kurse ansehen',
+  // CSV-Export
+  'ad.exportCsv': 'CSV exportieren',
+  // QR auf Zertifikat
+  'st.qrTitle': 'QR-Verifizierung', 'st.qrHint': 'Kamera auf den Code richten — öffnet die automatische Zertifikatsprüfung.',
   // v2.4 — Wizard (Vercel zuerst)
   'wz.vercelFirstSub': 'Empfohlener Schritt: Vercel vor der Datenbank verbinden',
   'wz.vercelFirstNote': 'Das Token wird nur in dieser Sitzung verwendet, um im nächsten Schritt die Supabase-Variablen automatisch zu synchronisieren — ohne manuelles Kopieren.',
@@ -561,6 +577,14 @@ export const AR: Dict = {
   'tl.notePlaceholder': 'اكتب ملاحظة سريعة…', 'tl.addNote': 'حفظ الملاحظة', 'tl.noNotes': 'لا توجد ملاحظات محفوظة على هذا الجهاز.',
   'tl.certCode': 'رمز الشهادة', 'tl.validCert': 'شهادة صالحة', 'tl.invalidCert': 'الشهادة غير موجودة',
   'tl.issued': 'تاريخ الإصدار', 'tl.course': 'الدورة', 'tl.verifyNote': 'يظهر الرمز في ملف PDF للشهادة (بصيغة CS-XXXX-XXXX). يتحقق التحقق من قاعدة البيانات الرسمية للمنصة.',
+  // لوحة الأوامر (⌘K)
+  'cp.open': 'فتح البحث', 'cp.search': 'بحث…', 'cp.placeholder': 'ابحث عن الدورات والصفحات…',
+  'cp.noResults': 'لا توجد نتائج.', 'cp.courses': 'الدورات', 'cp.pages': 'الصفحات', 'cp.account': 'الحساب',
+  'cp.allCourses': 'عرض جميع الدورات',
+  // تصدير CSV
+  'ad.exportCsv': 'تصدير CSV',
+  // رمز QR في الشهادة
+  'st.qrTitle': 'التحقق عبر QR', 'st.qrHint': 'وجّه الكاميرا نحو الرمز — يفتح التحقق التلقائي من الشهادة.',
   // v2.4 — المعالج (Vercel أولاً)
   'wz.vercelFirstSub': 'خطوة موصى بها: اربط Vercel قبل قاعدة البيانات',
   'wz.vercelFirstNote': 'يُستخدم الرمز في هذه الجلسة فقط لمزامنة متغيرات Supabase تلقائياً في الخطوة التالية — دون نسخ يدوي.',

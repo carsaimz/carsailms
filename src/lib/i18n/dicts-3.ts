@@ -181,6 +181,14 @@ export const SW: Dict = {
   'tl.notePlaceholder': 'Andika dokezo la haraka…', 'tl.addNote': 'Hifadhi dokezo', 'tl.noNotes': 'Hakuna madoadoa yaliyohifadhiwa kwenye kifaa hiki.',
   'tl.certCode': 'Msimbo wa cheti', 'tl.validCert': 'Cheti halali', 'tl.invalidCert': 'Cheti hakipatikani',
   'tl.issued': 'Kilitolewa', 'tl.course': 'Kozi', 'tl.verifyNote': 'Msimbo unatokea kwenye PDF ya cheti (muundo CS-XXXX-XXXX). Uthibitishaji unauliza hifadhidata rasmi ya jukwaa.',
+  // sehemu ya amri (⌘K)
+  'cp.open': 'Fungua utafutaji', 'cp.search': 'Tafuta…', 'cp.placeholder': 'Tafuta kozi na kurasa…',
+  'cp.noResults': 'Hakuna matokeo.', 'cp.courses': 'Kozi', 'cp.pages': 'Kurasa', 'cp.account': 'Akaunti',
+  'cp.allCourses': 'Angalia kozi zote',
+  // eksporti ya CSV
+  'ad.exportCsv': 'Hamisha CSV',
+  // QR kwenye cheti
+  'st.qrTitle': 'Uthibitishaji kwa QR', 'st.qrHint': 'Elekeza kamera kwenye msimbo — hufungua uthibitishaji wa cheti kiotomatiki.',
   // v2.4 — wizard (Vercel kwanza)
   'wz.vercelFirstSub': 'Hatua inayopendekezwa:unganisha Vercel kabla ya hifadhidata',
   'wz.vercelFirstNote': 'Tokeni hutumika katika kipindi hiki tu kusawazisha automatically vigezo vya Supabase katika hatua inayofuata — bila kunakili mkono.',
@@ -371,6 +379,14 @@ export const ZH: Dict = {
   'tl.notePlaceholder': '写一条快速笔记…', 'tl.addNote': '保存笔记', 'tl.noNotes': '此设备上暂无保存的笔记。',
   'tl.certCode': '证书编号', 'tl.validCert': '证书有效', 'tl.invalidCert': '未找到证书',
   'tl.issued': '签发日期', 'tl.course': '课程', 'tl.verifyNote': '编号显示在证书 PDF 上（CS-XXXX-XXXX 格式）。验证将查询平台官方数据库。',
+  // 命令面板（⌘K）
+  'cp.open': '打开搜索', 'cp.search': '搜索…', 'cp.placeholder': '搜索课程和页面…',
+  'cp.noResults': '没有结果。', 'cp.courses': '课程', 'cp.pages': '页面', 'cp.account': '账户',
+  'cp.allCourses': '查看全部课程',
+  // CSV 导出
+  'ad.exportCsv': '导出 CSV',
+  // 证书二维码
+  'st.qrTitle': '二维码验证', 'st.qrHint': '用相机扫描二维码 — 自动打开证书验证页面。',
   // v2.4 — 向导（先 Vercel）
   'wz.vercelFirstSub': '推荐步骤：先连接 Vercel，再配置数据库',
   'wz.vercelFirstNote': '令牌仅在本会话中用于在下一步自动同步 Supabase 变量——无需手动复制。',

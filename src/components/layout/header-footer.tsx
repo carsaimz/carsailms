@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Menu, X, Bell, User, LogOut, LayoutDashboard, Globe, ChevronDown, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { CommandPalette } from '@/components/command-palette'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -94,6 +95,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <CommandPalette />
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -297,7 +299,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.4.0</span>
+            <span>Carsai LMS v2.5.0</span>
           </p>
         </div>
       </div>

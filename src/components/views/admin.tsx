@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
-  MessageSquareQuote, Handshake, Heart, Quote,
+  MessageSquareQuote, Handshake, Heart, Quote, Download,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
+import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent } from '@/components/lms/shared'
 import { AreaShell } from '@/components/views/student'
 import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment } from '@/lib/types'
@@ -164,12 +165,23 @@ export function UsersAdmin() {
   if (!users) return <Loading />
   const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
 
+  const exportCsv = () => {
+    downloadCSV(`carsai-utilizadores-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(users as unknown as Record<string, unknown>[], [
+      { key: 'full_name', label: t('c.name') }, { key: 'email', label: t('c.email') },
+      { key: 'role', label: t('c.role') }, { key: 'status', label: t('c.status') },
+      { key: 'enrollments', label: t('n.enrollments') }, { key: 'created_at', label: t('c.date') },
+    ]))
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-users">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('ad.manageUsers')} ({users.length})</h1>
-        <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
+          <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+        </div>
       </div>
       <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
         <table className="w-full text-sm" data-testid="users-table">
@@ -339,19 +351,31 @@ export function PaymentsAdmin() {
   if (!pays) return <Loading />
   const filtered = filter === 'all' ? pays : pays.filter((p) => p.status === filter)
 
+  const exportCsv = () => {
+    downloadCSV(`carsai-pagamentos-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(pays as unknown as Record<string, unknown>[], [
+      { key: 'created_at', label: t('c.date') }, { key: 'user_name', label: t('r.student') },
+      { key: 'course_title', label: t('n.courses') }, { key: 'method', label: t('st.method') },
+      { key: 'reference', label: t('st.reference') }, { key: 'amount', label: t('c.amount') },
+      { key: 'currency', label: 'Moeda' }, { key: 'status', label: t('c.status') },
+    ]))
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-payments">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('n.payments')}</h1>
-        <Select value={filter} onValueChange={setFilter}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('c.all')}</SelectItem>
-            <SelectItem value="pending">{t('s.pending')}</SelectItem>
-            <SelectItem value="approved">{t('s.approved')}</SelectItem>
-            <SelectItem value="rejected">{t('s.rejected')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('c.all')}</SelectItem>
+              <SelectItem value="pending">{t('s.pending')}</SelectItem>
+              <SelectItem value="approved">{t('s.approved')}</SelectItem>
+              <SelectItem value="rejected">{t('s.rejected')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       {filtered.length === 0 ? <Empty icon={Wallet} title={t('st.noPayments')} /> : (
         <div className="space-y-3">
@@ -441,9 +465,18 @@ export function CertificatesAdmin() {
     api.view<(Certificate & { student_name?: string; course_title?: string })[]>('certificates_admin').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [])
   if (!certs) return <Loading />
+  const exportCsv = () => {
+    downloadCSV(`carsai-certificados-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(certs as unknown as Record<string, unknown>[], [
+      { key: 'student_name', label: t('r.student') }, { key: 'course_title', label: t('n.courses') },
+      { key: 'serial', label: t('st.certSerial') }, { key: 'issued_at', label: t('st.issuedAt') },
+    ]))
+  }
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-certificates">
-      <h1 className="text-2xl font-bold">{t('n.certificates')} ({certs.length})</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('n.certificates')} ({certs.length})</h1>
+        {certs.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>}
+      </div>
       {certs.length === 0 ? <Empty icon={Award} title={t('c.noData')} /> : (
         <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
           <table className="w-full text-sm">

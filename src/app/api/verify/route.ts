@@ -2,10 +2,13 @@
 // Devolve apenas dados mínimos (nome, curso, data) — sem e-mails nem IDs pessoais.
 import { NextRequest, NextResponse } from 'next/server'
 import { db, DbNotConfiguredError } from '@/lib/server-db'
+import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
+  const limited = guard(req, 'verify', 60, 60_000)
+  if (limited) return limited
   const serial = (req.nextUrl.searchParams.get('serial') || '').trim()
   if (!serial) return NextResponse.json({ error: 'Indique o código do certificado' }, { status: 400 })
 

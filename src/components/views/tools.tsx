@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
 import { SectionTitle, Empty } from '@/components/lms/shared'
 import { fmtDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
@@ -217,7 +218,9 @@ interface VerifyResult { found: boolean; serial?: string; student?: string; cour
 
 function VerifyTool() {
   const { t } = useI18n()
-  const [serial, setSerial] = useState('')
+  const { route } = useApp()
+  const initial = route.params.verify || ''
+  const [serial, setSerial] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<VerifyResult | null>(null)
   const [error, setError] = useState('')
@@ -232,6 +235,12 @@ function VerifyTool() {
       setResult(j as VerifyResult)
     } catch (e) { setError(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
+
+  // QR / deep-link: verifica automaticamente quando vem ?verify=SERIAL
+  useEffect(() => {
+    if (initial) verify()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial])
 
   return (
     <div className="space-y-4" data-testid="tool-verify">
@@ -270,11 +279,12 @@ function VerifyTool() {
 // ─── Página ──────────────────────────────────────────────────────
 export function ToolsPage() {
   const { t } = useI18n()
+  const { route } = useApp()
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="tools-page">
       <SectionTitle icon={BadgeCheck} title={t('tl.title')} />
       <p className="text-sm text-muted-foreground -mt-4 mb-6">{t('tl.sub')}</p>
-      <Tabs defaultValue="pomodoro">
+      <Tabs defaultValue={route.params.verify ? 'verify' : 'pomodoro'}>
         <TabsList className="grid w-full grid-cols-4 mb-6">
           <TabsTrigger value="pomodoro" className="gap-1.5 text-xs sm:text-sm"><Timer className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.pomodoro')}</span></TabsTrigger>
           <TabsTrigger value="flashcards" className="gap-1.5 text-xs sm:text-sm"><Layers className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.flash')}</span></TabsTrigger>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db } from '@/lib/server-db'
 import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -13,6 +14,8 @@ async function setSessionCookie(payload: Parameters<typeof encodeSession>[0]) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = guard(req, 'auth', 30, 5 * 60_000)
+  if (limited) return limited
   const body = await req.json().catch(() => ({}))
   const action = body.action as string
 

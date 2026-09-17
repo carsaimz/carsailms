@@ -269,6 +269,14 @@ export const PT: Dict = {
   'tl.notePlaceholder': 'Escreve uma nota rápida…', 'tl.addNote': 'Guardar nota', 'tl.noNotes': 'Sem notas guardadas neste dispositivo.',
   'tl.certCode': 'Código do certificado', 'tl.validCert': 'Certificado válido', 'tl.invalidCert': 'Certificado não encontrado',
   'tl.issued': 'Emitido em', 'tl.course': 'Curso', 'tl.verifyNote': 'O código aparece no PDF do certificado (formato CS-XXXX-XXXX). A verificação consulta o banco oficial da plataforma.',
+  // command palette (⌘K)
+  'cp.open': 'Abrir pesquisa', 'cp.search': 'Pesquisar…', 'cp.placeholder': 'Pesquisar cursos e páginas…',
+  'cp.noResults': 'Sem resultados.', 'cp.courses': 'Cursos', 'cp.pages': 'Páginas', 'cp.account': 'Conta',
+  'cp.allCourses': 'Ver todos os cursos',
+  // exportação CSV
+  'ad.exportCsv': 'Exportar CSV',
+  // QR no certificado
+  'st.qrTitle': 'Verificação por QR', 'st.qrHint': 'Aponte a câmara para o código — abre a verificação automática do certificado.',
   // v2.4 — wizard (Vercel primeiro)
   'wz.vercelFirstSub': 'Passo recomendado: liga a Vercel antes do banco de dados',
   'wz.vercelFirstNote': 'O token é usado apenas nesta sessão para sincronizar automaticamente as variáveis do Supabase no próximo passo — sem copiar nada à mão.',
@@ -530,6 +538,14 @@ export const EN: Dict = {
   'tl.notePlaceholder': 'Write a quick note…', 'tl.addNote': 'Save note', 'tl.noNotes': 'No notes saved on this device.',
   'tl.certCode': 'Certificate code', 'tl.validCert': 'Valid certificate', 'tl.invalidCert': 'Certificate not found',
   'tl.issued': 'Issued on', 'tl.course': 'Course', 'tl.verifyNote': 'The code appears on the certificate PDF (CS-XXXX-XXXX format). Verification queries the official platform database.',
+  // command palette (⌘K)
+  'cp.open': 'Open search', 'cp.search': 'Search…', 'cp.placeholder': 'Search courses and pages…',
+  'cp.noResults': 'No results found.', 'cp.courses': 'Courses', 'cp.pages': 'Pages', 'cp.account': 'Account',
+  'cp.allCourses': 'See all courses',
+  // CSV export
+  'ad.exportCsv': 'Export CSV',
+  // QR on certificate
+  'st.qrTitle': 'QR verification', 'st.qrHint': 'Point your camera at the code — opens automatic certificate verification.',
   // v2.4 — wizard (Vercel first)
   'wz.vercelFirstSub': 'Recommended step: connect Vercel before the database',
   'wz.vercelFirstNote': 'The token is used only in this session to automatically sync the Supabase variables in the next step — no manual copying.',
@@ -718,6 +734,14 @@ export const ES: Dict = {
   'tl.notePlaceholder': 'Escribe una nota rápida…', 'tl.addNote': 'Guardar nota', 'tl.noNotes': 'Sin notas guardadas en este dispositivo.',
   'tl.certCode': 'Código del certificado', 'tl.validCert': 'Certificado válido', 'tl.invalidCert': 'Certificado no encontrado',
   'tl.issued': 'Emitido el', 'tl.course': 'Curso', 'tl.verifyNote': 'El código aparece en el PDF del certificado (formato CS-XXXX-XXXX). La verificación consulta la base oficial de la plataforma.',
+  // command palette (⌘K)
+  'cp.open': 'Abrir búsqueda', 'cp.search': 'Buscar…', 'cp.placeholder': 'Buscar cursos y páginas…',
+  'cp.noResults': 'Sin resultados.', 'cp.courses': 'Cursos', 'cp.pages': 'Páginas', 'cp.account': 'Cuenta',
+  'cp.allCourses': 'Ver todos los cursos',
+  // exportación CSV
+  'ad.exportCsv': 'Exportar CSV',
+  // QR en certificado
+  'st.qrTitle': 'Verificación por QR', 'st.qrHint': 'Apunta la cámara al código: abre la verificación automática del certificado.',
   // v2.4 — wizard (Vercel primero)
   'wz.vercelFirstSub': 'Paso recomendado: conecta Vercel antes de la base de datos',
   'wz.vercelFirstNote': 'El token se usa solo en esta sesión para sincronizar automáticamente las variables de Supabase en el siguiente paso — sin copiar nada a mano.',
