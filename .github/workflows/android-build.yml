@@ -127,7 +127,7 @@ jobs:
         run: echo "⚠️ Builds release/AAB ignorados — configure os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (workflow 'android-keystore' ajuda a gerar). / Release/AAB builds skipped — configure ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (the 'android-keystore' workflow helps generate them)." >> $GITHUB_STEP_SUMMARY
 
       - name: 📤 Upload artefactos / Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: carsai-lms-android-v${{ steps.vars.outputs.version }}
           path: output/*
