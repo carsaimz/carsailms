@@ -5,6 +5,17 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.8.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **gamificação completa** — pontos automáticos por acção verificada (lição +10, quiz +25, inscrição +5, curso concluído +100, certificado +50, avaliação +15) com livro-razão idempotente (`points_ledger`, uma vez por (utilizador, acção, referência)); tabelas `user_points`, `badges`, `user_badges` + RPC `add_points`/`check_badges` no schema; catálogo inicial de 8 medalhas com auto-atribuição (primeira lição, primeiro quiz, primeiro curso, primeiro certificado, limiares 100/500/1000/2500 pontos); página **/student/leaderboard** com top 50, medalhas conquistadas, actividade recente e "como ganhar pontos"; cartão de pontos no painel do estudante / full gamification engine with points ledger, badges, leaderboard
+- feat: **admin de gamificação** — página `admin/gamification` com estatísticas, CRUD de medalhas (código, nome, descrição, ícone, pontos exigidos, auto-atribuição), atribuição manual de medalha a estudante, top 10 e últimas pontuações / badge management and manual awards in admin
+- feat: **blog SSR `/b/[slug]`** — artigos publicados renderizados no servidor com JSON-LD `Article` (headline, autor, datas, publisher), canonical, OG/Twitter, fallback por id e CTA para a app; posts publicados entraram no `sitemap.xml` / server-rendered blog posts with Article JSON-LD and sitemap inclusion
+- feat: **perfis públicos de formadores `/t/[id]`** — página SSR com bio, avatar, antiguidade, cursos publicados (com links para `/c/[slug]`), total de inscrições e JSON-LD `Person` + `OfferCatalog`; o nome do formador na página do curso `/c/[slug]` passou a ligar ao perfil / public trainer profiles with Person JSON-LD, interlinked from course pages
+
+### Técnico / Technical
+- chore: bump 2.8.0; i18n: 53 chaves novas (gm.*, ad.gam*, n.leaderboard) nos 8 idiomas — 718 chaves × 8, 0 em falta; novas views `leaderboard`, `my_gamification`, `gamification_admin`, `trainer_public` em `/api/views`; tabelas de gamificação nas políticas de `/api/data`
+
 ## [v2.7.0] — 2026-09-17
 
 ### Novas funcionalidades / Features

@@ -6,6 +6,7 @@ import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
+import { awardForMutation } from '@/lib/points'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,10 @@ const ALLOWED: Record<string, string[]> = {
   partners: ['id', 'name', 'kind', 'logo_base64', 'website', 'description', 'sort_order', 'status'],
   donations: ['id', 'donor_name', 'email', 'amount', 'currency', 'method', 'reference', 'proof_base64', 'message', 'anonymous', 'status'],
   partner_applications: ['id', 'org_name', 'contact_name', 'email', 'phone', 'kind', 'message', 'status'],
+  badges: ['id', 'code', 'name', 'description', 'icon', 'points_required', 'auto_award'],
+  user_badges: ['id', 'user_id', 'badge_id', 'awarded_at'],
+  user_points: ['user_id', 'points'],
+  points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
@@ -322,6 +327,22 @@ async function handleData(req: NextRequest) {
       if (body.op === 'insert') { if (payload) payload.status = 'new' }
       else if (!isAdmin) return deny('Apenas administradores')
       break
+    case 'badges':
+      if (body.op === 'select') break
+      if (!isAdmin) return deny('Apenas administradores')
+      break
+    case 'user_badges':
+      if (body.op === 'select') break
+      // inserção/apagação: admin (concessão manual) — o sistema usa RPC service-role
+      if (!isAdmin) return deny('Apenas administradores')
+      break
+    case 'user_points':
+      if (body.op !== 'select') return deny('Pontos são calculados pelo sistema')
+      break
+    case 'points_ledger':
+      if (body.op !== 'select') return deny('Apenas leitura')
+      if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      break
     case 'profiles':
       if (body.op === 'update') {
         const targetId = filters.find((f) => f.col === 'id')?.val
@@ -386,12 +407,16 @@ async function handleData(req: NextRequest) {
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       // notificações automáticas (pagamentos, certificados, tickets, doações, …) — nunca falha
       await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null)
+      // v2.8: gamificação — pontos por lição/quiz/inscrição/certificado/review
+      await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       return NextResponse.json({ data: res.data })
     }
     if (body.op === 'upsert' && payload) {
       const res = await client.from(T).upsert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
+      // v2.8: gamificação — lições concluídas via upsert (sala de aula)
+      await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       return NextResponse.json({ data: res.data })
     }
     if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
@@ -403,7 +428,11 @@ async function handleData(req: NextRequest) {
       }
       const res = await (body.op === 'update' ? mq.select().single() : mq) as { error: { message: string } | null; data: unknown }
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      if (body.op === 'update') await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
+      if (body.op === 'update') {
+        await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
+        // v2.8: gamificação — conclusão de curso (is_completed)
+        await awardForMutation(client, T, 'update', payload, res.data as Record<string, unknown> | null, uid)
+      }
       return NextResponse.json({ data: res.data })
     }
     return NextResponse.json({ error: 'Pedido mal formado' }, { status: 400 })

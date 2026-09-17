@@ -438,6 +438,116 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── Gamificação (v2.8) ───────────────────────────────────
+      case 'leaderboard': {
+        // público: top alunos por pontos (sem dados sensíveis)
+        const [up, profiles, ub, badges] = await Promise.all([
+          all('user_points'), all('profiles'), all('user_badges'), all('badges'),
+        ])
+        const data = (up as unknown as { user_id: string; points: number; updated_at?: string }[])
+          .map((p) => {
+            const pr = (profiles as unknown as Profile[]).find((x) => x.id === p.user_id)
+            const myBadges = (ub as unknown as { user_id: string; badge_id: string }[]).filter((b) => b.user_id === p.user_id)
+            return {
+              user_id: p.user_id,
+              points: p.points || 0,
+              updated_at: p.updated_at,
+              full_name: pr?.full_name || 'Anónimo',
+              avatar_base64: pr?.avatar_base64 || null,
+              badges: myBadges.map((b) => {
+                const def = (badges as unknown as { id: string; name: string; icon: string }[]).find((x) => x.id === b.badge_id)
+                return def ? { name: def.name, icon: def.icon } : null
+              }).filter(Boolean),
+            }
+          })
+          .filter((r) => r.full_name !== 'Anónimo' || r.points > 0)
+          .sort((a, b) => b.points - a.points)
+          .slice(0, 50)
+        return NextResponse.json({ data })
+      }
+
+      case 'my_gamification': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [up, ub, badges, ledger] = await Promise.all([
+          all('user_points'), all('user_badges'), all('badges'), all('points_ledger'),
+        ])
+        const myPoints = (up as unknown as { user_id: string; points: number }[]).find((p) => p.user_id === uid)?.points || 0
+        const rank = (up as unknown as { user_id: string; points: number }[]).filter((p) => p.points > myPoints).length + 1
+        const data = {
+          points: myPoints,
+          rank,
+          total_ranked: up.length,
+          badges: (ub as unknown as { user_id: string; badge_id: string; awarded_at: string }[])
+            .filter((b) => b.user_id === uid)
+            .map((b) => {
+              const def = (badges as unknown as { id: string; code: string; name: string; description: string; icon: string; points_required: number }[]).find((x) => x.id === b.badge_id)
+              return def ? { ...def, awarded_at: b.awarded_at } : null
+            }).filter(Boolean),
+          all_badges: badges,
+          recent: (ledger as unknown as { user_id: string; action: string; ref_id: string | null; points: number; created_at: string }[])
+            .filter((l) => l.user_id === uid)
+            .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+            .slice(0, 15),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'gamification_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [up, profiles, ub, badges, ledger] = await Promise.all([
+          all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('points_ledger'),
+        ])
+        const totalPoints = (up as unknown as { points: number }[]).reduce((s, p) => s + (p.points || 0), 0)
+        const data = {
+          total_awarded: totalPoints,
+          users_with_points: up.length,
+          badge_defs: badges,
+          awards: (ub as unknown as { user_id: string; badge_id: string; awarded_at: string }[])
+            .sort((a, b) => (a.awarded_at < b.awarded_at ? 1 : -1))
+            .slice(0, 100)
+            .map((b) => ({
+              ...b,
+              user_name: (profiles as unknown as Profile[]).find((x) => x.id === b.user_id)?.full_name || '—',
+              badge_name: (badges as unknown as { id: string; name: string }[]).find((x) => x.id === b.badge_id)?.name || '—',
+            })),
+          top: (up as unknown as { user_id: string; points: number }[])
+            .sort((a, b) => b.points - a.points).slice(0, 10)
+            .map((p) => ({ ...p, full_name: (profiles as unknown as Profile[]).find((x) => x.id === p.user_id)?.full_name || '—' })),
+          recent_ledger: (ledger as unknown as { user_id: string; action: string; points: number; created_at: string }[])
+            .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 50)
+            .map((l) => ({ ...l, user_name: (profiles as unknown as Profile[]).find((x) => x.id === l.user_id)?.full_name || '—' })),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // ─── Perfil público de formador (SSR /t/[id] e app) ───────
+      case 'trainer_public': {
+        const pid = String(params.id || '')
+        const { data: prof } = await C.from('profiles').select('id, full_name, bio, avatar_base64, role, created_at').eq('id', pid).eq('role', 'instructor').maybeSingle()
+        const trainer = prof as Record<string, unknown> | null
+        if (!trainer) return NextResponse.json({ error: 'Formador não encontrado' }, { status: 404 })
+        const { data: crs } = await C.from('courses').select('id, title, slug, short_description, price, discount_price, currency, is_free, thumbnail_base64, level, language, created_at').eq('instructor_id', pid).eq('status', 'published').order('created_at', { ascending: false })
+        const courses = (crs || []) as { id: string }[]
+        let total_students = 0
+        try {
+          if (courses.length) {
+            const { count } = await C.from('enrollments').select('*', { count: 'exact', head: true }).in('course_id', courses.map((c) => c.id))
+            total_students = count ?? 0
+          }
+        } catch { /* ignore */ }
+        return NextResponse.json({
+          data: {
+            trainer: {
+              id: trainer.id, full_name: trainer.full_name, bio: trainer.bio,
+              avatar_base64: trainer.avatar_base64, created_at: trainer.created_at,
+            },
+            courses,
+            total_students,
+            total_courses: courses.length,
+          },
+        })
+      }
+
       default:
         return NextResponse.json({ error: 'View desconhecida: ' + view }, { status: 404 })
     }

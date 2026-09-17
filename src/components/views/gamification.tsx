@@ -1,0 +1,188 @@
+// Carsai LMS — Gamificação do estudante (v2.8): pontos, medalhas e leaderboard
+'use client'
+import React, { useEffect, useState } from 'react'
+import {
+  Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck,
+} from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtDate } from '@/lib/client'
+import { Loading, Empty, StatCard, B64Image } from '@/components/lms/shared'
+
+const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
+  award: Award, star: Star, trophy: Trophy, crown: Crown, gem: Gem,
+  medal: Medal, sparkles: Sparkles, shield: ShieldCheck,
+}
+
+const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  lesson: PlayCircle, quiz: FileQuestion, enrollment: Flag,
+  course: GraduationCap, certificate: Award, review: MessageSquareHeart, manual: Star,
+}
+
+interface LeaderRow {
+  user_id: string; points: number; full_name: string
+  avatar_base64?: string | null
+  badges: ({ name: string; icon: string } | null)[]
+}
+interface MyGamification {
+  points: number; rank: number; total_ranked: number
+  badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; awarded_at: string }[]
+  all_badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; auto_award: boolean }[]
+  recent: { action: string; ref_id: string | null; points: number; created_at: string }[]
+}
+
+export function GamificationPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [mine, setMine] = useState<MyGamification | null>(null)
+  const [board, setBoard] = useState<LeaderRow[]>([])
+
+  useEffect(() => {
+    if (!profile) return
+    api.view<MyGamification>('my_gamification').then((r) => setMine(r.data)).catch(() => setMine(null))
+    api.view<LeaderRow[]>('leaderboard').then((r) => setBoard(r.data || [])).catch(() => setBoard([]))
+  }, [profile])
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  if (!mine) return <Loading />
+
+  const earnedIds = new Set(mine.badges.map((b) => b.code))
+  const actionLabel: Record<string, string> = {
+    lesson: t('gm.actLesson'), quiz: t('gm.actQuiz'), enrollment: t('gm.actEnrollment'),
+    course: t('gm.actCourse'), certificate: t('gm.actCertificate'), review: t('gm.actReview'), manual: t('gm.actManual'),
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8" data-testid="gamification">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-500" /> {t('gm.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('gm.subtitle')}</p>
+      </div>
+
+      {/* Os meus números */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" />
+        <StatCard icon={Trophy} label={t('gm.myRank')} value={`#${mine.rank}`} tone="primary" />
+        <StatCard icon={Medal} label={t('gm.myBadges')} value={mine.badges.length} tone="violet" />
+        <StatCard icon={Sparkles} label={t('gm.totalPlayers')} value={mine.total_ranked} tone="green" />
+      </div>
+
+      {/* Como ganhar pontos */}
+      <Card className="py-0">
+        <CardContent className="p-5 space-y-3">
+          <h2 className="font-semibold">{t('gm.howTo')}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-sm">
+            {([
+              ['lesson', 'gm.actLesson', 'gm.ptLesson'], ['quiz', 'gm.actQuiz', 'gm.ptQuiz'],
+              ['enrollment', 'gm.actEnrollment', 'gm.ptEnrollment'], ['course', 'gm.actCourse', 'gm.ptCourse'],
+              ['certificate', 'gm.actCertificate', 'gm.ptCertificate'], ['review', 'gm.actReview', 'gm.ptReview'],
+            ] as const).map(([k, label, pts]) => {
+              const Icon = ACTION_ICONS[k] || Star
+              return (
+                <div key={k} className="rounded-xl border bg-background p-3 space-y-1">
+                  <Icon className="w-5 h-5 mx-auto text-orange-600" />
+                  <p className="font-medium text-xs leading-tight">{t(label)}</p>
+                  <p className="text-orange-600 font-bold text-sm">+{t(pts)}</p>
+                </div>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Medalhas */}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-lg">{t('gm.badgesTitle')}</h2>
+        {(!mine.all_badges || mine.all_badges.length === 0) ? (
+          <Empty icon={Medal} title={t('c.noData')} />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {mine.all_badges.map((b) => {
+              const earned = earnedIds.has(b.code)
+              const Icon = BADGE_ICONS[b.icon] || Award
+              return (
+                <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'}`}>
+                  <CardContent className="p-4 text-center space-y-2">
+                    <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center ${earned ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-white' : 'bg-muted text-muted-foreground'}`}>
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <p className="font-semibold text-sm leading-tight">{b.name}</p>
+                    {b.description && <p className="text-xs text-muted-foreground leading-snug">{b.description}</p>}
+                    <p className="text-xs font-medium">
+                      {earned
+                        ? <span className="text-amber-600">✓ {t('gm.earned')}</span>
+                        : b.points_required > 0
+                          ? <span className="text-muted-foreground">{t('gm.requires')} {b.points_required}</span>
+                          : <span className="text-muted-foreground">{t('gm.locked')}</span>}
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Actividade recente */}
+      {mine.recent.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="font-semibold text-lg">{t('gm.recent')}</h2>
+          <div className="rounded-2xl border divide-y">
+            {mine.recent.map((r, i) => {
+              const Icon = ACTION_ICONS[r.action] || Star
+              return (
+                <div key={i} className="flex items-center gap-3 p-3 text-sm">
+                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span className="flex-1">{actionLabel[r.action] || r.action}</span>
+                  <span className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</span>
+                  <span className="font-semibold text-green-600">+{r.points}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Leaderboard */}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-lg">{t('gm.boardTitle')}</h2>
+        {board.length === 0 ? (
+          <Empty icon={Trophy} title={t('gm.boardEmpty')} />
+        ) : (
+          <div className="rounded-2xl border divide-y overflow-hidden">
+            {board.map((r, i) => {
+              const isMe = r.user_id === profile.id
+              const medalColor = i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-400' : i === 2 ? 'text-orange-700' : 'text-muted-foreground'
+              return (
+                <div key={r.user_id} className={`flex items-center gap-3 p-3 text-sm ${isMe ? 'bg-orange-500/10' : ''}`}>
+                  <span className={`w-8 text-center font-bold ${medalColor}`}>{i < 3 ? ['🥇', '🥈', '🥉'][i] : `#${i + 1}`}</span>
+                  <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase shrink-0">
+                    {r.avatar_base64
+                      ? <B64Image src={r.avatar_base64} alt={r.full_name} seed={r.user_id} className="w-full h-full object-cover" />
+                      : r.full_name.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}</p>
+                    {r.badges.length > 0 && (
+                      <p className="text-xs text-muted-foreground truncate">🏅 {r.badges.map((b) => b?.name).filter(Boolean).join(', ')}</p>
+                    )}
+                  </div>
+                  <span className="font-bold text-orange-600">{r.points} <span className="text-xs font-normal text-muted-foreground">{t('gm.pts')}</span></span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <BookOpen className="w-3.5 h-3.5" /> {t('gm.antiCheat')}
+      </p>
+    </div>
+  )
+}

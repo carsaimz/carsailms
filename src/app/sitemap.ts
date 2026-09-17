@@ -46,6 +46,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.8,
         })
       }
+      // v2.8: posts publicados → páginas SSR /b/[slug]
+      const { data: posts } = await client.from('posts').select('slug, created_at').eq('status', 'published').limit(500)
+      for (const p of (posts || []) as { slug?: string; created_at?: string }[]) {
+        if (!p.slug) continue
+        entries.push({
+          url: `${base}/b/${p.slug}`,
+          lastModified: p.created_at ? new Date(p.created_at) : now,
+          changeFrequency: 'monthly',
+          priority: 0.6,
+        })
+      }
     }
   } catch { /* banco indisponível — devolve só as estáticas */ }
 

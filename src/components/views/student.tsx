@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
-  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye,
+  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -89,10 +89,13 @@ export function StudentDashboard() {
     enrolled: number; completed: number; certificates: number; pending_payments: number; avg_progress: number
     courses: (Enrollment & { course_title?: string; thumbnail_base64?: string | null; level?: string; total_lessons?: number; completed_lessons?: number })[]
   } | null>(null)
+  const [points, setPoints] = useState<number | null>(null)
 
   useEffect(() => {
     if (!profile) return
     api.view<typeof data>('student_dashboard').then((r) => setData(r.data)).catch(() => setData(null))
+    // v2.8: pontos de gamificação (silencioso se o banco não estiver migrado)
+    api.view<{ points: number }>('my_gamification').then((r) => setPoints(r.data?.points ?? 0)).catch(() => setPoints(null))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -107,11 +110,12 @@ export function StudentDashboard() {
         <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
         <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
         <StatCard icon={Trophy} label={t('st.certs')} value={data.certificates} tone="amber" />
         <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
+        {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
       </div>
 
       {active && (

@@ -738,5 +738,159 @@ update posts set slug = 'post-' || left(replace(id::text, '-', ''), 12) where co
 update categories set slug = 'cat-' || left(replace(id::text, '-', ''), 12) where coalesce(slug, '') = '';
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.7
+-- Gamificação (v2.8) — pontos, medalhas e leaderboard
+-- ============================================================
+
+-- Livro-razão de pontos: cada acção vale pontos uma única vez
+-- (unique(user_id, action, ref_id) garante idempotência).
+create table if not exists points_ledger (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  action text not null check (action in ('lesson','quiz','enrollment','course','certificate','review','manual')),
+  ref_id text,
+  points integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists idx_points_ledger_unique on points_ledger(user_id, action, coalesce(ref_id, ''));
+create index if not exists idx_points_ledger_user on points_ledger(user_id, created_at desc);
+alter table points_ledger enable row level security;
+drop policy if exists "ledger_read_own" on points_ledger;
+create policy "ledger_read_own" on points_ledger for select using (auth.uid() = user_id or public.is_admin());
+
+-- Totais por utilizador (alimentam o leaderboard público)
+create table if not exists user_points (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  points integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table user_points enable row level security;
+drop policy if exists "upoints_read" on user_points;
+create policy "upoints_read" on user_points for select using (true);
+
+-- Catálogo de medalhas (admin edita; códigos reservados ao auto-award)
+create table if not exists badges (
+  id uuid primary key default uuid_generate_v4(),
+  code text not null unique,
+  name text not null,
+  description text,
+  icon text not null default 'award',
+  points_required integer not null default 0,
+  auto_award boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table badges enable row level security;
+drop policy if exists "badges_read" on badges;
+create policy "badges_read" on badges for select using (true);
+drop policy if exists "badges_admin" on badges;
+create policy "badges_admin" on badges for all using (public.is_admin()) with check (public.is_admin());
+
+-- Medalhas conquistadas
+create table if not exists user_badges (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  badge_id uuid not null references badges(id) on delete cascade,
+  awarded_at timestamptz not null default now(),
+  unique(user_id, badge_id)
+);
+create index if not exists idx_user_badges_user on user_badges(user_id);
+alter table user_badges enable row level security;
+drop policy if exists "ubadges_read" on user_badges;
+create policy "ubadges_read" on user_badges for select using (true);
+drop policy if exists "ubadges_admin" on user_badges;
+create policy "ubadges_admin" on user_badges for all using (public.is_admin()) with check (public.is_admin());
+
+-- Catálogo inicial (nomes editáveis pelo admin; seeds em PT)
+insert into badges (code, name, description, icon, points_required) values
+  ('first_lesson', 'Primeiros Passos', 'Concluiu a primeira lição', 'play', 0),
+  ('first_quiz', 'Mestre do Quiz', 'Passou no primeiro quiz', 'help-circle', 0),
+  ('first_course', 'Formação Concluída', 'Concluiu o primeiro curso', 'graduation-cap', 0),
+  ('first_certificate', 'Certificado Obtido', 'Recebeu o primeiro certificado', 'award', 0),
+  ('points_100', '100 Pontos', 'Acumulou 100 pontos', 'star', 100),
+  ('points_500', '500 Pontos', 'Acumulou 500 pontos', 'trophy', 500),
+  ('points_1000', '1000 Pontos', 'Acumulou 1000 pontos', 'crown', 1000),
+  ('points_2500', '2500 Pontos', 'Acumulou 2500 pontos', 'gem', 2500)
+on conflict (code) do nothing;
+
+-- ── RPC: adicionar pontos de forma idempotente ───────────────
+create or replace function public.add_points(p_user uuid, p_action text, p_ref text, p_points integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into points_ledger (user_id, action, ref_id, points)
+  values (p_user, p_action, p_ref, p_points)
+  on conflict (user_id, action, coalesce(ref_id, '')) do nothing;
+  if found then
+    insert into user_points (user_id, points)
+    values (p_user, p_points)
+    on conflict (user_id) do update
+      set points = user_points.points + excluded.points,
+          updated_at = now();
+  end if;
+end;
+$$;
+
+-- ── RPC: atribuir automaticamente medalhas por critério ──────
+create or replace function public.check_badges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_badge uuid;
+  v_count integer;
+  v_points integer;
+  v_code text;
+begin
+  -- primeira lição concluída
+  if exists (select 1 from lesson_progress where user_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_lesson';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro quiz realizado
+  if exists (select 1 from quiz_attempts where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_quiz';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro curso concluído
+  if exists (select 1 from enrollments where student_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_course';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro certificado
+  if exists (select 1 from certificates where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_certificate';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- limiares de pontos (badges points_N com auto_award activo)
+  select coalesce((select points from user_points where user_id = p_user), 0) into v_points;
+  foreach v_code in array array['points_100','points_500','points_1000','points_2500'] loop
+    if exists (
+      select 1 from badges
+      where code = v_code and auto_award and points_required <= v_points
+    ) then
+      select id into v_badge from badges where code = v_code;
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end loop;
+end;
+$$;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.8
 -- ============================================================

@@ -75,20 +75,30 @@
 - [x] **Ícones da app Android**: assets gerados para `@capacitor/assets` a partir dos ícones do repo `carsailms-app` (logo Carsai sobre gradiente); workflow Android gera ícones/splash automaticamente
 - [x] i18n das novidades nos 8 idiomas (em.*)
 
-### v2.7 — Recuperação de palavra-passe, e-mails no idioma do utilizador e slugs garantidos *(actual)*
+### v2.7 — Recuperação de palavra-passe, e-mails no idioma do utilizador e slugs garantidos
 - [x] **Recuperação de palavra-passe**: "Esqueceu a palavra-passe?" envia link por e-mail; página `/reset-password?token=…` com confirmação; tabela `password_resets` (hash SHA-256, expira em 1 h, uso único, tokens anteriores invalidados); rate limit dedicado 5/15 min
 - [x] **E-mails no idioma do utilizador**: preferência em `profiles.preferences.language`, sincronizada automaticamente ao mudar o idioma na UI (e adoptada em novos dispositivos); todos os templates traduzidos nos 8 idiomas; e-mails para a equipa mantêm-se em PT
 - [x] **Slug automático**: API gera slug único a partir do título (cursos/posts/categorias), normaliza acentos, resolve colisões (-2, -3); migração SQL preenche slugs vazios; `/c/[slug]` aceita também id como fallback
 - [x] i18n das novidades nos 8 idiomas (au.* recuperação)
+
+### v2.8 — Gamificação, blog SSR e perfis de formadores *(actual)*
+- [x] **Gamificação completa**: pontos automáticos e idempotentes por acção verificada (lição +10, quiz +25, inscrição +5, curso concluído +100, certificado +50, avaliação +15) via `points_ledger` + RPC `add_points`/`check_badges`; tabelas `user_points`, `badges`, `user_badges` com RLS
+- [x] **8 medalhas automáticas**: primeira lição, primeiro quiz, primeiro curso, primeiro certificado e limiares de 100/500/1000/2500 pontos (auto-award configurable pelo admin)
+- [x] **Página /student/leaderboard**: top 50 com medalhas 🥇🥈🥉, destaque do utilizador, badges conquistadas, actividade recente e tabela "como ganhar pontos"; cartão de pontos no painel do estudante
+- [x] **Admin de gamificação** (`admin/gamification`): estatísticas, CRUD de medalhas, atribuição manual a estudantes, top 10 e últimas pontuações
+- [x] **Blog SSR `/b/[slug]`**: JSON-LD Article, canonical, OG/Twitter, fallback por id, posts no sitemap.xml; CTA para a app
+- [x] **Perfis de formadores `/t/[id]`**: JSON-LD Person + OfferCatalog, bio/avatar/cursos publicados ligados a `/c/[slug]`; nome do formador na página do curso liga ao perfil
+- [x] i18n das novidades nos 8 idiomas (53 chaves gm.*/ad.gam*/n.leaderboard)
 
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] Configurar Supabase real (wizard) e importar `supabase/schema.sql` (agora inclui `password_resets` + backfill de slugs) — **bloqueante para dados**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8: `points_ledger`, `user_points`, `badges`, `user_badges` + RPC + seed de medalhas — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/pontos**
+- [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
-- [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros
+- [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
 - [ ] Utilizador: colar credenciais SMTP (Gmail app-password) em Configurações → Email e clicar "Testar SMTP" — necessário também para a recuperação de palavra-passe
 - [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
 
@@ -106,9 +116,10 @@
 - [ ] Editor de quiz com banco de perguntas reutilizável por curso
 - [ ] Trabalhos com prazo + rubricas de avaliação
 - [ ] Trilhas de aprendizagem (learning paths) com pré-requisitos
-- [ ] Gamificação: pontos, medalhas, leaderboard semanal
 - [ ] Webinars/aulas ao vivo (integração Google Meet/Jitsi)
-- [ ] Página pública de perfil de formador (bio, cursos, avaliações)
+- [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
+- [ ] Medalhas por avaliação de formadores / streak de dias seguidos a estudar
+- [ ] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos
 
 ### P3 — IA (CarsaiBot)
 - [ ] Streaming de respostas (token a token) no widget
@@ -118,6 +129,7 @@
 - [ ] Geração assistida de quizzes/planos de aula para formadores
 - [ ] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos)
 - [ ] CarsaiBot na Command Palette: perguntar directamente no ⌘K
+- [ ] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha"
 
 ### P0 — Acções do utilizador (precisam das suas credenciais/dispositivo)
 - [ ] Confirmar ícones gerados no próximo build Android (Actions → android-build → artefacto)
@@ -132,7 +144,8 @@
 - [ ] Backup automático do Supabase (schedule) + runbook de restauro
 - [ ] Monitorização: Sentry (front) + alertas de uptime
 - [ ] Testes E2E (Playwright) no pipeline para fluxos críticos (inscrição, pagamento, certificado)
-- [ ] Blog SSR (`/b/[slug]`) com JSON-LD Article — mesmo padrão dos cursos
+- [ ] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
+- [ ] Notificação in-app quando conquista medalha (já inserida pela API; falta campanha na UI de notificações com filtro por tipo)
 
 ### P5 — Crescimento
 - [ ] SEO avançado: índice de cursos no sitemap com imagens, hreflang para 8 idiomas

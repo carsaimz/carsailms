@@ -21,6 +21,7 @@ interface PageCourse {
   language: string
   is_free: boolean
   thumbnail_base64?: string | null
+  instructor_id?: string | null
   instructor_name?: string | null
   category_name?: string | null
   total_students?: number
@@ -75,6 +76,7 @@ async function getCourse(slugOrId: string): Promise<PageCourse | null> {
     language: String(course.language || 'pt'),
     is_free: !!course.is_free,
     thumbnail_base64: (course.thumbnail_base64 as string) || null,
+    instructor_id: (course.instructor_id as string) || null,
     instructor_name,
     category_name: null,
     total_students,
@@ -146,7 +148,11 @@ export default async function CourseLandingPage({ params }: { params: Promise<{ 
           <span className="rounded-full bg-orange-600 text-white px-4 py-1.5 font-semibold">{priceLabel}</span>
           <span className="rounded-full border px-3 py-1.5">Nível: {levelLabel}</span>
           <span className="rounded-full border px-3 py-1.5">Idioma: {course.language.toUpperCase()}</span>
-          {course.instructor_name && <span className="rounded-full border px-3 py-1.5">Formador: {course.instructor_name}</span>}
+          {course.instructor_name && course.instructor_id && (
+            <a href={`${BASE}/t/${course.instructor_id}`} className="rounded-full border px-3 py-1.5 hover:bg-secondary transition-colors">
+              Formador: {course.instructor_name}
+            </a>
+          )}
           {(course.total_students ?? 0) > 0 && <span className="rounded-full border px-3 py-1.5">{course.total_students} alunos</span>}
         </div>
 

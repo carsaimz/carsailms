@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
-  MessageSquareQuote, Handshake, Heart, Quote, Download, Mail,
+  MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +35,7 @@ export const ADMIN_NAV = [
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
+  { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
   { key: 'n.partners', path: 'admin/partners', icon: Handshake },
@@ -1415,6 +1416,186 @@ export function DonationsAdmin() {
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{t('ad.viewProof')}</DialogTitle></DialogHeader>
           {preview && (preview.startsWith('data:image') ? <img src={preview} alt="" className="rounded-xl w-full" /> : <a href={preview} target="_blank" rel="noreferrer" className="text-orange-600 underline">PDF</a>)}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── Gamificação (v2.8) — medalhas, pontos e atribuição manual ──
+interface BadgeDef { id: string; code: string; name: string; description: string | null; icon: string; points_required: number; auto_award: boolean; created_at?: string }
+interface GamAdminData {
+  total_awarded: number; users_with_points: number
+  badge_defs: BadgeDef[]
+  awards: { user_id: string; badge_id: string; awarded_at: string; user_name: string; badge_name: string }[]
+  top: { user_id: string; points: number; full_name: string }[]
+  recent_ledger: { action: string; points: number; created_at: string; user_name: string }[]
+}
+
+const EMPTY_BADGE: BadgeDef = { id: '', code: '', name: '', description: '', icon: 'award', points_required: 0, auto_award: true }
+
+export function GamificationAdmin() {
+  const { t } = useI18n()
+  const [data, setData] = useState<GamAdminData | null>(null)
+  const [users, setUsers] = useState<Profile[]>([])
+  const [form, setForm] = useState<BadgeDef | null>(null)
+  const [manual, setManual] = useState({ userId: '', badgeId: '' })
+
+  const load = useCallback(() => {
+    api.view<GamAdminData>('gamification_admin').then((r) => setData(r.data)).catch(() => setData(null))
+  }, [])
+
+  useEffect(() => {
+    load()
+    api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => {})
+  }, [load])
+
+  const saveBadge = async () => {
+    if (!form || !form.name || !form.code) return toast.error(t('c.error'))
+    const payload = { code: form.code.trim().toLowerCase(), name: form.name, description: form.description || null, icon: form.icon || 'award', points_required: Number(form.points_required) || 0, auto_award: !!form.auto_award }
+    try {
+      if (form.id) await api.data({ op: 'update', table: 'badges', filters: [{ op: 'eq', col: 'id', val: form.id }], payload })
+      else await api.data({ op: 'insert', table: 'badges', payload })
+      toast.success(t('c.saved'))
+      setForm(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const delBadge = async (b: BadgeDef) => {
+    try {
+      await api.data({ op: 'delete', table: 'badges', filters: [{ op: 'eq', col: 'id', val: b.id }] })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const awardManual = async () => {
+    if (!manual.userId || !manual.badgeId) return toast.error(t('c.error'))
+    try {
+      await api.data({ op: 'insert', table: 'user_badges', payload: { user_id: manual.userId, badge_id: manual.badgeId } })
+      toast.success(t('c.saved'))
+      setManual({ userId: '', badgeId: '' }); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!data) return <Loading />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-gamification">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-500" /> {t('ad.gamTitle')}</h1>
+          <p className="text-muted-foreground mt-1">{t('ad.gamSubtitle')}</p>
+        </div>
+        <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatCard icon={Sparkles} label={t('ad.gamTotalPoints')} value={data.total_awarded} tone="amber" />
+        <StatCard icon={Users} label={t('ad.gamUsers')} value={data.users_with_points} tone="primary" />
+        <StatCard icon={Medal} label={t('ad.gamBadgeCount')} value={data.badge_defs?.length || 0} tone="violet" />
+      </div>
+
+      {/* Atribuição manual */}
+      <Card className="py-0"><CardContent className="p-5 space-y-3">
+        <h2 className="font-semibold">{t('ad.gamAwardManual')}</h2>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Select value={manual.userId} onValueChange={(v) => setManual({ ...manual, userId: v })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectUser')} /></SelectTrigger>
+            <SelectContent>
+              {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email})</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={manual.badgeId} onValueChange={(v) => setManual({ ...manual, badgeId: v })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectBadge')} /></SelectTrigger>
+            <SelectContent>
+              {(data.badge_defs || []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button onClick={awardManual} disabled={!manual.userId || !manual.badgeId}><Award className="w-4 h-4 mr-2" /> {t('ad.gamAward')}</Button>
+        </div>
+      </CardContent></Card>
+
+      {/* Catálogo de medalhas */}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-lg">{t('ad.gamBadgesTitle')}</h2>
+        {(data.badge_defs || []).length === 0 ? (
+          <Empty icon={Medal} title={t('c.noData')} />
+        ) : (
+          <div className="rounded-2xl border divide-y">
+            {data.badge_defs.map((b) => (
+              <div key={b.id} className="flex items-center gap-3 p-3 text-sm">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0">
+                  <Medal className="w-4.5 h-4.5 w-[18px] h-[18px]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{b.name} <span className="text-xs text-muted-foreground font-normal">({b.code})</span></p>
+                  <p className="text-xs text-muted-foreground truncate">{b.description || '—'}{b.points_required > 0 ? ` · ${t('ad.gamFrom')} ${b.points_required} ${t('gm.pts')}` : ''}</p>
+                </div>
+                {b.auto_award && <Badge variant="secondary">{t('ad.gamAuto')}</Badge>}
+                <Button size="sm" variant="ghost" onClick={() => setForm({ ...b, description: b.description || '' })}><Pencil className="w-4 h-4" /></Button>
+                <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => delBadge(b)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Top 10 + últimas concessões */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Card className="py-0"><CardContent className="p-5 space-y-2">
+          <h2 className="font-semibold">{t('ad.gamTop')}</h2>
+          {data.top.length === 0 ? <p className="text-sm text-muted-foreground">{t('c.noData')}</p> : data.top.map((u, i) => (
+            <div key={u.user_id} className="flex items-center gap-2 text-sm">
+              <span className="w-6 text-center font-bold text-muted-foreground">#{i + 1}</span>
+              <span className="flex-1 truncate">{u.full_name}</span>
+              <span className="font-semibold text-orange-600">{u.points}</span>
+            </div>
+          ))}
+        </CardContent></Card>
+        <Card className="py-0"><CardContent className="p-5 space-y-2">
+          <h2 className="font-semibold">{t('ad.gamRecent')}</h2>
+          {data.recent_ledger.length === 0 ? <p className="text-sm text-muted-foreground">{t('c.noData')}</p> : data.recent_ledger.slice(0, 10).map((l, i) => (
+            <div key={i} className="flex items-center gap-2 text-sm">
+              <span className="flex-1 truncate">{l.user_name} · {l.action}</span>
+              <span className="text-xs text-muted-foreground">{fmtDate(l.created_at)}</span>
+              <span className="font-semibold text-green-600">+{l.points}</span>
+            </div>
+          ))}
+        </CardContent></Card>
+      </div>
+
+      {/* Editor de medalha */}
+      <Dialog open={!!form} onOpenChange={(v) => !v && setForm(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{form?.id ? t('ad.gamEditBadge') : t('ad.gamNewBadge')}</DialogTitle></DialogHeader>
+          {form && (
+            <div className="space-y-3">
+              <div><Label>{t('ad.gamCode')} *</Label>
+                <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="ex: points_5000" disabled={!!form.id} /></div>
+              <div><Label>{t('ad.gamName')} *</Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+              <div><Label>{t('ad.gamDesc')}</Label>
+                <Textarea rows={2} value={form.description || ''} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>{t('ad.gamIcon')}</Label>
+                  <Select value={form.icon} onValueChange={(v) => setForm({ ...form, icon: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {['award', 'star', 'trophy', 'crown', 'gem', 'medal', 'play', 'help-circle', 'graduation-cap', 'sparkles', 'shield'].map((ic) => (
+                        <SelectItem key={ic} value={ic}>{ic}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('ad.gamPointsReq')}</Label>
+                  <Input type="number" value={form.points_required} onChange={(e) => setForm({ ...form, points_required: Number(e.target.value) })} /></div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={form.auto_award} onCheckedChange={(v) => setForm({ ...form, auto_award: v })} />
+                <Label>{t('ad.gamAuto')}</Label>
+              </div>
+              <Button className="w-full" onClick={saveBadge}><Check className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
