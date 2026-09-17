@@ -45,9 +45,19 @@ jobs:
       - name: Variáveis / Variables
         id: vars
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          git fetch --tags --force 2>/dev/null || true
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            # disparado pelo workflow 'release': usa a última tag criada / triggered by 'release': use latest tag
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            echo "attach=true" >> $GITHUB_OUTPUT
+          elif [[ $GITHUB_REF == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "attach=true" >> $GITHUB_OUTPUT
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "attach=false" >> $GITHUB_OUTPUT
+          fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "is_tag=$([[ $GITHUB_REF == refs/tags/v* ]] && echo true || echo false)" >> $GITHUB_OUTPUT
 
       - name: Instalar dependências + Capacitor / Install deps + Capacitor
         run: |
@@ -89,7 +99,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
 
       - name: 🔨 Build APK Release assinado / signed
-        if: steps.keystore.outputs.available == 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
           cd android
           ./gradlew assembleRelease --no-daemon \
@@ -100,7 +110,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
 
       - name: 🔨 Build AAB (Play Store) assinado / signed
-        if: steps.keystore.outputs.available == 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
           cd android
           ./gradlew bundleRelease --no-daemon \
@@ -111,7 +121,7 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
 
       - name: Aviso keystore ausente / Missing keystore warning
-        if: steps.keystore.outputs.available != 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: echo "⚠️ Builds release/AAB ignorados — configure os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (workflow 'android-keystore' ajuda a gerar). / Release/AAB builds skipped — configure ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (the 'android-keystore' workflow helps generate them)." >> $GITHUB_STEP_SUMMARY
 
       - name: 📤 Upload artefactos / Upload artifacts
@@ -123,11 +133,11 @@ jobs:
           if-no-files-found: warn
 
       - name: 🚀 Anexar à Release / Attach to Release
-        if: steps.vars.outputs.is_tag == 'true'
+        if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.vars.outputs.version }}
           files: output/*
-          generate_release_notes: true
 
       - name: Resumo / Summary
         run: |
