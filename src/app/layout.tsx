@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Carsai LMS — Aprende hoje, lidera amanhã",
   description:
     "Plataforma de formação online da Carsai Mozambique. Cursos em programação, marketing, negócios e mais, com certificado e pagamentos locais (M-Pesa, e-Mola, M-Kesh).",
-  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "formação", "carsaimz"],
+  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "formação"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
   icons: {

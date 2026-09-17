@@ -5,6 +5,7 @@ import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
+  MessageSquareQuote, Handshake, Heart, Quote,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,9 +31,12 @@ export const ADMIN_NAV = [
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
+  { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
+  { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
+  { key: 'n.partners', path: 'admin/partners', icon: Handshake },
   { key: 'n.posts', path: 'admin/posts', icon: FileText },
   { key: 'n.comments', path: 'admin/comments', icon: MessageCircle },
   { key: 'n.notifications', path: 'admin/notifications', icon: Bell },
@@ -785,12 +789,22 @@ export function SettingsAdmin() {
             <div className="grid sm:grid-cols-3 gap-4">
               <div><Label>Email</Label><Input value={String(form.contact_email || '')} onChange={(e) => upd('contact_email', e.target.value)} className="mt-1.5" /></div>
               <div><Label>{t('c.phone')}</Label><Input value={String(form.contact_phone || '')} onChange={(e) => upd('contact_phone', e.target.value)} className="mt-1.5" /></div>
-              <div><Label>WhatsApp</Label><Input value={String(form.whatsapp || '')} onChange={(e) => upd('whatsapp', e.target.value)} className="mt-1.5" /></div>
+              <div><Label>{t('n.address')}</Label><Input value={String(form.address || '')} onChange={(e) => upd('address', e.target.value)} className="mt-1.5" /></div>
             </div>
             <div className="grid sm:grid-cols-3 gap-4">
-              <div><Label>Facebook</Label><Input value={String(form.facebook || '')} onChange={(e) => upd('facebook', e.target.value)} className="mt-1.5" /></div>
-              <div><Label>Instagram</Label><Input value={String(form.instagram || '')} onChange={(e) => upd('instagram', e.target.value)} className="mt-1.5" /></div>
-              <div><Label>YouTube</Label><Input value={String(form.youtube || '')} onChange={(e) => upd('youtube', e.target.value)} className="mt-1.5" /></div>
+              <div><Label>Facebook</Label><Input value={String(form.facebook || '')} onChange={(e) => upd('facebook', e.target.value)} className="mt-1.5" placeholder="https://facebook.com/…" /></div>
+              <div><Label>Instagram</Label><Input value={String(form.instagram || '')} onChange={(e) => upd('instagram', e.target.value)} className="mt-1.5" placeholder="https://instagram.com/…" /></div>
+              <div><Label>YouTube</Label><Input value={String(form.youtube || '')} onChange={(e) => upd('youtube', e.target.value)} className="mt-1.5" placeholder="https://youtube.com/@…" /></div>
+              <div><Label>GitHub</Label><Input value={String(form.github || '')} onChange={(e) => upd('github', e.target.value)} className="mt-1.5" placeholder="https://github.com/…" /></div>
+              <div><Label>LinkedIn</Label><Input value={String(form.linkedin || '')} onChange={(e) => upd('linkedin', e.target.value)} className="mt-1.5" placeholder="https://linkedin.com/…" /></div>
+              <div><Label>X (Twitter)</Label><Input value={String(form.twitter || '')} onChange={(e) => upd('twitter', e.target.value)} className="mt-1.5" placeholder="https://x.com/…" /></div>
+              <div><Label>TikTok</Label><Input value={String(form.tiktok || '')} onChange={(e) => upd('tiktok', e.target.value)} className="mt-1.5" placeholder="https://tiktok.com/@…" /></div>
+              <div><Label>WhatsApp</Label><Input value={String(form.whatsapp || '')} onChange={(e) => upd('whatsapp', e.target.value)} className="mt-1.5" placeholder="+258 84 … ou https://wa.me/…" /></div>
+              <div><Label>Telegram</Label><Input value={String(form.telegram || '')} onChange={(e) => upd('telegram', e.target.value)} className="mt-1.5" placeholder="https://t.me/…" /></div>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div><Label>{t('ad.donationGoal')}</Label><Input type="number" min="0" value={String(form.donation_goal ?? 0)} onChange={(e) => upd('donation_goal', Number(e.target.value) || 0)} className="mt-1.5" /></div>
+              <div className="sm:col-span-2"><Label>{t('ad.donationInfo')}</Label><Input value={String(form.donation_info || '')} onChange={(e) => upd('donation_info', e.target.value)} className="mt-1.5" placeholder={t('ad.donationInfoPh')} /></div>
             </div>
             <div><Label>{t('n.terms')}</Label><div className="mt-1.5"><RichEditor value={String(form.terms_content || '')} onChange={(v) => upd('terms_content', v)} minHeight={120} /></div></div>
             <div><Label>{t('n.privacy')}</Label><div className="mt-1.5"><RichEditor value={String(form.privacy_content || '')} onChange={(v) => upd('privacy_content', v)} minHeight={120} /></div></div>
@@ -909,6 +923,322 @@ export function ProfilePage() {
         <div><Label>Bio</Label><Textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1.5" /></div>
         <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
       </CardContent></Card>
+    </div>
+  )
+}
+
+// ─── Depoimentos (moderação) ─────────────────────────────────
+interface TestimonialRow {
+  id: string; user_id?: string | null; name: string; role?: string | null
+  rating: number; content: string; course_id?: string | null; status: string; created_at?: string
+}
+
+export function TestimonialsAdmin() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<TestimonialRow[] | null>(null)
+  const [filter, setFilter] = useState('all')
+
+  const load = useCallback(() => {
+    api.data<TestimonialRow[]>({ op: 'select', table: 'testimonials', order: { col: 'created_at', ascending: false } })
+      .then((r) => setItems(r.data || [])).catch(() => setItems([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const setStatus = async (row: TestimonialRow, status: string) => {
+    try {
+      await api.data({ op: 'update', table: 'testimonials', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { status } })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+  const del = async (row: TestimonialRow) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'testimonials', filters: [{ op: 'eq', col: 'id', val: row.id }] })
+    load()
+  }
+
+  if (!items) return <Loading />
+  const list = filter === 'all' ? items : items.filter((x) => x.status === filter)
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-testimonials">
+      <h1 className="text-2xl font-bold">{t('ad.testimonials')}</h1>
+      <Tabs value={filter} onValueChange={setFilter}>
+        <TabsList>
+          <TabsTrigger value="all">{t('c.all')} ({items.length})</TabsTrigger>
+          <TabsTrigger value="pending">{t('s.pending')} ({items.filter((x) => x.status === 'pending').length})</TabsTrigger>
+          <TabsTrigger value="approved">{t('s.published').toLowerCase()} ({items.filter((x) => x.status === 'approved').length})</TabsTrigger>
+          <TabsTrigger value="rejected">{t('s.rejected')} ({items.filter((x) => x.status === 'rejected').length})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {list.length === 0 ? <Empty icon={MessageSquareQuote} title={t('tm.empty')} /> : (
+        <div className="space-y-3">
+          {list.map((row) => (
+            <Card key={row.id} className="py-0"><CardContent className="p-4 space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-sm">{row.name} <span className="font-normal text-muted-foreground">· {row.role || t('tm.student')}</span></p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <Star key={i} className={`w-3.5 h-3.5 ${i <= row.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />
+                    ))}
+                    <span className="text-xs text-muted-foreground ml-1.5">{fmtDate(row.created_at)}</span>
+                  </div>
+                </div>
+                <Badge variant={row.status === 'approved' ? 'default' : row.status === 'rejected' ? 'destructive' : 'secondary'}>
+                  {row.status === 'approved' ? t('s.published').toLowerCase() : row.status === 'rejected' ? t('s.rejected') : t('s.pending')}
+                </Badge>
+              </div>
+              <p className="text-sm leading-relaxed">“{row.content}”</p>
+              <div className="flex gap-2 pt-1">
+                {row.status !== 'approved' && <Button size="sm" onClick={() => setStatus(row, 'approved')}><Check className="w-4 h-4 mr-1" />{t('ad.approve')}</Button>}
+                {row.status !== 'rejected' && <Button size="sm" variant="outline" onClick={() => setStatus(row, 'rejected')}><X className="w-4 h-4 mr-1" />{t('ad.reject')}</Button>}
+                <Button size="sm" variant="ghost" className="text-rose-600 ml-auto" onClick={() => del(row)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Parceiros (CRUD + candidaturas) ─────────────────────────
+interface PartnerRow {
+  id: string; name: string; kind: 'partner' | 'supporter' | 'funder'
+  logo_base64?: string | null; website?: string | null; description?: string | null
+  sort_order?: number; status: string; created_at?: string
+}
+interface ApplicationRow {
+  id: string; org_name: string; contact_name?: string | null; email?: string | null
+  phone?: string | null; kind: string; message?: string | null; status: string; created_at?: string
+}
+
+export function PartnersAdmin() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<PartnerRow[] | null>(null)
+  const [apps, setApps] = useState<ApplicationRow[] | null>(null)
+  const [editing, setEditing] = useState<Partial<PartnerRow> | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    api.data<PartnerRow[]>({ op: 'select', table: 'partners', order: { col: 'sort_order', ascending: true } })
+      .then((r) => setItems(r.data || [])).catch(() => setItems([]))
+    api.data<ApplicationRow[]>({ op: 'select', table: 'partner_applications', order: { col: 'created_at', ascending: false } })
+      .then((r) => setApps(r.data || [])).catch(() => setApps([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!editing?.name) return
+    setBusy(true)
+    try {
+      await api.data({
+        op: editing.id ? 'update' : 'insert', table: 'partners',
+        filters: editing.id ? [{ op: 'eq', col: 'id', val: editing.id }] : undefined,
+        payload: {
+          name: editing.name, kind: editing.kind || 'partner',
+          logo_base64: editing.logo_base64 || null, website: editing.website || null,
+          description: editing.description || null, sort_order: Number(editing.sort_order) || 0,
+          status: editing.status || 'active',
+        },
+      })
+      toast.success(t('c.saved')); setEditing(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const del = async (row: PartnerRow) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'partners', filters: [{ op: 'eq', col: 'id', val: row.id }] })
+    load()
+  }
+  const handleApp = async (app: ApplicationRow, status: 'handled') => {
+    await api.data({ op: 'update', table: 'partner_applications', filters: [{ op: 'eq', col: 'id', val: app.id }], payload: { status } })
+    load()
+  }
+
+  if (!items || !apps) return <Loading />
+  const kindLabel = (k: string) => (k === 'partner' ? t('pa.kindPartner') : k === 'supporter' ? t('pa.kindSupporter') : t('pa.kindFunder'))
+  const newApps = apps.filter((a) => a.status === 'new')
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="admin-partners">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">{t('ad.partnersMgmt')}</h1>
+        <Button onClick={() => setEditing({ kind: 'partner', status: 'active' })}><Plus className="w-4 h-4 mr-1.5" />{t('c.create')}</Button>
+      </div>
+
+      {/* Candidaturas novas */}
+      {newApps.length > 0 && (
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5"><CardContent className="p-4 space-y-3">
+          <p className="font-semibold text-sm flex items-center gap-2"><Quote className="w-4 h-4 text-amber-600" /> {t('ad.newApplications')} ({newApps.length})</p>
+          {newApps.map((a) => (
+            <div key={a.id} className="rounded-xl border bg-background p-3 space-y-1">
+              <p className="text-sm font-semibold">{a.org_name} <span className="font-normal text-muted-foreground">· {kindLabel(a.kind)}</span></p>
+              <p className="text-xs text-muted-foreground">{a.contact_name || '—'} · {a.email || '—'} · {a.phone || '—'} · {fmtDate(a.created_at)}</p>
+              {a.message && <p className="text-sm">“{a.message}”</p>}
+              <Button size="sm" variant="outline" onClick={() => handleApp(a, 'handled')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.markHandled')}</Button>
+            </div>
+          ))}
+        </CardContent></Card>
+      )}
+
+      {items.length === 0 ? <Empty icon={Handshake} title={t('pa.empty')} /> : (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {items.map((p) => (
+            <Card key={p.id} className="py-0"><CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                {p.logo_base64 ? <img src={p.logo_base64} alt={p.name} className="w-10 h-10 rounded-lg object-contain bg-secondary" /> : <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center font-bold">{p.name.charAt(0)}</div>}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm truncate">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">{kindLabel(p.kind)} · {p.status === 'active' ? t('s.active') : t('s.suspended')}</p>
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(p)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+
+      {/* Editor */}
+      <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing?.id ? t('c.edit') : t('c.create')}</DialogTitle></DialogHeader>
+          {editing && (
+            <div className="space-y-3">
+              <div><Label>{t('ad.name')} *</Label><Input value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="mt-1.5" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>{t('ad.kind')}</Label>
+                  <Select value={editing.kind || 'partner'} onValueChange={(v) => setEditing({ ...editing, kind: v as PartnerRow['kind'] })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="partner">{t('pa.kindPartner')}</SelectItem>
+                      <SelectItem value="supporter">{t('pa.kindSupporter')}</SelectItem>
+                      <SelectItem value="funder">{t('pa.kindFunder')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>{t('c.status')}</Label>
+                  <Select value={editing.status || 'active'} onValueChange={(v) => setEditing({ ...editing, status: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">{t('s.active')}</SelectItem>
+                      <SelectItem value="inactive">{t('s.suspended')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div><Label>Website</Label><Input value={editing.website || ''} onChange={(e) => setEditing({ ...editing, website: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
+              <div><Label>{t('ad.description')}</Label><Textarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('ad.sortOrder')}</Label><Input type="number" value={editing.sort_order ?? 0} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div>
+                <Label>{t('ad.logo')}</Label>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <label className="flex-1 cursor-pointer">
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEditing({ ...editing, logo_base64: await fileToBase64(f, 300) }) }} />
+                    <span className="flex items-center justify-center gap-2 border border-dashed rounded-xl px-4 py-2.5 text-sm text-muted-foreground hover:bg-secondary">
+                      <Upload className="w-4 h-4" /> {editing.logo_base64 ? t('dn.proofOk') : t('ad.logoChoose')}
+                    </span>
+                  </label>
+                  {editing.logo_base64 && <img src={editing.logo_base64} alt="" className="w-10 h-10 rounded-lg object-contain bg-secondary" />}
+                </div>
+              </div>
+              <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── Doações (confirmação) ───────────────────────────────────
+interface DonationRow {
+  id: string; donor_name: string; email?: string | null; amount: number; currency: string
+  method?: string | null; reference?: string | null; proof_base64?: string | null
+  message?: string | null; anonymous: boolean; status: string; created_at?: string
+}
+
+export function DonationsAdmin() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<DonationRow[] | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [filter, setFilter] = useState('all')
+
+  const load = useCallback(() => {
+    api.data<DonationRow[]>({ op: 'select', table: 'donations', order: { col: 'created_at', ascending: false } })
+      .then((r) => setItems(r.data || [])).catch(() => setItems([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const setStatus = async (row: DonationRow, status: string) => {
+    try {
+      await api.data({ op: 'update', table: 'donations', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { status } })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+  const del = async (row: DonationRow) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'donations', filters: [{ op: 'eq', col: 'id', val: row.id }] })
+    load()
+  }
+
+  if (!items) return <Loading />
+  const list = filter === 'all' ? items : items.filter((x) => x.status === filter)
+  const totals = {
+    confirmed: items.filter((x) => x.status === 'confirmed').reduce((s, x) => s + Number(x.amount || 0), 0),
+    pending: items.filter((x) => x.status === 'pending').length,
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-donations">
+      <h1 className="text-2xl font-bold">{t('ad.donationsMgmt')}</h1>
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard icon={Heart} label={t('dn.raised')} value={fmtMoney(totals.confirmed)} tone="green" />
+        <StatCard icon={Wallet} label={t('s.pending')} value={totals.pending} tone="amber" />
+      </div>
+      <Tabs value={filter} onValueChange={setFilter}>
+        <TabsList>
+          <TabsTrigger value="all">{t('c.all')} ({items.length})</TabsTrigger>
+          <TabsTrigger value="pending">{t('s.pending')} ({items.filter((x) => x.status === 'pending').length})</TabsTrigger>
+          <TabsTrigger value="confirmed">{t('s.active')} ({items.filter((x) => x.status === 'confirmed').length})</TabsTrigger>
+          <TabsTrigger value="rejected">{t('s.rejected')} ({items.filter((x) => x.status === 'rejected').length})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {list.length === 0 ? <Empty icon={Heart} title={t('dn.empty')} /> : (
+        <div className="space-y-3">
+          {list.map((row) => (
+            <Card key={row.id} className="py-0"><CardContent className="p-4 space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm truncate">
+                    {row.anonymous ? t('dn.anon') : row.donor_name}
+                    <span className="font-normal text-muted-foreground"> · {row.method || '—'} {row.reference ? `· ${row.reference}` : ''}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">{row.email || '—'} · {fmtDate(row.created_at)}</p>
+                  {row.message && <p className="text-sm mt-1 text-muted-foreground">“{row.message}”</p>}
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="font-bold text-orange-600">{fmtMoney(Number(row.amount), row.currency)}</p>
+                  <Badge variant={row.status === 'confirmed' ? 'default' : row.status === 'rejected' ? 'destructive' : 'secondary'} className="mt-1">
+                    {row.status === 'confirmed' ? t('s.active') : row.status === 'rejected' ? t('s.rejected') : t('s.pending')}
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1 flex-wrap">
+                {row.status !== 'confirmed' && <Button size="sm" onClick={() => setStatus(row, 'confirmed')}><Check className="w-4 h-4 mr-1" />{t('ad.dnConfirm')}</Button>}
+                {row.status !== 'rejected' && <Button size="sm" variant="outline" onClick={() => setStatus(row, 'rejected')}><X className="w-4 h-4 mr-1" />{t('ad.reject')}</Button>}
+                {row.proof_base64 && <Button size="sm" variant="ghost" onClick={() => setPreview(row.proof_base64 || null)}><Eye className="w-4 h-4 mr-1" />{t('ad.viewProof')}</Button>}
+                <Button size="sm" variant="ghost" className="text-rose-600 ml-auto" onClick={() => del(row)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+      <Dialog open={!!preview} onOpenChange={(v) => !v && setPreview(null)}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{t('ad.viewProof')}</DialogTitle></DialogHeader>
+          {preview && (preview.startsWith('data:image') ? <img src={preview} alt="" className="rounded-xl w-full" /> : <a href={preview} target="_blank" rel="noreferrer" className="text-orange-600 underline">PDF</a>)}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // Carsai LMS — Views compostas (joins calculados server-side)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, isDemoMode, verifySupabaseToken } from '@/lib/server-db'
+import { db, isDemoMode, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
 
@@ -26,6 +26,17 @@ async function getSessionUser() {
 }
 
 export async function POST(req: NextRequest) {
+  try {
+    return await handleViews(req)
+  } catch (e) {
+    if (e instanceof DbNotConfiguredError) {
+      return NextResponse.json({ data: null, notConfigured: true })
+    }
+    throw e
+  }
+}
+
+async function handleViews(req: NextRequest) {
   const { view, params = {} } = await req.json().catch(() => ({ view: null, params: {} }))
   if (!view) return NextResponse.json({ error: 'View não especificada' }, { status: 400 })
   const { user, demo } = await getSessionUser()
@@ -418,10 +429,27 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── Estatísticas públicas reais (página Sobre) ───────────
+      case 'public_stats': {
+        const [courses, profiles, certs, enrollments, testimonials] = await Promise.all([
+          all('courses'), all('profiles'), all('certificates'), all('enrollments'), all('testimonials'),
+        ])
+        const data = {
+          published_courses: courses.filter((c) => c.status === 'published').length,
+          students: profiles.filter((p) => p.role === 'student').length,
+          instructors: profiles.filter((p) => p.role === 'instructor').length,
+          certificates: certs.length,
+          enrollments: enrollments.length,
+          testimonials: testimonials.filter((x) => x.status === 'approved').length,
+        }
+        return NextResponse.json({ data })
+      }
+
       default:
         return NextResponse.json({ error: 'View desconhecida: ' + view }, { status: 404 })
     }
   } catch (e) {
+    if (e instanceof DbNotConfiguredError) throw e
     const msg = e instanceof Error ? e.message : 'Erro no servidor'
     return NextResponse.json({ error: msg }, { status: 500 })
   }

@@ -197,6 +197,6 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   chatbot_api_key: '',
   chatbot_base_url: '',
   chatbot_system_prompt: 'És o assistente virtual do Carsai LMS, plataforma da Carsai Mozambique. Responde em português de forma amigável e ajuda os utilizadores com cursos, inscrições, pagamentos e suporte técnico.',
-  chatbot_sources: 'A Carsai Mozambique (carsaimz) é uma empresa tecnológica moçambicana. A plataforma aceita M-Pesa, e-Mola, M-Kesh, PayPal e transferência. Suporte: geral@carsai.co.mz | +258 84 000 0000.',
+  chatbot_sources: 'A Carsai Mozambique é uma empresa tecnológica moçambicana. A plataforma aceita M-Pesa, e-Mola, M-Kesh, PayPal e transferência. Suporte: geral@carsai.co.mz | +258 84 000 0000.',
   installed: false,
 }

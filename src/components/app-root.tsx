@@ -13,6 +13,7 @@ import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage,
 } from '@/components/views/public'
+import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import {
   AreaShell, StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
   MessagesPage, SupportPage, StudentNotifications,
@@ -24,7 +25,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -68,6 +69,9 @@ function Router() {
       case 'terms': return <StaticPage kind="terms" />
       case 'privacy': return <StaticPage kind="privacy" />
       case 'become-instructor': return <BecomeInstructorPage />
+      case 'testimonials': return <TestimonialsPage />
+      case 'partners': return <PartnersPage />
+      case 'donate': return <DonatePage />
       case 'auth': return <AuthPage tab={q.tab} />
       case 'wizard': return <WizardPage />
       // estudante
@@ -98,6 +102,9 @@ function Router() {
       case 'admin/comments': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
       case 'admin/notifications': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
       case 'admin/tickets': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
+      case 'admin/testimonials': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TestimonialsAdmin /></AreaShell></RoleGuard>
+      case 'admin/partners': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
+      case 'admin/donations': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
       case 'admin/logs': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // partilhado

@@ -533,6 +533,10 @@ export function AboutPage() {
   const { t } = useI18n()
   const { settings, navigate } = useApp()
   const payments = (settings.payment_methods as { name: string }[]) || []
+  const [stats, setStats] = useState<{ published_courses: number; students: number; certificates: number } | null>(null)
+  useEffect(() => {
+    api.view<typeof stats>('public_stats').then((r) => setStats(r.data)).catch(() => setStats(null))
+  }, [])
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       {/* Hero */}
@@ -561,16 +565,16 @@ export function AboutPage() {
           </CardContent></Card>
         ))}
       </div>
-      {/* Estatísticas */}
+      {/* Estatísticas reais do banco de dados */}
       <div className="grid sm:grid-cols-3 gap-4 mt-6">
         {[
-          { icon: GraduationCap, ti: 'h.statsCourses', v: '10+' },
-          { icon: Users, ti: 'h.statsStudents', v: '1000+' },
-          { icon: Award, ti: 'h.statsCert', v: '500+' },
+          { icon: GraduationCap, ti: 'h.statsCourses', v: stats ? String(stats.published_courses) : '…' },
+          { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
+          { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
         ].map((s, i) => (
           <Card key={i} className="py-0 bg-secondary/40 border-dashed"><CardContent className="p-6 text-center">
             <s.icon className="w-7 h-7 mx-auto text-orange-600" />
-            <p className="text-2xl font-bold mt-2">{s.v}</p>
+            <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
             <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
           </CardContent></Card>
         ))}
@@ -800,7 +804,7 @@ export function BecomeInstructorPage() {
 // ─────────────────────────────────────────────────────────────
 export function AuthPage({ tab: initialTab }: { tab?: string }) {
   const { t } = useI18n()
-  const { navigate, loadSession } = useApp()
+  const { navigate, loadSession, demoMode } = useApp()
   const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
@@ -873,7 +877,8 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
           </CardContent>
         </Card>
 
-        {/* Contas demo */}
+        {/* Contas demo (apenas em modo demo — DEMO_MODE=1) */}
+        {demoMode && (
         <Card className="mt-4 py-0 border-dashed">
           <CardContent className="p-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('au.demoTitle')}</p>
@@ -888,6 +893,7 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
             </div>
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   )

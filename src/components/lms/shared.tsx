@@ -191,4 +191,14 @@ export function Empty({ icon: Icon = BookOpen, title, action }: { icon?: React.C
   )
 }
 
+/** Título de secção com ícone (páginas públicas) */
+export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
+  return (
+    <h2 className="text-xl font-semibold flex items-center gap-2.5">
+      <span className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
+      {title}
+    </h2>
+  )
+}
+
 export const icons = { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck }

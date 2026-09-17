@@ -8,13 +8,20 @@ export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
-export const isDemoMode = () => !SUPABASE_URL || !SUPABASE_ANON_KEY
+/** Modo demo (dados falsos) é OPT-IN via variável de ambiente — por omissão tudo vem do banco real.
+ *  Active DEMO_MODE=1 apenas em desenvolvimento local sem Supabase. */
+export const isDemoMode = () =>
+  (process.env.DEMO_MODE === '1' || process.env.NEXT_PUBLIC_DEMO_MODE === '1') && (!SUPABASE_URL || !SUPABASE_ANON_KEY)
+
+export class DbNotConfiguredError extends Error {
+  constructor() { super('DB_NOT_CONFIGURED: Supabase não configurado (defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY)') }
+}
 
 let adminClient: SupabaseClient | null = null
 
 /** Cliente com service-role (apenas server, ignora RLS) */
 export function getAdminClient(): SupabaseClient | null {
-  if (isDemoMode()) return null
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   if (!adminClient) {
     adminClient = createClient(SUPABASE_URL, SERVICE_ROLE || SUPABASE_ANON_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
@@ -25,15 +32,17 @@ export function getAdminClient(): SupabaseClient | null {
 
 /** Cliente anónimo (server) para signInWithPassword */
 export function getAnonClient(): SupabaseClient | null {
-  if (isDemoMode()) return null
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
 }
 
-/** Cliente de dados: supabase real ou demo shim — mesma interface fluente usada pelos handlers */
-export function db() {
+/** Cliente de dados: supabase real (ou demo shim apenas se DEMO_MODE=1).
+ *  Sem banco configurado lança DbNotConfiguredError — as APIs devolvem estado vazio controlado. */
+export function db(): SupabaseClient {
   const admin = getAdminClient()
   if (admin) return admin
-  return demoClient as unknown as SupabaseClient
+  if (isDemoMode()) return demoClient as unknown as SupabaseClient
+  throw new DbNotConfiguredError()
 }
 
 // ─── Autenticação ────────────────────────────────────────────────

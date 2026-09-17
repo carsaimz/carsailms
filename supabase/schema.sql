@@ -611,6 +611,109 @@ create policy "settings_read" on site_settings for select using (true);
 drop policy if exists "settings_admin" on site_settings;
 create policy "settings_admin" on site_settings for all using (public.is_admin()) with check (public.is_admin());
 
+
 -- ============================================================
--- Fim do schema — Carsai LMS v2
+-- v2.3 — Depoimentos, Parceiros, Doações, Candidaturas
+-- (idempotente: pode ser re-executado numa base existente)
+-- ============================================================
+
+-- ─── Depoimentos (testemunhos dos estudantes) ────────────────
+create table if not exists testimonials (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references profiles(id) on delete set null,
+  name text not null,
+  role text,
+  avatar_base64 text,
+  rating int not null default 5 check (rating between 1 and 5),
+  content text not null,
+  course_id uuid references courses(id) on delete set null,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_testimonials_status on testimonials(status, created_at desc);
+
+-- ─── Parceiros / Apoio / Financiadores ───────────────────────
+create table if not exists partners (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  kind text not null default 'partner' check (kind in ('partner','supporter','funder')),
+  logo_base64 text,
+  website text,
+  description text,
+  sort_order int not null default 0,
+  status text not null default 'active' check (status in ('active','inactive')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_partners_kind on partners(kind, sort_order);
+
+-- ─── Doações ─────────────────────────────────────────────────
+create table if not exists donations (
+  id uuid primary key default uuid_generate_v4(),
+  donor_name text not null,
+  email text,
+  amount numeric(12,2) not null default 0 check (amount >= 0),
+  currency text not null default 'MZN',
+  method text,
+  reference text,
+  proof_base64 text,
+  message text,
+  anonymous boolean not null default false,
+  status text not null default 'pending' check (status in ('pending','confirmed','rejected')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_donations_status on donations(status, created_at desc);
+
+-- ─── Candidaturas a parceria / financiamento ─────────────────
+create table if not exists partner_applications (
+  id uuid primary key default uuid_generate_v4(),
+  org_name text not null,
+  contact_name text,
+  email text,
+  phone text,
+  kind text not null default 'partner' check (kind in ('partner','supporter','funder')),
+  message text,
+  status text not null default 'new' check (status in ('new','handled')),
+  created_at timestamptz not null default now()
+);
+
+-- ─── RLS ─────────────────────────────────────────────────────
+alter table testimonials enable row level security;
+alter table partners enable row level security;
+alter table donations enable row level security;
+alter table partner_applications enable row level security;
+
+-- testimonials: público lê aprovados; qualquer um submete (fica pendente); admin gere
+drop policy if exists "testim_read" on testimonials;
+create policy "testim_read" on testimonials for select using (status = 'approved' or public.is_admin());
+drop policy if exists "testim_insert" on testimonials;
+create policy "testim_insert" on testimonials for insert with check (status = 'pending');
+drop policy if exists "testim_admin" on testimonials;
+create policy "testim_admin" on testimonials for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "testim_del" on testimonials;
+create policy "testim_del" on testimonials for delete using (public.is_admin());
+
+-- partners: público lê activos; admin gere tudo
+drop policy if exists "partners_read" on partners;
+create policy "partners_read" on partners for select using (status = 'active' or public.is_admin());
+drop policy if exists "partners_admin" on partners;
+create policy "partners_admin" on partners for all using (public.is_admin()) with check (public.is_admin());
+
+-- donations: público lê confirmadas; qualquer um doa (fica pendente); admin gere
+drop policy if exists "donations_read" on donations;
+create policy "donations_read" on donations for select using (status = 'confirmed' or public.is_admin());
+drop policy if exists "donations_insert" on donations;
+create policy "donations_insert" on donations for insert with check (status = 'pending');
+drop policy if exists "donations_admin" on donations;
+create policy "donations_admin" on donations for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "donations_del" on donations;
+create policy "donations_del" on donations for delete using (public.is_admin());
+
+-- partner_applications: qualquer um candidata-se; admin lê e gere
+drop policy if exists "papps_insert" on partner_applications;
+create policy "papps_insert" on partner_applications for insert with check (true);
+drop policy if exists "papps_admin" on partner_applications;
+create policy "papps_admin" on partner_applications for all using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.3
 -- ============================================================

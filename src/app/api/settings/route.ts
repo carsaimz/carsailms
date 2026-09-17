@@ -10,9 +10,12 @@ const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'api_secret']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
   site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
   contact_email: 'geral@carsai.co.mz', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
-  payment_methods: [], facebook: '', instagram: '', youtube: '', installed: false,
+  payment_methods: [], facebook: '', instagram: '', youtube: '',
+  github: '', linkedin: '', twitter: '', tiktok: '', telegram: '',
+  installed: false,
   chatbot_enabled: true, site_description: '', logo_base64: null, become_instructor_info: '',
   terms_content: '', privacy_content: '',
+  donation_goal: 0, donation_info: '',
 }
 
 async function isAdminUser() {
@@ -42,9 +45,10 @@ export async function GET() {
       if (!admin && SENSITIVE.includes(row.key)) continue
       settings[row.key] = row.value
     }
-    return NextResponse.json({ settings, demoMode: isDemoMode() })
-  } catch {
-    return NextResponse.json({ settings: PUBLIC_DEFAULTS, demoMode: isDemoMode() })
+    return NextResponse.json({ settings, demoMode: isDemoMode(), notConfigured: false })
+  } catch (e) {
+    const notConfigured = e instanceof Error && e.message.startsWith('DB_NOT_CONFIGURED')
+    return NextResponse.json({ settings: PUBLIC_DEFAULTS, demoMode: isDemoMode(), notConfigured })
   }
 }
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Send, Trash2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Markdown } from '@/components/lms/markdown'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
@@ -129,10 +130,15 @@ export function ChatbotWidget() {
                   m.role === 'user' ? 'bg-rose-500/10 text-rose-600' : 'bg-stone-950')}>
                   {m.role === 'user' ? (profile?.full_name?.charAt(0) || 'U') : <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />}
                 </div>
-                <div className={cn('rounded-xl px-3.5 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap',
-                  m.role === 'user' ? 'bg-primary text-primary-foreground rounded-tr-sm' : 'bg-secondary rounded-tl-sm')}>
-                  {m.content}
-                </div>
+                {m.role === 'assistant' ? (
+                  <div className="rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%] bg-secondary">
+                    <Markdown>{m.content}</Markdown>
+                  </div>
+                ) : (
+                  <div className="rounded-xl rounded-tr-sm px-3.5 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap bg-primary text-primary-foreground">
+                    {m.content}
+                  </div>
+                )}
               </div>
             ))}
             {busy && (

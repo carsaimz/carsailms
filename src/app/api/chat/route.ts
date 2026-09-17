@@ -28,12 +28,15 @@ async function getSessionUser() {
 }
 
 async function getChatbotConfig(): Promise<Record<string, unknown>> {
-
-  const res = await db().from('site_settings').select('*').then((r: any) => r)
-  const rows = (res.data || []) as { key: string; value: unknown }[]
-  const cfg: Record<string, unknown> = {}
-  for (const row of rows) cfg[row.key] = row.value
-  return cfg
+  try {
+    const res = await db().from('site_settings').select('*').then((r: any) => r)
+    const rows = (res.data || []) as { key: string; value: unknown }[]
+    const cfg: Record<string, unknown> = {}
+    for (const row of rows) cfg[row.key] = row.value
+    return cfg
+  } catch {
+    return {} // banco indisponível — segue com defaults
+  }
 }
 
 async function buildDbContext(user: Profile | null): Promise<string> {

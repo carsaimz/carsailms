@@ -2,7 +2,7 @@
 // Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, isDemoMode, verifySupabaseToken } from '@/lib/server-db'
+import { db, isDemoMode, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import type { Profile } from '@/lib/types'
 
@@ -43,6 +43,10 @@ const ALLOWED: Record<string, string[]> = {
   assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status'],
   invoices: ['id', 'user_id', 'payment_id', 'number', 'amount', 'currency', 'status'],
   site_settings: ['key', 'value'],
+  testimonials: ['id', 'user_id', 'name', 'role', 'avatar_base64', 'rating', 'content', 'course_id', 'status'],
+  partners: ['id', 'name', 'kind', 'logo_base64', 'website', 'description', 'sort_order', 'status'],
+  donations: ['id', 'donor_name', 'email', 'amount', 'currency', 'method', 'reference', 'proof_base64', 'message', 'anonymous', 'status'],
+  partner_applications: ['id', 'org_name', 'contact_name', 'email', 'phone', 'kind', 'message', 'status'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'api_secret']
@@ -76,6 +80,21 @@ async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<b
 }
 
 export async function POST(req: NextRequest) {
+  try {
+    return await handleData(req)
+  } catch (e) {
+    if (e instanceof DbNotConfiguredError) {
+      const body = await req.json().catch(() => ({ op: 'select' }))
+      if ((body as { op?: string })?.op === 'select') {
+        return NextResponse.json({ data: [], count: 0, demo: false, notConfigured: true })
+      }
+      return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
+    }
+    throw e
+  }
+}
+
+async function handleData(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as DataReq | null
   if (!body?.op || !body?.table) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   const { user, demo } = await getSessionUser()
@@ -257,6 +276,30 @@ export async function POST(req: NextRequest) {
     case 'site_settings':
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
       break
+    case 'testimonials':
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'status', val: 'approved' })
+      if (body.op === 'insert') {
+        // público pode submeter (fica pendente); utilizador autenticado fica associado
+        if (payload) { payload.status = 'pending'; if (uid && !payload.user_id) payload.user_id = uid }
+      }
+      if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'partners':
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'status', val: 'active' })
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'donations':
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'status', val: 'confirmed' })
+      if (body.op === 'insert') {
+        if (payload) payload.status = 'pending'
+        await logActivity(uid, String(payload?.donor_name || 'Anónimo'), 'donation.submitted', `Doação de ${payload?.amount} ${payload?.currency || 'MZN'} (${payload?.method || '—'})`)
+      }
+      if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'partner_applications':
+      if (body.op === 'insert') { if (payload) payload.status = 'new' }
+      else if (!isAdmin) return deny('Apenas administradores')
+      break
     case 'profiles':
       if (body.op === 'update') {
         const targetId = filters.find((f) => f.col === 'id')?.val
@@ -328,6 +371,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ error: 'Pedido mal formado' }, { status: 400 })
   } catch (e) {
+    if (e instanceof DbNotConfiguredError) throw e
     const msg = e instanceof Error ? e.message : 'Erro no servidor'
     return NextResponse.json({ error: msg }, { status: 500 })
   }

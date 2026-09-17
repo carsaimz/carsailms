@@ -1,7 +1,7 @@
 // Carsai LMS — API de autenticação (login, registo, sessão, logout)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { isDemoMode, demoLogin, demoRegister, verifySupabaseToken, getAnonClient, db, findProfileByEmail, getAdminClient } from '@/lib/server-db'
+import { isDemoMode, demoLogin, demoRegister, verifySupabaseToken, getAnonClient, getAdminClient, db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
 import type { Profile } from '@/lib/types'
 
@@ -24,7 +24,8 @@ export async function POST(req: NextRequest) {
       await setSessionCookie({ u: user.id, demo: true, exp: Date.now() + 7 * 86400000 })
       return NextResponse.json({ profile: user.profile })
     }
-    const anon = getAnonClient()!
+    const anon = getAnonClient()
+    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signInWithPassword({ email, password })
     if (error || !data.session) return NextResponse.json({ error: error?.message || 'Credenciais inválidas' }, { status: 401 })
     const { data: profile } = await db().from('profiles').select('*').eq('id', data.user.id).maybeSingle()
@@ -46,7 +47,8 @@ export async function POST(req: NextRequest) {
       await setSessionCookie({ u: user.id, demo: true, exp: Date.now() + 7 * 86400000 })
       return NextResponse.json({ profile: user.profile })
     }
-    const anon = getAnonClient()!
+    const anon = getAnonClient()
+    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signUp({ email, password, options: { data: { full_name: name } } })
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
     const uid = data.user?.id

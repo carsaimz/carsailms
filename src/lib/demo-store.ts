@@ -16,6 +16,7 @@ interface DemoDB {
   comments: Row[]; notifications: Row[]; conversations: Row[]; messages: Row[]
   tickets: Row[]; ticket_replies: Row[]; activity_logs: Row[]; assignments: Row[]
   assignment_submissions: Row[]; invoices: Row[]; api_tokens: Row[]; site_settings: Row[]
+  testimonials: Row[]; partners: Row[]; donations: Row[]; partner_applications: Row[]
 }
 
 function seed(): DemoDB {
@@ -46,6 +47,11 @@ function seed(): DemoDB {
     invoices: [],
     api_tokens: [],
     site_settings: Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })),
+    // sem conteúdo simulado — começa vazio como o banco real
+    testimonials: [],
+    partners: [],
+    donations: [],
+    partner_applications: [],
   }
 }
 
@@ -242,7 +248,19 @@ class DemoMutation {
 
 export const demoClient = {
   from(table: string) {
-    return new DemoQuery(table)
+    // devolve um builder com métodos de leitura E escrita (compatível com supabase-js)
+    const q = new DemoQuery(table)
+    const withMutations = q as unknown as DemoQuery & {
+      insert: (p: Row | Row[]) => DemoMutation
+      upsert: (p: Row | Row[]) => DemoMutation
+      update: (p: Row | Row[]) => DemoMutation
+      delete: () => DemoMutation
+    }
+    withMutations.insert = (p: Row | Row[]) => new DemoMutation(table, p, 'insert')
+    withMutations.upsert = (p: Row | Row[]) => new DemoMutation(table, p, 'upsert')
+    withMutations.update = (p: Row | Row[]) => new DemoMutation(table, p, 'update')
+    withMutations.delete = () => new DemoMutation(table, {}, 'delete')
+    return withMutations
   },
   __demo: true,
 }
