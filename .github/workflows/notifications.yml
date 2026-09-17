@@ -36,7 +36,7 @@ jobs:
 
       - name: 📧 Enviar alerta / Send alert
         if: steps.check.outputs.skip == 'false'
-        uses: dawidd6/action-send-mail@v3
+        uses: dawidd6/action-send-mail@v21
         with:
           server_address: ${{ secrets.MAIL_HOST }}
           server_port: ${{ secrets.MAIL_PORT || 465 }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: 📧 Enviar aviso de release / Send release notice
         if: steps.check.outputs.skip == 'false'
-        uses: dawidd6/action-send-mail@v3
+        uses: dawidd6/action-send-mail@v21
         with:
           server_address: ${{ secrets.MAIL_HOST }}
           server_port: ${{ secrets.MAIL_PORT || 465 }}
