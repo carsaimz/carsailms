@@ -8,6 +8,14 @@ export const revalidate = 3600
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
   const now = new Date()
+  // v2.9: hreflang — os 8 idiomas são servidos pela mesma página via ?lang= (client-side)
+  const LANG_CODES = ['pt', 'en', 'es', 'fr', 'de', 'ar', 'sw', 'zh']
+  const alternates = (url: string) => ({
+    languages: {
+      'x-default': url,
+      ...Object.fromEntries(LANG_CODES.map((l) => [l, `${url}?lang=${l}`])),
+    },
+  })
 
   // Páginas públicas (URLs reais — áreas autenticadas ficam fora via robots.ts)
   const publicPaths: { path: string; freq: MetadataRoute.Sitemap[number]['changeFrequency']; prio: number }[] = [
@@ -30,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: now,
     changeFrequency: p.freq,
     priority: p.prio,
+    alternates: alternates(p.path ? `${base}/${p.path}` : base),
   }))
 
   // Cursos publicados (quando o banco está configurado) → páginas SSR /c/[slug]
@@ -44,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           lastModified: c.updated_at ? new Date(c.updated_at) : now,
           changeFrequency: 'weekly',
           priority: 0.8,
+          alternates: alternates(`${base}/c/${c.slug}`),
         })
       }
       // v2.8: posts publicados → páginas SSR /b/[slug]
@@ -55,6 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           lastModified: p.created_at ? new Date(p.created_at) : now,
           changeFrequency: 'monthly',
           priority: 0.6,
+          alternates: alternates(`${base}/b/${p.slug}`),
         })
       }
     }

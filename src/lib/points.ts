@@ -22,6 +22,13 @@ async function award(client: DbClient, userId: string, action: PointsAction | 'm
   await client.rpc('check_badges', { p_user: userId })
 }
 
+/** v2.9: actividade de aprendizagem alimenta o streak diário (RPC idempotente). */
+async function touchStreak(client: DbClient, userId: string) {
+  try {
+    await client.rpc('touch_streak', { p_user: userId })
+  } catch { /* streak nunca bloqueia a operação principal */ }
+}
+
 /**
  * Chamada após mutações em /api/data — converte acções de aprendizagem
  * em pontos (uma vez por (utilizador, acção, referência)).
@@ -43,6 +50,7 @@ export async function awardForMutation(
         if (done) {
           const ref = String(row?.lesson_id || payload?.lesson_id || '')
           if (ref) await award(client, userId, 'lesson', ref, POINTS_TABLE.lesson)
+          await touchStreak(client, userId)
         }
         break
       }
@@ -50,6 +58,7 @@ export async function awardForMutation(
         if (op === 'insert') {
           const ref = String(row?.quiz_id || payload?.quiz_id || '')
           if (ref) await award(client, userId, 'quiz', ref, POINTS_TABLE.quiz)
+          await touchStreak(client, userId)
         }
         break
       }

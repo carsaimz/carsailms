@@ -440,20 +440,22 @@ async function handleViews(req: NextRequest) {
 
       // ─── Gamificação (v2.8) ───────────────────────────────────
       case 'leaderboard': {
-        // público: top alunos por pontos (sem dados sensíveis)
-        const [up, profiles, ub, badges] = await Promise.all([
-          all('user_points'), all('profiles'), all('user_badges'), all('badges'),
+        // público: top alunos por pontos (sem dados sensíveis); v2.9: streak 🔥
+        const [up, profiles, ub, badges, streaks] = await Promise.all([
+          all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('study_streaks'),
         ])
         const data = (up as unknown as { user_id: string; points: number; updated_at?: string }[])
           .map((p) => {
             const pr = (profiles as unknown as Profile[]).find((x) => x.id === p.user_id)
             const myBadges = (ub as unknown as { user_id: string; badge_id: string }[]).filter((b) => b.user_id === p.user_id)
+            const streak = (streaks as unknown as { user_id: string; current_streak: number }[]).find((s) => s.user_id === p.user_id)
             return {
               user_id: p.user_id,
               points: p.points || 0,
               updated_at: p.updated_at,
               full_name: pr?.full_name || 'Anónimo',
               avatar_base64: pr?.avatar_base64 || null,
+              streak: streak?.current_streak || 0,
               badges: myBadges.map((b) => {
                 const def = (badges as unknown as { id: string; name: string; icon: string }[]).find((x) => x.id === b.badge_id)
                 return def ? { name: def.name, icon: def.icon } : null
@@ -468,15 +470,17 @@ async function handleViews(req: NextRequest) {
 
       case 'my_gamification': {
         if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-        const [up, ub, badges, ledger] = await Promise.all([
-          all('user_points'), all('user_badges'), all('badges'), all('points_ledger'),
+        const [up, ub, badges, ledger, streaks] = await Promise.all([
+          all('user_points'), all('user_badges'), all('badges'), all('points_ledger'), all('study_streaks'),
         ])
         const myPoints = (up as unknown as { user_id: string; points: number }[]).find((p) => p.user_id === uid)?.points || 0
         const rank = (up as unknown as { user_id: string; points: number }[]).filter((p) => p.points > myPoints).length + 1
+        const myStreak = (streaks as unknown as { user_id: string; current_streak: number; longest_streak: number; last_study_date: string | null }[]).find((s) => s.user_id === uid) || null
         const data = {
           points: myPoints,
           rank,
           total_ranked: up.length,
+          streak: myStreak ? { current: myStreak.current_streak, longest: myStreak.longest_streak, last: myStreak.last_study_date } : { current: 0, longest: 0, last: null },
           badges: (ub as unknown as { user_id: string; badge_id: string; awarded_at: string }[])
             .filter((b) => b.user_id === uid)
             .map((b) => {
@@ -494,13 +498,16 @@ async function handleViews(req: NextRequest) {
 
       case 'gamification_admin': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
-        const [up, profiles, ub, badges, ledger] = await Promise.all([
-          all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('points_ledger'),
+        const [up, profiles, ub, badges, ledger, streaks] = await Promise.all([
+          all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('points_ledger'), all('study_streaks'),
         ])
         const totalPoints = (up as unknown as { points: number }[]).reduce((s, p) => s + (p.points || 0), 0)
+        const activeStreaks = (streaks as unknown as { current_streak: number }[]).filter((s) => s.current_streak > 0)
         const data = {
           total_awarded: totalPoints,
           users_with_points: up.length,
+          active_streaks: activeStreaks.length,
+          best_streak: activeStreaks.reduce((m, s) => Math.max(m, s.current_streak), 0),
           badge_defs: badges,
           awards: (ub as unknown as { user_id: string; badge_id: string; awarded_at: string }[])
             .sort((a, b) => (a.awarded_at < b.awarded_at ? 1 : -1))

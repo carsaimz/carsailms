@@ -30,9 +30,22 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState('pt')
 
   useEffect(() => {
+    // v2.9: ?lang=xx na URL tem prioridade (hreflang do sitemap aponta para ?lang=)
+    let urlLang: string | null = null
+    try {
+      const p = new URLSearchParams(window.location.search).get('lang')
+      if (p && DICTS[p]) urlLang = p
+    } catch { /* ignore */ }
     const saved = localStorage.getItem('carsai_lang')
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
-    if (saved && DICTS[saved]) setLangState(saved)
+    if (urlLang) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação de ?lang= (hreflang)
+      setLangState(urlLang)
+      localStorage.setItem('carsai_lang', urlLang)
+      // remove o parâmetro da URL sem recarregar (mantém partilhas limpas)
+      const u = new URL(window.location.href)
+      u.searchParams.delete('lang')
+      window.history.replaceState({}, '', u.pathname + u.search)
+    } else if (saved && DICTS[saved]) setLangState(saved)
   }, [])
 
   useEffect(() => {

@@ -5,6 +5,18 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.9.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **banco de perguntas reutilizável** — formadores guardam perguntas do quiz no banco pessoal (`question_bank`, RLS por formador + admin) e importam-nas noutros quizzes via novo diálogo "Importar do banco de perguntas" com pesquisa por texto, filtro por dificuldade (fácil/média/difícil), selecção múltipla e eliminação; botão "Guardar no banco" em cada pergunta do editor / reusable question bank for instructors with import dialog, search and difficulty filter
+- feat: **streak de estudo (dias seguidos)** — concluir lição ou quiz alimenta o streak diário via RPC `touch_streak` (idempotente por dia); bónus automáticos nos marcos de 3 (+10), 7 (+30), 14 (+50) e 30 dias (+100); 4 novas medalhas automáticas de constância (streak_3/7/14/30); banner de constância com recorde pessoal na página /student/leaderboard; 🔥 streak visível no leaderboard e estatísticas de streak no admin de gamificação / daily study streak with milestone bonuses, badges and leaderboard display
+- feat: **CarsaiBot com streaming (token a token)** — a rota `/api/chat` responde por SSE quando o cliente pede `stream:true`; widget do chatbot renderiza a resposta progressivamente em tempo real; streaming real para provedores OpenAI-compatíveis (Z.ai env, OpenAI, Groq, OpenRouter, custom) e Gemini (`alt=sse`); SDK Z.ai e fallback local continuam a funcionar (texto em bloco único); fallback automático para JSON se o stream falhar / token-by-token streaming in the CarsaiBot widget with provider-aware fallbacks
+- feat: **CarsaiBot na Command Palette** — item "Perguntar ao CarsaiBot" no ⌘K/Ctrl+K abre o widget instantaneamente (evento `carsai:open-chat`) / ask CarsaiBot directly from the command palette
+- feat: **hreflang nos 8 idiomas** — `sitemap.xml` passa a emitir `xhtml:link rel=alternate hreflang` (x-default + pt/en/es/fr/de/ar/sw/zh via `?lang=`); a app reconhece `?lang=xx` na URL, aplica o idioma e limpa o parâmetro / hreflang alternates in sitemap with ?lang= support in the app
+
+### Técnico / Technical
+- chore: bump 2.9.0; i18n: 21 chaves novas (qb.*, cp.askBot, gm.streak*, gm.actStreak, ad.gamStreaks) nos 8 idiomas — 739 chaves × 8, 0 em falta; tabelas `question_bank` e `study_streaks` + RPC `touch_streak` e `check_badges` actualizado no schema (idempotente, seguro re-importar); migração do check constraint de `points_ledger` para aceitar acção `streak`; CI: 4 PRs de Dependabot de GitHub Actions merged (upload-artifact v7, first-interaction v3, send-mail v21, setup-node v7)
+
 ## [v2.8.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
-  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/lib/i18n'
@@ -14,21 +14,23 @@ import { Loading, Empty, StatCard, B64Image } from '@/components/lms/shared'
 const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
   award: Award, star: Star, trophy: Trophy, crown: Crown, gem: Gem,
-  medal: Medal, sparkles: Sparkles, shield: ShieldCheck,
+  medal: Medal, sparkles: Sparkles, shield: ShieldCheck, flame: Flame,
 }
 
 const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   lesson: PlayCircle, quiz: FileQuestion, enrollment: Flag,
-  course: GraduationCap, certificate: Award, review: MessageSquareHeart, manual: Star,
+  course: GraduationCap, certificate: Award, review: MessageSquareHeart, manual: Star, streak: Flame,
 }
 
 interface LeaderRow {
   user_id: string; points: number; full_name: string
   avatar_base64?: string | null
+  streak?: number
   badges: ({ name: string; icon: string } | null)[]
 }
 interface MyGamification {
   points: number; rank: number; total_ranked: number
+  streak: { current: number; longest: number; last: string | null }
   badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; awarded_at: string }[]
   all_badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; auto_award: boolean }[]
   recent: { action: string; ref_id: string | null; points: number; created_at: string }[]
@@ -50,9 +52,11 @@ export function GamificationPage() {
   if (!mine) return <Loading />
 
   const earnedIds = new Set(mine.badges.map((b) => b.code))
+  const streak = mine.streak || { current: 0, longest: 0, last: null }
   const actionLabel: Record<string, string> = {
     lesson: t('gm.actLesson'), quiz: t('gm.actQuiz'), enrollment: t('gm.actEnrollment'),
-    course: t('gm.actCourse'), certificate: t('gm.actCertificate'), review: t('gm.actReview'), manual: t('gm.actManual'),
+    course: t('gm.actCourse'), certificate: t('gm.actCertificate'), review: t('gm.actReview'),
+    manual: t('gm.actManual'), streak: t('gm.actStreak'),
   }
 
   return (
@@ -67,8 +71,25 @@ export function GamificationPage() {
         <StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" />
         <StatCard icon={Trophy} label={t('gm.myRank')} value={`#${mine.rank}`} tone="primary" />
         <StatCard icon={Medal} label={t('gm.myBadges')} value={mine.badges.length} tone="violet" />
-        <StatCard icon={Sparkles} label={t('gm.totalPlayers')} value={mine.total_ranked} tone="green" />
+        <StatCard icon={Flame} label={t('gm.myStreak')} value={`${streak.current} 🔥`} tone="red" />
       </div>
+
+      {/* v2.9: Streak — banner de constância */}
+      <Card className="py-0 border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-rose-500/10">
+        <CardContent className="p-5 flex flex-wrap items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shrink-0">
+            <Flame className="w-6 h-6" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold">{t('gm.streakTitle', String(streak.current))}</p>
+            <p className="text-sm text-muted-foreground">{t('gm.streakSub')}</p>
+          </div>
+          <div className="flex gap-5 text-center">
+            <div><p className="text-2xl font-bold text-orange-600">{streak.current}</p><p className="text-xs text-muted-foreground">{t('gm.streakCurrent')}</p></div>
+            <div><p className="text-2xl font-bold">{streak.longest}</p><p className="text-xs text-muted-foreground">{t('gm.streakLongest')}</p></div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Como ganhar pontos */}
       <Card className="py-0">
@@ -167,7 +188,9 @@ export function GamificationPage() {
                       : r.full_name.charAt(0)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}</p>
+                    <p className="font-medium truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}
+                      {!!r.streak && <span className="ml-1.5 text-xs font-normal" title={t('gm.myStreak')}>🔥{r.streak}</span>}
+                    </p>
                     {r.badges.length > 0 && (
                       <p className="text-xs text-muted-foreground truncate">🏅 {r.badges.map((b) => b?.name).filter(Boolean).join(', ')}</p>
                     )}

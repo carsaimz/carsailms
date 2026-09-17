@@ -44,6 +44,49 @@ export const api = {
     fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
   chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }) =>
     post<{ reply: string; provider?: string }>('/api/chat', { messages, page }),
+  /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve o texto completo. */
+  chatStream: async (
+    messages: { role: 'user' | 'assistant'; content: string }[],
+    page: { route: string; params?: Record<string, string>; title?: string; excerpt?: string } | undefined,
+    onDelta: (delta: string) => void,
+  ): Promise<string> => {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, page, stream: true }),
+    })
+    const ct = res.headers.get('content-type') || ''
+    if (!res.ok || !ct.includes('text/event-stream')) {
+      // fallback: resposta JSON normal (ou erro)
+      const json = await res.json().catch(() => ({ error: 'Resposta inválida' }))
+      if (!res.ok) throw new Error((json as { error?: string }).error || `HTTP ${res.status}`)
+      const reply = (json as { reply?: string }).reply || ''
+      if (reply) onDelta(reply)
+      return reply
+    }
+    const reader = res.body?.getReader()
+    if (!reader) throw new Error('Stream indisponível')
+    const decoder = new TextDecoder()
+    let buf = ''
+    let full = ''
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += decoder.decode(value, { stream: true })
+      const lines = buf.split('\n')
+      buf = lines.pop() || ''
+      for (const line of lines) {
+        const s = line.trim()
+        if (!s.startsWith('data:')) continue
+        try {
+          const evt = JSON.parse(s.slice(5).trim()) as { t?: string; done?: boolean; error?: string }
+          if (evt.error) throw new Error(evt.error)
+          if (evt.t) { full += evt.t; onDelta(evt.t) }
+        } catch (e) { if (e instanceof SyntaxError) { /* linha parcial */ } else throw e }
+      }
+    }
+    return full
+  },
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
 }

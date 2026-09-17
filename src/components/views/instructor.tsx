@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
-  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink,
+  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,18 @@ import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion } from '@/lib/types'
+
+/** v2.9: pergunta guardada no banco reutilizável do formador. */
+interface BankQuestion {
+  id?: string
+  question_type: 'multiple_choice' | 'short_answer'
+  question_text: string
+  options: unknown
+  correct_answer: string
+  points: number
+  difficulty: 'easy' | 'medium' | 'hard'
+  tags?: string | null
+}
 
 export const INSTRUCTOR_NAV = [
   { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard },
@@ -502,6 +514,13 @@ function QuizBuilder({ state, setState, onSave, t }: {
   t: (k: string, f?: string) => string
 }) {
   const [loading, setLoading] = useState(false)
+  // v2.9: banco de perguntas reutilizável
+  const [bankOpen, setBankOpen] = useState(false)
+  const [bankQs, setBankQs] = useState<(BankQuestion & { id: string })[] | null>(null)
+  const [bankSearch, setBankSearch] = useState('')
+  const [bankDiff, setBankDiff] = useState('all')
+  const [bankSel, setBankSel] = useState<Set<string>>(new Set())
+  const [busyQ, setBusyQ] = useState('')
 
   useEffect(() => {
     if (state?.id && state.questions.length === 0 && !loading) {
@@ -513,6 +532,54 @@ function QuizBuilder({ state, setState, onSave, t }: {
     }
      
   }, [state?.id])
+
+  const loadBank = () => {
+    setBankQs(null)
+    api.data<BankQuestion & { id: string }>({ op: 'select', table: 'question_bank', order: { col: 'created_at', ascending: false }, limit: 200 })
+      .then((r) => setBankQs((r.data as unknown as (BankQuestion & { id: string })[]) || []))
+      .catch(() => setBankQs([]))
+  }
+
+  const openBank = () => { setBankOpen(true); setBankSel(new Set()); loadBank() }
+
+  const saveToBank = async (q: QuizQuestion, i: number) => {
+    if (!q.question_text.trim()) { toast.error(t('qb.needText')); return }
+    setBusyQ(`save-${i}`)
+    try {
+      await api.data({ op: 'insert', table: 'question_bank', payload: {
+        question_type: q.question_type, question_text: q.question_text,
+        options: q.question_type === 'multiple_choice' ? q.options : null,
+        correct_answer: q.correct_answer || '', points: Number(q.points) || 10,
+      } })
+      toast.success(t('qb.saved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyQ('') }
+  }
+
+  const addFromBank = () => {
+    if (!state || !bankQs) return
+    const chosen = bankQs.filter((b) => bankSel.has(b.id))
+    const newQs: QuizQuestion[] = chosen.map((b) => ({
+      id: '', quiz_id: state.id || '', question_type: b.question_type, question_text: b.question_text,
+      options: b.question_type === 'multiple_choice' ? (b.options as QuizQuestion['options']) : null,
+      correct_answer: b.correct_answer || '', points: b.points || 10, sort_order: 0,
+    }))
+    setState({ ...state, questions: [...state.questions, ...newQs.map((q, i) => ({ ...q, sort_order: state.questions.length + i + 1 }))] })
+    toast.success(t('qb.added', String(newQs.length)))
+    setBankOpen(false)
+  }
+
+  const deleteBankQ = async (id: string) => {
+    setBusyQ(`del-${id}`)
+    try {
+      await api.data({ op: 'delete', table: 'question_bank', filters: [{ op: 'eq', col: 'id', val: id }] })
+      setBankQs((prev) => (prev || []).filter((b) => b.id !== id))
+      setBankSel((prev) => { const n = new Set(prev); n.delete(id); return n })
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyQ('') }
+  }
+
+  const bankFiltered = (bankQs || []).filter((b) =>
+    (bankDiff === 'all' || b.difficulty === bankDiff) &&
+    (!bankSearch || b.question_text.toLowerCase().includes(bankSearch.toLowerCase())))
 
   if (!state) return null
   const updQ = (i: number, patch: Partial<QuizQuestion>) => {
@@ -572,6 +639,10 @@ function QuizBuilder({ state, setState, onSave, t }: {
                 <div className="flex items-center gap-2">
                   <Label className="text-xs">{t('in.points')}</Label>
                   <Input type="number" value={q.points} onChange={(e) => updQ(i, { points: Number(e.target.value) })} className="h-9 w-24" />
+                  <Button type="button" size="sm" variant="ghost" className="ml-auto text-xs" disabled={busyQ === `save-${i}`}
+                    onClick={() => saveToBank(q, i)} title={t('qb.saveToBank')}>
+                    <Database className="w-3.5 h-3.5 mr-1" /> {t('qb.saveToBank')}
+                  </Button>
                 </div>
               </div>
             ))}
@@ -581,9 +652,59 @@ function QuizBuilder({ state, setState, onSave, t }: {
             <Button variant="outline" className="flex-1" onClick={() => addQ('multiple_choice')}>+ {t('in.multipleChoice')}</Button>
             <Button variant="outline" className="flex-1" onClick={() => addQ('short_answer')}>+ {t('in.shortAnswer')}</Button>
           </div>
+          <Button variant="secondary" className="w-full" onClick={openBank} data-testid="quiz-bank-open">
+            <Database className="w-4 h-4 mr-2" /> {t('qb.import')}
+          </Button>
           <Button className="w-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
         </div>
       </DialogContent>
+
+      {/* v2.9: dialog do banco de perguntas */}
+      <Dialog open={bankOpen} onOpenChange={setBankOpen}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto" data-testid="quiz-bank">
+          <DialogHeader><DialogTitle>{t('qb.title')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              <Input value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} placeholder={t('qb.search')} className="flex-1" />
+              <Select value={bankDiff} onValueChange={setBankDiff}>
+                <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('qb.allLevels')}</SelectItem>
+                  <SelectItem value="easy">{t('qb.easy')}</SelectItem>
+                  <SelectItem value="medium">{t('qb.medium')}</SelectItem>
+                  <SelectItem value="hard">{t('qb.hard')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {!bankQs ? <Loading /> : bankFiltered.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-6 text-center">{t('qb.empty')}</p>
+            ) : (
+              <div className="space-y-2">
+                {bankFiltered.map((b) => (
+                  <label key={b.id} className="flex items-start gap-2.5 border rounded-xl p-3 cursor-pointer hover:bg-secondary/50">
+                    <input type="checkbox" className="mt-1" checked={bankSel.has(b.id)} onChange={(e) => {
+                      const n = new Set(bankSel); if (e.target.checked) n.add(b.id); else n.delete(b.id); setBankSel(n)
+                    }} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium">{b.question_text}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {t(b.question_type === 'multiple_choice' ? 'in.multipleChoice' : 'in.shortAnswer')} · {t(b.difficulty === 'easy' ? 'qb.easy' : b.difficulty === 'hard' ? 'qb.hard' : 'qb.medium')}
+                        {b.question_type === 'multiple_choice' && Array.isArray(b.options) ? ` · ${(b.options as { text?: string }[]).map((o) => o?.text).filter(Boolean).join(' / ')}` : ''}
+                      </p>
+                    </div>
+                    <button onClick={(e) => { e.preventDefault(); deleteBankQ(b.id) }} className="text-rose-600 hover:bg-rose-500/10 rounded p-1 shrink-0" aria-label={t('c.delete')}>
+                      {busyQ === `del-${b.id}` ? <span className="text-xs">…</span> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </label>
+                ))}
+              </div>
+            )}
+            <Button className="w-full" onClick={addFromBank} disabled={!bankSel.size} data-testid="quiz-bank-add">
+              {t('qb.addSelected')} ({bankSel.size})
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   )
 }

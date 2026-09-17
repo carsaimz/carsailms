@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
-  MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles,
+  MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1426,6 +1426,7 @@ export function DonationsAdmin() {
 interface BadgeDef { id: string; code: string; name: string; description: string | null; icon: string; points_required: number; auto_award: boolean; created_at?: string }
 interface GamAdminData {
   total_awarded: number; users_with_points: number
+  active_streaks?: number; best_streak?: number
   badge_defs: BadgeDef[]
   awards: { user_id: string; badge_id: string; awarded_at: string; user_name: string; badge_name: string }[]
   top: { user_id: string; points: number; full_name: string }[]
@@ -1489,10 +1490,11 @@ export function GamificationAdmin() {
         <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Sparkles} label={t('ad.gamTotalPoints')} value={data.total_awarded} tone="amber" />
         <StatCard icon={Users} label={t('ad.gamUsers')} value={data.users_with_points} tone="primary" />
         <StatCard icon={Medal} label={t('ad.gamBadgeCount')} value={data.badge_defs?.length || 0} tone="violet" />
+        <StatCard icon={Flame} label={t('ad.gamStreaks')} value={data.best_streak ? `🔥${data.active_streaks || 0} · ${data.best_streak}` : '0'} tone="red" />
       </div>
 
       {/* Atribuição manual */}

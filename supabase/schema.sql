@@ -894,3 +894,172 @@ $$;
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.8
 -- ============================================================
+
+-- ============================================================
+-- v2.9 — Banco de perguntas reutilizável + streak de estudo
+-- ============================================================
+
+-- Banco de perguntas: formadores guardam perguntas reutilizáveis entre quizzes
+create table if not exists question_bank (
+  id uuid primary key default uuid_generate_v4(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  category_id uuid references categories(id) on delete set null,
+  difficulty text not null default 'medium' check (difficulty in ('easy','medium','hard')),
+  question_type text not null default 'multiple_choice' check (question_type in ('multiple_choice','short_answer')),
+  question_text text not null,
+  options jsonb,
+  correct_answer text not null default '',
+  points integer not null default 10,
+  tags text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_question_bank_owner on question_bank(owner_id, created_at desc);
+alter table question_bank enable row level security;
+drop policy if exists "qbank_read" on question_bank;
+create policy "qbank_read" on question_bank for select
+  using (auth.uid() = owner_id or public.is_admin());
+drop policy if exists "qbank_write" on question_bank;
+create policy "qbank_write" on question_bank for all
+  using (auth.uid() = owner_id or public.is_admin())
+  with check (auth.uid() = owner_id or public.is_admin());
+
+-- Streak de estudo: dias seguidos com actividade (lição/quiz concluídos)
+create table if not exists study_streaks (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  current_streak integer not null default 0,
+  longest_streak integer not null default 0,
+  last_study_date date,
+  updated_at timestamptz not null default now()
+);
+alter table study_streaks enable row level security;
+drop policy if exists "streak_read" on study_streaks;
+create policy "streak_read" on study_streaks for select
+  using (auth.uid() = user_id or public.is_admin());
+
+-- v2.9: acção 'streak' entra na tabela de pontos (migração do check constraint)
+alter table points_ledger drop constraint if exists points_ledger_action_check;
+alter table points_ledger add constraint points_ledger_action_check
+  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','manual'));
+
+-- RPC: actualiza o streak diário (chamada pelo servidor após concluir lição/quiz).
+-- Idempotente no mesmo dia; bónus de marcos idempotentes via points_ledger.
+create or replace function public.touch_streak(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today date := current_date;
+  v_last date;
+  v_current integer;
+  v_longest integer;
+begin
+  select last_study_date, current_streak, longest_streak
+    into v_last, v_current, v_longest
+  from study_streaks where user_id = p_user;
+
+  if v_last is null then
+    insert into study_streaks (user_id, current_streak, longest_streak, last_study_date)
+    values (p_user, 1, 1, v_today)
+    on conflict (user_id) do nothing;
+    v_current := 1;
+  elsif v_last = v_today then
+    return; -- actividade de hoje já contabilizada
+  elsif v_last = v_today - 1 then
+    v_current := v_current + 1;
+    v_longest := greatest(coalesce(v_longest, 0), v_current);
+    update study_streaks
+      set current_streak = v_current, longest_streak = v_longest,
+          last_study_date = v_today, updated_at = now()
+    where user_id = p_user;
+  else
+    v_current := 1;
+    update study_streaks
+      set current_streak = 1, longest_streak = greatest(coalesce(v_longest, 0), 1),
+          last_study_date = v_today, updated_at = now()
+    where user_id = p_user;
+  end if;
+
+  -- bónus em marcos (uma única vez por marco, idempotente)
+  if v_current = 3 then perform public.add_points(p_user, 'streak', 'streak-3', 10);
+  elsif v_current = 7 then perform public.add_points(p_user, 'streak', 'streak-7', 30);
+  elsif v_current = 14 then perform public.add_points(p_user, 'streak', 'streak-14', 50);
+  elsif v_current = 30 then perform public.add_points(p_user, 'streak', 'streak-30', 100);
+  end if;
+
+  perform public.check_badges(p_user);
+end;
+$$;
+
+-- Medalhas de constância (points_required = dias de streak necessários)
+insert into badges (code, name, description, icon, points_required) values
+  ('streak_3', 'Constância', 'Estudou 3 dias seguidos', 'flame', 3),
+  ('streak_7', 'Semana Perfeita', 'Estudou 7 dias seguidos', 'flame', 7),
+  ('streak_14', 'Duas Semanas de Ferro', 'Estudou 14 dias seguidos', 'flame', 14),
+  ('streak_30', 'Hábito de Campeão', 'Estudou 30 dias seguidos', 'flame', 30)
+on conflict (code) do nothing;
+
+-- v2.9: check_badges actualizado — inclui medalhas de streak
+create or replace function public.check_badges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_badge uuid;
+  v_points integer;
+  v_code text;
+  v_streak integer;
+begin
+  if exists (select 1 from lesson_progress where user_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_lesson';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  if exists (select 1 from quiz_attempts where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_quiz';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  if exists (select 1 from enrollments where student_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_course';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  if exists (select 1 from certificates where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_certificate';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  select coalesce((select points from user_points where user_id = p_user), 0) into v_points;
+  foreach v_code in array array['points_100','points_500','points_1000','points_2500'] loop
+    if exists (select 1 from badges where code = v_code and auto_award and points_required <= v_points) then
+      select id into v_badge from badges where code = v_code;
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end loop;
+
+  -- v2.9: streak_N → points_required é o número de dias necessários
+  select coalesce((select current_streak from study_streaks where user_id = p_user), 0) into v_streak;
+  foreach v_code in array array['streak_3','streak_7','streak_14','streak_30'] loop
+    if exists (select 1 from badges where code = v_code and auto_award and points_required <= v_streak) then
+      select id into v_badge from badges where code = v_code;
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end loop;
+end;
+$$;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.9
+-- ============================================================

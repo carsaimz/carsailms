@@ -113,6 +113,133 @@ async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
   }
 }
 
+// ─── v2.9: streaming (token a token) ─────────────────────────
+
+/** Converte uma resposta SSE upstream (OpenAI/Gemini) num gerador de deltas. */
+async function* iterUpstreamSSE(resp: Response, kind: 'openai' | 'gemini'): AsyncGenerator<string> {
+  const reader = resp.body?.getReader()
+  if (!reader) return
+  const decoder = new TextDecoder()
+  let buf = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += decoder.decode(value, { stream: true })
+      const lines = buf.split('\n')
+      buf = lines.pop() || ''
+      for (const line of lines) {
+        const s = line.trim()
+        if (!s.startsWith('data:')) continue
+        const payload = s.slice(5).trim()
+        if (!payload || payload === '[DONE]') continue
+        try {
+          const json = JSON.parse(payload)
+          if (kind === 'openai') {
+            const delta = json?.choices?.[0]?.delta?.content || json?.choices?.[0]?.message?.content || ''
+            if (delta) yield delta as string
+          } else {
+            const parts = json?.candidates?.[0]?.content?.parts
+            const text = Array.isArray(parts) ? parts.map((p: { text?: string }) => p?.text || '').join('') : ''
+            if (text) yield text
+          }
+        } catch { /* chunk parcial — ignora */ }
+      }
+    }
+  } finally {
+    try { reader.releaseLock() } catch { /* ignore */ }
+  }
+}
+
+/** Streaming OpenAI-compatível (Z.ai env, OpenAI, Groq, OpenRouter, custom). */
+async function* streamOpenAICompat(base: string, key: string, model: string, messages: ChatMsg[]): AsyncGenerator<string> {
+  const resp = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    body: JSON.stringify({ model, messages, max_tokens: 1024, temperature: 0.7, stream: true }),
+  })
+  if (!resp.ok || !resp.body) throw new Error(`upstream ${resp.status}`)
+  yield* iterUpstreamSSE(resp, 'openai')
+}
+
+/** SDK Z.ai — devolve o texto completo (o stream do SDK é não-standard); 1 chunk no SSE. */
+async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerator<string> {
+  const ZAI = (await import('z-ai-web-dev-sdk')).default
+  const zai = await ZAI.create()
+  const completion: unknown = await zai.chat.completions.create({
+    messages: messages as never,
+    ...(model && model !== 'glm-4.5-flash' ? { model } : {}),
+  })
+  const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content
+  if (content) yield content
+}
+
+/** Gerador principal: escolhe o melhor caminho de streaming por provedor; fallback local. */
+async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string): AsyncGenerator<string> {
+  const provider = String(cfg.chatbot_provider || 'zai')
+  const apiKey = String(cfg.chatbot_api_key || '')
+  const model = String(cfg.chatbot_model || '')
+  let emitted = false
+
+  try {
+    if (provider === 'zai') {
+      try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch { /* tenta env */ }
+      if (!emitted) {
+        const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
+        const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
+        if (base) {
+          try { for await (const d of streamOpenAICompat(base, key, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch { /* fallback local */ }
+        }
+      }
+    } else if (provider === 'gemini') {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:streamGenerateContent?alt=sse&key=${apiKey}`
+      const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
+        }),
+      })
+      if (resp.ok) { for await (const d of iterUpstreamSSE(resp, 'gemini')) { emitted = true; yield d } }
+    } else {
+      const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
+      const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
+      if (base) {
+        try {
+          for await (const d of streamOpenAICompat(base, apiKey, model || 'gpt-4o-mini', messages)) { emitted = true; yield d }
+        } catch { /* fallback local */ }
+      }
+    }
+  } catch { /* cai para fallback local abaixo */ }
+
+  if (!emitted) yield localFallbackReply(question, dbContext)
+}
+
+/** Resposta SSE com deltas de texto para o widget. */
+function sseStream(gen: AsyncGenerator<string>, provider: string): Response {
+  const encoder = new TextEncoder()
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (obj: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`))
+      try {
+        for await (const chunk of gen) send({ t: chunk })
+        send({ done: true, provider })
+      } catch {
+        try { send({ done: true, error: 'Erro durante a resposta' }) } catch { /* cliente desconectou */ }
+      }
+      try { controller.close() } catch { /* ignore */ }
+    },
+  })
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  })
+}
+
 async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string): Promise<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
@@ -227,6 +354,11 @@ export async function POST(req: NextRequest) {
     { role: 'system', content: systemParts.join('\n') },
     ...messages.slice(-12).map((m: ChatMsg) => ({ role: m.role, content: String(m.content).slice(0, 4000) })),
   ]
+
+  // v2.9: streaming token a token (SSE) quando o cliente pede stream
+  if (body.stream === true) {
+    return sseStream(streamProvider(cfg, payload, lastUser, dbContext), String(cfg.chatbot_provider || 'zai'))
+  }
 
   const reply = await callProvider(cfg, payload, lastUser, dbContext)
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })

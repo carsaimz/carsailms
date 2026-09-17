@@ -54,6 +54,8 @@ const ALLOWED: Record<string, string[]> = {
   user_badges: ['id', 'user_id', 'badge_id', 'awarded_at'],
   user_points: ['user_id', 'points'],
   points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
+  question_bank: ['id', 'owner_id', 'category_id', 'difficulty', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'tags'],
+  study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
@@ -295,6 +297,29 @@ async function handleData(req: NextRequest) {
       if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
       if (body.op === 'select' && role === 'student') filters.push({ op: 'eq', col: 'user_id', val: uid })
       if (body.op === 'update' && !isStaff) return deny('Sem permissão')
+      break
+    case 'question_bank': {
+      // v2.9: banco de perguntas — cada formador gere só as suas; admin vê tudo
+      if (body.op === 'insert') {
+        if (!isStaff) return deny('Apenas instrutores e administradores')
+        if (payload) payload.owner_id = uid
+      } else if (body.op === 'select') {
+        if (!isStaff) return deny('Apenas instrutores e administradores')
+        if (!isAdmin) filters.push({ op: 'eq', col: 'owner_id', val: uid })
+      } else {
+        if (!isStaff) return deny('Apenas instrutores e administradores')
+        if (!isAdmin) {
+          const id = filters.find((f) => f.col === 'id')?.val
+          const { data } = await db().from('question_bank').select('owner_id').eq('id', String(id)).maybeSingle()
+          if (!data || (data as Record<string, unknown>).owner_id !== uid) return deny('Sem permissão')
+        }
+      }
+      break
+    }
+    case 'study_streaks':
+      // leitura do próprio streak (admin vê tudo) — escrita só via RPC touch_streak
+      if (body.op !== 'select' || !uid) return deny('Sem permissão')
+      if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
       break
     case 'invoices':
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })

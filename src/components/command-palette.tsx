@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search,
-  LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight,
+  LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight, Sparkles,
 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { useApp } from '@/store/app'
@@ -117,6 +117,10 @@ export function CommandPalette() {
 
           <CommandSeparator />
           <CommandGroup heading={t('cp.account')}>
+            {/* v2.9: perguntar directamente ao CarsaiBot (abre o widget) */}
+            <CommandItem value={`${t('cp.askBot')} CarsaiBot IA`} onSelect={() => { setOpen(false); window.dispatchEvent(new CustomEvent('carsai:open-chat')) }} className="gap-2 text-orange-600">
+              <Sparkles className="w-4 h-4" /> {t('cp.askBot')}
+            </CommandItem>
             {profile ? (
               <CommandItem value={t('n.dashboard')} onSelect={() => go(profile.role === 'admin' ? 'admin/dashboard' : profile.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard')} className="gap-2">
                 <LayoutDashboard className="w-4 h-4 text-muted-foreground" /> {t('n.dashboard')}

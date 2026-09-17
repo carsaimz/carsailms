@@ -65,14 +65,28 @@ export function ChatbotWidget() {
     setInput('')
     setBusy(true)
     try {
-      const res = await api.chat(next, collectPageContext())
-      persist([...next, { role: 'assistant', content: res.reply }])
+      // v2.9: streaming token a token — a mensagem do assistente cresce em tempo real
+      let acc = ''
+      const withPlaceholder = [...next, { role: 'assistant' as const, content: '' }]
+      setMsgs(withPlaceholder)
+      await api.chatStream(next, collectPageContext(), (delta) => {
+        acc += delta
+        setMsgs([...next, { role: 'assistant' as const, content: acc }])
+      })
+      persist([...next, { role: 'assistant', content: acc || '⚠️ Resposta vazia' }])
     } catch (e) {
       persist([...next, { role: 'assistant', content: `⚠️ ${e instanceof Error ? e.message : 'Erro de ligação'}` }])
     } finally {
       setBusy(false)
     }
   }
+
+  // v2.9: abre o widget por pedido externo (Command Palette ⌘K)
+  useEffect(() => {
+    const open = () => setOpen(true)
+    window.addEventListener('carsai:open-chat', open)
+    return () => window.removeEventListener('carsai:open-chat', open)
+  }, [])
 
   if (!enabled || route.path.startsWith('wizard')) return null
 

@@ -81,7 +81,7 @@
 - [x] **Slug automático**: API gera slug único a partir do título (cursos/posts/categorias), normaliza acentos, resolve colisões (-2, -3); migração SQL preenche slugs vazios; `/c/[slug]` aceita também id como fallback
 - [x] i18n das novidades nos 8 idiomas (au.* recuperação)
 
-### v2.8 — Gamificação, blog SSR e perfis de formadores *(actual)*
+### v2.8 — Gamificação, blog SSR e perfis de formadores
 - [x] **Gamificação completa**: pontos automáticos e idempotentes por acção verificada (lição +10, quiz +25, inscrição +5, curso concluído +100, certificado +50, avaliação +15) via `points_ledger` + RPC `add_points`/`check_badges`; tabelas `user_points`, `badges`, `user_badges` com RLS
 - [x] **8 medalhas automáticas**: primeira lição, primeiro quiz, primeiro curso, primeiro certificado e limiares de 100/500/1000/2500 pontos (auto-award configurable pelo admin)
 - [x] **Página /student/leaderboard**: top 50 com medalhas 🥇🥈🥉, destaque do utilizador, badges conquistadas, actividade recente e tabela "como ganhar pontos"; cartão de pontos no painel do estudante
@@ -90,12 +90,21 @@
 - [x] **Perfis de formadores `/t/[id]`**: JSON-LD Person + OfferCatalog, bio/avatar/cursos publicados ligados a `/c/[slug]`; nome do formador na página do curso liga ao perfil
 - [x] i18n das novidades nos 8 idiomas (53 chaves gm.*/ad.gam*/n.leaderboard)
 
+### v2.9 — Banco de perguntas, streak diário e CarsaiBot com streaming *(actual)*
+- [x] **Banco de perguntas reutilizável**: tabela `question_bank` (RLS por formador + admin); botão "Guardar no banco" em cada pergunta do editor de quiz; diálogo "Importar do banco de perguntas" com pesquisa, filtro por dificuldade, selecção múltipla e eliminação
+- [x] **Streak de estudo**: RPC `touch_streak` alimenta dias seguidos a estudar (idempotente por dia) ao concluir lição/quiz; bónus idempotentes nos marcos 3/7/14/30 dias (+10/+30/+50/+100); 4 medalhas automáticas de constância; banner com recorde pessoal no leaderboard; 🔥 no leaderboard público; stats de streak no admin
+- [x] **CarsaiBot com streaming**: `/api/chat` responde por SSE (`stream:true`); widget renderiza token a token; streaming real para OpenAI-compatíveis + Gemini; SDK Z.ai e fallback local em bloco único; fallback automático para JSON
+- [x] **CarsaiBot na Command Palette**: "Perguntar ao CarsaiBot" no ⌘K abre o widget (evento `carsai:open-chat`)
+- [x] **hreflang**: sitemap.xml com `x-default` + 8 idiomas via `?lang=`; a app aplica `?lang=xx` e limpa o parâmetro
+- [x] i18n das novidades nos 8 idiomas (21 chaves qb.*/cp.askBot/gm.streak*/ad.gamStreaks) — 739 chaves × 8, 0 em falta
+- [x] CI: Dependabot GitHub Actions merged (upload-artifact v7, first-interaction v3, send-mail v21, setup-node v7)
+
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8: `points_ledger`, `user_points`, `badges`, `user_badges` + RPC + seed de medalhas — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/pontos**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + banco de perguntas e streak v2.9: `question_bank`, `study_streaks`, RPC `touch_streak`, `check_badges` actualizado, bónus de streak — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/pontos/banco de perguntas**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -113,22 +122,23 @@
 ### P2 — Aprendizagem
 - [ ] Player de vídeo melhorado (velocidade, legendas, marca de água com e-mail do aluno)
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
-- [ ] Editor de quiz com banco de perguntas reutilizável por curso
+- [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [ ] Trabalhos com prazo + rubricas de avaliação
 - [ ] Trilhas de aprendizagem (learning paths) com pré-requisitos
 - [ ] Webinars/aulas ao vivo (integração Google Meet/Jitsi)
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
-- [ ] Medalhas por avaliação de formadores / streak de dias seguidos a estudar
+- [ ] Medalhas por avaliação de formadores
+- [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**
 - [ ] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos
 
 ### P3 — IA (CarsaiBot)
-- [ ] Streaming de respostas (token a token) no widget
+- [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
 - [ ] RAG sobre o conteúdo dos cursos (embeddings no Supabase pgvector) — responde com base nas aulas
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
-- [ ] Geração assistida de quizzes/planos de aula para formadores
+- [ ] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9)
 - [ ] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos)
-- [ ] CarsaiBot na Command Palette: perguntar directamente no ⌘K
+- [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
 - [ ] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha"
 
 ### P0 — Acções do utilizador (precisam das suas credenciais/dispositivo)
@@ -144,11 +154,12 @@
 - [ ] Backup automático do Supabase (schedule) + runbook de restauro
 - [ ] Monitorização: Sentry (front) + alertas de uptime
 - [ ] Testes E2E (Playwright) no pipeline para fluxos críticos (inscrição, pagamento, certificado)
-- [ ] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
+- [x] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
 - [ ] Notificação in-app quando conquista medalha (já inserida pela API; falta campanha na UI de notificações com filtro por tipo)
 
 ### P5 — Crescimento
-- [ ] SEO avançado: índice de cursos no sitemap com imagens, hreflang para 8 idiomas
+- [ ] SEO avançado: índice de cursos no sitemap com imagens
+- [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
 - [ ] Programa de referências (link único por aluno com recompensa)
 - [ ] Loja de templates/recursos digitais (vendida com M-Pesa)
 - [ ] Assinatura premium (acesso ilimitado a um catálogo por mensalidade)
