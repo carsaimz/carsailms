@@ -82,3 +82,28 @@ Stage Summary:
 - IA com "Powered by CarsaiBot" no rodapé do widget + contexto da página actual (rota, título, recorte do texto visível) injectado no system prompt
 - Logos back/red aplicados (logo.png vermelho p/ fundos escuros, logo-black.png p/ claros, custom logo_base64 do admin tem prioridade), ícones PWA/apple regenerados, og.png de partilha
 - Páginas About/Terms/Privacy melhoradas com conteúdo bilingue e conteúdo editável pelo admin (terms_content/privacy_content)
+
+---
+Task ID: 4
+Agent: Super Z (main)
+Task: v2.3 — chatbot Markdown; só banco real (sem mock); remover "(carsaimz)"; redes sociais no footer; depoimentos, parcerias/apoio e doações
+
+Work Log:
+- Chatbot: criado src/components/lms/markdown.tsx (react-markdown + remark-gfm instalado) — respostas da IA renderizam listas, negrito, tabelas, código, links; verificado no browser (ul/li/strong/table no DOM)
+- Sem mock: server-db.ts — demo passou a ser opt-in (DEMO_MODE=1); db() lança DbNotConfiguredError sem banco; APIs /api/data (select→[], mutação→503), /api/views (data:null), /api/settings (notConfigured flag), /api/chat e /api/auth com estados controlados; correção crítica: getAdminClient/getAnonClient devolviam createClient('','') que lançava "supabaseUrl is required"; demoClient ganhou métodos insert/update/upsert/delete (mutações demo antes quebradas)
+- Removed "(carsaimz)": copyright do footer, dicts 8 idiomas (incl. parênteses chineses （）), keywords do layout; footer mostra "© Ano {site_name}. Todos os direitos reservados."
+- Footer: SOCIALS com ícones (Facebook, Instagram, YouTube, GitHub, LinkedIn, X, TikTok, WhatsApp com wa.me automático, Telegram SVG próprio); admin → Configurações tem campos para todas
+- Schema v2.3 (idempotente): testimonials, partners (partner/supporter/funder), donations, partner_applications + RLS + índices
+- APIs: 4 tabelas novas no ALLOWED com políticas (público submete pending; público lê approved/active/confirmed; admin gere tudo)
+- Páginas públicas novas (src/components/views/community.tsx): /testimonials Depoimentos (grid + dialog de submissão com estrelas), /partners Parcerias (secções parceiros/apoio/financiamento + formulário de candidatura), /donate Apoiar (total angariado, objectivo/progresso, formulário com comprovativo base64, doações recentes, apoio institucional)
+- Admin novos: TestimonialsAdmin (aprovar/rejeitar/eliminar + filtros), PartnersAdmin (CRUD + logo + candidaturas novas), DonationsAdmin (confirmar/rejeitar + ver comprovativo + totais); ADMIN_NAV actualizada
+- Página Sobre: estatísticas reais via view public_stats (cursos publicados, estudantes, certificados) — substituídos os mock "10+/1000+/500+"
+- i18n: ~36 chaves novas nos 8 idiomas (tm.*, pa.*, dn.*, ad.*, n.*); correção de duplicados ad.reject/ad.viewProof; botões de contas demo só visíveis em DEMO_MODE
+- Testes browser reais (DEMO_MODE=1 no sandbox): submissão de depoimento → pendente → aprovação no admin → visível no público; parceiro criado → visível; doação criada pendente → confirmada → aparece no /donate com total
+- Validação: tsc 0 erros, eslint 0 erros, build ok, bun.lock sincronizado (remark-gfm), CI main success, deploy-vercel success
+- Live carsailms.vercel.app: 200; /api/data devolve notConfigured:true (sem mock); settings com chaves sociais novas
+
+Stage Summary:
+- Produção: site a 200 com v2.3; sem Supabase configurado mostra estados vazios (sem dados falsos) — UTILIZADOR DEVE: 1) configurar Supabase no wizard (/#/wizard) ou env vars da Vercel; 2) re-importar supabase/schema.sql no SQL Editor para criar as 4 tabelas novas (idempotente, não perde dados)
+- Repo: 98214d6 pushed; screenshots v23-*.png em download/
+- Admin configura redes sociais em Configurações → Geral; doações (objectivo + info) no mesmo ecrã
