@@ -63,3 +63,4 @@ server.log
 /mini-services/
 /capacitor.config.ts.bak
 /db/
+scripts/tsc-errors.txt
