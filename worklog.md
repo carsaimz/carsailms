@@ -24,3 +24,41 @@ Stage Summary:
 - Contas demo: admin@carsai.co.mz/admin123, joao@carsai.co.mz/formador123, estudante@carsai.co.mz/estudante123
 - Pendente para produção: configurar Supabase real (wizard ou `npm run installer`), deploy Vercel (token no passo 6 do instalador), Firebase opcional
 - Bug corrigido durante verificação: variável enrollment(s) em /api/views course_learn
+
+---
+Task ID: 2
+Agent: Super Z (main)
+Task: CI/CD "Sem PC" completo (workflows APK/AAB, releases, bot, PRs, dependabot, email) + docs bilíngues + typecheck verde
+
+Work Log:
+- Removido build-and-release.yml antigo; criados 11 workflows bilíngues em .github/workflows/:
+  ci.yml (lint+typecheck+build), android-build.yml (APK debug + release assinado + AAB Play Store,
+  anexa à release via tag OU workflow_run), android-keystore.yml (gera keystore sem PC, instruções no summary),
+  release.yml (input x.y.z → bump + CHANGELOG bilingue + tag + GitHub Release), deploy-vercel.yml
+  (prod no main + preview em PR via CLI), supabase-deploy.yml (aplica schema.sql via psql ou Management API),
+  code-analysis.yml (CarsaiBot: comentário em PR + issue semanal), pr-management.yml (labeler+size+welcome+conflitos),
+  contributors.yml (CONTRIBUTORS.md automático), notifications.yml (email SMTP em falhas/releases),
+  stale.yml (arquivo inactivos) + .github/dependabot.yml (npm+actions+gradle semanal)
+- CarsaiBot próprio: scripts/carsai-bot.mjs (segurança, qualidade, a11y, estilo; score 95/100 A; bilingue PT/EN;
+  --md/--json/--strict) + bump-version.mjs + gen-changelog.mjs
+- Templates bilíngues: PULL_REQUEST_TEMPLATE, ISSUE_TEMPLATE (bug/feature em YAML forms), labeler.yml, CODEOWNERS
+- Docs bilíngues PT+EN: README.md (reestruturado com tabela completa de workflows+segredos), INSTALACAO.md,
+  CONTRIBUTING.md, CODE_OF_CONDUCT.md, CHANGELOG.md (Keep a Changelog)
+- Typecheck corrigido de 74→0 erros: dicts import './dict-types'→'./dicts-types', Filter union no data/route,
+  @ts-expect-error obsoletos removidos, resetDemo() exportado no demo-store, casts nos sorts do demo-shim,
+  genéricos api.view/data em array nos 5 views, tsconfig exclui skills/scripts/tests/download/capacitor.config,
+  header-footer user_id, prisma generate no CI (postinstall)
+- Bugs de pipeline descobertos e corrigidos: GITHUB_TOKEN não dispara workflows em tag push → android-build
+  agora detecta última tag via git describe e anexa APKs à release no evento workflow_run; PrismaClient exigia
+  generate no CI
+- Validação real por API: dispatch de ci (204→success), code-analysis, contributors (gerou CONTRIBUTORS.md),
+  release v2.1.0 e v2.1.1 → Releases criadas com CHANGELOG bilingue; dependabot abriu 6 PRs e todo o pipeline
+  de PR reagiu (labels, CarsaiBot, CI); APK CarsaiLMS-v2.1.1-debug.apk (5.5 MB) anexado à release automaticamente;
+  CI main verde (lint+typecheck+build)
+
+Stage Summary:
+- Repo: https://github.com/carsaimz/carsailms — 11 workflows activos + Dependabot, tudo operacional sem PC
+- Release v2.1.1 publicada com APK anexado; release/AAB assinados activam ao configurar segredos do keystore
+  (workflow android-keystore gera sem PC); deploy-vercel/supabase-deploy/notifications activam com os segredos
+  documentados no README
+- Contas demo inalteradas: admin@carsai.co.mz/admin123
