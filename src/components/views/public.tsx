@@ -4,7 +4,10 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
+  Target, Eye, HeartHandshake, ShieldCheck,
 } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { BrandMark } from '@/components/layout/header-footer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -528,29 +531,76 @@ export function PostDetailPage({ id }: { id: string }) {
 // ─────────────────────────────────────────────────────────────
 export function AboutPage() {
   const { t } = useI18n()
-  const { settings } = useApp()
+  const { settings, navigate } = useApp()
   const payments = (settings.payment_methods as { name: string }[]) || []
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold">{t('ab.title')}</h1>
-      <p className="text-muted-foreground mt-4 leading-relaxed text-lg">{String(settings.site_description || t('ab.text'))}</p>
-      <p className="mt-4 leading-relaxed">{t('ab.text')}</p>
+      {/* Hero */}
+      <div className="text-center max-w-2xl mx-auto">
+        <BrandMark variant="black" className="h-16 w-auto mx-auto" />
+        <Badge variant="secondary" className="mt-5">{t('ab.heroTag')}</Badge>
+        <h1 className="text-3xl font-bold mt-4">{t('ab.title')}</h1>
+        <p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p>
+      </div>
+      {/* História */}
+      <div className="space-y-4 mt-8 leading-relaxed">
+        <p>{t('ab.p2')}</p>
+        <p>{t('ab.p3')}</p>
+      </div>
+      {/* Missão / Visão / Valores */}
       <div className="grid sm:grid-cols-3 gap-4 mt-10">
+        {[
+          { icon: Target, ti: t('ab.missionT'), de: t('ab.mission') },
+          { icon: Eye, ti: t('ab.visionT'), de: t('ab.vision') },
+          { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
+        ].map((s, i) => (
+          <Card key={i} className="py-0"><CardContent className="p-6">
+            <s.icon className="w-7 h-7 text-orange-600" />
+            <h3 className="font-semibold mt-3">{s.ti}</h3>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
+          </CardContent></Card>
+        ))}
+      </div>
+      {/* Estatísticas */}
+      <div className="grid sm:grid-cols-3 gap-4 mt-6">
         {[
           { icon: GraduationCap, ti: 'h.statsCourses', v: '10+' },
           { icon: Users, ti: 'h.statsStudents', v: '1000+' },
           { icon: Award, ti: 'h.statsCert', v: '500+' },
         ].map((s, i) => (
-          <Card key={i} className="py-0"><CardContent className="p-6 text-center">
-            <s.icon className="w-8 h-8 mx-auto text-orange-600" />
+          <Card key={i} className="py-0 bg-secondary/40 border-dashed"><CardContent className="p-6 text-center">
+            <s.icon className="w-7 h-7 mx-auto text-orange-600" />
             <p className="text-2xl font-bold mt-2">{s.v}</p>
             <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
           </CardContent></Card>
         ))}
       </div>
+      {/* Porquê escolher-nos */}
+      <h2 className="text-xl font-semibold mt-12 mb-4">{t('ab.whyT')}</h2>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} className="flex items-start gap-3 rounded-xl border p-4">
+            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-semibold text-sm">{t(`ab.why${i}t`)}</h3>
+              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(`ab.why${i}d`)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* Pagamentos */}
       <h2 className="text-xl font-semibold mt-12 mb-4">{t('ad.paymentMethods')}</h2>
       <div className="flex flex-wrap gap-2">
         {payments.map((p) => <Badge key={p.name} variant="secondary" className="text-sm px-3 py-1.5">{p.name}</Badge>)}
+      </div>
+      {/* CTA */}
+      <div className="mt-12 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 p-8 text-center text-white">
+        <h2 className="text-xl font-bold">{t('ab.ctaT')}</h2>
+        <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
+        <div className="flex flex-wrap justify-center gap-3 mt-5">
+          <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
+          <Button variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+        </div>
       </div>
     </div>
   )
@@ -576,78 +626,171 @@ export function ContactPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 grid md:grid-cols-2 gap-10">
-      <div>
-        <h1 className="text-3xl font-bold">{t('ct.title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
-        <div className="space-y-4 mt-8">
-          {[
-            { icon: Mail, v: String(settings.contact_email || 'geral@carsai.co.mz') },
-            { icon: Phone, v: String(settings.contact_phone || '+258 84 000 0000') },
-            { icon: MapPin, v: String(settings.address || 'Maputo, Moçambique') },
-          ].map((c, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><c.icon className="w-5 h-5" /></div>
-              <span className="text-sm">{c.v}</span>
-            </div>
-          ))}
+    <div className="max-w-4xl mx-auto px-4 py-12 space-y-12">
+      <div className="grid md:grid-cols-2 gap-10">
+        <div>
+          <h1 className="text-3xl font-bold">{t('ct.title')}</h1>
+          <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
+          <div className="space-y-4 mt-8">
+            {[
+              { icon: Mail, v: String(settings.contact_email || 'geral@carsai.co.mz') },
+              { icon: Phone, v: String(settings.contact_phone || '+258 84 000 0000') },
+              { icon: MapPin, v: String(settings.address || 'Maputo, Moçambique') },
+            ].map((c, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><c.icon className="w-5 h-5" /></div>
+                <span className="text-sm">{c.v}</span>
+              </div>
+            ))}
+          </div>
+          {/* Horário de atendimento */}
+          <div className="rounded-2xl border p-5 mt-8">
+            <h2 className="font-semibold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-orange-600" /> {t('ct.hoursT')}</h2>
+            <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
+              <li>{t('ct.hours1')}</li>
+              <li>{t('ct.hours2')}</li>
+              <li>{t('ct.hours3')}</li>
+            </ul>
+            <p className="text-xs text-muted-foreground mt-3 leading-relaxed">{t('ct.respNote')}</p>
+          </div>
+          <div className="flex gap-3 mt-8">
+            {settings.facebook ? <a href={String(settings.facebook)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Facebook className="w-5 h-5" /></a> : null}
+            {settings.instagram ? <a href={String(settings.instagram)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Instagram className="w-5 h-5" /></a> : null}
+            {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
+          </div>
         </div>
-        <div className="flex gap-3 mt-8">
-          {settings.facebook ? <a href={String(settings.facebook)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Facebook className="w-5 h-5" /></a> : null}
-          {settings.instagram ? <a href={String(settings.instagram)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Instagram className="w-5 h-5" /></a> : null}
-          {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
-        </div>
+        <Card className="py-0"><CardContent className="p-6 space-y-4">
+          <div><Label>{t('ct.subject')}</Label>
+            <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
+          <div><Label>{t('ct.message')}</Label>
+            <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
+          <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
+            <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
+          </Button>
+        </CardContent></Card>
       </div>
-      <Card className="py-0"><CardContent className="p-6 space-y-4">
-        <div><Label>{t('ct.subject')}</Label>
-          <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
-        <div><Label>{t('ct.message')}</Label>
-          <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
-        <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
-          <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
-        </Button>
-      </CardContent></Card>
+      {/* FAQ */}
+      <div>
+        <h2 className="text-2xl font-bold flex items-center gap-2.5"><HelpCircle className="w-6 h-6 text-orange-600" /> {t('ct.faqT')}</h2>
+        <Accordion type="single" collapsible className="mt-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <AccordionItem key={i} value={`faq-${i}`}>
+              <AccordionTrigger className="text-sm font-medium text-left">{t(`ct.q${i}`)}</AccordionTrigger>
+              <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
+                {t(`ct.a${i}`)}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+    </div>
+  )
+}
+
+function LegalSections({ prefix, count }: { prefix: 'lt' | 'pv'; count: number }) {
+  const { t } = useI18n()
+  return (
+    <div className="space-y-7">
+      {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
+        <section key={n}>
+          <h2 className="text-lg font-semibold flex items-start gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{n}</span>
+            <span className="pt-0.5">{t(`${prefix}.t${n}`)}</span>
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground mt-2.5">{t(`${prefix}.b${n}`)}</p>
+        </section>
+      ))}
     </div>
   )
 }
 
 export function StaticPage({ kind }: { kind: 'terms' | 'privacy' }) {
   const { t } = useI18n()
-  const { settings } = useApp()
+  const { settings, navigate } = useApp()
+  const custom = (kind === 'terms' ? settings.terms_content : settings.privacy_content) as string | undefined
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-6">{t(kind === 'terms' ? 'n.terms' : 'n.privacy')}</h1>
-      <RichContent html={(kind === 'terms' ? settings.terms_content : settings.privacy_content) as string} className="text-base" />
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-6 h-6" />
+        </div>
+        <h1 className="text-3xl font-bold">{t(kind === 'terms' ? 'n.terms' : 'n.privacy')}</h1>
+      </div>
+      <p className="text-xs text-muted-foreground mt-3">{t(kind === 'terms' ? 'lt.updated' : 'pv.updated')}</p>
+      {custom ? (
+        <RichContent html={custom} className="text-base mt-6" />
+      ) : (
+        <div className="mt-8">
+          <LegalSections prefix={kind === 'terms' ? 'lt' : 'pv'} count={kind === 'terms' ? 14 : 12} />
+        </div>
+      )}
+      <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
+        <p className="font-semibold text-sm">{t('lg.helpT')}</p>
+        <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('lg.helpB')}</p>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('contact')}>{t('n.contact')}</Button>
+      </div>
     </div>
   )
 }
 
 export function BecomeInstructorPage() {
   const { t } = useI18n()
-  const { settings, navigate } = useApp()
+  const { navigate } = useApp()
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-      <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center mx-auto shadow-xl shadow-orange-500/25">
-        <GraduationCap className="w-10 h-10" />
+    <div className="max-w-4xl mx-auto px-4 py-12">
+      <div className="text-center max-w-2xl mx-auto">
+        <div className="w-20 h-20 rounded-3xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-4">
+          <BrandMark variant="red" className="h-full w-auto" />
+        </div>
+        <h1 className="text-3xl font-bold mt-6">{t('n.becomeInstructor')}</h1>
+        <p className="text-muted-foreground mt-4 leading-relaxed">{t('bi.sub')}</p>
       </div>
-      <h1 className="text-3xl font-bold mt-6">{t('n.becomeInstructor')}</h1>
-      <p className="text-muted-foreground mt-4 leading-relaxed max-w-2xl mx-auto">
-        {String(settings.become_instructor_info || t('n.becomeInstructor'))}
-      </p>
-      <div className="grid sm:grid-cols-3 gap-4 mt-10">
+      {/* Passos */}
+      <h2 className="text-xl font-semibold mt-12 mb-6">{t('bi.howT')}</h2>
+      <ol className="relative border-l-2 border-orange-500/30 ml-4 space-y-8">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <li key={i} className="relative pl-8">
+            <span className="absolute -left-[17px] w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white text-xs font-bold flex items-center justify-center shadow-md">{i}</span>
+            <h3 className="font-semibold">{t(`bi.s${i}t`)}</h3>
+            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(`bi.s${i}d`)}</p>
+          </li>
+        ))}
+      </ol>
+      {/* Benefícios */}
+      <h2 className="text-xl font-semibold mt-12 mb-4">{t('bi.benT')}</h2>
+      <div className="grid sm:grid-cols-3 gap-4">
         {[
-          { icon: BookOpen, ti: t('in.myCourses'), de: t('co.curriculum') },
-          { icon: Users, ti: t('in.studentsTable'), de: t('h.statsStudents') },
-          { icon: Wallet, ti: t('in.totalEarnings'), de: t('in.earningsNote') },
+          { icon: BookOpen, ti: t('bi.b1t'), de: t('bi.b1d') },
+          { icon: Users, ti: t('bi.b2t'), de: t('bi.b2d') },
+          { icon: Wallet, ti: t('bi.b3t'), de: t('bi.b3d') },
         ].map((s, i) => (
           <Card key={i} className="py-0"><CardContent className="p-6">
-            <s.icon className="w-8 h-8 mx-auto text-orange-600" />
+            <s.icon className="w-8 h-8 text-orange-600" />
             <h3 className="font-semibold mt-3">{s.ti}</h3>
-            <p className="text-xs text-muted-foreground mt-1">{s.de}</p>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
           </CardContent></Card>
         ))}
       </div>
-      <Button size="lg" className="mt-10" onClick={() => navigate('contact')}>{t('ct.title')}</Button>
+      {/* Requisitos */}
+      <h2 className="text-xl font-semibold mt-12 mb-4">{t('bi.reqT')}</h2>
+      <ul className="space-y-2.5">
+        {[1, 2, 3, 4].map((i) => (
+          <li key={i} className="flex items-start gap-2.5 text-sm">
+            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+            <span>{t(`bi.req${i}`)}</span>
+          </li>
+        ))}
+      </ul>
+      {/* Comissão */}
+      <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
+        <p className="font-semibold text-sm">{t('bi.comT')}</p>
+        <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('bi.comB')}</p>
+      </div>
+      {/* CTA */}
+      <div className="flex flex-wrap gap-3 justify-center mt-10">
+        <Button size="lg" onClick={() => navigate('auth', { tab: 'register' })}>{t('bi.cta1')}</Button>
+        <Button size="lg" variant="outline" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
+      </div>
     </div>
   )
 }
@@ -687,8 +830,8 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/25">
-            <GraduationCap className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
+            <BrandMark variant="red" className="h-full w-auto" />
           </div>
         </div>
         <Card className="py-0 border-border/60 shadow-2xl" data-testid="auth-card">

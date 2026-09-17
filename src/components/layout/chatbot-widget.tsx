@@ -1,7 +1,7 @@
-// Carsai LMS — Widget flutuante do Chatbot IA
+// Carsai LMS — Widget flutuante do CarsaiBot (assistente IA com contexto da página)
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { Bot, X, Send, Trash2, Sparkles } from 'lucide-react'
+import { X, Send, Trash2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -11,6 +11,22 @@ import { cn } from '@/lib/utils'
 interface Msg { role: 'user' | 'assistant'; content: string }
 
 const STORE_KEY = 'carsai_chat_history'
+
+/** Recolhe o contexto da página actual para o CarsaiBot explicar melhor o ecrã. */
+function collectPageContext() {
+  const { route } = useApp.getState()
+  let title = ''
+  let excerpt = ''
+  try {
+    title = document.title || ''
+    const main = document.querySelector('main') || document.body
+    excerpt = (main?.innerText || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 1200)
+  } catch { /* ignore */ }
+  return { route: route.path, params: route.params, title, excerpt }
+}
 
 export function ChatbotWidget() {
   const { t } = useI18n()
@@ -48,7 +64,7 @@ export function ChatbotWidget() {
     setInput('')
     setBusy(true)
     try {
-      const res = await api.chat(next)
+      const res = await api.chat(next, collectPageContext())
       persist([...next, { role: 'assistant', content: res.reply }])
     } catch (e) {
       persist([...next, { role: 'assistant', content: `⚠️ ${e instanceof Error ? e.message : 'Erro de ligação'}` }])
@@ -61,26 +77,29 @@ export function ChatbotWidget() {
 
   return (
     <>
-      {/* Botão flutuante */}
+      {/* Botão flutuante com o logo da marca */}
       <button
         onClick={() => setOpen(!open)}
         data-testid="chatbot-toggle"
         aria-label={t('cb.title')}
         className={cn(
-          'fixed z-50 bottom-5 right-5 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105',
-          'bg-gradient-to-br from-orange-500 to-rose-600 text-white',
+          'fixed z-50 bottom-5 right-5 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105 bg-stone-950 border border-white/10',
           open && 'rotate-90 scale-90'
         )}
       >
-        {open ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
+        {open ? (
+          <X className="w-6 h-6 text-white" />
+        ) : (
+          <img src="/logo.png" alt="CarsaiBot" className="w-9 h-9 object-contain" />
+        )}
       </button>
 
       {/* Janela */}
       {open && (
         <div className="fixed z-50 bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem] rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
-          <div className="bg-gradient-to-r from-orange-500 to-rose-600 px-4 py-3 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
-              <Bot className="w-5 h-5 text-white" />
+          <div className="bg-stone-950 px-4 py-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+              <img src="/logo.png" alt="CarsaiBot" className="w-7 h-7 object-contain" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white font-semibold text-sm">{t('cb.title')}</p>
@@ -96,8 +115,8 @@ export function ChatbotWidget() {
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" data-testid="chatbot-messages">
             {msgs.length === 0 && (
               <div className="flex items-start gap-2">
-                <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                  <Bot className="w-4 h-4 text-orange-600" />
+                <div className="w-8 h-8 rounded-lg bg-stone-950 flex items-center justify-center shrink-0 mt-0.5">
+                  <img src="/logo.png" alt="CarsaiBot" className="w-5 h-5 object-contain" />
                 </div>
                 <div className="bg-secondary rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%]">
                   {t('cb.welcome')}
@@ -107,8 +126,8 @@ export function ChatbotWidget() {
             {msgs.map((m, i) => (
               <div key={i} className={cn('flex items-start gap-2', m.role === 'user' && 'flex-row-reverse')}>
                 <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold',
-                  m.role === 'user' ? 'bg-rose-500/10 text-rose-600' : 'bg-orange-500/10 text-orange-600')}>
-                  {m.role === 'user' ? (profile?.full_name?.charAt(0) || 'U') : <Bot className="w-4 h-4" />}
+                  m.role === 'user' ? 'bg-rose-500/10 text-rose-600' : 'bg-stone-950')}>
+                  {m.role === 'user' ? (profile?.full_name?.charAt(0) || 'U') : <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />}
                 </div>
                 <div className={cn('rounded-xl px-3.5 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap',
                   m.role === 'user' ? 'bg-primary text-primary-foreground rounded-tr-sm' : 'bg-secondary rounded-tl-sm')}>
@@ -140,6 +159,7 @@ export function ChatbotWidget() {
               <Send className="w-4 h-4" />
             </Button>
           </div>
+          <p className="text-center text-[10px] text-muted-foreground pb-1.5 -mt-0.5">Powered by <span className="font-semibold text-orange-600">CarsaiBot</span></p>
         </div>
       )}
     </>

@@ -1,7 +1,7 @@
 // Carsai LMS — Cabeçalho e rodapé públicos
 'use client'
 import React, { useState, useEffect } from 'react'
-import { GraduationCap, Menu, X, Bell, User, LogOut, LayoutDashboard, Globe, ChevronDown, MessageSquare } from 'lucide-react'
+import { Menu, X, Bell, User, LogOut, LayoutDashboard, Globe, ChevronDown, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -12,19 +12,21 @@ import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
 
+export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
+  /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
+   *  Prioridade: logo personalizado do admin (logo_base64) → ficheiro de marca. */
+  const { settings } = useApp()
+  const custom = settings.logo_base64 as string | null
+  const src = custom || (variant === 'red' ? '/logo.png' : '/logo-black.png')
+  return <img src={src} alt="Carsai LMS" className={cn('object-contain', className)} />
+}
+
 export function Logo({ light = false }: { light?: boolean }) {
   const { settings } = useApp()
-  const logo = settings.logo_base64 as string | null
   const name = (settings.site_name as string) || 'Carsai LMS'
   return (
     <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => useApp.getState().navigate('home')}>
-      {logo ? (
-        <img src={logo} alt={name} className="w-9 h-9 rounded-lg object-cover" />
-      ) : (
-        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center">
-          <GraduationCap className="w-5 h-5 text-white" />
-        </div>
-      )}
+      <BrandMark variant={light ? 'red' : 'black'} className="h-9 w-auto" />
       <div className="leading-tight">
         <span className={cn('font-bold text-lg tracking-tight', light ? 'text-white' : '')}>{name}</span>
         <p className={cn('text-[10px] text-muted-foreground hidden sm:block')}>{(settings.site_tagline as string) || ''}</p>
@@ -187,9 +189,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
+            <BrandMark variant="red" className="h-10 w-auto" />
             <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
           </div>
           <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('ab.text').slice(0, 120)}</p>
@@ -229,7 +229,7 @@ export function Footer() {
           <p>© {new Date().getFullYear()} Carsai Mozambique (carsaimz). Todos os direitos reservados.</p>
           <p className="flex items-center gap-2">
             {demoMode && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-medium">Modo Demo</span>}
-            <span>Carsai LMS v2.0</span>
+            <span>Carsai LMS v2.2.0</span>
           </p>
         </div>
       </div>

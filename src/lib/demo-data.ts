@@ -187,9 +187,10 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     { name: 'PayPal', details: 'geral@carsai.co.mz', icon: 'Globe' },
     { name: 'Transferência Bancária', details: 'BCI — NIB 0008 0000 12345678 91 0', icon: 'Landmark' },
   ],
-  become_instructor_info: 'Junte-se aos nossos formadores! Envie o seu currículo e área de especialização através do formulário e a nossa equipa entrará em contacto.',
-  terms_content: '<h2>Termos e Condições</h2><p>Ao utilizar o Carsai LMS, concorda com os presentes termos. As inscrições nos cursos são pessoais e intransmissíveis. Os pagamentos são processados através dos métodos indicados na plataforma e estão sujeitos a confirmação do comprovativo.</p><p>É proibida a partilha de credenciais e a redistribuição do conteúdo dos cursos. O acesso às aulas permanece disponível durante a vigência da conta do estudante.</p>',
-  privacy_content: '<h2>Política de Privacidade</h2><p>Recolhemos apenas os dados necessários para prestar o serviço: nome, e-mail, telefone e progresso de aprendizagem. Nunca partilhamos os seus dados com terceiros sem consentimento.</p><p>Os comprovativos de pagamento são armazenados de forma segura e utilizados apenas para verificação administrativa. Pode solicitar a eliminação da sua conta a qualquer momento.</p>',
+  // Conteúdo vazio = páginas usam o conteúdo padrão multilíngue embutido na app (ver StaticPage/AboutPage)
+  become_instructor_info: '',
+  terms_content: '',
+  privacy_content: '',
   chatbot_enabled: true,
   chatbot_provider: 'zai',
   chatbot_model: 'glm-4.5-flash',

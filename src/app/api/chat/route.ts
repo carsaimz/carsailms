@@ -1,4 +1,4 @@
-// Carsai LMS — Chatbot IA multi-provedor com contexto do banco de dados
+// Carsai LMS — Chatbot IA multi-provedor (CarsaiBot) com contexto do banco de dados e da página actual
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 interface ChatMsg { role: 'user' | 'assistant' | 'system'; content: string }
+interface PageCtx { route?: string; params?: Record<string, string>; title?: string; excerpt?: string }
 
 async function getSessionUser() {
   const jar = await cookies()
@@ -27,7 +28,7 @@ async function getSessionUser() {
 }
 
 async function getChatbotConfig(): Promise<Record<string, unknown>> {
-   
+
   const res = await db().from('site_settings').select('*').then((r: any) => r)
   const rows = (res.data || []) as { key: string; value: unknown }[]
   const cfg: Record<string, unknown> = {}
@@ -36,7 +37,7 @@ async function getChatbotConfig(): Promise<Record<string, unknown>> {
 }
 
 async function buildDbContext(user: Profile | null): Promise<string> {
-   
+
   const q = async (t: string) => (await db().from(t).select('*').then((r: any) => r)).data as Record<string, unknown>[]
   try {
     const [courses, cats, enrollments, profiles] = await Promise.all([
@@ -68,27 +69,75 @@ async function buildDbContext(user: Profile | null): Promise<string> {
   }
 }
 
- 
-async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Promise<string> {
+/** Fallback local: responde por regras usando o contexto do banco — funciona sem nenhum provedor IA. */
+function localFallbackReply(question: string, dbContext: string): string {
+  const q = question.toLowerCase()
+  const courseLines = dbContext.split('\n').filter((l) => l.startsWith('- ')).slice(0, 6)
+  const has = (...w: string[]) => w.some((x) => q.includes(x))
+  let body: string
+  if (has('olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hello', 'hi')) {
+    body = 'Olá! Sou o CarsaiBot. Posso ajudar com cursos, inscrições, pagamentos, certificados e suporte. O que procura?'
+  } else if (has('preço', 'preco', 'custo', 'quanto', 'preço', 'price', 'custa')) {
+    body = `Eis alguns cursos e preços actuais:\n${courseLines.join('\n') || '(catálogo indisponível)'}\n\nOs preços são em Meticais e os cursos gratuitos aparecem como GRATUITO.`
+  } else if (has('inscrev', 'matricul', 'entrar no curso', 'enrol', 'registo', 'registar')) {
+    body = 'Para se inscrever: 1) crie a sua conta (ou entre), 2) abra a página do curso, 3) clique em Inscrever-se. Em cursos pagos, siga as instruções e envie o comprovativo — o acesso é activado após confirmação pela equipa.'
+  } else if (has('pagamento', 'mpesa', 'm-pesa', 'e-mola', 'mola', 'mkesh', 'm-kesh', 'transferência', 'transferencia', 'pagar')) {
+    body = 'Aceitamos M-Pesa, e-Mola, M-Kesh e transferência bancária. Após pagar, envie o comprovativo na página de inscrição; a equipa confirma e o curso é activado de imediato.'
+  } else if (has('certificado', 'certificate')) {
+    body = 'Ao concluir todas as aulas e atingir a pontuação mínima nos testes, o certificado é emitido automaticamente com código único de verificação — pode descarregá-lo em PDF na área do estudante.'
+  } else if (has('contacto', 'suporte', 'apoio', 'email', 'telefone', 'help', 'support')) {
+    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail geral@carsai.co.mz. Respondemos em até 24 horas úteis.'
+  } else if (has('formador', 'instrutor', 'ensinar', 'instructor', 'teacher')) {
+    body = 'Para ser formador: crie a conta, submeta a candidatura com o seu currículo pela página “Virar Formador” e, após aprovação, publique cursos e ganhe com cada inscrição.'
+  } else {
+    body = `Aqui está um resumo da plataforma:\n${courseLines.join('\n') || '(catálogo indisponível)'}\n\nPergunte-me sobre preços, inscrições, pagamentos, certificados ou suporte!`
+  }
+  return `${body}\n\n_Resposta local do CarsaiBot (sem provedor IA configurado). Para respostas completas, configure um provedor nas Configurações → Chatbot._`
+}
+
+async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
+  // Fallback produção (Vercel): API OpenAI-compatível com variáveis de ambiente
+  const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
+  const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
+  if (!base) return null
+  try {
+    const resp = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ messages, max_tokens: 1024, temperature: 0.7 }),
+    })
+    if (!resp.ok) return null
+    const json = await resp.json()
+    return json?.choices?.[0]?.message?.content || null
+  } catch {
+    return null
+  }
+}
+
+async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string): Promise<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '')
 
   if (provider === 'zai') {
-    // Z.ai (GLM) via z-ai-web-dev-sdk — disponível por defeito
+    // 1) Z.ai (GLM) via z-ai-web-dev-sdk — config em .z-ai-config (projecto, home ou /etc)
     try {
-       
+
       const ZAI = (await import('z-ai-web-dev-sdk')).default
       const zai = await ZAI.create()
       const completion = await zai.chat.completions.create({
-         
+
         messages: messages as any,
         ...(model && model !== 'glm-4.5-flash' ? { model } : {}),
       })
-      return completion.choices[0]?.message?.content || 'Não consegui gerar uma resposta.'
-    } catch (e) {
-      return `⚠️ Provedor Z.ai indisponível: ${e instanceof Error ? e.message : 'erro'}. Configure outro provedor nas Configurações → Chatbot.`
-    }
+      const content = completion.choices[0]?.message?.content
+      if (content) return content
+    } catch { /* tenta fallback por variáveis de ambiente */ }
+    // 2) Variáveis de ambiente ZAI_BASE_URL / ZAI_API_KEY (produção Vercel)
+    const viaEnv = await callZaiViaEnv(messages)
+    if (viaEnv) return viaEnv
+    // 3) Fallback local por regras com contexto do banco
+    return localFallbackReply(question, dbContext)
   }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -109,26 +158,33 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Prom
       openrouter: 'https://openrouter.ai/api/v1',
     }
     const base = provider === 'custom' ? String(cfg.chatbot_base_url || '').replace(/\/$/, '') : bases[provider]
-    if (!base) return 'Provedor não configurado corretamente.'
+    if (!base) return localFallbackReply(question, dbContext)
     url = `${base}/chat/completions`
     headers['Authorization'] = `Bearer ${apiKey}`
     body = { model: model || 'gpt-4o-mini', messages, max_tokens: 1024, temperature: 0.7 }
   }
 
-  const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
-  if (!resp.ok) {
-    const txt = await resp.text().catch(() => '')
-    return `⚠️ Erro do provedor (${resp.status}): ${txt.slice(0, 200)}`
+  try {
+    const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '')
+      console.error(`[chat] provider ${provider} HTTP ${resp.status}: ${txt.slice(0, 200)}`)
+      return localFallbackReply(question, dbContext)
+    }
+    const json = await resp.json()
+    if (provider === 'gemini') {
+      return json?.candidates?.[0]?.content?.parts?.[0]?.text || localFallbackReply(question, dbContext)
+    }
+    return json?.choices?.[0]?.message?.content || localFallbackReply(question, dbContext)
+  } catch {
+    return localFallbackReply(question, dbContext)
   }
-  const json = await resp.json()
-  if (provider === 'gemini') {
-    return json?.candidates?.[0]?.content?.parts?.[0]?.text || 'Resposta vazia do provedor.'
-  }
-  return json?.choices?.[0]?.message?.content || 'Resposta vazia do provedor.'
 }
 
 export async function POST(req: NextRequest) {
-  const { messages } = await req.json().catch(() => ({ messages: [] }))
+  const body = await req.json().catch(() => ({ messages: [] }))
+  const { messages } = body as { messages: ChatMsg[] }
+  const page = (body.page || {}) as PageCtx
   if (!Array.isArray(messages) || !messages.length) return NextResponse.json({ error: 'Mensagens ausentes' }, { status: 400 })
 
   const { user } = await getSessionUser()
@@ -138,11 +194,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Chatbot desactivado pelo administrador.' }, { status: 403 })
   }
 
+  const dbContext = await buildDbContext(user)
+
   const systemParts: string[] = [
-    String(cfg.chatbot_system_prompt || 'És o assistente virtual do Carsai LMS. Responde de forma amigável e útil.'),
+    String(cfg.chatbot_system_prompt || 'És o CarsaiBot, o assistente virtual oficial do Carsai LMS. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'),
     String(cfg.chatbot_sources || ''),
-    `\n\n## Contexto actual da base de dados (gerado em ${new Date().toLocaleString('pt-PT')}):\n${await buildDbContext(user)}`,
+    `\n\n## Contexto actual da base de dados (gerado em ${new Date().toLocaleString('pt-PT')}):\n${dbContext}`,
   ]
+
+  // Contexto da página onde o utilizador está (ajuda o bot a explicar o que está no ecrã)
+  if (page.route || page.title || page.excerpt) {
+    const safeParams = Object.entries(page.params || {})
+      .filter(([, v]) => typeof v === 'string' && v.length <= 80)
+      .map(([k, v]) => `${k}=${v}`).join('&') || '—'
+    const excerpt = String(page.excerpt || '').slice(0, 1500)
+    systemParts.push(
+      `\n## Página actual onde o utilizador está\n- Rota: ${page.route || '—'} ${safeParams !== '—' ? `(${safeParams})` : ''}\n- Título da página: ${page.title || '—'}\n- Conteúdo visível na página (recorte):\n${excerpt}\n\nUsa este contexto para dar respostas específicas sobre aquilo que o utilizador está a ver nesta página (ex.: nome do curso, preço, secção, formulário) e para o orientar nos próximos passos.`,
+    )
+  }
+
   if (user?.role === 'admin') {
     systemParts.push('\nO utilizador actual é ADMINISTRADOR. Pode responder perguntas de análise com base nas estatísticas acima. Seja conciso e factual.')
   } else if (user) {
@@ -151,11 +221,12 @@ export async function POST(req: NextRequest) {
     systemParts.push('\nO utilizador é um visitante público. Ajude com informações sobre cursos, inscrições e pagamentos. Convide-o a criar conta.')
   }
 
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || ''
   const payload: ChatMsg[] = [
     { role: 'system', content: systemParts.join('\n') },
     ...messages.slice(-12).map((m: ChatMsg) => ({ role: m.role, content: String(m.content).slice(0, 4000) })),
   ]
 
-  const reply = await callProvider(cfg, payload)
+  const reply = await callProvider(cfg, payload, lastUser, dbContext)
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
 }

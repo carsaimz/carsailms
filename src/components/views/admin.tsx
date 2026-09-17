@@ -842,6 +842,7 @@ export function SettingsAdmin() {
               <div><Label>{t('ad.model')}</Label>
                 <Input value={String(form.chatbot_model || '')} onChange={(e) => upd('chatbot_model', e.target.value)} className="mt-1.5" placeholder="gpt-4o-mini / llama-3.3-70b / gemini-2.0-flash" /></div>
             </div>
+            <p className="text-xs text-muted-foreground -mt-1">{t('ad.providerHint')}</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div><Label>{t('ad.apiKey')}</Label>
                 <Input type="password" value={String(form.chatbot_api_key || '')} onChange={(e) => upd('chatbot_api_key', e.target.value)} className="mt-1.5" placeholder="sk-…" /></div>

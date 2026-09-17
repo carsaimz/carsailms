@@ -10,11 +10,22 @@ export const metadata: Metadata = {
   keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "formação", "carsaimz"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
+  icons: {
+    icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/icon-512.png", sizes: "512x512", type: "image/png" }],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: {
     title: "Carsai LMS",
     description: "Aprende hoje, lidera amanhã — plataforma de formação online da Carsai Mozambique",
     siteName: "Carsai LMS",
     type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai LMS" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Carsai LMS",
+    description: "Aprende hoje, lidera amanhã — plataforma de formação online da Carsai Mozambique",
+    images: ["/og.png"],
   },
 };
 

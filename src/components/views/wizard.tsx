@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Database, ShieldCheck, Sparkles, Rocket, CheckCircle2, Loader2, ArrowRight,
-  ArrowLeft, Flame, Globe, ClipboardCheck, GraduationCap,
+  ArrowLeft, Flame, Globe, ClipboardCheck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -162,8 +162,8 @@ export function WizardPage() {
     <div className="min-h-[85vh] bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950 py-10 px-4">
       <div className="max-w-xl mx-auto" data-testid="wizard">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/25">
-            <GraduationCap className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto shadow-xl p-2.5">
+            <img src="/logo.png" alt="Carsai LMS" className="h-full w-auto object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white mt-4">{t('wz.title')}</h1>
           <p className="text-stone-400 text-sm mt-1">{t('wz.sub')}</p>

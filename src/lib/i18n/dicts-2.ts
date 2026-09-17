@@ -132,8 +132,8 @@ export const FR: Dict = {
   'wz.deploy': 'Configurer et déployer', 'wz.deploying': 'Configuration...', 'wz.deployOk': 'Projet configuré !',
   'wz.skip': 'Ignorer cette étape', 'wz.done': 'Installation terminée ! La plateforme est prête à l\'emploi.',
   'wz.goHome': "Aller à l'accueil", 'wz.importEnv': 'Importer les variables d\'environnement vers Vercel',
-  'cb.title': 'Assistant Carsai', 'cb.sub': 'Propulsé par IA', 'cb.placeholder': 'Posez vos questions sur les cours, paiements...',
-  'cb.welcome': "Bonjour ! Je suis l'assistant virtuel de Carsai LMS. Je peux vous aider avec les cours, les inscriptions, les paiements et l'assistance. Comment puis-je vous aider ?",
+  'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': 'Posez vos questions sur les cours, paiements...',
+  'cb.welcome': "Bonjour ! Je suis CarsaiBot, l'assistant IA de Carsai LMS. Je vois la page que vous consultez et je connais le catalogue — posez vos questions sur les inscriptions, les prix, les paiements ou l'assistance.,",$
   'cb.clear': 'Effacer la conversation', 'cb.you': 'Vous',
 }
 
@@ -267,8 +267,8 @@ export const DE: Dict = {
   'wz.deploy': 'Konfigurieren und bereitstellen', 'wz.deploying': 'Konfiguriere...', 'wz.deployOk': 'Projekt konfiguriert!',
   'wz.skip': 'Diesen Schritt überspringen', 'wz.done': 'Einrichtung abgeschlossen! Die Plattform ist einsatzbereit.',
   'wz.goHome': 'Zur Startseite', 'wz.importEnv': 'Umgebungsvariablen zu Vercel importieren',
-  'cb.title': 'Carsai-Assistent', 'cb.sub': 'KI-gestützt', 'cb.placeholder': 'Fragen Sie zu Kursen, Zahlungen...',
-  'cb.welcome': 'Hallo! Ich bin der virtuelle Assistent von Carsai LMS. Ich helfe Ihnen bei Kursen, Einschreibungen, Zahlungen und Support. Wie kann ich helfen?',
+  'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': 'Fragen Sie zu Kursen, Zahlungen...',
+  'cb.welcome': 'Hallo! Ich bin CarsaiBot, der KI-Assistent von Carsai LMS. Ich sehe, welche Seite Sie gerade ansehen, und kenne den Katalog — fragen Sie zu Einschreibungen, Preisen, Zahlungen oder Support.',
   'cb.clear': 'Unterhaltung löschen', 'cb.you': 'Sie',
 }
 
@@ -402,7 +402,7 @@ export const AR: Dict = {
   'wz.deploy': 'إعداد ونشر', 'wz.deploying': 'جارٍ الإعداد...', 'wz.deployOk': 'تم إعداد المشروع!',
   'wz.skip': 'تخطي هذه الخطوة', 'wz.done': 'اكتمل الإعداد! المنصة جاهزة للاستخدام.',
   'wz.goHome': 'الذهاب للرئيسية', 'wz.importEnv': 'استيراد متغيرات البيئة إلى Vercel',
-  'cb.title': 'مساعد كارسي', 'cb.sub': 'مدعوم بالذكاء الاصطناعي', 'cb.placeholder': 'اسأل عن الدورات والمدفوعات...',
-  'cb.welcome': 'مرحباً! أنا المساعد الافتراضي لـ Carsai LMS. يمكنني مساعدتك بمعلومات عن الدورات والتسجيل والمدفوعات والدعم. كيف أساعدك؟',
+  'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': 'اسأل عن الدورات والمدفوعات...',
+  'cb.welcome': 'مرحباً! أنا CarsaiBot، المساعد الذكي لـ Carsai LMS. أرى الصفحة التي تتصفحها وأعرف الدورات — اسأل عن التسجيل والأسعار والمدفوعات والدعم.',
   'cb.clear': 'مسح المحادثة', 'cb.you': 'أنت',
 }

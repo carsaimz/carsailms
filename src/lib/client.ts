@@ -42,8 +42,8 @@ export const api = {
   },
   saveSettings: (settings: Record<string, unknown>) =>
     fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
-  chat: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
-    post<{ reply: string; provider?: string }>('/api/chat', { messages }),
+  chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }) =>
+    post<{ reply: string; provider?: string }>('/api/chat', { messages, page }),
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
 }

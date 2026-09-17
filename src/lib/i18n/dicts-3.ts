@@ -132,8 +132,8 @@ export const SW: Dict = {
   'wz.deploy': 'Sanidi na tumia', 'wz.deploying': 'Inasanidi...', 'wz.deployOk': 'Mradi umesanidiwa!',
   'wz.skip': 'Ruka hatua hii', 'wz.done': 'Usanidi umekamilika! Jukwaa liko tayari kutumika.',
   'wz.goHome': 'Nenda nyumbani', 'wz.importEnv': 'Ingiza vigezo vya mazingira kwenye Vercel',
-  'cb.title': 'Msaidizi wa Carsai', 'cb.sub': 'Inaendeshwa na AI', 'cb.placeholder': 'Uliza kuhusu kozi, malipo...',
-  'cb.welcome': 'Habari! Mimi ni msaidizi wa kielektroniki wa Carsai LMS. Naweza kukusaidia na taarifa za kozi, usajili, malipo na msaada. Nikusaidieje?',
+  'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': 'Uliza kuhusu kozi, malipo...',
+  'cb.welcome': 'Habari! Mimi ni CarsaiBot, msaidizi wa AI wa Carsai LMS. Naona ukurasa unautumia na najua katalogi — uliza kuhusu usajili, bei, malipo au msaada.',
   'cb.clear': 'Futa mazungumzo', 'cb.you': 'Wewe',
 }
 
@@ -267,7 +267,7 @@ export const ZH: Dict = {
   'wz.deploy': '配置并部署', 'wz.deploying': '配置中...', 'wz.deployOk': '项目已配置！',
   'wz.skip': '跳过此步骤', 'wz.done': '安装完成！平台已准备就绪。',
   'wz.goHome': '返回首页', 'wz.importEnv': '将环境变量导入 Vercel',
-  'cb.title': 'Carsai 助手', 'cb.sub': 'AI 驱动', 'cb.placeholder': '询问课程、付款...',
-  'cb.welcome': '您好！我是 Carsai LMS 的虚拟助手。我可以帮助您了解课程、报名、付款和支持信息。有什么可以帮您？',
+  'cb.title': 'CarsaiBot', 'cb.sub': 'Powered by CarsaiBot', 'cb.placeholder': '询问课程、付款...',
+  'cb.welcome': '您好！我是 CarsaiBot，Carsai LMS 的 AI 助手。我能看到您正在浏览的页面并了解课程目录——欢迎询问报名、价格、付款或支持问题。',
   'cb.clear': '清空对话', 'cb.you': '您',
 }
