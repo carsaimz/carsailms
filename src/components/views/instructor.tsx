@@ -1,0 +1,709 @@
+// Carsai LMS — Área do instrutor
+'use client'
+import React, { useEffect, useState, useCallback } from 'react'
+import {
+  LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
+  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+import { AreaShell } from '@/components/views/student'
+import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion } from '@/lib/types'
+
+export const INSTRUCTOR_NAV = [
+  { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard },
+  { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen },
+  { key: 'n.students', path: 'instructor/students', icon: Users },
+  { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
+  { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
+  { key: 'n.messages', path: 'instructor/messages', icon: BookOpen },
+  { key: 'n.profile', path: 'profile', icon: Users },
+]
+
+type ICourse = Course & { category_name?: string; total_lessons?: number; total_students?: number; rating?: number }
+
+// ─── Dashboard ───────────────────────────────────────────────
+export function InstructorDashboard() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [data, setData] = useState<{
+    total_courses: number; total_students: number; total_earnings: number; avg_rating: number
+    enrollments_by_month: { month: string; count: number }[]
+    students_by_course: { title: string; students: number }[]
+    recent: (Enrollment & { student_name?: string; course_title?: string })[]
+  } | null>(null)
+
+  useEffect(() => {
+    api.view<typeof data>('instructor_dashboard').then((r) => setData(r.data)).catch(() => setData(null))
+  }, [])
+
+  if (!data) return <Loading />
+  const maxBar = Math.max(1, ...(data.students_by_course || []).map((c) => c.students))
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-dashboard">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('in.dash')}</h1>
+        <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
+          <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
+        <StatCard icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
+        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
+        <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card className="py-0"><CardContent className="p-6">
+          <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
+          <div className="space-y-3">
+            {(data.students_by_course || []).map((c, i) => (
+              <div key={i}>
+                <div className="flex justify-between text-sm mb-1"><span className="truncate max-w-[75%]">{c.title}</span><span className="font-semibold">{c.students}</span></div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+            {(data.students_by_course || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
+          </div>
+        </CardContent></Card>
+
+        <Card className="py-0"><CardContent className="p-6">
+          <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
+          <div className="space-y-2.5 max-h-64 overflow-y-auto">
+            {(data.recent || []).map((e, i) => (
+              <div key={i} className="flex items-center gap-3 text-sm">
+                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase">{(e.student_name || 'A').charAt(0)}</div>
+                <div className="flex-1 min-w-0"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.course_title}</p></div>
+                <span className="text-xs text-muted-foreground">{fmtDate(e.created_at)}</span>
+              </div>
+            ))}
+            {(data.recent || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
+          </div>
+        </CardContent></Card>
+      </div>
+    </div>
+  )
+}
+
+// ─── Lista de cursos ─────────────────────────────────────────
+export function InstructorCourses() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+
+  const load = useCallback(() => {
+    api.view<ICourse>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const del = async (c: ICourse) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    try {
+      await api.data({ op: 'delete', table: 'courses', filters: [{ op: 'eq', col: 'id', val: c.id }] })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!courses) return <Loading />
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-courses">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('in.myCourses')}</h1>
+        <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
+          <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+        </Button>
+      </div>
+      {courses.length === 0 ? (
+        <Empty icon={BookOpen} title={t('in.noCourses')}
+          action={<Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
+      ) : (
+        <div className="space-y-3">
+          {courses.map((c) => (
+            <Card key={c.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <div className="w-20 h-14 rounded-lg overflow-hidden shrink-0">
+                <B64Image src={c.thumbnail_base64} alt={c.title} seed={c.id} className="w-full h-full object-cover" />
+              </div>
+              <div className="flex-1 min-w-48">
+                <p className="font-semibold">{c.title}</p>
+                <p className="text-xs text-muted-foreground">{c.category_name} · {c.total_lessons || 0} {t('co.lessonsCount')} · {c.total_students || 0} {t('co.students')} · ★ {c.rating || '—'}</p>
+              </div>
+              <Badge variant={c.status === 'published' ? 'default' : c.status === 'pending' ? 'secondary' : c.status === 'rejected' ? 'destructive' : 'outline'}
+                className={c.status === 'published' ? 'bg-emerald-600' : ''}>
+                {t(`s.${c.status}`)}
+              </Badge>
+              <span className="font-bold text-primary">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
+              <div className="flex gap-1.5">
+                <Button size="icon" variant="ghost" onClick={() => navigate('course', { id: c.id })} aria-label={t('c.view')}><Eye className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" onClick={() => navigate('instructor/course-editor', { id: c.id })} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Editor de curso + aulas + quiz ─────────────────────────
+export function CourseEditorPage({ courseId }: { courseId?: string }) {
+  const { t } = useI18n()
+  const { navigate, profile } = useApp()
+  const isNew = courseId === 'new' || !courseId
+  const [meta, setMeta] = useState<Partial<Course>>({
+    title: '', short_description: '', description: '', price: 0, discount_price: null,
+    level: 'beginner', is_free: false, is_featured: false, status: 'draft', currency: 'MZN',
+  })
+  const [cats, setCats] = useState<Category[]>([])
+  const [lessons, setLessons] = useState<(Lesson & { quiz_title?: string | null })[]>([])
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const [thumb, setThumb] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [savedId, setSavedId] = useState<string | null>(isNew ? null : courseId)
+  const [lessonDialog, setLessonDialog] = useState<null | Partial<Lesson>>(null)
+  const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+
+  useEffect(() => {
+    api.data<Category>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!isNew && courseId) {
+      api.data<Course>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'id', val: courseId }], single: true })
+        .then((r) => { const c = r.data as unknown as Course; if (c) { setMeta(c); setThumb(c.thumbnail_base64 || null); setSavedId(c.id) } })
+        .catch(() => {})
+      loadLessons()
+      api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: courseId }] })
+        .then((r) => setQuizzes((r.data as unknown as Quiz[]) || [])).catch(() => {})
+    }
+     
+  }, [courseId])
+
+  const loadLessons = () => {
+    if (!courseId || courseId === 'new') return
+    api.view<Lesson & { quiz_title?: string | null }>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
+  }
+
+  const saveMeta = async (silent = false) => {
+    if (!profile) return
+    if (!meta.title) { toast.error(t('in.courseTitle') + '?'); return }
+    setBusy(true)
+    try {
+      const payload = {
+        title: meta.title,
+        slug: (meta.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6),
+        short_description: meta.short_description || '',
+        description: meta.description || '',
+        category_id: meta.category_id || null,
+        price: Number(meta.price) || 0,
+        discount_price: meta.discount_price ? Number(meta.discount_price) : null,
+        currency: meta.currency || 'MZN',
+        level: meta.level || 'beginner',
+        is_free: !!meta.is_free,
+        is_featured: !!meta.is_featured,
+        thumbnail_base64: thumb,
+        status: meta.status || 'draft',
+        instructor_id: profile.id,
+      }
+      if (savedId) {
+        await api.data({ op: 'update', table: 'courses', filters: [{ op: 'eq', col: 'id', val: savedId }], payload })
+      } else {
+        const r = await api.data<Course>({ op: 'insert', table: 'courses', payload })
+        setSavedId((r.data as unknown as Course)?.id || null)
+      }
+      if (!silent) toast.success(meta.status === 'pending' ? t('in.submitted') : t('c.saved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const saveLesson = async () => {
+    if (!lessonDialog || !lessonDialog.title || !savedId) return
+    try {
+      const payload = {
+        course_id: savedId,
+        title: lessonDialog.title,
+        description: lessonDialog.description || '',
+        lesson_type: lessonDialog.lesson_type || 'video',
+        content: lessonDialog.content || '',
+        video_url: lessonDialog.video_url || '',
+        pdf_base64: lessonDialog.pdf_base64 || null,
+        quiz_id: lessonDialog.quiz_id || null,
+        duration: Number(lessonDialog.duration) || 15,
+        is_free: !!lessonDialog.is_free,
+        sort_order: Number(lessonDialog.sort_order) || lessons.length + 1,
+        status: 1,
+      }
+      if (lessonDialog.id) {
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: lessonDialog.id }], payload })
+      } else {
+        await api.data({ op: 'insert', table: 'lessons', payload })
+      }
+      toast.success(t('c.saved'))
+      setLessonDialog(null)
+      loadLessons()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const delLesson = async (id: string) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }] })
+    loadLessons()
+  }
+
+  const move = async (idx: number, dir: -1 | 1) => {
+    const a = lessons[idx]
+    const b = lessons[idx + dir]
+    if (!a || !b) return
+    await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: a.id }], payload: { sort_order: b.sort_order } })
+    await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: b.id }], payload: { sort_order: a.sort_order } })
+    loadLessons()
+  }
+
+  const saveQuiz = async () => {
+    if (!quizDialog || !savedId || !quizDialog.title) return
+    try {
+      let quizId = quizDialog.id
+      const qPayload = { course_id: savedId, title: quizDialog.title, passing_score: Number(quizDialog.passing_score) || 70, time_limit: quizDialog.time_limit ? Number(quizDialog.time_limit) : null }
+      if (quizId) {
+        await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }], payload: qPayload })
+      } else {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
+        quizId = (r.data as unknown as Quiz)?.id || null
+      }
+      if (!quizId) throw new Error('quiz id')
+      // sincronizar perguntas
+      const existing = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }] })
+      const existingIds = new Set(((existing.data as unknown as QuizQuestion[]) || []).map((q) => q.id))
+      for (const [i, q] of (quizDialog.questions || []).entries()) {
+        const qp = {
+          quiz_id: quizId, question_type: q.question_type, question_text: q.question_text,
+          options: q.question_type === 'multiple_choice' ? q.options : null,
+          correct_answer: q.correct_answer || '', points: Number(q.points) || 10, sort_order: i + 1,
+        }
+        if (q.id && existingIds.has(q.id)) {
+          await api.data({ op: 'update', table: 'quiz_questions', filters: [{ op: 'eq', col: 'id', val: q.id }], payload: qp })
+          existingIds.delete(q.id)
+        } else {
+          await api.data({ op: 'insert', table: 'quiz_questions', payload: qp })
+        }
+      }
+      for (const oldId of existingIds) {
+        await api.data({ op: 'delete', table: 'quiz_questions', filters: [{ op: 'eq', col: 'id', val: oldId }] })
+      }
+      toast.success(t('c.saved'))
+      setQuizDialog(null)
+      api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: savedId }] })
+        .then((r) => setQuizzes((r.data as unknown as Quiz[]) || []))
+      loadLessons()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="course-editor">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('instructor/courses')}>
+            <ArrowLeft className="w-4 h-4" /> {t('in.myCourses')}
+          </button>
+          <h1 className="text-2xl font-bold mt-1">{isNew ? t('in.newCourse') : t('c.edit')}</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => saveMeta()} disabled={busy}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+          {!isNew && (
+            <Button onClick={() => { setMeta({ ...meta, status: meta.status === 'published' ? 'published' : 'pending' }); setTimeout(() => saveMeta(true), 50) }} disabled={busy}>
+              {meta.status === 'published' ? <><ExternalLink className="w-4 h-4 mr-2" /> {t('s.published')}</> : t('c.submit')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-lg px-3 py-2">✓ {t('s.published')} — {t('co.goToCourse')}</p>}
+
+      {/* Meta */}
+      <Card className="py-0"><CardContent className="p-6 space-y-4">
+        <div><Label>{t('in.courseTitle')} *</Label>
+          <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
+        <div><Label>{t('in.shortDesc')}</Label>
+          <Input value={meta.short_description || ''} onChange={(e) => setMeta({ ...meta, short_description: e.target.value })} className="mt-1.5" /></div>
+        <div><Label>{t('in.fullDesc')}</Label>
+          <div className="mt-1.5"><RichEditor value={meta.description || ''} onChange={(v) => setMeta({ ...meta, description: v })} /></div></div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div><Label>{t('co.category')}</Label>
+            <Select value={meta.category_id || ''} onValueChange={(v) => setMeta({ ...meta, category_id: v })}>
+              <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('co.category')} /></SelectTrigger>
+              <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+            </Select></div>
+          <div><Label>{t('in.courseLevel')}</Label>
+            <Select value={meta.level || 'beginner'} onValueChange={(v) => setMeta({ ...meta, level: v as Course['level'] })}>
+              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="beginner">{t('lv.beginner')}</SelectItem>
+                <SelectItem value="intermediate">{t('lv.intermediate')}</SelectItem>
+                <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
+              </SelectContent>
+            </Select></div>
+          <div><Label>{t('in.coursePrice')}</Label>
+            <Input type="number" value={meta.price ?? 0} onChange={(e) => setMeta({ ...meta, price: Number(e.target.value) })} className="mt-1.5" disabled={meta.is_free} /></div>
+          <div><Label>{t('in.discountPrice')}</Label>
+            <Input type="number" value={meta.discount_price ?? ''} onChange={(e) => setMeta({ ...meta, discount_price: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" disabled={meta.is_free} /></div>
+        </div>
+        <div className="flex flex-wrap gap-6">
+          <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_free} onCheckedChange={(v) => setMeta({ ...meta, is_free: v })} /> {t('co.free')}</label>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_featured} onCheckedChange={(v) => setMeta({ ...meta, is_featured: v })} /> {t('in.featured')}</label>
+        </div>
+        <div><Label>{t('in.courseThumb')}</Label>
+          <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">
+            <Upload className="w-4 h-4" /><span className="truncate">{thumb ? '✓ imagem carregada' : 'PNG, JPG (máx. 2MB)'}</span>
+            <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setThumb(await fileToBase64(f, 900)) }} />
+          </label>
+          {thumb && <img src={thumb} alt="thumb" className="mt-2 w-40 rounded-lg" />}
+        </div>
+      </CardContent></Card>
+
+      {/* Aulas */}
+      {!isNew && (
+        <Card className="py-0"><CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold">{t('in.lessons')} ({lessons.length})</h3>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
+                <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
+              </Button>
+              <Button size="sm" onClick={() => setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false })}>
+                <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
+              </Button>
+            </div>
+          </div>
+          {lessons.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">{t('c.noData')}</p> : (
+            <div className="space-y-2">
+              {lessons.map((l, i) => (
+                <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
+                  <div className="flex flex-col gap-0.5">
+                    <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <span className="text-orange-600">{lessonIcon(l)}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{l.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t(`in.${l.lesson_type === 'video' ? 'multipleChoice' : l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
+                      {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
+                    </p>
+                  </div>
+                  {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
+                  <Button size="icon" variant="ghost" onClick={() => setLessonDialog(l)} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => delLesson(l.id)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* lista de quizzes */}
+          {quizzes.length > 0 && (
+            <div className="mt-5 pt-4 border-t space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase">{t('n.quizzes')}</p>
+              {quizzes.map((q) => (
+                <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score, time_limit: q.time_limit, questions: [] })}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-sm">
+                  <span>📋 {q.title}</span>
+                  <span className="text-xs text-muted-foreground">{t('st.minRequired')}: {q.passing_score}%</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </CardContent></Card>
+      )}
+      {!isNew && !savedId && <Loading />}
+
+      {/* dialog aula */}
+      <Dialog open={!!lessonDialog} onOpenChange={(o) => !o && setLessonDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{lessonDialog?.id ? t('c.edit') : t('in.addLesson')}</DialogTitle></DialogHeader>
+          {lessonDialog && (
+            <div className="space-y-4">
+              <div><Label>{t('in.lessonTitle')} *</Label>
+                <Input value={lessonDialog.title || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, title: e.target.value })} className="mt-1.5" data-testid="lesson-title" /></div>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div><Label>{t('in.lessonType')}</Label>
+                  <Select value={lessonDialog.lesson_type || 'video'} onValueChange={(v) => setLessonDialog({ ...lessonDialog, lesson_type: v as Lesson['lesson_type'] })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="video">Video</SelectItem>
+                      <SelectItem value="text">Texto</SelectItem>
+                      <SelectItem value="pdf">PDF</SelectItem>
+                      <SelectItem value="quiz">Quiz</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('co.duration')} (min)</Label>
+                  <Input type="number" value={lessonDialog.duration ?? 15} onChange={(e) => setLessonDialog({ ...lessonDialog, duration: Number(e.target.value) })} className="mt-1.5" /></div>
+                <div><Label>{t('in.sortOrder')}</Label>
+                  <Input type="number" value={lessonDialog.sort_order ?? lessons.length + 1} onChange={(e) => setLessonDialog({ ...lessonDialog, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
+              </div>
+              {lessonDialog.lesson_type === 'video' && (
+                <div><Label>{t('in.videoUrl')}</Label>
+                  <Input value={lessonDialog.video_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=…" data-testid="lesson-video-url" /></div>
+              )}
+              {lessonDialog.lesson_type === 'text' && (
+                <div><Label>{t('in.textContent')}</Label>
+                  <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} /></div></div>
+              )}
+              {lessonDialog.lesson_type === 'pdf' && (
+                <div><Label>{t('in.pdfFile')}</Label>
+                  <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                    <Upload className="w-4 h-4" /><span className="truncate">{lessonDialog.pdf_base64 ? '✓ PDF carregado' : 'PDF (máx. 10MB)'}</span>
+                    <input type="file" accept="application/pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setLessonDialog({ ...lessonDialog, pdf_base64: await fileToBase64(f) }) }} />
+                  </label></div>
+              )}
+              {lessonDialog.lesson_type === 'quiz' && (
+                <div><Label>{t('in.attachQuiz')}</Label>
+                  <Select value={lessonDialog.quiz_id || ''} onValueChange={(v) => setLessonDialog({ ...lessonDialog, quiz_id: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
+                    <SelectContent>{quizzes.map((q) => <SelectItem key={q.id} value={q.id}>{q.title}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">{t('in.newQuiz')} → botão acima.</p></div>
+              )}
+              <label className="flex items-center gap-2 text-sm"><Switch checked={!!lessonDialog.is_free} onCheckedChange={(v) => setLessonDialog({ ...lessonDialog, is_free: v })} /> {t('co.free')} (preview)</label>
+              <Button className="w-full" onClick={saveLesson} data-testid="lesson-save"><Save className="w-4 h-4 mr-2" /> {t('in.saveLesson')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* dialog quiz */}
+      <QuizBuilder state={quizDialog} setState={setQuizDialog} onSave={saveQuiz} t={t} />
+    </div>
+  )
+}
+
+function QuizBuilder({ state, setState, onSave, t }: {
+  state: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }
+  setState: (s: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }) => void
+  onSave: () => void
+  t: (k: string, f?: string) => string
+}) {
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (state?.id && state.questions.length === 0 && !loading) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- estado de carregamento do diálogo
+      setLoading(true)
+      api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: state.id }], order: { col: 'sort_order' } })
+        .then((r) => setState({ ...state, questions: (r.data as unknown as QuizQuestion[]) || [] }))
+        .finally(() => setLoading(false))
+    }
+     
+  }, [state?.id])
+
+  if (!state) return null
+  const updQ = (i: number, patch: Partial<QuizQuestion>) => {
+    const qs = [...state.questions]; qs[i] = { ...qs[i], ...patch }; setState({ ...state, questions: qs })
+  }
+  const addQ = (type: QuizQuestion['question_type']) => {
+    setState({
+      ...state,
+      questions: [...state.questions, {
+        id: '', quiz_id: state.id || '', question_type: type, question_text: '',
+        options: type === 'multiple_choice' ? [{ id: 'a', text: '' }, { id: 'b', text: '' }] : null,
+        correct_answer: '', points: 10, sort_order: state.questions.length + 1,
+      }],
+    })
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && setState(null)}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="quiz-builder">
+        <DialogHeader><DialogTitle>{t('in.quizBuilder')}</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          <div><Label>{t('in.quizTitle')} *</Label>
+            <Input value={state.title} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>{t('in.passingScore')}</Label>
+              <Input type="number" value={state.passing_score} onChange={(e) => setState({ ...state, passing_score: Number(e.target.value) })} className="mt-1.5" /></div>
+            <div><Label>{t('in.timeLimit')}</Label>
+              <Input type="number" value={state.time_limit ?? ''} onChange={(e) => setState({ ...state, time_limit: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" /></div>
+          </div>
+
+          <div className="space-y-3">
+            {state.questions.map((q, i) => (
+              <div key={i} className="border rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <Badge variant="outline">{t(q.question_type === 'multiple_choice' ? 'in.multipleChoice' : 'in.shortAnswer')}</Badge>
+                  <button onClick={() => setState({ ...state, questions: state.questions.filter((_, x) => x !== i) })}
+                    className="text-rose-600 hover:bg-rose-500/10 rounded p-1" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
+                </div>
+                <Input value={q.question_text} onChange={(e) => updQ(i, { question_text: e.target.value })} placeholder={t('in.questionText')} />
+                {q.question_type === 'multiple_choice' ? (
+                  <>
+                    {(q.options || []).map((o, oi) => (
+                      <div key={o.id} className="flex items-center gap-2">
+                        <input type="radio" checked={q.correct_answer === o.id} onChange={() => updQ(i, { correct_answer: o.id })} aria-label={`correcta ${o.id}`} />
+                        <Input value={o.text} onChange={(e) => {
+                          const opts = [...(q.options || [])]; opts[oi] = { ...o, text: e.target.value }; updQ(i, { options: opts })
+                        }} placeholder={`${t('in.option')} ${o.id.toUpperCase()}`} className="h-9" />
+                      </div>
+                    ))}
+                    <Button size="sm" variant="ghost" onClick={() => updQ(i, { options: [...(q.options || []), { id: String.fromCharCode(97 + (q.options || []).length), text: '' }] })}>
+                      + {t('in.option')}
+                    </Button>
+                  </>
+                ) : (
+                  <Input value={q.correct_answer} onChange={(e) => updQ(i, { correct_answer: e.target.value })} placeholder={t('in.correctAnswer')} className="h-9" />
+                )}
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs">{t('in.points')}</Label>
+                  <Input type="number" value={q.points} onChange={(e) => updQ(i, { points: Number(e.target.value) })} className="h-9 w-24" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => addQ('multiple_choice')}>+ {t('in.multipleChoice')}</Button>
+            <Button variant="outline" className="flex-1" onClick={() => addQ('short_answer')}>+ {t('in.shortAnswer')}</Button>
+          </div>
+          <Button className="w-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ─── Alunos ──────────────────────────────────────────────────
+export function InstructorStudents() {
+  const { t } = useI18n()
+  const [data, setData] = useState<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[] | null>(null)
+  useEffect(() => {
+    api.view<Enrollment & { student_name?: string; student_email?: string; course_title?: string }>('course_students').then((r) => setData(r.data)).catch(() => setData([]))
+  }, [])
+  if (!data) return <Loading />
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-students">
+      <h1 className="text-2xl font-bold">{t('in.studentsTable')} ({data.length})</h1>
+      {data.length === 0 ? <Empty icon={Users} title={t('c.noData')} /> : (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium">{t('c.name')}</th>
+              <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
+              <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
+              <th className="px-4 py-3 font-medium">{t('n.status')}</th>
+              <th className="px-4 py-3 font-medium">{t('n.enrollments')}</th>
+            </tr></thead>
+            <tbody>
+              {data.map((e) => (
+                <tr key={e.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <td className="px-4 py-3"><p className="font-medium">{e.student_name}</p><p className="text-xs text-muted-foreground">{e.student_email}</p></td>
+                  <td className="px-4 py-3">{e.course_title}</td>
+                  <td className="px-4 py-3 w-40"><Progress value={e.progress} /><span className="text-xs text-muted-foreground">{e.progress}%</span></td>
+                  <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={e.is_completed ? 'bg-emerald-600' : ''}>{e.is_completed ? '✓' : t('s.active')}</Badge></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(e.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      )}
+    </div>
+  )
+}
+
+// ─── Ganhos ──────────────────────────────────────────────────
+export function InstructorEarnings() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [pays, setPays] = useState<(Record<string, unknown>)[] | null>(null)
+  const [total, setTotal] = useState(0)
+
+  useEffect(() => {
+    api.view<Record<string, unknown>>('payments_full').then((r) => {
+      const approved = (r.data || []).filter((p) => p.status === 'approved')
+      setPays(approved)
+      setTotal(approved.reduce((s, p) => s + Number(p.amount || 0), 0))
+    }).catch(() => setPays([]))
+  }, [profile])
+
+  if (!pays) return <Loading />
+  return (
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-earnings">
+      <h1 className="text-2xl font-bold">{t('n.earnings')}</h1>
+      <div className="grid grid-cols-2 gap-4">
+        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(total)} tone="green" />
+        <StatCard icon={BookOpen} label={t('n.enrollments')} value={pays.length} />
+      </div>
+      <p className="text-xs text-muted-foreground">{t('in.earningsNote')}</p>
+      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <table className="w-full text-sm">
+          <thead><tr className="border-b bg-muted/50 text-left">
+            <th className="px-4 py-3 font-medium">{t('c.date')}</th>
+            <th className="px-4 py-3 font-medium">{t('r.student')}</th>
+            <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
+            <th className="px-4 py-3 font-medium">{t('st.method')}</th>
+            <th className="px-4 py-3 font-medium text-right">{t('c.amount')}</th>
+          </tr></thead>
+          <tbody>
+            {pays.map((p, i) => (
+              <tr key={i} className="border-b last:border-0">
+                <td className="px-4 py-3 text-xs">{fmtDate(String(p.created_at))}</td>
+                <td className="px-4 py-3">{String(p.user_name || '—')}</td>
+                <td className="px-4 py-3">{String(p.course_title || '—')}</td>
+                <td className="px-4 py-3">{String(p.method || '—')}</td>
+                <td className="px-4 py-3 text-right font-semibold">{fmtMoney(Number(p.amount), String(p.currency || 'MZN'))}</td>
+              </tr>
+            ))}
+            {pays.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">{t('c.noData')}</td></tr>}
+          </tbody>
+        </table>
+      </CardContent></Card>
+    </div>
+  )
+}
+
+// ─── Avaliações recebidas ────────────────────────────────────
+export function InstructorReviews() {
+  const { t } = useI18n()
+  const [reviews, setReviews] = useState<(Review & { user_name?: string; course_title?: string })[] | null>(null)
+  useEffect(() => {
+    api.view<Review & { user_name?: string; course_title?: string }>('reviews_full').then((r) => setReviews(r.data)).catch(() => setReviews([]))
+  }, [])
+  if (!reviews) return <Loading />
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="instructor-reviews">
+      <h1 className="text-2xl font-bold">{t('n.reviews')}</h1>
+      {reviews.length === 0 ? <Empty icon={Star} title={t('co.noReviews')} /> : (
+        <div className="space-y-3">
+          {reviews.map((r) => (
+            <Card key={r.id} className="py-0"><CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-4 h-4 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
+                <p className="text-sm font-medium">{r.user_name}</p>
+                <span className="text-xs text-muted-foreground">· {r.course_title}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{fmtDate(r.created_at)}</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">{r.comment}</p>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

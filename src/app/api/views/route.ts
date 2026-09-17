@@ -1,0 +1,427 @@
+// Carsai LMS — Views compostas (joins calculados server-side)
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, isDemoMode, verifySupabaseToken } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
+
+export const dynamic = 'force-dynamic'
+
+type Row = Record<string, unknown>
+
+async function getSessionUser() {
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session) return { user: null as Profile | null, demo: isDemoMode() }
+  if (session.demo) {
+    const { loadDemo } = await import('@/lib/demo-store')
+    const profile = loadDemo().profiles.find((u) => (u as unknown as Profile).id === session.u) as unknown as Profile
+    return { user: profile || null, demo: true }
+  }
+  if (session.t) {
+    const su = await verifySupabaseToken(session.t)
+    if (su) return { user: su.profile, demo: false }
+  }
+  return { user: null as Profile | null, demo: false }
+}
+
+export async function POST(req: NextRequest) {
+  const { view, params = {} } = await req.json().catch(() => ({ view: null, params: {} }))
+  if (!view) return NextResponse.json({ error: 'View não especificada' }, { status: 400 })
+  const { user, demo } = await getSessionUser()
+  const role = user?.role || 'guest'
+  const isAdmin = role === 'admin'
+  const isStaff = isAdmin || role === 'instructor'
+  const uid = user?.id || null
+  const C = db()
+   
+  const all = async (t: string) => (await C.from(t).select('*').then((r: any) => r)).data as Row[]
+
+  try {
+    switch (view) {
+      // ─── Catálogo público ─────────────────────────────────────
+      case 'courses_public': {
+        const [courses, profiles, cats, enrollments, lessons, reviews] = await Promise.all([
+          all('courses'), all('profiles'), all('categories'), all('enrollments'), all('lessons'), all('reviews'),
+        ])
+        const data = (courses as unknown as Course[])
+          .filter((c) => c.status === 'published')
+          .map((c) => {
+            const enr = enrollments.filter((e) => e.course_id === c.id)
+            const ls = lessons.filter((l) => l.course_id === c.id)
+            const rv = reviews.filter((r) => r.course_id === c.id)
+            return {
+              ...c,
+              instructor_name: profiles.find((p) => p.id === c.instructor_id)?.full_name || '',
+              category_name: cats.find((k) => k.id === c.category_id)?.name || '',
+              total_students: enr.length,
+              total_lessons: ls.length,
+              rating: rv.length ? Math.round((rv.reduce((s, r) => s + (r.rating as number), 0) / rv.length) * 10) / 10 : 0,
+              reviews_count: rv.length,
+            }
+          })
+          .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.created_at > a.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'course_detail': {
+        const [courses, profiles, cats, lessons, reviews, quizzes, enrollments] = await Promise.all([
+          all('courses'), all('profiles'), all('categories'), all('lessons'), all('reviews'), all('quizzes'), all('enrollments'),
+        ])
+        const course = (courses as unknown as Course[]).find((c) => c.id === params.id || c.slug === params.id)
+        if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+        const rv = (reviews as unknown as Review[]).filter((r) => r.course_id === course.id)
+          .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || 'Anónimo' }))
+        const data = {
+          ...course,
+          instructor: profiles.find((p) => p.id === course.instructor_id) || null,
+          category_name: cats.find((k) => k.id === course.category_id)?.name || '',
+          lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order),
+          reviews: rv,
+          rating: rv.length ? Math.round((rv.reduce((s, r) => s + r.rating, 0) / rv.length) * 10) / 10 : 0,
+          total_students: enrollments.filter((e) => e.course_id === course.id).length,
+          quizzes: (quizzes as unknown as Quiz[]).filter((q) => q.course_id === course.id),
+          enrolled: uid ? enrollments.some((e) => e.course_id === course.id && e.student_id === uid) : false,
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'blog_list': {
+        const [posts, profiles, comments] = await Promise.all([all('posts'), all('profiles'), all('comments')])
+        const data = (posts as unknown as Post[])
+          .filter((p) => p.status === 'published')
+          .map((p) => ({ ...p, author_name: profiles.find((pr) => pr.id === p.author_id)?.full_name || '', comments_count: comments.filter((c) => c.post_id === p.id).length }))
+          .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'post_detail': {
+        const [posts, profiles, comments] = await Promise.all([all('posts'), all('profiles'), all('comments')])
+        const post = (posts as unknown as Post[]).find((p) => p.id === params.id || p.slug === params.id)
+        if (!post) return NextResponse.json({ error: 'Post não encontrado' }, { status: 404 })
+        const data = {
+          ...post,
+          author_name: profiles.find((pr) => pr.id === post.author_id)?.full_name || '',
+          comments: comments.filter((c) => c.post_id === post.id).map((c) => ({ ...c, user_name: profiles.find((pr) => pr.id === c.user_id)?.full_name || 'Anónimo' })),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // ─── Estudante ────────────────────────────────────────────
+      case 'student_dashboard': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [enrollments, courses, certs, pays, lessons, lp] = await Promise.all([
+          all('enrollments'), all('courses'), all('certificates'), all('payments'), all('lessons'), all('lesson_progress'),
+        ])
+        const mine = (enrollments as unknown as Enrollment[]).filter((e) => e.student_id === uid)
+        const data = {
+          enrolled: mine.length,
+          completed: mine.filter((e) => e.is_completed).length,
+          certificates: certs.filter((c) => c.user_id === uid).length,
+          pending_payments: (pays as unknown as Payment[]).filter((p) => p.user_id === uid && p.status === 'pending').length,
+          avg_progress: mine.length ? Math.round(mine.reduce((s, e) => s + e.progress, 0) / mine.length) : 0,
+          courses: mine.map((e) => {
+            const c = (courses as unknown as Course[]).find((x) => x.id === e.course_id)
+            const total = (lessons as unknown as Lesson[]).filter((l) => l.course_id === e.course_id).length
+            const done = lp.filter((l) => l.user_id === uid && l.course_id === e.course_id && l.is_completed).length
+            return { ...e, course_title: c?.title, thumbnail_base64: c?.thumbnail_base64, level: c?.level, total_lessons: total, completed_lessons: done }
+          }).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'course_learn': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, lessons, lp, quizzes, enrollment] = await Promise.all([
+          all('courses'), all('lessons'), all('lesson_progress'), all('quizzes'), all('enrollments'),
+        ])
+        const course = (courses as unknown as Course[]).find((c) => c.id === params.course_id)
+        if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+        const enr = (enrollments as unknown as Enrollment[]).find((e) => e.course_id === course.id && e.student_id === uid)
+        if (!enr && role === 'student') return NextResponse.json({ error: 'Não inscrito', needEnroll: true }, { status: 403 })
+        const done = new Set(lp.filter((l) => l.user_id === uid && l.course_id === course.id && l.is_completed).map((l) => l.lesson_id as string))
+        const data = {
+          course, enrollment: enr || null,
+          lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order),
+          completed: [...done],
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'quiz_with_questions': {
+        const [quizzes, questions, attempts] = await Promise.all([all('quizzes'), all('quiz_questions'), all('quiz_attempts')])
+        const quiz = (quizzes as unknown as Quiz[]).find((q) => q.id === params.quiz_id)
+        if (!quiz) return NextResponse.json({ error: 'Quiz não encontrado' }, { status: 404 })
+        const data = {
+          quiz,
+          questions: (questions as unknown as QuizQuestion[]).filter((q) => q.quiz_id === quiz.id).sort((a, b) => a.sort_order - b.sort_order),
+          attempts: uid ? (attempts as unknown as Row[]).filter((a) => a.quiz_id === quiz.id && a.user_id === uid) : [],
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'my_certificates': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [certs, courses, profiles] = await Promise.all([all('certificates'), all('courses'), all('profiles')])
+        const data = (certs as unknown as Certificate[]).filter((c) => c.user_id === uid || isStaff)
+          .map((c) => ({ ...c, course_title: courses.find((x) => x.id === c.course_id)?.title || '', student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '' }))
+        return NextResponse.json({ data })
+      }
+
+      // ─── Mensagens ────────────────────────────────────────────
+      case 'conversations_full': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [convs, profiles, msgs] = await Promise.all([all('conversations'), all('profiles'), all('messages')])
+        let list = (convs as unknown as Conversation[])
+        if (!isStaff) list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
+        else if (!isAdmin && role === 'instructor') list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
+        const data = list.map((c) => {
+          const otherId = c.participant1 === uid ? c.participant2 : (uid ? c.participant1 : c.participant2)
+          const other = profiles.find((p) => p.id === otherId)
+          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_role: other?.role || '', last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
+        }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'messages_full': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [msgs, profiles] = await Promise.all([all('messages'), all('profiles')])
+        const data = (msgs as unknown as Message[])
+          .filter((m) => m.conversation_id === params.conversation_id)
+          .map((m) => ({ ...m, sender_name: profiles.find((p) => p.id === m.sender_id)?.full_name || '' }))
+          .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // ─── Suporte ──────────────────────────────────────────────
+      case 'tickets_full': {
+        const [tickets, profiles] = await Promise.all([all('tickets'), all('profiles')])
+        let list = tickets as unknown as Ticket[]
+        if (!isStaff) list = list.filter((t) => t.user_id === uid)
+        const data = list.map((t) => ({ ...t, user_name: profiles.find((p) => p.id === t.user_id)?.full_name || '' }))
+          .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'ticket_detail': {
+        const [tickets, replies, profiles] = await Promise.all([all('tickets'), all('ticket_replies'), all('profiles')])
+        const t = (tickets as unknown as Ticket[]).find((x) => x.id === params.id)
+        if (!t) return NextResponse.json({ error: 'Ticket não encontrado' }, { status: 404 })
+        if (!isStaff && t.user_id !== uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const data = {
+          ...t, user_name: profiles.find((p) => p.id === t.user_id)?.full_name || '',
+          replies: replies.filter((r) => r.ticket_id === t.id)
+            .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || '' }))
+            .sort((a, b) => (a.created_at > b.created_at ? 1 : -1)),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // ─── Instrutor ────────────────────────────────────────────
+      case 'instructor_dashboard': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, enrollments, reviews, pays, profiles] = await Promise.all([all('courses'), all('enrollments'), all('reviews'), all('payments'), all('profiles')])
+        const myCourses = isAdmin ? (courses as unknown as Course[]) : (courses as unknown as Course[]).filter((c) => c.instructor_id === uid)
+        const ids = myCourses.map((c) => c.id)
+        const enr = (enrollments as unknown as Enrollment[]).filter((e) => ids.includes(e.course_id))
+        const rv = (reviews as unknown as Review[]).filter((r) => ids.includes(r.course_id))
+        const byMonth: Record<string, number> = {}
+        enr.forEach((e) => { const k = String(e.created_at).slice(0, 7); byMonth[k] = (byMonth[k] || 0) + 1 })
+        const data = {
+          total_courses: myCourses.length,
+          total_students: new Set(enr.map((e) => e.student_id)).size,
+          total_earnings: myCourses.reduce((s, c) => s + enr.filter((e) => e.course_id === c.id).length * (c.discount_price || c.price), 0),
+          avg_rating: rv.length ? Math.round((rv.reduce((s, r) => s + r.rating, 0) / rv.length) * 10) / 10 : 0,
+          enrollments_by_month: Object.entries(byMonth).sort().map(([month, count]) => ({ month, count })),
+          students_by_course: myCourses.map((c) => ({ title: c.title, students: enr.filter((e) => e.course_id === c.id).length })),
+          recent: enr.slice(-8).reverse().map((e) => ({ ...e, student_name: profiles.find((p) => p.id === e.student_id)?.full_name || '', course_title: myCourses.find((c) => c.id === e.course_id)?.title || '' })),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'instructor_courses': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, lessons, enrollments, reviews, cats] = await Promise.all([all('courses'), all('lessons'), all('enrollments'), all('reviews'), all('categories')])
+        const list = isAdmin ? (courses as unknown as Course[]) : (courses as unknown as Course[]).filter((c) => c.instructor_id === uid)
+        const data = list.map((c) => ({
+          ...c, category_name: cats.find((k) => k.id === c.category_id)?.name || '',
+          total_lessons: lessons.filter((l) => l.course_id === c.id).length,
+          total_students: enrollments.filter((e) => e.course_id === c.id).length,
+          rating: (() => { const rv = reviews.filter((r) => r.course_id === c.id); return rv.length ? Math.round((rv.reduce((s, r) => s + r.rating, 0) / rv.length) * 10) / 10 : 0 })(),
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'course_lessons_admin': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [lessons, quizzes] = await Promise.all([all('lessons'), all('quizzes')])
+        const data = (lessons as unknown as Lesson[])
+          .filter((l) => l.course_id === params.course_id)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((l) => ({ ...l, quiz_title: quizzes.find((q) => q.id === l.quiz_id)?.title || null }))
+        return NextResponse.json({ data })
+      }
+
+      case 'course_students': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [enrollments, profiles, courses] = await Promise.all([all('enrollments'), all('profiles'), all('courses')])
+        let enr = enrollments as unknown as Enrollment[]
+        if (!isAdmin) {
+          const ids = (courses as unknown as Course[]).filter((c) => c.instructor_id === uid).map((c) => c.id)
+          enr = enr.filter((e) => ids.includes(e.course_id))
+        }
+        const data = enr.map((e) => ({
+          ...e, student_name: profiles.find((p) => p.id === e.student_id)?.full_name || '',
+          student_email: profiles.find((p) => p.id === e.student_id)?.email || '',
+          course_title: courses.find((c) => c.id === e.course_id)?.title || '',
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'quiz_attempts_full': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [attempts, quizzes, profiles, lessons] = await Promise.all([all('quiz_attempts'), all('quizzes'), all('profiles'), all('lessons')])
+        let list = attempts as unknown as Row[]
+        if (!isAdmin) {
+          const { loadDemo } = await import('@/lib/demo-store')
+          const courses = await all('courses')
+          const ids = courses.filter((c) => c.instructor_id === uid).map((c) => c.id)
+          list = list.filter((a) => ids.includes(String(quizzes.find((q) => q.id === a.quiz_id)?.course_id)))
+          void loadDemo
+        }
+        const data = list.map((a) => ({
+          ...a, user_name: profiles.find((p) => p.id === a.user_id)?.full_name || '',
+          quiz_title: quizzes.find((q) => q.id === a.quiz_id)?.title || '',
+          lesson_title: lessons.find((l) => l.id === (a as { lesson_id?: string }).lesson_id)?.title || '',
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // ─── Admin ────────────────────────────────────────────────
+      case 'admin_dashboard': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [profiles, courses, enrollments, pays, tickets, posts, reviews, lessons] = await Promise.all([
+          all('profiles'), all('courses'), all('enrollments'), all('payments'), all('tickets'), all('posts'), all('reviews'), all('lessons'),
+        ])
+        const approved = (pays as unknown as Payment[]).filter((p) => p.status === 'approved')
+        const byMonth: Record<string, number> = {}
+        approved.forEach((p) => { const k = String(p.created_at).slice(0, 7); byMonth[k] = (byMonth[k] || 0) + p.amount })
+        const enrByMonth: Record<string, number> = {}
+        ;(enrollments as unknown as Enrollment[]).forEach((e) => { const k = String(e.created_at).slice(0, 7); enrByMonth[k] = (enrByMonth[k] || 0) + 1 })
+        const data = {
+          total_users: profiles.length,
+          total_students: profiles.filter((p) => p.role === 'student').length,
+          total_instructors: profiles.filter((p) => p.role === 'instructor').length,
+          total_courses: courses.length,
+          published_courses: courses.filter((c) => c.status === 'published').length,
+          total_enrollments: enrollments.length,
+          total_revenue: approved.reduce((s, p) => s + p.amount, 0),
+          pending_payments: pays.filter((p) => p.status === 'pending').length,
+          open_tickets: tickets.filter((t) => t.status !== 'closed').length,
+          total_posts: posts.filter((p) => p.status === 'published').length,
+          revenue_by_month: Object.entries(byMonth).sort().slice(-6).map(([month, amount]) => ({ month, amount })),
+          enrollments_by_month: Object.entries(enrByMonth).sort().slice(-6).map(([month, count]) => ({ month, count })),
+          top_courses: (courses as unknown as Course[]).map((c) => ({ title: c.title, students: enrollments.filter((e) => e.course_id === c.id).length })).sort((a, b) => b.students - a.students).slice(0, 5),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'users_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [profiles, enrollments, courses] = await Promise.all([all('profiles'), all('enrollments'), all('courses')])
+        const data = profiles.map((p) => ({
+          ...p,
+          enrollments: enrollments.filter((e) => e.student_id === p.id).length,
+          courses: courses.filter((c) => c.instructor_id === p.id).length,
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'payments_full': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [pays, profiles, courses] = await Promise.all([all('payments'), all('profiles'), all('courses')])
+        const list = isAdmin ? pays : (pays as unknown as Payment[]).filter((p) => courses.find((c) => c.id === p.course_id)?.instructor_id === uid)
+        const data = (list as unknown as Payment[]).map((p) => ({
+          ...p, user_name: profiles.find((pr) => pr.id === p.user_id)?.full_name || '',
+          course_title: courses.find((c) => c.id === p.course_id)?.title || '',
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'courses_admin': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [courses, profiles, cats, enrollments, lessons] = await Promise.all([all('courses'), all('profiles'), all('categories'), all('enrollments'), all('lessons')])
+        const list = isAdmin ? courses : (courses as unknown as Course[]).filter((c) => c.instructor_id === uid)
+        const data = (list as unknown as Course[]).map((c) => ({
+          ...c, instructor_name: profiles.find((p) => p.id === c.instructor_id)?.full_name || '',
+          category_name: cats.find((k) => k.id === c.category_id)?.name || '',
+          total_students: enrollments.filter((e) => e.course_id === c.id).length,
+          total_lessons: lessons.filter((l) => l.course_id === c.id).length,
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'reviews_full': {
+        const [reviews, profiles, courses] = await Promise.all([all('reviews'), all('profiles'), all('courses')])
+        let list = reviews as unknown as Review[]
+        if (!isStaff) list = list.filter((r) => r.user_id === uid)
+        const data = list.map((r) => ({
+          ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || '',
+          course_title: courses.find((c) => c.id === r.course_id)?.title || '',
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'posts_admin': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [posts, profiles, comments] = await Promise.all([all('posts'), all('profiles'), all('comments')])
+        const list = isAdmin ? posts : (posts as unknown as Post[]).filter((p) => p.author_id === uid)
+        const data = (list as unknown as Post[]).map((p) => ({
+          ...p, author_name: profiles.find((pr) => pr.id === p.author_id)?.full_name || '',
+          comments_count: comments.filter((c) => c.post_id === p.id).length,
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'comments_admin': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [comments, profiles, posts] = await Promise.all([all('comments'), all('profiles'), all('posts')])
+        const data = comments.map((c) => ({
+          ...c, user_name: profiles.find((p) => p.id === c.user_id)?.full_name || '',
+          post_title: posts.find((p) => p.id === c.post_id)?.title || '',
+        })).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'certificates_admin': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [certs, profiles, courses] = await Promise.all([all('certificates'), all('profiles'), all('courses')])
+        const data = (certs as unknown as Certificate[]).map((c) => ({
+          ...c, student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '',
+          course_title: courses.find((x) => x.id === c.course_id)?.title || '',
+        })).sort((a, b) => (a.issued_at < b.issued_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      case 'logs_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const logs = await all('activity_logs')
+        return NextResponse.json({ data: logs.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200) })
+      }
+
+      case 'notifications_for_me': {
+        const notifs = await all('notifications')
+        const data = notifs.filter((n) => n.user_id === uid || n.user_id === null || isStaff)
+          .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 50)
+        return NextResponse.json({ data })
+      }
+
+      default:
+        return NextResponse.json({ error: 'View desconhecida: ' + view }, { status: 404 })
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'Erro no servidor'
+    return NextResponse.json({ error: msg }, { status: 500 })
+  }
+}

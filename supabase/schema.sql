@@ -1,0 +1,616 @@
+-- ============================================================
+-- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
+-- Plataforma de formação online da Carsai Mozambique
+-- Importar via: SQL Editor do Supabase, instalador web ou CLI
+-- ============================================================
+
+-- ─── Extensões ────────────────────────────────────────────────
+create extension if not exists "uuid-ossp";
+
+-- ─── Perfil de utilizadores (ligado ao auth.users) ────────────
+create table if not exists profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  email text not null,
+  phone text,
+  avatar_base64 text,
+  role text not null default 'student' check (role in ('admin','instructor','student')),
+  bio text,
+  status text not null default 'active' check (status in ('active','suspended')),
+  fcm_token text,
+  preferences jsonb default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- Trigger: cria perfil automaticamente no signup
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, full_name, email, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email,'@',1)), new.email, 'student')
+  on conflict (id) do nothing;
+  return new;
+end; $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute function public.handle_new_user();
+
+-- ─── Categorias ───────────────────────────────────────────────
+create table if not exists categories (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  slug text not null unique,
+  description text,
+  icon text default 'BookOpen',
+  status smallint not null default 1,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Cursos ───────────────────────────────────────────────────
+create table if not exists courses (
+  id uuid primary key default uuid_generate_v4(),
+  instructor_id uuid not null references profiles(id) on delete cascade,
+  category_id uuid references categories(id) on delete set null,
+  title text not null,
+  slug text not null,
+  description text,
+  short_description text,
+  thumbnail_base64 text,
+  price numeric(10,2) not null default 0,
+  discount_price numeric(10,2),
+  currency text not null default 'MZN',
+  level text not null default 'beginner' check (level in ('beginner','intermediate','advanced')),
+  language text not null default 'Português',
+  duration integer,
+  is_featured boolean not null default false,
+  is_free boolean not null default false,
+  status text not null default 'draft' check (status in ('draft','pending','published','rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz default now()
+);
+create index if not exists idx_courses_instructor on courses(instructor_id);
+create index if not exists idx_courses_status on courses(status);
+
+-- ─── Aulas ────────────────────────────────────────────────────
+create table if not exists lessons (
+  id uuid primary key default uuid_generate_v4(),
+  course_id uuid not null references courses(id) on delete cascade,
+  title text not null,
+  description text,
+  lesson_type text not null default 'video' check (lesson_type in ('video','text','pdf','quiz','assignment')),
+  content text,
+  video_url text,
+  pdf_base64 text,
+  quiz_id uuid,
+  duration integer default 15,
+  is_free boolean not null default false,
+  sort_order integer not null default 0,
+  status smallint not null default 1,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_lessons_course on lessons(course_id);
+
+-- ─── Quizzes / Testes ─────────────────────────────────────────
+create table if not exists quizzes (
+  id uuid primary key default uuid_generate_v4(),
+  lesson_id uuid references lessons(id) on delete set null,
+  course_id uuid references courses(id) on delete cascade,
+  title text not null,
+  passing_score integer not null default 70,
+  time_limit integer,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists quiz_questions (
+  id uuid primary key default uuid_generate_v4(),
+  quiz_id uuid not null references quizzes(id) on delete cascade,
+  question_type text not null default 'multiple_choice' check (question_type in ('multiple_choice','short_answer')),
+  question_text text not null,
+  options jsonb,
+  correct_answer text not null default '',
+  points integer not null default 10,
+  sort_order integer not null default 0
+);
+
+create table if not exists quiz_attempts (
+  id uuid primary key default uuid_generate_v4(),
+  quiz_id uuid not null references quizzes(id) on delete cascade,
+  lesson_id uuid references lessons(id) on delete set null,
+  user_id uuid not null references profiles(id) on delete cascade,
+  answers jsonb,
+  score numeric(5,2) not null default 0,
+  status text not null default 'submitted' check (status in ('in_progress','submitted','graded')),
+  feedback text,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Inscrições e progresso ───────────────────────────────────
+create table if not exists enrollments (
+  id uuid primary key default uuid_generate_v4(),
+  course_id uuid not null references courses(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  progress integer not null default 0 check (progress between 0 and 100),
+  is_completed boolean not null default false,
+  status text not null default 'active' check (status in ('active','cancelled','completed')),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz,
+  unique(course_id, student_id)
+);
+
+create table if not exists lesson_progress (
+  id uuid primary key default uuid_generate_v4(),
+  enrollment_id uuid references enrollments(id) on delete cascade,
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  is_completed boolean not null default false,
+  completed_at timestamptz,
+  unique(lesson_id, user_id)
+);
+
+-- ─── Pagamentos e cupons ──────────────────────────────────────
+create table if not exists payments (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  course_id uuid references courses(id) on delete set null,
+  method text not null,
+  reference text,
+  proof_base64 text,
+  amount numeric(10,2) not null default 0,
+  currency text not null default 'MZN',
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_payments_status on payments(status);
+
+create table if not exists coupons (
+  id uuid primary key default uuid_generate_v4(),
+  code text not null unique,
+  discount_percent integer not null default 0,
+  max_uses integer not null default 100,
+  uses integer not null default 0,
+  valid_until timestamptz,
+  status smallint not null default 1,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists invoices (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  payment_id uuid references payments(id) on delete set null,
+  number text not null,
+  amount numeric(10,2) not null default 0,
+  currency text not null default 'MZN',
+  status text not null default 'pending' check (status in ('paid','pending','cancelled')),
+  created_at timestamptz not null default now()
+);
+
+-- ─── Certificados ─────────────────────────────────────────────
+create table if not exists certificates (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  serial text not null unique,
+  issued_at timestamptz not null default now()
+);
+
+-- ─── Avaliações ───────────────────────────────────────────────
+create table if not exists reviews (
+  id uuid primary key default uuid_generate_v4(),
+  course_id uuid not null references courses(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  rating smallint not null check (rating between 1 and 5),
+  comment text,
+  created_at timestamptz not null default now(),
+  unique(course_id, user_id)
+);
+
+-- ─── Blog ─────────────────────────────────────────────────────
+create table if not exists posts (
+  id uuid primary key default uuid_generate_v4(),
+  author_id uuid not null references profiles(id) on delete cascade,
+  title text not null,
+  slug text not null,
+  excerpt text,
+  content text,
+  cover_base64 text,
+  status text not null default 'draft' check (status in ('draft','published')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists comments (
+  id uuid primary key default uuid_generate_v4(),
+  post_id uuid not null references posts(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Notificações ─────────────────────────────────────────────
+create table if not exists notifications (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references profiles(id) on delete cascade, -- null = global
+  title text not null,
+  message text not null default '',
+  link text,
+  type text default 'info',
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Mensagens (chat interno) ─────────────────────────────────
+create table if not exists conversations (
+  id uuid primary key default uuid_generate_v4(),
+  participant1 uuid not null references profiles(id) on delete cascade,
+  participant2 uuid not null references profiles(id) on delete cascade,
+  updated_at timestamptz not null default now(),
+  unique(participant1, participant2)
+);
+
+create table if not exists messages (
+  id uuid primary key default uuid_generate_v4(),
+  conversation_id uuid not null references conversations(id) on delete cascade,
+  sender_id uuid not null references profiles(id) on delete cascade,
+  body text not null,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_messages_conv on messages(conversation_id);
+
+-- ─── Suporte (tickets) ────────────────────────────────────────
+create table if not exists tickets (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  subject text not null,
+  category text default 'Geral',
+  priority text not null default 'medium' check (priority in ('low','medium','high')),
+  status text not null default 'open' check (status in ('open','answered','closed')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists ticket_replies (
+  id uuid primary key default uuid_generate_v4(),
+  ticket_id uuid not null references tickets(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  body text not null,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Trabalhos práticos ───────────────────────────────────────
+create table if not exists assignments (
+  id uuid primary key default uuid_generate_v4(),
+  course_id uuid not null references courses(id) on delete cascade,
+  lesson_id uuid references lessons(id) on delete set null,
+  title text not null,
+  description text,
+  due_date timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists assignment_submissions (
+  id uuid primary key default uuid_generate_v4(),
+  assignment_id uuid not null references assignments(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  body text,
+  file_base64 text,
+  grade numeric(5,2),
+  feedback text,
+  status text not null default 'submitted' check (status in ('submitted','graded')),
+  created_at timestamptz not null default now()
+);
+
+-- ─── Logs e chatbot IA ────────────────────────────────────────
+create table if not exists activity_logs (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references profiles(id) on delete set null,
+  user_name text,
+  action text not null,
+  details text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists ai_conversations (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references profiles(id) on delete cascade,
+  scope text not null default 'public' check (scope in ('public','student','instructor','admin')),
+  provider text default 'zai',
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists ai_messages (
+  id uuid primary key default uuid_generate_v4(),
+  conversation_id uuid references ai_conversations(id) on delete cascade,
+  role text not null check (role in ('user','assistant','system')),
+  content text not null,
+  tokens integer,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists api_tokens (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  token text not null unique,
+  permissions jsonb default '[]'::jsonb,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Configurações do site (key-value) ────────────────────────
+create table if not exists site_settings (
+  key text primary key,
+  value jsonb
+);
+
+insert into site_settings (key, value) values
+  ('site_name', '"Carsai LMS"'),
+  ('site_tagline', '"Aprende hoje, lidera amanhã"'),
+  ('currency', '"MZN"'),
+  ('contact_email', '"geral@carsai.co.mz"'),
+  ('installed', 'false')
+on conflict (key) do nothing;
+
+-- ============================================================
+-- Row Level Security (RLS)
+-- ============================================================
+alter table profiles enable row level security;
+alter table categories enable row level security;
+alter table courses enable row level security;
+alter table lessons enable row level security;
+alter table quizzes enable row level security;
+alter table quiz_questions enable row level security;
+alter table quiz_attempts enable row level security;
+alter table enrollments enable row level security;
+alter table lesson_progress enable row level security;
+alter table payments enable row level security;
+alter table coupons enable row level security;
+alter table invoices enable row level security;
+alter table certificates enable row level security;
+alter table reviews enable row level security;
+alter table posts enable row level security;
+alter table comments enable row level security;
+alter table notifications enable row level security;
+alter table conversations enable row level security;
+alter table messages enable row level security;
+alter table tickets enable row level security;
+alter table ticket_replies enable row level security;
+alter table assignments enable row level security;
+alter table assignment_submissions enable row level security;
+alter table activity_logs enable row level security;
+alter table ai_conversations enable row level security;
+alter table ai_messages enable row level security;
+alter table api_tokens enable row level security;
+alter table site_settings enable row level security;
+
+-- Helper: é admin?
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and role = 'admin');
+$$;
+
+-- Helper: instrutor dono do curso
+create or replace function public.owns_course(course_uuid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from courses where id = course_uuid and instructor_id = auth.uid());
+$$;
+
+-- profiles
+drop policy if exists "profiles_public_read" on profiles;
+create policy "profiles_public_read" on profiles for select using (true);
+drop policy if exists "profiles_self_update" on profiles;
+create policy "profiles_self_update" on profiles for update using (id = auth.uid() or public.is_admin());
+drop policy if exists "profiles_admin_insert" on profiles;
+create policy "profiles_admin_insert" on profiles for insert with check (public.is_admin());
+drop policy if exists "profiles_admin_delete" on profiles;
+create policy "profiles_admin_delete" on profiles for delete using (public.is_admin());
+
+-- categorias: leitura pública, escrita admin
+drop policy if exists "cats_read" on categories;
+create policy "cats_read" on categories for select using (true);
+drop policy if exists "cats_admin_write" on categories;
+create policy "cats_admin_write" on categories for all using (public.is_admin()) with check (public.is_admin());
+
+-- cursos: leitura pública de publicados, escrita pelo dono
+drop policy if exists "courses_read" on courses;
+create policy "courses_read" on courses for select using (status = 'published' or instructor_id = auth.uid() or public.is_admin());
+drop policy if exists "courses_owner_write" on courses;
+create policy "courses_owner_write" on courses for insert with check (instructor_id = auth.uid() or public.is_admin());
+drop policy if exists "courses_owner_update" on courses;
+create policy "courses_owner_update" on courses for update using (instructor_id = auth.uid() or public.is_admin());
+drop policy if exists "courses_owner_delete" on courses;
+create policy "courses_owner_delete" on courses for delete using (instructor_id = auth.uid() or public.is_admin());
+
+-- aulas/quizzes: leitura pública, escrita pelo dono do curso
+drop policy if exists "lessons_read" on lessons;
+create policy "lessons_read" on lessons for select using (true);
+drop policy if exists "lessons_write" on lessons;
+create policy "lessons_write" on lessons for all using (
+  public.is_admin() or exists(select 1 from courses c where c.id = lessons.course_id and c.instructor_id = auth.uid())
+) with check (
+  public.is_admin() or exists(select 1 from courses c where c.id = lessons.course_id and c.instructor_id = auth.uid())
+);
+
+drop policy if exists "quizzes_read" on quizzes;
+create policy "quizzes_read" on quizzes for select using (true);
+drop policy if exists "quizzes_write" on quizzes;
+create policy "quizzes_write" on quizzes for all using (
+  public.is_admin() or exists(select 1 from courses c where c.id = quizzes.course_id and c.instructor_id = auth.uid())
+) with check (
+  public.is_admin() or exists(select 1 from courses c where c.id = quizzes.course_id and c.instructor_id = auth.uid())
+);
+
+drop policy if exists "qq_read" on quiz_questions;
+create policy "qq_read" on quiz_questions for select using (true);
+drop policy if exists "qq_write" on quiz_questions;
+create policy "qq_write" on quiz_questions for all using (
+  public.is_admin() or exists(select 1 from quizzes q join courses c on c.id = q.course_id where q.id = quiz_questions.quiz_id and c.instructor_id = auth.uid())
+) with check (
+  public.is_admin() or exists(select 1 from quizzes q join courses c on c.id = q.course_id where q.id = quiz_questions.quiz_id and c.instructor_id = auth.uid())
+);
+
+-- tentativas de quiz: cada utilizador gerencia as suas; instrutor do curso lê
+drop policy if exists "qa_read" on quiz_attempts;
+create policy "qa_read" on quiz_attempts for select using (user_id = auth.uid() or public.is_admin() or exists(select 1 from quizzes q join courses c on c.id = q.course_id where q.id = quiz_attempts.quiz_id and c.instructor_id = auth.uid()));
+drop policy if exists "qa_insert" on quiz_attempts;
+create policy "qa_insert" on quiz_attempts for insert with check (user_id = auth.uid());
+drop policy if exists "qa_update" on quiz_attempts;
+create policy "qa_update" on quiz_attempts for update using (public.is_admin() or exists(select 1 from quizzes q join courses c on c.id = q.course_id where q.id = quiz_attempts.quiz_id and c.instructor_id = auth.uid()));
+
+-- inscrições
+drop policy if exists "enr_read" on enrollments;
+create policy "enr_read" on enrollments for select using (student_id = auth.uid() or public.is_admin() or public.owns_course(course_id));
+drop policy if exists "enr_insert" on enrollments;
+create policy "enr_insert" on enrollments for insert with check (student_id = auth.uid() or public.is_admin());
+drop policy if exists "enr_update" on enrollments;
+create policy "enr_update" on enrollments for update using (student_id = auth.uid() or public.is_admin() or public.owns_course(course_id));
+drop policy if exists "enr_delete" on enrollments;
+create policy "enr_delete" on enrollments for delete using (public.is_admin());
+
+-- progresso
+drop policy if exists "lp_all" on lesson_progress;
+create policy "lp_all" on lesson_progress for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid() or public.is_admin());
+drop policy if exists "lp_read_instructor" on lesson_progress;
+create policy "lp_read_instructor" on lesson_progress for select using (public.owns_course(course_id));
+
+-- pagamentos: utilizador cria/lê os seus; admin gerencia tudo
+drop policy if exists "pay_read" on payments;
+create policy "pay_read" on payments for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "pay_insert" on payments;
+create policy "pay_insert" on payments for insert with check (user_id = auth.uid() and status = 'pending');
+drop policy if exists "pay_admin_update" on payments;
+create policy "pay_admin_update" on payments for update using (public.is_admin());
+drop policy if exists "pay_admin_delete" on payments;
+create policy "pay_admin_delete" on payments for delete using (public.is_admin());
+
+-- cupons
+drop policy if exists "coupon_read" on coupons;
+create policy "coupon_read" on coupons for select using (true);
+drop policy if exists "coupon_admin" on coupons;
+create policy "coupon_admin" on coupons for all using (public.is_admin()) with check (public.is_admin());
+
+-- faturas
+drop policy if exists "inv_read" on invoices;
+create policy "inv_read" on invoices for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "inv_admin" on invoices;
+create policy "inv_admin" on invoices for all using (public.is_admin()) with check (public.is_admin());
+
+-- certificados
+drop policy if exists "cert_read" on certificates;
+create policy "cert_read" on certificates for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "cert_admin" on certificates;
+create policy "cert_admin" on certificates for all using (public.is_admin()) with check (public.is_admin());
+
+-- avaliações
+drop policy if exists "rev_read" on reviews;
+create policy "rev_read" on reviews for select using (true);
+drop policy if exists "rev_insert" on reviews;
+create policy "rev_insert" on reviews for insert with check (user_id = auth.uid());
+drop policy if exists "rev_delete" on reviews;
+create policy "rev_delete" on reviews for delete using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "rev_update" on reviews;
+create policy "rev_update" on reviews for update using (user_id = auth.uid() or public.is_admin());
+
+-- blog
+drop policy if exists "posts_read" on posts;
+create policy "posts_read" on posts for select using (status = 'published' or author_id = auth.uid() or public.is_admin());
+drop policy if exists "posts_write" on posts;
+create policy "posts_write" on posts for insert with check (author_id = auth.uid());
+drop policy if exists "posts_update" on posts;
+create policy "posts_update" on posts for update using (author_id = auth.uid() or public.is_admin());
+drop policy if exists "posts_delete" on posts;
+create policy "posts_delete" on posts for delete using (author_id = auth.uid() or public.is_admin());
+
+drop policy if exists "comments_read" on comments;
+create policy "comments_read" on comments for select using (true);
+drop policy if exists "comments_insert" on comments;
+create policy "comments_insert" on comments for insert with check (user_id = auth.uid());
+drop policy if exists "comments_delete" on comments;
+create policy "comments_delete" on comments for delete using (user_id = auth.uid() or public.is_admin());
+
+-- notificações: lê as suas + globais
+drop policy if exists "notif_read" on notifications;
+create policy "notif_read" on notifications for select using (user_id = auth.uid() or user_id is null);
+drop policy if exists "notif_staff_insert" on notifications;
+create policy "notif_staff_insert" on notifications for insert with check (
+  public.is_admin() or exists(select 1 from profiles where id = auth.uid() and role = 'instructor')
+);
+drop policy if exists "notif_update" on notifications;
+create policy "notif_update" on notifications for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "notif_admin_delete" on notifications;
+create policy "notif_admin_delete" on notifications for delete using (public.is_admin());
+
+-- chat
+drop policy if exists "conv_read" on conversations;
+create policy "conv_read" on conversations for select using (participant1 = auth.uid() or participant2 = auth.uid());
+drop policy if exists "conv_insert" on conversations;
+create policy "conv_insert" on conversations for insert with check (participant1 = auth.uid() or participant2 = auth.uid());
+drop policy if exists "msg_read" on messages;
+create policy "msg_read" on messages for select using (
+  exists(select 1 from conversations c where c.id = messages.conversation_id and (c.participant1 = auth.uid() or c.participant2 = auth.uid()))
+);
+drop policy if exists "msg_insert" on messages;
+create policy "msg_insert" on messages for insert with check (sender_id = auth.uid());
+
+-- tickets
+drop policy if exists "tick_read" on tickets;
+create policy "tick_read" on tickets for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "tick_insert" on tickets;
+create policy "tick_insert" on tickets for insert with check (user_id = auth.uid());
+drop policy if exists "tick_update" on tickets;
+create policy "tick_update" on tickets for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "tr_read" on ticket_replies;
+create policy "tr_read" on ticket_replies for select using (
+  public.is_admin() or exists(select 1 from tickets t where t.id = ticket_replies.ticket_id and t.user_id = auth.uid())
+);
+drop policy if exists "tr_insert" on ticket_replies;
+create policy "tr_insert" on ticket_replies for insert with check (user_id = auth.uid());
+
+-- assignments
+drop policy if exists "asg_read" on assignments;
+create policy "asg_read" on assignments for select using (true);
+drop policy if exists "asg_write" on assignments;
+create policy "asg_write" on assignments for all using (
+  public.is_admin() or exists(select 1 from courses c where c.id = assignments.course_id and c.instructor_id = auth.uid())
+) with check (
+  public.is_admin() or exists(select 1 from courses c where c.id = assignments.course_id and c.instructor_id = auth.uid())
+);
+drop policy if exists "sub_read" on assignment_submissions;
+create policy "sub_read" on assignment_submissions for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "sub_insert" on assignment_submissions;
+create policy "sub_insert" on assignment_submissions for insert with check (user_id = auth.uid());
+drop policy if exists "sub_update" on assignment_submissions;
+create policy "sub_update" on assignment_submissions for update using (
+  public.is_admin() or exists(select 1 from assignments a join courses c on c.id = a.course_id where a.id = assignment_submissions.assignment_id and c.instructor_id = auth.uid())
+);
+
+-- logs
+drop policy if exists "logs_admin_read" on activity_logs;
+create policy "logs_admin_read" on activity_logs for select using (public.is_admin());
+drop policy if exists "logs_insert" on activity_logs;
+create policy "logs_insert" on activity_logs for insert with check (auth.uid() is not null);
+
+-- IA
+drop policy if exists "aiconv_all" on ai_conversations;
+create policy "aiconv_all" on ai_conversations for all using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid() or public.is_admin());
+drop policy if exists "aimsg_all" on ai_messages;
+create policy "aimsg_all" on ai_messages for all using (
+  public.is_admin() or exists(select 1 from ai_conversations c where c.id = ai_messages.conversation_id and c.user_id = auth.uid())
+) with check (
+  public.is_admin() or exists(select 1 from ai_conversations c where c.id = ai_messages.conversation_id and c.user_id = auth.uid())
+);
+
+-- api_tokens
+drop policy if exists "tokens_admin" on api_tokens;
+create policy "tokens_admin" on api_tokens for all using (public.is_admin()) with check (public.is_admin());
+
+-- site_settings: leitura pública (chaves sensíveis filtradas pela aplicação)
+drop policy if exists "settings_read" on site_settings;
+create policy "settings_read" on site_settings for select using (true);
+drop policy if exists "settings_admin" on site_settings;
+create policy "settings_admin" on site_settings for all using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2
+-- ============================================================

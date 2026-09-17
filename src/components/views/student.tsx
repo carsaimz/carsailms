@@ -1,0 +1,850 @@
+// Carsai LMS — Área do estudante
+'use client'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
+import {
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
+  PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
+  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
+import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
+
+// ─── Layout com sidebar ──────────────────────────────────────
+export function AreaShell({ items, children, title }: {
+  items: { key: string; path: string; icon: React.ComponentType<{ className?: string }> }[]
+  children: React.ReactNode
+  title?: string
+}) {
+  const { t } = useI18n()
+  const { route, navigate, profile, logout } = useApp()
+  const current = route.path
+  return (
+    <div className="flex min-h-[calc(100vh-4rem)]">
+      <aside className="hidden lg:flex flex-col w-64 border-r bg-card/50 shrink-0">
+        <div className="p-5 border-b">
+          {profile && (
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">
+                {profile.full_name?.charAt(0)}
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+                <p className="text-xs text-muted-foreground">{t(`r.${profile.role}`)}</p>
+              </div>
+            </div>
+          )}
+        </div>
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Área">
+          {items.map((it) => (
+            <button key={it.path} onClick={() => navigate(it.path)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                current === it.path ? 'bg-orange-500/10 text-orange-600' : 'text-foreground/70 hover:bg-secondary'}`}>
+              <it.icon className="w-4.5 h-4.5 w-[18px] h-[18px]" />
+              {t(it.key)}
+            </button>
+          ))}
+        </nav>
+        <div className="p-3 border-t">
+          <button onClick={logout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-600 hover:bg-rose-500/10">
+            <ArrowLeft className="w-[18px] h-[18px]" /> {t('c.logout')}
+          </button>
+        </div>
+      </aside>
+      <main className="flex-1 min-w-0 bg-muted/20">
+        {/* navegação mobile */}
+        <div className="lg:hidden border-b bg-background p-3 flex gap-2 overflow-x-auto" aria-label="Área mobile">
+          {items.map((it) => (
+            <button key={it.path} onClick={() => navigate(it.path)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium whitespace-nowrap ${
+                current === it.path ? 'bg-orange-500/10 text-orange-600' : 'bg-secondary'}`}>
+              <it.icon className="w-3.5 h-3.5" /> {t(it.key)}
+            </button>
+          ))}
+        </div>
+        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+      </main>
+    </div>
+  )
+}
+
+// ─── Dashboard do estudante ──────────────────────────────────
+export function StudentDashboard() {
+  const { t } = useI18n()
+  const { navigate, profile } = useApp()
+  const [data, setData] = useState<{
+    enrolled: number; completed: number; certificates: number; pending_payments: number; avg_progress: number
+    courses: (Enrollment & { course_title?: string; thumbnail_base64?: string | null; level?: string; total_lessons?: number; completed_lessons?: number })[]
+  } | null>(null)
+
+  useEffect(() => {
+    if (!profile) return
+    api.view<typeof data>('student_dashboard').then((r) => setData(r.data)).catch(() => setData(null))
+  }, [profile])
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  if (!data) return <Loading />
+
+  const active = data.courses.find((c) => !c.is_completed)
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
+      <div>
+        <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
+        <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
+        <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
+        <StatCard icon={Trophy} label={t('st.certs')} value={data.certificates} tone="amber" />
+        <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
+      </div>
+
+      {active && (
+        <Card className="py-0 overflow-hidden">
+          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
+            <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
+              <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
+            </div>
+            <div className="p-5 flex-1">
+              <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
+              <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
+              <div className="flex items-center gap-3 mt-3">
+                <Progress value={active.progress} className="flex-1" />
+                <span className="text-sm font-semibold">{active.progress}%</span>
+              </div>
+              <Button className="mt-4" onClick={() => navigate('student/learn', { course: active.course_id })}>
+                <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <div>
+        <h2 className="font-semibold text-lg mb-3">{t('n.myCourses')}</h2>
+        {data.courses.length === 0 ? (
+          <Empty icon={BookOpen} title={t('c.noData')}
+            action={<Button onClick={() => navigate('courses')}>{t('co.browseTitle')}</Button>} />
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {data.courses.map((e) => (
+              <Card key={e.id} className="py-0 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('student/learn', { course: e.course_id })}>
+                <div className="aspect-video overflow-hidden">
+                  <B64Image src={e.thumbnail_base64} alt={e.course_title || ''} seed={e.course_id} className="w-full h-full object-cover" />
+                </div>
+                <CardContent className="p-4">
+                  <h3 className="font-medium line-clamp-1">{e.course_title}</h3>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Progress value={e.progress} className="flex-1 h-2" />
+                    <span className="text-xs font-semibold">{e.progress}%</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">{e.completed_lessons || 0}/{e.total_lessons || 0} {t('co.lessonsCount')} · {t(`lv.${e.level || 'beginner'}`)}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ─── Sala de aula (player) ───────────────────────────────────
+export function LearnPage({ courseId }: { courseId?: string }) {
+  const { t } = useI18n()
+  const { navigate, profile } = useApp()
+  const [data, setData] = useState<{ course: Course; lessons: Lesson[]; completed: string[]; enrollment: Enrollment | null } | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [quiz, setQuiz] = useState<{ quiz: Quiz; questions: QuizQuestion[] } | null>(null)
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [quizResult, setQuizResult] = useState<{ score: number; passed: boolean } | null>(null)
+
+  useEffect(() => {
+    if (!profile || !courseId) return
+    api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId }).then((r) => {
+      setData(r.data)
+      const first = r.data?.lessons?.[0]
+      if (first) setCurrentId((prev) => prev || first.id)
+    }).catch((e) => {
+      if ((e as Error).message.includes('inscrito')) navigate('course', { id: courseId })
+    })
+  }, [profile, courseId])
+
+  const lesson = data?.lessons.find((l) => l.id === currentId)
+
+  const loadQuiz = async (quizId: string) => {
+    const r = await api.view<{ quiz: Quiz; questions: QuizQuestion[] }>('quiz_with_questions', { quiz_id: quizId }).catch(() => null)
+    if (!r) return
+    setQuiz({ quiz: r.data.quiz, questions: r.data.questions })
+    setAnswers({})
+    setQuizResult(null)
+  }
+  useEffect(() => {
+    if (lesson?.lesson_type === 'quiz' && lesson.quiz_id) {
+      Promise.resolve().then(() => loadQuiz(lesson.quiz_id as string))
+    } else {
+      Promise.resolve().then(() => setQuiz(null))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson?.id])
+
+  const markComplete = async () => {
+    if (!profile || !data || !lesson) return
+    try {
+      await api.data({
+        op: 'upsert', table: 'lesson_progress',
+        payload: { lesson_id: lesson.id, user_id: profile.id, course_id: data.course.id, is_completed: true, completed_at: new Date().toISOString() },
+      })
+      // recalcular progresso
+      const done = new Set([...data.completed, lesson.id])
+      const pct = Math.round((done.size / Math.max(1, data.lessons.length)) * 100)
+      if (data.enrollment) {
+        await api.data({
+          op: 'update', table: 'enrollments', filters: [{ op: 'eq', col: 'id', val: data.enrollment.id }],
+          payload: { progress: pct, is_completed: pct >= 100, status: pct >= 100 ? 'completed' : 'active', completed_at: pct >= 100 ? new Date().toISOString() : null },
+        })
+      }
+      if (pct >= 100) {
+        // emitir certificado se ainda não existir
+        try {
+          const serial = `CARS-${data.course.id.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${Date.now().toString(36).toUpperCase()}`
+          await api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: data.course.id, serial } })
+          toast.success('🎓 ' + t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
+        } catch { /* pode já existir */ }
+      } else toast.success(t('st.completedLesson'))
+      const r = await api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId })
+      setData(r.data)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const submitQuiz = async () => {
+    if (!quiz || !profile || !data) return
+    let points = 0, total = 0
+    const answerList: { question_id: string; answer_text: string; is_correct?: boolean }[] = []
+    for (const q of quiz.questions) {
+      const given = (answers[q.id] || '').trim()
+      const correct = q.question_type === 'multiple_choice'
+        ? given === q.correct_answer
+        : given.toLowerCase().replace(/\s+/g, ' ').includes(q.correct_answer.toLowerCase()) || q.correct_answer.toLowerCase().includes(given.toLowerCase())
+      if (correct) points += q.points
+      total += q.points
+      answerList.push({ question_id: q.id, answer_text: given, is_correct: correct })
+    }
+    const score = total ? Math.round((points / total) * 100) : 0
+    const passed = score >= quiz.quiz.passing_score
+    setQuizResult({ score, passed })
+    try {
+      await api.data({
+        op: 'insert', table: 'quiz_attempts',
+        payload: { quiz_id: quiz.quiz.id, lesson_id: lesson?.id, user_id: profile.id, answers: answerList, score, status: 'graded' },
+      })
+      if (passed && lesson) await markComplete()
+    } catch (e) { console.error(e) }
+  }
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  if (!data) return <Loading />
+  if (!lesson) return <Empty icon={BookOpen} title={t('c.noData')} />
+
+  const doneSet = new Set(data.completed)
+  const idx = data.lessons.findIndex((l) => l.id === currentId)
+  const isDone = doneSet.has(lesson.id)
+
+  return (
+    <div className="max-w-6xl mx-auto">
+      {/* topo */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('student/dashboard')}>
+            <ArrowLeft className="w-4 h-4" /> {t('n.myCourses')}
+          </button>
+          <h1 className="text-xl font-bold mt-1">{data.course.title}</h1>
+          <div className="flex items-center gap-2 mt-1 w-64">
+            <Progress value={Math.round((doneSet.size / Math.max(1, data.lessons.length)) * 100)} className="flex-1 h-2" />
+            <span className="text-xs font-semibold">{Math.round((doneSet.size / Math.max(1, data.lessons.length)) * 100)}%</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-4 gap-6">
+        {/* player */}
+        <div className="lg:col-span-3 space-y-5">
+          <Card className="py-0 overflow-hidden" data-testid="lesson-player">
+            <CardContent className="p-0">
+              {lesson.lesson_type === 'video' && lesson.video_url && (
+                <div className="aspect-video bg-black">
+                  <iframe src={youtubeEmbed(lesson.video_url)} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                </div>
+              )}
+              {lesson.lesson_type === 'video' && !lesson.video_url && (
+                <div className="aspect-video flex items-center justify-center bg-stone-900 text-stone-400 text-sm">Vídeo em preparação…</div>
+              )}
+              {lesson.lesson_type === 'pdf' && (
+                lesson.pdf_base64
+                  ? <iframe src={lesson.pdf_base64} title={lesson.title} className="w-full min-h-[32rem]" />
+                  : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-secondary/40"><FileText className="w-10 h-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Material PDF em preparação</p></div>
+              )}
+              {(lesson.lesson_type === 'text') && (
+                <div className="p-6">
+                  <RichContent html={lesson.content} />
+                </div>
+              )}
+              {lesson.lesson_type === 'quiz' && (
+                <div className="p-6">
+                  {quiz && !quizResult && (
+                    <div className="space-y-5" data-testid="quiz">
+                      <div>
+                        <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><HelpCircle className="w-3 h-3 mr-1" />{t('n.quizzes')}</Badge>
+                        <h2 className="text-lg font-bold mt-2">{quiz.quiz.title}</h2>
+                        <p className="text-xs text-muted-foreground mt-1">{t('st.minRequired')}: {quiz.quiz.passing_score}%{quiz.quiz.time_limit ? ` · ${quiz.quiz.time_limit} min` : ''}</p>
+                      </div>
+                      {quiz.questions.map((q, qi) => (
+                        <div key={q.id} className="border rounded-xl p-4">
+                          <p className="font-medium text-sm">{qi + 1}. {q.question_text} <span className="text-muted-foreground">({q.points} {t('in.points').toLowerCase()})</span></p>
+                          <div className="mt-3 space-y-2">
+                            {q.question_type === 'multiple_choice' ? (
+                              (q.options || []).map((o) => (
+                                <label key={o.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg border hover:bg-secondary/60 cursor-pointer text-sm">
+                                  <input type="radio" name={`q_${q.id}`} checked={answers[q.id] === o.id} onChange={() => setAnswers({ ...answers, [q.id]: o.id })} />
+                                  {o.text}
+                                </label>
+                              ))
+                            ) : (
+                              <Input value={answers[q.id] || ''} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} placeholder={t('in.correctAnswer')} />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      <Button className="w-full" onClick={submitQuiz} data-testid="quiz-submit">{t('st.submitQuiz')}</Button>
+                    </div>
+                  )}
+                  {quiz && quizResult && (
+                    <div className="text-center py-10" data-testid="quiz-result">
+                      <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center ${quizResult.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
+                        <Trophy className="w-9 h-9" />
+                      </div>
+                      <h3 className="text-xl font-bold mt-4">{quizResult.passed ? t('st.passed') : t('st.failed')}</h3>
+                      <p className="text-muted-foreground mt-1">{t('st.yourScore')}: <span className="font-bold text-foreground">{quizResult.score}%</span> · {t('st.minRequired')}: {quiz.quiz.passing_score}%</p>
+                      <Button className="mt-5" onClick={() => loadQuiz(quiz.quiz.id)} variant="outline">{t('st.retry')}</Button>
+                    </div>
+                  )}
+                  {!quiz && <Loading />}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {lesson.description && lesson.lesson_type !== 'text' && (
+            <RichContent html={lesson.description} className="text-sm text-muted-foreground" />
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button variant="outline" disabled={idx <= 0} onClick={() => setCurrentId(data.lessons[idx - 1].id)}>
+              <ArrowLeft className="w-4 h-4 mr-2" /> {t('st.prevLesson')}
+            </Button>
+            <div className="flex gap-2">
+              {!isDone && lesson.lesson_type !== 'quiz' && (
+                <Button variant="outline" onClick={markComplete} data-testid="mark-complete">
+                  <CheckCircle2 className="w-4 h-4 mr-2" /> {t('st.markComplete')}
+                </Button>
+              )}
+              {idx < data.lessons.length - 1 && (
+                <Button onClick={() => setCurrentId(data.lessons[idx + 1].id)} data-testid="next-lesson">
+                  {t('st.nextLesson')} <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* lista de aulas */}
+        <div className="lg:col-span-1">
+          <Card className="py-0 lg:sticky lg:top-24">
+            <CardContent className="p-3">
+              <p className="text-xs font-semibold text-muted-foreground uppercase px-2 py-1.5">{t('co.curriculum')}</p>
+              <div className="space-y-1 max-h-[60vh] overflow-y-auto">
+                {data.lessons.map((l, i) => (
+                  <button key={l.id} onClick={() => setCurrentId(l.id)}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
+                      l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : 'hover:bg-secondary'}`}>
+                    {doneSet.has(l.id) ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
+                    <span className="flex-1 line-clamp-2">{l.title}</span>
+                    <span className="text-muted-foreground/60 text-xs shrink-0">
+                      {l.lesson_type === 'video' ? <PlayCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'pdf' ? <FileText className="w-3.5 h-3.5" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
+                    </span>
+                    <span className="sr-only">{i}</span>
+                  </button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Pagamentos ──────────────────────────────────────────────
+export function PaymentsPage({ courseId }: { courseId?: string }) {
+  const { t } = useI18n()
+  const { profile, settings } = useApp()
+  const [pays, setPays] = useState<(Payment & { course_title?: string })[] | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [sel, setSel] = useState(courseId || '')
+  const [method, setMethod] = useState('')
+  const [reference, setReference] = useState('')
+  const [proof, setProof] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+
+  const load = useCallback(() => {
+    if (!profile) return
+    api.data<Payment & { course_title?: string }>({ op: 'select', table: 'payments', filters: [{ op: 'eq', col: 'user_id', val: profile.id }], order: { col: 'created_at', ascending: false } })
+      .then(async (r) => {
+        const rows = (r.data as unknown as (Payment & { course_title?: string })[]) || []
+        const cs = await api.data<Course>({ op: 'select', table: 'courses' })
+        const list = (cs.data as unknown as Course[]) || []
+        setCourses(list)
+        setPays(rows.map((p) => ({ ...p, course_title: list.find((c) => c.id === p.course_id)?.title || '' })))
+      }).catch(() => setPays([]))
+  }, [profile])
+  useEffect(() => { load() }, [load])
+
+  const submit = async () => {
+    if (!profile || !sel || !method || !proof) return toast.error(t('c.error'))
+    const course = courses.find((c) => c.id === sel)
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'payments',
+        payload: {
+          user_id: profile.id, course_id: sel, method, reference, proof_base64: proof,
+          amount: course?.discount_price || course?.price || 0, currency: course?.currency || 'MZN', status: 'pending',
+        },
+      })
+      toast.success(t('st.enrollSent'))
+      setProof(null); setReference('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (!profile) return <Empty title="Sessão necessária" />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="student-payments">
+      <h1 className="text-2xl font-bold">{t('st.myPayments')}</h1>
+
+      {/* novo pagamento */}
+      <Card className="py-0"><CardContent className="p-6">
+        <h2 className="font-semibold mb-4">{t('st.payFor')}</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <Label>{t('n.courses')}</Label>
+            <Select value={sel} onValueChange={setSel}>
+              <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
+              <SelectContent>
+                {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title} — {c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>{t('st.selectMethod')}</Label>
+            <Select value={method} onValueChange={setMethod}>
+              <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
+              <SelectContent>
+                {methods.map((m) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        {method && methods.find((m) => m.name === method)?.details && (
+          <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3">
+            💡 {methods.find((m) => m.name === method)?.details}
+          </p>
+        )}
+        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+          <div>
+            <Label>{t('st.reference')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
+            <Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1.5" placeholder="MP1234.5678.A90123" />
+          </div>
+          <div>
+            <Label>{t('st.uploadProof')}</Label>
+            <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+              <Upload className="w-4 h-4" />
+              <span className="truncate">{proof ? '✓ imagem carregada' : t('st.proofHint')}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+                onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
+            </label>
+          </div>
+        </div>
+        <Button className="mt-4" onClick={submit} disabled={busy || !sel || !method || !proof} data-testid="payment-submit">
+          <Send className="w-4 h-4 mr-2" /> {t('st.sendPayment')}
+        </Button>
+      </CardContent></Card>
+
+      {/* histórico */}
+      <div>
+        <h2 className="font-semibold text-lg mb-3">{t('c.history') || 'Histórico'}</h2>
+        {!pays ? <Loading /> : pays.length === 0 ? <Empty icon={CreditCard} title={t('st.noPayments')} /> : (
+          <div className="space-y-3">
+            {pays.map((p) => (
+              <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><CreditCard className="w-5 h-5" /></div>
+                <div className="flex-1 min-w-40">
+                  <p className="font-medium text-sm">{p.course_title || '—'}</p>
+                  <p className="text-xs text-muted-foreground">{p.method} · {p.reference || '—'} · {fmtDate(p.created_at)}</p>
+                </div>
+                <span className="font-bold">{fmtMoney(p.amount, p.currency)}</span>
+                <Badge variant={p.status === 'approved' ? 'default' : p.status === 'pending' ? 'secondary' : 'destructive'}
+                  className={p.status === 'approved' ? 'bg-emerald-600' : ''}>
+                  {t(`s.${p.status}`)}
+                </Badge>
+              </CardContent></Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ─── Certificados ────────────────────────────────────────────
+export function CertificatesPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
+
+  useEffect(() => {
+    if (!profile) return
+    api.view<Certificate & { course_title?: string }>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
+  }, [profile])
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  if (!certs) return <Loading />
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-certificates">
+      <h1 className="text-2xl font-bold">{t('st.myCertificates')}</h1>
+      {certs.length === 0 ? <Empty icon={Award} title={t('st.noCerts')} /> : (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {certs.map((c) => (
+            <Card key={c.id} className="py-0 overflow-hidden">
+              <div className="bg-gradient-to-br from-orange-500 to-rose-600 p-6 text-white relative">
+                <Award className="w-9 h-9 mb-3" />
+                <p className="text-xs uppercase tracking-widest text-white/75">Certificado</p>
+                <h3 className="font-bold text-lg leading-snug">{c.course_title}</h3>
+                <p className="text-sm mt-2 text-white/85">{profile.full_name}</p>
+              </div>
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground">{t('st.certSerial')}: <span className="font-mono">{c.serial}</span></p>
+                <p className="text-xs text-muted-foreground">{t('st.issuedAt')}: {fmtDate(c.issued_at)}</p>
+                <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => window.print()}>
+                  <Printer className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Mensagens (chat interno) ────────────────────────────────
+export function MessagesPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [convs, setConvs] = useState<(Record<string, unknown> & { other_name?: string; other_id?: string; last_message?: string })[]>([])
+  const [sel, setSel] = useState<string | null>(null)
+  const [msgs, setMsgs] = useState<(Record<string, unknown>)[]>([])
+  const [text, setText] = useState('')
+  const [instructors, setInstructors] = useState<Profile[]>([])
+  const [newOpen, setNewOpen] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const loadConvs = useCallback(() => {
+    if (!profile) return
+    api.view<Record<string, unknown>>('conversations_full').then((r) => setConvs(r.data || [])).catch(() => {})
+  }, [profile])
+
+  const loadMsgs = useCallback(() => {
+    if (!sel) return
+    api.view<Record<string, unknown>>('messages_full', { conversation_id: sel }).then((r) => setMsgs(r.data || [])).catch(() => {})
+  }, [sel])
+
+  useEffect(() => { loadConvs() }, [loadConvs])
+  useEffect(() => { loadMsgs() }, [loadMsgs])
+  useEffect(() => {
+    const iv = setInterval(loadMsgs, 4000)
+    return () => clearInterval(iv)
+  }, [loadMsgs])
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+  }, [msgs])
+
+  const startConv = async (otherId: string) => {
+    if (!profile) return
+    try {
+      const res = await api.data<{ id: string }>({
+        op: 'insert', table: 'conversations',
+        payload: { participant1: profile.id, participant2: otherId, updated_at: new Date().toISOString() },
+      })
+      setNewOpen(false)
+      setSel(res.data?.id || null)
+      loadConvs()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const send = async () => {
+    if (!text.trim() || !sel || !profile) return
+    try {
+      await api.data({ op: 'insert', table: 'messages', payload: { conversation_id: sel, sender_id: profile.id, body: text } })
+      setText('')
+      loadMsgs(); loadConvs()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  // carregar instrutores para nova conversa
+  const openNew = async () => {
+    try {
+      const r = await api.data<Profile>({ op: 'select', table: 'profiles', filters: [{ op: 'in', col: 'role', val: ['instructor', 'admin'] }] })
+      setInstructors(((r.data as unknown as Profile[]) || []).filter((p) => p.id !== profile?.id))
+      setNewOpen(true)
+    } catch { setNewOpen(true) }
+  }
+
+  if (!profile) return <Empty title="Sessão necessária" />
+
+  return (
+    <div className="max-w-5xl mx-auto" data-testid="student-messages">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">{t('n.messages')}</h1>
+        <Button size="sm" onClick={openNew}><Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}</Button>
+      </div>
+      <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 16rem)', minHeight: 420 }}>
+        <div className="border-r overflow-y-auto max-md:hidden md:max-h-none max-h-40">
+          {convs.map((c) => (
+            <button key={String(c.id)} onClick={() => setSel(String(c.id))}
+              className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
+              <div className="flex items-center gap-2.5">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm uppercase bg-gradient-to-br ${gradientFor(String(c.other_id))}`}>
+                  {String(c.other_name || 'U').charAt(0)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{c.other_name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{c.last_message}</p>
+                </div>
+              </div>
+            </button>
+          ))}
+          {convs.length === 0 && <p className="text-xs text-muted-foreground p-4 text-center">{t('c.noData')}</p>}
+        </div>
+        <div className="md:col-span-2 flex flex-col">
+          {sel ? (
+            <>
+              <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
+                {msgs.map((m) => {
+                  const mine = m.sender_id === profile.id
+                  return (
+                    <div key={String(m.id)} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'bg-orange-600 text-white rounded-br-sm' : 'bg-secondary rounded-bl-sm'}`}>
+                        {!mine && <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name || '')}</p>}
+                        {String(m.body)}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="border-t p-3 flex gap-2">
+                <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={`${t('c.send')}…`} data-testid="message-input" />
+                <Button size="icon" onClick={send} data-testid="message-send" aria-label={t('c.send')}><Send className="w-4 h-4" /></Button>
+              </div>
+            </>
+          ) : <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t('c.noData')}</div>}
+        </div>
+      </div>
+
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>{t('st.chatWithInstructor')}</DialogTitle></DialogHeader>
+          <div className="space-y-2 max-h-72 overflow-y-auto">
+            {instructors.map((i) => (
+              <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">{i.full_name?.charAt(0)}</div>
+                <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── Suporte (tickets) ───────────────────────────────────────
+export function SupportPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [tickets, setTickets] = useState<(Ticket & { user_name?: string })[] | null>(null)
+  const [detail, setDetail] = useState<(Ticket & { replies?: TicketReply[]; user_name?: string }) | null>(null)
+  const [form, setForm] = useState({ subject: '', category: 'Geral', priority: 'medium', body: '' })
+  const [reply, setReply] = useState('')
+  const [openNew, setOpenNew] = useState(false)
+
+  const load = useCallback(() => {
+    if (!profile) return
+    api.view<Ticket & { user_name?: string }>('tickets_full').then((r) => setTickets(r.data)).catch(() => setTickets([]))
+  }, [profile])
+  useEffect(() => { load() }, [load])
+
+  const openTicket = async (id: string) => {
+    const r = await api.view<Ticket & { replies?: TicketReply[] }>('ticket_detail', { id })
+    setDetail(r.data)
+  }
+
+  const create = async () => {
+    if (!profile || !form.subject) return
+    try {
+      await api.data({ op: 'insert', table: 'tickets', payload: { user_id: profile.id, subject: form.subject, category: form.category, priority: form.priority, status: 'open' } })
+      if (form.body) {
+        const r = await api.view<Ticket>('tickets_full')
+        const last = (r.data || []).find((x) => x.subject === form.subject)
+        if (last) await api.data({ op: 'insert', table: 'ticket_replies', payload: { ticket_id: last.id, user_id: profile.id, body: form.body, is_admin: false } })
+      }
+      toast.success(t('c.saved'))
+      setForm({ subject: '', category: 'Geral', priority: 'medium', body: '' })
+      setOpenNew(false)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const sendReply = async () => {
+    if (!profile || !detail || !reply.trim()) return
+    try {
+      await api.data({ op: 'insert', table: 'ticket_replies', payload: { ticket_id: detail.id, user_id: profile.id, body: reply, is_admin: false } })
+      setReply('')
+      openTicket(detail.id)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!profile) return <Empty title="Sessão necessária" />
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="student-support">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">{t('n.support')}</h1>
+        <Button onClick={() => setOpenNew(true)} data-testid="new-ticket"><Plus className="w-4 h-4 mr-1.5" /> {t('st.newTicket')}</Button>
+      </div>
+
+      {!tickets ? <Loading /> : tickets.length === 0 ? <Empty icon={LifeBuoy} title={t('st.noTickets')} /> : (
+        <div className="space-y-3">
+          {tickets.map((tk) => (
+            <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => openTicket(tk.id)}>
+              <CardContent className="p-4 flex flex-wrap items-center gap-3">
+                <LifeBuoy className="w-5 h-5 text-orange-600 shrink-0" />
+                <div className="flex-1 min-w-40">
+                  <p className="font-medium text-sm">{tk.subject}</p>
+                  <p className="text-xs text-muted-foreground">{tk.category} · {fmtDate(tk.created_at)}</p>
+                </div>
+                <Badge variant="outline" className={tk.priority === 'high' ? 'text-rose-600 border-rose-300' : ''}>{t(`st.${tk.priority}`)}</Badge>
+                <Badge variant={tk.status === 'open' ? 'secondary' : tk.status === 'answered' ? 'default' : 'outline'} className={tk.status === 'answered' ? 'bg-emerald-600' : ''}>{t(`s.${tk.status}`)}</Badge>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* novo ticket */}
+      <Dialog open={openNew} onOpenChange={setOpenNew}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('st.newTicket')}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div><Label>{t('st.ticketSubject')}</Label>
+              <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="ticket-subject" /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label>{t('st.category')}</Label>
+                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {['Geral', 'Técnico', 'Comercial', 'Certificados', 'Pagamentos'].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select></div>
+              <div><Label>{t('st.priority')}</Label>
+                <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">{t('st.low')}</SelectItem>
+                    <SelectItem value="medium">{t('st.medium')}</SelectItem>
+                    <SelectItem value="high">{t('st.high')}</SelectItem>
+                  </SelectContent>
+                </Select></div>
+            </div>
+            <div><Label>{t('ct.message')}</Label>
+              <Textarea rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="mt-1.5" /></div>
+            <Button className="w-full" onClick={create}>{t('c.send')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* detalhe */}
+      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{detail?.subject}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            {(detail?.replies || []).map((r) => (
+              <div key={r.id} className={`rounded-xl px-4 py-3 text-sm ${r.is_admin ? 'bg-orange-500/10' : 'bg-secondary'}`}>
+                <p className="text-xs font-semibold mb-1">{r.is_admin ? '🔑 Suporte' : (detail as { user_name?: string }).user_name} · {fmtDate(r.created_at)}</p>
+                {r.body}
+              </div>
+            ))}
+            <div className="flex gap-2 pt-2">
+              <Input value={reply} onChange={(e) => setReply(e.target.value)} placeholder={t('st.reply')} />
+              <Button onClick={sendReply}><Send className="w-4 h-4" /></Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── Notificações (estudante) ────────────────────────────────
+export function StudentNotifications() {
+  const { t } = useI18n()
+  const [notifs, setNotifs] = useState<(Record<string, unknown>)[] | null>(null)
+  useEffect(() => {
+    api.view<Record<string, unknown>>('notifications_for_me').then((r) => setNotifs(r.data)).catch(() => setNotifs([]))
+  }, [])
+  if (!notifs) return <Loading />
+  return (
+    <div className="max-w-3xl mx-auto space-y-4">
+      <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>
+      {notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('c.noData')} /> : notifs.map((n) => (
+        <Card key={String(n.id)} className="py-0"><CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <Badge variant="outline" className="shrink-0">{String(n.type || 'info')}</Badge>
+            <div className="flex-1">
+              <p className="font-medium text-sm">{String(n.title)}</p>
+              <p className="text-sm text-muted-foreground">{String(n.message)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{fmtDate(String(n.created_at))}</p>
+            </div>
+          </div>
+        </CardContent></Card>
+      ))}
+    </div>
+  )
+}

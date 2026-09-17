@@ -1,0 +1,751 @@
+// Carsai LMS — Páginas públicas
+'use client'
+import React, { useEffect, useState, useCallback } from 'react'
+import {
+  Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
+  ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Label } from '@/components/ui/label'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtMoney } from '@/lib/client'
+import { B64Image, CourseCard, RichContent, Loading, Empty } from '@/components/lms/shared'
+import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
+
+type CourseFull = Course & {
+  instructor_name?: string; category_name?: string; total_students?: number
+  total_lessons?: number; rating?: number; reviews_count?: number
+  instructor?: Profile; lessons?: Lesson[]; reviews?: (Review & { user_name?: string })[]; enrolled?: boolean
+}
+
+// ─────────────────────────────────────────────────────────────
+// Página inicial
+// ─────────────────────────────────────────────────────────────
+export function HomePage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [courses, setCourses] = useState<CourseFull[] | null>(null)
+
+  useEffect(() => {
+    api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
+  }, [])
+
+  const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
+  const list = courses || []
+
+  return (
+    <div>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-stone-950 text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+        <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
+          <div className="max-w-2xl">
+            <Badge className="mb-5 bg-orange-500/15 text-orange-300 border-orange-500/30 hover:bg-orange-500/15">
+              🇲🇿 {t('h.badge')}
+            </Badge>
+            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1]">
+              {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
+              <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
+                {t('h.title').split(' ').slice(-3).join(' ')}
+              </span>
+            </h1>
+            <p className="mt-5 text-lg text-stone-300 leading-relaxed">{t('h.sub')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base">
+                {t('h.cta1')} <ArrowRight className="w-4 h-4" />
+              </Button>
+              <Button size="lg" variant="outline" className="text-base border-white/25 text-white hover:bg-white/10 hover:text-white"
+                onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
+                {t('h.cta2')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Estatísticas */}
+      <section className="border-y bg-muted/40">
+        <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+          {[
+            { icon: BookOpen, v: list.length || '—', k: 'h.statsCourses' },
+            { icon: GraduationCap, v: list.reduce((s, c) => s + (c.total_students || 0), 0) || '—', k: 'h.statsStudents' },
+            { icon: Award, v: new Set(list.map((c) => c.instructor_name)).size || '—', k: 'h.statsInstructors' },
+            { icon: Trophy, v: '100%', k: 'h.statsCert' },
+          ].map((s, i) => (
+            <div key={i} className="flex items-center gap-3 justify-center md:justify-start">
+              <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+                <s.icon className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{s.v}</p>
+                <p className="text-xs text-muted-foreground">{t(s.k)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Cursos em destaque */}
+      <section className="max-w-7xl mx-auto px-4 py-16">
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <h2 className="text-3xl font-bold">{t('h.featured')}</h2>
+            <p className="text-muted-foreground mt-1">{t('h.featuredSub')}</p>
+          </div>
+          <Button variant="ghost" onClick={() => navigate('courses')} className="gap-1.5 hidden sm:flex">
+            {t('c.viewAll')} <ArrowRight className="w-4 h-4" />
+          </Button>
+        </div>
+        {!courses ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="aspect-[4/3.1] rounded-xl" />)}
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="featured-courses">
+            {(featured.length ? featured : list.slice(0, 3)).map((c) => (
+              <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Porquê */}
+      <section className="bg-muted/40 border-y">
+        <div className="max-w-7xl mx-auto px-4 py-16">
+          <h2 className="text-3xl font-bold text-center mb-12">{t('h.whyTitle')}</h2>
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              { icon: Clock, ti: 'h.why1t', de: 'h.why1d' },
+              { icon: Award, ti: 'h.why2t', de: 'h.why2d' },
+              { icon: Wallet, ti: 'h.why3t', de: 'h.why3d' },
+            ].map((w, i) => (
+              <Card key={i} className="border-0 shadow-none bg-transparent py-0">
+                <CardContent className="p-0 flex flex-col items-center text-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
+                    <w.icon className="w-7 h-7" />
+                  </div>
+                  <h3 className="font-semibold text-lg">{t(w.ti)}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{t(w.de)}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="max-w-7xl mx-auto px-4 py-16">
+        <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden">
+          <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
+          <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
+          <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
+          <p className="mt-3 text-white/85 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
+          <Button size="lg" variant="secondary" className="mt-7 relative text-base" onClick={() => navigate('auth', { tab: 'register' })}>
+            {t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
+          </Button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Catálogo de cursos
+// ─────────────────────────────────────────────────────────────
+export function CoursesPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [courses, setCourses] = useState<CourseFull[] | null>(null)
+  const [cats, setCats] = useState<Category[]>([])
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('all')
+  const [level, setLevel] = useState('all')
+  const [sort, setSort] = useState('newest')
+
+  useEffect(() => {
+    api.view<CourseFull[]>('courses_public').then((r) => setCourses(r.data)).catch(() => setCourses([]))
+    api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
+  }, [])
+
+  const filtered = (courses || [])
+    .filter((c) => (cat === 'all' ? true : c.category_id === cat))
+    .filter((c) => (level === 'all' ? true : c.level === level))
+    .filter((c) => (q ? c.title.toLowerCase().includes(q.toLowerCase()) || (c.short_description || '').toLowerCase().includes(q.toLowerCase()) : true))
+    .sort((a, b) =>
+      sort === 'popular' ? (b.total_students || 0) - (a.total_students || 0)
+        : sort === 'rating' ? (b.rating || 0) - (a.rating || 0)
+          : 0
+    )
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1>
+      <p className="text-muted-foreground mt-1">{t('co.browseSub')}</p>
+
+      {/* Filtros */}
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
+        </div>
+        <Select value={cat} onValueChange={setCat}>
+          <SelectTrigger><SelectValue placeholder={t('co.category')} /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('c.all')}</SelectItem>
+            {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={level} onValueChange={setLevel}>
+          <SelectTrigger><SelectValue placeholder={t('co.level')} /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('c.all')}</SelectItem>
+            <SelectItem value="beginner">{t('lv.beginner')}</SelectItem>
+            <SelectItem value="intermediate">{t('lv.intermediate')}</SelectItem>
+            <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={sort} onValueChange={setSort}>
+          <SelectTrigger><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">{t('co.newest')}</SelectItem>
+            <SelectItem value="popular">{t('co.popular')}</SelectItem>
+            <SelectItem value="rating">{t('co.rating')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <p className="text-sm text-muted-foreground mt-4">{filtered.length} {t('co.results')}</p>
+
+      {!courses ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
+          {[...Array(6)].map((_, i) => <Skeleton key={i} className="aspect-[4/3.1] rounded-xl" />)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <Empty title={t('c.noData')} />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
+          {filtered.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Detalhe do curso
+// ─────────────────────────────────────────────────────────────
+export function CourseDetailPage({ id }: { id: string }) {
+  const { t } = useI18n()
+  const { navigate, profile } = useApp()
+  const [course, setCourse] = useState<CourseFull | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [myRating, setMyRating] = useState(5)
+  const [myComment, setMyComment] = useState('')
+  const [enrolling, setEnrolling] = useState(false)
+
+  const load = useCallback(() => {
+    api.view<CourseFull>('course_detail', { id }).then((r) => setCourse(r.data)).catch(() => setNotFound(true))
+  }, [id])
+  useEffect(() => { load() }, [load])
+
+  if (notFound) return <div className="max-w-7xl mx-auto px-4 py-16"><Empty title={t('co.notFound')} action={<Button onClick={() => navigate('courses')}>{t('c.back')}</Button>} /></div>
+  if (!course) return <Loading label={t('c.loading')} />
+
+  const price = course.is_free ? t('co.free') : fmtMoney((course.discount_price as number) || course.price, course.currency)
+  const isOwner = profile && (profile.id === course.instructor_id || profile.role === 'admin')
+
+  const enrollFree = async () => {
+    if (!profile) return navigate('auth', { tab: 'login' })
+    setEnrolling(true)
+    try {
+      await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: course.id, student_id: profile.id, status: 'active', progress: 0 } })
+      toast.success(t('st.enrollFree'))
+      load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setEnrolling(false) }
+  }
+
+  const goLearn = () => {
+    if (!profile) return navigate('auth', { tab: 'login' })
+    if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
+    else if (course.is_free) enrollFree()
+    else navigate('student/payments', { course: course.id })
+  }
+
+  const submitReview = async () => {
+    if (!profile) return navigate('auth', { tab: 'login' })
+    try {
+      await api.data({ op: 'insert', table: 'reviews', payload: { course_id: course.id, user_id: profile.id, rating: myRating, comment: myComment } })
+      toast.success(t('c.saved'))
+      setMyComment('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8" data-testid="course-detail">
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <div className="rounded-2xl overflow-hidden aspect-video">
+            <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id} className="w-full h-full object-cover" />
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {course.category_name && <Badge variant="secondary">{course.category_name}</Badge>}
+              <Badge variant="outline">{t(`lv.${course.level}`)}</Badge>
+              <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" />{course.rating || '—'} ({course.reviews?.length || 0} {t('co.reviewsCount')})</span>
+              <span className="flex items-center gap-1"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
+            </div>
+            <h1 className="text-3xl font-bold mt-3">{course.title}</h1>
+            <p className="text-muted-foreground mt-2">{course.short_description}</p>
+          </div>
+
+          <Card className="py-0">
+            <CardContent className="p-6">
+              <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
+              <div className="space-y-1.5" data-testid="course-curriculum">
+                {(course.lessons || []).map((l, i) => (
+                  <div key={l.id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm">
+                    <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold">{i + 1}</span>
+                    <span className="text-primary">{lessonIcon(l)}</span>
+                    <span className="flex-1">{l.title}</span>
+                    {(l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px]">{t('co.view')}</Badge>}
+                    {l.duration && <span className="text-xs text-muted-foreground">{l.duration} min</span>}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {course.description && (
+            <Card className="py-0">
+              <CardContent className="p-6">
+                <h2 className="font-semibold text-lg mb-3">{t('in.fullDesc')}</h2>
+                <RichContent html={course.description} />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Avaliações */}
+          <Card className="py-0">
+            <CardContent className="p-6">
+              <h2 className="font-semibold text-lg mb-3">{t('n.reviews')}</h2>
+              {(course.reviews || []).length === 0 && <p className="text-sm text-muted-foreground">{t('co.noReviews')}</p>}
+              <div className="space-y-4">
+                {(course.reviews || []).map((r) => (
+                  <div key={r.id} className="flex gap-3">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white text-sm font-bold flex items-center justify-center shrink-0 uppercase">
+                      {(r.user_name || 'A').charAt(0)}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm">{r.user_name}</p>
+                        <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-3.5 h-3.5 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{r.comment}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 pt-5 border-t">
+                <p className="text-sm font-medium mb-2">{t('co.writeReview')}</p>
+                <div className="flex gap-1 mb-2">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} onClick={() => setMyRating(n)} aria-label={`${n} ⭐`}>
+                      <Star className={`w-6 h-6 ${n <= myRating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Input value={myComment} onChange={(e) => setMyComment(e.target.value)} placeholder={t('co.yourComment')} data-testid="review-comment" />
+                  <Button onClick={submitReview} data-testid="review-submit">{t('c.send')}</Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-5">
+          <Card className="sticky top-24 py-0">
+            <CardContent className="p-6">
+              <div className="text-center">
+                <p className="text-4xl font-extrabold text-primary">{price}</p>
+                {course.discount_price && !course.is_free && <p className="text-muted-foreground line-through text-sm">{fmtMoney(course.price, course.currency)}</p>}
+              </div>
+              <Button className="w-full mt-5 h-12 text-base" onClick={goLearn} disabled={enrolling}
+                data-testid={course.enrolled ? 'continue-course' : 'enroll-btn'}>
+                {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')}
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+              <ul className="mt-6 space-y-3 text-sm">
+                {[
+                  { icon: BookOpen, label: `${course.lessons?.length || 0} ${t('co.lessonsCount')}` },
+                  { icon: Clock, label: `${t('co.duration')}: ${course.duration || '—'}h` },
+                  { icon: CheckCircle2, label: t('co.lifetime') },
+                  { icon: Award, label: t('co.certIncluded') },
+                  { icon: HelpCircle, label: t('co.quizIncluded') },
+                  { icon: Smartphone, label: t('h.why3t') },
+                ].map((f, i) => (
+                  <li key={i} className="flex items-center gap-3 text-muted-foreground">
+                    <f.icon className="w-4 h-4 text-orange-600" /> {f.label}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          {course.instructor && (
+            <Card className="py-0">
+              <CardContent className="p-6">
+                <h3 className="font-semibold mb-3">{t('co.aboutInstructor')}</h3>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center text-lg uppercase">
+                    {course.instructor.full_name?.charAt(0) || 'F'}
+                  </div>
+                  <div>
+                    <p className="font-medium">{course.instructor.full_name}</p>
+                    <p className="text-xs text-muted-foreground">{t('r.instructor')}</p>
+                  </div>
+                </div>
+                {course.instructor.bio && <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{course.instructor.bio}</p>}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Blog
+// ─────────────────────────────────────────────────────────────
+export function BlogPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
+  useEffect(() => { api.view<Post>('blog_list').then((r) => setPosts(r.data)).catch(() => setPosts([])) }, [])
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-bold">{t('bl.title')}</h1>
+      <p className="text-muted-foreground mt-1">{t('bl.sub')}</p>
+      {!posts ? <Loading /> : posts.length === 0 ? <Empty title={t('c.noData')} /> : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+          {posts.map((p) => (
+            <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate('post', { id: p.slug || p.id })}>
+              <div className="aspect-video overflow-hidden">
+                <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+              </div>
+              <CardContent className="p-5">
+                <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
+                <h3 className="font-semibold mt-1.5 line-clamp-2">{p.title}</h3>
+                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{p.excerpt}</p>
+                <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PostDetailPage({ id }: { id: string }) {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [post, setPost] = useState<(Post & { author_name?: string; comments?: (Comment & { user_name?: string })[] }) | null>(null)
+  const [comment, setComment] = useState('')
+
+  const load = useCallback(() => {
+    api.view<NonNullable<typeof post>>('post_detail', { id }).then((r) => setPost(r.data)).catch(() => setPost(null))
+  }, [id])
+  useEffect(() => { load() }, [load])
+
+  const submit = async () => {
+    if (!profile || !post || !comment.trim()) return
+    try {
+      await api.data({ op: 'insert', table: 'comments', payload: { post_id: post.id, user_id: profile.id, body: comment } })
+      setComment('')
+      toast.success(t('c.saved'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!post) return <Loading />
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-bold">{post.title}</h1>
+      <p className="text-sm text-muted-foreground mt-2">{post.author_name} · {new Date(post.created_at).toLocaleDateString('pt-PT')}</p>
+      <div className="aspect-video rounded-2xl overflow-hidden mt-6">
+        <B64Image src={post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
+      </div>
+      <RichContent html={post.content} className="mt-6" />
+
+      <div className="mt-10 pt-6 border-t">
+        <h2 className="font-semibold text-lg">{t('bl.comments')} ({post.comments?.length || 0})</h2>
+        <div className="space-y-4 mt-4">
+          {(post.comments || []).map((c) => (
+            <div key={c.id} className="flex gap-3">
+              <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center font-bold text-sm uppercase shrink-0">{(c.user_name || 'A').charAt(0)}</div>
+              <div className="flex-1 bg-secondary/50 rounded-xl px-4 py-3">
+                <p className="text-sm font-medium">{c.user_name}</p>
+                <p className="text-sm text-muted-foreground">{c.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex gap-2">
+          {profile ? (
+            <>
+              <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('bl.writeComment')} data-testid="comment-input" />
+              <Button onClick={submit} data-testid="comment-submit">{t('bl.postComment')}</Button>
+            </>
+          ) : <p className="text-sm text-muted-foreground">{t('bl.loginToComment')}</p>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Sobre / Contacto / Termos / Privacidade / Virar formador
+// ─────────────────────────────────────────────────────────────
+export function AboutPage() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const payments = (settings.payment_methods as { name: string }[]) || []
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12">
+      <h1 className="text-3xl font-bold">{t('ab.title')}</h1>
+      <p className="text-muted-foreground mt-4 leading-relaxed text-lg">{String(settings.site_description || t('ab.text'))}</p>
+      <p className="mt-4 leading-relaxed">{t('ab.text')}</p>
+      <div className="grid sm:grid-cols-3 gap-4 mt-10">
+        {[
+          { icon: GraduationCap, ti: 'h.statsCourses', v: '10+' },
+          { icon: Users, ti: 'h.statsStudents', v: '1000+' },
+          { icon: Award, ti: 'h.statsCert', v: '500+' },
+        ].map((s, i) => (
+          <Card key={i} className="py-0"><CardContent className="p-6 text-center">
+            <s.icon className="w-8 h-8 mx-auto text-orange-600" />
+            <p className="text-2xl font-bold mt-2">{s.v}</p>
+            <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
+          </CardContent></Card>
+        ))}
+      </div>
+      <h2 className="text-xl font-semibold mt-12 mb-4">{t('ad.paymentMethods')}</h2>
+      <div className="flex flex-wrap gap-2">
+        {payments.map((p) => <Badge key={p.name} variant="secondary" className="text-sm px-3 py-1.5">{p.name}</Badge>)}
+      </div>
+    </div>
+  )
+}
+
+export function ContactPage() {
+  const { t } = useI18n()
+  const { settings, profile } = useApp()
+  const [form, setForm] = useState({ subject: '', message: '' })
+  const [busy, setBusy] = useState(false)
+
+  const submit = async () => {
+    if (!form.subject || !form.message) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'tickets',
+        payload: { user_id: profile?.id || null, subject: `[Contacto] ${form.subject}`, category: 'Contacto', priority: 'medium', status: 'open' },
+      })
+      toast.success(t('ct.sent'))
+      setForm({ subject: '', message: '' })
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12 grid md:grid-cols-2 gap-10">
+      <div>
+        <h1 className="text-3xl font-bold">{t('ct.title')}</h1>
+        <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
+        <div className="space-y-4 mt-8">
+          {[
+            { icon: Mail, v: String(settings.contact_email || 'geral@carsai.co.mz') },
+            { icon: Phone, v: String(settings.contact_phone || '+258 84 000 0000') },
+            { icon: MapPin, v: String(settings.address || 'Maputo, Moçambique') },
+          ].map((c, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><c.icon className="w-5 h-5" /></div>
+              <span className="text-sm">{c.v}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-3 mt-8">
+          {settings.facebook ? <a href={String(settings.facebook)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Facebook className="w-5 h-5" /></a> : null}
+          {settings.instagram ? <a href={String(settings.instagram)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Instagram className="w-5 h-5" /></a> : null}
+          {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
+        </div>
+      </div>
+      <Card className="py-0"><CardContent className="p-6 space-y-4">
+        <div><Label>{t('ct.subject')}</Label>
+          <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
+        <div><Label>{t('ct.message')}</Label>
+          <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
+        <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
+          <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
+        </Button>
+      </CardContent></Card>
+    </div>
+  )
+}
+
+export function StaticPage({ kind }: { kind: 'terms' | 'privacy' }) {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-12">
+      <h1 className="text-3xl font-bold mb-6">{t(kind === 'terms' ? 'n.terms' : 'n.privacy')}</h1>
+      <RichContent html={(kind === 'terms' ? settings.terms_content : settings.privacy_content) as string} className="text-base" />
+    </div>
+  )
+}
+
+export function BecomeInstructorPage() {
+  const { t } = useI18n()
+  const { settings, navigate } = useApp()
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+      <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center mx-auto shadow-xl shadow-orange-500/25">
+        <GraduationCap className="w-10 h-10" />
+      </div>
+      <h1 className="text-3xl font-bold mt-6">{t('n.becomeInstructor')}</h1>
+      <p className="text-muted-foreground mt-4 leading-relaxed max-w-2xl mx-auto">
+        {String(settings.become_instructor_info || t('n.becomeInstructor'))}
+      </p>
+      <div className="grid sm:grid-cols-3 gap-4 mt-10">
+        {[
+          { icon: BookOpen, ti: t('in.myCourses'), de: t('co.curriculum') },
+          { icon: Users, ti: t('in.studentsTable'), de: t('h.statsStudents') },
+          { icon: Wallet, ti: t('in.totalEarnings'), de: t('in.earningsNote') },
+        ].map((s, i) => (
+          <Card key={i} className="py-0"><CardContent className="p-6">
+            <s.icon className="w-8 h-8 mx-auto text-orange-600" />
+            <h3 className="font-semibold mt-3">{s.ti}</h3>
+            <p className="text-xs text-muted-foreground mt-1">{s.de}</p>
+          </CardContent></Card>
+        ))}
+      </div>
+      <Button size="lg" className="mt-10" onClick={() => navigate('contact')}>{t('ct.title')}</Button>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Autenticação
+// ─────────────────────────────────────────────────────────────
+export function AuthPage({ tab: initialTab }: { tab?: string }) {
+  const { t } = useI18n()
+  const { navigate, loadSession } = useApp()
+  const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login')
+  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const submit = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      await api.auth(tab === 'login' ? 'login' : 'register', form)
+      await loadSession()
+      const p = useApp.getState().profile
+      toast.success(`${t('c.login')} ✓`)
+      navigate(p?.role === 'admin' ? 'admin/dashboard' : p?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
+  }
+
+  const demoAccounts = [
+    { email: 'admin@carsai.co.mz', password: 'admin123', label: t('r.admin') },
+    { email: 'joao@carsai.co.mz', password: 'formador123', label: t('r.instructor') },
+    { email: 'estudante@carsai.co.mz', password: 'estudante123', label: t('r.student') },
+  ]
+
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/25">
+            <GraduationCap className="w-8 h-8 text-white" />
+          </div>
+        </div>
+        <Card className="py-0 border-border/60 shadow-2xl" data-testid="auth-card">
+          <CardContent className="p-6 sm:p-8">
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login">{t('c.login')}</TabsTrigger>
+                <TabsTrigger value="register">{t('c.register')}</TabsTrigger>
+              </TabsList>
+              <div className="mt-6 space-y-4">
+                {tab === 'register' && (
+                  <div>
+                    <Label>{t('c.name')}</Label>
+                    <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
+                  </div>
+                )}
+                <div>
+                  <Label>{t('c.email')}</Label>
+                  <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
+                </div>
+                <div>
+                  <Label>{t('c.password')}</Label>
+                  <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5"
+                    onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="auth-password" />
+                </div>
+                {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
+                <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">
+                  {busy ? t('c.loading') : tab === 'login' ? t('c.login') : t('c.register')}
+                </Button>
+                <p className="text-center text-sm text-muted-foreground">
+                  {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
+                  <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>
+                    {tab === 'login' ? t('c.register') : t('c.login')}
+                  </button>
+                </p>
+                <p className="text-xs text-muted-foreground text-center">{t('au.forgot')} {t('au.resetInfo')}</p>
+              </div>
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        {/* Contas demo */}
+        <Card className="mt-4 py-0 border-dashed">
+          <CardContent className="p-4">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('au.demoTitle')}</p>
+            <div className="space-y-2 mt-2">
+              {demoAccounts.map((a) => (
+                <button key={a.email} onClick={() => { setForm({ ...form, email: a.email, password: a.password }); setTab('login') }}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/60 hover:bg-secondary text-sm transition-colors">
+                  <span className="font-medium">{a.label}</span>
+                  <span className="text-xs text-muted-foreground">{a.email}</span>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

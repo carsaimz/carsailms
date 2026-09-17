@@ -1,0 +1,340 @@
+// Carsai LMS — API de dados genérica com políticas de acesso por role
+// Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, isDemoMode, verifySupabaseToken } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import type { Profile } from '@/lib/types'
+
+export const dynamic = 'force-dynamic'
+
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete'
+interface Filter { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col: string; val: unknown }
+interface DataReq {
+  op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
+  order?: { col: string; ascending?: boolean }; limit?: number; range?: [number, number]
+  single?: boolean; count?: boolean
+}
+
+// Campos permitidos por tabela (sanitização de payload)
+const ALLOWED: Record<string, string[]> = {
+  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences'],
+  categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
+  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
+  lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status'],
+  quizzes: ['id', 'lesson_id', 'course_id', 'title', 'passing_score', 'time_limit'],
+  quiz_questions: ['id', 'quiz_id', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'sort_order'],
+  quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
+  enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
+  lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
+  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note'],
+  coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status'],
+  certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
+  reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
+  posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status'],
+  comments: ['id', 'post_id', 'user_id', 'body'],
+  notifications: ['id', 'user_id', 'title', 'message', 'link', 'type', 'read_at'],
+  conversations: ['id', 'participant1', 'participant2', 'updated_at'],
+  messages: ['id', 'conversation_id', 'sender_id', 'body', 'read_at'],
+  tickets: ['id', 'user_id', 'subject', 'category', 'priority', 'status'],
+  ticket_replies: ['id', 'ticket_id', 'user_id', 'body', 'is_admin'],
+  activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
+  assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date'],
+  assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status'],
+  invoices: ['id', 'user_id', 'payment_id', 'number', 'amount', 'currency', 'status'],
+  site_settings: ['key', 'value'],
+}
+
+const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'api_secret']
+
+async function getSessionUser() {
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session) return { user: null as Profile | null, demo: isDemoMode() }
+  if (session.demo) {
+    const { loadDemo } = await import('@/lib/demo-store')
+    const profile = loadDemo().profiles.find((u) => (u as unknown as Profile).id === session.u) as unknown as Profile
+    return { user: profile || null, demo: true }
+  }
+  if (session.t) {
+    const su = await verifySupabaseToken(session.t)
+    if (su) return { user: su.profile, demo: false }
+  }
+  return { user: null as Profile | null, demo: false }
+}
+
+async function logActivity(userId: string | null, name: string, action: string, details: string) {
+  try {
+    db().from('activity_logs').insert({ user_id: userId, user_name: name, action, details, created_at: new Date().toISOString() } as never).then(() => {})
+  } catch { /* ignore */ }
+}
+
+async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<boolean> {
+  if (!user) return false
+  const { data } = await db().from('courses').select('instructor_id').eq('id', String(courseId)).maybeSingle()
+  return !!data && (data as Record<string, unknown>).instructor_id === user.id
+}
+
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as DataReq | null
+  if (!body?.op || !body?.table) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  const { user, demo } = await getSessionUser()
+  const role = user?.role || 'guest'
+  const isAdmin = role === 'admin'
+  const isStaff = isAdmin || role === 'instructor'
+  const uid = user?.id || null
+  const T = body.table
+
+  if (!ALLOWED[T]) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
+  const filters: Filter[] = Array.isArray(body.filters) ? body.filters : []
+  let payload = body.payload ? Object.fromEntries(Object.entries(body.payload).filter(([k]) => ALLOWED[T].includes(k))) : undefined
+
+  // ── Políticas por tabela ──────────────────────────────────────
+  const deny = (msg: string) => NextResponse.json({ error: msg }, { status: 403 })
+
+  switch (T) {
+    case 'categories':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'courses':
+      if (body.op === 'insert') {
+        if (!isStaff) return deny('Apenas instrutores e administradores')
+        if (!isAdmin && payload) payload.instructor_id = uid
+        if (isAdmin && payload && !payload.instructor_id) payload.instructor_id = uid
+      } else if (body.op === 'update' || body.op === 'delete') {
+        const id = filters.find((f) => f.col === 'id')?.val
+        if (!isAdmin && !(await isCourseOwner(user, id))) return deny('Sem permissão sobre este curso')
+        if (!isAdmin && payload && 'status' in payload && payload.status === 'published') {
+          // instrutor submete para aprovação
+          payload.status = 'pending'
+        }
+      }
+      break
+    case 'lessons': case 'quizzes': case 'quiz_questions': case 'assignments': {
+      if (body.op === 'select') break
+      const courseId = filters.find((f) => f.col === 'course_id')?.val ?? payload?.course_id
+      if (!isAdmin && !(await isCourseOwner(user, courseId))) return deny('Sem permissão sobre este curso')
+      break
+    }
+    case 'quiz_attempts':
+      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+      else if (body.op === 'update') { if (!isStaff) return deny('Sem permissão') }
+      break
+    case 'enrollments':
+      if (body.op === 'select') break
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload && !payload.student_id) payload.student_id = uid
+        if (payload && payload.student_id !== uid && !isAdmin) return deny('Sem permissão')
+      } else if (!isAdmin) return deny('Sem permissão')
+      break
+    case 'lesson_progress':
+      if (body.op === 'select') break
+      if (!uid) return deny('Sessão necessária')
+      if (payload && payload.user_id !== uid && !isStaff) return deny('Sem permissão')
+      break
+    case 'payments':
+      if (body.op === 'select' && !isStaff) { filters.push({ op: 'eq', col: 'user_id', val: uid }); }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) { payload.user_id = uid; payload.status = 'pending' }
+        await logActivity(uid, user?.full_name || '', 'payment.submitted', `Comprovativo enviado (${payload?.method})`)
+      }
+      if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
+      if (body.op === 'update' && payload?.status === 'approved' && isAdmin) {
+        await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
+      }
+      break
+    case 'coupons':
+      if (body.op === 'insert' || body.op === 'update' || body.op === 'delete') { if (!isAdmin) return deny('Apenas administradores') }
+      break
+    case 'certificates':
+      if (body.op === 'insert' && !isAdmin) return deny('Apenas administradores')
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      break
+    case 'reviews':
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) payload.user_id = uid
+      } else if (body.op === 'delete') {
+        const id = filters.find((f) => f.col === 'id')?.val
+        if (!isAdmin && payload?.user_id !== uid) {
+          const { data } = await db().from('reviews').select('user_id').eq('id', String(id)).maybeSingle()
+          if (!data || (data as Record<string, unknown>).user_id !== uid) return deny('Sem permissão')
+        }
+      }
+      break
+    case 'posts':
+      if (body.op === 'insert') {
+        if (!isStaff) return deny('Apenas instrutores e administradores')
+        if (payload) payload.author_id = uid
+      } else if (body.op === 'update' || body.op === 'delete') {
+        const id = filters.find((f) => f.col === 'id')?.val
+        if (!isAdmin) {
+          const { data } = await db().from('posts').select('author_id').eq('id', String(id)).maybeSingle()
+          if (!data || (data as Record<string, unknown>).author_id !== uid) return deny('Sem permissão')
+        }
+      }
+      break
+    case 'comments':
+      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+      else if (body.op === 'delete') {
+        if (!isAdmin) {
+          const id = filters.find((f) => f.col === 'id')?.val
+          const { data } = await db().from('comments').select('user_id').eq('id', String(id)).maybeSingle()
+          if (!data || (data as Record<string, unknown>).user_id !== uid) return deny('Sem permissão')
+        }
+      }
+      break
+    case 'notifications':
+      if (body.op === 'select') {
+        if (!uid) { filters.push({ op: 'eq', col: 'user_id', val: null }); }
+        else filters.push({ op: 'or', val: `user_id.eq.${uid},user_id.eq.null` })
+      }
+      if (body.op === 'insert' && !isStaff) return deny('Sem permissão')
+      if (body.op === 'delete' && !isAdmin) return deny('Sem permissão')
+      break
+    case 'conversations':
+      if (body.op === 'select' && !isStaff) {
+        // apenas conversas onde participa
+        // (implementado em /api/views para join; aqui filtro básico)
+      }
+      if (body.op === 'insert' && !uid) return deny('Sessão necessária')
+      break
+    case 'messages':
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        const convId = payload?.conversation_id
+        const { data: conv } = await db().from('conversations').select('*').eq('id', String(convId)).maybeSingle()
+        const c = conv as Record<string, unknown> | null
+        if (!c || (c.participant1 !== uid && c.participant2 !== uid && !isStaff)) return deny('Sem permissão')
+        if (payload) payload.sender_id = uid
+        await db().from('conversations').update({ updated_at: new Date().toISOString() } as never).eq('id', String(convId)).then(() => {})
+      } else if (body.op === 'select' && !isStaff) {
+        // busca conversas do utilizador para filtrar mensagens
+        const { data: convs } = await db().from('conversations').select('*')
+          .or(uid ? `participant1.eq.${uid},participant2.eq.${uid}` : 'participant1.eq.none')
+          .then((r) => r) as unknown as { data: Record<string, unknown>[] }
+        const ids = (convs || []).map((c) => c.id as string)
+        if (!filters.some((f) => f.col === 'conversation_id')) {
+          filters.push({ op: 'in', col: 'conversation_id', val: ids.length ? ids : ['none'] })
+        }
+      }
+      break
+    case 'tickets':
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+      if (body.op === 'update' && !isStaff) {
+        // estudante pode fechar apenas o seu ticket
+        filters.push({ op: 'eq', col: 'user_id', val: uid })
+        if (payload && payload.status !== 'closed') return deny('Sem permissão')
+      }
+      if (body.op === 'delete' && !isAdmin) return deny('Sem permissão')
+      break
+    case 'ticket_replies':
+      if (body.op === 'select' && !isStaff) {
+        const { data: myTickets } = await db().from('tickets').select('id').eq('user_id', uid as string).then((r) => r) as unknown as { data: Record<string, unknown>[] }
+        const ids = (myTickets || []).map((t) => t.id as string)
+        filters.push({ op: 'in', col: 'ticket_id', val: ids.length ? ids : ['none'] })
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) payload.is_admin = isAdmin
+      }
+      break
+    case 'activity_logs':
+      if (body.op !== 'select' || !isAdmin) return deny('Apenas administradores')
+      break
+    case 'assignment_submissions':
+      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+      if (body.op === 'select' && role === 'student') filters.push({ op: 'eq', col: 'user_id', val: uid })
+      if (body.op === 'update' && !isStaff) return deny('Sem permissão')
+      break
+    case 'invoices':
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'site_settings':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'profiles':
+      if (body.op === 'update') {
+        const targetId = filters.find((f) => f.col === 'id')?.val
+        if (targetId !== uid && !isAdmin) {
+          // instrutor pode atualizar nada de outros; apenas self ou admin
+          return deny('Sem permissão')
+        }
+        if (!isAdmin && payload) {
+          // não-admin não pode mudar role/status
+          delete payload.role; delete payload.status
+        }
+      }
+      if (body.op === 'delete' && !isAdmin) return deny('Apenas administradores')
+      if (body.op === 'insert' && !isAdmin) return deny('Apenas administradores')
+      break
+  }
+
+  // ── Executar ──────────────────────────────────────────────────
+  try {
+    const client = db()
+     
+    let q: any = client.from(T)
+
+    if (body.op === 'select') {
+      q = q.select('*', { count: body.count ? 'exact' : undefined })
+      for (const f of filters) {
+        // @ts-expect-error índice dinâmico
+        if (f.op === 'or') q = q.or(f.val as string)
+        else q = q[f.op](f.col, f.val)
+      }
+      if (body.order) q = q.order(body.order.col, { ascending: body.order.ascending !== false })
+      if (body.range) q = q.range(body.range[0], body.range[1])
+      else if (body.limit) q = q.limit(body.limit)
+      let res
+      if (body.single) res = await q.maybeSingle()
+      else res = await q.then ? await q : await q
+      let rows = res.data as Record<string, unknown>[] | Record<string, unknown> | null
+      // sanitizar settings sensíveis para não-admins
+      if (T === 'site_settings' && !isAdmin) {
+        const list = Array.isArray(rows) ? rows : rows ? [rows] : []
+        rows = (list as Record<string, unknown>[]).filter((r) => !SENSITIVE_SETTINGS.includes(String(r.key)))
+      }
+      if (T === 'profiles' && !isStaff && Array.isArray(rows)) {
+        rows = rows.map((r) => ({ id: r.id, full_name: r.full_name, avatar_base64: r.avatar_base64, role: r.role }))
+      }
+      return NextResponse.json({ data: rows, count: res.count ?? null, demo })
+    }
+
+    // mutações
+    if (body.op === 'insert' && payload) {
+      // @ts-expect-error cliente dinâmico
+      const res = await client.from(T).insert(payload).select().single()
+      if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      return NextResponse.json({ data: res.data, demo })
+    }
+    if (body.op === 'upsert' && payload) {
+      // @ts-expect-error cliente dinâmico
+      const res = await client.from(T).upsert(payload).select().single()
+      if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      return NextResponse.json({ data: res.data, demo })
+    }
+    if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
+      // @ts-expect-error cliente dinâmico
+      let mq = client.from(T)
+      // @ts-expect-error cliente dinâmico
+      mq = body.op === 'update' ? mq.update(payload) : mq.delete()
+      for (const f of filters) {
+        if (f.op === 'or') continue
+        // @ts-expect-error índice dinâmico
+        mq = mq[f.op](f.col, f.val)
+      }
+      const res = await (body.op === 'update' ? mq.select().single() : mq)
+      if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      return NextResponse.json({ data: res.data, demo })
+    }
+    return NextResponse.json({ error: 'Pedido mal formado' }, { status: 400 })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'Erro no servidor'
+    return NextResponse.json({ error: msg }, { status: 500 })
+  }
+}

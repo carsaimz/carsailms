@@ -1,0 +1,344 @@
+// Carsai LMS — Tipos de base de dados (Supabase / Postgres)
+export type Role = 'admin' | 'instructor' | 'student'
+export type CourseStatus = 'draft' | 'pending' | 'published' | 'rejected'
+export type LessonType = 'video' | 'text' | 'pdf' | 'quiz' | 'assignment'
+export type PaymentStatus = 'pending' | 'approved' | 'rejected'
+export type TicketStatus = 'open' | 'answered' | 'closed'
+
+export interface Profile {
+  id: string
+  full_name: string
+  email: string
+  phone?: string | null
+  avatar_base64?: string | null
+  role: Role
+  bio?: string | null
+  status: 'active' | 'suspended'
+  fcm_token?: string | null
+  preferences?: Record<string, unknown>
+  created_at: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  slug: string
+  description?: string | null
+  icon?: string | null
+  status: number
+  created_at: string
+}
+
+export interface Course {
+  id: string
+  instructor_id: string
+  category_id?: string | null
+  title: string
+  slug: string
+  description?: string | null
+  short_description?: string | null
+  thumbnail_base64?: string | null
+  price: number
+  discount_price?: number | null
+  currency: string
+  level: 'beginner' | 'intermediate' | 'advanced'
+  language: string
+  duration?: number | null
+  is_featured: boolean
+  is_free: boolean
+  status: CourseStatus
+  created_at: string
+  // agregados (join calculado)
+  total_students?: number
+  total_lessons?: number
+  rating?: number
+  instructor_name?: string
+  category_name?: string
+}
+
+export interface Lesson {
+  id: string
+  course_id: string
+  title: string
+  description?: string | null
+  lesson_type: LessonType
+  content?: string | null
+  video_url?: string | null
+  pdf_base64?: string | null
+  quiz_id?: string | null
+  duration?: number | null
+  is_free: boolean
+  sort_order: number
+  status: number
+  created_at: string
+}
+
+export interface Quiz {
+  id: string
+  lesson_id?: string | null
+  course_id: string
+  title: string
+  passing_score: number
+  time_limit?: number | null
+  created_at: string
+}
+
+export interface QuizQuestion {
+  id: string
+  quiz_id: string
+  question_type: 'multiple_choice' | 'short_answer'
+  question_text: string
+  options?: { id: string; text: string }[] | null
+  correct_answer: string
+  points: number
+  sort_order: number
+}
+
+export interface QuizAttempt {
+  id: string
+  quiz_id: string
+  lesson_id?: string | null
+  user_id: string
+  answers?: { question_id: string; answer_text: string; is_correct?: boolean }[] | null
+  score: number
+  status: 'in_progress' | 'submitted' | 'graded'
+  feedback?: string | null
+  created_at: string
+}
+
+export interface Enrollment {
+  id: string
+  course_id: string
+  student_id: string
+  progress: number
+  is_completed: boolean
+  status: 'active' | 'cancelled' | 'completed'
+  created_at: string
+  completed_at?: string | null
+  // agregados
+  course_title?: string
+  course_thumbnail?: string | null
+  student_name?: string
+  total_lessons?: number
+  completed_lessons?: number
+}
+
+export interface LessonProgress {
+  id: string
+  enrollment_id: string
+  lesson_id: string
+  user_id: string
+  course_id: string
+  is_completed: boolean
+  completed_at?: string | null
+}
+
+export interface Payment {
+  id: string
+  user_id: string
+  course_id: string
+  method: string
+  reference?: string | null
+  proof_base64?: string | null
+  amount: number
+  currency: string
+  status: PaymentStatus
+  note?: string | null
+  created_at: string
+  // agregados
+  user_name?: string
+  course_title?: string
+}
+
+export interface Coupon {
+  id: string
+  code: string
+  discount_percent: number
+  max_uses: number
+  uses: number
+  valid_until?: string | null
+  status: number
+  created_at: string
+}
+
+export interface Certificate {
+  id: string
+  user_id: string
+  course_id: string
+  serial: string
+  issued_at: string
+  student_name?: string
+  course_title?: string
+}
+
+export interface Review {
+  id: string
+  course_id: string
+  user_id: string
+  rating: number
+  comment?: string | null
+  created_at: string
+  user_name?: string
+}
+
+export interface Post {
+  id: string
+  author_id: string
+  title: string
+  slug: string
+  excerpt?: string | null
+  content?: string | null
+  cover_base64?: string | null
+  status: 'draft' | 'published'
+  created_at: string
+  author_name?: string
+}
+
+export interface Comment {
+  id: string
+  post_id: string
+  user_id: string
+  body: string
+  created_at: string
+  user_name?: string
+  post_title?: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string | null
+  title: string
+  message: string
+  link?: string | null
+  type?: string
+  read_at?: string | null
+  created_at: string
+}
+
+export interface Message {
+  id: string
+  conversation_id: string
+  sender_id: string
+  body: string
+  read_at?: string | null
+  created_at: string
+  sender_name?: string
+}
+
+export interface Conversation {
+  id: string
+  participant1: string
+  participant2: string
+  updated_at: string
+  // agregados
+  other_name?: string
+  other_role?: string
+  last_message?: string
+}
+
+export interface Ticket {
+  id: string
+  user_id: string
+  subject: string
+  category?: string | null
+  priority: 'low' | 'medium' | 'high'
+  status: TicketStatus
+  created_at: string
+  user_name?: string
+}
+
+export interface TicketReply {
+  id: string
+  ticket_id: string
+  user_id: string
+  body: string
+  is_admin: boolean
+  created_at: string
+  user_name?: string
+}
+
+export interface ActivityLog {
+  id: string
+  user_id?: string | null
+  user_name?: string
+  action: string
+  details?: string | null
+  created_at: string
+}
+
+export interface SiteSettings {
+  [key: string]: unknown
+}
+
+export interface Assignment {
+  id: string
+  course_id: string
+  lesson_id?: string | null
+  title: string
+  description?: string | null
+  due_date?: string | null
+  created_at: string
+  course_title?: string
+}
+
+export interface AssignmentSubmission {
+  id: string
+  assignment_id: string
+  user_id: string
+  body?: string | null
+  file_base64?: string | null
+  grade?: number | null
+  feedback?: string | null
+  status: 'submitted' | 'graded'
+  created_at: string
+  user_name?: string
+}
+
+export interface Invoice {
+  id: string
+  user_id: string
+  payment_id?: string | null
+  number: string
+  amount: number
+  currency: string
+  status: 'paid' | 'pending' | 'cancelled'
+  created_at: string
+  user_name?: string
+  course_title?: string
+  method?: string
+}
+
+// Estatísticas do dashboard
+export interface AdminStats {
+  total_users: number
+  total_students: number
+  total_instructors: number
+  total_courses: number
+  published_courses: number
+  total_enrollments: number
+  total_revenue: number
+  pending_payments: number
+  open_tickets: number
+  total_posts: number
+  enrollments_by_month?: { month: string; count: number }[]
+  revenue_by_month?: { month: string; amount: number }[]
+  top_courses?: { title: string; students: number }[]
+}
+
+export interface InstructorStats {
+  total_courses: number
+  total_students: number
+  total_earnings: number
+  avg_rating: number
+  pending_reviews: number
+  enrollments_by_month?: { month: string; count: number }[]
+  students_by_course?: { title: string; students: number }[]
+}
+
+export interface StudentStats {
+  enrolled_courses: number
+  completed_courses: number
+  certificates: number
+  pending_payments: number
+  avg_progress: number
+}
