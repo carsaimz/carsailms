@@ -243,3 +243,26 @@ Stage Summary:
 - v2.9 live em carsailms.vercel.app: banco de perguntas reutilizável, streak diário com bónus e medalhas, CarsaiBot com streaming token-a-token, CarsaiBot no ⌘K, hreflang nos 8 idiomas
 - Passo do utilizador: re-importar supabase/schema.sql (idempotente) para criar question_bank/study_streaks/RPCs; provedor IA ou ZAI_* env para streaming completo
 - Próximos candidatos (ROADMAP): desafios semanais, painel de conversas do CarsaiBot no admin, RAG pgvector, paginação/cache nas listagens, 7 PRs npm majors a aguardar decisão
+
+---
+Task ID: 11
+Agent: Super Z (main)
+Task: v2.9.1 — Correcção de autenticação: login aceite mas utilizador permanecia desligado; redirect automático por role na /auth
+
+Work Log:
+- Diagnóstico em produção: backend OK (POST login → cookie → GET sessão com curl OK) e login funcionava em browser limpo com conta nova → problema era específico de contas sem linha `profiles`
+- Causa raiz encontrada: `verifySupabaseToken` devolvia `profile: null` quando faltava a linha `profiles` (conta criada no dashboard Supabase ou registo anterior à importação do schema) → GET /api/auth dizia "não logado" → RoleGuard fazia bounce infinito para /auth; /api/data também ficava bloqueado (getSessionUser devolvia null)
+- Auto-reparação (server-db.ts): `ensureProfileRow` cria a linha em falta no login e em qualquer verificação de sessão (upsert role student/status active) + re-select; login (api/auth) também repara antes de devolver o profile
+- Frontend (public.tsx AuthPage): usar o profile devolvido directamente pela resposta POST (sem depender do segundo GET), fallback loadSession, erro claro em último caso (au.noSession); novo modo `verifyEmail` para registos com confirmação de e-mail activa (antes: falso sucesso + bounce); banner "Já tem sessão iniciada" com botão "Ir para a minha área" quando /auth é visitada logado
+- Redirect por role (store/app.ts): helpers `areaForRole` e `navigateToArea` (compatibilidade de redirect com role; admin passa em tudo); `navigate()` ganhou `opts.replace` (redirects de auth com replaceState — não poluem o histórico)
+- RoleGuard (app-root.tsx): ao desviar para /auth guarda `?redirect=` com a rota pretendida (replace); AuthPage devolve o utilizador à rota guardada após login
+- i18n: 6 chaves novas (au.alreadyIn, au.goNow, au.verifyEmailTitle, au.verifyEmailSub, au.noSession, au.sessionStarted) × 8 idiomas via scripts/add_i18n_v291.py (v2 com âncora por secção de idioma — primeira versão duplicava blocos, revertida com git checkout); i18n-check: 745 chaves × 8, 0 em falta
+- Toast de login passou a "Sessão iniciada ✓" (au.sessionStarted)
+- Validação: tsc 0 erros; eslint 0 erros (warnings pré-existentes); build ok; bump 2.9.1 (package.json, capacitor, footer); CHANGELOG v2.9.1; ROADMAP secção v2.9.1 concluída
+- Deploy: commit b8be39d pushed; produção v2.9.1 live (footer verificado)
+- Testes browser em produção: login → /student/dashboard ✓; toast "Sessão iniciada ✓" ✓; header mostra "Teste Sessao" ✓; visitar /auth logado → auto-redirect ✓; deslogado em rota protegida → /auth?redirect=student/certificates ✓; login → volta a /student/certificates ✓; logout limpa cookie ✓
+
+Stage Summary:
+- v2.9.1 live: autenticação auto-reparadora + redirect por role (pós-login e ao visitar /auth) + rota pretendida preservada
+- Conta de teste criada em produção para diagnóstico: teste.sessao.1758141@gmail.com / Teste123456 (student) — pode ser eliminada em admin/users
+- Se o utilizador ainda falhar login com a conta principal: verificar se o e-mail está confirmado no Supabase (Auth → Users); agora o caso "sem profile" repara-se sozinho
