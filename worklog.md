@@ -62,3 +62,23 @@ Stage Summary:
   (workflow android-keystore gera sem PC); deploy-vercel/supabase-deploy/notifications activam com os segredos
   documentados no README
 - Contas demo inalteradas: admin@carsai.co.mz/admin123
+
+---
+Task ID: 3
+Agent: Super Z (main)
+Task: Corrigir erro Z.ai, aplicar logos back/red, "Powered by CarsaiBot", contexto de página na IA, melhorar Terms/Privacy/About — publicar em produção
+
+Work Log:
+- Verificado que o commit bd15ed3 (sessão anterior) continha todas as alterações pedidas mas NUNCA tinha sido pushado (origin/main 0↔1 atrás)
+- typecheck revelou erro TS1005 em src/lib/i18n/dicts-2.ts:136 — vírgula e `,$` a mais no fim da string FR 'cb.welcome' — teria QUEBRADO o build da Vercel (por isso o site ainda mostrava a versão antiga com o erro Z.ai)
+- Corrigida a string FR; tsc --noEmit = 0 erros; eslint = 0 erros (1 warning inofensivo); npm run build = sucesso
+- Commit 07e1bb4 pushado → origin/main actualizado (bd15ed3 + 07e1bb4)
+- CI validado via API GitHub: deploy-vercel = success (deploy produção concluído), code-analysis = success
+- Verificação ao vivo carsailms.vercel.app: site 200, logo.png idêntico ao local (24514 bytes), icon-512 e manifest OK (3 ícones, nome "Carsai LMS")
+- Teste real de /api/chat em produção: responde com fallback local contextual (catálogo + preços em MZN) em vez do erro "Provedor Z.ai indisponível"; mensagem orienta para Configurações → Chatbot
+
+Stage Summary:
+- Em produção (carsailms.vercel.app): erro Z.ai eliminado (cadeia SDK → env ZAI_BASE_URL/ZAI_API_KEY → fallback local por regras com contexto do banco); admin configura OpenAI/Groq/OpenRouter/Gemini/custom em Configurações → Chatbot (guarda em site_settings no Supabase)
+- IA com "Powered by CarsaiBot" no rodapé do widget + contexto da página actual (rota, título, recorte do texto visível) injectado no system prompt
+- Logos back/red aplicados (logo.png vermelho p/ fundos escuros, logo-black.png p/ claros, custom logo_base64 do admin tem prioridade), ícones PWA/apple regenerados, og.png de partilha
+- Páginas About/Terms/Privacy melhoradas com conteúdo bilingue e conteúdo editável pelo admin (terms_content/privacy_content)
