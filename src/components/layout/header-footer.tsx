@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Menu, X, Bell, User, LogOut, LayoutDashboard, Globe, ChevronDown, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/theme-toggle'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -14,11 +15,18 @@ import { cn } from '@/lib/utils'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
   /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
-   *  Prioridade: logo personalizado do admin (logo_base64) → ficheiro de marca. */
+   *  Prioridade: logo personalizado do admin (logo_base64) → ficheiro de marca.
+   *  No tema escuro usa sempre a versão vermelha (legível em fundos escuros). */
   const { settings } = useApp()
   const custom = settings.logo_base64 as string | null
-  const src = custom || (variant === 'red' ? '/logo.png' : '/logo-black.png')
-  return <img src={src} alt="Carsai LMS" className={cn('object-contain', className)} />
+  if (custom) return <img src={custom} alt="Carsai LMS" className={cn('object-contain', className)} />
+  if (variant === 'red') return <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain', className)} />
+  return (
+    <>
+      <img src="/logo-black.png" alt="Carsai LMS" className={cn('object-contain dark:hidden', className)} />
+      <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain hidden dark:block', className)} />
+    </>
+  )
 }
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -60,7 +68,7 @@ export function Header() {
   const nav = [
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
-    { key: 'n.blog', path: 'blog' },
+    { key: 'n.tools', path: 'tools' },
     { key: 'n.testimonials', path: 'testimonials' },
     { key: 'n.partners', path: 'partners' },
     { key: 'n.donate', path: 'donate' },
@@ -86,6 +94,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')}>
@@ -177,13 +186,28 @@ export function Header() {
               <Button className="flex-1" onClick={() => navigate('auth', { tab: 'register' })}>{t('c.register')}</Button>
             </div>
           )}
+          <div className="pt-2 border-t mt-2 flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">{t('th.title')}</span>
+            <ThemeToggle compact />
+          </div>
         </div>
       )}
     </header>
   )
 }
 
-/** Redes sociais da marca (ícones). WhatsApp/TikTok/Telegram usam SVG próprio (não existem em lucide). */
+/** Redes sociais da marca (ícones). WhatsApp/TikTok/Telegram usam SVG próprio (não existem em lucide).
+ *  Por omissão usa o username "carsaimz" (usado apenas nas redes sociais) — o admin pode substituir nas Configurações. */
+export const SOCIAL_DEFAULTS: Record<string, string> = {
+  facebook: 'https://facebook.com/carsaimz',
+  instagram: 'https://instagram.com/carsaimz',
+  youtube: 'https://youtube.com/@carsaimz',
+  github: 'https://github.com/carsaimz',
+  linkedin: 'https://linkedin.com/company/carsaimz',
+  twitter: 'https://x.com/carsaimz',
+  tiktok: 'https://tiktok.com/@carsaimz',
+  telegram: 'https://t.me/carsaimz',
+}
 export const SOCIALS: { key: string; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { key: 'facebook', label: 'Facebook', Icon: Facebook },
   { key: 'instagram', label: 'Instagram', Icon: Instagram },
@@ -210,7 +234,7 @@ export const SOCIALS: { key: string; label: string; Icon: React.ComponentType<{ 
 
 export function Footer() {
   const { t } = useI18n()
-  const { navigate, settings, demoMode } = useApp()
+  const { navigate, settings } = useApp()
   const payments = (settings.payment_methods as { name: string }[]) || []
   return (
     <footer className="mt-auto border-t bg-stone-950 text-stone-300">
@@ -223,7 +247,7 @@ export function Footer() {
           <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('ab.text').slice(0, 120)}</p>
           <div className="flex flex-wrap gap-1.5">
             {SOCIALS.map(({ key, label, Icon }) => {
-              let url = settings[key] as string | undefined
+              let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
               if (!url) return null
               if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
               return (
@@ -273,8 +297,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            {demoMode && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-medium">Modo Demo</span>}
-            <span>Carsai LMS v2.3.0</span>
+            <span>Carsai LMS v2.4.0</span>
           </p>
         </div>
       </div>

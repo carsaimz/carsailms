@@ -67,7 +67,7 @@ export function HomePage() {
               <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base">
                 {t('h.cta1')} <ArrowRight className="w-4 h-4" />
               </Button>
-              <Button size="lg" variant="outline" className="text-base border-white/25 text-white hover:bg-white/10 hover:text-white"
+              <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
                 onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
                 {t('h.cta2')}
               </Button>
@@ -603,7 +603,7 @@ export function AboutPage() {
         <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
         <div className="flex flex-wrap justify-center gap-3 mt-5">
           <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
-          <Button variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+          <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
         </div>
       </div>
     </div>
@@ -804,7 +804,7 @@ export function BecomeInstructorPage() {
 // ─────────────────────────────────────────────────────────────
 export function AuthPage({ tab: initialTab }: { tab?: string }) {
   const { t } = useI18n()
-  const { navigate, loadSession, demoMode } = useApp()
+  const { navigate, loadSession } = useApp()
   const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
@@ -823,12 +823,6 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
       setError(e instanceof Error ? e.message : t('c.error'))
     } finally { setBusy(false) }
   }
-
-  const demoAccounts = [
-    { email: 'admin@carsai.co.mz', password: 'admin123', label: t('r.admin') },
-    { email: 'joao@carsai.co.mz', password: 'formador123', label: t('r.instructor') },
-    { email: 'estudante@carsai.co.mz', password: 'estudante123', label: t('r.student') },
-  ]
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
@@ -876,24 +870,6 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
             </Tabs>
           </CardContent>
         </Card>
-
-        {/* Contas demo (apenas em modo demo — DEMO_MODE=1) */}
-        {demoMode && (
-        <Card className="mt-4 py-0 border-dashed">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('au.demoTitle')}</p>
-            <div className="space-y-2 mt-2">
-              {demoAccounts.map((a) => (
-                <button key={a.email} onClick={() => { setForm({ ...form, email: a.email, password: a.password }); setTab('login') }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/60 hover:bg-secondary text-sm transition-colors">
-                  <span className="font-medium">{a.label}</span>
-                  <span className="text-xs text-muted-foreground">{a.email}</span>
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        )}
       </div>
     </div>
   )

@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'
-import { db, isDemoMode, findProfileByEmail } from '@/lib/server-db'
+import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
@@ -12,11 +12,6 @@ async function isAdminSession() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return false
-  if (session.demo) {
-    const { loadDemo } = await import('@/lib/demo-store')
-    const p = loadDemo().profiles.find((u) => (u as { id?: string }).id === session.u)
-    return p?.role === 'admin'
-  }
   if (session.t) {
     const { verifySupabaseToken } = await import('@/lib/server-db')
     const su = await verifySupabaseToken(session.t)
@@ -35,10 +30,9 @@ async function isInstalled() {
 
 export async function GET() {
   return NextResponse.json({
-    demoMode: isDemoMode(),
     installed: await isInstalled(),
     supabaseConfigured: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-    steps: ['test_supabase', 'import_schema', 'create_admin', 'seed_settings', 'firebase', 'vercel'],
+    steps: ['vercel', 'test_supabase', 'import_schema', 'create_admin', 'seed_settings', 'firebase'],
   })
 }
 
@@ -132,24 +126,10 @@ export async function POST(req: NextRequest) {
       const target = url && service_key
         ? createClient(String(url).replace(/\/$/, ''), service_key, { auth: { persistSession: false } })
         : null
+      if (!target) return NextResponse.json({ ok: false, error: 'Indique a URL e a service key do Supabase' })
       const entries = Object.entries(settings || {})
-      if (target) {
-        for (const [key, value] of entries) await target.from('site_settings').upsert({ key, value })
-        await target.from('site_settings').upsert({ key: 'installed', value: true })
-      } else {
-        // modo demo (sandbox)
-        const { loadDemo, persistDemo } = await import('@/lib/demo-store')
-        const data = loadDemo()
-        for (const [key, value] of entries) {
-          const idx = data.site_settings.findIndex((r) => r.key === key)
-          if (idx >= 0) data.site_settings[idx] = { key, value }
-          else data.site_settings.push({ key, value })
-        }
-        const installedIdx = data.site_settings.findIndex((r) => r.key === 'installed')
-        if (installedIdx >= 0) data.site_settings[installedIdx] = { key: 'installed', value: true }
-        else data.site_settings.push({ key: 'installed', value: true })
-        persistDemo()
-      }
+      for (const [key, value] of entries) await target.from('site_settings').upsert({ key, value })
+      await target.from('site_settings').upsert({ key: 'installed', value: true })
       return NextResponse.json({ ok: true, message: 'Configurações guardadas' })
     } catch (e) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha ao guardar' })
@@ -222,6 +202,44 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // ─── Vercel: sincronizar variáveis de ambiente (upsert) ─────
+  if (action === 'vercel_env_sync') {
+    const { token, project_name = 'carsailms', envs, team_id } = body
+    const H = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+    const team = team_id ? `?teamId=${team_id}` : ''
+    try {
+      const get = await fetch(`https://api.vercel.com/v9/projects/${project_name}${team}`, { headers: H })
+      if (!get.ok) return NextResponse.json({ ok: false, error: 'Projecto não encontrado no Vercel' })
+      const projectId = (await get.json()).id
+      const results: string[] = []
+      for (const env of envs as { key: string; value: string }[]) {
+        const r = await fetch(`https://api.vercel.com/v10/projects/${projectId}/env${team}`, {
+          method: 'POST', headers: H,
+          body: JSON.stringify({ key: env.key, value: env.value, type: 'encrypted', target: ['production', 'preview', 'development'] }),
+        })
+        if (r.status === 409) {
+          const list = await fetch(`https://api.vercel.com/v9/projects/${projectId}/env${team}`, { headers: H })
+          const listJson = await list.json()
+          const found = (listJson.envs || []).find((e: { key: string }) => e.key === env.key)
+          if (found) {
+            const upd = await fetch(`https://api.vercel.com/v9/projects/${projectId}/env/${found.id}${team}`, {
+              method: 'PATCH', headers: H,
+              body: JSON.stringify({ value: env.value, target: ['production', 'preview', 'development'] }),
+            })
+            results.push(`${env.key}: ${upd.ok ? 'actualizada' : `ERRO HTTP ${upd.status}`}`)
+          }
+        } else if (!r.ok) {
+          results.push(`${env.key}: ERRO HTTP ${r.status}`)
+        } else {
+          results.push(`${env.key}: criada`)
+        }
+      }
+      return NextResponse.json({ ok: true, results, message: 'Variáveis de ambiente sincronizadas com a Vercel' })
+    } catch (e) {
+      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha no Vercel' })
+    }
+  }
+
   // ─── Vercel: disparar deploy a partir do GitHub ──────────────
   if (action === 'vercel_deploy') {
     const { token, project_name = 'carsailms', repo = 'carsaimz/carsailms', branch = 'main', team_id } = body
@@ -245,14 +263,6 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha no deploy' })
     }
-  }
-
-  // ─── Reset dos dados demo (sandbox) ──────────────────────────
-  if (action === 'reset_demo') {
-    if (!(await isAdminSession())) return NextResponse.json({ ok: false, error: 'Sem permissão' }, { status: 403 })
-    const { resetDemo } = await import('@/lib/demo-store')
-    resetDemo()
-    return NextResponse.json({ ok: true, message: 'Dados demo restaurados' })
   }
 
   // ─── Guardar .env local (modo desenvolvimento) ───────────────

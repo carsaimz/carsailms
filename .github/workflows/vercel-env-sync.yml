@@ -1,0 +1,118 @@
+# Carsai LMS — Sincronização automática das credenciais Supabase → Vercel
+# Sincroniza as variáveis de ambiente do Supabase (e opcionalmente Firebase) para a Vercel
+# usando o token da Vercel guardado nos segredos do GitHub. Acionável manualmente ou por push.
+#
+# Segredos GitHub necessários:
+#   VERCEL_TOKEN                → token da Vercel (vercel.com/account/tokens)
+#   VERCEL_ORG_ID (opcional)    → team/org (scopes pessoais não precisam)
+#   VERCEL_PROJECT_NAME         → nome do projecto na Vercel (padrão: carsailms)
+#   SUPABASE_URL                → https://xxxx.supabase.co
+#   SUPABASE_ANON_KEY           → chave anónima (NEXT_PUBLIC)
+#   SUPABASE_SERVICE_ROLE_KEY   → service role (secreta)
+#   FIREBASE_API_KEY etc. (opcional)
+name: vercel-env-sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      redeploy:
+        description: 'Disparar redeploy de produção após sincronizar'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "supabase/schema.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: ${{ github.repository == 'carsaimz/carsailms' }}
+    steps:
+      - name: Sincronizar variáveis de ambiente na Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          PROJECT: ${{ secrets.VERCEL_PROJECT_NAME }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN não definido nos segredos — sincronização ignorada."
+            exit 0
+          fi
+          if [ -z "$PROJECT" ]; then PROJECT="carsailms"; fi
+          TEAM=""
+          if [ -n "$VERCEL_ORG_ID" ]; then TEAM="?teamId=$VERCEL_ORG_ID"; fi
+          H_AUTH="Authorization: Bearer $VERCEL_TOKEN"
+          H_JSON="Content-Type: application/json"
+
+          PROJECT_ID=$(curl -s -H "$H_AUTH" "https://api.vercel.com/v9/projects/$PROJECT$TEAM" | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))")
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::error::Projecto '$PROJECT' não encontrado na Vercel."
+            exit 1
+          fi
+
+          upsert_env () {
+            KEY="$1"; VALUE="$2"
+            if [ -z "$VALUE" ]; then echo "→ $KEY: vazio, ignorado"; return; fi
+            CODE=$(curl -s -o /tmp/env_resp.json -w "%{http_code}" -X POST \
+              -H "$H_AUTH" -H "$H_JSON" \
+              "https://api.vercel.com/v10/projects/$PROJECT_ID/env$TEAM" \
+              -d "{\"key\":\"$KEY\",\"value\":\"$VALUE\",\"type\":\"encrypted\",\"target\":[\"production\",\"preview\",\"development\"]}")
+            if [ "$CODE" = "409" ]; then
+              ENV_ID=$(curl -s -H "$H_AUTH" "https://api.vercel.com/v9/projects/$PROJECT_ID/env$TEAM" | python3 -c "
+import sys,json
+key='$KEY'
+envs=json.load(sys.stdin).get('envs',[])
+print(next((e['id'] for e in envs if e['key']==key),''))")
+              if [ -n "$ENV_ID" ]; then
+                PATCH=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH \
+                  -H "$H_AUTH" -H "$H_JSON" \
+                  "https://api.vercel.com/v9/projects/$PROJECT_ID/env/$ENV_ID$TEAM" \
+                  -d "{\"value\":\"$VALUE\",\"target\":[\"production\",\"preview\",\"development\"]}")
+                echo "→ $KEY: actualizada (HTTP $PATCH)"
+              fi
+            elif [ "$CODE" = "200" ] || [ "$CODE" = "201" ]; then
+              echo "→ $KEY: criada"
+            else
+              echo "→ $KEY: ERRO HTTP $CODE"
+              cat /tmp/env_resp.json || true
+            fi
+          }
+
+          upsert_env "NEXT_PUBLIC_SUPABASE_URL" "$SUPABASE_URL"
+          upsert_env "NEXT_PUBLIC_SUPABASE_ANON_KEY" "$SUPABASE_ANON_KEY"
+          upsert_env "SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_SERVICE_ROLE_KEY"
+          upsert_env "NEXT_PUBLIC_FIREBASE_API_KEY" "$FIREBASE_API_KEY"
+          upsert_env "NEXT_PUBLIC_FIREBASE_PROJECT_ID" "$FIREBASE_PROJECT_ID"
+
+          echo "✅ Sincronização concluída para o projecto '$PROJECT'."
+
+  redeploy:
+    needs: sync
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.redeploy }}
+    steps:
+      - name: Disparar deploy de produção
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          PROJECT: ${{ secrets.VERCEL_PROJECT_NAME }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "::warning::VERCEL_TOKEN ausente."; exit 0; fi
+          if [ -z "$PROJECT" ]; then PROJECT="carsailms"; fi
+          TEAM=""
+          if [ -n "$VERCEL_ORG_ID" ]; then TEAM="?teamId=$VERCEL_ORG_ID"; fi
+          curl -s -X POST -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            "https://api.vercel.com/v13/deployments$TEAM" \
+            -d "{\"name\":\"$PROJECT\",\"target\":\"production\",\"gitSource\":{\"type\":\"github\",\"repo\":\"$REPO\",\"ref\":\"main\"}}" \
+            | tee /tmp/dep.json
+          echo "Deploy de produção disparado."

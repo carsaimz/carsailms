@@ -7,9 +7,8 @@ export const SESSION_COOKIE = 'carsai_session'
 
 export interface SessionPayload {
   u: string          // user id
-  demo?: boolean     // modo demo
-  t?: string         // supabase access_token (modo real)
-  r?: string         // supabase refresh_token (modo real)
+  t?: string         // supabase access_token
+  r?: string         // supabase refresh_token
   exp: number        // expiração
 }
 

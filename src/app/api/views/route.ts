@@ -1,7 +1,7 @@
 // Carsai LMS — Views compostas (joins calculados server-side)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, isDemoMode, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
+import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
 
@@ -12,17 +12,12 @@ type Row = Record<string, unknown>
 async function getSessionUser() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session) return { user: null as Profile | null, demo: isDemoMode() }
-  if (session.demo) {
-    const { loadDemo } = await import('@/lib/demo-store')
-    const profile = loadDemo().profiles.find((u) => (u as unknown as Profile).id === session.u) as unknown as Profile
-    return { user: profile || null, demo: true }
-  }
+  if (!session) return null
   if (session.t) {
     const su = await verifySupabaseToken(session.t)
-    if (su) return { user: su.profile, demo: false }
+    if (su) return su.profile
   }
-  return { user: null as Profile | null, demo: false }
+  return null
 }
 
 export async function POST(req: NextRequest) {
@@ -39,7 +34,7 @@ export async function POST(req: NextRequest) {
 async function handleViews(req: NextRequest) {
   const { view, params = {} } = await req.json().catch(() => ({ view: null, params: {} }))
   if (!view) return NextResponse.json({ error: 'View não especificada' }, { status: 400 })
-  const { user, demo } = await getSessionUser()
+  const user = await getSessionUser()
   const role = user?.role || 'guest'
   const isAdmin = role === 'admin'
   const isStaff = isAdmin || role === 'instructor'
@@ -296,11 +291,9 @@ async function handleViews(req: NextRequest) {
         const [attempts, quizzes, profiles, lessons] = await Promise.all([all('quiz_attempts'), all('quizzes'), all('profiles'), all('lessons')])
         let list = attempts as unknown as Row[]
         if (!isAdmin) {
-          const { loadDemo } = await import('@/lib/demo-store')
           const courses = await all('courses')
           const ids = courses.filter((c) => c.instructor_id === uid).map((c) => c.id)
           list = list.filter((a) => ids.includes(String(quizzes.find((q) => q.id === a.quiz_id)?.course_id)))
-          void loadDemo
         }
         const data = list.map((a) => ({
           ...a, user_name: profiles.find((p) => p.id === a.user_id)?.full_name || '',

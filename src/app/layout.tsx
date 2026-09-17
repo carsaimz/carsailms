@@ -2,8 +2,13 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/theme-provider";
+
+/** Aplica o tema guardado antes da hidratação (evita flash de tema errado) */
+const themeInit = `(function(){try{var m=localStorage.getItem('carsai_theme_mode')||'system';var a=localStorage.getItem('carsai_theme_accent');var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;if(d){e.classList.add('dark');e.style.colorScheme='dark'}if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}}catch(_){}})()`;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
   title: "Carsai LMS — Aprende hoje, lidera amanhã",
   description:
     "Plataforma de formação online da Carsai Mozambique. Cursos em programação, marketing, negócios e mais, com certificado e pagamentos locais (M-Pesa, e-Mola, M-Kesh).",
@@ -43,10 +48,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+      </head>
       <body className="antialiased bg-background text-foreground min-h-screen">
-        {children}
-        <Toaster />
-        <Sonner position="top-right" richColors closeButton />
+        <ThemeProvider>
+          {children}
+          <Toaster />
+          <Sonner position="top-right" richColors closeButton />
+        </ThemeProvider>
       </body>
     </html>
   );

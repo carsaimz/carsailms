@@ -2,7 +2,7 @@
 // Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, isDemoMode, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
+import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import type { Profile } from '@/lib/types'
 
@@ -54,17 +54,12 @@ const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'api_secret']
 async function getSessionUser() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session) return { user: null as Profile | null, demo: isDemoMode() }
-  if (session.demo) {
-    const { loadDemo } = await import('@/lib/demo-store')
-    const profile = loadDemo().profiles.find((u) => (u as unknown as Profile).id === session.u) as unknown as Profile
-    return { user: profile || null, demo: true }
-  }
+  if (!session) return null
   if (session.t) {
     const su = await verifySupabaseToken(session.t)
-    if (su) return { user: su.profile, demo: false }
+    if (su) return su.profile
   }
-  return { user: null as Profile | null, demo: false }
+  return null
 }
 
 async function logActivity(userId: string | null, name: string, action: string, details: string) {
@@ -86,7 +81,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof DbNotConfiguredError) {
       const body = await req.json().catch(() => ({ op: 'select' }))
       if ((body as { op?: string })?.op === 'select') {
-        return NextResponse.json({ data: [], count: 0, demo: false, notConfigured: true })
+        return NextResponse.json({ data: [], count: 0, notConfigured: true })
       }
       return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
     }
@@ -97,7 +92,7 @@ export async function POST(req: NextRequest) {
 async function handleData(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as DataReq | null
   if (!body?.op || !body?.table) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
-  const { user, demo } = await getSessionUser()
+  const user = await getSessionUser()
   const role = user?.role || 'guest'
   const isAdmin = role === 'admin'
   const isStaff = isAdmin || role === 'instructor'
@@ -344,19 +339,19 @@ async function handleData(req: NextRequest) {
       if (T === 'profiles' && !isStaff && Array.isArray(rows)) {
         rows = rows.map((r) => ({ id: r.id, full_name: r.full_name, avatar_base64: r.avatar_base64, role: r.role }))
       }
-      return NextResponse.json({ data: rows, count: res.count ?? null, demo })
+      return NextResponse.json({ data: rows, count: res.count ?? null })
     }
 
     // mutações
     if (body.op === 'insert' && payload) {
       const res = await client.from(T).insert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      return NextResponse.json({ data: res.data, demo })
+      return NextResponse.json({ data: res.data })
     }
     if (body.op === 'upsert' && payload) {
       const res = await client.from(T).upsert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      return NextResponse.json({ data: res.data, demo })
+      return NextResponse.json({ data: res.data })
     }
     if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
       let mq: any = client.from(T)
@@ -367,7 +362,7 @@ async function handleData(req: NextRequest) {
       }
       const res = await (body.op === 'update' ? mq.select().single() : mq) as { error: { message: string } | null; data: unknown }
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      return NextResponse.json({ data: res.data, demo })
+      return NextResponse.json({ data: res.data })
     }
     return NextResponse.json({ error: 'Pedido mal formado' }, { status: 400 })
   } catch (e) {

@@ -70,8 +70,6 @@ export const PT: Dict = {
   'au.registerTitle': 'Crie a sua conta', 'au.registerSub': 'Junte-se à comunidade Carsai LMS',
   'au.haveAccount': 'Já tem conta?', 'au.noAccount': 'Não tem conta?',
   'au.forgot': 'Esqueceu a palavra-passe?', 'au.resetInfo': 'Contacte o suporte para recuperar a sua palavra-passe, ou entre em contacto pelo WhatsApp.',
-  'au.demoTitle': 'Contas de demonstração', 'au.demoSub': 'Para experimentar a plataforma (modo demo):',
-  'au.useDemo': 'Usar esta conta', 'au.fullName': 'O seu nome',
   // estudante
   'st.dash': 'Painel do estudante', 'st.welcome': 'Bem-vindo', 'st.continueWhere': 'Continue de onde parou',
   'st.myProgress': 'O meu progresso', 'st.enrolled': 'Inscrições', 'st.completed': 'Concluídos',
@@ -260,6 +258,26 @@ export const PT: Dict = {
   'ad.donationGoal': 'Objectivo de doações', 'ad.donationInfo': 'Informação de doações',
   'ad.donationInfoPh': 'Como as doações são utilizadas (aparece na página Apoiar)',
 
+  // v2.4 — temas
+  'th.title': 'Tema', 'th.light': 'Claro', 'th.dark': 'Escuro', 'th.system': 'Sistema', 'th.accent': 'Cor de destaque',
+  // v2.4 — ferramentas
+  'tl.title': 'Ferramentas', 'tl.sub': 'Ferramentas de estudo gratuitas para acompanhar a tua aprendizagem.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Flashcards', 'tl.notes': 'Notas', 'tl.verify': 'Verificar certificado',
+  'tl.focus': 'Foco', 'tl.break': 'Pausa', 'tl.cycles': 'Ciclos concluídos', 'tl.pause': 'Pausar', 'tl.start': 'Iniciar', 'tl.reset': 'Reiniciar',
+  'tl.focusMin': 'Minutos de foco', 'tl.breakMin': 'Minutos de pausa',
+  'tl.front': 'Frente', 'tl.back': 'Verso', 'tl.addCard': 'Adicionar cartão', 'tl.tapFlip': 'Clica para virar', 'tl.noCards': 'Ainda não há flashcards — cria o primeiro acima.',
+  'tl.notePlaceholder': 'Escreve uma nota rápida…', 'tl.addNote': 'Guardar nota', 'tl.noNotes': 'Sem notas guardadas neste dispositivo.',
+  'tl.certCode': 'Código do certificado', 'tl.validCert': 'Certificado válido', 'tl.invalidCert': 'Certificado não encontrado',
+  'tl.issued': 'Emitido em', 'tl.course': 'Curso', 'tl.verifyNote': 'O código aparece no PDF do certificado (formato CS-XXXX-XXXX). A verificação consulta o banco oficial da plataforma.',
+  // v2.4 — wizard (Vercel primeiro)
+  'wz.vercelFirstSub': 'Passo recomendado: liga a Vercel antes do banco de dados',
+  'wz.vercelFirstNote': 'O token é usado apenas nesta sessão para sincronizar automaticamente as variáveis do Supabase no próximo passo — sem copiar nada à mão.',
+  'wz.testConn': 'Testar ligação', 'wz.connOk': 'Ligação à Vercel OK',
+  'wz.vercelSyncBtn': 'Sincronizar variáveis agora', 'wz.envSynced': 'Variáveis sincronizadas na Vercel',
+  'wz.autoSyncNote': 'Ao continuar, as credenciais do Supabase serão guardadas automaticamente como variáveis de ambiente na Vercel.',
+
+  'au.fullName': 'O seu nome',
+  'n.tools': 'Ferramentas',
 }
 
 export const EN: Dict = {
@@ -324,8 +342,6 @@ export const EN: Dict = {
   'au.registerTitle': 'Create your account', 'au.registerSub': 'Join the Carsai LMS community',
   'au.haveAccount': 'Already have an account?', 'au.noAccount': "Don't have an account?",
   'au.forgot': 'Forgot your password?', 'au.resetInfo': 'Contact support to recover your password, or reach us on WhatsApp.',
-  'au.demoTitle': 'Demo accounts', 'au.demoSub': 'To try the platform (demo mode):',
-  'au.useDemo': 'Use this account', 'au.fullName': 'Your name',
   'st.dash': 'Student dashboard', 'st.welcome': 'Welcome', 'st.continueWhere': 'Continue where you left off',
   'st.myProgress': 'My progress', 'st.enrolled': 'Enrollments', 'st.completed': 'Completed',
   'st.certs': 'Certificates', 'st.avgProgress': 'Average progress', 'st.pendingPays': 'Pending payments',
@@ -503,6 +519,26 @@ export const EN: Dict = {
   'ad.donationGoal': 'Donation goal', 'ad.donationInfo': 'Donation info',
   'ad.donationInfoPh': 'How donations are used (shown on the Support page)',
 
+  // v2.4 — themes
+  'th.title': 'Theme', 'th.light': 'Light', 'th.dark': 'Dark', 'th.system': 'System', 'th.accent': 'Accent colour',
+  // v2.4 — tools
+  'tl.title': 'Tools', 'tl.sub': 'Free study tools to support your learning.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Flashcards', 'tl.notes': 'Notes', 'tl.verify': 'Verify certificate',
+  'tl.focus': 'Focus', 'tl.break': 'Break', 'tl.cycles': 'Completed cycles', 'tl.pause': 'Pause', 'tl.start': 'Start', 'tl.reset': 'Reset',
+  'tl.focusMin': 'Focus minutes', 'tl.breakMin': 'Break minutes',
+  'tl.front': 'Front', 'tl.back': 'Back', 'tl.addCard': 'Add card', 'tl.tapFlip': 'Tap to flip', 'tl.noCards': 'No flashcards yet — create the first one above.',
+  'tl.notePlaceholder': 'Write a quick note…', 'tl.addNote': 'Save note', 'tl.noNotes': 'No notes saved on this device.',
+  'tl.certCode': 'Certificate code', 'tl.validCert': 'Valid certificate', 'tl.invalidCert': 'Certificate not found',
+  'tl.issued': 'Issued on', 'tl.course': 'Course', 'tl.verifyNote': 'The code appears on the certificate PDF (CS-XXXX-XXXX format). Verification queries the official platform database.',
+  // v2.4 — wizard (Vercel first)
+  'wz.vercelFirstSub': 'Recommended step: connect Vercel before the database',
+  'wz.vercelFirstNote': 'The token is used only in this session to automatically sync the Supabase variables in the next step — no manual copying.',
+  'wz.testConn': 'Test connection', 'wz.connOk': 'Vercel connection OK',
+  'wz.vercelSyncBtn': 'Sync variables now', 'wz.envSynced': 'Variables synced to Vercel',
+  'wz.autoSyncNote': 'When you continue, the Supabase credentials will be saved automatically as environment variables in Vercel.',
+
+  'au.fullName': 'Your name',
+  'n.tools': 'Tools',
 }
 
 export const ES: Dict = {
@@ -567,8 +603,6 @@ export const ES: Dict = {
   'au.registerTitle': 'Crea tu cuenta', 'au.registerSub': 'Únete a la comunidad Carsai LMS',
   'au.haveAccount': '¿Ya tienes cuenta?', 'au.noAccount': '¿No tienes cuenta?',
   'au.forgot': '¿Olvidaste tu contraseña?', 'au.resetInfo': 'Contacta al soporte para recuperar tu contraseña, o escríbenos por WhatsApp.',
-  'au.demoTitle': 'Cuentas de demostración', 'au.demoSub': 'Para probar la plataforma (modo demo):',
-  'au.useDemo': 'Usar esta cuenta', 'au.fullName': 'Tu nombre',
   'st.dash': 'Panel del estudiante', 'st.welcome': 'Bienvenido', 'st.continueWhere': 'Continúa donde lo dejaste',
   'st.myProgress': 'Mi progreso', 'st.enrolled': 'Inscripciones', 'st.completed': 'Completados',
   'st.certs': 'Certificados', 'st.avgProgress': 'Progreso medio', 'st.pendingPays': 'Pagos pendientes',
@@ -673,4 +707,24 @@ export const ES: Dict = {
   'ad.donationGoal': 'Meta de donaciones', 'ad.donationInfo': 'Información de donaciones',
   'ad.donationInfoPh': 'Cómo se utilizan las donaciones (se muestra en la página Apóyanos)',
 
+  // v2.4 — temas
+  'th.title': 'Tema', 'th.light': 'Claro', 'th.dark': 'Oscuro', 'th.system': 'Sistema', 'th.accent': 'Color de acento',
+  // v2.4 — herramientas
+  'tl.title': 'Herramientas', 'tl.sub': 'Herramientas de estudio gratuitas para apoyar tu aprendizaje.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Flashcards', 'tl.notes': 'Notas', 'tl.verify': 'Verificar certificado',
+  'tl.focus': 'Enfoque', 'tl.break': 'Descanso', 'tl.cycles': 'Ciclos completados', 'tl.pause': 'Pausar', 'tl.start': 'Iniciar', 'tl.reset': 'Reiniciar',
+  'tl.focusMin': 'Minutos de enfoque', 'tl.breakMin': 'Minutos de descanso',
+  'tl.front': 'Frente', 'tl.back': 'Reverso', 'tl.addCard': 'Añadir tarjeta', 'tl.tapFlip': 'Toca para girar', 'tl.noCards': 'Aún no hay flashcards — crea la primera arriba.',
+  'tl.notePlaceholder': 'Escribe una nota rápida…', 'tl.addNote': 'Guardar nota', 'tl.noNotes': 'Sin notas guardadas en este dispositivo.',
+  'tl.certCode': 'Código del certificado', 'tl.validCert': 'Certificado válido', 'tl.invalidCert': 'Certificado no encontrado',
+  'tl.issued': 'Emitido el', 'tl.course': 'Curso', 'tl.verifyNote': 'El código aparece en el PDF del certificado (formato CS-XXXX-XXXX). La verificación consulta la base oficial de la plataforma.',
+  // v2.4 — wizard (Vercel primero)
+  'wz.vercelFirstSub': 'Paso recomendado: conecta Vercel antes de la base de datos',
+  'wz.vercelFirstNote': 'El token se usa solo en esta sesión para sincronizar automáticamente las variables de Supabase en el siguiente paso — sin copiar nada a mano.',
+  'wz.testConn': 'Probar conexión', 'wz.connOk': 'Conexión a Vercel OK',
+  'wz.vercelSyncBtn': 'Sincronizar variables ahora', 'wz.envSynced': 'Variables sincronizadas en Vercel',
+  'wz.autoSyncNote': 'Al continuar, las credenciales de Supabase se guardarán automáticamente como variables de entorno en Vercel.',
+
+  'au.fullName': 'Tu nombre',
+  'n.tools': 'Herramientas',
 }

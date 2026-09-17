@@ -34,11 +34,11 @@ export const api = {
     post<{ profile?: ProfileLite; error?: string; message?: string }>('/api/auth', { action, ...payload }),
   me: async () => {
     const r = await fetch('/api/auth')
-    return r.json() as Promise<{ profile: ProfileLite | null; demoMode: boolean }>
+    return r.json() as Promise<{ profile: ProfileLite | null }>
   },
   settings: async () => {
     const r = await fetch('/api/settings')
-    return r.json() as Promise<{ settings: Record<string, unknown>; demoMode: boolean }>
+    return r.json() as Promise<{ settings: Record<string, unknown>; notConfigured?: boolean }>
   },
   saveSettings: (settings: Record<string, unknown>) =>
     fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }).then(async (r) => r.json()),

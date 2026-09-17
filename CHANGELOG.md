@@ -5,6 +5,27 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.4.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- feat: modo escuro + temas — claro/escuro/sistema com 5 cores de destaque (Carsai Red, Ocean, Forest, Royal, Mono), persistentes e sem flash / dark mode + themes with 5 accents (`15a1c39`-range — @carsaimz)
+- feat: página **Ferramentas** — Pomodoro, Flashcards, Notas rápidas e Verificação pública de certificados por código (banco real) / Tools page with certificate verification
+- feat: wizard começa pela **Vercel** e sincroniza automaticamente as credenciais Supabase como variáveis de ambiente / wizard starts with Vercel token and auto-syncs Supabase env vars
+- feat: workflow `vercel-env-sync` (CI) para sincronizar env vars Supabase → Vercel
+- feat: chatbot renderiza **HTML** além de Markdown (sanitizado) / chatbot renders sanitized HTML
+- feat: footer social com username `carsaimz` por omissão em 8 redes (admin pode substituir)
+
+### Correcções / Bug fixes
+- fix: botões outline em fundos escuros ficavam brancos com texto branco (invisíveis) — corrigido com `bg-transparent` / fixed invisible white-on-white buttons
+- fix: cor primária = vermelho da marca com texto branco (legível nos dois modos)
+- fix: ícone principal agora é o **logo vermelho** sobre fundo branco (legível no modo escuro)
+
+### Removido / Removed
+- remove: todas as referências demo — contas demo, dados demo, modo DEMO, badge "Modo Demo" / all demo references removed — production only
+
+### Documentação / Documentation
+- docs: **ROADMAP.md** — TODO vivo do projecto (fases P0–P5)
+
 ## [v2.1.1] — 2026-09-17
 
 ### Correcções / Bug fixes

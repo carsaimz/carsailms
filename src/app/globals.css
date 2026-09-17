@@ -51,7 +51,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  /* Primária = vermelho da marca Carsai (botões principais legíveis em ambos os temas) */
+  --primary: oklch(0.577 0.245 27.325);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -62,7 +63,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.63 0.2 27);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -70,12 +71,13 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary: oklch(0.577 0.245 27.325);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.63 0.2 27);
+  color-scheme: light;
 }
 
 .dark {
@@ -85,8 +87,9 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  /* Primária no escuro = vermelho mais claro, sempre com texto branco */
+  --primary: oklch(0.637 0.237 25.331);
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -104,13 +107,24 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: oklch(0.637 0.237 25.331);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
 }
+
+/* ─── Cores de destaque (temas) ──────────────────────────────── */
+:root[data-theme="ocean"] { --primary: oklch(0.546 0.245 262.881); --ring: oklch(0.6 0.2 262); --sidebar-primary: oklch(0.546 0.245 262.881); }
+.dark[data-theme="ocean"] { --primary: oklch(0.623 0.214 259.815); --ring: oklch(0.65 0.18 259); --sidebar-primary: oklch(0.623 0.214 259.815); }
+:root[data-theme="forest"] { --primary: oklch(0.596 0.145 163.225); --ring: oklch(0.62 0.13 163); --sidebar-primary: oklch(0.596 0.145 163.225); }
+.dark[data-theme="forest"] { --primary: oklch(0.723 0.192 149.579); --ring: oklch(0.7 0.16 149); --sidebar-primary: oklch(0.723 0.192 149.579); }
+:root[data-theme="royal"] { --primary: oklch(0.541 0.281 293.009); --ring: oklch(0.58 0.24 293); --sidebar-primary: oklch(0.541 0.281 293.009); }
+.dark[data-theme="royal"] { --primary: oklch(0.606 0.25 292.717); --ring: oklch(0.64 0.22 292); --sidebar-primary: oklch(0.606 0.25 292.717); }
+:root[data-theme="mono"] { --primary: oklch(0.205 0 0); --ring: oklch(0.4 0 0); --sidebar-primary: oklch(0.205 0 0); }
+.dark[data-theme="mono"] { --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0); --ring: oklch(0.556 0 0); --sidebar-primary: oklch(0.922 0 0); }
 
 @layer base {
   * {
@@ -120,3 +134,21 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ─── HTML cru dentro do chat (CarsaiBot) ─────────────────── */
+.cb-md img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+.cb-md h1, .cb-md h2, .cb-md h3 { font-weight: 700; margin: 0.5rem 0 0.25rem; }
+.cb-md h1 { font-size: 1rem; }
+.cb-md h2 { font-size: 0.95rem; }
+.cb-md h3 { font-size: 0.9rem; }
+.cb-md ul { list-style: disc; padding-left: 1rem; margin: 0.5rem 0; }
+.cb-md ol { list-style: decimal; padding-left: 1rem; margin: 0.5rem 0; }
+.cb-md a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.cb-md table { width: 100%; font-size: 0.75rem; border-collapse: collapse; margin: 0.5rem 0; }
+.cb-md th, .cb-md td { border-bottom: 1px solid var(--border); padding: 0.375rem 0.5rem; text-align: left; }
+.cb-md th { font-weight: 600; }
+.cb-md blockquote { border-left: 2px solid color-mix(in oklab, var(--primary) 50%, transparent); padding-left: 0.625rem; margin: 0.5rem 0; font-style: italic; color: var(--muted-foreground); }
+.cb-md code { background: var(--secondary); padding: 0.1rem 0.25rem; border-radius: 0.25rem; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; }
+.cb-md pre { background: oklch(0.205 0 0); color: oklch(0.985 0 0); padding: 0.625rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+.cb-md pre code { background: transparent; padding: 0; color: inherit; }
+.cb-md hr { border-color: var(--border); margin: 0.5rem 0; }

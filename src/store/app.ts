@@ -11,7 +11,6 @@ export interface Route {
 interface AppState {
   profile: ProfileLite | null
   sessionLoaded: boolean
-  demoMode: boolean
   settings: Record<string, unknown>
   settingsLoaded: boolean
   route: Route
@@ -36,7 +35,6 @@ function parseHash(): Route {
 export const useApp = create<AppState>((set, get) => ({
   profile: null,
   sessionLoaded: false,
-  demoMode: false,
   settings: {},
   settingsLoaded: false,
   route: { path: 'home', params: {} },
@@ -49,7 +47,7 @@ export const useApp = create<AppState>((set, get) => ({
   loadSession: async () => {
     try {
       const res = await api.me()
-      set({ profile: res.profile, demoMode: res.demoMode, sessionLoaded: true })
+      set({ profile: res.profile, sessionLoaded: true })
     } catch {
       set({ profile: null, sessionLoaded: true })
     }
@@ -58,14 +56,14 @@ export const useApp = create<AppState>((set, get) => ({
   refreshSession: async () => {
     try {
       const res = await api.me()
-      set({ profile: res.profile, demoMode: res.demoMode })
+      set({ profile: res.profile })
     } catch { /* manter */ }
   },
 
   loadSettings: async () => {
     try {
       const res = await api.settings()
-      set({ settings: res.settings || {}, settingsLoaded: true, demoMode: res.demoMode })
+      set({ settings: res.settings || {}, settingsLoaded: true })
     } catch {
       set({ settingsLoaded: true })
     }

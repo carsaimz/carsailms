@@ -66,8 +66,6 @@ export const FR: Dict = {
   'au.registerTitle': 'Créez votre compte', 'au.registerSub': 'Rejoignez la communauté Carsai LMS',
   'au.haveAccount': 'Vous avez déjà un compte ?', 'au.noAccount': "Vous n'avez pas de compte ?",
   'au.forgot': 'Mot de passe oublié ?', 'au.resetInfo': 'Contactez l\'assistance pour récupérer votre mot de passe, ou contactez-nous via WhatsApp.',
-  'au.demoTitle': 'Comptes de démonstration', 'au.demoSub': 'Pour essayer la plateforme (mode démo) :',
-  'au.useDemo': 'Utiliser ce compte', 'au.fullName': 'Votre nom',
   'st.dash': 'Tableau de bord étudiant', 'st.welcome': 'Bienvenue', 'st.continueWhere': 'Continuez où vous vous êtes arrêté',
   'st.myProgress': 'Ma progression', 'st.enrolled': 'Inscriptions', 'st.completed': 'Terminés',
   'st.certs': 'Certificats', 'st.avgProgress': 'Progression moyenne', 'st.pendingPays': 'Paiements en attente',
@@ -172,6 +170,26 @@ export const FR: Dict = {
   'ad.donationGoal': 'Objectif de dons', 'ad.donationInfo': 'Informations sur les dons',
   'ad.donationInfoPh': 'Comment les dons sont utilisés (affiché sur la page Nous soutenir)',
 
+  // v2.4 â thÃ¨mes
+  'th.title': 'ThÃ¨me', 'th.light': 'Clair', 'th.dark': 'Sombre', 'th.system': 'SystÃ¨me', 'th.accent': 'Couleur d’accent',
+  // v2.4 â outils
+  'tl.title': 'Outils', 'tl.sub': 'Outils d’Ã©tude gratuits pour soutenir votre apprentissage.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Flashcards', 'tl.notes': 'Notes', 'tl.verify': 'VÃ©rifier un certificat',
+  'tl.focus': 'Concentration', 'tl.break': 'Pause', 'tl.cycles': 'Cycles terminÃ©s', 'tl.pause': 'Pause', 'tl.start': 'DÃ©marrer', 'tl.reset': 'RÃ©initialiser',
+  'tl.focusMin': 'Minutes de concentration', 'tl.breakMin': 'Minutes de pause',
+  'tl.front': 'Recto', 'tl.back': 'Verso', 'tl.addCard': 'Ajouter une carte', 'tl.tapFlip': 'Toucher pour retourner', 'tl.noCards': 'Aucune flashcard â crÃ©ez la premiÃ¨re ci-dessus.',
+  'tl.notePlaceholder': 'Ãcrivez une note rapideâ¦', 'tl.addNote': 'Enregistrer la note', 'tl.noNotes': 'Aucune note enregistrÃ©e sur cet appareil.',
+  'tl.certCode': 'Code du certificat', 'tl.validCert': 'Certificat valide', 'tl.invalidCert': 'Certificat introuvable',
+  'tl.issued': 'DÃ©livrÃ© le', 'tl.course': 'Cours', 'tl.verifyNote': 'Le code figure sur le PDF du certificat (format CS-XXXX-XXXX). La vÃ©rification interroge la base officielle de la plateforme.',
+  // v2.4 â assistant (Vercel d'abord)
+  'wz.vercelFirstSub': 'Ãtape recommandÃ©e : connectez Vercel avant la base de donnÃ©es',
+  'wz.vercelFirstNote': 'Le token n’est utilisÃ© que dans cette session pour synchroniser automatiquement les variables Supabase Ã  l’Ã©tape suivante â sans copie manuelle.',
+  'wz.testConn': 'Tester la connexion', 'wz.connOk': 'Connexion Vercel OK',
+  'wz.vercelSyncBtn': 'Synchroniser les variables', 'wz.envSynced': 'Variables synchronisÃ©es sur Vercel',
+  'wz.autoSyncNote': 'En continuant, les identifiants Supabase seront enregistrÃ©s automatiquement comme variables d’environnement dans Vercel.',
+
+  'au.fullName': 'Votre nom',
+  'n.tools': 'Outils',
 }
 
 // Alemão
@@ -238,8 +256,6 @@ export const DE: Dict = {
   'au.registerTitle': 'Konto erstellen', 'au.registerSub': 'Der Carsai-LMS-Community beitreten',
   'au.haveAccount': 'Haben Sie bereits ein Konto?', 'au.noAccount': 'Kein Konto?',
   'au.forgot': 'Passwort vergessen?', 'au.resetInfo': 'Kontaktieren Sie den Support, um Ihr Passwort wiederherzustellen, oder erreichen Sie uns über WhatsApp.',
-  'au.demoTitle': 'Demo-Konten', 'au.demoSub': 'Um die Plattform zu testen (Demo-Modus):',
-  'au.useDemo': 'Dieses Konto verwenden', 'au.fullName': 'Ihr Name',
   'st.dash': 'Studenten-Übersicht', 'st.welcome': 'Willkommen', 'st.continueWhere': 'Machen Sie dort weiter, wo Sie aufgehört haben',
   'st.myProgress': 'Mein Fortschritt', 'st.enrolled': 'Einschreibungen', 'st.completed': 'Abgeschlossen',
   'st.certs': 'Zertifikate', 'st.avgProgress': 'Durchschnittlicher Fortschritt', 'st.pendingPays': 'Ausstehende Zahlungen',
@@ -344,6 +360,26 @@ export const DE: Dict = {
   'ad.donationGoal': 'Spendenziel', 'ad.donationInfo': 'Spendeninfo',
   'ad.donationInfoPh': 'Wofür Spenden verwendet werden (auf der Unterstützen-Seite)',
 
+  // v2.4 — Themes
+  'th.title': 'Design', 'th.light': 'Hell', 'th.dark': 'Dunkel', 'th.system': 'System', 'th.accent': 'Akzentfarbe',
+  // v2.4 — Werkzeuge
+  'tl.title': 'Werkzeuge', 'tl.sub': 'Kostenlose Lernwerkzeuge zur Unterstützung Ihres Lernens.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Lernkarten', 'tl.notes': 'Notizen', 'tl.verify': 'Zertifikat prüfen',
+  'tl.focus': 'Fokus', 'tl.break': 'Pause', 'tl.cycles': 'Abgeschlossene Zyklen', 'tl.pause': 'Pause', 'tl.start': 'Start', 'tl.reset': 'Zurücksetzen',
+  'tl.focusMin': 'Fokus-Minuten', 'tl.breakMin': 'Pausen-Minuten',
+  'tl.front': 'Vorderseite', 'tl.back': 'Rückseite', 'tl.addCard': 'Karte hinzufügen', 'tl.tapFlip': 'Zum Umdrehen tippen', 'tl.noCards': 'Noch keine Lernkarten — erstellen Sie die erste oben.',
+  'tl.notePlaceholder': 'Kurze Notiz schreiben…', 'tl.addNote': 'Notiz speichern', 'tl.noNotes': 'Keine Notizen auf diesem Gerät gespeichert.',
+  'tl.certCode': 'Zertifikatscode', 'tl.validCert': 'Gültiges Zertifikat', 'tl.invalidCert': 'Zertifikat nicht gefunden',
+  'tl.issued': 'Ausgestellt am', 'tl.course': 'Kurs', 'tl.verifyNote': 'Der Code steht auf dem Zertifikat-PDF (Format CS-XXXX-XXXX). Die Prüfung fragt die offizielle Datenbank der Plattform ab.',
+  // v2.4 — Wizard (Vercel zuerst)
+  'wz.vercelFirstSub': 'Empfohlener Schritt: Vercel vor der Datenbank verbinden',
+  'wz.vercelFirstNote': 'Das Token wird nur in dieser Sitzung verwendet, um im nächsten Schritt die Supabase-Variablen automatisch zu synchronisieren — ohne manuelles Kopieren.',
+  'wz.testConn': 'Verbindung testen', 'wz.connOk': 'Vercel-Verbindung OK',
+  'wz.vercelSyncBtn': 'Variablen jetzt synchronisieren', 'wz.envSynced': 'Variablen mit Vercel synchronisiert',
+  'wz.autoSyncNote': 'Beim Fortfahren werden die Supabase-Zugangsdaten automatisch als Umgebungsvariablen in Vercel gespeichert.',
+
+  'au.fullName': 'Ihr Name',
+  'n.tools': 'Werkzeuge',
 }
 
 // Árabe (RTL)
@@ -410,8 +446,6 @@ export const AR: Dict = {
   'au.registerTitle': 'أنشئ حسابك', 'au.registerSub': 'انضم إلى مجتمع Carsai LMS',
   'au.haveAccount': 'لديك حساب بالفعل؟', 'au.noAccount': 'ليس لديك حساب؟',
   'au.forgot': 'نسيت كلمة المرور؟', 'au.resetInfo': 'اتصل بالدعم لاستعادة كلمة المرور، أو راسلنا عبر واتساب.',
-  'au.demoTitle': 'حسابات تجريبية', 'au.demoSub': 'لتجربة المنصة (الوضع التجريبي):',
-  'au.useDemo': 'استخدام هذا الحساب', 'au.fullName': 'اسمك',
   'st.dash': 'لوحة الطالب', 'st.welcome': 'مرحباً', 'st.continueWhere': 'تابع من حيث توقفت',
   'st.myProgress': 'تقدمي', 'st.enrolled': 'التسجيلات', 'st.completed': 'مكتملة',
   'st.certs': 'الشهادات', 'st.avgProgress': 'متوسط التقدم', 'st.pendingPays': 'مدفوعات معلقة',
@@ -516,4 +550,24 @@ export const AR: Dict = {
   'ad.donationGoal': 'هدف التبرعات', 'ad.donationInfo': 'معلومات التبرعات',
   'ad.donationInfoPh': 'كيف تُستخدم التبرعات (تظهر في صفحة ادعمونا)',
 
+  // v2.4 — السمات
+  'th.title': 'المظهر', 'th.light': 'فاتح', 'th.dark': 'داكن', 'th.system': 'النظام', 'th.accent': 'لون التمييز',
+  // v2.4 — الأدوات
+  'tl.title': 'الأدوات', 'tl.sub': 'أدوات دراسة مجانية لدعم تعلمك.',
+  'tl.pomodoro': 'بومودورو', 'tl.flash': 'بطاقات المراجعة', 'tl.notes': 'ملاحظات', 'tl.verify': 'التحقق من الشهادة',
+  'tl.focus': 'تركيز', 'tl.break': 'استراحة', 'tl.cycles': 'الدورات المكتملة', 'tl.pause': 'إيقاف مؤقت', 'tl.start': 'بدء', 'tl.reset': 'إعادة ضبط',
+  'tl.focusMin': 'دقائق التركيز', 'tl.breakMin': 'دقائق الاستراحة',
+  'tl.front': 'الوجه', 'tl.back': 'الظهر', 'tl.addCard': 'إضافة بطاقة', 'tl.tapFlip': 'اضغط للقلب', 'tl.noCards': 'لا توجد بطاقات بعد — أنشئ الأولى أعلاه.',
+  'tl.notePlaceholder': 'اكتب ملاحظة سريعة…', 'tl.addNote': 'حفظ الملاحظة', 'tl.noNotes': 'لا توجد ملاحظات محفوظة على هذا الجهاز.',
+  'tl.certCode': 'رمز الشهادة', 'tl.validCert': 'شهادة صالحة', 'tl.invalidCert': 'الشهادة غير موجودة',
+  'tl.issued': 'تاريخ الإصدار', 'tl.course': 'الدورة', 'tl.verifyNote': 'يظهر الرمز في ملف PDF للشهادة (بصيغة CS-XXXX-XXXX). يتحقق التحقق من قاعدة البيانات الرسمية للمنصة.',
+  // v2.4 — المعالج (Vercel أولاً)
+  'wz.vercelFirstSub': 'خطوة موصى بها: اربط Vercel قبل قاعدة البيانات',
+  'wz.vercelFirstNote': 'يُستخدم الرمز في هذه الجلسة فقط لمزامنة متغيرات Supabase تلقائياً في الخطوة التالية — دون نسخ يدوي.',
+  'wz.testConn': 'اختبار الاتصال', 'wz.connOk': 'تم الاتصال بـ Vercel',
+  'wz.vercelSyncBtn': 'مزامنة المتغيرات الآن', 'wz.envSynced': 'تمت مزامنة المتغيرات مع Vercel',
+  'wz.autoSyncNote': 'عند المتابعة، ستُحفظ بيانات اعتماد Supabase تلقائياً كمتغيرات بيئة في Vercel.',
+
+  'au.fullName': 'اسمك',
+  'n.tools': 'الأدوات',
 }

@@ -14,6 +14,7 @@ import {
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage,
 } from '@/components/views/public'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
+import { ToolsPage } from '@/components/views/tools'
 import {
   AreaShell, StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
   MessagesPage, SupportPage, StudentNotifications,
@@ -72,6 +73,7 @@ function Router() {
       case 'testimonials': return <TestimonialsPage />
       case 'partners': return <PartnersPage />
       case 'donate': return <DonatePage />
+      case 'tools': return <ToolsPage />
       case 'auth': return <AuthPage tab={q.tab} />
       case 'wizard': return <WizardPage />
       // estudante

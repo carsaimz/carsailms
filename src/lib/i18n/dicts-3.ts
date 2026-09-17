@@ -66,8 +66,6 @@ export const SW: Dict = {
   'au.registerTitle': 'Fungua akaunti yako', 'au.registerSub': 'Jiunge na jamii ya Carsai LMS',
   'au.haveAccount': 'Una akaunti tayari?', 'au.noAccount': 'Hauna akaunti?',
   'au.forgot': 'Umesahau nenosiri?', 'au.resetInfo': 'Wasiliana na msaada kupata nenosiri lako, au tupigie WhatsApp.',
-  'au.demoTitle': 'Akaunti za majaribio', 'au.demoSub': 'Kujaribu jukwaa (hali ya majaribio):',
-  'au.useDemo': 'Tumia akaunti hii', 'au.fullName': 'Jina lako',
   'st.dash': 'Dashibodi ya mwanafunzi', 'st.welcome': 'Karibu', 'st.continueWhere': 'Endelea ulipofikia',
   'st.myProgress': 'Maendeleo yangu', 'st.enrolled': 'Usajili', 'st.completed': 'Yaliyokamilika',
   'st.certs': 'Vyeti', 'st.avgProgress': 'Wastani wa maendeleo', 'st.pendingPays': 'Malipo yanayosubiri',
@@ -172,6 +170,26 @@ export const SW: Dict = {
   'ad.donationGoal': 'Lengo la michango', 'ad.donationInfo': 'Taarifa za michango',
   'ad.donationInfoPh': 'Michango hutumika vipi (inaonekana kwenye ukurasa wa utuunge mkono)',
 
+  // v2.4 — mandhari
+  'th.title': 'Mandhari', 'th.light': 'Mwanga', 'th.dark': 'Nyeusi', 'th.system': 'Mfumo', 'th.accent': 'Rangi ya mwelekeo',
+  // v2.4 — zana
+  'tl.title': 'Zana', 'tl.sub': 'Zana za masomo za bure kukuunga mkono katika kujifunza.',
+  'tl.pomodoro': 'Pomodoro', 'tl.flash': 'Kadi za kujifunza', 'tl.notes': 'Madoadoa', 'tl.verify': 'Thibitisha cheti',
+  'tl.focus': 'Mkazo', 'tl.break': 'Mapumziko', 'tl.cycles': 'Mizunguko iliyokamilika', 'tl.pause': 'Sitisha', 'tl.start': 'Anza', 'tl.reset': 'Anza upya',
+  'tl.focusMin': 'Dakika za mkazo', 'tl.breakMin': 'Dakika za mapumziko',
+  'tl.front': 'Mbele', 'tl.back': 'Nyuma', 'tl.addCard': 'Ongeza kadi', 'tl.tapFlip': 'Bofya kugeuza', 'tl.noCards': 'Hakuna kadi bado — tengeneza ya kwanza hapo juu.',
+  'tl.notePlaceholder': 'Andika dokezo la haraka…', 'tl.addNote': 'Hifadhi dokezo', 'tl.noNotes': 'Hakuna madoadoa yaliyohifadhiwa kwenye kifaa hiki.',
+  'tl.certCode': 'Msimbo wa cheti', 'tl.validCert': 'Cheti halali', 'tl.invalidCert': 'Cheti hakipatikani',
+  'tl.issued': 'Kilitolewa', 'tl.course': 'Kozi', 'tl.verifyNote': 'Msimbo unatokea kwenye PDF ya cheti (muundo CS-XXXX-XXXX). Uthibitishaji unauliza hifadhidata rasmi ya jukwaa.',
+  // v2.4 — wizard (Vercel kwanza)
+  'wz.vercelFirstSub': 'Hatua inayopendekezwa:unganisha Vercel kabla ya hifadhidata',
+  'wz.vercelFirstNote': 'Tokeni hutumika katika kipindi hiki tu kusawazisha automatically vigezo vya Supabase katika hatua inayofuata — bila kunakili mkono.',
+  'wz.testConn': 'Jaribu muunganisho', 'wz.connOk': 'Muunganisho wa Vercel umefanikiwa',
+  'wz.vercelSyncBtn': 'Sawazisha vigezo sasa', 'wz.envSynced': 'Vigezo vimetasawazishwa na Vercel',
+  'wz.autoSyncNote': 'Ukiendelea, vitufe vya Supabase vitahifadhiwa kiotomatiki kama vigezo vya mazingira kwenye Vercel.',
+
+  'au.fullName': 'Jina lako',
+  'n.tools': 'Zana',
 }
 
 // Chinês (simplificado)
@@ -238,8 +256,6 @@ export const ZH: Dict = {
   'au.registerTitle': '创建您的账户', 'au.registerSub': '加入 Carsai LMS 社区',
   'au.haveAccount': '已有账户？', 'au.noAccount': '还没有账户？',
   'au.forgot': '忘记密码？', 'au.resetInfo': '联系客服找回密码，或通过 WhatsApp 联系我们。',
-  'au.demoTitle': '演示账户', 'au.demoSub': '试用平台（演示模式）：',
-  'au.useDemo': '使用此账户', 'au.fullName': '您的姓名',
   'st.dash': '学员仪表板', 'st.welcome': '欢迎', 'st.continueWhere': '从上次中断的地方继续',
   'st.myProgress': '我的进度', 'st.enrolled': '已报名', 'st.completed': '已完成',
   'st.certs': '证书', 'st.avgProgress': '平均进度', 'st.pendingPays': '待付款',
@@ -344,4 +360,24 @@ export const ZH: Dict = {
   'ad.donationGoal': '捐款目标', 'ad.donationInfo': '捐款说明',
   'ad.donationInfoPh': '捐款的用途（显示在支持我们页面）',
 
+  // v2.4 — 主题
+  'th.title': '主题', 'th.light': '浅色', 'th.dark': '深色', 'th.system': '跟随系统', 'th.accent': '强调色',
+  // v2.4 — 工具
+  'tl.title': '学习工具', 'tl.sub': '免费的学习工具，助力你的课程。',
+  'tl.pomodoro': '番茄钟', 'tl.flash': '记忆卡片', 'tl.notes': '笔记', 'tl.verify': '证书验证',
+  'tl.focus': '专注', 'tl.break': '休息', 'tl.cycles': '已完成循环', 'tl.pause': '暂停', 'tl.start': '开始', 'tl.reset': '重置',
+  'tl.focusMin': '专注分钟数', 'tl.breakMin': '休息分钟数',
+  'tl.front': '正面', 'tl.back': '背面', 'tl.addCard': '添加卡片', 'tl.tapFlip': '点击翻面', 'tl.noCards': '还没有记忆卡片——在上面创建第一张。',
+  'tl.notePlaceholder': '写一条快速笔记…', 'tl.addNote': '保存笔记', 'tl.noNotes': '此设备上暂无保存的笔记。',
+  'tl.certCode': '证书编号', 'tl.validCert': '证书有效', 'tl.invalidCert': '未找到证书',
+  'tl.issued': '签发日期', 'tl.course': '课程', 'tl.verifyNote': '编号显示在证书 PDF 上（CS-XXXX-XXXX 格式）。验证将查询平台官方数据库。',
+  // v2.4 — 向导（先 Vercel）
+  'wz.vercelFirstSub': '推荐步骤：先连接 Vercel，再配置数据库',
+  'wz.vercelFirstNote': '令牌仅在本会话中用于在下一步自动同步 Supabase 变量——无需手动复制。',
+  'wz.testConn': '测试连接', 'wz.connOk': 'Vercel 连接成功',
+  'wz.vercelSyncBtn': '立即同步变量', 'wz.envSynced': '变量已同步到 Vercel',
+  'wz.autoSyncNote': '继续时，Supabase 凭据将自动保存为 Vercel 中的环境变量。',
+
+  'au.fullName': '您的姓名',
+  'n.tools': '工具',
 }

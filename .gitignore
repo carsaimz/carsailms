@@ -64,3 +64,4 @@ server.log
 /capacitor.config.ts.bak
 /db/
 scripts/tsc-errors.txt
+tool-results/

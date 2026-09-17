@@ -107,3 +107,24 @@ Stage Summary:
 - Produção: site a 200 com v2.3; sem Supabase configurado mostra estados vazios (sem dados falsos) — UTILIZADOR DEVE: 1) configurar Supabase no wizard (/#/wizard) ou env vars da Vercel; 2) re-importar supabase/schema.sql no SQL Editor para criar as 4 tabelas novas (idempotente, não perde dados)
 - Repo: 98214d6 pushed; screenshots v23-*.png em download/
 - Admin configura redes sociais em Configurações → Geral; doações (objectivo + info) no mesmo ecrã
+
+---
+Task ID: 5
+Agent: Super Z (main)
+Task: v2.4 — modo escuro + temas; sem referências demo; Vercel primeiro (sync automático de env vars); chatbot HTML; socials carsaimz; ícone vermelho; botões legíveis; página Ferramentas; ROADMAP
+
+Work Log:
+- Temas: criados src/components/theme-provider.tsx (claro/escuro/sistema + accents carsai/ocean/forest/royal/mono, localStorage + prefers-color-scheme) e theme-toggle.tsx (dropdown no header desktop + menu mobile); layout.tsx com script anti-flash; globals.css com --primary vermelho da marca nos dois modos, overrides [data-theme] e color-scheme
+- Botões brancos com texto branco: causa = variant="outline" (bg-background=branco) + text-white em fundos escuros (hero e CTA Sobre) → adicionado bg-transparent; primária agora é vermelho da marca com texto branco (legível sempre)
+- Sem demo: apagados demo-data.ts e demo-store.ts; removidos ramos demo de server-db, session, api/auth, api/data, api/views, api/settings, api/chat, api/installer (reset_demo incluído), client.ts, store/app.ts, header-footer (badge), public.tsx (contas demo), wizard (fallback); chaves au.demoTitle/au.demoSub/au.useDemo removidas dos 8 idiomas (au.fullName re-adicionada)
+- Vercel primeiro: wizard reordenado (0=Vercel token+project+team, teste de ligação; 1=Supabase com sync automático das env vars via vercel_env_sync; 2=Admin; 3=Site; 4=Firebase); installer ganhou action vercel_env_sync (upsert POST /v10/projects/:id/env com PATCH em 409); workflow .github/workflows/vercel-env-sync.yml (dispatch + push schema) com redeploy opcional
+- Chatbot: rehype-raw + rehype-sanitize (schema estendido com mark/details/kbd etc.); wrapper .cb-md com CSS para HTML cru (img, tabelas, listas, code, blockquote)
+- Footer: SOCIAL_DEFAULTS com username carsaimz (facebook/instagram/youtube/github/linkedin/x/tiktok/telegram) quando admin não define; BrandMark alterna preto/vermelho conforme o tema (dark:hidden)
+- Ícone principal: scripts/gen_icons_red.py — icon-192/512, apple-touch, src/app/icon.png e apple-icon.png agora = logo vermelho sobre fundo branco
+- Página Ferramentas (/tools + nav header): Pomodoro (ciclos), Flashcards (localStorage), Notas (localStorage), Verificar certificado (GET /api/verify?serial= — banco real, devolve só nome/curso/data)
+- i18n: ~35 chaves novas (th.*, tl.*, wz.vercelFirst*, n.tools, c.optional) nos 8 idiomas; testes no browser: tema persiste, accents aplicam, Ferramentas OK, wizard passo 1 = Vercel, zero texto demo, 8 socials com defaults carsaimz
+- ROADMAP.md criado (TODO vivo P0–P5); CHANGELOG v2.4.0; bump 2.4.0 (package.json + capacitor); metadataBase adicionado
+
+Stage Summary:
+- tsc 0 erros, eslint 0 erros, build ok; testes browser reais em localhost (screenshots v24-*.png em download/)
+- Próximo passo do utilizador (P0 do ROADMAP): fornecer VERCEL_TOKEN nos segredos GitHub (ou no wizard passo 1) + configurar Supabase — o sync das credenciais passa a ser automático

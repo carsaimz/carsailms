@@ -1,7 +1,7 @@
 // Carsai LMS — API de autenticação (login, registo, sessão, logout)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { isDemoMode, demoLogin, demoRegister, verifySupabaseToken, getAnonClient, getAdminClient, db, findProfileByEmail } from '@/lib/server-db'
+import { verifySupabaseToken, getAnonClient, getAdminClient, db } from '@/lib/server-db'
 import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
 import type { Profile } from '@/lib/types'
 
@@ -18,12 +18,6 @@ export async function POST(req: NextRequest) {
 
   if (action === 'login') {
     const { email, password } = body
-    if (isDemoMode()) {
-      const user = await demoLogin(email, password)
-      if (!user) return NextResponse.json({ error: 'Credenciais inválidas' }, { status: 401 })
-      await setSessionCookie({ u: user.id, demo: true, exp: Date.now() + 7 * 86400000 })
-      return NextResponse.json({ profile: user.profile })
-    }
     const anon = getAnonClient()
     if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signInWithPassword({ email, password })
@@ -40,13 +34,6 @@ export async function POST(req: NextRequest) {
     const { name, email, password } = body
     if (!name || !email || !password) return NextResponse.json({ error: 'Preencha todos os campos' }, { status: 400 })
     if (String(password).length < 6) return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres' }, { status: 400 })
-    if (isDemoMode()) {
-      const dup = await findProfileByEmail(email)
-      if (dup) return NextResponse.json({ error: 'Este e-mail já está registado' }, { status: 400 })
-      const user = await demoRegister(name, email, password)
-      await setSessionCookie({ u: user.id, demo: true, exp: Date.now() + 7 * 86400000 })
-      return NextResponse.json({ profile: user.profile })
-    }
     const anon = getAnonClient()
     if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signUp({ email, password, options: { data: { full_name: name } } })
@@ -75,13 +62,7 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session) return NextResponse.json({ profile: null, demoMode: isDemoMode() })
-
-  if (session.demo) {
-    const { loadDemo } = await import('@/lib/demo-store')
-    const profile = loadDemo().profiles.find((u) => (u as unknown as Profile).id === session.u) as unknown as Profile
-    return NextResponse.json({ profile: profile || null, demoMode: true })
-  }
+  if (!session) return NextResponse.json({ profile: null })
 
   let user = session.t ? await verifySupabaseToken(session.t) : null
   if (!user && session.r) {
@@ -94,6 +75,6 @@ export async function GET() {
       }
     } catch { /* expirado */ }
   }
-  if (!user) return NextResponse.json({ profile: null, demoMode: false })
-  return NextResponse.json({ profile: user.profile, demoMode: false })
+  if (!user) return NextResponse.json({ profile: null })
+  return NextResponse.json({ profile: user.profile })
 }

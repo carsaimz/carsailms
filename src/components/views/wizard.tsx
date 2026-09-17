@@ -1,16 +1,16 @@
 // Carsai LMS — Wizard de instalação (primeira configuração)
+// Ordem: 1) Vercel (token) → 2) Supabase (com sync automático das env vars) → 3) Admin → 4) Site → 5) Firebase
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   Database, ShieldCheck, Sparkles, Rocket, CheckCircle2, Loader2, ArrowRight,
-  ArrowLeft, Flame, Globe, ClipboardCheck,
+  ArrowLeft, Flame, ClipboardCheck, RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -24,34 +24,71 @@ export function WizardPage() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
 
+  // Vercel — passo 1 (token usado para sincronizar as env vars automaticamente)
+  const [vc, setVc] = useState({ token: '', project: 'carsailms', repo: 'carsaimz/carsailms', team: '' })
+  const [vcStatus, setVcStatus] = useState('')
+  const [vcUser, setVcUser] = useState('')
   // Supabase
   const [sb, setSb] = useState({ url: '', anon: '', service: '', dbUrl: '' })
   const [schemaOk, setSchemaOk] = useState(false)
+  const [envSynced, setEnvSynced] = useState(false)
   // Admin
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' })
   // Site
   const [site, setSite] = useState({ site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', contact_email: 'geral@carsai.co.mz', contact_phone: '+258 84 000 0000' })
   // Firebase
   const [fb, setFb] = useState({ apiKey: '', projectId: '', senderId: '', appId: '' })
-  // Vercel
-  const [vc, setVc] = useState({ token: '', project: 'carsailms', repo: 'carsaimz/carsailms' })
-  const [vcStatus, setVcStatus] = useState('')
 
   useEffect(() => {
-    api.installer('x-status').catch(() => {})
     fetch('/api/installer').then((r) => r.json()).then((j: { supabaseConfigured?: boolean }) => {
       if (j.supabaseConfigured) setSchemaOk(true)
     }).catch(() => {})
   }, [])
 
   const steps = [
+    { key: 'wz.vercelTitle', icon: Rocket },
     { key: 'wz.dbTitle', icon: Database },
     { key: 'wz.adminTitle', icon: ShieldCheck },
     { key: 'wz.settingsTitle', icon: Sparkles },
     { key: 'wz.firebaseTitle', icon: Flame },
-    { key: 'wz.vercelTitle', icon: Rocket },
   ]
 
+  // ─── Vercel ──────────────────────────────────────────────────
+  const testVercel = async () => {
+    if (!vc.token) return toast.error(t('wz.vercelToken') + '?')
+    setBusy(true)
+    try {
+      const r = await api.installer('test_vercel', { token: vc.token })
+      if (r.ok) { setVcUser(String(r.user || '')); toast.success(`${t('wz.connOk')}${r.user ? ` (${r.user})` : ''}`) }
+      else toast.error(String(r.error))
+    } finally { setBusy(false) }
+  }
+
+  /** Envia as variáveis do Supabase (+Firebase) para a Vercel (upsert). */
+  const syncVercelEnvs = async (silent = false): Promise<boolean> => {
+    if (!vc.token) return false
+    const envs = [
+      { key: 'NEXT_PUBLIC_SUPABASE_URL', value: sb.url },
+      { key: 'NEXT_PUBLIC_SUPABASE_ANON_KEY', value: sb.anon },
+      { key: 'SUPABASE_SERVICE_ROLE_KEY', value: sb.service },
+      ...(fb.apiKey ? [
+        { key: 'NEXT_PUBLIC_FIREBASE_API_KEY', value: fb.apiKey },
+        { key: 'NEXT_PUBLIC_FIREBASE_PROJECT_ID', value: fb.projectId },
+        { key: 'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', value: fb.senderId },
+        { key: 'NEXT_PUBLIC_FIREBASE_APP_ID', value: fb.appId },
+      ] : []),
+    ].filter((e) => e.value)
+    if (!envs.length) return false
+    const r = await api.installer('vercel_env_sync', { token: vc.token, project_name: vc.project, team_id: vc.team || undefined, envs })
+    if (r.ok) {
+      setVcStatus(String(r.message))
+      return true
+    }
+    if (!silent) toast.error(String(r.error))
+    return false
+  }
+
+  // ─── Supabase ────────────────────────────────────────────────
   const testSupabase = async () => {
     if (!sb.url || !sb.service) return toast.error('Preencha URL e service key')
     setBusy(true)
@@ -73,30 +110,44 @@ export function WizardPage() {
   }
 
   const saveEnv = async () => {
+    await api.installer('save_env', { envs: {
+      NEXT_PUBLIC_SUPABASE_URL: sb.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: sb.anon, SUPABASE_SERVICE_ROLE_KEY: sb.service,
+      ...(fb.apiKey ? { NEXT_PUBLIC_FIREBASE_API_KEY: fb.apiKey, NEXT_PUBLIC_FIREBASE_PROJECT_ID: fb.projectId, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: fb.senderId, NEXT_PUBLIC_FIREBASE_APP_ID: fb.appId } : {}),
+    } })
+    toast.success('.env.local guardado')
+  }
+
+  /** Sai do passo Supabase: guarda .env.local e sincroniza a Vercel se houver token */
+  const finishSupabaseStep = async () => {
     setBusy(true)
     try {
-      await api.installer('save_env', { envs: {
-        NEXT_PUBLIC_SUPABASE_URL: sb.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: sb.anon, SUPABASE_SERVICE_ROLE_KEY: sb.service,
-        ...(fb.apiKey ? { NEXT_PUBLIC_FIREBASE_API_KEY: fb.apiKey, NEXT_PUBLIC_FIREBASE_PROJECT_ID: fb.projectId, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: fb.senderId, NEXT_PUBLIC_FIREBASE_APP_ID: fb.appId } : {}),
-      } })
-      toast.success('.env.local guardado')
+      if (sb.url && sb.anon && sb.service) {
+        await api.installer('save_env', { envs: {
+          NEXT_PUBLIC_SUPABASE_URL: sb.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: sb.anon, SUPABASE_SERVICE_ROLE_KEY: sb.service,
+        } }).catch(() => {})
+        if (vc.token) {
+          const ok = await syncVercelEnvs(true)
+          setEnvSynced(ok)
+          if (ok) toast.success(t('wz.envSynced'))
+        }
+      }
+      setStep(2)
     } finally { setBusy(false) }
   }
 
   const createAdmin = async () => {
     if (!admin.name || !admin.email || !admin.password) return toast.error(t('c.error'))
+    if (!sb.url || !sb.service) {
+      toast.error(t('wz.dbTitle') + ' — ' + t('wz.supabaseUrl'))
+      setStep(1)
+      return
+    }
     setBusy(true)
     try {
-      if (sb.url && sb.service) {
-        const r = await api.installer('create_admin', { url: sb.url, service_key: sb.service, ...admin })
-        if (!r.ok) { toast.error(String(r.error)); return }
-        toast.success(String(r.message))
-      } else {
-        // modo demo/sandbox: cria diretamente na base activa
-        await api.auth('register', admin)
-        toast.success(t('c.saved') + ' (demo)')
-      }
-      setStep(2)
+      const r = await api.installer('create_admin', { url: sb.url, service_key: sb.service, ...admin })
+      if (!r.ok) { toast.error(String(r.error)); return }
+      toast.success(String(r.message))
+      setStep(3)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
@@ -116,29 +167,6 @@ export function WizardPage() {
       await loadSettings()
       setDone(true)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
-  }
-
-  const vercelSetup = async () => {
-    if (!vc.token) return toast.error(t('wz.vercelToken') + '?')
-    setBusy(true)
-    try {
-      const envs = [
-        { key: 'NEXT_PUBLIC_SUPABASE_URL', value: sb.url },
-        { key: 'NEXT_PUBLIC_SUPABASE_ANON_KEY', value: sb.anon },
-        { key: 'SUPABASE_SERVICE_ROLE_KEY', value: sb.service },
-        ...(fb.apiKey ? [
-          { key: 'NEXT_PUBLIC_FIREBASE_API_KEY', value: fb.apiKey },
-          { key: 'NEXT_PUBLIC_FIREBASE_PROJECT_ID', value: fb.projectId },
-          { key: 'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', value: fb.senderId },
-          { key: 'NEXT_PUBLIC_FIREBASE_APP_ID', value: fb.appId },
-        ] : []),
-      ].filter((e) => e.value)
-      const r = await api.installer('vercel_setup', { token: vc.token, project_name: vc.project, repo: vc.repo, envs })
-      if (r.ok) { setVcStatus(String(r.message)); toast.success(t('wz.deployOk')) }
-      else toast.error(String(r.error))
-      const dep = await api.installer('vercel_deploy', { token: vc.token, project_name: vc.project, repo: vc.repo })
-      if (dep.ok) setVcStatus(`${vcStatus} · Deploy: ${String(dep.url)}`)
-    } finally { setBusy(false) }
   }
 
   if (done) {
@@ -183,13 +211,51 @@ export function WizardPage() {
 
         <Card className="py-0 border-stone-800 bg-stone-900/80 backdrop-blur text-stone-100">
           <CardContent className="p-6 sm:p-8">
-            {/* Passo 0: Supabase */}
+            {/* Passo 0: Vercel (primeiro) */}
             {step === 0 && (
+              <div className="space-y-4" data-testid="wizard-step-vercel">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Rocket className="w-5 h-5" /></div>
+                  <div><h2 className="font-semibold">{t('wz.vercelTitle')}</h2><p className="text-xs text-stone-400">{t('wz.vercelFirstSub')}</p></div>
+                </div>
+                <div><Label className="text-stone-300">{t('wz.vercelToken')}</Label>
+                  <Input type="password" value={vc.token} onChange={(e) => setVc({ ...vc, token: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" data-testid="wizard-vercel-token" /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label className="text-stone-300">{t('wz.projName')}</Label>
+                    <Input value={vc.project} onChange={(e) => setVc({ ...vc, project: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                  <div><Label className="text-stone-300">GitHub repo</Label>
+                    <Input value={vc.repo} onChange={(e) => setVc({ ...vc, repo: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                </div>
+                <div><Label className="text-stone-300">Team ID ({t('c.optional') || 'opcional'})</Label>
+                  <Input value={vc.team} onChange={(e) => setVc({ ...vc, team: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="team_…" /></div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={testVercel} disabled={busy || !vc.token} className="border-stone-700 hover:bg-stone-800">
+                    <RefreshCw className={cn('w-4 h-4 mr-1.5', busy && 'animate-spin')} /> {t('wz.testConn')}
+                  </Button>
+                  {sb.url && (
+                    <Button variant="outline" size="sm" onClick={() => syncVercelEnvs()} disabled={busy || !vc.token} className="border-stone-700 hover:bg-stone-800">
+                      {t('wz.vercelSyncBtn')}
+                    </Button>
+                  )}
+                </div>
+                {vcUser && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {vcUser}</p>}
+                {vcStatus && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {vcStatus}</p>}
+                <p className="text-[11px] text-stone-500">💡 {t('wz.vercelFirstNote')}</p>
+              </div>
+            )}
+
+            {/* Passo 1: Supabase */}
+            {step === 1 && (
               <div className="space-y-4" data-testid="wizard-step-db">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Database className="w-5 h-5" /></div>
                   <div><h2 className="font-semibold">{t('wz.dbTitle')}</h2><p className="text-xs text-stone-400">{t('wz.dbSub')}</p></div>
                 </div>
+                {vc.token && (
+                  <p className="text-xs bg-orange-500/10 text-orange-300 rounded-lg px-3 py-2">
+                    {envSynced ? `✓ ${t('wz.envSynced')}` : t('wz.autoSyncNote')}
+                  </p>
+                )}
                 <div><Label className="text-stone-300">{t('wz.supabaseUrl')}</Label>
                   <Input value={sb.url} onChange={(e) => setSb({ ...sb, url: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="https://xxxx.supabase.co" data-testid="wizard-sb-url" /></div>
                 <div><Label className="text-stone-300">{t('wz.anonKey')}</Label>
@@ -210,8 +276,8 @@ export function WizardPage() {
               </div>
             )}
 
-            {/* Passo 1: Admin */}
-            {step === 1 && (
+            {/* Passo 2: Admin */}
+            {step === 2 && (
               <div className="space-y-4" data-testid="wizard-step-admin">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><ShieldCheck className="w-5 h-5" /></div>
@@ -226,8 +292,8 @@ export function WizardPage() {
               </div>
             )}
 
-            {/* Passo 2: Settings */}
-            {step === 2 && (
+            {/* Passo 3: Site */}
+            {step === 3 && (
               <div className="space-y-4" data-testid="wizard-step-site">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Sparkles className="w-5 h-5" /></div>
@@ -246,8 +312,8 @@ export function WizardPage() {
               </div>
             )}
 
-            {/* Passo 3: Firebase */}
-            {step === 3 && (
+            {/* Passo 4: Firebase */}
+            {step === 4 && (
               <div className="space-y-4" data-testid="wizard-step-firebase">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Flame className="w-5 h-5" /></div>
@@ -267,30 +333,6 @@ export function WizardPage() {
               </div>
             )}
 
-            {/* Passo 4: Vercel */}
-            {step === 4 && (
-              <div className="space-y-4" data-testid="wizard-step-vercel">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Rocket className="w-5 h-5" /></div>
-                  <div><h2 className="font-semibold">{t('wz.vercelTitle')}</h2><p className="text-xs text-stone-400">{t('wz.vercelSub')}</p></div>
-                </div>
-                <div><Label className="text-stone-300">{t('wz.vercelToken')}</Label>
-                  <Input type="password" value={vc.token} onChange={(e) => setVc({ ...vc, token: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" data-testid="wizard-vercel-token" /></div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label className="text-stone-300">{t('wz.projName')}</Label>
-                    <Input value={vc.project} onChange={(e) => setVc({ ...vc, project: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                  <div><Label className="text-stone-300">GitHub repo</Label>
-                    <Input value={vc.repo} onChange={(e) => setVc({ ...vc, repo: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                </div>
-                {vcStatus && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {vcStatus}</p>}
-                <Button className="w-full" onClick={vercelSetup} disabled={busy || !vc.token}>
-                  {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Globe className="w-4 h-4 mr-2" />}
-                  {busy ? t('wz.deploying') : t('wz.deploy')}
-                </Button>
-                <p className="text-[11px] text-stone-500">💡 A integração GitHub ↔ Vercel deve estar activa para o deploy automático. Alternativa: `vercel --prod` no terminal.</p>
-              </div>
-            )}
-
             {/* Navegação */}
             <div className="flex items-center justify-between mt-8 pt-5 border-t border-stone-800">
               <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="text-stone-400">
@@ -301,6 +343,11 @@ export function WizardPage() {
                   <>
                     <Button variant="ghost" onClick={() => setStep(step + 1)} className="text-stone-500">{t('wz.skip')}</Button>
                     {step === 1 ? (
+                      <Button onClick={finishSupabaseStep} disabled={busy} data-testid="wizard-next">
+                        {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
+                        {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    ) : step === 2 ? (
                       <Button onClick={createAdmin} disabled={busy} data-testid="wizard-next">
                         {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
@@ -323,7 +370,7 @@ export function WizardPage() {
         </Card>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.0 · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.4.0 · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

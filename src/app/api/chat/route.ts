@@ -15,11 +15,6 @@ async function getSessionUser() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return { user: null as Profile | null }
-  if (session.demo) {
-    const { loadDemo } = await import('@/lib/demo-store')
-    const p = loadDemo().profiles.find((u) => (u as { id?: string }).id === session.u) as unknown as Profile
-    return { user: p || null }
-  }
   if (session.t) {
     const su = await verifySupabaseToken(session.t)
     return { user: su?.profile || null }
