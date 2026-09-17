@@ -18,7 +18,7 @@ interface AppState {
   settings: Record<string, unknown>
   settingsLoaded: boolean
   route: Route
-  navigate: (path: string, params?: Record<string, string>) => void
+  navigate: (path: string, params?: Record<string, string>, opts?: { replace?: boolean }) => void
   loadSession: () => Promise<void>
   loadSettings: () => Promise<void>
   logout: () => Promise<void>
@@ -31,6 +31,30 @@ export function urlFor(path: string, params: Record<string, string> = {}): strin
   const base = !clean || clean === 'home' ? '/' : `/${clean}`
   const qs = Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
   return qs ? `${base}?${qs}` : base
+}
+
+/** Área inicial de acordo com o role da conta (admin/instructor/student) */
+export function areaForRole(role?: string | null): string {
+  if (role === 'admin') return 'admin/dashboard'
+  if (role === 'instructor') return 'instructor/dashboard'
+  return 'student/dashboard'
+}
+
+/** Prefixo de rotas permitidas para cada role (admin tem acesso a tudo) */
+function rolePrefix(role?: string | null): string {
+  if (role === 'admin') return 'admin/'
+  if (role === 'instructor') return 'instructor/'
+  return 'student/'
+}
+
+/** Redirect automático para a área da conta. Se `redirect` foi guardado (rota
+ *  pretendida antes do login) e é compatível com o role, vai para lá. */
+export function navigateToArea(role: string | null | undefined, redirect?: string): void {
+  const { navigate } = useApp.getState()
+  const target = redirect && redirect !== 'auth' && (redirect.startsWith(rolePrefix(role)) || redirect === 'profile')
+    ? redirect
+    : areaForRole(role)
+  navigate(target, {}, { replace: true })
 }
 
 /** Converte links antigos /#/rota?id=... para URLs reais in-place (replaceState) */
@@ -64,9 +88,11 @@ export const useApp = create<AppState>((set, get) => ({
   settingsLoaded: false,
   route: { path: 'home', params: {} },
 
-  navigate: (path, params = {}) => {
+  navigate: (path, params = {}, opts) => {
     if (typeof window === 'undefined') return
-    window.history.pushState(null, '', urlFor(path, params))
+    const url = urlFor(path, params)
+    if (opts?.replace) window.history.replaceState(null, '', url)
+    else window.history.pushState(null, '', url)
     window.dispatchEvent(new Event(NAV_EVENT))
   },
 

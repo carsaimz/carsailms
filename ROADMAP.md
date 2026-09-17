@@ -90,7 +90,7 @@
 - [x] **Perfis de formadores `/t/[id]`**: JSON-LD Person + OfferCatalog, bio/avatar/cursos publicados ligados a `/c/[slug]`; nome do formador na página do curso liga ao perfil
 - [x] i18n das novidades nos 8 idiomas (53 chaves gm.*/ad.gam*/n.leaderboard)
 
-### v2.9 — Banco de perguntas, streak diário e CarsaiBot com streaming *(actual)*
+### v2.9 — Banco de perguntas, streak diário e CarsaiBot com streaming
 - [x] **Banco de perguntas reutilizável**: tabela `question_bank` (RLS por formador + admin); botão "Guardar no banco" em cada pergunta do editor de quiz; diálogo "Importar do banco de perguntas" com pesquisa, filtro por dificuldade, selecção múltipla e eliminação
 - [x] **Streak de estudo**: RPC `touch_streak` alimenta dias seguidos a estudar (idempotente por dia) ao concluir lição/quiz; bónus idempotentes nos marcos 3/7/14/30 dias (+10/+30/+50/+100); 4 medalhas automáticas de constância; banner com recorde pessoal no leaderboard; 🔥 no leaderboard público; stats de streak no admin
 - [x] **CarsaiBot com streaming**: `/api/chat` responde por SSE (`stream:true`); widget renderiza token a token; streaming real para OpenAI-compatíveis + Gemini; SDK Z.ai e fallback local em bloco único; fallback automático para JSON
@@ -98,6 +98,14 @@
 - [x] **hreflang**: sitemap.xml com `x-default` + 8 idiomas via `?lang=`; a app aplica `?lang=xx` e limpa o parâmetro
 - [x] i18n das novidades nos 8 idiomas (21 chaves qb.*/cp.askBot/gm.streak*/ad.gamStreaks) — 739 chaves × 8, 0 em falta
 - [x] CI: Dependabot GitHub Actions merged (upload-artifact v7, first-interaction v3, send-mail v21, setup-node v7)
+
+### v2.9.1 — Autenticação: sessão persistente e redirect por role *(hotfix)*
+- [x] **Auto-reparação de utilizadores "fantasma"**: linha `profiles` criada automaticamente no login e em qualquer verificação de sessão quando falta (causa raiz de "login aceite mas continuo desligado" — bounce infinito para /auth)
+- [x] **Redirect automático por role na /auth**: visitar a página de autenticação com sessão iniciada leva directamente à área da conta (admin/formador/estudante); retry de sessão ao abrir a página
+- [x] **Redirect pós-login robusto**: perfil da resposta do login usado de imediato + fallback pelo cookie + erro claro em último caso; toast "Sessão iniciada ✓"
+- [x] **Rota pretendida preservada**: RoleGuard guarda `?redirect=` e o login devolve o utilizador à rota original (se compatível com o role)
+- [x] **Registo com confirmação de e-mail**: aviso "Confirme o seu e-mail" em vez de falso sucesso
+- [x] i18n: 6 chaves novas nos 8 idiomas — 745 chaves × 8, 0 em falta
 
 ---
 

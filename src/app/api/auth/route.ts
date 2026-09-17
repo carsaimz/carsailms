@@ -28,6 +28,18 @@ export async function POST(req: NextRequest) {
     if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signInWithPassword({ email, password })
     if (error || !data.session) return NextResponse.json({ error: error?.message || 'Credenciais inválidas' }, { status: 401 })
+    // garante a linha profiles (auto-reparação de utilizadores "fantasma")
+    const admin = getAdminClient()
+    if (admin) {
+      const { data: prof } = await admin.from('profiles').select('id').eq('id', data.user.id).maybeSingle()
+      if (!prof) {
+        await admin.from('profiles').upsert({
+          id: data.user.id,
+          full_name: String(data.user.user_metadata?.full_name || email.split('@')[0] || 'Utilizador'),
+          email, role: 'student', status: 'active',
+        })
+      }
+    }
     const { data: profile } = await db().from('profiles').select('*').eq('id', data.user.id).maybeSingle()
     await setSessionCookie({
       u: data.user.id, t: data.session.access_token, r: data.session.refresh_token,

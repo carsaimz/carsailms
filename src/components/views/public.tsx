@@ -19,8 +19,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
-import { useApp } from '@/store/app'
+import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney } from '@/lib/client'
+import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, RichContent, Loading, Empty } from '@/components/lms/shared'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -802,24 +803,46 @@ export function BecomeInstructorPage() {
 // ─────────────────────────────────────────────────────────────
 // Autenticação
 // ─────────────────────────────────────────────────────────────
-export function AuthPage({ tab: initialTab }: { tab?: string }) {
+export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: string; redirect?: string }) {
   const { t, lang } = useI18n()
-  const { navigate, loadSession } = useApp()
+  const { loadSession, refreshSession } = useApp()
+  const { profile, sessionLoaded } = useApp()
   const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login')
-  const [mode, setMode] = useState<'form' | 'forgot' | 'forgotSent'>('form')
+  const [mode, setMode] = useState<'form' | 'forgot' | 'forgotSent' | 'verifyEmail'>('form')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
+  const loggedIn = sessionLoaded && !!profile
+
+  // Reforço de sessão: se o carregamento inicial falhou (rede, arranque), tenta
+  // mais uma vez — garante o redirect "visitar /auth com sessão iniciada".
+  useEffect(() => {
+    if (sessionLoaded && !profile) refreshSession()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Redirect automático: visitar /auth com sessão iniciada → área da conta
+  useEffect(() => {
+    if (sessionLoaded && profile) navigateToArea(profile.role, redirectTarget)
+  }, [sessionLoaded, profile])
 
   const submit = async () => {
     setError('')
     setBusy(true)
     try {
-      await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang })
-      await loadSession()
-      const p = useApp.getState().profile
-      toast.success(`${t('c.login')} ✓`)
-      navigate(p?.role === 'admin' ? 'admin/dashboard' : p?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard')
+      const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang })
+      // registo com confirmação de e-mail activa: mostra aviso em vez de sessão
+      if (res.needsConfirm) { setMode('verifyEmail'); return }
+      let p: ProfileLite | null | undefined = res.profile
+      if (!p) { // fallback: repõe a sessão pelo cookie
+        await loadSession()
+        p = useApp.getState().profile
+      }
+      if (!p) throw new Error(t('au.noSession'))
+      useApp.setState({ profile: p })
+      toast.success(t('au.sessionStarted'))
+      navigateToArea(p.role, redirectTarget)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('c.error'))
     } finally { setBusy(false) }
@@ -845,9 +868,25 @@ export function AuthPage({ tab: initialTab }: { tab?: string }) {
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
         </div>
+        {loggedIn ? (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" data-testid="auth-logged-in">
+            <span>{t('au.alreadyIn')}</span>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigateToArea(profile!.role, redirectTarget)}>
+              {t('au.goNow')}
+            </Button>
+          </div>
+        ) : null}
         <Card className="py-0 border-border/60 shadow-2xl" data-testid="auth-card">
           <CardContent className="p-6 sm:p-8">
-            {mode === 'form' ? (
+            {mode === 'verifyEmail' ? (
+              <div className="space-y-4 text-center" data-testid="verify-email">
+                <h2 className="text-lg font-bold">{t('au.verifyEmailTitle')}</h2>
+                <p className="text-sm text-muted-foreground">{t('au.verifyEmailSub')}</p>
+                <Button variant="outline" className="w-full h-11" onClick={() => { setMode('form'); setTab('login') }}>
+                  {t('au.backToLogin')}
+                </Button>
+              </div>
+            ) : mode === 'form' ? (
               <Tabs value={tab} onValueChange={setTab}>
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="login">{t('c.login')}</TabsTrigger>

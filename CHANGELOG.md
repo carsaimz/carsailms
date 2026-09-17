@@ -5,6 +5,18 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.9.1] — 2026-09-18
+
+### Correcções / Fixed
+- fix: **login aceite mas utilizador permanecia desligado (loop de bounce)** — quando a linha `profiles` do utilizador não existia no banco (conta criada no dashboard do Supabase, ou registo anterior à importação do schema), o login POST era aceite mas todas as verificações de sessão devolviam `profile: null` e o RoleGuard devolvia o utilizador para /auth indefinidamente. Agora o perfil é **auto-reparado** (auto-heal): é criado automaticamente no login e em qualquer verificação de sessão / self-healing of missing profile rows so ghost users can finally enter
+- fix: **redirect automático por role na página de autenticação** — visitar `/auth` com sessão iniciada redireciona de imediato para a área da conta (admin → `/admin`, formador → `/instructor`, estudante → `/student`); se o carregamento inicial da sessão falhar, é repetido uma vez ao abrir a página / visiting /auth while signed in now redirects to the account area automatically
+- fix: **redirect pós-login robusto** — o perfil devolvido directamente pela resposta do login é usado de imediato (sem depender de um segundo pedido); se falhar, há fallback pelo cookie e, em último caso, mensagem de erro clara em vez de bounce silencioso; toast "Sessão iniciada ✓" / robust post-login redirect using the POST response profile with fallbacks
+- fix: **rota pretendida preservada** — ser desviado para /auth por falta de sessão agora memoriza a rota (`?redirect=`) e devolve o utilizador lá após o login (se compatível com o role) / intended route is preserved through the login flow
+- fix: **registo com confirmação de e-mail** — quando a confirmação de e-mail está activa no Supabase, é mostrado o aviso "Confirme o seu e-mail" em vez de um falso sucesso seguido de bounce / email-confirmation notice instead of fake success on register
+
+### Técnico / Technical
+- chore: bump 2.9.1; i18n: 6 chaves novas (au.alreadyIn, au.goNow, au.verifyEmailTitle, au.verifyEmailSub, au.noSession, au.sessionStarted) nos 8 idiomas — 745 chaves × 8, 0 em falta; `navigate()` do router suporta `replace` (redirects de auth não poluem o histórico)
+
 ## [v2.9.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

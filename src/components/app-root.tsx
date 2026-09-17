@@ -43,11 +43,15 @@ const STUDENT_NAV = [
 ]
 
 function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student'; children: React.ReactNode }) {
-  const { profile, sessionLoaded, navigate } = useApp()
+  const { profile, sessionLoaded, navigate, route } = useApp()
   useEffect(() => {
-    if (sessionLoaded && !profile) navigate('auth', { tab: 'login' })
+    if (sessionLoaded && !profile) {
+      // guarda a rota pretendida para voltar lá após o login (se compatível com o role)
+      const here = route.path === 'auth' || route.path === 'home' ? '' : route.path
+      navigate('auth', { tab: 'login', ...(here ? { redirect: here } : {}) }, { replace: true })
+    }
     else if (sessionLoaded && profile && profile.role !== role && profile.role !== 'admin') navigate('student/dashboard')
-  }, [sessionLoaded, profile, role, navigate])
+  }, [sessionLoaded, profile, role, navigate, route.path])
   if (!sessionLoaded) return <Loading />
   if (!profile) return null
   return <>{children}</>
@@ -76,7 +80,7 @@ function Router() {
       case 'partners': return <PartnersPage />
       case 'donate': return <DonatePage />
       case 'tools': return <ToolsPage />
-      case 'auth': return <AuthPage tab={q.tab} />
+      case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'reset-password': return <ResetPasswordPage token={q.token} />
       case 'wizard': return <WizardPage />
       // estudante

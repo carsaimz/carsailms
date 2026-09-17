@@ -31,7 +31,7 @@ export const api = {
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
   auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>
-    post<{ profile?: ProfileLite; error?: string; message?: string; ok?: boolean }>('/api/auth', { action, ...payload }),
+    post<{ profile?: ProfileLite; error?: string; message?: string; ok?: boolean; needsConfirm?: boolean }>('/api/auth', { action, ...payload }),
   me: async () => {
     const r = await fetch('/api/auth')
     return r.json() as Promise<{ profile: ProfileLite | null }>

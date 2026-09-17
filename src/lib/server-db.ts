@@ -41,14 +41,36 @@ export function db(): SupabaseClient {
 // ─── Autenticação ────────────────────────────────────────────────
 export interface SessionUser { id: string; email: string; profile: Profile | null }
 
-/** Verifica um access token do supabase-auth */
+/** Cria a linha profiles em falta (auto-reparação) e devolve-a */
+async function ensureProfileRow(
+  admin: SupabaseClient,
+  uid: string,
+  email: string,
+  metadata?: Record<string, unknown> | null,
+): Promise<Profile | null> {
+  const meta = (metadata || {}) as Record<string, unknown>
+  const fullName = String(meta.full_name || meta.name || email.split('@')[0] || 'Utilizador')
+  const { error } = await admin.from('profiles').upsert({
+    id: uid, full_name: fullName, email, role: 'student', status: 'active',
+  })
+  if (error) return null
+  const { data: created } = await admin.from('profiles').select('*').eq('id', uid).maybeSingle()
+  return (created as unknown as Profile) || null
+}
+
+/** Verifica um access token do supabase-auth. Se a linha profiles não existir,
+ *  cria-a automaticamente (auto-reparação — evita utilizadores "fantasma" sem perfil). */
 export async function verifySupabaseToken(token: string): Promise<SessionUser | null> {
   const admin = getAdminClient()
   if (!admin) return null
   const { data, error } = await admin.auth.getUser(token)
   if (error || !data.user) return null
-  const { data: profile } = await admin.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
-  return { id: data.user.id, email: data.user.email || '', profile: (profile as unknown as Profile) || null }
+  let profile = await admin.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
+  if (!profile.data) {
+    await ensureProfileRow(admin, data.user.id, data.user.email || '', data.user.user_metadata)
+    profile = await admin.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
+  }
+  return { id: data.user.id, email: data.user.email || '', profile: (profile.data as unknown as Profile) || null }
 }
 
 export async function findProfileByEmail(email: string): Promise<Profile | null> {
