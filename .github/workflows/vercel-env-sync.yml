@@ -67,11 +67,7 @@ jobs:
               "https://api.vercel.com/v10/projects/$PROJECT_ID/env$TEAM" \
               -d "{\"key\":\"$KEY\",\"value\":\"$VALUE\",\"type\":\"encrypted\",\"target\":[\"production\",\"preview\",\"development\"]}")
             if [ "$CODE" = "409" ]; then
-              ENV_ID=$(curl -s -H "$H_AUTH" "https://api.vercel.com/v9/projects/$PROJECT_ID/env$TEAM" | python3 -c "
-import sys,json
-key='$KEY'
-envs=json.load(sys.stdin).get('envs',[])
-print(next((e['id'] for e in envs if e['key']==key),''))")
+              ENV_ID=$(curl -s -H "$H_AUTH" "https://api.vercel.com/v9/projects/$PROJECT_ID/env$TEAM" | python3 -c "import sys,json; key='$KEY'; envs=json.load(sys.stdin).get('envs',[]); print(next((e['id'] for e in envs if e['key']==key),''))")
               if [ -n "$ENV_ID" ]; then
                 PATCH=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH \
                   -H "$H_AUTH" -H "$H_JSON" \
