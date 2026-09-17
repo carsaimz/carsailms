@@ -1,0 +1,87 @@
+# 🗄️ Carsai LMS — Importar Schema Supabase (sem PC / no PC needed)
+# PT: Aplica supabase/schema.sql na base de dados Supabase directamente dos GitHub
+#     Actions. Dois métodos suportados:
+#       1. SUPABASE_DB_URL (secret)  → psql (recomendado)
+#       2. SUPABASE_ACCESS_TOKEN (secret) + ref do projecto → API de Gestão Supabase
+# EN: Applies supabase/schema.sql to the Supabase database straight from GitHub
+#     Actions. Two supported methods:
+#       1. SUPABASE_DB_URL (secret)  → psql (recommended)
+#       2. SUPABASE_ACCESS_TOKEN (secret) + project ref → Supabase Management API
+name: supabase-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_ref:
+        description: 'Ref do projecto Supabase / Supabase project ref (abc123.supabase.co → abc123)'
+        required: false
+        type: string
+      confirm:
+        description: 'Escreva SIM para confirmar / Type YES to confirm'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  apply-schema:
+    name: Aplicar schema / Apply schema
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar confirmação / Validate confirmation
+        run: |
+          CONFIRM="${{ inputs.confirm }}"
+          if [ "$CONFIRM" != "SIM" ] && [ "$CONFIRM" != "YES" ]; then
+            echo "::error::Escreva SIM no input 'confirm' para aplicar o schema. / Type YES in the 'confirm' input to apply the schema."
+            exit 1
+          fi
+
+      - name: Verificar método disponível / Check available method
+        id: method
+        run: |
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            echo "method=psql" >> $GITHUB_OUTPUT
+          elif [ -n "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "method=api" >> $GITHUB_OUTPUT
+          else
+            echo "::error::Configure SUPABASE_DB_URL ou SUPABASE_ACCESS_TOKEN nos Secrets. / Configure SUPABASE_DB_URL or SUPABASE_ACCESS_TOKEN in Secrets."
+            exit 1
+          fi
+
+      - name: 🐘 Aplicar via psql / Apply via psql
+        if: steps.method.outputs.method == 'psql'
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql && \
+            echo "### ✅ Schema aplicado via psql / schema applied via psql" >> $GITHUB_STEP_SUMMARY
+
+      - name: ☁️ Aplicar via API Supabase / Apply via Supabase API
+        if: steps.method.outputs.method == 'api'
+        run: |
+          REF="${{ inputs.project_ref }}"
+          if [ -z "$REF" ]; then
+            echo "::error::Indique o project_ref (ex.: abcdefg). / Provide the project_ref (e.g. abcdefg)."
+            exit 1
+          fi
+          python3 - "$REF" <<'PY'
+          import json, sys, urllib.request
+          import os
+          ref = sys.argv[1]
+          sql = open('supabase/schema.sql', encoding='utf-8').read()
+          req = urllib.request.Request(
+              f'https://api.supabase.com/v1/projects/{ref}/database/query',
+              data=json.dumps({'query': sql}).encode(),
+              headers={
+                  'Authorization': f"Bearer {os.environ['SUPABASE_ACCESS_TOKEN']}",
+                  'Content-Type': 'application/json',
+              },
+              method='POST')
+          with urllib.request.urlopen(req) as r:
+              print('✅ Schema aplicado / schema applied:', r.read().decode()[:200])
+          PY
+          echo "### ✅ Schema aplicado via API Supabase / schema applied via Supabase API" >> $GITHUB_STEP_SUMMARY

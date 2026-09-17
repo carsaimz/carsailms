@@ -1,0 +1,48 @@
+# 🏷️ Labeler — etiquetas automáticas por área do código / automatic labels by code area
+# PT: Usado pelo workflow pr-management (actions/labeler v5).
+# EN: Used by the pr-management workflow (actions/labeler v5).
+
+ui:
+  - changed-files:
+      - any-glob-to-any-file: 'src/components/**'
+      - any-glob-to-any-file: 'src/app/**'
+
+api:
+  - changed-files:
+      - any-glob-to-any-file: 'src/app/api/**'
+
+i18n:
+  - changed-files:
+      - any-glob-to-any-file: 'src/lib/i18n/**'
+
+database:
+  - changed-files:
+      - any-glob-to-any-file: 'supabase/**'
+      - any-glob-to-any-file: 'prisma/**'
+
+android:
+  - changed-files:
+      - any-glob-to-any-file: 'android/**'
+      - any-glob-to-any-file: 'capacitor.config.ts'
+
+chatbot:
+  - changed-files:
+      - any-glob-to-any-file: 'src/app/api/chat/**'
+      - any-glob-to-any-file: 'src/components/layout/chatbot-widget.tsx'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: '**/*.md'
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: 'package.json'
+      - any-glob-to-any-file: 'bun.lock'
+
+bot:
+  - changed-files:
+      - any-glob-to-any-file: 'scripts/**'

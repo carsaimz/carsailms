@@ -1,0 +1,89 @@
+# 🌐 Carsai LMS — Deploy Vercel (sem PC / no PC needed)
+# PT: Deploy de produção em push para main e preview em PRs, usando a Vercel CLI
+#     nos GitHub Actions. Requer segredos: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+#     Se os segredos não existirem, o job é ignorado silenciosamente.
+# EN: Production deploy on push to main and preview on PRs using the Vercel CLI
+#     on GitHub Actions. Requires secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+#     If secrets are missing, the job is silently skipped.
+name: deploy-vercel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      production:
+        description: 'Deploy de produção / Production deploy'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deploy-vercel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Vercel Deploy
+    runs-on: ubuntu-latest
+    # PT: não corre se não houver token | EN: doesn't run without a token
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar segredos / Check secrets
+        id: check
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "::notice::Segredo VERCEL_TOKEN ausente — deploy Vercel ignorado. Configure nos Secrets. / VERCEL_TOKEN secret missing — Vercel deploy skipped. Configure it in Secrets."
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Node
+        if: steps.check.outputs.skip == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Vercel CLI
+        if: steps.check.outputs.skip == 'false'
+        run: npm install -g vercel@latest
+
+      - name: Pull ambiente Vercel / Pull Vercel environment
+        if: steps.check.outputs.skip == 'false'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN" || true
+
+      - name: 🚀 Deploy produção / Production deploy
+        if: steps.check.outputs.skip == 'false' && (github.ref == 'refs/heads/main' || inputs.production == true)
+        id: prod
+        run: |
+          URL=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")
+          echo "url=$URL" >> $GITHUB_OUTPUT
+          echo "### 🚀 Produção / Production: $URL" >> $GITHUB_STEP_SUMMARY
+
+      - name: 🔍 Deploy preview (PR)
+        if: steps.check.outputs.skip == 'false' && github.event_name == 'pull_request' && inputs.production != true
+        id: preview
+        run: |
+          URL=$(vercel deploy --yes --token="$VERCEL_TOKEN")
+          echo "url=$URL" >> $GITHUB_OUTPUT
+
+      - name: 💬 Comentar URL de preview / Comment preview URL
+        if: steps.check.outputs.skip == 'false' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          URL: ${{ steps.preview.outputs.url }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --body "🌐 **Preview Vercel:** $URL" || true

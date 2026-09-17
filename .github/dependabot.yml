@@ -1,0 +1,54 @@
+# 🔄 Dependabot — Carsai LMS
+# PT: Actualizações automáticas de dependências npm e GitHub Actions, semanais.
+# EN: Automatic npm and GitHub Actions dependency updates, weekly.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:00'
+      timezone: Africa/Maputo
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - dependabot
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:30'
+      timezone: Africa/Maputo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: gradle
+    directory: '/android'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Africa/Maputo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - android
+    commit-message:
+      prefix: chore
+      include: scope

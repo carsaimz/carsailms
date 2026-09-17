@@ -1,0 +1,37 @@
+# 📝 Changelog — Carsai LMS
+
+Todas as alterações notáveis deste projecto são documentadas aqui (PT/EN).
+All notable changes to this project are documented here (PT/EN).
+
+Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [v2.0.1] — 2026-09-17
+
+### Correcções / Bug fixes
+- Corrigida a variável de inscrição (enrollment) em `/api/views course_learn` / Fixed enrollment variable in `/api/views course_learn`
+
+### Outros / Other
+- Adicionadas capturas de ecrã da plataforma / Added platform screenshots
+
+## [v2.0.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- Reconstrução completa: Next.js 16 + TypeScript + Supabase + Capacitor / Full rebuild: Next.js 16 + TypeScript + Supabase + Capacitor
+- 3 áreas: estudante, instrutor e admin + site público / 3 areas: student, instructor and admin + public site
+- Sala de aula: vídeo YouTube/Vimeo, texto rico, PDF e quizzes auto-corrigidos / Classroom: YouTube/Vimeo video, rich text, PDF and auto-graded quizzes
+- Pagamentos locais com comprovativo: M-Pesa, e-Mola, M-Kesh, PayPal / Local payments with receipt: M-Pesa, e-Mola, M-Kesh, PayPal
+- Certificados, mensagens, tickets, notificações, cupons, avaliações / Certificates, messages, tickets, notifications, coupons, reviews
+- Chatbot IA multi-provedor (Z.ai/GLM, OpenAI, Groq, OpenRouter, Gemini, custom) com contexto do banco de dados / Multi-provider AI chatbot with database context
+- 8 idiomas: PT, EN, ES, FR, DE, AR-RTL, SW, ZH / 8 languages
+- Wizard de instalação web (`/#/wizard`) + instalador CLI / Web installation wizard + CLI installer
+- Modo demo automático sem Supabase / Automatic demo mode without Supabase
+- PWA instalável / Installable PWA
+- Capacitor: shell Android leve (`com.carsaimz.lms`) / Lightweight Android shell
+
+### Documentação / Documentation
+- README e INSTALACAO com guias completos / Complete guides
+
+## [v1.0.0] — 2026-09-16
+
+### Outros / Other
+- Sistema LMS PHP+MySQL original (19 tabelas) — legado / Original PHP+MySQL LMS system (19 tables) — legacy

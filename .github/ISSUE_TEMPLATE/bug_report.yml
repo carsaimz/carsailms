@@ -1,0 +1,70 @@
+name: 🐛 Bug / Erro
+description: 🇵🇹 Reportar um problema · 🇬🇧 Report a problem
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        🇵🇹 Obrigado por reportar! Preencha os detalhes abaixo.
+        🇬🇧 Thanks for reporting! Fill in the details below.
+  - type: textarea
+    id: description
+    attributes:
+      label: 📝 Descrição / Description
+      description: 🇵🇹 O que aconteceu? · 🇬🇧 What happened?
+      placeholder: 🇵🇹 Descreva o problema... / 🇬🇧 Describe the problem...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 🔄 Passos para reproduzir / Steps to reproduce
+      placeholder: |
+        1. Ir para / Go to '...'
+        2. Clicar em / Click on '...'
+        3. Ver erro / See error
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 🗺️ Área / Area
+      options:
+        - 🌐 Público (home, catálogo, blog) / Public
+        - 🎓 Estudante / Student
+        - 👨‍🏫 Instrutor / Instructor
+        - 🛡️ Admin
+        - 🤖 Chatbot IA / AI chatbot
+        - 📱 APK Android
+        - 🗄️ Supabase / Base de dados / Database
+        - 🔧 Instalador / Installer
+        - Outra / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 💻 Plataforma / Platform
+      options:
+        - 🌍 Navegador desktop / Desktop browser
+        - 📱 Navegador mobile / Mobile browser
+        - 📲 APK Android
+        - Todos / All
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: ✅ Comportamento esperado / Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 📸 Capturas de ecrã / Screenshots
+      description: 🇵🇹 Se aplicável. · 🇬🇧 If applicable.
+  - type: textarea
+    id: extra
+    attributes:
+      label: ℹ️ Contexto extra / Extra context

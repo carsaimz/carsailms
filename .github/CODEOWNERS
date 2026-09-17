@@ -1,0 +1,7 @@
+# CODEOWNERS — Carsai LMS
+# PT: Revistores por defeito de todas as áreas do projecto.
+# EN: Default reviewers for all project areas.
+*                                   @carsaimz
+/.github/                           @carsaimz
+/supabase/                          @carsaimz
+/capacitor.config.ts                @carsaimz

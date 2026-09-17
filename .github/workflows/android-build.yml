@@ -1,0 +1,144 @@
+# 📱 Carsai LMS — Build Android (100% GitHub Actions — sem PC / no PC needed)
+# PT: Gera APK debug, APK release assinado e AAB (Play Store) em tags v* ou manualmente.
+# EN: Produces debug APK, signed release APK and AAB (Play Store) on v* tags or manually.
+#
+# Artefactos sempre disponíveis em "Actions → run → Artifacts".
+# Artifacts always available under "Actions → run → Artifacts".
+name: android-build
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Tipo de build / Build type'
+        type: choice
+        default: debug
+        options: [debug, release, both]
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android (APK debug + release + AAB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java (Temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Variáveis / Variables
+        id: vars
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "is_tag=$([[ $GITHUB_REF == refs/tags/v* ]] && echo true || echo false)" >> $GITHUB_OUTPUT
+
+      - name: Instalar dependências + Capacitor / Install deps + Capacitor
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications @capacitor/splash-screen
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Injectar versão no build.gradle / Inject version into build.gradle
+        run: |
+          cd android
+          GRADLE_FILE=app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" $GRADLE_FILE
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ steps.vars.outputs.version }}\"/" $GRADLE_FILE
+          grep -E "version(Code|Name)" $GRADLE_FILE | head -2
+
+      - name: Decodificar keystore / Decode keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+            echo "available=true" >> $GITHUB_OUTPUT
+          else
+            echo "available=false" >> $GITHUB_OUTPUT
+            echo "::notice::Keystore ausente — build release ficará não-assinado. Gere um em 'android-keystore'. / Keystore missing — release build will be unsigned. Generate one in 'android-keystore'."
+          fi
+
+      - name: 🔨 Build APK Debug
+        run: |
+          cd android && chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renomear APK debug / Rename debug APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
+
+      - name: 🔨 Build APK Release assinado / signed
+        if: steps.keystore.outputs.available == 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
+            -Pandroid.injected.signing.store.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          cp app/build/outputs/apk/release/app-release.apk ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
+
+      - name: 🔨 Build AAB (Play Store) assinado / signed
+        if: steps.keystore.outputs.available == 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        run: |
+          cd android
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
+            -Pandroid.injected.signing.store.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          cp app/build/outputs/bundle/release/app-release.aab ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
+
+      - name: Aviso keystore ausente / Missing keystore warning
+        if: steps.keystore.outputs.available != 'true' && (github.event_name == 'push' || inputs.build_type != 'debug')
+        run: echo "⚠️ Builds release/AAB ignorados — configure os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (workflow 'android-keystore' ajuda a gerar). / Release/AAB builds skipped — configure ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (the 'android-keystore' workflow helps generate them)." >> $GITHUB_STEP_SUMMARY
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: carsai-lms-android-v${{ steps.vars.outputs.version }}
+          path: output/*
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: 🚀 Anexar à Release / Attach to Release
+        if: steps.vars.outputs.is_tag == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: output/*
+          generate_release_notes: true
+
+      - name: Resumo / Summary
+        run: |
+          {
+            echo "### 📱 Android build v${{ steps.vars.outputs.version }}"
+            echo ""
+            echo "| Artefacto / Artifact | Tipo / Type |"
+            echo "|---|---|"
+            echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk | APK Debug |"
+            if [ "${{ steps.keystore.outputs.available }}" = "true" ]; then
+              echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk | APK Release (assinado/signed) |"
+              echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab | AAB Play Store (assinado/signed) |"
+            fi
+          } >> $GITHUB_STEP_SUMMARY

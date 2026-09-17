@@ -1,0 +1,90 @@
+# 🏷️ Carsai LMS — Release / Versões (sem PC / no PC needed)
+# PT: Cria uma nova versão automaticamente: bump de versão, CHANGELOG bilingue,
+#     commit, tag e GitHub Release. A tag dispara o build Android (android-build).
+# EN: Creates a new version automatically: version bump, bilingual CHANGELOG,
+#     commit, tag and GitHub Release. The tag triggers the Android build (android-build).
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versão / Version (ex.: 2.1.0)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Pré-lançamento / Pre-release'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Criar release / Create release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validar versão / Validate version
+        id: ver
+        run: |
+          VERSION="${{ inputs.version }}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Versão inválida / Invalid version: $VERSION (formato/format: x.y.z)"
+            exit 1
+          fi
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION já existe / tag already exists"
+            exit 1
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Bump de versão / Version bump
+        run: node scripts/bump-version.mjs "${{ steps.ver.outputs.version }}"
+
+      - name: Gerar CHANGELOG bilingue / Generate bilingual CHANGELOG
+        run: node scripts/gen-changelog.mjs "${{ steps.ver.outputs.version }}"
+
+      - name: Commit + Tag
+        run: |
+          git config user.name "carsaimz[bot]"
+          git config user.email "carsaimz[bot]@users.noreply.github.com"
+          git add package.json capacitor.config.ts CHANGELOG.md
+          git commit -m "chore(release): v${{ steps.ver.outputs.version }} [bilingue: nova versão / new release]" || true
+          git push origin HEAD:main
+          git tag "v${{ steps.ver.outputs.version }}"
+          git push origin "v${{ steps.ver.outputs.version }}"
+
+      - name: 🚀 GitHub Release (notas bilingues / bilingual notes)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Carsai LMS v${{ steps.ver.outputs.version }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: true
+          body: |
+            ## 🇵🇹 Português
+            **Carsai LMS v${{ steps.ver.outputs.version }}** — Plataforma de formação online da Carsai Mozambique.
+            - 📱 APK Android (debug + release assinado) e AAB para a Play Store disponíveis nos artefactos abaixo.
+            - 🌐 Web: https://carsailms.vercel.app
+            - 📝 Detalhes completos no [CHANGELOG.md](https://github.com/carsaimz/carsailms/blob/main/CHANGELOG.md).
+
+            ## 🇬🇧 English
+            **Carsai LMS v${{ steps.ver.outputs.version }}** — Online learning platform by Carsai Mozambique.
+            - 📱 Android APK (debug + signed release) and Play Store AAB available in the assets below.
+            - 🌐 Web: https://carsailms.vercel.app
+            - 📝 Full details in [CHANGELOG.md](https://github.com/carsaimz/carsailms/blob/main/CHANGELOG.md).
+
+      - name: Resumo / Summary
+        run: echo "### ✅ Release v${{ steps.ver.outputs.version }} criada / created — o build Android correu automaticamente. / the Android build was triggered automatically." >> $GITHUB_STEP_SUMMARY

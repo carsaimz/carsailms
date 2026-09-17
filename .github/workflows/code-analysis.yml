@@ -1,0 +1,76 @@
+# 🤖 CarsaiBot — Análise de código automática (bilingue PT/EN)
+# PT: Bot próprio da Carsai LMS. Em PRs publica um relatório como comentário;
+#     semanalmente em main publica no summary e abre issue se houver achados críticos.
+# EN: Carsai LMS own bot. On PRs it posts a report as a comment; weekly on main
+#     it writes the summary and opens an issue when critical findings exist.
+name: code-analysis
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'   # Segundas 06:00 UTC / Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: code-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  carsai-bot:
+    name: CarsaiBot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 🤖 Correr CarsaiBot / Run CarsaiBot
+        run: node scripts/carsai-bot.mjs --md | tee report.md
+
+      - name: 📊 Publicar no Summary / Publish to Summary
+        run: cat report.md >> $GITHUB_STEP_SUMMARY
+
+      - name: 💬 Comentar no PR / Comment on PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "## 🤖 CarsaiBot — Relatório / Report"
+            echo ""
+            cat report.md
+          } > comment.md
+          # actualiza comentário existente em vez de duplicar / update existing comment instead of duplicating
+          BOT_ID=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq '.actor.id' || echo "")
+          EXISTING=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("## 🤖 CarsaiBot")) | .id' | head -1 || true)
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$EXISTING" -F body=@comment.md > /dev/null
+          else
+            gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+          fi
+
+      - name: 🚨 Abrir issue (achados críticos / critical findings)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CRITICAL=$(grep -cE '⚠️' report.md || true)
+          if [ "${CRITICAL:-0}" -gt 0 ]; then
+            gh issue create \
+              --title "🤖 CarsaiBot: achados críticos na análise de código / critical code-analysis findings" \
+              --body-file report.md \
+              --label "bot,code-review" || true
+          fi

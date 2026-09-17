@@ -1,0 +1,39 @@
+# 🧹 Carsai LMS — Stale (manter o repositório arrumado / keep the repo tidy)
+# PT: Marca issues/PRs inactivos como "stale" e fecha-os após mais inactividade.
+# EN: Marks inactive issues/PRs as "stale" and closes them after further inactivity.
+name: stale
+
+on:
+  schedule:
+    - cron: '0 5 * * *'   # Diário / Daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 30
+          days-before-close: 7
+          stale-issue-message: |
+            🇵🇹 Esta issue está inactiva há 30 dias. Será fechada em 7 dias sem actividade. Adicione um comentário para a manter aberta.
+
+            🇬🇧 This issue has been inactive for 30 days. It will be closed in 7 days without activity. Comment to keep it open.
+          stale-pr-message: |
+            🇵🇹 Este PR está inactivo há 30 dias. Será fechado em 7 dias sem actividade.
+
+            🇬🇧 This PR has been inactive for 30 days. It will be closed in 7 days without activity.
+          close-issue-message: |
+            🇵🇹 Fechado por inactividade. Reabra se ainda for relevante.
+
+            🇬🇧 Closed due to inactivity. Reopen if still relevant.
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: pinned,bug
+          exempt-pr-labels: pinned,work-in-progress

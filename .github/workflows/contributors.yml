@@ -1,0 +1,102 @@
+# 🏆 Carsai LMS — Contribuidores (bilingue PT/EN)
+# PT: Gera/actualiza CONTRIBUTORS.md a partir do histórico git e mantém a tabela
+#     de contribuidores. Corre em cada push para main, mensalmente e manualmente.
+# EN: Generates/updates CONTRIBUTORS.md from git history and maintains the
+#     contributors list. Runs on every push to main, monthly and manually.
+name: contributors
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 1 * *'   # No dia 1 de cada mês / 1st day of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  contributors:
+    name: Actualizar contribuidores / Update contributors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gerar CONTRIBUTORS.md / Generate CONTRIBUTORS.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          # autores únicos dos commits / unique commit authors
+          gh api "repos/$REPO/commits?per_page=100" --paginate \
+            --jq '.[] | {login: .author.login, name: .commit.author.name, email: .commit.author.email} | @json' \
+            > /tmp/raw.json || echo "[]" > /tmp/raw.json
+
+          python3 << 'PY'
+          import json, subprocess, os
+          seen, order = {}, []
+          try:
+              with open('/tmp/raw.json') as f:
+                  for line in f:
+                      line = line.strip()
+                      if not line: continue
+                      try: d = json.loads(line)
+                      except: continue
+                      email = d.get('email') or ''
+                      if not email or 'noreply' in email and not d.get('login'): pass
+                      if '[bot]' in (d.get('login') or ''): continue
+                      key = d.get('login') or email
+                      if key not in seen:
+                          seen[key] = d
+                          order.append(d)
+          except FileNotFoundError:
+              pass
+
+          # fallback: git log local / fallback via local git log
+          if not order:
+              out = subprocess.run(['git','log','--pretty=format:%an|%ae'],
+                                   capture_output=True, text=True).stdout
+              for l in out.splitlines():
+                  if not l: continue
+                  name, email = l.split('|', 1)
+                  key = email
+                  if key not in seen and '[bot]' not in name:
+                      seen[key] = {'name': name, 'email': email, 'login': None}
+                      order.append(seen[key])
+
+          pt = ["# 🏆 Contribuidores — Carsai LMS", "",
+                "Obrigado a todos que constroem a plataforma de formação da Carsai Mozambique! 🇲🇿", ""]
+          en = ["# 🏆 Contributors — Carsai LMS", "",
+                "Thanks to everyone building the Carsai Mozambique learning platform! 🇲🇿", ""]
+          pt.append("| Contribuidor / Contributor | Commits |")
+          en.append("| Contributor | Commits |")
+          pt.append("|---|---|"); en.append("|---|---|")
+          for d in order:
+              login = d.get('login')
+              name = d.get('name') or login or 'anon'
+              out = subprocess.run(['git','log','--author', d.get('email') or name,
+                                    '--oneline'], capture_output=True, text=True).stdout
+              n = len([x for x in out.splitlines() if x])
+              ident = f"[@{login}](https://github.com/{login})" if login else name
+              row = f"| {ident} | {n} |"
+              pt.append(row); en.append(row)
+          content = "\n".join(pt) + "\n\n---\n\n" + "\n".join(en) + "\n"
+          with open('CONTRIBUTORS.md', 'w') as f:
+              f.write(content)
+          print(f"✅ CONTRIBUTORS.md gerado com {len(order)} contribuidor(es) / generated with {len(order)} contributor(s)")
+          PY
+
+      - name: Commit (se mudou / if changed)
+        run: |
+          git config user.name "carsaimz[bot]"
+          git config user.email "carsaimz[bot]@users.noreply.github.com"
+          if git diff --quiet CONTRIBUTORS.md 2>/dev/null || [ ! -f CONTRIBUTORS.md ]; then
+            echo "Sem alterações / No changes"
+          else
+            git add CONTRIBUTORS.md
+            git commit -m "docs: actualizar contribuidores / update contributors [CarsaiBot]"
+            git push origin HEAD:${{ github.ref_name == 'main' && 'main' || 'main' }} || \
+              git push origin HEAD:main
+          fi

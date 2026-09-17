@@ -1,0 +1,52 @@
+name: 💡 Funcionalidade / Feature
+description: 🇵🇹 Sugerir uma ideia · 🇬🇧 Suggest an idea
+title: '[Feature]: '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        🇵🇹 Obrigado pela ideia! Descreva-a abaixo.
+        🇬🇧 Thanks for the idea! Describe it below.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 🎯 Problema ou necessidade / Problem or need
+      description: 🇵🇹 Que problema resolve? · 🇬🇧 Which problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 💡 Solução proposta / Proposed solution
+      description: 🇵🇹 O que gostaria que existisse? · 🇬🇧 What would you like to exist?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 🗺️ Área / Area
+      options:
+        - 🌐 Público (home, catálogo, blog) / Public
+        - 🎓 Estudante / Student
+        - 👨‍🏫 Instrutor / Instructor
+        - 🛡️ Admin
+        - 🤖 Chatbot IA / AI chatbot
+        - 📱 APK Android
+        - 🗄️ Supabase / Base de dados / Database
+        - 🔧 Instalador / Installer / CI/CD
+        - Outra / Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: priority
+    attributes:
+      label: ⭐ Prioridade / Priority
+      options:
+        - label: Alta — bloqueia o uso / High — blocks usage
+        - label: Média / Medium
+        - label: Baixa — nice to have / Low — nice to have
+  - type: textarea
+    id: extra
+    attributes:
+      label: ℹ️ Contexto extra / Extra context
