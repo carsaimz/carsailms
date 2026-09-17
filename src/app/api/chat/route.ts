@@ -85,7 +85,7 @@ function localFallbackReply(question: string, dbContext: string): string {
   } else if (has('certificado', 'certificate')) {
     body = 'Ao concluir todas as aulas e atingir a pontuação mínima nos testes, o certificado é emitido automaticamente com código único de verificação — pode descarregá-lo em PDF na área do estudante.'
   } else if (has('contacto', 'suporte', 'apoio', 'email', 'telefone', 'help', 'support')) {
-    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail geral@carsai.co.mz. Respondemos em até 24 horas úteis.'
+    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail suporte.carsaimz@gmail.com. Respondemos em até 24 horas úteis.'
   } else if (has('formador', 'instrutor', 'ensinar', 'instructor', 'teacher')) {
     body = 'Para ser formador: crie a conta, submeta a candidatura com o seu currículo pela página “Virar Formador” e, após aprovação, publique cursos e ganhe com cada inscrição.'
   } else {

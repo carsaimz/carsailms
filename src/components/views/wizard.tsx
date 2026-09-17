@@ -35,7 +35,7 @@ export function WizardPage() {
   // Admin
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' })
   // Site
-  const [site, setSite] = useState({ site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', contact_email: 'geral@carsai.co.mz', contact_phone: '+258 84 000 0000' })
+  const [site, setSite] = useState({ site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', contact_email: 'carsaimozambique@gmail.com', contact_phone: '+258 84 000 0000' })
   // Firebase
   const [fb, setFb] = useState({ apiKey: '', projectId: '', senderId: '', appId: '' })
 

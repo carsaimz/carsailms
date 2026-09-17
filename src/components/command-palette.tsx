@@ -39,11 +39,17 @@ export function CommandPalette() {
       .catch(() => {})
   }, [open, courses.length])
 
-  // fecha ao navegar (inclui voltar/avançar do browser)
+  // fecha ao navegar (pushState interno, voltar/avançar do browser e links antigos #/)
   useEffect(() => {
     const close = () => setOpen(false)
+    window.addEventListener('popstate', close)
     window.addEventListener('hashchange', close)
-    return () => window.removeEventListener('hashchange', close)
+    window.addEventListener('carsai:navigate', close)
+    return () => {
+      window.removeEventListener('popstate', close)
+      window.removeEventListener('hashchange', close)
+      window.removeEventListener('carsai:navigate', close)
+    }
   }, [])
 
   const go = (path: string, params?: Record<string, string>) => { setOpen(false); navigate(path, params) }

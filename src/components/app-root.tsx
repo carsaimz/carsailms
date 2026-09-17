@@ -1,10 +1,10 @@
-// Carsai LMS — Raiz da aplicação (router hash + layouts)
+// Carsai LMS — Raiz da aplicação (router History API + layouts)
 'use client'
 import React, { useEffect } from 'react'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
-import { useApp, initHashRouter } from '@/store/app'
+import { useApp, initRouter } from '@/store/app'
 import { I18nProvider } from '@/lib/i18n'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
@@ -26,7 +26,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -104,6 +104,7 @@ function Router() {
       case 'admin/comments': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
       case 'admin/notifications': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
       case 'admin/tickets': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
+      case 'admin/email': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><EmailAdmin /></AreaShell></RoleGuard>
       case 'admin/testimonials': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TestimonialsAdmin /></AreaShell></RoleGuard>
       case 'admin/partners': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
       case 'admin/donations': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
@@ -130,7 +131,7 @@ function Router() {
 
 function RootWithRouter() {
   useEffect(() => {
-    const cleanup = initHashRouter((r) => {
+    const cleanup = initRouter((r) => {
       useApp.setState({ route: r })
     })
     useApp.getState().loadSession()

@@ -198,6 +198,20 @@ export const FR: Dict = {
 
   'au.fullName': 'Votre nom',
   'n.tools': 'Outils',
+  // v2.6 — E-mail (SMTP) et envoi manuel
+  'em.title': 'E-mail', 'em.sub': 'Envoi manuel d’e-mails aux utilisateurs sélectionnés et test du serveur SMTP',
+  'em.notConfigured': 'SMTP non configuré', 'em.smtpHint': 'configurez-le dans l’onglet E-mail des Paramètres ou via les variables SMTP_* sur le serveur',
+  'em.smtpNote': 'Pour Gmail : smtp.gmail.com, port 587 et un Mot de passe d’application (pas le mot de passe habituel). Vous pouvez aussi définir les variables d’environnement SMTP_HOST, SMTP_USER et SMTP_PASS sur Vercel.',
+  'em.smtpHost': 'Serveur SMTP', 'em.smtpPort': 'Port', 'em.smtpUser': 'Utilisateur (e-mail)', 'em.smtpPass': 'Mot de passe',
+  'em.smtpSecure': 'Connexion sécurisée', 'em.smtpFromName': 'Nom de l’expéditeur', 'em.smtpFromEmail': 'E-mail de l’expéditeur',
+  'em.supportEmail': 'E-mail du support',
+  'em.testTo': 'Envoyer un test à', 'em.test': 'Tester SMTP', 'em.testOk': 'E-mail de test envoyé avec succès',
+  'em.composeT': 'Rédiger un e-mail', 'em.recipients': 'Destinataires', 'em.allUsers': 'Tous les utilisateurs',
+  'em.byRole': 'Par profil', 'em.customList': 'Liste personnalisée', 'em.customPh': 'e-mails séparés par virgule, point-virgule ou espace',
+  'em.subject': 'Objet', 'em.message': 'Message', 'em.send': 'Envoyer l’e-mail', 'em.sending': 'Envoi...',
+  'em.sentOk': 'E-mails envoyés', 'em.failed': 'échecs', 'em.needFields': 'Remplissez l’objet et le message',
+  'em.maxNote': '500 destinataires maximum par envoi. Les notifications automatiques (paiements, certificats, tickets, dons, bienvenue) utilisent le même serveur SMTP.',
+
 }
 
 // Alemão
@@ -396,6 +410,20 @@ export const DE: Dict = {
 
   'au.fullName': 'Ihr Name',
   'n.tools': 'Werkzeuge',
+  // v2.6 — E-Mail (SMTP) und manueller Versand
+  'em.title': 'E-Mail', 'em.sub': 'E-Mails manuell an ausgewählte Nutzer senden und den SMTP-Server testen',
+  'em.notConfigured': 'SMTP nicht konfiguriert', 'em.smtpHint': 'im Tab E-Mail der Einstellungen oder über SMTP_*-Variablen auf dem Server konfigurieren',
+  'em.smtpNote': 'Für Gmail: smtp.gmail.com, Port 587 und ein App-Passwort (nicht das normale Passwort). Alternativ die Umgebungsvariablen SMTP_HOST, SMTP_USER und SMTP_PASS auf Vercel setzen.',
+  'em.smtpHost': 'SMTP-Server', 'em.smtpPort': 'Port', 'em.smtpUser': 'Benutzer (E-Mail)', 'em.smtpPass': 'Passwort',
+  'em.smtpSecure': 'Sichere Verbindung', 'em.smtpFromName': 'Absendername', 'em.smtpFromEmail': 'Absender-E-Mail',
+  'em.supportEmail': 'Support-E-Mail',
+  'em.testTo': 'Test senden an', 'em.test': 'SMTP testen', 'em.testOk': 'Test-E-Mail erfolgreich gesendet',
+  'em.composeT': 'E-Mail schreiben', 'em.recipients': 'Empfänger', 'em.allUsers': 'Alle Nutzer',
+  'em.byRole': 'Nach Rolle', 'em.customList': 'Eigene Liste', 'em.customPh': 'E-Mails getrennt durch Komma, Semikolon oder Leerzeichen',
+  'em.subject': 'Betreff', 'em.message': 'Nachricht', 'em.send': 'E-Mail senden', 'em.sending': 'Wird gesendet...',
+  'em.sentOk': 'E-Mails gesendet', 'em.failed': 'Fehler', 'em.needFields': 'Betreff und Nachricht ausfüllen',
+  'em.maxNote': 'Maximal 500 Empfänger pro Sendung. Automatische Benachrichtigungen (Zahlungen, Zertifikate, Tickets, Spenden, Willkommen) nutzen denselben SMTP-Server.',
+
 }
 
 // Árabe (RTL)
@@ -594,4 +622,18 @@ export const AR: Dict = {
 
   'au.fullName': 'اسمك',
   'n.tools': 'الأدوات',
+  // v2.6 — البريد الإلكتروني (SMTP) والإرسال اليدوي
+  'em.title': 'البريد الإلكتروني', 'em.sub': 'إرسال رسائل يدوية إلى مستخدمين محددين واختبار خادم SMTP',
+  'em.notConfigured': 'لم يتم تكوين SMTP', 'em.smtpHint': 'كوّنه في تبويب البريد ضمن الإعدادات أو عبر متغيرات SMTP_* على الخادم',
+  'em.smtpNote': 'للـ Gmail استخدم smtp.gmail.com والمنفذ 587 وكلمة مرور تطبيق (وليس كلمة المرور العادية). يمكن أيضاً تعيين متغيرات البيئة SMTP_HOST وSMTP_USER وSMTP_PASS في Vercel.',
+  'em.smtpHost': 'خادم SMTP', 'em.smtpPort': 'المنفذ', 'em.smtpUser': 'المستخدم (البريد)', 'em.smtpPass': 'كلمة المرور',
+  'em.smtpSecure': 'اتصال آمن', 'em.smtpFromName': 'اسم المرسل', 'em.smtpFromEmail': 'بريد المرسل',
+  'em.supportEmail': 'بريد الدعم',
+  'em.testTo': 'إرسال اختبار إلى', 'em.test': 'اختبار SMTP', 'em.testOk': 'تم إرسال رسالة الاختبار بنجاح',
+  'em.composeT': 'كتابة رسالة', 'em.recipients': 'المستلمون', 'em.allUsers': 'جميع المستخدمين',
+  'em.byRole': 'حسب الدور', 'em.customList': 'قائمة مخصصة', 'em.customPh': 'العناوين مفصولة بفاصلة أو فاصلة منقوطة أو مسافة',
+  'em.subject': 'الموضوع', 'em.message': 'الرسالة', 'em.send': 'إرسال الرسالة', 'em.sending': 'جارٍ الإرسال...',
+  'em.sentOk': 'تم إرسال الرسائل', 'em.failed': 'فشل', 'em.needFields': 'املأ الموضوع والرسالة',
+  'em.maxNote': 'الحد الأقصى 500 مستلم لكل إرسال. الإشعارات التلقائية (المدفوعات، الشهادات، التذاكر، التبرعات، الترحيب) تستخدم نفس خادم SMTP.',
+
 }

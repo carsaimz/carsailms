@@ -1,12 +1,16 @@
-// Carsai LMS — Store global (Zustand)
+// Carsai LMS — Store global (Zustand) — router com History API (URLs reais: /courses, /admin, ...)
+// Links antigos /#/rota são convertidos automaticamente para /rota (compatibilidade com QR codes e partilhas).
 'use client'
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
 
 export interface Route {
-  path: string                          // ex: 'student/dashboard'
+  path: string                          // ex: 'student/dashboard' (sem barra inicial; 'home' = /)
   params: Record<string, string>        // ex: { id: 'crs1' }
 }
+
+// Evento interno disparado após pushState (popstate só cobre voltar/avançar)
+export const NAV_EVENT = 'carsai:navigate'
 
 interface AppState {
   profile: ProfileLite | null
@@ -21,15 +25,36 @@ interface AppState {
   refreshSession: () => Promise<void>
 }
 
-function parseHash(): Route {
-  if (typeof window === 'undefined') return { path: 'home', params: {} }
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  const [pathPart, query] = hash.split('?')
-  const params: Record<string, string> = {}
-  if (query) {
-    for (const [k, v] of new URLSearchParams(query)) params[k] = v
+/** Constrói URL real a partir de path relativo ('courses', 'admin/users', 'home') + params */
+export function urlFor(path: string, params: Record<string, string> = {}): string {
+  const clean = path.replace(/^\/+|\/+$/g, '')
+  const base = !clean || clean === 'home' ? '/' : `/${clean}`
+  const qs = Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+  return qs ? `${base}?${qs}` : base
+}
+
+/** Converte links antigos /#/rota?id=... para URLs reais in-place (replaceState) */
+function migrateLegacyHash(): void {
+  if (typeof window === 'undefined') return
+  const { hash, search } = window.location
+  if (hash && hash.startsWith('#/')) {
+    const target = hash.slice(1) // '/courses?id=5'
+    const final = target.includes('?') || !search ? target : `${target}${search}`
+    try {
+      window.history.replaceState(null, '', final)
+    } catch { /* ignore */ }
   }
-  return { path: pathPart || 'home', params }
+}
+
+function parseLocation(): Route {
+  if (typeof window === 'undefined') return { path: 'home', params: {} }
+  migrateLegacyHash()
+  const clean = window.location.pathname.replace(/^\/+|\/+$/g, '')
+  const params: Record<string, string> = {}
+  if (window.location.search) {
+    for (const [k, v] of new URLSearchParams(window.location.search)) params[k] = v
+  }
+  return { path: clean || 'home', params }
 }
 
 export const useApp = create<AppState>((set, get) => ({
@@ -40,8 +65,9 @@ export const useApp = create<AppState>((set, get) => ({
   route: { path: 'home', params: {} },
 
   navigate: (path, params = {}) => {
-    const qs = Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
-    window.location.hash = `/${path}${qs ? `?${qs}` : ''}`
+    if (typeof window === 'undefined') return
+    window.history.pushState(null, '', urlFor(path, params))
+    window.dispatchEvent(new Event(NAV_EVENT))
   },
 
   loadSession: async () => {
@@ -76,16 +102,23 @@ export const useApp = create<AppState>((set, get) => ({
   },
 }))
 
-// Listener global do hash
-export function initHashRouter(onChange: (r: Route) => void) {
+// Listener global do router (History API: popstate para voltar/avançar + NAV_EVENT para pushState)
+export function initRouter(onChange: (r: Route) => void) {
   const handler = () => {
-    const r = parseHash()
+    const r = parseLocation()
     onChange(r)
     window.scrollTo({ top: 0 })
   }
   if (typeof window !== 'undefined') {
-    window.addEventListener('hashchange', handler)
+    window.addEventListener('popstate', handler)
+    window.addEventListener(NAV_EVENT, handler)
     handler()
   }
-  return () => window.removeEventListener('hashchange', handler)
+  return () => {
+    window.removeEventListener('popstate', handler)
+    window.removeEventListener(NAV_EVENT, handler)
+  }
 }
+
+// Compatibilidade com código existente
+export const initHashRouter = initRouter

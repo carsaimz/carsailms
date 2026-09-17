@@ -544,7 +544,7 @@ export function CertificatesPage() {
       const map: Record<string, string> = {}
       for (const c of certs) {
         try {
-          map[c.serial] = await QRCode.toDataURL(`${origin}/#/tools?verify=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
+          map[c.serial] = await QRCode.toDataURL(`${origin}/tools?verify=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
         } catch { /* ignore */ }
       }
       if (alive) setQrMap(map)

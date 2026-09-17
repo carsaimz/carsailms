@@ -5,6 +5,23 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.6.0] — 2026-09-17
+
+### Novas funcionalidades / Features
+- feat: **URLs reais** — substituído o hash-router (`/#/courses`) por History API (`/courses`, `/admin`, `/student/...`); rota catch-all `[[...slug]]`; links antigos com `#/` são convertidos automaticamente (compatibilidade com QR codes e partilhas) / real path routing with legacy hash auto-migration
+- feat: **sistema de e-mail SMTP** — nodemailer + templates com a marca Carsai; notificações automáticas: boas-vindas no registo, pagamento aprovado/rejeitado, certificado emitido, inscrição em curso, ticket recebido, resposta do suporte, doação confirmada, candidatura de parceria / full SMTP email system with branded templates and automatic transactional notifications
+- feat: **página admin Email** — envio manual para todos os utilizadores, por perfil ou lista personalizada (máx. 500), editor rich-text, registo no diário de actividade / admin manual email sending
+- feat: **Configurações → Email** — host/porta/utilizador/palavra-passe/seguro/remetente + e-mail de suporte + botão "Testar SMTP" (fallback: variáveis `SMTP_*` na Vercel)
+- feat: **ícones oficiais da app Android** — `assets/` para `@capacitor/assets` (ícone 1024, foreground/background adaptativos, splash 2732) gerados a partir dos ícones do repo `carsailms-app`; workflow Android gera automaticamente / official Android launcher icons via @capacitor/assets
+
+### Corrigido / Fixed
+- fix: i18n **completo** — 128 chaves em falta em Espanhol traduzidas (Sobre, Virar Formador, Contacto, Termos, Privacidade, ajuda de documentos); 652 chaves × 8 idiomas verificados por script
+- fix: e-mails oficiais actualizados — geral `carsaimozambique@gmail.com`, suporte `suporte.carsaimz@gmail.com` (footer, contacto, termos, privacidade, CarsaiBot, schema seed)
+
+### Técnico / Technical
+- chore: bump 2.6.0; `@capacitor/assets` como devDependency; sitemap com todas as páginas públicas reais
+- i18n: chaves em.* nos 8 idiomas
+
 ## [v2.5.0] — 2026-09-17
 
 ### Novas funcionalidades / Features

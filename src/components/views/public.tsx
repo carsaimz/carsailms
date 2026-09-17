@@ -637,7 +637,7 @@ export function ContactPage() {
           <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
           <div className="space-y-4 mt-8">
             {[
-              { icon: Mail, v: String(settings.contact_email || 'geral@carsai.co.mz') },
+              { icon: Mail, v: String(settings.contact_email || 'carsaimozambique@gmail.com') },
               { icon: Phone, v: String(settings.contact_phone || '+258 84 000 0000') },
               { icon: MapPin, v: String(settings.address || 'Maputo, Moçambique') },
             ].map((c, i) => (

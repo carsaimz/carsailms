@@ -7,10 +7,10 @@ import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'api_secret']
+const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
   site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
-  contact_email: 'geral@carsai.co.mz', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
+  contact_email: 'carsaimozambique@gmail.com', support_email: 'suporte.carsaimz@gmail.com', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
   payment_methods: [], facebook: '', instagram: '', youtube: '',
   github: '', linkedin: '', twitter: '', tiktok: '', telegram: '',
   installed: false,

@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
+import { notifyDataEvent } from '@/lib/mailer'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,7 @@ const ALLOWED: Record<string, string[]> = {
   partner_applications: ['id', 'org_name', 'contact_name', 'email', 'phone', 'kind', 'message', 'status'],
 }
 
-const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'api_secret']
+const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
 
 async function getSessionUser() {
   const jar = await cookies()
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
       if ((body as { op?: string })?.op === 'select') {
         return NextResponse.json({ data: [], count: 0, notConfigured: true })
       }
-      return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
+      return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
     }
     throw e
   }
@@ -349,11 +350,14 @@ async function handleData(req: NextRequest) {
     if (body.op === 'insert' && payload) {
       const res = await client.from(T).insert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      // notificações automáticas (pagamentos, certificados, tickets, doações, …) — nunca falha
+      await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null)
       return NextResponse.json({ data: res.data })
     }
     if (body.op === 'upsert' && payload) {
       const res = await client.from(T).upsert(payload).select().single()
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
       return NextResponse.json({ data: res.data })
     }
     if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
@@ -365,6 +369,7 @@ async function handleData(req: NextRequest) {
       }
       const res = await (body.op === 'update' ? mq.select().single() : mq) as { error: { message: string } | null; data: unknown }
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
+      if (body.op === 'update') await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
       return NextResponse.json({ data: res.data })
     }
     return NextResponse.json({ error: 'Pedido mal formado' }, { status: 400 })

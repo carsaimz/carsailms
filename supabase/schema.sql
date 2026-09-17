@@ -348,7 +348,8 @@ insert into site_settings (key, value) values
   ('site_name', '"Carsai LMS"'),
   ('site_tagline', '"Aprende hoje, lidera amanhã"'),
   ('currency', '"MZN"'),
-  ('contact_email', '"geral@carsai.co.mz"'),
+  ('contact_email', '"carsaimozambique@gmail.com"'),
+  ('support_email', '"suporte.carsaimz@gmail.com"'),
   ('installed', 'false')
 on conflict (key) do nothing;
 

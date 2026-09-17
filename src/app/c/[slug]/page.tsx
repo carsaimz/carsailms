@@ -98,7 +98,7 @@ export default async function CourseLandingPage({ params }: { params: Promise<{ 
   const priceLabel = course.is_free
     ? 'Gratuito'
     : `${(course.discount_price ?? course.price).toLocaleString('pt-PT')} ${course.currency}`
-  const appUrl = `${BASE}/#/course?id=${course.id}`
+  const appUrl = `${BASE}/course?id=${course.id}`
   const levelLabel = ({ beginner: 'Iniciante', intermediate: 'Intermédio', advanced: 'Avançado' } as Record<string, string>)[course.level] || course.level
 
   const jsonLd = {

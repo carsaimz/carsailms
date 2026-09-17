@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db } from '@/lib/server-db'
 import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
+import { sendWelcomeEmail } from '@/lib/mailer'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (action === 'login') {
     const { email, password } = body
     const anon = getAnonClient()
-    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
+    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signInWithPassword({ email, password })
     if (error || !data.session) return NextResponse.json({ error: error?.message || 'Credenciais inválidas' }, { status: 401 })
     const { data: profile } = await db().from('profiles').select('*').eq('id', data.user.id).maybeSingle()
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     if (!name || !email || !password) return NextResponse.json({ error: 'Preencha todos os campos' }, { status: 400 })
     if (String(password).length < 6) return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres' }, { status: 400 })
     const anon = getAnonClient()
-    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/#/wizard)' }, { status: 503 })
+    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
     const { data, error } = await anon.auth.signUp({ email, password, options: { data: { full_name: name } } })
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
     const uid = data.user?.id
@@ -48,8 +49,10 @@ export async function POST(req: NextRequest) {
       if (!prof) await admin.from('profiles').upsert({ id: uid, full_name: name, email, role: 'student', status: 'active' })
       const { data: profile } = await db().from('profiles').select('*').eq('id', uid).maybeSingle()
       await setSessionCookie({ u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 })
+      void sendWelcomeEmail(email, name) // e-mail de boas-vindas (silencioso se SMTP ausente)
       return NextResponse.json({ profile })
     }
+    void sendWelcomeEmail(email, name)
     return NextResponse.json({ ok: true, needsConfirm: true, message: 'Verifique o seu e-mail para confirmar a conta.' })
   }
 

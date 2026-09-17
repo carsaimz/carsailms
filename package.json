@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
@@ -71,6 +71,7 @@
     "next-auth": "^4.24.15",
     "next-intl": "^4.14.5",
     "next-themes": "^0.4.6",
+    "nodemailer": "^7.0.13",
     "pg": "^8.23.0",
     "prisma": "^6.11.1",
     "qrcode": "^1.5.4",
@@ -96,7 +97,9 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@tailwindcss/postcss": "^4",
+    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -107,5 +110,5 @@
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
   },
-  "description": "Carsai LMS — Plataforma de formação online da Carsai Mozambique"
+  "description": "Carsai LMS \u2014 Plataforma de forma\u00e7\u00e3o online da Carsai Mozambique"
 }

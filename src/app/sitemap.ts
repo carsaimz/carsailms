@@ -1,4 +1,4 @@
-// Carsai LMS — sitemap.xml (páginas SSR + páginas públicas do hash-router)
+// Carsai LMS — sitemap.xml (todas as páginas públicas com URLs reais + páginas SSR /c/[slug])
 import type { MetadataRoute } from 'next'
 import { getAdminClient } from '@/lib/server-db'
 
@@ -9,10 +9,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
   const now = new Date()
 
-  // Páginas estáticas (o app usa hash-router — só / é indexável directamente)
-  const entries: MetadataRoute.Sitemap = [
-    { url: base, lastModified: now, changeFrequency: 'daily', priority: 1 },
+  // Páginas públicas (URLs reais — áreas autenticadas ficam fora via robots.ts)
+  const publicPaths: { path: string; freq: MetadataRoute.Sitemap[number]['changeFrequency']; prio: number }[] = [
+    { path: '', freq: 'daily', prio: 1 },
+    { path: 'courses', freq: 'daily', prio: 0.9 },
+    { path: 'blog', freq: 'weekly', prio: 0.7 },
+    { path: 'about', freq: 'monthly', prio: 0.6 },
+    { path: 'contact', freq: 'monthly', prio: 0.5 },
+    { path: 'testimonials', freq: 'weekly', prio: 0.6 },
+    { path: 'partners', freq: 'weekly', prio: 0.6 },
+    { path: 'donate', freq: 'weekly', prio: 0.6 },
+    { path: 'tools', freq: 'monthly', prio: 0.5 },
+    { path: 'become-instructor', freq: 'monthly', prio: 0.5 },
+    { path: 'terms', freq: 'yearly', prio: 0.3 },
+    { path: 'privacy', freq: 'yearly', prio: 0.3 },
   ]
+
+  const entries: MetadataRoute.Sitemap = publicPaths.map((p) => ({
+    url: p.path ? `${base}/${p.path}` : base,
+    lastModified: now,
+    changeFrequency: p.freq,
+    priority: p.prio,
+  }))
 
   // Cursos publicados (quando o banco está configurado) → páginas SSR /c/[slug]
   try {

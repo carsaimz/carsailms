@@ -150,3 +150,22 @@ Stage Summary:
 - v2.5 live em carsailms.vercel.app: SEO completo, ⌘K, rate limiting, QR nos certificados (activo quando houver banco), exportação CSV
 - Próximo passo do utilizador (P0): configurar Supabase no wizard (/#/wizard) + provedor IA — as páginas SSR /c/[slug] e sitemap dinâmico passam a listar cursos automaticamente
 - Limitação conhecida documentada: rate limiting em memória é por instância (ROADMAP P4 propõe Upstash/Supabase para limite global)
+
+---
+Task ID: 7
+Agent: Super Z (main)
+Task: v2.6 — URLs reais (sem /#/); i18n 100% (128 chaves ES); e-mails oficiais gmail; SMTP + notificações automáticas + envio manual; ícones Android via @capacitor/assets
+
+Work Log:
+- Routing: src/store/app.ts reescrito com History API (pushState/popstate + evento carsai:navigate); src/app/page.tsx → src/app/[[...slug]]/page.tsx (catch-all); migrateLegacyHash converte /#/rota → /rota in-place (QR codes e partilhas antigas continuam a funcionar); 7 refs /#/ actualizados (layout SearchAction, robots, sitemap, /c/[slug] CTA, QR certificados, mensagens de erro wizard); palette fecha com popstate+carsai:navigate
+- Verificação browser: /courses, /donate, /contact renderizam por pathname; /#/donate → /donate automaticamente; navegação pushState OK; /admin/users → /auth?tab=login (RoleGuard); curl 200 em 7 rotas
+- i18n: scripts/i18n-check.ts (bun) revelou 128 chaves em falta em ES (ab.*, bi.*, ct.*, lg.*, lt.*, pv.*, ad.providerHint) — traduzidas e inseridas; 652 chaves × 8 idiomas = 0 em falta; geral@carsai.co.mz → carsaimozambique@gmail.com nos dicts e código; suporte = suporte.carsaimz@gmail.com (chat fallback)
+- Email: nodemailer; src/lib/mailer.ts (getSmtpConfig de site_settings smtp_* com fallback env SMTP_*, brandedEmail template vermelho, sendMail/sendBulkMail, notifyDataEvent, sendWelcomeEmail); /api/email/send (admin, rate 10/min: mode test|send, destinatários all/role/list máx 500, log em activity_logs); hooks em /api/data (payments approved/rejected, certificates, enrollments, tickets, ticket_replies admin, donations, partner_applications) e /api/auth (boas-vindas); settings: smtp_host/port/user/password(sensível)/secure/from_name/from_email + support_email (defaults no schema.sql e PUBLIC_DEFAULTS)
+- Admin UI: EmailAdmin (admin/email + ADMIN_NAV + rota no app-root) com destinatários todos/perfil/lista, RichEditor, teste SMTP; SettingsAdmin ganhou tab Email com campos SMTP
+- Ícones Android: clonado carsailms-app; assets/ gerados (icon.png 1024 gradiente carsailms-app + logo nítido; icon-foreground/background; splash 2732 #1c1917); @capacitor/assets 3.0.5 devDep; android-build.yml chama npx @capacitor/assets generate --android após cap add; capacitor.config version 2.6.0
+- Docs: ROADMAP v2.6 concluído + novos P0 (SMTP credenciais do utilizador, idioma dos e-mails, confirmar ícones no build); CHANGELOG v2.6.0; footer v2.6.0
+- Validação: tsc 0 erros, eslint 0 erros (8 warnings legacy upload/), build ok (rotas [[...slug]] e /api/email/send registadas)
+
+Stage Summary:
+- v2.6: URLs reais em produção, i18n 8/8 completo, sistema de e-mail completo (automático + manual), ícones Android oficiais no pipeline
+- Passo do utilizador: 1) Configurações → Email: smtp.gmail.com/587 + palavra-passe de aplicação + Testar SMTP; 2) próximo build Android (tag ou dispatch) já sai com os ícones novos; 3) links antigos /#/... continuam a funcionar

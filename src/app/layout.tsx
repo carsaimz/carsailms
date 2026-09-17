@@ -66,7 +66,7 @@ const jsonLdSite = {
   url: 'https://carsailms.vercel.app',
   potentialAction: {
     '@type': 'SearchAction',
-    target: 'https://carsailms.vercel.app/#/courses?q={search_term_string}',
+    target: 'https://carsailms.vercel.app/courses?q={search_term_string}',
     'query-input': 'required name=search_term_string',
   },
 }

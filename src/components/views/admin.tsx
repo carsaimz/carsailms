@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
-  MessageSquareQuote, Handshake, Heart, Quote, Download,
+  MessageSquareQuote, Handshake, Heart, Quote, Download, Mail,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +42,7 @@ export const ADMIN_NAV = [
   { key: 'n.comments', path: 'admin/comments', icon: MessageCircle },
   { key: 'n.notifications', path: 'admin/notifications', icon: Bell },
   { key: 'n.tickets', path: 'admin/tickets', icon: LifeBuoy },
+  { key: 'em.title', path: 'admin/email', icon: Mail },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
@@ -801,6 +802,7 @@ export function SettingsAdmin() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="general">{t('n.overview')}</TabsTrigger>
           <TabsTrigger value="payments">{t('ad.paymentMethods')}</TabsTrigger>
+          <TabsTrigger value="email"><Mail className="w-3.5 h-3.5 mr-1" />{t('em.title')}</TabsTrigger>
           <TabsTrigger value="chatbot"><Bot className="w-3.5 h-3.5 mr-1" />{t('ad.chatbot')}</TabsTrigger>
         </TabsList>
 
@@ -842,6 +844,28 @@ export function SettingsAdmin() {
             <div><Label>{t('n.terms')}</Label><div className="mt-1.5"><RichEditor value={String(form.terms_content || '')} onChange={(v) => upd('terms_content', v)} minHeight={120} /></div></div>
             <div><Label>{t('n.privacy')}</Label><div className="mt-1.5"><RichEditor value={String(form.privacy_content || '')} onChange={(v) => upd('privacy_content', v)} minHeight={120} /></div></div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="email" className="mt-4">
+          <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="smtp-settings">
+            <p className="text-sm text-muted-foreground">{t('em.smtpNote')}</p>
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div><Label>{t('em.smtpHost')}</Label><Input value={String(form.smtp_host || '')} onChange={(e) => upd('smtp_host', e.target.value)} className="mt-1.5" placeholder="smtp.gmail.com" /></div>
+              <div><Label>{t('em.smtpPort')}</Label><Input type="number" value={String(form.smtp_port || '')} onChange={(e) => upd('smtp_port', Number(e.target.value) || '')} className="mt-1.5" placeholder="587" /></div>
+              <div className="flex items-end pb-1.5">
+                <label className="flex items-center gap-2 text-sm"><Switch checked={form.smtp_secure === true} onCheckedChange={(v) => upd('smtp_secure', v)} /> {t('em.smtpSecure')} (465)</label>
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><Label>{t('em.smtpUser')}</Label><Input type="email" value={String(form.smtp_user || '')} onChange={(e) => upd('smtp_user', e.target.value)} className="mt-1.5" placeholder="utilizador@gmail.com" /></div>
+              <div><Label>{t('em.smtpPass')}</Label><Input type="password" value={String(form.smtp_password || '')} onChange={(e) => upd('smtp_password', e.target.value)} className="mt-1.5" placeholder="••••••••" /></div>
+              <div><Label>{t('em.smtpFromName')}</Label><Input value={String(form.smtp_from_name || '')} onChange={(e) => upd('smtp_from_name', e.target.value)} className="mt-1.5" placeholder="Carsai LMS" /></div>
+              <div><Label>{t('em.smtpFromEmail')}</Label><Input type="email" value={String(form.smtp_from_email || '')} onChange={(e) => upd('smtp_from_email', e.target.value)} className="mt-1.5" placeholder="carsaimozambique@gmail.com" /></div>
+            </div>
+            <div><Label>{t('em.supportEmail')}</Label><Input type="email" value={String(form.support_email || '')} onChange={(e) => upd('support_email', e.target.value)} className="mt-1.5" placeholder="suporte.carsaimz@gmail.com" /></div>
+            <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+            <SmtpTestBox />
           </CardContent></Card>
         </TabsContent>
 
@@ -911,6 +935,127 @@ export function SettingsAdmin() {
 
 function SaveIcon() {
   return <Check className="w-4 h-4 mr-2" />
+}
+
+// ─── Email: teste SMTP + envio manual ────────────────────────
+function SmtpTestBox() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const [to, setTo] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!to && settings.contact_email) setTo(String(settings.contact_email))
+  }, [settings.contact_email]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const test = async () => {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'test', to }),
+      })
+      const r = await res.json()
+      if (res.ok) toast.success(t('em.testOk'))
+      else toast.error(r.error || t('c.error'))
+    } catch { toast.error(t('c.error')) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="border-t pt-4 grid sm:grid-cols-[1fr_auto] gap-2 items-end">
+      <div><Label>{t('em.testTo')}</Label><Input type="email" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5" placeholder="destino@gmail.com" /></div>
+      <Button variant="outline" onClick={test} disabled={busy} data-testid="smtp-test"><Send className="w-4 h-4 mr-1.5" /> {t('em.test')}</Button>
+    </div>
+  )
+}
+
+export function EmailAdmin() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const [selType, setSelType] = useState<'all' | 'role' | 'list'>('role')
+  const [role, setRole] = useState('student')
+  const [list, setList] = useState('')
+  const [subject, setSubject] = useState('')
+  const [html, setHtml] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const smtpReady = Boolean(settings.smtp_host && settings.smtp_user) || Boolean(settings.smtp_host)
+
+  const send = async () => {
+    if (!subject.trim() || !html.trim()) { toast.error(t('em.needFields')); return }
+    setBusy(true)
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'send',
+          to: selType === 'list' ? { type: 'list', value: list } : selType === 'role' ? { type: 'role', value: role } : { type: 'all' },
+          subject, html,
+        }),
+      })
+      const r = await res.json()
+      if (res.ok) toast.success(`${t('em.sentOk')} — ${r.sent}/${r.total}${r.failed ? ` (${r.failed} ${t('em.failed')})` : ''}`)
+      else toast.error(r.error || t('c.error'))
+    } catch { toast.error(t('c.error')) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6 pb-10" data-testid="admin-email">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Mail className="w-6 h-6 text-red-600" /> {t('em.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('em.sub')}</p>
+      </div>
+
+      {!smtpReady && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('em.notConfigured')} — {t('em.smtpHint')}</div>
+      )}
+
+      <Card className="py-0"><CardContent className="p-6 space-y-4">
+        <h2 className="font-semibold">{t('em.composeT')}</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <Label>{t('em.recipients')}</Label>
+            <Select value={selType} onValueChange={(v) => setSelType(v as typeof selType)}>
+              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('em.allUsers')}</SelectItem>
+                <SelectItem value="role">{t('em.byRole')}</SelectItem>
+                <SelectItem value="list">{t('em.customList')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {selType === 'role' && (
+            <div>
+              <Label>{t('c.role')}</Label>
+              <Select value={role} onValueChange={setRole}>
+                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student">{t('r.student')}</SelectItem>
+                  <SelectItem value="instructor">{t('r.instructor')}</SelectItem>
+                  <SelectItem value="admin">{t('r.admin')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        {selType === 'list' && (
+          <div>
+            <Label>{t('em.customList')}</Label>
+            <Textarea rows={3} value={list} onChange={(e) => setList(e.target.value)} className="mt-1.5" placeholder={t('em.customPh')} />
+          </div>
+        )}
+        <div><Label>{t('em.subject')}</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1.5" /></div>
+        <div>
+          <Label>{t('em.message')}</Label>
+          <div className="mt-1.5"><RichEditor value={html} onChange={setHtml} minHeight={180} /></div>
+        </div>
+        <p className="text-xs text-muted-foreground">{t('em.maxNote')}</p>
+        <Button onClick={send} disabled={busy} className="w-full" data-testid="email-send">
+          <Send className="w-4 h-4 mr-1.5" /> {busy ? t('em.sending') : t('em.send')}
+        </Button>
+      </CardContent></Card>
+    </div>
+  )
 }
 
 // ─── Perfil partilhado ───────────────────────────────────────

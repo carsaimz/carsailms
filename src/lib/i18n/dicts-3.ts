@@ -198,6 +198,20 @@ export const SW: Dict = {
 
   'au.fullName': 'Jina lako',
   'n.tools': 'Zana',
+  // v2.6 — Barua pepe (SMTP) na utumaji wa mikono
+  'em.title': 'Barua pepe', 'em.sub': 'Tuma barua kwa watumiaji waliochaguliwa na jaribu seva ya SMTP',
+  'em.notConfigured': 'SMTP haijawekwa', 'em.smtpHint': 'isanidi kwenye kichupo cha Barua cha Mipangilio au kupitia vigezo vya SMTP_* kwenye seva',
+  'em.smtpNote': 'Kwa Gmail tumia smtp.gmail.com, bandari 587 na Nenosiri la Programu (si la kawaida). Unaweza pia kuweka vigezo vya SMTP_HOST, SMTP_USER na SMTP_PASS kwenye Vercel.',
+  'em.smtpHost': 'Seva ya SMTP', 'em.smtpPort': 'Bandari', 'em.smtpUser': 'Mtumiaji (barua)', 'em.smtpPass': 'Nenosiri',
+  'em.smtpSecure': 'Muunganisho salama', 'em.smtpFromName': 'Jina la mtumaji', 'em.smtpFromEmail': 'Barua ya mtumaji',
+  'em.supportEmail': 'Barua ya usaidizi',
+  'em.testTo': 'Tuma jaribio kwa', 'em.test': 'Jaribu SMTP', 'em.testOk': 'Barua ya jaribio imetumwa kwa mafanikio',
+  'em.composeT': 'Andika barua', 'em.recipients': 'Wapokeaji', 'em.allUsers': 'Watumiaji wote',
+  'em.byRole': 'Kwa wadhifa', 'em.customList': 'Orodha maalum', 'em.customPh': 'barua zikitenganishwa na koma, nukta-nukta au nafasi',
+  'em.subject': 'Mada', 'em.message': 'Ujumbe', 'em.send': 'Tuma barua', 'em.sending': 'Inatuma...',
+  'em.sentOk': 'Barua zimetumwa', 'em.failed': 'makosa', 'em.needFields': 'Jaza mada na ujumbe',
+  'em.maxNote': 'Wapokeaji hadi 500 kwa utumaji. Arifa za kiotomatiki (malipo, cheti, tiketi, michango, karibu) hutumia seva ileile ya SMTP.',
+
 }
 
 // Chinês (simplificado)
@@ -396,4 +410,18 @@ export const ZH: Dict = {
 
   'au.fullName': '您的姓名',
   'n.tools': '工具',
+  // v2.6 — 邮件（SMTP）与手动发送
+  'em.title': '邮件', 'em.sub': '向选定的用户手动发送邮件并测试 SMTP 服务器',
+  'em.notConfigured': 'SMTP 未配置', 'em.smtpHint': '请在设置的“邮件”标签页配置，或在服务器上设置 SMTP_* 环境变量',
+  'em.smtpNote': 'Gmail 用户请使用 smtp.gmail.com、端口 587 和“应用专用密码”（不是常用密码）。也可以在 Vercel 上设置 SMTP_HOST、SMTP_USER 和 SMTP_PASS 环境变量。',
+  'em.smtpHost': 'SMTP 服务器', 'em.smtpPort': '端口', 'em.smtpUser': '用户（邮箱）', 'em.smtpPass': '密码',
+  'em.smtpSecure': '安全连接', 'em.smtpFromName': '发件人名称', 'em.smtpFromEmail': '发件人邮箱',
+  'em.supportEmail': '支持邮箱',
+  'em.testTo': '发送测试至', 'em.test': '测试 SMTP', 'em.testOk': '测试邮件发送成功',
+  'em.composeT': '撰写邮件', 'em.recipients': '收件人', 'em.allUsers': '所有用户',
+  'em.byRole': '按角色', 'em.customList': '自定义列表', 'em.customPh': '邮箱地址以逗号、分号或空格分隔',
+  'em.subject': '主题', 'em.message': '正文', 'em.send': '发送邮件', 'em.sending': '发送中...',
+  'em.sentOk': '邮件已发送', 'em.failed': '失败', 'em.needFields': '请填写主题和正文',
+  'em.maxNote': '每次最多发送给 500 位收件人。自动通知（付款、证书、工单、捐款、欢迎）使用同一 SMTP 服务器。',
+
 }

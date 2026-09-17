@@ -23,7 +23,7 @@
 - [x] CI/CD: 11+ workflows (CI, deploy Vercel, Supabase, releases APK/AAB, dependabot, PR management)
 
 ### v2.0 — Instalação e marca
-- [x] Wizard de instalação `/#/wizard` (sem PC): Supabase, admin, site, Firebase, Vercel
+- [x] Wizard de instalação `/wizard` (sem PC): Supabase, admin, site, Firebase, Vercel
 - [x] Logos oficial (vermelho/preto) em toda a plataforma + ícones PWA
 - [x] Contas demo removidas em v2.4 (ver abaixo)
 
@@ -56,13 +56,24 @@
 - [x] **Página Ferramentas**: Pomodoro, Flashcards, Notas rápidas (local) + Verificação pública de certificados (banco real)
 - [x] i18n das novidades nos 8 idiomas
 
-### v2.5 — SEO, pesquisa, segurança e relatórios *(actual)*
+### v2.5 — SEO, pesquisa, segurança e relatórios
 - [x] **SEO**: robots.txt + sitemap.xml dinâmicos (cursos publicados) + JSON-LD (EducationalOrganization, WebSite, Course) + **páginas SSR por curso** em `/c/[slug]` com metadata OG/Twitter e CTA para a app
 - [x] **Command Palette (⌘K / Ctrl+K)**: pesquisa global de cursos (banco real) + navegação rápida por páginas e conta; botão de pesquisa no header
 - [x] **Rate limiting** nas APIs públicas: chat 20/5min, auth 30/5min, verify 60/min, data 300/min, settings 120/min, installer 60/min (429 com Retry-After)
-- [x] **QR code nos certificados**: cada certificado tem QR que abre `/#/tools?verify=SERIAL` — a página Ferramentas verifica automaticamente (deep-link)
+- [x] **QR code nos certificados**: cada certificado tem QR que abre `/tools?verify=SERIAL` — a página Ferramentas verifica automaticamente (deep-link)
 - [x] **Exportação CSV no admin**: Utilizadores, Pagamentos e Certificados (UTF-8 BOM, separador `;` amigável para Excel)
 - [x] i18n das novidades nos 8 idiomas (cp.*, ad.exportCsv, st.qr*)
+
+---
+
+### v2.6 — URLs reais, e-mail SMTP e ícones da app *(actual)*
+- [x] **URLs reais (sem `/#/`)**: navegação por History API — `/courses`, `/admin`, `/student/dashboard`, …; catch-all `[[...slug]]`; links antigos `/#/rota` são convertidos automaticamente (QR codes e partilhas continuam a funcionar); sitemap/robots/JSON-LD actualizados
+- [x] **i18n 100%**: 652 chaves nos 8 idiomas — preenchidas as 128 chaves que faltavam em Espanhol (Sobre, Virar Formador, Contacto, Termos, Privacidade); script `scripts/i18n-check.ts` verifica completeness
+- [x] **E-mails oficiais**: geral `carsaimozambique@gmail.com` e suporte `suporte.carsaimz@gmail.com` (contacto, footer, termos, privacidade, CarsaiBot)
+- [x] **SMTP + notificações automáticas**: nodemailer; config no admin (Configurações → Email) com fallback para env `SMTP_*`; e-mails automáticos de boas-vindas, pagamento aprovado/rejeitado, certificado emitido, inscrição, ticket recebido/respondido, doação confirmada, candidatura de parceria — templates com a marca Carsai
+- [x] **Envio manual de e-mails**: página admin Email — destinatários (todos / por perfil / lista personalizada), editor rich-text, teste SMTP; log de envios no diário de actividade
+- [x] **Ícones da app Android**: assets gerados para `@capacitor/assets` a partir dos ícones do repo `carsailms-app` (logo Carsai sobre gradiente); workflow Android gera ícones/splash automaticamente
+- [x] i18n das novidades nos 8 idiomas (em.*)
 
 ---
 
@@ -72,9 +83,15 @@
 - [ ] Configurar Supabase real (wizard) e importar `supabase/schema.sql` — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros
-- [ ] SMTP transaccional (emails de boas-vindas, recuperação de senha, confirmação de pagamentos)
+- [x] SMTP transaccional (fecho em v2.6 — falta o utilizador colar as credenciais em Configurações → Email)
+- [ ] Recuperação de senha por e-mail (reset flow com token)
 - [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
 - [ ] Slugs de cursos garantidos no wizard/schema (fallback automático se vazio) para as páginas `/c/[slug]`
+
+### P0 — Essenciais para operação
+- [ ] Utilizador: colar credenciais SMTP (Gmail app-password) em Configurações → Email e clicar "Testar SMTP"
+- [ ] Preferência de idioma do utilizador nos e-mails automáticos (hoje em PT)
+- [ ] Confirmar ícones gerados no próximo build Android (Actions → android-build → artefacto)
 
 ### P1 — Pagamentos e monetização
 - [ ] Integração directa M-Pesa (API Vodacom) — confirmação automática de pagamentos

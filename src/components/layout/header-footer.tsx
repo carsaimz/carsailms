@@ -284,7 +284,7 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('contact')}>{t('n.contact')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('terms')}>{t('n.terms')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('privacy')}>{t('n.privacy')}</button></li>
-            <li><span className="text-stone-400">{String(settings.contact_email || 'geral@carsai.co.mz')}</span></li>
+            <li><span className="text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span></li>
             <li><span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span></li>
           </ul>
         </div>
@@ -299,7 +299,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.5.0</span>
+            <span>Carsai LMS v2.6.0</span>
           </p>
         </div>
       </div>
