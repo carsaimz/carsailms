@@ -128,3 +128,25 @@ Work Log:
 Stage Summary:
 - tsc 0 erros, eslint 0 erros, build ok; testes browser reais em localhost (screenshots v24-*.png em download/)
 - Próximo passo do utilizador (P0 do ROADMAP): fornecer VERCEL_TOKEN nos segredos GitHub (ou no wizard passo 1) + configurar Supabase — o sync das credenciais passa a ser automático
+
+---
+Task ID: 6
+Agent: Super Z (main)
+Task: v2.5 — SEO completo (robots/sitemap/JSON-LD/páginas SSR /c/[slug]); Command Palette ⌘K; rate limiting nas APIs públicas; QR code nos certificados; exportação CSV no admin; ROADMAP actualizado (TODO vivo)
+
+Work Log:
+- Push pendente do v2.4 confirmado (594815f já no remoto; 8ad07d6 screenshot); Dependabot PR #14 (50 deps) merged pelo owner — bun install + build re-verificado
+- SEO: src/app/robots.ts + src/app/sitemap.ts (dinâmico: cursos published do banco, tolerante a banco ausente) + src/app/c/[slug]/page.tsx (SSR com generateMetadata OG/Twitter, JSON-LD Course, preço/nível/instrutor/alunos, CTA para /#/course?id=) + JSON-LD EducationalOrganization e WebSite no layout.tsx; removido public/robots.txt antigo que sombreava o novo (causava formato antigo em produção)
+- Rate limiting: src/lib/rate-limit.ts (janela deslizante em memória por IP+rota, cleanup automático, teto de buckets) aplicado a chat (20/5min), auth (30/5min), verify (60/min), data (300/min), settings GET 120/min PUT 30/min, installer (60/min) — 429 com Retry-After; testado local (60×503 depois 429; chat 20×200 depois 429) e documentado limite por-instância em serverless
+- Command Palette: src/components/command-palette.tsx (CommandDialog do shadcn/cmdk; ⌘K/Ctrl+K global; cursos published via api.data (banco real, fallback silencioso); grupos Cursos/Páginas/Conta; fecha no hashchange; botão "Pesquisar ⌘K" no header desktop + ícone mobile) montado no header
+- QR nos certificados: qrcode + @types/qrcode instalados; CertificatesPage gera QR data URL por certificado → ${origin}/#/tools?verify=SERIAL; ToolsPage abre tab "verify" e VerifyTool auto-verifica com route.params.verify (deep-link de QR testado no browser)
+- CSV admin: src/lib/csv.ts (toCSV com BOM UTF-8 + separador ';' + downloadCSV); botões "Exportar CSV" em UsersAdmin, PaymentsAdmin e CertificatesAdmin
+- i18n: cp.open/cp.search/cp.placeholder/cp.noResults/cp.courses/cp.pages/cp.account/cp.allCourses + ad.exportCsv + st.qrTitle/st.qrHint nos 8 idiomas (pt,en,es,fr,de,ar,sw,zh); fix vírgula duplicada em EN
+- Version bump 2.5.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.5.0; ROADMAP: v2.5 marcado concluído + novos TODO (slugs no wizard, CarsaiBot na palette, blog SSR /b/[slug], rate limiting distribuído, relatórios PDF, hreflang, perfil de formador)
+- Validação: tsc 0 erros, eslint 0 erros, build ok (rotas /c/[slug], /robots.txt, /sitemap.xml registadas); testes browser reais (palette aberta/fechada/navegação, dark mode, deep-link verify, screenshots v25-*.png)
+- Deploy: commit f63b353 pushed; CI success, deploy-vercel success; produção 200 — robots.txt novo formato OK, sitemap.xml 200 OK
+
+Stage Summary:
+- v2.5 live em carsailms.vercel.app: SEO completo, ⌘K, rate limiting, QR nos certificados (activo quando houver banco), exportação CSV
+- Próximo passo do utilizador (P0): configurar Supabase no wizard (/#/wizard) + provedor IA — as páginas SSR /c/[slug] e sitemap dinâmico passam a listar cursos automaticamente
+- Limitação conhecida documentada: rate limiting em memória é por instância (ROADMAP P4 propõe Upstash/Supabase para limite global)
