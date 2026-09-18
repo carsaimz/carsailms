@@ -69,6 +69,22 @@ async function buildDbContext(user: Profile | null): Promise<string> {
       const mine = enrollments.filter((e) => e.student_id === user.id)
       lines.push(`## Dados do utilizador actual (${user.full_name}, role: ${user.role}):`)
       lines.push(`- Inscrições: ${mine.map((e) => { const c = courses.find((x) => x.id === e.course_id); return `${c?.title} (${e.progress}% concluído)` }).join('; ') || 'nenhuma ainda'}`)
+      // v2.12: contexto de gamificação — o bot pode motivar e orientar ("faltam X pontos para a próxima medalha")
+      try {
+        const [ptsRow, streakRow, allPts, badgeRows] = await Promise.all([
+          db().from('user_points').select('points').eq('user_id', user.id).maybeSingle(),
+          db().from('study_streaks').select('current_streak, longest_streak').eq('user_id', user.id).maybeSingle(),
+          db().from('user_points').select('points, user_id').order('points', { ascending: false }).limit(200),
+          db().from('user_badges').select('id, badge_id, badges(name)').eq('user_id', user.id),
+        ])
+        const pts = Number((ptsRow.data as unknown as { points?: number } | null)?.points || 0)
+        const streak = Number((streakRow.data as unknown as { current_streak?: number } | null)?.current_streak || 0)
+        const ranked = ((allPts.data || []) as unknown as { points: number; user_id: string }[]).filter((r) => r.points > pts).length
+        const badges = ((badgeRows.data || []) as unknown as { badges?: { name?: string } }[]).map((b) => b.badges?.name).filter(Boolean)
+        const nextThreshold = [100, 500, 1000, 2500].find((n) => n > pts)
+        lines.push(`- Gamificação: ${pts} pontos (posição ~#${ranked + 1} no ranking), sequência de estudo: ${streak} dia(s), medalhas conquistadas: ${badges.length ? badges.join(', ') : 'nenhuma ainda'}`)
+        if (nextThreshold) lines.push(`- Próximo marco de pontos: ${nextThreshold} (faltam ${nextThreshold - pts}) — pode mencionar isto para motivar o utilizador quando relevante`)
+      } catch { /* gamificação indisponível — ignora */ }
       if (user.role === 'admin') {
         const pays = await q('payments')
         const approved = pays.filter((p) => p.status === 'approved')

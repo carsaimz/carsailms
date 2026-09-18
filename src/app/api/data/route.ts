@@ -2,7 +2,7 @@
 // Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
+import { db, verifySupabaseToken, DbNotConfiguredError, validateCoupon } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
@@ -30,8 +30,8 @@ const ALLOWED: Record<string, string[]> = {
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
   lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
-  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note'],
-  coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status'],
+  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code'],
+  coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
   posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status'],
@@ -185,12 +185,35 @@ async function handleData(req: NextRequest) {
       if (body.op === 'select' && !isStaff) { filters.push({ op: 'eq', col: 'user_id', val: uid }); }
       if (body.op === 'insert') {
         if (!uid) return deny('Sessão necessária')
-        if (payload) { payload.user_id = uid; payload.status = 'pending' }
+        if (payload) {
+          payload.user_id = uid; payload.status = 'pending'
+          // v2.12: normaliza o cupom e valida contra o curso ANTES de aceitar o pagamento
+          const code = String(payload.coupon_code || '').trim().toUpperCase().slice(0, 40)
+          if (code) {
+            const chk = await validateCoupon(db(), code, String(payload.course_id || ''))
+            if (!chk.ok) return deny(chk.reason || 'Cupom inválido')
+            payload.coupon_code = code
+            const price = Number(payload.amount || 0)
+            payload.amount = Math.max(0, Math.round((price * (100 - (chk.discount || 0))) / 100))
+            payload.note = `Cupom ${code} (-${chk.discount}%)${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
+          } else {
+            delete payload.coupon_code
+          }
+        }
         await logActivity(uid, user?.full_name || '', 'payment.submitted', `Comprovativo enviado (${payload?.method})`)
       }
       if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
       if (body.op === 'update' && payload?.status === 'approved' && isAdmin) {
         await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
+        // v2.12: aprovação de pagamento com cupom consome 1 uso (só na transição pending→approved)
+        const pid = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (pid) {
+          const { data: pay } = await db().from('payments').select('status, coupon_code').eq('id', pid).maybeSingle()
+          const row = pay as unknown as { status?: string; coupon_code?: string | null } | null
+          if (row?.status === 'pending' && row.coupon_code) {
+            await db().rpc('increment_coupon_use', { p_code: row.coupon_code })
+          }
+        }
       }
       break
     case 'coupons':

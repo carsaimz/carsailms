@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
-  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database,
+  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -521,6 +521,13 @@ function QuizBuilder({ state, setState, onSave, t }: {
   const [bankDiff, setBankDiff] = useState('all')
   const [bankSel, setBankSel] = useState<Set<string>>(new Set())
   const [busyQ, setBusyQ] = useState('')
+  // v2.12: geração assistida por IA
+  const [aiOpen, setAiOpen] = useState(false)
+  const [aiTopic, setAiTopic] = useState('')
+  const [aiDiff, setAiDiff] = useState('medium')
+  const [aiKind, setAiKind] = useState('mixed')
+  const [aiCount, setAiCount] = useState(5)
+  const [aiBusy, setAiBusy] = useState(false)
 
   useEffect(() => {
     if (state?.id && state.questions.length === 0 && !loading) {
@@ -540,6 +547,24 @@ function QuizBuilder({ state, setState, onSave, t }: {
   }
 
   const openBank = () => { setBankOpen(true); setBankSel(new Set()); loadBank() }
+
+  // v2.12: gera perguntas com IA e acrescenta às existentes
+  const openAI = () => { setAiTopic(state?.title || ''); setAiOpen(true) }
+  const generateWithAI = async () => {
+    if (!state || !aiTopic.trim()) return
+    setAiBusy(true)
+    try {
+      const r = await api.quizGen({ topic: aiTopic.trim(), difficulty: aiDiff, kind: aiKind, count: aiCount })
+      const newQs: QuizQuestion[] = (r.questions || []).map((q, i) => ({
+        id: '', quiz_id: state.id || '', question_type: q.question_type, question_text: q.question_text,
+        options: q.question_type === 'multiple_choice' ? (q.options as QuizQuestion['options']) : null,
+        correct_answer: q.correct_answer || '', points: q.points || 10, sort_order: 0,
+      }))
+      setState({ ...state, questions: [...state.questions, ...newQs.map((q, i) => ({ ...q, sort_order: state.questions.length + i + 1 }))] })
+      toast.success(`${t('qb.aiDone')} (${newQs.length})`)
+      setAiOpen(false)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('qb.aiFail')) } finally { setAiBusy(false) }
+  }
 
   const saveToBank = async (q: QuizQuestion, i: number) => {
     if (!q.question_text.trim()) { toast.error(t('qb.needText')); return }
@@ -654,6 +679,9 @@ function QuizBuilder({ state, setState, onSave, t }: {
           <Button variant="secondary" className="w-full" onClick={openBank} data-testid="quiz-bank-open">
             <Database className="w-4 h-4 mr-2" /> {t('qb.import')}
           </Button>
+          <Button variant="outline" className="w-full border-orange-500/50 text-orange-600 hover:bg-orange-500/10" onClick={openAI} data-testid="quiz-ai-open">
+            <Sparkles className="w-4 h-4 mr-2" /> {t('qb.aiGenerate')}
+          </Button>
           <Button className="w-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
         </div>
       </DialogContent>
@@ -704,6 +732,51 @@ function QuizBuilder({ state, setState, onSave, t }: {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* v2.12: diálogo de geração por IA */}
+      <Dialog open={aiOpen} onOpenChange={setAiOpen}>
+        <DialogContent className="max-w-md" data-testid="quiz-ai-dialog">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500" /> {t('qb.aiTitle')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>{t('qb.aiTopic')} *</Label>
+              <Input value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} className="mt-1.5" placeholder={t('qb.aiTopicPh')} maxLength={500} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('qb.aiType')}</Label>
+                <Select value={aiKind} onValueChange={setAiKind}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mixed">{t('qb.aiMixed')}</SelectItem>
+                    <SelectItem value="multiple_choice">{t('in.multipleChoice')}</SelectItem>
+                    <SelectItem value="short_answer">{t('in.shortAnswer')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>{t('qb.aiDifficulty')}</Label>
+                <Select value={aiDiff} onValueChange={setAiDiff}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="easy">{t('qb.easy')}</SelectItem>
+                    <SelectItem value="medium">{t('qb.medium')}</SelectItem>
+                    <SelectItem value="hard">{t('qb.hard')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label>{t('qb.aiCount')}</Label>
+              <Input type="number" min={1} max={10} value={aiCount} onChange={(e) => setAiCount(Math.min(10, Math.max(1, Number(e.target.value) || 5)))} className="mt-1.5 w-24" />
+            </div>
+            <p className="text-xs text-muted-foreground">{t('qb.aiHint')}</p>
+            <Button className="w-full" onClick={generateWithAI} disabled={aiBusy || !aiTopic.trim()} data-testid="quiz-ai-generate">
+              <Sparkles className="w-4 h-4 mr-2" /> {aiBusy ? t('c.loading') : t('qb.aiGenerate')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   )
 }
@@ -726,7 +799,7 @@ export function InstructorStudents() {
               <th className="px-4 py-3 font-medium">{t('c.name')}</th>
               <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
               <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
-              <th className="px-4 py-3 font-medium">{t('n.status')}</th>
+              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
               <th className="px-4 py-3 font-medium">{t('n.enrollments')}</th>
             </tr></thead>
             <tbody>

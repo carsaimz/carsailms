@@ -115,7 +115,7 @@
 - [x] E-mail de suporte oficial: `carimosaidempinda@gmail.com` (contacto: `carsaimozambique@gmail.com`)
 - [x] i18n: 23 chaves × 8 idiomas — 768 chaves × 8, 0 em falta
 
-### v2.11 — Shells próprios por área (offcanvas) + controlo avançado: analíticas e base de dados *(actual)*
+### v2.11 — Shells próprios por área (offcanvas) + controlo avançado: analíticas e base de dados
 - [x] **Header e sidebar próprios por área**: admin (vermelho), formador (violeta) e estudante (laranja) deixam de partilhar o header público — cada área tem o seu header fixo com identidade (chip da área, gradiente temático, notificações, ⌘K, tema, idioma, menu de utilizador) e a sua sidebar com navegação da área / dedicated per-area header + sidebar with distinct identity
 - [x] **Sidebar offcanvas**: no mobile a sidebar desliza sobre a página (overlay + Escape + bloqueio de scroll); no desktop é estática; fecha ao navegar / offcanvas slide-in sidebar on mobile
 - [x] **Áreas sem header/rodapé públicos**: rotas student/*, instructor/*, admin/* e perfil renderizam exclusivamente o shell da área (público mantém header+footer); sala de aula e editor de cursos também dentro do shell
@@ -124,12 +124,21 @@
 - [x] **Perfil com shell da área da conta** + formador já consegue aceder ao próprio perfil (bug de bounce corrigido)
 - [x] i18n: 45 chaves novas × 8 idiomas — 813 chaves × 8, 0 em falta
 
+### v2.12 — Cupons end-to-end, IA no editor de testes, notificações de medalha *(actual)*
+- [x] **Cupons funcionais de ponta a ponta**: estudante aplica o código no pagamento (validação server-side em tempo real: activo, validade, usos, compatível com o curso), valor com desconto mostrado antes de enviar, aprovação consome um uso (RPC `increment_coupon_use`) / working coupon flow end to end
+- [x] **Cupons restritos por curso ou categoria** no admin + **relatório de uso** (últimos 100 pagamentos com cupom)
+- [x] **Geração assistida de perguntas por IA** no editor de testes do formador (tema, tipo, dificuldade, 1–10 perguntas; JSON validado e acrescentado ao quiz) — roadmap P3 concluído / AI quiz generation
+- [x] **Notificação in-app quando conquista medalha** (nome + descrição + ligação para a gamificação) — roadmap P4 concluído / badge notification
+- [x] **CarsaiBot contextualiza gamificação** (pontos, ranking, streak, medalhas e próximo marco) — roadmap P3 concluído
+- [x] **Correcção i18n**: auditoria automática de todas as chaves `t()` usadas no código vs. dicionários — `c.history` criada nos 8 idiomas; `co.view`/`n.status` substituídas por chaves existentes (`c.view`/`c.status`); script `scripts/audit_i18n_usage.py` / systematic missing-translation audit
+- [x] i18n: 23 chaves novas × 8 idiomas — 835 chaves × 8, 0 em falta
+
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10: `question_bank`, `study_streaks`, `chat_logs`, RPCs `touch_streak`/`claim_challenges`/`check_badges` actualizados — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/desafios/painel CarsaiBot**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10 + v2.12: `question_bank`, `study_streaks`, `chat_logs`, colunas de cupons `course_id`/`category_id`, `payments.coupon_code`, RPCs `touch_streak`/`claim_challenges`/`check_badges` (com notificações)/`increment_coupon_use` — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/desafios/cupons**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -141,7 +150,7 @@
 - [ ] Integração e-Mola / M-Kesh (API oficial) com webhook
 - [ ] Stripe/PayPal para pagamentos internacionais
 - [ ] Facturação automática (PDF com número fiscal, IVA)
-- [ ] Cupões com restrição por curso/categoria e relatório de uso
+- [x] Cupões com restrição por curso/categoria e relatório de uso — **v2.12: cupom aplicável no pagamento, validação server-side, consumo na aprovação, relatório em admin/coupons**
 - [ ] Bursas/descontos por mérito (regras no admin)
 
 ### P2 — Aprendizagem
@@ -161,10 +170,10 @@
 - [ ] RAG sobre o conteúdo dos cursos (embeddings no Supabase pgvector) — responde com base nas aulas
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
-- [ ] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9)
+- [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
 - [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
 - [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
-- [ ] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha"
+- [x] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha" — **v2.12: contexto de pontos/rank/streak/medalhas no system prompt**
 
 ### P0 — Acções do utilizador (precisam das suas credenciais/dispositivo)
 - [ ] Confirmar ícones gerados no próximo build Android (Actions → android-build → artefacto)
@@ -180,7 +189,7 @@
 - [ ] Monitorização: Sentry (front) + alertas de uptime
 - [ ] Testes E2E (Playwright) no pipeline para fluxos críticos (inscrição, pagamento, certificado)
 - [x] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
-- [ ] Notificação in-app quando conquista medalha (já inserida pela API; falta campanha na UI de notificações com filtro por tipo)
+- [x] Notificação in-app quando conquista medalha — **v2.12: check_badges cria notificação tipo 'badge' com ligação para a gamificação**
 
 ### P5 — Crescimento
 - [ ] SEO avançado: índice de cursos no sitemap com imagens

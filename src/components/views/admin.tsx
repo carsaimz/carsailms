@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database,
+  BarChart3, Database, TicketPercent,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -417,17 +417,26 @@ export function PaymentsAdmin() {
 export function CouponsAdmin() {
   const { t } = useI18n()
   const [coupons, setCoupons] = useState<Coupon[] | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [cats, setCats] = useState<Category[]>([])
+  const [usage, setUsage] = useState<(Payment & { coupon_code?: string | null; user_name?: string; course_title?: string })[] | null>(null)
   const [form, setForm] = useState<Partial<Coupon>>({ code: '', discount_percent: 10, max_uses: 100 })
 
   const load = useCallback(() => {
-    api.data<Coupon[]>({ op: 'select', table: 'coupons', order: { col: 'created_at', ascending: false } }).then((r) => setCoupons(r.data || [])).catch(() => setCoupons([]))
+    api.view<{ coupons: Coupon[]; usage: (Payment & { coupon_code?: string | null; user_name?: string; course_title?: string })[] }>('coupons_admin')
+      .then((r) => { setCoupons(r.data?.coupons || []); setUsage(r.data?.usage || []) }).catch(() => { setCoupons([]); setUsage([]) })
+    api.data<Course[]>({ op: 'select', table: 'courses', order: { col: 'created_at', ascending: false } }).then((r) => setCourses((r.data as unknown as Course[]) || [])).catch(() => setCourses([]))
+    api.data<Category[]>({ op: 'select', table: 'categories', order: { col: 'name' } }).then((r) => setCats((r.data as unknown as Category[]) || [])).catch(() => setCats([]))
   }, [])
   useEffect(() => { load() }, [load])
 
   const save = async () => {
     if (!form.code) return
     try {
-      await api.data({ op: 'insert', table: 'coupons', payload: { code: form.code.toUpperCase(), discount_percent: Number(form.discount_percent) || 0, max_uses: Number(form.max_uses) || 100, uses: 0, status: 1 } })
+      await api.data({ op: 'insert', table: 'coupons', payload: {
+        code: form.code.toUpperCase(), discount_percent: Number(form.discount_percent) || 0, max_uses: Number(form.max_uses) || 100, uses: 0, status: 1,
+        course_id: form.course_id || null, category_id: form.category_id || null,
+      } })
       toast.success(t('c.saved')); setForm({ code: '', discount_percent: 10, max_uses: 100 }); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
@@ -439,13 +448,32 @@ export function CouponsAdmin() {
 
   if (!coupons) return <Loading />
   return (
-    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-coupons">
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-coupons">
       <h1 className="text-2xl font-bold">{t('ad.manageCoupons')}</h1>
-      <Card className="py-0"><CardContent className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <Input value={form.code || ''} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder={t('ad.couponCode')} className="uppercase" />
-        <Input type="number" value={form.discount_percent ?? ''} onChange={(e) => setForm({ ...form, discount_percent: Number(e.target.value) })} placeholder={t('ad.discount')} />
-        <Input type="number" value={form.max_uses ?? ''} onChange={(e) => setForm({ ...form, max_uses: Number(e.target.value) })} placeholder={t('ad.maxUses')} />
-        <Button onClick={save}><Plus className="w-4 h-4 mr-1.5" /> {t('ad.newCoupon')}</Button>
+      <Card className="py-0"><CardContent className="p-4 space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <Input value={form.code || ''} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder={t('ad.couponCode')} className="uppercase" />
+          <Input type="number" value={form.discount_percent ?? ''} onChange={(e) => setForm({ ...form, discount_percent: Number(e.target.value) })} placeholder={t('ad.discount')} />
+          <Input type="number" value={form.max_uses ?? ''} onChange={(e) => setForm({ ...form, max_uses: Number(e.target.value) })} placeholder={t('ad.maxUses')} />
+          <Button onClick={save}><Plus className="w-4 h-4 mr-1.5" /> {t('ad.newCoupon')}</Button>
+        </div>
+        {/* v2.12: restrição opcional por curso ou categoria */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Select value={form.course_id || 'any'} onValueChange={(v) => setForm({ ...form, course_id: v === 'any' ? null : v, category_id: null })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.couponAny')} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">{t('ad.couponAny')}</SelectItem>
+              {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={form.category_id || 'any'} onValueChange={(v) => setForm({ ...form, category_id: v === 'any' ? null : v, course_id: null })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.couponAnyCat')} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">{t('ad.couponAnyCat')}</SelectItem>
+              {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </CardContent></Card>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
@@ -455,9 +483,45 @@ export function CouponsAdmin() {
               <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)}><Trash2 className="w-4 h-4" /></Button>
             </div>
             <p className="text-sm text-muted-foreground">-{c.discount_percent}% · {c.uses}/{c.max_uses} · {c.status ? t('s.active') : t('s.suspended')}</p>
+            {(c.course_title || c.category_name) && (
+              <p className="text-xs mt-1 inline-flex items-center gap-1 bg-secondary rounded px-1.5 py-0.5">
+                <TicketPercent className="w-3 h-3" /> {c.course_title || c.category_name}
+              </p>
+            )}
             <div className="h-1.5 bg-secondary rounded-full mt-2 overflow-hidden"><div className="h-full bg-orange-500" style={{ width: `${Math.min(100, (c.uses / Math.max(1, c.max_uses)) * 100)}%` }} /></div>
           </CardContent></Card>
         ))}
+      </div>
+
+      {/* v2.12: relatório de uso */}
+      <div>
+        <h2 className="font-semibold text-lg mb-3">{t('ad.couponReport')}</h2>
+        {!usage ? <Loading /> : usage.length === 0 ? <Empty icon={TicketPercent} title={t('ad.couponNoUsage')} /> : (
+          <Card className="py-0"><CardContent className="p-0 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b bg-muted/50 text-left">
+                <th className="px-4 py-3 font-medium">{t('c.date')}</th>
+                <th className="px-4 py-3 font-medium">{t('ad.couponCode')}</th>
+                <th className="px-4 py-3 font-medium">{t('r.student')}</th>
+                <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
+                <th className="px-4 py-3 font-medium">{t('c.amount')}</th>
+                <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+              </tr></thead>
+              <tbody>
+                {usage.map((p) => (
+                  <tr key={p.id} className="border-b last:border-0">
+                    <td className="px-4 py-3 whitespace-nowrap">{fmtDate(String(p.created_at))}</td>
+                    <td className="px-4 py-3 font-mono font-medium">{p.coupon_code}</td>
+                    <td className="px-4 py-3">{p.user_name || '—'}</td>
+                    <td className="px-4 py-3">{p.course_title || '—'}</td>
+                    <td className="px-4 py-3">{fmtMoney(Number(p.amount || 0), p.currency || 'MZN')}</td>
+                    <td className="px-4 py-3"><Badge variant={p.status === 'approved' ? 'default' : 'outline'}>{p.status === 'approved' ? t('s.approved') : p.status === 'rejected' ? t('s.rejected') : t('s.pending')}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent></Card>
+        )}
       </div>
     </div>
   )

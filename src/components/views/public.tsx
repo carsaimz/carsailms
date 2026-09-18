@@ -338,7 +338,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                     <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold">{i + 1}</span>
                     <span className="text-primary">{lessonIcon(l)}</span>
                     <span className="flex-1">{l.title}</span>
-                    {(l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px]">{t('co.view')}</Badge>}
+                    {(l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px]">{t('c.view')}</Badge>}
                     {l.duration && <span className="text-xs text-muted-foreground">{l.duration} min</span>}
                   </div>
                 ))}

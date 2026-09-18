@@ -78,6 +78,53 @@ export async function findProfileByEmail(email: string): Promise<Profile | null>
   return (data as unknown as Profile) || null
 }
 
+// ─── v2.12: Cupões ───────────────────────────────────────────────
+export interface CouponCheck {
+  ok: boolean
+  reason?: string
+  discount?: number
+  coupon_id?: string
+}
+
+/** Valida um cupom contra um curso: activo, dentro da validade, com usos
+ *  disponíveis e compatível com o curso (restrito a curso/categoria). */
+export async function validateCoupon(
+  client: SupabaseClient,
+  code: string,
+  courseId: string,
+): Promise<CouponCheck> {
+  const clean = String(code || '').trim().toUpperCase()
+  if (!clean) return { ok: false, reason: 'Cupom vazio' }
+  let coupon: Record<string, unknown> | null = null
+  try {
+    const { data, error } = await client.from('coupons')
+      .select('id, code, discount_percent, max_uses, uses, valid_until, status, course_id, category_id')
+      .eq('code', clean).maybeSingle()
+    if (error) return { ok: false, reason: 'Cupom indisponível' }
+    coupon = (data as unknown as Record<string, unknown>) || null
+  } catch { return { ok: false, reason: 'Cupom indisponível' } }
+  if (!coupon) return { ok: false, reason: 'Cupom não encontrado' }
+  if (Number(coupon.status) !== 1) return { ok: false, reason: 'Cupom inactivo' }
+  if (Number(coupon.discount_percent) <= 0) return { ok: false, reason: 'Cupom sem desconto' }
+  if (Number(coupon.uses) >= Number(coupon.max_uses)) return { ok: false, reason: 'Cupom esgotado' }
+  if (coupon.valid_until && new Date(String(coupon.valid_until)).getTime() < Date.now()) {
+    return { ok: false, reason: 'Cupom expirado' }
+  }
+  if (coupon.course_id && String(coupon.course_id) !== String(courseId)) {
+    return { ok: false, reason: 'Cupom não aplicável a este curso' }
+  }
+  if (coupon.category_id) {
+    try {
+      const { data: course } = await client.from('courses').select('category_id').eq('id', courseId).maybeSingle()
+      const cat = (course as unknown as { category_id?: string } | null)?.category_id
+      if (!cat || String(cat) !== String(coupon.category_id)) {
+        return { ok: false, reason: 'Cupom não aplicável a este curso' }
+      }
+    } catch { return { ok: false, reason: 'Cupom não aplicável a este curso' } }
+  }
+  return { ok: true, discount: Number(coupon.discount_percent), coupon_id: String(coupon.id) }
+}
+
 /** Cria utilizador admin no Supabase (usado pelo instalador/wizard) */
 export async function createAdminUser(name: string, email: string, password: string) {
   const admin = getAdminClient()

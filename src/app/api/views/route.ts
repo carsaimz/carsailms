@@ -361,6 +361,29 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.12: cupões + relatório de uso (pagamentos que usaram cupom)
+      case 'coupons_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [coupons, pays, profiles, courses, cats] = await Promise.all([all('coupons'), all('payments'), all('profiles'), all('courses'), all('categories')])
+        const used = (pays as unknown as Record<string, unknown>[]).filter((p) => p.coupon_code)
+        const usage = used
+          .map((p) => ({
+            id: p.id, coupon_code: p.coupon_code, amount: p.amount, currency: p.currency,
+            status: p.status, created_at: p.created_at,
+            user_name: (profiles.find((pr) => pr.id === p.user_id) as Record<string, unknown> | undefined)?.full_name || '',
+            course_title: (courses.find((c) => c.id === p.course_id) as Record<string, unknown> | undefined)?.title || '',
+          }))
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+          .slice(0, 100)
+        const data = (coupons as unknown as Record<string, unknown>[]).map((cp) => ({
+          ...cp,
+          course_title: cp.course_id ? (courses.find((c) => c.id === cp.course_id) as Record<string, unknown> | undefined)?.title || '' : '',
+          category_name: cp.category_id ? (cats.find((c) => c.id === cp.category_id) as Record<string, unknown> | undefined)?.name || '' : '',
+        })) as Record<string, unknown>[]
+        data.sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data: { coupons: data, usage, stats: { total_uses: used.length, approved: used.filter((p) => p.status === 'approved').length } } })
+      }
+
       case 'courses_admin': {
         if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const [courses, profiles, cats, enrollments, lessons] = await Promise.all([all('courses'), all('profiles'), all('categories'), all('enrollments'), all('lessons')])

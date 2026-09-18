@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
-  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge,
+  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -390,6 +390,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [reference, setReference] = useState('')
   const [proof, setProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // v2.12: cupom aplicável ao pagamento
+  const [coupon, setCoupon] = useState('')
+  const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
+  const [checkingCoupon, setCheckingCoupon] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string }[]) || []
 
   const load = useCallback(() => {
@@ -415,15 +419,27 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         payload: {
           user_id: profile.id, course_id: sel, method, reference, proof_base64: proof,
           amount: course?.discount_price || course?.price || 0, currency: course?.currency || 'MZN', status: 'pending',
+          ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}),
         },
       })
       toast.success(t('st.enrollSent'))
-      setProof(null); setReference('')
+      setProof(null); setReference(''); setCoupon(''); setCouponInfo(null)
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
   if (!profile) return <Empty title="Sessão necessária" />
+
+  const checkCoupon = async () => {
+    if (!coupon.trim() || !sel) return
+    setCheckingCoupon(true)
+    try {
+      const r = await api.couponCheck(coupon.trim().toUpperCase(), sel)
+      setCouponInfo(r)
+      if (r.valid) toast.success(t('st.couponApplied'))
+      else toast.error(r.reason || t('st.couponInvalid'))
+    } catch { toast.error(t('st.couponInvalid')); setCouponInfo(null) } finally { setCheckingCoupon(false) }
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="student-payments">
@@ -435,7 +451,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <Label>{t('n.courses')}</Label>
-            <Select value={sel} onValueChange={setSel}>
+            <Select value={sel} onValueChange={(v) => { setSel(v); setCouponInfo(null) }}>
               <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
               <SelectContent>
                 {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title} — {c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</SelectItem>)}
@@ -457,6 +473,28 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
             💡 {methods.find((m) => m.name === method)?.details}
           </p>
         )}
+        {/* v2.12: cupom de desconto */}
+        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+          <div>
+            <Label>{t('st.coupon')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
+            <div className="flex gap-2 mt-1.5">
+              <Input value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponInfo(null) }} placeholder="CARSAI10"
+                className="uppercase font-mono" maxLength={40} disabled={!sel} />
+              <Button variant="outline" onClick={checkCoupon} disabled={!coupon.trim() || !sel || checkingCoupon} type="button">
+                <TicketPercent className="w-4 h-4 mr-1.5" /> {t('st.couponApply')}
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-end">
+            {couponInfo?.valid ? (
+              <div className="w-full text-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-lg px-3 py-2">
+                <p className="font-semibold">-{couponInfo.discount_percent}% · {t('st.finalAmount')}: <span className="font-bold">{fmtMoney(couponInfo.final_amount ?? 0, couponInfo.currency)}</span></p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground px-3">{t('st.couponHint')}</p>
+            )}
+          </div>
+        </div>
         <div className="grid sm:grid-cols-2 gap-4 mt-4">
           <div>
             <Label>{t('st.reference')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>

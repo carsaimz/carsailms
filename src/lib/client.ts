@@ -31,6 +31,12 @@ export const api = {
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export */
   adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
+  /** v2.12: validação de cupom em tempo real */
+  couponCheck: (code: string, courseId: string) =>
+    post<{ valid: boolean; reason?: string; discount_percent?: number; base_amount?: number; final_amount?: number; currency?: string }>('/api/coupon', { code, course_id: courseId }),
+  /** v2.12: geração assistida de perguntas por IA (formador/admin) */
+  quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number }) =>
+    post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
   auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>

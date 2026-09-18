@@ -5,6 +5,22 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.12.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **cupons end-to-end** — o estudante escreve o código no formulário de pagamento, o servidor valida em tempo real (`/api/coupon`: activo, dentro da validade, com usos disponíveis e compatível com o curso) e mostra o valor com desconto; o pagamento registra o código e a aprovação pelo admin consome um uso (RPC `increment_coupon_use`, apenas na transição pending→approved) / full coupon flow: student applies code, server validates, approval consumes a use
+- feat: **restrição de cupons por curso ou categoria** — no admin é possível limitar o cupom a um curso específico ou a uma categoria (null = todos os cursos) / coupons restricted per course or category
+- feat: **relatório de uso de cupons** — nova secção em `admin/coupons` com os últimos 100 pagamentos que usaram cupom (data, código, aluno, curso, valor, estado) via view `coupons_admin` / coupon usage report in admin
+- feat: **geração assistida de perguntas por IA** — botão "Gerar com IA" no editor de testes do formador: tema, tipo (escolha múltipla / resposta curta / misto), dificuldade e quantidade (1–10); a IA devolve JSON estruturado que é validado e acrescentado ao quiz para revisão antes de guardar; API `/api/quiz-gen` (formador/admin, rate-limit 10/5min) reutiliza a cadeia multi-provedor (Z.ai → env → OpenAI-compatível → Gemini) / AI-assisted quiz question generation in the instructor quiz builder
+- feat: **notificação de medalha conquistada** — ao conquistar uma medalha automática (pontos, constância, primeira lição/quiz/curso/certificado) é criada uma notificação in-app com o nome e descrição da medalha, ligação para a gamificação; implementado no RPC `check_badges` com `RETURNING id` para notificar apenas medalhas novas / in-app notification when a badge is earned
+- feat: **CarsaiBot com contexto de gamificação** — o assistente conhece os pontos do utilizador, posição aproximada no ranking, sequência de estudo, medalhas conquistadas e o próximo marco de pontos ("faltam N para a próxima medalha") e usa isso para motivar / CarsaiBot knows the user's gamification state
+
+### Correcções / Fixed
+- fix: **chaves de tradução usadas sem existir nos dicionários** — `c.history` (histórico de pagamentos) não existia nos 8 idiomas e `co.view` / `n.status` apontavam para chaves inexistentes; criada auditoria automática `scripts/audit_i18n_usage.py` que compara todas as chaves `t()` do código com os dicionários (0 em falta) / audit of all t() keys vs dictionaries; 3 missing keys fixed
+
+### Técnico / Technical
+- chore: bump 2.12.0; schema v2.12 idempotente: `coupons.course_id`/`category_id` (FKs), `payments.coupon_code` (+índices), RPC `increment_coupon_use`, `check_badges` reescrito (acumula códigos elegíveis e notifica medalhas novas); política de pagamentos em `/api/data` valida o cupom e aplica o desconto server-side no insert; `api.couponCheck`/`api.quizGen` no client; i18n: 23 chaves novas × 8 idiomas — 835 chaves × 8, 0 em falta
+
 ## [v2.11.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

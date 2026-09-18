@@ -1118,3 +1118,93 @@ $$;
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.10
 -- ============================================================
+
+-- ============================================================
+-- v2.12 — Cupões end-to-end, notificações de medalha
+-- (idempotente — seguro re-executar, não perde dados)
+-- ============================================================
+
+-- 1) Cupões restritos a curso/categoria (null = aplica a todos) e registo do
+--    cupom usado no pagamento
+alter table coupons add column if not exists course_id uuid references courses(id) on delete cascade;
+alter table coupons add column if not exists category_id uuid references categories(id) on delete cascade;
+alter table payments add column if not exists coupon_code text;
+create index if not exists idx_payments_coupon on payments(coupon_code) where coupon_code is not null;
+create index if not exists idx_coupons_course on coupons(course_id) where course_id is not null;
+
+-- 2) check_badges v2.12 — ao conquistar uma medalha NOVA, cria notificação
+--    in-app para o utilizador (tipo 'badge' → /student/leaderboard).
+--    RETURNING id detecta se o insert criou linha (on conflict do nothing).
+create or replace function public.check_badges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_code text;
+  v_badge uuid;
+  v_new uuid;
+  v_points integer;
+  v_streak integer;
+  v_codes text[] := '{}';
+begin
+  if exists (select 1 from lesson_progress where user_id = p_user and is_completed) then
+    v_codes := v_codes || 'first_lesson';
+  end if;
+  if exists (select 1 from quiz_attempts where user_id = p_user) then
+    v_codes := v_codes || 'first_quiz';
+  end if;
+  if exists (select 1 from enrollments where student_id = p_user and is_completed) then
+    v_codes := v_codes || 'first_course';
+  end if;
+  if exists (select 1 from certificates where user_id = p_user) then
+    v_codes := v_codes || 'first_certificate';
+  end if;
+
+  select coalesce((select points from user_points where user_id = p_user), 0) into v_points;
+  foreach v_code in array array['points_100','points_500','points_1000','points_2500'] loop
+    if v_points >= coalesce((select points_required from badges where code = v_code), 2147483647) then
+      v_codes := v_codes || v_code;
+    end if;
+  end loop;
+
+  -- streak_N: points_required guarda o número de dias necessários
+  select coalesce((select current_streak from study_streaks where user_id = p_user), 0) into v_streak;
+  foreach v_code in array array['streak_3','streak_7','streak_14','streak_30'] loop
+    if v_streak >= coalesce((select points_required from badges where code = v_code), 2147483647) then
+      v_codes := v_codes || v_code;
+    end if;
+  end loop;
+
+  foreach v_code in array v_codes loop
+    select id into v_badge from badges where code = v_code and auto_award;
+    if v_badge is not null then
+      v_new := null;
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge)
+        on conflict do nothing returning id into v_new;
+      if v_new is not null then
+        insert into notifications (user_id, title, message, link, type)
+          select p_user, b.name, coalesce(b.description, ''), '/student/leaderboard', 'badge'
+          from badges b where b.id = v_badge;
+      end if;
+    end if;
+  end loop;
+end;
+$$;
+
+-- 3) RPC increment_coupon_use: consome 1 uso do cupom quando um pagamento
+--    com cupom é aprovado (só decrementa quando ainda há usos disponíveis)
+create or replace function public.increment_coupon_use(p_code text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update coupons set uses = uses + 1
+  where code = upper(p_code) and uses < max_uses;
+$$;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.12
+-- ============================================================

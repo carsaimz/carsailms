@@ -158,6 +158,10 @@ export interface Coupon {
   uses: number
   valid_until?: string | null
   status: number
+  course_id?: string | null
+  category_id?: string | null
+  course_title?: string
+  category_name?: string
   created_at: string
 }
 
