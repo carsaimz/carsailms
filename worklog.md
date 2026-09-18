@@ -266,3 +266,27 @@ Stage Summary:
 - v2.9.1 live: autenticação auto-reparadora + redirect por role (pós-login e ao visitar /auth) + rota pretendida preservada
 - Conta de teste criada em produção para diagnóstico: teste.sessao.1758141@gmail.com / Teste123456 (student) — pode ser eliminada em admin/users
 - Se o utilizador ainda falhar login com a conta principal: verificar se o e-mail está confirmado no Supabase (Auth → Users); agora o caso "sem profile" repara-se sozinho
+
+---
+Task ID: 12
+Agent: Super Z (main)
+Task: v2.10 — Desafios semanais de gamificação, painel de conversas do CarsaiBot no admin, player melhorado, paginação, e-mails oficiais
+
+Work Log:
+- E-mails oficiais: suporte → carimosaidempinda@gmail.com (mailer, settings default, chatbot fallback, placeholder admin); contacto mantém carsaimozambique@gmail.com
+- Schema v2.10 (idempotente): tabela chat_logs (RLS sem políticas — só service-role), acção 'challenge' no points_ledger (constraint actualizado), RPC claim_challenges (3 objectivos fixos: 3 lições +50, 5 lições +80, 2 quizzes +40, idempotentes por semana via ledger; chama check_badges); marcadores "Fim do schema" antigos removidos
+- /api/chat: logChat() fire-and-forget grava pergunta/resposta/provedor/página — modo JSON e streaming (sseStream acumula texto e chama onDone)
+- /api/views: my_challenges (auto-claim via RPC, progresso do ledger da semana seg-dom, resets_at) + chat_admin (stats total/hoje/7dias/sem resposta + últimas 100 conversas com nome/e-mail do utilizador); points.ts: claimChallenges automático após lição e quiz
+- UI gamificação: secção "Desafios da semana" com barras de progresso (0/3, 0/5, 0/2) e estados Em progresso/Concluído/Bónus recebido; gm.actChallenge no histórico; Target icon
+- UI admin: ChatbotAdmin (admin/chatbot) com 4 StatCards, pesquisa, lista de conversas e diálogo com conversa completa (RichContent); ADMIN_NAV + rota registada no app-root
+- Player (LearnPage): velocidade 0.75×–2× para YouTube via IFrame API postMessage (enablejsapi=1 no embed) + marca de água discreta com e-mail do aluno sobre o vídeo
+- Paginação load-more: catálogo público (9/page, reset nos filtros via handlers — sem setState em efeito) e LogsAdmin (50/page)
+- i18n: 23 chaves (ch.*, ad.cb*, st.speed, co.loadMore, gm.actChallenge) × 8 idiomas — 768 chaves × 8, 0 em falta; ch.resets sem placeholder (t() não parametriza — data composta no JSX)
+- Bug pré-existente corrigido: all() das views devolvia null quando tabela em falta → 500 em leaderboard/my_gamification (página presa em Loading desde v2.8 se schema não importado); agora devolve [] e a página renderiza; GamificationPage com fallback de estado vazio
+- Validação: tsc 0 erros, eslint 0 erros, build OK; bumps 2.10.0; CHANGELOG + ROADMAP (P2 desafios ✓, P3 painel ✓, P4 paginação parcial)
+- Deploy: 8970211 → 57d5fef (resiliência) → 7aac89e (i18n); produção v2.10.0 live; testes browser: /student/leaderboard renderiza com Desafios da semana (Renova em 21/09/2026), redirect preservado v2.9.1 a funcionar
+
+Stage Summary:
+- v2.10 live: gamificação semanal automática, visibilidade total das conversas do CarsaiBot no admin, player com velocidade/marca de água, catálogo e logs paginados
+- ⚠️ PASSO CRÍTICO DO UTILIZADOR: re-importar supabase/schema.sql no Supabase (SQL Editor) — sem isso as tabelas de gamificação (badges, user_points, points_ledger, study_streaks, chat_logs) e RPCs não existem em produção; agora as páginas ficam resilientes (mostram zeros) mas os pontos/desafios só activam após a importação
+- Próximos candidatos (ROADMAP): integração M-Pesa/e-Mola (precisa credenciais), trilhas de aprendizagem, RAG pgvector para o CarsaiBot, notificação de medalhas na UI
