@@ -41,7 +41,14 @@ async function handleViews(req: NextRequest) {
   const uid = user?.id || null
   const C = db()
    
-  const all = async (t: string) => (await C.from(t).select('*').then((r: any) => r)).data as Row[]
+  // v2.10: resiliente — tabela em falta devolve lista vazia em vez de derrubar a view com 500
+  const all = async (t: string): Promise<Row[]> => {
+    try {
+      const { data, error } = await C.from(t).select('*')
+      if (error) return []
+      return (data || []) as Row[]
+    } catch { return [] }
+  }
 
   try {
     switch (view) {

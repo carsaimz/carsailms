@@ -54,7 +54,9 @@ export function GamificationPage() {
 
   useEffect(() => {
     if (!profile) return
-    api.view<MyGamification>('my_gamification').then((r) => setMine(r.data)).catch(() => setMine(null))
+    api.view<MyGamification>('my_gamification').then((r) => setMine(r.data)).catch(() => setMine({
+      points: 0, rank: 0, total_ranked: 0, streak: { current: 0, longest: 0, last: null }, badges: [], all_badges: [], recent: [],
+    }))
     api.view<LeaderRow[]>('leaderboard').then((r) => setBoard(r.data || [])).catch(() => setBoard([]))
     api.view<WeeklyChallenges>('my_challenges').then((r) => setChal(r.data)).catch(() => setChal(null))
   }, [profile])
