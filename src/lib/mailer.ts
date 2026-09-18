@@ -38,7 +38,7 @@ export async function getSmtpConfig(): Promise<SmtpConfig | null> {
     host, port, user, pass, secure,
     fromName: String(s.smtp_from_name || process.env.SMTP_FROM_NAME || s.site_name || 'Carsai LMS'),
     fromEmail: String(s.smtp_from_email || process.env.SMTP_FROM_EMAIL || user),
-    supportEmail: String(s.support_email || 'suporte.carsaimz@gmail.com'),
+    supportEmail: String(s.support_email || 'carimosaidempinda@gmail.com'),
     contactEmail: String(s.contact_email || 'carsaimozambique@gmail.com'),
   }
 }

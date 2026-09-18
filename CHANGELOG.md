@@ -5,6 +5,20 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.10.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **desafios semanais de gamificação** — 3 objectivos fixos por semana (seg–dom): completa 3 lições (+50), 5 lições (+80) e 2 quizzes (+40); progresso calculado a partir do livro-razão de pontos; bónus atribuídos automaticamente após cada lição/quiz e ao abrir a página, idempotentes por semana via RPC `claim_challenges`; nova secção com barras de progresso na página de gamificação / weekly challenges with automatic idempotent bonus rewards and progress bars
+- feat: **painel de conversas do CarsaiBot no admin** — tabela `chat_logs` registra pergunta, resposta, provedor e página (fire-and-forget, nunca bloqueia o chat); página `admin/chatbot` com estatísticas (total, hoje, últimos 7 dias, sem resposta), pesquisa e visualização de conversa completa — respostas sem solução indicam novos conteúdos a criar / admin panel with CarsaiBot conversation logs and stats
+- feat: **player de vídeo melhorado** — controlo de velocidade (0.75×–2×) para vídeos YouTube via IFrame API; marca de água discreta com o e-mail do aluno sobre o vídeo (dissuade partilha de ecrã) / video speed control and student e-mail watermark
+- feat: **paginação incremental** — catálogo público de cursos com "Carregar mais" (9 de cada vez) e logs do admin com "Carregar mais" (50 de cada vez) / load-more pagination on courses catalog and admin logs
+
+### Correcções / Fixed
+- fix: e-mail de suporte corrigido para `carimosaidempinda@gmail.com` (contacto oficial mantém-se `carsaimozambique@gmail.com`) nos e-mails transaccionais, fallback do chatbot e placeholder do admin / official support e-mail updated
+
+### Técnico / Technical
+- chore: bump 2.10.0; schema v2.10 idempotente: tabela `chat_logs` (RLS activo sem políticas — só service-role), acção `challenge` no `points_ledger` (check constraint actualizado) e RPC `claim_challenges`; views `my_challenges` e `chat_admin`; i18n: 23 chaves novas × 8 idiomas — 768 chaves × 8, 0 em falta
+
 ## [v2.9.1] — 2026-09-18
 
 ### Correcções / Fixed

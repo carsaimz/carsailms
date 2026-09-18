@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
-  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star,
+  Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -191,6 +191,21 @@ export function LearnPage({ courseId }: { courseId?: string }) {
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
 
+  // v2.10: controlo de velocidade do vídeo (YouTube IFrame API via postMessage)
+  const ytFrameRef = useRef<HTMLIFrameElement | null>(null)
+  const [rate, setRate] = useState(1)
+  useEffect(() => { setRate(1) }, [lesson?.id])
+  const setSpeed = (r: number) => {
+    setRate(r)
+    const win = ytFrameRef.current?.contentWindow
+    if (!win) return
+    try { win.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [r] }), '*') } catch { /* ignore */ }
+  }
+  const isYoutubeVideo = !!lesson?.video_url && /youtube\.com|youtu\.be/.test(lesson.video_url)
+  const embedUrl = lesson?.video_url
+    ? (() => { const u = youtubeEmbed(lesson.video_url); return /youtube\.com\/embed|youtu\.be/.test(u) ? `${u}${u.includes('?') ? '&' : '?'}enablejsapi=1` : u })()
+    : ''
+
   const loadQuiz = async (quizId: string) => {
     const r = await api.view<{ quiz: Quiz; questions: QuizQuestion[] }>('quiz_with_questions', { quiz_id: quizId }).catch(() => null)
     if (!r) return
@@ -291,8 +306,24 @@ export function LearnPage({ courseId }: { courseId?: string }) {
           <Card className="py-0 overflow-hidden" data-testid="lesson-player">
             <CardContent className="p-0">
               {lesson.lesson_type === 'video' && lesson.video_url && (
-                <div className="aspect-video bg-black">
-                  <iframe src={youtubeEmbed(lesson.video_url)} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                <div className="relative aspect-video bg-black">
+                  <iframe ref={ytFrameRef} src={embedUrl} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                  {/* v2.10: marca de água discreta com o e-mail do aluno (dissuade partilha de ecrã) */}
+                  <div className="absolute inset-0 pointer-events-none flex items-end justify-end p-2 sm:p-3">
+                    <span className="text-[10px] sm:text-xs text-white/45 bg-black/40 rounded px-2 py-0.5 select-none" data-testid="watermark">{profile?.email}</span>
+                  </div>
+                </div>
+              )}
+              {lesson.lesson_type === 'video' && lesson.video_url && isYoutubeVideo && (
+                <div className="flex items-center gap-1.5 px-4 py-2 border-b text-xs" data-testid="speed-control">
+                  <Gauge className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-muted-foreground mr-1">{t('st.speed')}</span>
+                  {[0.75, 1, 1.25, 1.5, 2].map((r) => (
+                    <button key={r} onClick={() => setSpeed(r)}
+                      className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-orange-500 text-white' : 'bg-muted hover:bg-secondary'}`}>
+                      {r}×
+                    </button>
+                  ))}
                 </div>
               )}
               {lesson.lesson_type === 'video' && !lesson.video_url && (

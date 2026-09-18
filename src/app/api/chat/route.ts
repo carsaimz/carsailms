@@ -35,6 +35,19 @@ async function getChatbotConfig(): Promise<Record<string, unknown>> {
   }
 }
 
+/** v2.10: regista a conversa em chat_logs para o painel admin (fire-and-forget — nunca falha o chat). */
+function logChat(userId: string | null, question: string, reply: string, provider: string, route?: string): void {
+  try {
+    void db().from('chat_logs').insert({
+      user_id: userId,
+      question: String(question).slice(0, 4000),
+      reply: String(reply || '').slice(0, 8000),
+      provider,
+      page_route: route || null,
+    } as never).then(() => undefined, () => undefined)
+  } catch { /* silencioso — log nunca bloqueia o chat */ }
+}
+
 async function buildDbContext(user: Profile | null): Promise<string> {
 
   const q = async (t: string) => (await db().from(t).select('*').then((r: any) => r)).data as Record<string, unknown>[]
@@ -85,7 +98,7 @@ function localFallbackReply(question: string, dbContext: string): string {
   } else if (has('certificado', 'certificate')) {
     body = 'Ao concluir todas as aulas e atingir a pontuação mínima nos testes, o certificado é emitido automaticamente com código único de verificação — pode descarregá-lo em PDF na área do estudante.'
   } else if (has('contacto', 'suporte', 'apoio', 'email', 'telefone', 'help', 'support')) {
-    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail suporte.carsaimz@gmail.com. Respondemos em até 24 horas úteis.'
+    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail carimosaidempinda@gmail.com. Respondemos em até 24 horas úteis.'
   } else if (has('formador', 'instrutor', 'ensinar', 'instructor', 'teacher')) {
     body = 'Para ser formador: crie a conta, submeta a candidatura com o seu currículo pela página “Virar Formador” e, após aprovação, publique cursos e ganhe com cada inscrição.'
   } else {
@@ -215,18 +228,20 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
   if (!emitted) yield localFallbackReply(question, dbContext)
 }
 
-/** Resposta SSE com deltas de texto para o widget. */
-function sseStream(gen: AsyncGenerator<string>, provider: string): Response {
+/** Resposta SSE com deltas de texto para o widget; acumula o texto e chama onDone no fim. */
+function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full: string) => void): Response {
   const encoder = new TextEncoder()
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (obj: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`))
+      let full = ''
       try {
-        for await (const chunk of gen) send({ t: chunk })
+        for await (const chunk of gen) { full += chunk; send({ t: chunk }) }
         send({ done: true, provider })
       } catch {
         try { send({ done: true, error: 'Erro durante a resposta' }) } catch { /* cliente desconectou */ }
       }
+      try { onDone?.(full) } catch { /* log nunca falha o stream */ }
       try { controller.close() } catch { /* ignore */ }
     },
   })
@@ -357,9 +372,12 @@ export async function POST(req: NextRequest) {
 
   // v2.9: streaming token a token (SSE) quando o cliente pede stream
   if (body.stream === true) {
-    return sseStream(streamProvider(cfg, payload, lastUser, dbContext), String(cfg.chatbot_provider || 'zai'))
+    const provider = String(cfg.chatbot_provider || 'zai')
+    return sseStream(streamProvider(cfg, payload, lastUser, dbContext), provider, (full) =>
+      logChat(user?.id || null, lastUser, full, provider, page.route))
   }
 
   const reply = await callProvider(cfg, payload, lastUser, dbContext)
+  logChat(user?.id || null, lastUser, reply, String(cfg.chatbot_provider || 'zai'), page.route)
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
 }

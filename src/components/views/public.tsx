@@ -175,6 +175,7 @@ export function CoursesPage() {
   const [cat, setCat] = useState('all')
   const [level, setLevel] = useState('all')
   const [sort, setSort] = useState('newest')
+  const [visible, setVisible] = useState(1) // v2.10: paginação incremental (nº de "páginas" de 9)
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses(r.data)).catch(() => setCourses([]))
@@ -191,6 +192,7 @@ export function CoursesPage() {
           : 0
     )
 
+  const shown = filtered.slice(0, visible * 9)
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1>
@@ -200,16 +202,16 @@ export function CoursesPage() {
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
         </div>
-        <Select value={cat} onValueChange={setCat}>
+        <Select value={cat} onValueChange={(v) => { setCat(v); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
             {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={level} onValueChange={setLevel}>
+        <Select value={level} onValueChange={(v) => { setLevel(v); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.level')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
@@ -218,7 +220,7 @@ export function CoursesPage() {
             <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={sort} onValueChange={setSort}>
+        <Select value={sort} onValueChange={(v) => { setSort(v); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="newest">{t('co.newest')}</SelectItem>
@@ -237,9 +239,18 @@ export function CoursesPage() {
       ) : filtered.length === 0 ? (
         <Empty title={t('c.noData')} />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
-          {filtered.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />)}
-        </div>
+        <>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
+            {shown.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />)}
+          </div>
+          {shown.length < filtered.length && (
+            <div className="mt-8 text-center">
+              <Button variant="outline" size="lg" onClick={() => setVisible((p) => p + 1)} data-testid="load-more">
+                {t('co.loadMore')} ({filtered.length - shown.length})
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

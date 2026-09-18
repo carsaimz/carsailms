@@ -27,7 +27,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -109,6 +109,7 @@ function Router() {
       case 'admin/coupons': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>
       case 'admin/certificates': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
       case 'admin/gamification': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>
+      case 'admin/chatbot': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><ChatbotAdmin /></AreaShell></RoleGuard>
       case 'admin/posts': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
       case 'admin/comments': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
       case 'admin/notifications': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>

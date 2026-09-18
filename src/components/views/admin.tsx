@@ -36,6 +36,7 @@ export const ADMIN_NAV = [
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
   { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy },
+  { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
   { key: 'n.partners', path: 'admin/partners', icon: Handshake },
@@ -740,6 +741,7 @@ export function TicketsAdmin() {
 export function LogsAdmin() {
   const { t } = useI18n()
   const [logs, setLogs] = useState<ActivityLog[] | null>(null)
+  const [visible, setVisible] = useState(50) // v2.10: paginação incremental
   useEffect(() => {
     api.view<ActivityLog[]>('logs_admin').then((r) => setLogs(r.data)).catch(() => setLogs([]))
   }, [])
@@ -756,7 +758,7 @@ export function LogsAdmin() {
             <th className="px-4 py-3 font-medium">{t('ad.details')}</th>
           </tr></thead>
           <tbody>
-            {logs.map((l) => (
+            {logs.slice(0, visible).map((l) => (
               <tr key={l.id} className="border-b last:border-0">
                 <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtDateTime(l.created_at)}</td>
                 <td className="px-4 py-2.5">{l.user_name || '—'}</td>
@@ -768,6 +770,99 @@ export function LogsAdmin() {
           </tbody>
         </table>
       </CardContent></Card>
+      {visible < logs.length && (
+        <div className="text-center">
+          <Button variant="outline" onClick={() => setVisible((v) => v + 50)}>{t('co.loadMore')} ({logs.length - visible})</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── v2.10: Painel de conversas do CarsaiBot ────────────────
+interface ChatLogRow {
+  id: string; question: string; reply: string | null; provider: string | null
+  page_route: string | null; created_at: string
+  user_name: string | null; user_email: string | null
+}
+interface ChatAdminData {
+  total: number; today: number; last7: number; unanswered: number
+  conversations: ChatLogRow[]
+}
+
+export function ChatbotAdmin() {
+  const { t } = useI18n()
+  const [data, setData] = useState<ChatAdminData | null>(null)
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<ChatLogRow | null>(null)
+
+  useEffect(() => {
+    api.view<ChatAdminData>('chat_admin').then((r) => setData(r.data)).catch(() => setData(null))
+  }, [])
+
+  if (!data) return <Loading />
+  const filtered = data.conversations.filter((c) =>
+    !q.trim() || `${c.question} ${c.reply || ''} ${c.user_name || ''} ${c.user_email || ''}`.toLowerCase().includes(q.toLowerCase()))
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-chatbot">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Bot className="w-6 h-6 text-orange-600" /> {t('ad.cbTitle')}</h1>
+        <p className="text-muted-foreground mt-1">{t('ad.cbSub')}</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Bot} label={t('ad.cbTotal')} value={data.total} tone="primary" />
+        <StatCard icon={MessageSquare} label={t('ad.cbToday')} value={data.today} tone="amber" />
+        <StatCard icon={MessageCircle} label={t('ad.cbWeek')} value={data.last7} tone="violet" />
+        <StatCard icon={Eye} label={t('ad.cbUnanswered')} value={data.unanswered} tone="red" />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Search className="w-4 h-4 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ad.cbSearch')} className="max-w-sm" data-testid="chatbot-search" />
+      </div>
+
+      <div className="rounded-2xl border divide-y overflow-hidden">
+        {filtered.length === 0 ? (
+          <p className="p-10 text-center text-muted-foreground">{t('c.noData')}</p>
+        ) : filtered.map((c) => (
+          <button key={c.id} className="w-full text-left p-4 hover:bg-muted/40 transition-colors" onClick={() => setOpen(c)} data-testid="chatbot-row">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><Bot className="w-4 h-4" /></div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{c.question}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {c.user_name || t('ad.cbGuest')} · {c.provider || '—'}{c.page_route ? ` · /${c.page_route}` : ''}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-xs text-muted-foreground">{fmtDateTime(c.created_at)}</p>
+                {!c.reply || !String(c.reply).trim() ? <Badge variant="destructive" className="text-[10px] mt-1">{t('ad.cbNoReply')}</Badge> : null}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Bot className="w-5 h-5 text-orange-600" /> {t('ad.cbConversation')}</DialogTitle></DialogHeader>
+          {open && (
+            <div className="space-y-4 text-sm">
+              <p className="text-xs text-muted-foreground">{open.user_name || t('ad.cbGuest')} {open.user_email ? `(${open.user_email})` : ''} · {fmtDateTime(open.created_at)} · {open.provider || '—'}{open.page_route ? ` · /${open.page_route}` : ''}</p>
+              <div>
+                <p className="font-semibold mb-1">{t('ad.cbQuestion')}</p>
+                <p className="rounded-xl bg-muted p-3 whitespace-pre-wrap">{open.question}</p>
+              </div>
+              <div>
+                <p className="font-semibold mb-1">{t('ad.cbReply')}</p>
+                <div className="rounded-xl border p-3 whitespace-pre-wrap"><RichContent html={open.reply || ''} /></div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -864,7 +959,7 @@ export function SettingsAdmin() {
               <div><Label>{t('em.smtpFromName')}</Label><Input value={String(form.smtp_from_name || '')} onChange={(e) => upd('smtp_from_name', e.target.value)} className="mt-1.5" placeholder="Carsai LMS" /></div>
               <div><Label>{t('em.smtpFromEmail')}</Label><Input type="email" value={String(form.smtp_from_email || '')} onChange={(e) => upd('smtp_from_email', e.target.value)} className="mt-1.5" placeholder="carsaimozambique@gmail.com" /></div>
             </div>
-            <div><Label>{t('em.supportEmail')}</Label><Input type="email" value={String(form.support_email || '')} onChange={(e) => upd('support_email', e.target.value)} className="mt-1.5" placeholder="suporte.carsaimz@gmail.com" /></div>
+            <div><Label>{t('em.supportEmail')}</Label><Input type="email" value={String(form.support_email || '')} onChange={(e) => upd('support_email', e.target.value)} className="mt-1.5" placeholder="carimosaidempinda@gmail.com" /></div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
             <SmtpTestBox />
           </CardContent></Card>

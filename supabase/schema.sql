@@ -891,9 +891,6 @@ begin
 end;
 $$;
 
--- ============================================================
--- Fim do schema — Carsai LMS v2.8
--- ============================================================
 
 -- ============================================================
 -- v2.9 — Banco de perguntas reutilizável + streak de estudo
@@ -1060,6 +1057,64 @@ begin
 end;
 $$;
 
+
 -- ============================================================
--- Fim do schema — Carsai LMS v2.9
+-- v2.10 — Logs do CarsaiBot + Desafios semanais
+-- ============================================================
+
+-- 1) Registo de conversas do CarsaiBot. Escrita/leitura apenas via service-role
+--    (RLS activo sem políticas — a UI do admin lê através de /api/views).
+create table if not exists chat_logs (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete set null,
+  question text not null,
+  reply text,
+  provider text,
+  page_route text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_chat_logs_created on chat_logs(created_at desc);
+alter table chat_logs enable row level security;
+
+-- 2) Acção 'challenge' entra no livro-razão de pontos (bónus semanal idempotente)
+alter table points_ledger drop constraint if exists points_ledger_action_check;
+alter table points_ledger add constraint points_ledger_action_check
+  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual'));
+
+-- 3) RPC claim_challenges: avalia os desafios da semana e atribui bónus ainda
+--    não atribuídos (idempotente via points_ledger: 1 bónus por desafio/semana).
+--    Desafios fixos: 3 lições +50 · 5 lições +80 · 2 quizzes +40 (semana = seg–dom).
+create or replace function public.claim_challenges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_week_start timestamptz := date_trunc('week', now());
+  v_ref text := to_char(v_week_start, 'IYYY-"W"IW');
+  v_lessons integer;
+  v_quizzes integer;
+begin
+  select count(*) into v_lessons from points_ledger
+    where user_id = p_user and action = 'lesson' and created_at >= v_week_start;
+  select count(*) into v_quizzes from points_ledger
+    where user_id = p_user and action = 'quiz' and created_at >= v_week_start;
+
+  if v_lessons >= 3 then
+    perform public.add_points(p_user, 'challenge', 'lessons_3:' || v_ref, 50);
+  end if;
+  if v_lessons >= 5 then
+    perform public.add_points(p_user, 'challenge', 'lessons_5:' || v_ref, 80);
+  end if;
+  if v_quizzes >= 2 then
+    perform public.add_points(p_user, 'challenge', 'quizzes_2:' || v_ref, 40);
+  end if;
+
+  perform public.check_badges(p_user);
+end;
+$$;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.10
 -- ============================================================

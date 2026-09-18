@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
-  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/lib/i18n'
@@ -19,7 +19,7 @@ const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 
 const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   lesson: PlayCircle, quiz: FileQuestion, enrollment: Flag,
-  course: GraduationCap, certificate: Award, review: MessageSquareHeart, manual: Star, streak: Flame,
+  course: GraduationCap, certificate: Award, review: MessageSquareHeart, manual: Star, streak: Flame, challenge: Target,
 }
 
 interface LeaderRow {
@@ -36,16 +36,27 @@ interface MyGamification {
   recent: { action: string; ref_id: string | null; points: number; created_at: string }[]
 }
 
+interface WeeklyChallenges {
+  week_start: string; resets_at: string
+  challenges: { id: string; action: string; target: number; reward: number; progress: number; completed: boolean; claimed: boolean }[]
+}
+
+const CHALLENGE_LABEL: Record<string, string> = {
+  lessons_3: 'ch.lessons3', lessons_5: 'ch.lessons5', quizzes_2: 'ch.quizzes2',
+}
+
 export function GamificationPage() {
   const { t } = useI18n()
   const { profile } = useApp()
   const [mine, setMine] = useState<MyGamification | null>(null)
   const [board, setBoard] = useState<LeaderRow[]>([])
+  const [chal, setChal] = useState<WeeklyChallenges | null>(null)
 
   useEffect(() => {
     if (!profile) return
     api.view<MyGamification>('my_gamification').then((r) => setMine(r.data)).catch(() => setMine(null))
     api.view<LeaderRow[]>('leaderboard').then((r) => setBoard(r.data || [])).catch(() => setBoard([]))
+    api.view<WeeklyChallenges>('my_challenges').then((r) => setChal(r.data)).catch(() => setChal(null))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -56,7 +67,7 @@ export function GamificationPage() {
   const actionLabel: Record<string, string> = {
     lesson: t('gm.actLesson'), quiz: t('gm.actQuiz'), enrollment: t('gm.actEnrollment'),
     course: t('gm.actCourse'), certificate: t('gm.actCertificate'), review: t('gm.actReview'),
-    manual: t('gm.actManual'), streak: t('gm.actStreak'),
+    manual: t('gm.actManual'), streak: t('gm.actStreak'), challenge: t('gm.actChallenge'),
   }
 
   return (
@@ -90,6 +101,46 @@ export function GamificationPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* v2.10: Desafios da semana */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-lg flex items-center gap-2"><Target className="w-5 h-5 text-orange-600" /> {t('ch.title')}</h2>
+          {chal?.resets_at && <span className="text-xs text-muted-foreground">{t('ch.resets', new Date(chal.resets_at).toLocaleDateString('pt-PT'))}</span>}
+        </div>
+        {!chal ? (
+          <Empty icon={Target} title={t('c.noData')} />
+        ) : (
+          <div className="grid sm:grid-cols-3 gap-4">
+            {chal.challenges.map((d) => {
+              const Icon = ACTION_ICONS[d.action] || Target
+              const pct = Math.round((d.progress / d.target) * 100)
+              return (
+                <Card key={d.id} className={`py-0 ${d.claimed ? 'border-green-500/40 bg-green-500/5' : d.completed ? 'border-amber-400/50 bg-amber-500/5' : ''}`} data-testid={`challenge-${d.id}`}>
+                  <CardContent className="p-4 space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+                        <Icon className="w-4.5 h-4.5" />
+                      </div>
+                      <p className="font-medium text-sm flex-1 leading-snug">{t(CHALLENGE_LABEL[d.id] || 'ch.lessons3')}</p>
+                      <span className="text-xs font-bold text-orange-600 shrink-0">+{d.reward}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div className={`h-full rounded-full transition-all ${d.claimed ? 'bg-green-500' : 'bg-gradient-to-r from-orange-500 to-rose-500'}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="text-xs text-muted-foreground flex items-center justify-between">
+                      <span>{d.progress}/{d.target}</span>
+                      <span className={d.claimed ? 'text-green-600 font-medium' : d.completed ? 'text-amber-600 font-medium' : ''}>
+                        {d.claimed ? t('ch.claimed') : d.completed ? t('ch.done') : t('ch.inProgress')}
+                      </span>
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Como ganhar pontos */}
       <Card className="py-0">

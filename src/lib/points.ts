@@ -29,6 +29,13 @@ async function touchStreak(client: DbClient, userId: string) {
   } catch { /* streak nunca bloqueia a operação principal */ }
 }
 
+/** v2.10: avalia e reclama os bónus dos desafios semanais (RPC idempotente). */
+async function claimChallenges(client: DbClient, userId: string) {
+  try {
+    await client.rpc('claim_challenges', { p_user: userId })
+  } catch { /* desafios nunca bloqueiam a operação principal */ }
+}
+
 /**
  * Chamada após mutações em /api/data — converte acções de aprendizagem
  * em pontos (uma vez por (utilizador, acção, referência)).
@@ -51,6 +58,7 @@ export async function awardForMutation(
           const ref = String(row?.lesson_id || payload?.lesson_id || '')
           if (ref) await award(client, userId, 'lesson', ref, POINTS_TABLE.lesson)
           await touchStreak(client, userId)
+          await claimChallenges(client, userId)
         }
         break
       }
@@ -59,6 +67,7 @@ export async function awardForMutation(
           const ref = String(row?.quiz_id || payload?.quiz_id || '')
           if (ref) await award(client, userId, 'quiz', ref, POINTS_TABLE.quiz)
           await touchStreak(client, userId)
+          await claimChallenges(client, userId)
         }
         break
       }

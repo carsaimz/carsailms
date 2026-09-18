@@ -527,6 +527,66 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.10: desafios semanais do utilizador ──────────────
+      case 'my_challenges': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        // reclama bónus pendentes (idempotente — o RPC só atribui se cumprido e não reclamado)
+        try { await C.rpc('claim_challenges', { p_user: uid }) } catch { /* segue com o progresso */ }
+        const now = new Date()
+        const mondayOffset = (now.getUTCDay() + 6) % 7 // 0 = segunda
+        const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - mondayOffset))
+        const weekEnd = new Date(weekStart.getTime() + 7 * 86400000)
+        const weekRef = weekStart.toISOString().slice(0, 10)
+        const { data: mine } = await C.from('points_ledger')
+          .select('action, ref_id, points, created_at')
+          .eq('user_id', uid)
+          .gte('created_at', weekStart.toISOString())
+        const rows = (mine || []) as { action: string; ref_id: string | null; points: number; created_at: string }[]
+        const defs = [
+          { id: 'lessons_3', action: 'lesson', target: 3, reward: 50 },
+          { id: 'lessons_5', action: 'lesson', target: 5, reward: 80 },
+          { id: 'quizzes_2', action: 'quiz', target: 2, reward: 40 },
+        ]
+        const challenges = defs.map((d) => {
+          const progress = rows.filter((r) => r.action === d.action).length
+          const claimed = rows.some((r) => r.action === 'challenge' && r.ref_id === `${d.id}:${weekRef}`)
+          return { ...d, progress: Math.min(progress, d.target), completed: progress >= d.target, claimed }
+        })
+        return NextResponse.json({
+          data: {
+            week_start: weekStart.toISOString(), resets_at: weekEnd.toISOString(), challenges,
+          },
+        })
+      }
+
+      // ─── v2.10: painel de conversas do CarsaiBot (admin) ─────
+      case 'chat_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const { data: logs } = await C.from('chat_logs').select('*').order('created_at', { ascending: false }).limit(200)
+        const rows = (logs || []) as Row[]
+        const profiles = await all('profiles')
+        const prof = (p: unknown) => {
+          const r = p as { user_id?: string | null }
+          if (!r?.user_id) return null
+          return (profiles as unknown as Profile[]).find((x) => x.id === r.user_id) || null
+        }
+        const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0)
+        const weekAgo = new Date(Date.now() - 7 * 86400000)
+        const data = {
+          total: rows.length,
+          today: rows.filter((r) => new Date(String(r.created_at)) >= dayStart).length,
+          last7: rows.filter((r) => new Date(String(r.created_at)) >= weekAgo).length,
+          unanswered: rows.filter((r) => !r.reply || !String(r.reply).trim()).length,
+          conversations: rows.slice(0, 100).map((r) => ({
+            id: r.id, question: r.question, reply: r.reply, provider: r.provider,
+            page_route: r.page_route, created_at: r.created_at,
+            user_name: prof(r)?.full_name || null,
+            user_email: prof(r)?.email || null,
+          })),
+        }
+        return NextResponse.json({ data })
+      }
+
       // ─── Perfil público de formador (SSR /t/[id] e app) ───────
       case 'trainer_public': {
         const pid = String(params.id || '')

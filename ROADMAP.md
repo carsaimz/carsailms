@@ -107,12 +107,20 @@
 - [x] **Registo com confirmação de e-mail**: aviso "Confirme o seu e-mail" em vez de falso sucesso
 - [x] i18n: 6 chaves novas nos 8 idiomas — 745 chaves × 8, 0 em falta
 
+### v2.10 — Desafios semanais, painel CarsaiBot, player melhorado e paginação *(actual)*
+- [x] **Desafios semanais**: 3 objectivos fixos (3 lições +50, 5 lições +80, 2 quizzes +40) com bónus idempotentes por semana (RPC `claim_challenges`, acção `challenge` no ledger); auto-claim após lição/quiz e ao abrir a página; secção com barras de progresso na gamificação
+- [x] **Painel de conversas do CarsaiBot**: tabela `chat_logs` + logging fire-and-forget em `/api/chat` (JSON e streaming); página `admin/chatbot` com stats, pesquisa e conversa completa — roadmap P3 concluído
+- [x] **Player melhorado**: velocidade 0.75×–2× (YouTube IFrame API) + marca de água com e-mail do aluno — roadmap P2 parcial (velocidade, marca de água)
+- [x] **Paginação incremental**: catálogo público (9/page) e logs admin (50/page) com "Carregar mais" — roadmap P4 parcial
+- [x] E-mail de suporte oficial: `carimosaidempinda@gmail.com` (contacto: `carsaimozambique@gmail.com`)
+- [x] i18n: 23 chaves × 8 idiomas — 768 chaves × 8, 0 em falta
+
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + banco de perguntas e streak v2.9: `question_bank`, `study_streaks`, RPC `touch_streak`, `check_badges` actualizado, bónus de streak — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/pontos/banco de perguntas**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10: `question_bank`, `study_streaks`, `chat_logs`, RPCs `touch_streak`/`claim_challenges`/`check_badges` actualizados — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/desafios/painel CarsaiBot**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -137,7 +145,7 @@
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [ ] Medalhas por avaliação de formadores
 - [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**
-- [ ] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos
+- [x] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos — **v2.10: RPC claim_challenges + secção na gamificação**
 
 ### P3 — IA (CarsaiBot)
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
@@ -145,7 +153,7 @@
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
 - [ ] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9)
-- [ ] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos)
+- [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
 - [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
 - [ ] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha"
 
@@ -156,7 +164,7 @@
 ### P4 — Plataforma e infra
 - [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
 - [ ] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos)
-- [ ] Cache e paginação nas listagens grandes (cursos, logs)
+- [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; cache ainda pendente**
 - [ ] MFA para admins (Supabase Auth factors)
 - [ ] Rate limiting global distribuído (Upstash/Supabase) — actual é por instância
 - [ ] Backup automático do Supabase (schedule) + runbook de restauro
