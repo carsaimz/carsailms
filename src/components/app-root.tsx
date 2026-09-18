@@ -22,6 +22,7 @@ import {
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
 import { GamificationPage } from '@/components/views/gamification'
+import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
   InstructorStudents, InstructorEarnings, InstructorReviews,
@@ -137,6 +138,7 @@ function Router() {
       case 'admin/certificates': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
       case 'admin/gamification': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>
       case 'admin/chatbot': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ChatbotAdmin /></AreaShell></RoleGuard>
+      case 'admin/knowledge': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><KnowledgeAdmin /></AreaShell></RoleGuard>
       case 'admin/posts': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
       case 'admin/comments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
       case 'admin/notifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>

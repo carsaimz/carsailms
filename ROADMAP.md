@@ -133,12 +133,21 @@
 - [x] **Correcção i18n**: auditoria automática de todas as chaves `t()` usadas no código vs. dicionários — `c.history` criada nos 8 idiomas; `co.view`/`n.status` substituídas por chaves existentes (`c.view`/`c.status`); script `scripts/audit_i18n_usage.py` / systematic missing-translation audit
 - [x] i18n: 23 chaves novas × 8 idiomas — 835 chaves × 8, 0 em falta
 
+### v2.13 — IA própria: RAG dos cursos, CarsaiBot com voz, gerador de descrições *(actual)*
+- [x] **Base de conhecimento própria (RAG)**: conteúdo das lições indexado em chunks na tabela `knowledge_chunks` — o CarsaiBot responde com trechos reais das aulas, citando a aula/curso; página `admin/knowledge` para indexar por curso ou tudo / platform-owned RAG grounded in course content
+- [x] **Busca semântica com fallback lexical**: embeddings (OpenAI/Gemini/endpoint compatível/`ZAI_BASE_URL`) quando disponíveis; sem provedor, busca lexical em português (tsvector + RPC `search_knowledge`) — o RAG funciona 100% no próprio banco / semantic + lexical retrieval with zero external dependency
+- [x] **Fallback local em modo recuperação**: sem nenhum provedor IA, o bot devolve os trechos indexados mais relevantes (modelo de recuperação próprio) / retrieval-mode local fallback
+- [x] **CarsaiBot fala (TTS)**: botão de alto-falante nas respostas; `/api/tts` via SDK Z.ai (backend only) com rate limit / voice output
+- [x] **CarsaiBot ouve (STT)**: botão de microfone no widget com MediaRecorder + transcrição via `/api/stt`; texto reconhecido enviado automaticamente / voice input
+- [x] **Gerador de descrições por IA** no editor de cursos (descrição curta de venda + descrição completa em Markdown) via `/api/content-gen` / AI course descriptions for instructors
+- [x] i18n: 36 chaves novas × 8 idiomas — 871 chaves × 8, 0 em falta
+
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10 + v2.12: `question_bank`, `study_streaks`, `chat_logs`, colunas de cupons `course_id`/`category_id`, `payments.coupon_code`, RPCs `touch_streak`/`claim_challenges`/`check_badges` (com notificações)/`increment_coupon_use` — tudo idempotente, seguro re-executar) — **bloqueante para gamificação/desafios/cupons**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10 + v2.12 + v2.13: `knowledge_chunks` + RPC `search_knowledge` — tudo idempotente, seguro re-executar) — **bloqueante para a base de conhecimento do CarsaiBot**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -167,8 +176,8 @@
 
 ### P3 — IA (CarsaiBot)
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
-- [ ] RAG sobre o conteúdo dos cursos (embeddings no Supabase pgvector) — responde com base nas aulas
-- [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app
+- [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso**
+- [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); teste no APK pendente**
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
 - [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
 - [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**

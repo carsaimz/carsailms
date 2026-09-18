@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent,
+  BarChart3, Database, TicketPercent, BrainCircuit,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,6 +40,7 @@ export const ADMIN_NAV = [
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
   { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy },
   { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot },
+  { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
   { key: 'n.partners', path: 'admin/partners', icon: Handshake },

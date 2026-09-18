@@ -178,7 +178,7 @@ export function InstructorCourses() {
 
 // ─── Editor de curso + aulas + quiz ─────────────────────────
 export function CourseEditorPage({ courseId }: { courseId?: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { navigate, profile } = useApp()
   const isNew = courseId === 'new' || !courseId
   const [meta, setMeta] = useState<Partial<Course>>({
@@ -193,6 +193,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [savedId, setSavedId] = useState<string | null>(isNew ? null : courseId)
   const [lessonDialog, setLessonDialog] = useState<null | Partial<Lesson>>(null)
   const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  // v2.13: geração de descrições por IA
+  const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
+  const [aiBusy, setAiBusy] = useState(false)
 
   useEffect(() => {
     api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats(r.data || [])).catch(() => {})
@@ -213,6 +216,21 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const loadLessons = () => {
     if (!courseId || courseId === 'new') return
     api.view<(Lesson & { quiz_title?: string | null })[]>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
+  }
+
+  // v2.13: gerar descrição (curta/completa) com IA
+  const generateWithAI = async () => {
+    if (!aiGen || !aiGen.topic.trim()) return
+    setAiBusy(true)
+    try {
+      const { text } = await api.contentGen({ kind: aiGen.kind, topic: aiGen.topic.trim(), lang })
+      if (aiGen.kind === 'short') setMeta((m) => ({ ...m, short_description: text }))
+      else setMeta((m) => ({ ...m, description: text }))
+      setAiGen(null)
+      toast.success(t('cg.done'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('cg.fail'))
+    } finally { setAiBusy(false) }
   }
 
   const saveMeta = async (silent = false) => {
@@ -356,8 +374,18 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         <div><Label>{t('in.courseTitle')} *</Label>
           <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
         <div><Label>{t('in.shortDesc')}</Label>
-          <Input value={meta.short_description || ''} onChange={(e) => setMeta({ ...meta, short_description: e.target.value })} className="mt-1.5" /></div>
-        <div><Label>{t('in.fullDesc')}</Label>
+          <div className="mt-1.5 flex gap-2">
+            <Input value={meta.short_description || ''} onChange={(e) => setMeta({ ...meta, short_description: e.target.value })} />
+            <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setAiGen({ kind: 'short', topic: meta.title || '' })} disabled={!meta.title} aria-label={t('cg.button')} title={t('cg.button')} data-testid="course-ai-short">
+              <Sparkles className="w-4 h-4 text-orange-500" />
+            </Button>
+          </div></div>
+        <div><div className="flex items-center justify-between">
+          <Label>{t('in.fullDesc')}</Label>
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-orange-600 hover:text-orange-700" onClick={() => setAiGen({ kind: 'full', topic: meta.title || '' })} disabled={!meta.title} data-testid="course-ai-full">
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> {t('cg.button')}
+          </Button>
+        </div>
           <div className="mt-1.5"><RichEditor value={meta.description || ''} onChange={(v) => setMeta({ ...meta, description: v })} /></div></div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div><Label>{t('co.category')}</Label>
@@ -503,6 +531,25 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
       {/* dialog quiz */}
       <QuizBuilder state={quizDialog} setState={setQuizDialog} onSave={saveQuiz} t={t} />
+
+      {/* dialog IA — gerar descrições (v2.13) */}
+      <Dialog open={!!aiGen} onOpenChange={(o) => !o && setAiGen(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500" /> {t('cg.title')}</DialogTitle></DialogHeader>
+          {aiGen && (
+            <div className="space-y-3">
+              <div>
+                <Label>{t('cg.topic')} *</Label>
+                <Input value={aiGen.topic} onChange={(e) => setAiGen({ ...aiGen, topic: e.target.value })} maxLength={500} placeholder={t('cg.topicPh')} className="mt-1.5" data-testid="course-ai-topic" />
+              </div>
+              <p className="text-xs text-muted-foreground">{t('cg.hint')}</p>
+              <Button className="w-full" onClick={generateWithAI} disabled={aiBusy || !aiGen.topic.trim()} data-testid="course-ai-generate">
+                <Sparkles className="w-4 h-4 mr-2" /> {aiBusy ? t('c.loading') : t('cg.generate')}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -1,0 +1,185 @@
+// Carsai LMS — v2.13: base de conhecimento próprio do CarsaiBot (RAG)
+// GET    → estado: provedor de embeddings, chunks por curso, total
+// POST   → action=index (reindexar curso(s)) | action=delete (remover chunks)
+// Acesso: admin (tudo) / formador (apenas os próprios cursos)
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
+import { getEmbedding, getChatbotConfig, chunkText } from '@/lib/ai-provider'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+// limite por execução para respeitar o orçamento de 60s da serverless
+const MAX_CHUNKS_PER_RUN = 120
+
+export async function GET(req: NextRequest) {
+  const limited = guard(req, 'knowledge', 60, 60_000)
+  if (limited) return limited
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+  const su = await verifySupabaseToken(session.t)
+  const profile = su?.profile
+  if (!profile || (profile.role !== 'admin' && profile.role !== 'instructor')) {
+    return NextResponse.json({ error: 'Apenas formadores e administradores' }, { status: 403 })
+  }
+
+  try {
+    const [coursesRes, chunksRes, cfg] = await Promise.all([
+      db().from('courses').select('id, title, status, instructor_id'),
+      db().from('knowledge_chunks').select('course_id, emb_model'),
+      getChatbotConfig(),
+    ])
+    type CourseRow = { id: string; title: string; status: string; instructor_id: string }
+    const courses = ((coursesRes.data || []) as unknown as CourseRow[])
+      .filter((c) => profile.role === 'admin' || c.instructor_id === profile.id)
+    type ChunkRow = { course_id: string | null; emb_model: string | null }
+    const chunks = ((chunksRes.data || []) as unknown as ChunkRow[]).filter((k) => k.course_id)
+
+    // testa a disponibilidade de embeddings com uma frase curta (barato)
+    const test = await getEmbedding('teste de disponibilidade de embeddings', cfg)
+
+    return NextResponse.json({
+      embedding_ready: !!test,
+      embed_dim: test?.length || 0,
+      total_chunks: chunks.length,
+      embedded_chunks: chunks.filter((k) => k.emb_model).length,
+      courses: courses.map((c) => ({
+        id: c.id, title: c.title, status: c.status,
+        chunks: chunks.filter((k) => k.course_id === c.id).length,
+      })),
+    })
+  } catch {
+    return NextResponse.json({ error: 'Base de dados indisponível' }, { status: 503 })
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const limited = guard(req, 'knowledge-write', 6, 10 * 60_000)
+  if (limited) return limited
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+  const su = await verifySupabaseToken(session.t)
+  const profile = su?.profile
+  if (!profile || (profile.role !== 'admin' && profile.role !== 'instructor')) {
+    return NextResponse.json({ error: 'Apenas formadores e administradores' }, { status: 403 })
+  }
+
+  const admin = getAdminClient()
+  if (!admin) return NextResponse.json({ error: 'Serviço de base de dados indisponível' }, { status: 503 })
+
+  const body = await req.json().catch(() => ({}))
+  const action = String((body as { action?: string }).action || '')
+  const courseId = String((body as { course_id?: string }).course_id || '')
+  const cfg = await getChatbotConfig()
+
+  if (action === 'delete') {
+    if (!courseId) return NextResponse.json({ error: 'course_id em falta' }, { status: 400 })
+    const owned = await db().from('courses').select('id, instructor_id').eq('id', courseId).maybeSingle()
+    const c = owned.data as unknown as { instructor_id: string } | null
+    if (!c || (profile.role !== 'admin' && c.instructor_id !== profile.id)) {
+      return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+    }
+    const del = await admin.from('knowledge_chunks').delete().eq('course_id', courseId)
+    if (del.error) return NextResponse.json({ error: 'Falha ao remover' }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action !== 'index') return NextResponse.json({ error: 'Acção desconhecida' }, { status: 400 })
+
+  // ── indexar ──────────────────────────────────────────────────
+  // cursos alvo: course_id (dono validado) | todos publicados do formador | todos publicados (admin)
+  type Target = { id: string; title: string; description: string | null; short_description: string | null }
+  let targets: Target[] = []
+  if (courseId) {
+    const r = await db().from('courses').select('id, title, description, short_description, instructor_id').eq('id', courseId).maybeSingle()
+    const c = r.data as unknown as Target & { instructor_id: string } | null
+    if (!c || (profile.role !== 'admin' && c.instructor_id !== profile.id)) {
+      return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+    }
+    targets = [c]
+  } else {
+    const r = await db().from('courses').select('id, title, description, short_description, instructor_id, status')
+    const all = ((r.data || []) as unknown as (Target & { instructor_id: string; status: string })[])
+      .filter((c) => c.status === 'published')
+      .filter((c) => profile.role === 'admin' || c.instructor_id === profile.id)
+    targets = all
+  }
+  if (!targets.length) return NextResponse.json({ error: 'Nenhum curso publicado para indexar' }, { status: 400 })
+
+  // testa embeddings uma vez — se existir, todos os chunks levam vector
+  const testVec = await getEmbedding('teste de disponibilidade de embeddings', cfg)
+  const providerName = String(cfg?.chatbot_provider || 'zai')
+  const embedModel = testVec
+    ? String(cfg?.chatbot_embed_model || process.env.ZAI_EMBED_MODEL || (providerName === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'))
+    : null
+
+  let indexedChunks = 0
+  let capped = false
+  const perCourse: { course_id: string; title: string; chunks: number }[] = []
+
+  for (const course of targets) {
+    if (indexedChunks >= MAX_CHUNKS_PER_RUN) { capped = true; break }
+
+    const lessonsRes = await db().from('lessons').select('id, title, description, content, lesson_type, status').eq('course_id', course.id)
+    type LessonRow = { id: string; title: string; description: string | null; content: string | null; lesson_type: string; status: number }
+    const lessons = ((lessonsRes.data || []) as unknown as LessonRow[]).filter((l) => l.status !== 0)
+
+    // remove chunks antigos do curso (reindexação limpa)
+    await admin.from('knowledge_chunks').delete().eq('course_id', course.id)
+
+    const rows: { course_id: string; lesson_id: string | null; source: 'lesson' | 'course'; title: string; content: string; token_count: number; embedding?: number[]; emb_model?: string }[] = []
+
+    // chunk de contexto do curso (descrição/apresentação)
+    const courseIntro = [course.title, course.short_description, course.description].filter(Boolean).join('\n\n')
+    if (courseIntro && courseIntro.length >= 40) {
+      chunkText(courseIntro).forEach((p, i, arr) => {
+        rows.push({
+          course_id: course.id, lesson_id: null, source: 'course',
+          title: arr.length > 1 ? `${course.title} — apresentação (${i + 1}/${arr.length})` : `${course.title} — apresentação`,
+          content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+        })
+      })
+    }
+
+    // chunks das lições
+    for (const l of lessons) {
+      if (rows.length >= MAX_CHUNKS_PER_RUN) { capped = true; break }
+      const lessonBody = [l.title, l.description, l.content].filter(Boolean).join('\n\n')
+      if (!lessonBody || lessonBody.length < 40) continue
+      const parts = chunkText(lessonBody).slice(0, 12)
+      parts.forEach((p, pi) => {
+        rows.push({
+          course_id: course.id, lesson_id: l.id, source: 'lesson',
+          title: parts.length > 1 ? `${l.title} (parte ${pi + 1}/${parts.length})` : l.title,
+          content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+        })
+      })
+    }
+
+    // embeddings (sequencial — orçamento limitado por execução)
+    if (embedModel) {
+      for (const row of rows) {
+        const vec = await getEmbedding(`${row.title}\n${row.content}`, cfg)
+        if (vec) { row.embedding = vec; row.emb_model = embedModel }
+      }
+    }
+
+    const slice = rows.slice(0, Math.max(0, MAX_CHUNKS_PER_RUN - indexedChunks))
+    if (slice.length) {
+      const ins = await admin.from('knowledge_chunks').insert(slice as never)
+      if (ins.error) return NextResponse.json({ error: 'Falha ao guardar chunks' }, { status: 500 })
+    }
+    indexedChunks += slice.length
+    perCourse.push({ course_id: course.id, title: course.title, chunks: slice.length })
+  }
+
+  return NextResponse.json({
+    ok: true, indexed: indexedChunks, capped, per_course: perCourse,
+    embeddings_used: !!embedModel, embed_model: embedModel,
+  })
+}

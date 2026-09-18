@@ -5,6 +5,19 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.13.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **IA própria — base de conhecimento do CarsaiBot (RAG)** — o conteúdo das aulas é dividido em chunks (~1100 caracteres) e indexado na tabela `knowledge_chunks`; as perguntas dos utilizadores passam a ser respondidas com trechos reais das aulas, com citação do nome da aula/curso; página `admin/knowledge` para indexar/reindexar por curso ou tudo, com estado do "cérebro" (chunks totais, com embeddings, modo de busca) / platform-owned RAG: lessons indexed as chunks, bot answers grounded in real course content with citations
+- feat: **busca semântica + busca lexical** — quando existe provedor de embeddings (OpenAI, Gemini, endpoint compatível ou `ZAI_BASE_URL`), as perguntas são comparadas por significado com os chunks (similaridade de coseno); sem provedor, o sistema usa busca lexical em português (tsvector + RPC `search_knowledge` com índice GIN) — o RAG funciona 100% no próprio banco de dados / semantic embeddings with graceful lexical fallback, zero external dependency
+- feat: **fallback local melhorado** — sem nenhum provedor IA configurado, o CarsaiBot responde no modo de recuperação própria: devolve os trechos indexados mais relevantes para a pergunta (modelo de recuperação sem IA externa) / retrieval-mode local fallback
+- feat: **CarsaiBot fala (TTS)** — botão de alto-falante em cada resposta do bot gera voz natural via `/api/tts` (SDK Z.ai, backend only, rate-limit 20/5min, limpeza de markdown, máx. 950 caracteres) / speak answers aloud
+- feat: **CarsaiBot ouve (STT)** — botão de microfone no widget grava com MediaRecorder e transcreve via `/api/stt` (base64, máx. ~3.5 MB, rate-limit 20/5min); o texto reconhecido é enviado automaticamente / voice input with automatic transcription
+- feat: **gerador de descrições por IA para formadores** — botão "IA" no editor de cursos gera descrição curta (venda, máx. 220 caracteres) ou descrição completa (Markdown com "O que vai aprender" e "Para quem é"); API `/api/content-gen` (formador/admin, rate-limit 15/5min) / AI course description generator for instructors
+
+### Técnico / Technical
+- chore: bump 2.13.0; schema v2.13 idempotente: tabela `knowledge_chunks` (embedding jsonb + coluna gerada `fts tsvector` com índice GIN, política de leitura pública) + RPC `search_knowledge(text, limit)` security definer; `src/lib/ai-provider.ts` ganhou `getEmbedding()` (cadeia: cfg admin → env `ZAI_*`) e `chunkText()`; `/api/chat` injeta trechos RAG no system prompt (ambos os caminhos, JSON e SSE); cliente `api.tts`/`api.stt`/`api.contentGen`/`api.knowledge`; i18n: 36 chaves novas × 8 idiomas — 871 chaves × 8, 0 em falta
+
 ## [v2.12.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

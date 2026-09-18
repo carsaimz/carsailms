@@ -37,6 +37,32 @@ export const api = {
   /** v2.12: geração assistida de perguntas por IA (formador/admin) */
   quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number }) =>
     post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),
+  /** v2.13: voz — texto → áudio wav (CarsaiBot fala) */
+  tts: async (text: string, voice?: string): Promise<Blob> => {
+    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice }) })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({ error: 'Voz indisponível' }))
+      throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
+    }
+    return r.blob()
+  },
+  /** v2.13: voz — áudio base64 → texto (CarsaiBot ouve) */
+  stt: (audio: string) =>
+    post<{ text: string }>('/api/stt', { audio }),
+  /** v2.13: geração de descrições de curso por IA (formador/admin) */
+  contentGen: (payload: { kind: 'short' | 'full'; topic: string; lang?: string }) =>
+    post<{ text: string }>('/api/content-gen', payload),
+  /** v2.13: base de conhecimento RAG (admin/formador) */
+  knowledge: {
+    status: async <T = unknown>(): Promise<T> => {
+      const r = await fetch('/api/knowledge')
+      const j = await r.json().catch(() => ({ error: 'Resposta inválida' }))
+      if (!r.ok) throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
+      return j as unknown as T
+    },
+    index: (courseId?: string) => post<{ ok: boolean; indexed: number; capped: boolean; embeddings_used: boolean; embed_model?: string }>('/api/knowledge', { action: 'index', ...(courseId ? { course_id: courseId } : {}) }),
+    remove: (courseId: string) => post<{ ok: boolean }>('/api/knowledge', { action: 'delete', course_id: courseId }),
+  },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
   auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>

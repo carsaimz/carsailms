@@ -1206,5 +1206,51 @@ as $$
 $$;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.12
+-- v2.13 — Base de conhecimento do CarsaiBot (RAG próprio)
+-- Chunks de conteúdo dos cursos (lições + descrição) com embeddings
+-- opcionais (jsonb) e busca lexical via tsvector quando não há
+-- provedor de embeddings — a IA responde com base nas aulas reais.
+-- ============================================================
+
+create table if not exists knowledge_chunks (
+  id uuid primary key default uuid_generate_v4(),
+  course_id uuid references courses(id) on delete cascade,
+  lesson_id uuid references lessons(id) on delete cascade,
+  source text not null default 'lesson' check (source in ('lesson','course')),
+  title text not null default '',
+  content text not null,
+  embedding jsonb,
+  emb_model text,
+  token_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_kc_course on knowledge_chunks(course_id);
+create index if not exists idx_kc_lesson on knowledge_chunks(lesson_id);
+alter table knowledge_chunks enable row level security;
+drop policy if exists "kc_read" on knowledge_chunks;
+create policy "kc_read" on knowledge_chunks for select using (true);
+
+-- Coluna gerada para busca lexical em português (fallback quando não há embeddings)
+alter table knowledge_chunks add column if not exists fts tsvector
+  generated always as (to_tsvector('portuguese', coalesce(title, '') || ' ' || content)) stored;
+create index if not exists idx_kc_fts on knowledge_chunks using gin (fts);
+
+-- RPC de busca lexical (security definer — funciona com a chave pública)
+create or replace function public.search_knowledge(p_query text, p_limit int default 6)
+returns table (id uuid, course_id uuid, lesson_id uuid, source text, title text, content text)
+language sql stable
+security definer
+set search_path = public
+as $$
+  select k.id, k.course_id, k.lesson_id, k.source, k.title, k.content
+  from knowledge_chunks k
+  where k.fts @@ websearch_to_tsquery('portuguese', p_query)
+  order by ts_rank(k.fts, websearch_to_tsquery('portuguese', p_query)) desc
+  limit least(greatest(p_limit, 1), 20);
+$$;
+
+grant execute on function public.search_knowledge(text, int) to anon, authenticated;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.13
 -- ============================================================

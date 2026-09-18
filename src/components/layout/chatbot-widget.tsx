@@ -1,7 +1,8 @@
 // Carsai LMS — Widget flutuante do CarsaiBot (assistente IA com contexto da página)
+// v2.13: voz — ouvir as respostas (TTS) e falar com o microfone (STT)
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Send, Trash2, Sparkles } from 'lucide-react'
+import { X, Send, Trash2, Sparkles, Volume2, Square, Mic } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/lms/markdown'
 import { useI18n } from '@/lib/i18n'
@@ -29,6 +30,17 @@ function collectPageContext() {
   return { route: route.path, params: route.params, title, excerpt }
 }
 
+/** base64 em blocos (evita estouro de pilha com áudio longo) */
+function bufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf)
+  const chunks: string[] = []
+  const step = 0x8000
+  for (let i = 0; i < bytes.length; i += step) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + step)))
+  }
+  return btoa(chunks.join(''))
+}
+
 export function ChatbotWidget() {
   const { t } = useI18n()
   const { settings, profile, route } = useApp()
@@ -36,9 +48,23 @@ export function ChatbotWidget() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  // v2.13: voz
+  const [speaking, setSpeaking] = useState<number | null>(null) // índice da mensagem a ser lida
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const enabled = settings.chatbot_enabled !== false
+  const micSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined'
+
+  const stopAudio = () => {
+    try { audioRef.current?.pause() } catch { /* ignore */ }
+    audioRef.current = null
+    setSpeaking(null)
+  }
 
   useEffect(() => {
     try {
@@ -46,6 +72,7 @@ export function ChatbotWidget() {
       const parsed = saved ? (JSON.parse(saved) as { msgs: Msg[]; at: number }) : null
       if (parsed && Date.now() - parsed.at < 3600_000) setMsgs(parsed.msgs)
     } catch { /* ignore */ }
+    return () => { try { audioRef.current?.pause() } catch { /* ignore */ } }
   }, [])
 
   useEffect(() => {
@@ -57,9 +84,10 @@ export function ChatbotWidget() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ msgs: m, at: Date.now() })) } catch { /* ignore */ }
   }
 
-  const send = async () => {
-    const text = input.trim()
+  const send = async (override?: string) => {
+    const text = (typeof override === 'string' ? override : input).trim()
     if (!text || busy) return
+    stopAudio()
     const next: Msg[] = [...msgs, { role: 'user', content: text }]
     persist(next)
     setInput('')
@@ -67,11 +95,10 @@ export function ChatbotWidget() {
     try {
       // v2.9: streaming token a token — a mensagem do assistente cresce em tempo real
       let acc = ''
-      const withPlaceholder = [...next, { role: 'assistant' as const, content: '' }]
-      setMsgs(withPlaceholder)
+      setMsgs([...next, { role: 'assistant', content: '' }])
       await api.chatStream(next, collectPageContext(), (delta) => {
         acc += delta
-        setMsgs([...next, { role: 'assistant' as const, content: acc }])
+        setMsgs([...next, { role: 'assistant', content: acc }])
       })
       persist([...next, { role: 'assistant', content: acc || '⚠️ Resposta vazia' }])
     } catch (e) {
@@ -79,6 +106,55 @@ export function ChatbotWidget() {
     } finally {
       setBusy(false)
     }
+  }
+
+  // v2.13: ouvir a resposta do bot (TTS)
+  const speak = async (idx: number, content: string) => {
+    if (speaking === idx) { stopAudio(); return }
+    stopAudio()
+    setSpeaking(idx)
+    try {
+      const blob = await api.tts(content)
+      const audio = new Audio(URL.createObjectURL(blob))
+      audioRef.current = audio
+      audio.onended = () => setSpeaking(null)
+      audio.onerror = () => setSpeaking(null)
+      await audio.play()
+    } catch {
+      setSpeaking(null)
+    }
+  }
+
+  // v2.13: falar com o bot (STT via MediaRecorder)
+  const toggleMic = async () => {
+    if (recording) {
+      try { recorderRef.current?.stop() } catch { /* ignore */ }
+      setRecording(false)
+      return
+    }
+    if (transcribing || busy) return
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const rec = new MediaRecorder(stream)
+      chunksRef.current = []
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data) }
+      rec.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop())
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' })
+        if (blob.size < 2000) return // gravação demasiado curta — ignora
+        setTranscribing(true)
+        try {
+          const b64 = bufferToBase64(await blob.arrayBuffer())
+          const { text } = await api.stt(b64)
+          if (text && text.trim()) await send(text.trim())
+        } catch { /* falha silenciosa — o utilizador pode escrever */ } finally {
+          setTranscribing(false)
+        }
+      }
+      recorderRef.current = rec
+      rec.start()
+      setRecording(true)
+    } catch { /* permissão negada ou erro — ignora */ }
   }
 
   // v2.9: abre o widget por pedido externo (Command Palette ⌘K)
@@ -122,7 +198,7 @@ export function ChatbotWidget() {
                 <Sparkles className="w-3 h-3" /> {t('cb.sub')} {profile ? `· ${profile.full_name.split(' ')[0]}` : ''}
               </p>
             </div>
-            <button onClick={() => persist([])} className="text-white/80 hover:text-white" aria-label={t('cb.clear')}>
+            <button onClick={() => { stopAudio(); persist([]) }} className="text-white/80 hover:text-white" aria-label={t('cb.clear')}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
@@ -145,8 +221,21 @@ export function ChatbotWidget() {
                   {m.role === 'user' ? (profile?.full_name?.charAt(0) || 'U') : <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />}
                 </div>
                 {m.role === 'assistant' ? (
-                  <div className="rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%] bg-secondary">
+                  <div className="rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%] bg-secondary group relative">
                     <Markdown>{m.content}</Markdown>
+                    {m.content && (
+                      <button
+                        onClick={() => speak(i, m.content)}
+                        aria-label={speaking === i ? t('cb.stopVoice') : t('cb.speak')}
+                        title={speaking === i ? t('cb.stopVoice') : t('cb.speak')}
+                        data-testid={`chatbot-speak-${i}`}
+                        className={cn('mt-1.5 inline-flex items-center gap-1 text-[11px] rounded-md px-1.5 py-0.5 transition-colors',
+                          speaking === i ? 'bg-orange-500/15 text-orange-600 font-semibold' : 'text-muted-foreground hover:text-orange-600')}
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        {speaking === i && <Square className="w-3 h-3" />}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-xl rounded-tr-sm px-3.5 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap bg-primary text-primary-foreground">
@@ -166,16 +255,30 @@ export function ChatbotWidget() {
             )}
           </div>
 
-          <div className="border-t p-2.5 flex gap-2">
+          <div className="border-t p-2.5 flex gap-2 items-center">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && send()}
-              placeholder={t('cb.placeholder')}
+              placeholder={recording ? t('cb.listening') : transcribing ? t('cb.transcribe') : t('cb.placeholder')}
               data-testid="chatbot-input"
               className="flex-1 text-sm rounded-xl border bg-transparent px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-orange-500/40"
             />
-            <Button size="icon" onClick={send} disabled={busy || !input.trim()} data-testid="chatbot-send" aria-label={t('c.send')} className="rounded-xl shrink-0">
+            {micSupported && (
+              <Button
+                size="icon"
+                variant={recording ? 'destructive' : 'outline'}
+                onClick={() => void toggleMic()}
+                disabled={busy || transcribing}
+                data-testid="chatbot-mic"
+                aria-label={recording ? t('cb.stopVoice') : t('cb.mic')}
+                title={recording ? t('cb.stopVoice') : t('cb.mic')}
+                className={cn('rounded-xl shrink-0', recording && 'animate-pulse')}
+              >
+                <Mic className="w-4 h-4" />
+              </Button>
+            )}
+            <Button size="icon" onClick={() => send()} disabled={busy || !input.trim()} data-testid="chatbot-send" aria-label={t('c.send')} className="rounded-xl shrink-0">
               <Send className="w-4 h-4" />
             </Button>
           </div>
