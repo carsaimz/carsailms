@@ -16,9 +16,11 @@ import {
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
 import {
-  AreaShell, StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
+  StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
   MessagesPage, SupportPage, StudentNotifications,
 } from '@/components/views/student'
+import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
+import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
 import { GamificationPage } from '@/components/views/gamification'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
@@ -57,6 +59,29 @@ function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student
   return <>{children}</>
 }
 
+/** Exigir apenas sessão iniciada (sem restrição de role) — usado no perfil */
+function SessionGate({ children }: { children: React.ReactNode }) {
+  const { profile, sessionLoaded, navigate, route } = useApp()
+  useEffect(() => {
+    if (sessionLoaded && !profile) {
+      const here = route.path === 'auth' || route.path === 'home' ? '' : route.path
+      navigate('auth', { tab: 'login', ...(here ? { redirect: here } : {}) }, { replace: true })
+    }
+  }, [sessionLoaded, profile, navigate, route.path])
+  if (!sessionLoaded) return <Loading />
+  if (!profile) return null
+  return <>{children}</>
+}
+
+/** Perfil com o shell da área da própria conta (admin → nav admin, etc.) */
+function ProfileShell() {
+  const { profile } = useApp()
+  if (!profile) return null
+  const area: AreaKey = profile.role === 'admin' ? 'admin' : profile.role === 'instructor' ? 'instructor' : 'student'
+  const items = area === 'admin' ? ADMIN_NAV : area === 'instructor' ? INSTRUCTOR_NAV : STUDENT_NAV
+  return <AreaShell area={area} items={items}><ProfilePage /></AreaShell>
+}
+
 function Router() {
   const { route } = useApp()
   const [p, q] = [route.path, route.params]
@@ -83,45 +108,47 @@ function Router() {
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'reset-password': return <ResetPasswordPage token={q.token} />
       case 'wizard': return <WizardPage />
-      // estudante
-      case 'student/dashboard': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
-      case 'student/learn': return <RoleGuard role="student"><div className="py-6"><LearnPage courseId={q.course} /></div></RoleGuard>
-      case 'student/payments': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
-      case 'student/certificates': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
-      case 'student/leaderboard': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
-      case 'student/messages': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
-      case 'student/support': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
-      case 'student/notifications': return <RoleGuard role="student"><AreaShell items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
+      // estudante — v2.11: shell próprio (header + sidebar offcanvas por área)
+      case 'student/dashboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
+      case 'student/learn': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
+      case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
+      case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
+      case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
       // instrutor
-      case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
-      case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>
-      case 'instructor/course-editor': return <RoleGuard role="instructor"><div className="py-6"><CourseEditorPage courseId={q.id} /></div></RoleGuard>
-      case 'instructor/students': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
-      case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
-      case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
-      case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
+      case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>
+      case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
+      case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
+      case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
+      case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
+      case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
       // admin
-      case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
-      case 'admin/users': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><UsersAdmin /></AreaShell></RoleGuard>
-      case 'admin/courses': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
-      case 'admin/categories': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
-      case 'admin/payments': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PaymentsAdmin /></AreaShell></RoleGuard>
-      case 'admin/coupons': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>
-      case 'admin/certificates': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
-      case 'admin/gamification': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>
-      case 'admin/chatbot': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><ChatbotAdmin /></AreaShell></RoleGuard>
-      case 'admin/posts': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
-      case 'admin/comments': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
-      case 'admin/notifications': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
-      case 'admin/tickets': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
-      case 'admin/email': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><EmailAdmin /></AreaShell></RoleGuard>
-      case 'admin/testimonials': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><TestimonialsAdmin /></AreaShell></RoleGuard>
-      case 'admin/partners': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
-      case 'admin/donations': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
-      case 'admin/logs': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
-      case 'admin/settings': return <RoleGuard role="admin"><AreaShell items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
+      case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
+      case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
+      case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>
+      case 'admin/users': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><UsersAdmin /></AreaShell></RoleGuard>
+      case 'admin/courses': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
+      case 'admin/categories': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
+      case 'admin/payments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PaymentsAdmin /></AreaShell></RoleGuard>
+      case 'admin/coupons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>
+      case 'admin/certificates': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
+      case 'admin/gamification': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>
+      case 'admin/chatbot': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ChatbotAdmin /></AreaShell></RoleGuard>
+      case 'admin/posts': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
+      case 'admin/comments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
+      case 'admin/notifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/tickets': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
+      case 'admin/email': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><EmailAdmin /></AreaShell></RoleGuard>
+      case 'admin/testimonials': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TestimonialsAdmin /></AreaShell></RoleGuard>
+      case 'admin/partners': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
+      case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
+      case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // partilhado
-      case 'profile': return <RoleGuard role="student"><div className="py-8"><ProfilePage /></div></RoleGuard>
+      case 'profile': return <SessionGate><ProfileShell /></SessionGate>
       default:
         return <HomePage />
     }
@@ -129,11 +156,21 @@ function Router() {
 
   if (p === 'auth' || p === 'wizard' || p === 'reset-password') return <>{content}</>
 
+  // v2.11: áreas (student/instructor/admin/profile) têm shell próprio — sem header/rodapé públicos
+  if (isArea) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <div className="flex-1 flex flex-col">{content}</div>
+        <ChatbotWidget />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       <div className="flex-1 flex flex-col">{content}</div>
-      {isArea ? null : <Footer />}
+      <Footer />
       <ChatbotWidget />
     </div>
   )

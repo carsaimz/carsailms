@@ -290,3 +290,30 @@ Stage Summary:
 - v2.10 live: gamificação semanal automática, visibilidade total das conversas do CarsaiBot no admin, player com velocidade/marca de água, catálogo e logs paginados
 - ⚠️ PASSO CRÍTICO DO UTILIZADOR: re-importar supabase/schema.sql no Supabase (SQL Editor) — sem isso as tabelas de gamificação (badges, user_points, points_ledger, study_streaks, chat_logs) e RPCs não existem em produção; agora as páginas ficam resilientes (mostram zeros) mas os pontos/desafios só activam após a importação
 - Próximos candidatos (ROADMAP): integração M-Pesa/e-Mola (precisa credenciais), trilhas de aprendizagem, RAG pgvector para o CarsaiBot, notificação de medalhas na UI
+
+---
+Task ID: 13
+Agent: Super Z (main)
+Task: v2.11 — Header e sidebar próprios por área (offcanvas) + controlo avançado: página de Analíticas e Gestão de base de dados
+
+Work Log:
+- Novo shell por área (src/components/layout/area-shell.tsx): cada área (admin/instructor/student) tem header fixo próprio (chip da área, barra de gradiente temática, ⌘K, tema, idioma, notificações com contador, menu de utilizador) e sidebar com navegação da área; temas: admin=vermelho/rose, instructor=violeta, student=laranja (THEMES com classes tailwind)
+- Offcanvas mobile: sidebar desliza (fixed + translate-x) com overlay bg-black/50, fecha com Escape/overlay/navegação (go() handler-based — sem setState em efeito, regra react-hooks), bloqueia scroll do body; desktop mantém sidebar estática (lg:static lg:translate-x-0)
+- app-root.tsx: rotas de área (student/*, instructor/*, admin/*, profile) já NÃO renderizam Header/Footer públicos; LearnPage e CourseEditor passam a viver dentro do shell; novo SessionGate (só exige sessão) + ProfileShell (shell conforme o role) — corrige bug em que formador era reencaminhado em loop ao visitar /profile
+- AreaShell antigo removido de student.tsx (re-export do novo local para compatibilidade); imports actualizados em admin.tsx/instructor.tsx
+- View `analytics` (admin) em /api/views: séries de 30 dias (novos utilizadores/inscrições/lições concluídas), receita por mês (pagamentos aprovados, 6 meses), utilizadores por perfil (singular para chaves r.*), top 10 cursos por inscrições, pagamentos por método, KPIs (total_users, new_users_30, total_revenue, certificates, active_streaks, quiz_avg_score, chat_messages_7d, donations_total…)
+- API /api/admin-db (admin-only, service-role getAdminClient): whitelist de 37 tabelas com pk e flag readonly; ações tables (contagem head exact), browse (25/página + pesquisa .or ilike apenas em colunas de texto curtas — exclui uuid/base64 via amostra), delete (bloqueado em readonly; log em activity_logs), export (até 5000 linhas); rate-limit 90/min
+- Página Analíticas (src/components/views/control.tsx): 6 StatCards + AreaChart atividade 30d (3 séries com gradientes), BarChart receita/mês, PieChart donut perfis, top cursos com barras, métodos de pagamento, grid de métricas extra; recharts 2 já presente no projeto
+- Página Base de dados: grid de tabelas (contador + cadeado readonly), browser com thead dinâmico (colunas descobertas por amostra), pesquisa com limpar, paginação prev/next, eliminação com Dialog de confirmação, exportação CSV (base64 substituídos por [binário])
+- client.ts: api.adminDb(action, payload)
+- ADMIN_NAV: n.analytics (admin/analytics, BarChart3) e n.database (admin/database, Database) logo após o painel
+- i18n: scripts/add_i18n_v211.py — 45 chaves (c.close, n.backToSite, n.analytics, n.database, an.*×24, db.*×17) × 8 idiomas, âncora 'n.wizard' por secção; i18n-check: 813 chaves × 8, 0 em falta
+- Lint: 2 erros react-hooks/set-state-in-effect corrigidos (offcanvas fechado via handler go(); velocidade do vídeo agora é estado derivado por lição em student.tsx — rateState {id, rate} sem efeito); 2 diretivas eslint não usadas removidas (student 167, instructor 527)
+- Versão 2.11.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.11.0; ROADMAP secção v2.11 concluída
+- Validação: tsc 0 erros; eslint 0 erros (7 warnings pré-existentes em ficheiros não tocados + upload/); build OK (rota /api/admin-db presente)
+- Deploy: commit pushed; produção v2.11.0; testes browser: /admin/analytics com gráficos, /admin/database com tabelas+pesquisa, shells por área (chips e cores), offcanvas mobile, perfil com shell por role
+
+Stage Summary:
+- v2.11 live: áreas admin/formador/estudante com header+sidebar próprios (offcanvas no mobile), página de Analíticas com gráficos recharts, gestão de base de dados (browse/pesquisa/CSV/delete com auditoria)
+- Notas: a pesquisa na gestão de BD deriva colunas pesquisáveis de uma amostra de 20 linhas (tabelas vazias não pesquisáveis — sem linhas para pesquisar); tabelas readonly: activity_logs, chat_logs, points_ledger, study_streaks, user_points, password_resets
+- Próximos candidatos (ROADMAP): dark mode/temas (#6), chatbot Markdown/HTML sem mock (#4), ícone do app do repo carsailms-app (#15), M-Pesa/e-Mola (P1), trilhas de aprendizagem, RAG pgvector

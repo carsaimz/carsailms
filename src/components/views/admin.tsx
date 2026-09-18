@@ -6,6 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
+  BarChart3, Database,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,6 +29,8 @@ import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, 
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
+  { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3 },
+  { key: 'n.database', path: 'admin/database', icon: Database },
   { key: 'n.users', path: 'admin/users', icon: Users },
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },

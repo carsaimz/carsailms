@@ -107,13 +107,22 @@
 - [x] **Registo com confirmação de e-mail**: aviso "Confirme o seu e-mail" em vez de falso sucesso
 - [x] i18n: 6 chaves novas nos 8 idiomas — 745 chaves × 8, 0 em falta
 
-### v2.10 — Desafios semanais, painel CarsaiBot, player melhorado e paginação *(actual)*
+### v2.10 — Desafios semanais, painel CarsaiBot, player melhorado e paginação
 - [x] **Desafios semanais**: 3 objectivos fixos (3 lições +50, 5 lições +80, 2 quizzes +40) com bónus idempotentes por semana (RPC `claim_challenges`, acção `challenge` no ledger); auto-claim após lição/quiz e ao abrir a página; secção com barras de progresso na gamificação
 - [x] **Painel de conversas do CarsaiBot**: tabela `chat_logs` + logging fire-and-forget em `/api/chat` (JSON e streaming); página `admin/chatbot` com stats, pesquisa e conversa completa — roadmap P3 concluído
 - [x] **Player melhorado**: velocidade 0.75×–2× (YouTube IFrame API) + marca de água com e-mail do aluno — roadmap P2 parcial (velocidade, marca de água)
 - [x] **Paginação incremental**: catálogo público (9/page) e logs admin (50/page) com "Carregar mais" — roadmap P4 parcial
 - [x] E-mail de suporte oficial: `carimosaidempinda@gmail.com` (contacto: `carsaimozambique@gmail.com`)
 - [x] i18n: 23 chaves × 8 idiomas — 768 chaves × 8, 0 em falta
+
+### v2.11 — Shells próprios por área (offcanvas) + controlo avançado: analíticas e base de dados *(actual)*
+- [x] **Header e sidebar próprios por área**: admin (vermelho), formador (violeta) e estudante (laranja) deixam de partilhar o header público — cada área tem o seu header fixo com identidade (chip da área, gradiente temático, notificações, ⌘K, tema, idioma, menu de utilizador) e a sua sidebar com navegação da área / dedicated per-area header + sidebar with distinct identity
+- [x] **Sidebar offcanvas**: no mobile a sidebar desliza sobre a página (overlay + Escape + bloqueio de scroll); no desktop é estática; fecha ao navegar / offcanvas slide-in sidebar on mobile
+- [x] **Áreas sem header/rodapé públicos**: rotas student/*, instructor/*, admin/* e perfil renderizam exclusivamente o shell da área (público mantém header+footer); sala de aula e editor de cursos também dentro do shell
+- [x] **Página de Analíticas** (`admin/analytics`): KPIs (utilizadores, novos 30d, inscrições, receita, certificados, sequências activas), gráfico de atividade de 30 dias (recharts), receita por mês, utilizadores por perfil, top 10 cursos, pagamentos por método, média de quizzes, doações e uso do CarsaiBot / full analytics dashboard with charts
+- [x] **Gestão de base de dados** (`admin/database`): 37 tabelas da whitelist com contagem de registos, browse paginado (25/página), pesquisa em colunas de texto, exportação CSV (5000 linhas), eliminação de registos com confirmação (tabelas sensíveis só-leitura); API `/api/admin-db` service-role com log de operações / admin database browser with search, CSV export and row delete
+- [x] **Perfil com shell da área da conta** + formador já consegue aceder ao próprio perfil (bug de bounce corrigido)
+- [x] i18n: 45 chaves novas × 8 idiomas — 813 chaves × 8, 0 em falta
 
 ---
 

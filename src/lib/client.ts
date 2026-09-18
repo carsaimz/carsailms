@@ -28,6 +28,9 @@ export interface DataReq {
 
 export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
+  /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export */
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export', payload: Record<string, unknown> = {}) =>
+    post<{ data: T }>('/api/admin-db', { action, ...payload }),
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
   auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>

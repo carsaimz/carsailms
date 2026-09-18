@@ -524,7 +524,6 @@ function QuizBuilder({ state, setState, onSave, t }: {
 
   useEffect(() => {
     if (state?.id && state.questions.length === 0 && !loading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- estado de carregamento do diálogo
       setLoading(true)
       api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: state.id }], order: { col: 'sort_order' } })
         .then((r) => setState({ ...state, questions: (r.data as unknown as QuizQuestion[]) || [] }))

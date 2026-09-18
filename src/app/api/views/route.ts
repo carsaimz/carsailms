@@ -594,6 +594,98 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.11: analíticas avançadas da plataforma (admin) ───
+      case 'analytics': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [profiles, enrollments, payments, courses, lessonProg, quizAtt, certs, chats, streaks, donations] = await Promise.all([
+          all('profiles'), all('enrollments'), all('payments'), all('courses'), all('lesson_progress'),
+          all('quiz_attempts'), all('certificates'), all('chat_logs'), all('study_streaks'), all('donations'),
+        ])
+        const prof = profiles as unknown as { created_at?: string; role?: string; status?: string }[]
+        const enr = enrollments as unknown as { created_at?: string; course_id?: string; is_completed?: boolean }[]
+        const pay = payments as unknown as { created_at?: string; amount?: number | string; status?: string; method?: string; currency?: string }[]
+        const prog = lessonProg as unknown as { is_completed?: boolean; completed_at?: string | null; created_at?: string }[]
+        const att = quizAtt as unknown as { score?: number | string; created_at?: string }[]
+        const cert = certs as unknown as { issued_at?: string; created_at?: string }[]
+        const chat = chats as unknown as { created_at?: string }[]
+        const strk = streaks as unknown as { current_streak?: number }[]
+        const don = donations as unknown as { amount?: number | string; status?: string; currency?: string }[]
+
+        const utcDay = (d: Date) => d.toISOString().slice(0, 10)
+        const sameDay = (iso: string | undefined | null, day: string) => !!iso && utcDay(new Date(iso)) === day
+        const days: string[] = []
+        for (let i = 29; i >= 0; i--) {
+          const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - i)
+          days.push(utcDay(d))
+        }
+        const series = days.map((day) => ({
+          date: day.slice(8, 10) + '/' + day.slice(5, 7),
+          users: prof.filter((u) => sameDay(u.created_at, day)).length,
+          enrollments: enr.filter((e) => sameDay(e.created_at, day)).length,
+          lessons: prog.filter((l) => l.is_completed && sameDay(l.completed_at || l.created_at, day)).length,
+        }))
+
+        // receita dos últimos 6 meses (pagamentos aprovados)
+        const months: { key: string; label: string }[] = []
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i)
+          months.push({ key: d.toISOString().slice(0, 7), label: d.toISOString().slice(5, 7) + '/' + d.toISOString().slice(2, 4) })
+        }
+        const approved = pay.filter((p) => p.status === 'approved')
+        const revenueByMonth = months.map((m) => ({
+          month: m.label,
+          amount: approved.filter((p) => p.created_at && utcDay(new Date(p.created_at)).slice(0, 7) === m.key)
+            .reduce((s, p) => s + Number(p.amount || 0), 0),
+        }))
+
+        const roles = { student: 0, instructor: 0, admin: 0 }
+        for (const u of prof) {
+          const r = String(u.role || 'student')
+          if (r === 'admin') roles.admin++
+          else if (r === 'instructor') roles.instructor++
+          else roles.student++
+        }
+        const rolePie = [
+          { name: 'student', value: roles.student },
+          { name: 'instructor', value: roles.instructor },
+          { name: 'admin', value: roles.admin },
+        ].filter((r) => r.value > 0)
+
+        // top cursos por inscrições
+        const courseCount = new Map<string, number>()
+        for (const e of enr) courseCount.set(String(e.course_id), (courseCount.get(String(e.course_id)) || 0) + 1)
+        const courses_ = courses as unknown as { id: string; title: string }[]
+        const topCourses = courses_
+          .map((c) => ({ title: c.title, students: courseCount.get(c.id) || 0 }))
+          .sort((a, b) => b.students - a.students).slice(0, 10)
+
+        // pagamentos por método (aprovados)
+        const methodCount = new Map<string, number>()
+        for (const p of approved) methodCount.set(String(p.method || '—'), (methodCount.get(String(p.method || '—')) || 0) + 1)
+        const payMethods = [...methodCount.entries()].map(([method, count]) => ({ method, count })).sort((a, b) => b.count - a.count)
+
+        const scored = att.filter((a) => a.score !== null && a.score !== undefined && a.score !== '')
+        const data = {
+          total_users: prof.length,
+          new_users_30: prof.filter((u) => days.some((d) => sameDay(u.created_at, d))).length,
+          total_enrollments: enr.length,
+          enrollments_30: enr.filter((e) => days.some((d) => sameDay(e.created_at, d))).length,
+          completed_courses: enr.filter((e) => e.is_completed).length,
+          total_revenue: Math.round(approved.reduce((s, p) => s + Number(p.amount || 0), 0) * 100) / 100,
+          revenue_currency: approved[0]?.currency || 'MZN',
+          certificates: cert.length,
+          active_streaks: strk.filter((s) => Number(s.current_streak || 0) > 0).length,
+          published_courses: (courses as unknown as { status?: string }[]).filter((c) => c.status === 'published').length,
+          total_courses: courses_.length,
+          quiz_attempts: att.length,
+          quiz_avg_score: scored.length ? Math.round(scored.reduce((s, a) => s + Number(a.score || 0), 0) / scored.length) : 0,
+          chat_messages_7d: chat.filter((c) => c.created_at && new Date(c.created_at) >= new Date(Date.now() - 7 * 86400000)).length,
+          donations_total: Math.round(don.filter((d) => d.status === 'confirmed').reduce((s, d) => s + Number(d.amount || 0), 0) * 100) / 100,
+          series, revenue_by_month: revenueByMonth, users_by_role: rolePie, top_courses: topCourses, pay_methods: payMethods,
+        }
+        return NextResponse.json({ data })
+      }
+
       // ─── Perfil público de formador (SSR /t/[id] e app) ───────
       case 'trainer_public': {
         const pid = String(params.id || '')

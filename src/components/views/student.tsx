@@ -23,63 +23,8 @@ import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
 
-// ─── Layout com sidebar ──────────────────────────────────────
-export function AreaShell({ items, children, title }: {
-  items: { key: string; path: string; icon: React.ComponentType<{ className?: string }> }[]
-  children: React.ReactNode
-  title?: string
-}) {
-  const { t } = useI18n()
-  const { route, navigate, profile, logout } = useApp()
-  const current = route.path
-  return (
-    <div className="flex min-h-[calc(100vh-4rem)]">
-      <aside className="hidden lg:flex flex-col w-64 border-r bg-card/50 shrink-0">
-        <div className="p-5 border-b">
-          {profile && (
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">
-                {profile.full_name?.charAt(0)}
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-sm truncate">{profile.full_name}</p>
-                <p className="text-xs text-muted-foreground">{t(`r.${profile.role}`)}</p>
-              </div>
-            </div>
-          )}
-        </div>
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Área">
-          {items.map((it) => (
-            <button key={it.path} onClick={() => navigate(it.path)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                current === it.path ? 'bg-orange-500/10 text-orange-600' : 'text-foreground/70 hover:bg-secondary'}`}>
-              <it.icon className="w-4.5 h-4.5 w-[18px] h-[18px]" />
-              {t(it.key)}
-            </button>
-          ))}
-        </nav>
-        <div className="p-3 border-t">
-          <button onClick={logout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-600 hover:bg-rose-500/10">
-            <ArrowLeft className="w-[18px] h-[18px]" /> {t('c.logout')}
-          </button>
-        </div>
-      </aside>
-      <main className="flex-1 min-w-0 bg-muted/20">
-        {/* navegação mobile */}
-        <div className="lg:hidden border-b bg-background p-3 flex gap-2 overflow-x-auto" aria-label="Área mobile">
-          {items.map((it) => (
-            <button key={it.path} onClick={() => navigate(it.path)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium whitespace-nowrap ${
-                current === it.path ? 'bg-orange-500/10 text-orange-600' : 'bg-secondary'}`}>
-              <it.icon className="w-3.5 h-3.5" /> {t(it.key)}
-            </button>
-          ))}
-        </div>
-        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
-      </main>
-    </div>
-  )
-}
+// v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
+export { AreaShell } from '@/components/layout/area-shell'
 
 // ─── Dashboard do estudante ──────────────────────────────────
 export function StudentDashboard() {
@@ -193,10 +138,11 @@ export function LearnPage({ courseId }: { courseId?: string }) {
 
   // v2.10: controlo de velocidade do vídeo (YouTube IFrame API via postMessage)
   const ytFrameRef = useRef<HTMLIFrameElement | null>(null)
-  const [rate, setRate] = useState(1)
-  useEffect(() => { setRate(1) }, [lesson?.id])
+  // v2.11: velocidade associada à lição — reinicia ao mudar de lição (sem setState em efeito)
+  const [rateState, setRateState] = useState<{ id: string | undefined; rate: number }>({ id: undefined, rate: 1 })
+  const rate = rateState.id === lesson?.id ? rateState.rate : 1
   const setSpeed = (r: number) => {
-    setRate(r)
+    setRateState({ id: lesson?.id, rate: r })
     const win = ytFrameRef.current?.contentWindow
     if (!win) return
     try { win.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [r] }), '*') } catch { /* ignore */ }
@@ -219,7 +165,6 @@ export function LearnPage({ courseId }: { courseId?: string }) {
     } else {
       Promise.resolve().then(() => setQuiz(null))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson?.id])
 
   const markComplete = async () => {

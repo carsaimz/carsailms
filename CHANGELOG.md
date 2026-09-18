@@ -5,6 +5,21 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.11.0] — 2026-09-18
+
+### Novas funcionalidades / Features
+- feat: **header e sidebar próprios por área** — admin (vermelho), formador (violeta) e estudante (laranja) deixam de partilhar o header público: cada área tem header fixo com identidade própria (chip da área, barra de gradiente temático, notificações, ⌘K, tema claro/escuro, idioma e menu de utilizador) e sidebar com a navegação da área / dedicated per-area header and sidebar with distinct visual identity
+- feat: **sidebar offcanvas no mobile** — desliza sobre a página com overlay, fecha com Escape, clique no overlay ou ao navegar; bloqueia o scroll do fundo; no desktop permanece estática / offcanvas slide-in sidebar on mobile with overlay, Escape and scroll-lock
+- feat: **página de Analíticas** (`admin/analytics`) — 6 KPIs (utilizadores, novos 30 dias, inscrições, receita total, certificados emitidos, sequências activas) + gráfico de área de atividade dos últimos 30 dias (novos utilizadores / inscrições / lições concluídas), receita por mês (6 meses), utilizadores por perfil (donut), top 10 cursos, pagamentos por método, média de quizzes, doações confirmadas e uso do CarsaiBot (recharts) / full analytics page with KPIs and charts
+- feat: **gestão de base de dados** (`admin/database`) — lista das 37 tabelas da plataforma com contagem de registos, navegação paginada (25/página), pesquisa em todas as colunas de texto, exportação CSV (até 5000 linhas) e eliminação de registos com confirmação; tabelas sensíveis (logs, ledger, streaks) são só-de-leitura; API `/api/admin-db` com service-role, whitelist de tabelas e registo de operações em `activity_logs` / admin database browser: browse, search, CSV export, row delete with audit log
+
+### Correcções / Fixed
+- fix: **acesso do formador ao próprio perfil** — o guard de `/profile` era restrito a estudantes e devolvia formadores ao painel em loop; agora o perfil exige apenas sessão iniciada e usa o shell da área da própria conta / instructor profile access fixed (session-only guard with per-area shell)
+- fix: velocidade do vídeo reinicia correctamente ao mudar de lição (estado derivado da lição, sem setState em efeito) / video speed resets on lesson change via derived state
+
+### Técnico / Technical
+- chore: bump 2.11.0; nova rota API `/api/admin-db` (ações tables/browse/delete/export, rate-limit 90/min); view `analytics` em `/api/views`; `api.adminDb` no client; AreaShell movido para `src/components/layout/area-shell.tsx` com temas por área; i18n: 45 chaves novas × 8 idiomas — 813 chaves × 8, 0 em falta
+
 ## [v2.10.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

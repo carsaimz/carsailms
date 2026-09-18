@@ -1,0 +1,282 @@
+// Carsai LMS — v2.11: Shell próprio por área (admin / formador / estudante)
+// Cada área tem o SEU header e a sua sidebar (offcanvas no mobile) — não partilha
+// o header/rodapé públicos. Identidade visual distinta por área.
+'use client'
+import React, { useState, useEffect } from 'react'
+import {
+  ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/theme-toggle'
+import { CommandPalette } from '@/components/command-palette'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
+import { useI18n, LANGS } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api } from '@/lib/client'
+import { BrandMark } from '@/components/layout/header-footer'
+
+export type AreaKey = 'admin' | 'instructor' | 'student'
+
+export interface AreaNavItem {
+  key: string
+  path: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+interface AreaTheme {
+  titleKey: string
+  AreaIcon: React.ComponentType<{ className?: string }>
+  chip: string            // identificador da área no header
+  active: string          // item activo da sidebar
+  activeDot: string       // indicador lateral do item activo
+  avatar: string          // gradiente do avatar/bloco do utilizador
+  glow: string            // barra superior do header (identidade da área)
+}
+
+const THEMES: Record<AreaKey, AreaTheme> = {
+  admin: {
+    titleKey: 'n.adminArea',
+    AreaIcon: ShieldCheck,
+    chip: 'bg-rose-600/10 text-rose-600 border-rose-600/20',
+    active: 'bg-rose-600/10 text-rose-600',
+    activeDot: 'bg-rose-600',
+    avatar: 'from-rose-600 to-red-700',
+    glow: 'from-rose-600 via-red-600 to-orange-500',
+  },
+  instructor: {
+    titleKey: 'n.instructorArea',
+    AreaIcon: Presentation,
+    chip: 'bg-violet-500/10 text-violet-600 border-violet-500/20',
+    active: 'bg-violet-500/10 text-violet-600',
+    activeDot: 'bg-violet-500',
+    avatar: 'from-violet-500 to-indigo-600',
+    glow: 'from-violet-500 via-indigo-500 to-blue-500',
+  },
+  student: {
+    titleKey: 'n.studentsArea',
+    AreaIcon: BookOpen,
+    chip: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+    active: 'bg-orange-500/10 text-orange-600',
+    activeDot: 'bg-orange-500',
+    avatar: 'from-orange-500 to-rose-600',
+    glow: 'from-orange-500 via-rose-500 to-rose-600',
+  },
+}
+
+export function AreaShell({ area, items, children }: {
+  area: AreaKey
+  items: AreaNavItem[]
+  children: React.ReactNode
+}) {
+  const { t, lang, setLang } = useI18n()
+  const { route, navigate, profile, logout } = useApp()
+  const [open, setOpen] = useState(false)
+  const [notifCount, setNotifCount] = useState(0)
+  const theme = THEMES[area]
+  const current = route.path
+
+  // navega e fecha o offcanvas (handler-based, sem setState em efeito)
+  const go = (path: string) => { setOpen(false); navigate(path) }
+
+  // offcanvas aberto: bloqueia scroll do body + tecla Escape
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+  }, [open])
+
+  // contador de notificações não lidas
+  useEffect(() => {
+    if (!profile) return
+    let alive = true
+    const load = async () => {
+      try {
+        const { data } = await api.view<{ read_at?: string | null; user_id?: string | null }[]>('notifications_for_me')
+        if (alive) setNotifCount((data || []).filter((n) => !n.read_at && n.user_id).length)
+      } catch { /* ignore */ }
+    }
+    load()
+    const iv = setInterval(load, 30000)
+    return () => { alive = false; clearInterval(iv) }
+  }, [profile])
+
+  const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
+
+  const sidebar = (
+    <>
+      {/* identidade: marca + área */}
+      <div className="p-5 border-b">
+        <button className="flex items-center gap-2.5" onClick={() => go('home')} aria-label={t('n.backToSite')}>
+          <BrandMark variant="red" className="h-8 w-auto" />
+        </button>
+        <div className={cn('mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold', theme.chip)}>
+          <theme.AreaIcon className="w-3.5 h-3.5" />
+          {t(theme.titleKey)}
+        </div>
+      </div>
+
+      {/* utilizador */}
+      {profile && (
+        <div className="px-5 py-4 border-b">
+          <div className="flex items-center gap-3">
+            <div className={cn('w-10 h-10 rounded-xl bg-gradient-to-br text-white font-bold flex items-center justify-center uppercase shrink-0', theme.avatar)}>
+              {profile.full_name?.charAt(0)}
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+              <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* navegação da área */}
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label={t(theme.titleKey)}>
+        {items.map((it) => {
+          const isActive = current === it.path
+          return (
+            <button key={it.path} onClick={() => go(it.path)} aria-current={isActive ? 'page' : undefined}
+              className={cn('relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                isActive ? theme.active : 'text-foreground/70 hover:bg-secondary')}>
+              {isActive && <span className={cn('absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full', theme.activeDot)} />}
+              <it.icon className="w-[18px] h-[18px] shrink-0" />
+              <span className="truncate">{t(it.key)}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      {/* rodapé da sidebar */}
+      <div className="p-3 border-t space-y-1">
+        <button onClick={() => go('home')}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-foreground/70 hover:bg-secondary">
+          <Globe className="w-[18px] h-[18px]" /> {t('n.backToSite')}
+        </button>
+        <button onClick={logout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-600 hover:bg-rose-500/10">
+          <LogOut className="w-[18px] h-[18px]" /> {t('c.logout')}
+        </button>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* ── Header da área (não partilha o header público) ── */}
+      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg">
+        <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
+        <div className="px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* hamburger (offcanvas) — apenas mobile */}
+            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
+              <Menu className="w-5 h-5" />
+            </Button>
+            <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0', theme.chip)}>
+              <theme.AreaIcon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t(theme.titleKey)}</span>
+            </div>
+            {profile && (
+              <span className="hidden md:inline text-sm font-medium truncate">{profile.full_name}</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <CommandPalette />
+            <ThemeToggle />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')}>
+                  <Globe className="w-4 h-4" />
+                  <span className="hidden sm:inline uppercase text-xs font-semibold">{lang}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
+                {LANGS.map((l) => (
+                  <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)}
+                    className={cn(lang === l.code && 'bg-secondary')}>
+                    {l.native} <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {profile && (
+              <>
+                <Button variant="ghost" size="icon" className="relative" onClick={() => go(notifPath)}
+                  aria-label={t('n.notifications')}>
+                  <Bell className="w-5 h-5" />
+                  {notifCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold">
+                      {notifCount > 9 ? '9+' : notifCount}
+                    </span>
+                  )}
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="gap-2 px-2" aria-label={profile.full_name}>
+                      <div className={cn('w-8 h-8 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-sm font-bold uppercase', theme.avatar)}>
+                        {profile.full_name?.charAt(0) || 'U'}
+                      </div>
+                      <span className="hidden md:inline text-sm font-medium max-w-28 truncate">{profile.full_name}</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>
+                      <p className="font-medium truncate">{profile.full_name}</p>
+                      <p className="text-xs text-muted-foreground font-normal truncate">{profile.email}</p>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => go('profile')}>
+                      {t('n.profile')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => go('home')}>
+                      {t('n.backToSite')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-rose-600 focus:text-rose-600">
+                      <LogOut className="w-4 h-4 mr-2" /> {t('c.logout')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1 min-h-[calc(100vh-4rem)]">
+        {/* ── Sidebar desktop (estática) ── */}
+        <aside className="hidden lg:flex flex-col w-64 border-r bg-card/50 shrink-0">
+          {sidebar}
+        </aside>
+
+        {/* ── Sidebar offcanvas (mobile) ── */}
+        <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200',
+          open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+          onClick={() => setOpen(false)} aria-hidden="true" />
+        <aside aria-label={t(theme.titleKey)}
+          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden',
+            open ? 'translate-x-0' : '-translate-x-full')}>
+          <Button variant="ghost" size="icon"
+            className="absolute top-3 right-3"
+            onClick={() => setOpen(false)} aria-label={t('c.close')}>
+            <X className="w-5 h-5" />
+          </Button>
+          {sidebar}
+        </aside>
+
+        {/* ── Conteúdo ── */}
+        <main className="flex-1 min-w-0 bg-muted/20">
+          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        </main>
+      </div>
+    </div>
+  )
+}
