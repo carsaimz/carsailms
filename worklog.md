@@ -317,3 +317,30 @@ Stage Summary:
 - v2.11 live: áreas admin/formador/estudante com header+sidebar próprios (offcanvas no mobile), página de Analíticas com gráficos recharts, gestão de base de dados (browse/pesquisa/CSV/delete com auditoria)
 - Notas: a pesquisa na gestão de BD deriva colunas pesquisáveis de uma amostra de 20 linhas (tabelas vazias não pesquisáveis — sem linhas para pesquisar); tabelas readonly: activity_logs, chat_logs, points_ledger, study_streaks, user_points, password_resets
 - Próximos candidatos (ROADMAP): dark mode/temas (#6), chatbot Markdown/HTML sem mock (#4), ícone do app do repo carsailms-app (#15), M-Pesa/e-Mola (P1), trilhas de aprendizagem, RAG pgvector
+
+---
+Task ID: 14
+Agent: Super Z (main)
+Task: v2.12 — Cupons end-to-end, geração de quiz por IA, notificações de medalha, CarsaiBot com gamificação, auditoria i18n (chaves em falta)
+
+Work Log:
+- Auditoria i18n (pedido do utilizador: "chaves de tradução sem traduções, como c.history"): criado scripts/audit_i18n_usage.py que cruza TODAS as chaves t('...') usadas no código com as definidas nos dicts — 3 chaves em falta encontradas: c.history (student.tsx:482), co.view (public.tsx:341), n.status (instructor.tsx:729)
+- Fix: c.history criada nos 8 idiomas (Histórico/History/Historial/Historique/Verlauf/السجل/Historia/历史); co.view e n.status substituídas por chaves existentes c.view e c.status (mais um "unused" de dicionário eliminado)
+- Cupons end-to-end (P1): os cupons existiam no admin mas NINGUÉM os aplicava — agora o estudante tem campo "Cupom de desconto" no formulário de pagamento com validação server-side em tempo real via nova API /api/coupon (requer sessão; valida status, validade, usos, restrição por curso/categoria) e vê o valor final com desconto; insert de payments em /api/data re-valida e aplica o desconto server-side (normaliza código, escreve coupon_code e nota); aprovação admin consome 1 uso via RPC increment_coupon_use (apenas transição pending→approved)
+- Schema v2.12 (idempotente): coupons.course_id/category_id (FKs), payments.coupon_text→coupon_code (+índices parciais), RPC increment_coupon_use, check_badges reescrito — acumula códigos elegíveis e usa INSERT ... RETURNING para criar notificação tipo 'badge' (nome+descrição+link /student/leaderboard) só quando a medalha é NOVA (v_new resetado por iteração)
+- Restrição + relatório no admin: CouponsAdmin com selects de curso/categoria (null = sem restrição), chip com o curso/categoria no cartão, e secção "Relatório de uso de cupons" (últimos 100 pagamentos com cupom via nova view coupons_admin: data, código, aluno, curso, valor, estado)
+- Geração de quiz por IA (P3): nova API /api/quiz-gen (formador/admin, rate-limit 10/5min, maxDuration 60s) — tema/tipo/dificuldade/1-10 perguntas; cadeia multi-provedor extraída em src/lib/ai-provider.ts (Z.ai SDK → env → OpenAI-compatível → Gemini; null se nada responder); resposta JSON extraída com tolerância a fences, validada (opções ≥2, correct_answer aponta a opção existente, pontos 5-100) e registada em chat_logs; QuizBuilder ganhou botão "Gerar com IA" (Sparkles, laranja) + diálogo com tema pré-preenchido com o título do teste — perguntas geradas são acrescentadas ao estado para revisão antes de guardar
+- CarsaiBot com gamificação (P3): buildDbContext adiciona pontos, posição ~#N no ranking, streak atual, medalhas conquistadas e próximo marco ("faltam N pontos para X") ao system prompt
+- client.ts: api.couponCheck + api.quizGen
+- i18n: scripts/add_i18n_v212.py — 23 chaves (c.history, st.coupon*×6, ad.coupon*×5, qb.ai*×11) × 8 idiomas, âncora n.wizard por secção; audit 0 em falta; i18n-check 835 chaves × 8, 0 em falta
+- Erros TS corrigidos: chk.discount possibly undefined, spread+sort em views (cast antes do sort), then() tipado do supabase no ai-provider
+- Bump 2.12.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.12.0; ROADMAP secção v2.12 + checkboxes P1/P3/P4 actualizados
+- Validação: tsc 0 erros; eslint 0 erros (6 warnings pré-existentes); build OK (rotas /api/coupon e /api/quiz-gen registadas)
+- Deploy: commit 4b43b43 pushed; produção v2.12.0 live (verificado no footer)
+- Testes em produção: POST /api/coupon e /api/quiz-gen sem sessão → 401 ✓; login estudante teste.sessao.1758141@gmail.com → redirect /student/dashboard ✓; /student/payments mostra campo cupom (placeholder CARSAI10) com Aplicar desativado sem curso ✓; heading "Histórico" renderiza da dict (fix confirmado) ✓; cupom inexistente → {valid:false, reason} ✓; quiz-gen como estudante → 403 "Apenas formadores e administradores" ✓; sem erros de consola ✓
+
+Stage Summary:
+- v2.12 live: cupons funcionais de ponta a ponta (validação server-side + consumo na aprovação + relatório), geração de perguntas por IA no editor de testes, notificação in-app de medalhas, CarsaiBot conhece a gamificação do utilizador, auditoria automática de chaves i18n (script reutilizável)
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — sem isso /api/coupon responde "Cupom indisponível" (colunas course_id/category_id ainda não existem em produção) e as notificações de medalha não activam
+- Nota: banco de produção continua sem cursos (P0 "conteúdo real" pendente) — teste positivo completo do cupom requer ≥1 curso publicado
+- Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, precisa credenciais), trilhas de aprendizagem (P2), RAG pgvector (P3), relatórios PDF (P4), referências (P5)
