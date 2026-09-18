@@ -344,3 +344,32 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — sem isso /api/coupon responde "Cupom indisponível" (colunas course_id/category_id ainda não existem em produção) e as notificações de medalha não activam
 - Nota: banco de produção continua sem cursos (P0 "conteúdo real" pendente) — teste positivo completo do cupom requer ≥1 curso publicado
 - Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, precisa credenciais), trilhas de aprendizagem (P2), RAG pgvector (P3), relatórios PDF (P4), referências (P5)
+
+---
+Task ID: 15
+Agent: Super Z (main)
+Task: v2.13 — IA própria: RAG dos cursos (base de conhecimento), CarsaiBot com voz (TTS/STT), gerador de descrições por IA
+
+Work Log:
+- Pedido do utilizador ("modelo próprio de IA ou modelo leve ≥100MB"): explicado que treinar/embalar um modelo de 100MB na Vercel serverless não é viável (limites de memória/tempo/bundle); entregue o equivalente prático — "cérebro próprio" RAG alimentado pelo conteúdo da plataforma + cadeia de provedores (um modelo leve self-hosted pode ser ligado depois via chatbot custom/ZAI_BASE_URL)
+- Schema v2.13 (idempotente): tabela knowledge_chunks (course_id/lesson_id FKs, source lesson|course, title, content, embedding jsonb, emb_model, token_count), coluna gerada fts tsvector (config 'portuguese') com índice GIN, política RLS select pública, RPC search_knowledge(p_query, p_limit) security definer com websearch_to_tsquery + ts_rank; grant a anon/authenticated
+- src/lib/ai-provider.ts: getEmbedding() (cadeia: cfg admin openai/custom/gemini → env ZAI_BASE_URL /embeddings; gemini text-embedding-004, openai-compat text-embedding-3-small default), cosineSim(), chunkText() (~1100 chars por parágrafos com overlap 120)
+- API /api/knowledge (admin/formador; instrutor só os próprios cursos): GET estado (embedding_ready testado com frase curta, embed_dim, chunks por curso, embedded_chunks); POST action=index (valida dono, apaga chunks antigos, chunkText de lições+descrição do curso, embeddings sequenciais, MAX_CHUNKS_PER_RUN=120 com capped=true para continuar, service-role) e action=delete; rate-limits 60/min (GET) e 6/10min (POST); maxDuration 60
+- /api/chat: retrieveKnowledge() — embeddings + cosine (top 6, score ≥0.3, limite 800 chunks) → fallback RPC search_knowledge lexical; injeta "Base de conhecimento Carsai" no system prompt com citações aula/curso (caminhos JSON e SSE); lastUser movido para antes do uso (fix TDZ); localFallbackReply(question, dbContext, ragText) — com ragText devolve trechos recuperados (modo recuperação própria, sem provedor IA); sem ragText mantém regras
+- Voz: /api/tts (SDK Z.ai audio.tts, wav, limpeza de markdown/URLs, 950 chars, voz default tongtong, rate 20/5min, 503 gracioso) e /api/stt (audio.asr file_base64, data-url aceita, limite 3.5MB, rate 20/5min)
+- Widget chatbot: botão alto-falante por resposta (api.tts → blob → Audio, toggle stop, limpa ao apagar conversa/enviar nova), botão microfone (MediaRecorder → base64 em blocos → api.stt → auto-send; escondido sem suporte; estados recording/transcribing no placeholder); bufferToBase64 local; send(override) com call-sites corrigidos
+- Página admin/knowledge (views/knowledge.tsx): StatCards (embeddings on/off, chunks, com embeddings + %, modo busca), hint contextual (embOnHint/embOffHint), lista de cursos com chunks + Indexar/Reindexar/Remover + Indexar tudo; ADMIN_NAV n.knowledge (BrainCircuit) após chatbot; rota admin/knowledge no app-root
+- Gerador IA no CourseEditor (instructor.tsx): botões Sparkles junto à descrição curta e completa, diálogo cg.* com tema pré-preenchido, api.contentGen → preenche o campo para revisão antes de guardar
+- client.ts: api.tts/stt/contentGen/knowledge{status,index,remove}
+- i18n: scripts/add_i18n_v213.py — 36 chaves (n.knowledge, kn.*×22, cb.speak/stopVoice/mic/listening/transcribe, cg.*×8) × 8 idiomas, âncora n.wizard com guarda de idempotência; audit 0 em falta; i18n-check 871×8
+- Versão 2.13.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.13.0; ROADMAP secção v2.13 + P3 (RAG ✓, voz parcial web/PWA) + P0 schema actualizado
+- Validação: tsc 0 erros (fix cast Target[] no knowledge route); eslint 0 erros; build OK (rotas /api/knowledge, /api/tts, /api/stt, /api/content-gen)
+- Deploy: commit c5cf774 → produção v2.13.0 (footer confirmado em ~45s)
+- Testes produção: /api/knowledge 401/403 ✓; /api/content-gen 401 (curl) e 403 (estudante) ✓; /api/stt validação ✓; /api/tts 503 gracioso em produção (sem credenciais Z.ai na Vercel — SDK validado localmente: TTS 181KB wav + ASR transcreveu o próprio wav ✓); login estudante → /student/dashboard ✓; widget com mic+send ✓; pergunta → resposta fallback local + botão de voz renderizado ✓; clique TTS sem crash ✓; 0 erros de página ✓
+
+Stage Summary:
+- v2.13 live: CarsaiBot com "cérebro próprio" (RAG lexical funciona mesmo sem provedores, semântico quando há embeddings), voz (fala/ouve) no widget, gerador de descrições IA no editor de cursos, admin/knowledge para indexar
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria knowledge_chunks + search_knowledge; depois usar admin/knowledge → "Indexar tudo" para o bot aprender as aulas
+- Nota voz em produção: TTS/STT exigem credenciais Z.ai no ambiente (mesma condição P0 do chat); localmente validadas
+- Nota: banco de produção continua sem cursos publicados — indexar tudo só faz sentido após criar conteúdo real (P0)
+- Próximos candidatos (ROADMAP): sugestões proactivas no painel, trilhas de aprendizagem (P2), M-Pesa/e-Mola (P1, credenciais), relatórios PDF (P4), RAG sobre páginas institucionais/blog
