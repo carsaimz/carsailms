@@ -108,7 +108,7 @@ export function GamificationPage() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold text-lg flex items-center gap-2"><Target className="w-5 h-5 text-orange-600" /> {t('ch.title')}</h2>
-          {chal?.resets_at && <span className="text-xs text-muted-foreground">{t('ch.resets', new Date(chal.resets_at).toLocaleDateString('pt-PT'))}</span>}
+          {chal?.resets_at && <span className="text-xs text-muted-foreground">{t('ch.resets')} {new Date(chal.resets_at).toLocaleDateString('pt-PT')}</span>}
         </div>
         {!chal ? (
           <Empty icon={Target} title={t('c.noData')} />
