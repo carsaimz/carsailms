@@ -5,6 +5,20 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.14.0] — 2026-09-19
+
+### Novas funcionalidades / Features
+- feat: **CarsaiBrain v2 — motor local de conversação multilingue** — substitui o antigo fallback por regras (só português): detecta o idioma de CADA mensagem (scripts + palavras funcionais em 9 línguas), classifica a intenção com correspondência difusa (coeficiente de Dice, tolera erros de escrita), usa o contexto real da plataforma (catálogo com preços, pontos, ranking, streak, medalhas, inscrições) e os trechos RAG das aulas; responde nos 8 idiomas da plataforma (pt, en, es, fr, de, ar, sw, zh), avalia cálculos matemáticos (parser seguro, sem eval: "12*8+10", "20% de 1500"), mantém contexto de follow-up ("e o preço?") e pedidos de idioma ("responde em inglês") / local multilingual conversation engine: per-message language detection, fuzzy intent matching, real platform context, safe math, follow-up memory — zero download
+- feat: **IA no dispositivo (on-device)** — o widget do CarsaiBot pode correr um modelo de linguagem real no navegador via transformers.js (WebGPU/WASM), carregado por CDN fora do bundle: **Qwen2.5-0.5B-Instruct** (~350 MB, multilingue real) ou **SmolLM2-135M-Instruct** (~100 MB, inglês), com barra de progresso de download, cache do browser (1× download), streaming token a token e fallback automático para a API se o modelo falhar / real small LLM running in the browser (transformers.js via CDN), with download progress and automatic fallback
+- feat: **widget do CarsaiBot melhorado** — chips de sugestões rápidas nos 8 idiomas (cursos, inscrição, preços, pontos), rótulo do motor usado em cada resposta (CarsaiBrain, GLM, OpenRouter, On-device, …), envio do idioma da UI para a API / quick-prompt chips, engine badge, UI language sent to the API
+- feat: **programa de referências** — cada utilizador tem código único (CRS-XXXXXX, gerado lazy) e link de convite `/auth?tab=register&ref=CRS-…`; o registo com convite atribui +50 pontos a quem convidou e +20 ao novo aluno (idempotente via `add_points`) e cria notificação; nova página `student/referrals` com link, botão copiar, estatísticas (convidados, pontos) e "como funciona"; schema v2.14 idempotente (`profiles.referral_code` + `profiles.referred_by`) / full referral programme: unique codes, signup attribution, bonus points, notifications and student page
+- feat: **sugestões proactivas no painel do estudante** (roadmap P3) — cartão "Sugestões para hoje" gerado dos dados reais: continuar o curso activo (com % e ligação directa à sala de aula), faltam N pontos para a próxima medalha (liga ao ranking), explorar cursos para novas contas / proactive suggestions card on the student dashboard
+- feat: **header público minimalista + sidebar offcanvas pública** — o header fica só com logo + navegação + menu; avatar, notificações (com contador), perfil, sair, login/registo, pesquisa (⌘K abre a Command Palette por evento `carsai:open-search`), tema claro/escuro e os 8 idiomas passam para a sidebar offcanvas (direita, overlay + Escape + bloqueio de scroll) / slim public header with a right-side offcanvas sidebar holding account, search, theme and languages
+- feat: **/auth como página pública** — a autenticação passa a renderizar com o header e rodapé públicos (como as restantes páginas), mantendo o card central; wizard e reset-password mantêm layout dedicado / auth page now uses the public header/footer layout
+
+### Técnico / Technical
+- chore: bump 2.14.0; `/api/chat` aceita `lang` + histórico e devolve `engine` no evento final SSE (log de chat_logs passa a registar o motor real: 'local' quando o CarsaiBrain responde); `CommandPalette` ganha modo `buttonless`; i18n: 37 chaves novas × 8 idiomas — 908 chaves × 8, 0 em falta (auditoria automática OK); admin → Chatbot: dica com caminho grátis (OpenRouter :free) para respostas IA completas / engine tracking, i18n × 8, free-provider hint
+
 ## [v2.13.0] — 2026-09-18
 
 ### Novas funcionalidades / Features

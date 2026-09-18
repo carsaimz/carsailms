@@ -5,6 +5,7 @@ import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
+  Users, Gift,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,6 +48,8 @@ export function StudentDashboard() {
   if (!data) return <Loading />
 
   const active = data.courses.find((c) => !c.is_completed)
+  // v2.14: próxima meta de pontos (medalhas automáticas em 100/500/1000/2500)
+  const nextMilestone = [100, 500, 1000, 2500].find((n) => (points ?? 0) < n)
 
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
@@ -62,6 +65,47 @@ export function StudentDashboard() {
         <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
         {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
       </div>
+
+      {/* v2.14: sugestões proactivas com base nos dados reais da conta */}
+      {(active || (points !== null && nextMilestone) || data.courses.length === 0) && (
+        <div>
+          <h2 className="font-semibold text-lg mb-3">{t('st.sugTitle')}</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="student-suggestions">
+            {active && (
+              <button onClick={() => navigate('student/learn', { course: active.course_id })}
+                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                <p className="flex items-center gap-2 text-xs font-semibold text-orange-600 uppercase tracking-wide">
+                  <PlayCircle className="w-4 h-4" /> {t('st.sugContinue')}
+                </p>
+                <p className="font-medium mt-1.5 line-clamp-1">{active.course_title}</p>
+                <div className="flex items-center gap-2 mt-2.5">
+                  <Progress value={active.progress} className="flex-1 h-1.5" />
+                  <span className="text-xs font-semibold">{active.progress}%</span>
+                </div>
+              </button>
+            )}
+            {points !== null && nextMilestone && (
+              <button onClick={() => navigate('student/leaderboard')}
+                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                <p className="flex items-center gap-2 text-xs font-semibold text-amber-600 uppercase tracking-wide">
+                  <Star className="w-4 h-4" /> {t('st.sugPoints')}
+                </p>
+                <p className="font-medium mt-1.5">{points} → {nextMilestone} pts</p>
+                <p className="text-xs text-muted-foreground mt-1.5">{t('st.sugMilestone')} <b className="text-foreground">{nextMilestone - points}</b> {t('st.sugMilestoneLeft')}</p>
+              </button>
+            )}
+            {data.courses.length === 0 && (
+              <button onClick={() => navigate('courses')}
+                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                <p className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wide">
+                  <BookOpen className="w-4 h-4" /> {t('st.sugExplore')}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1.5">{t('st.sugExploreSub')}</p>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {active && (
         <Card className="py-0 overflow-hidden">
@@ -893,6 +937,70 @@ export function StudentNotifications() {
           </div>
         </CardContent></Card>
       ))}
+    </div>
+  )
+}
+
+// ─── v2.14: Programa de referências ──────────────────────────
+export function ReferralsPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [data, setData] = useState<{ code: string; link: string; invited: number; points: number } | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!profile) return
+    let alive = true
+    fetch('/api/referral')
+      .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error((j as { error?: string }).error || 'Erro'); return j })
+      .then((j) => { if (alive) setData(j as { code: string; link: string; invited: number; points: number }) })
+      .catch(() => { if (alive) setData({ code: '', link: '', invited: 0, points: 0 }) })
+    return () => { alive = false }
+  }, [profile])
+
+  if (!profile) return <Empty title="Sessão necessária" />
+
+  const copy = async () => {
+    if (!data?.link) return
+    try {
+      await navigator.clipboard.writeText(data.link)
+      setCopied(true)
+      toast.success(t('rf.copied'))
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* clipboard indisponível */ }
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6" data-testid="referrals-page">
+      <div>
+        <h1 className="text-2xl font-bold">{t('rf.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('rf.sub')}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <StatCard icon={Users} label={t('rf.invited')} value={data ? data.invited : '—'} tone="primary" />
+        <StatCard icon={Star} label={t('rf.earned')} value={data ? data.points : '—'} tone="amber" />
+      </div>
+
+      <Card className="py-0"><CardContent className="p-5 space-y-4">
+        <div>
+          <Label>{t('rf.link')}</Label>
+          <div className="flex gap-2 mt-1.5">
+            <Input readOnly value={data?.link || ''} placeholder={data ? '' : '…'} data-testid="ref-link" className="font-mono text-xs" />
+            <Button onClick={copy} disabled={!data?.link} data-testid="ref-copy">
+              {copied ? <CheckCircle2 className="w-4 h-4 mr-1.5" /> : <Gift className="w-4 h-4 mr-1.5" />}
+              {t('rf.copy')}
+            </Button>
+          </div>
+          {data && !data.link && <p className="text-xs text-muted-foreground mt-2">{t('rf.pending')}</p>}
+        </div>
+        <div className="rounded-xl bg-secondary/50 p-4 space-y-2 text-sm">
+          <p className="font-semibold flex items-center gap-2"><Gift className="w-4 h-4 text-orange-600" /> {t('rf.how')}</p>
+          <p className="text-muted-foreground">1. {t('rf.how1')}</p>
+          <p className="text-muted-foreground">2. {t('rf.how2')}</p>
+          <p className="text-muted-foreground">3. {t('rf.how3')}</p>
+        </div>
+      </CardContent></Card>
     </div>
   )
 }

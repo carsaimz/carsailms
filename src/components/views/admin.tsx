@@ -1078,6 +1078,12 @@ export function SettingsAdmin() {
                 <Input value={String(form.chatbot_model || '')} onChange={(e) => upd('chatbot_model', e.target.value)} className="mt-1.5" placeholder="gpt-4o-mini / llama-3.3-70b / gemini-2.0-flash" /></div>
             </div>
             <p className="text-xs text-muted-foreground -mt-1">{t('ad.providerHint')}</p>
+            {/* v2.14: caminho para IA completa a custo zero + nota sobre o motor local */}
+            <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 px-4 py-3 text-xs space-y-1" data-testid="ai-hint">
+              <p className="font-semibold">{t('ad.aiHintTitle')}</p>
+              <p className="text-muted-foreground leading-snug">{t('ad.aiHint')}</p>
+              <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="inline-block text-orange-600 font-medium hover:underline">openrouter.ai/keys ↗</a>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div><Label>{t('ad.apiKey')}</Label>
                 <Input type="password" value={String(form.chatbot_api_key || '')} onChange={(e) => upd('chatbot_api_key', e.target.value)} className="mt-1.5" placeholder="sk-…" /></div>

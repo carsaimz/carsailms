@@ -77,18 +77,19 @@ export const api = {
   },
   saveSettings: (settings: Record<string, unknown>) =>
     fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
-  chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }) =>
-    post<{ reply: string; provider?: string }>('/api/chat', { messages, page }),
-  /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve o texto completo. */
+  chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }, lang?: string) =>
+    post<{ reply: string; provider?: string }>('/api/chat', { messages, page, lang }),
+  /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve texto + motor usado. */
   chatStream: async (
     messages: { role: 'user' | 'assistant'; content: string }[],
     page: { route: string; params?: Record<string, string>; title?: string; excerpt?: string } | undefined,
     onDelta: (delta: string) => void,
-  ): Promise<string> => {
+    lang?: string,
+  ): Promise<{ text: string; engine?: string }> => {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, page, stream: true }),
+      body: JSON.stringify({ messages, page, stream: true, lang }),
     })
     const ct = res.headers.get('content-type') || ''
     if (!res.ok || !ct.includes('text/event-stream')) {
@@ -97,13 +98,14 @@ export const api = {
       if (!res.ok) throw new Error((json as { error?: string }).error || `HTTP ${res.status}`)
       const reply = (json as { reply?: string }).reply || ''
       if (reply) onDelta(reply)
-      return reply
+      return { text: reply, engine: (json as { provider?: string }).provider }
     }
     const reader = res.body?.getReader()
     if (!reader) throw new Error('Stream indisponível')
     const decoder = new TextDecoder()
     let buf = ''
     let full = ''
+    let engine: string | undefined
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
@@ -114,13 +116,14 @@ export const api = {
         const s = line.trim()
         if (!s.startsWith('data:')) continue
         try {
-          const evt = JSON.parse(s.slice(5).trim()) as { t?: string; done?: boolean; error?: string }
+          const evt = JSON.parse(s.slice(5).trim()) as { t?: string; done?: boolean; error?: string; engine?: string; provider?: string }
           if (evt.error) throw new Error(evt.error)
           if (evt.t) { full += evt.t; onDelta(evt.t) }
+          if (evt.done) engine = evt.engine || evt.provider
         } catch (e) { if (e instanceof SyntaxError) { /* linha parcial */ } else throw e }
       }
     }
-    return full
+    return { text: full, engine }
   },
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),

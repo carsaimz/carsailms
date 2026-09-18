@@ -1,14 +1,14 @@
 // Carsai LMS — Cabeçalho e rodapé públicos
+// v2.14: header minimalista (logo + navegação + menu) — avatar, pesquisa, tema,
+// idiomas e notificações vivem na sidebar offcanvas pública (à direita).
 'use client'
 import React, { useState, useEffect } from 'react'
-import { Menu, X, Bell, User, LogOut, LayoutDashboard, Globe, ChevronDown, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter } from 'lucide-react'
+import {
+  Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { CommandPalette } from '@/components/command-palette'
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
@@ -46,11 +46,11 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function Header() {
   const { t, lang, setLang } = useI18n()
-  const { profile, navigate, route, logout, settings } = useApp()
+  const { profile, navigate, route, logout } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
 
-  const go = (path: string) => { setOpen(false); navigate(path) }
+  const go = (path: string, params?: Record<string, string>) => { setOpen(false); navigate(path, params) }
 
   useEffect(() => {
     if (!profile) return
@@ -66,6 +66,15 @@ export function Header() {
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
+  // offcanvas aberto: bloqueia scroll + Escape fecha
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+  }, [open])
+
   const nav = [
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
@@ -76,8 +85,117 @@ export function Header() {
     { key: 'n.about', path: 'about' },
     { key: 'n.contact', path: 'contact' },
   ]
+  const sideNav = [...nav, { key: 'n.blog', path: 'blog' }, { key: 'n.becomeInstructor', path: 'become-instructor' }]
 
   const dashPath = profile?.role === 'admin' ? 'admin/dashboard' : profile?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard'
+  const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
+
+  // ── bloco de conta (dentro da sidebar) ──
+  const accountBlock = profile ? (
+    <div>
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center text-white font-bold uppercase shrink-0">
+          {profile.full_name?.charAt(0) || 'U'}
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+          <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <Button size="sm" variant="outline" onClick={() => go(dashPath)} className="justify-start">
+          <LayoutDashboard className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.dashboard')}</span>
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => go(notifPath)} className="justify-start relative">
+          <Bell className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.notifications')}</span>
+          {notifCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold">{notifCount > 9 ? '9+' : notifCount}</span>}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => go('profile')} className="justify-start">
+          <User className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.profile')}</span>
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => { setOpen(false); logout() }} className="justify-start text-rose-600 hover:text-rose-600">
+          <LogOut className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('c.logout')}</span>
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col gap-2">
+      <Button onClick={() => go('auth', { tab: 'login' })} data-testid="side-login">{t('c.login')}</Button>
+      <Button variant="outline" onClick={() => go('auth', { tab: 'register' })} data-testid="side-register">{t('c.register')}</Button>
+    </div>
+  )
+
+  // ── conteúdo da sidebar offcanvas pública ──
+  const sidebar = (
+    <div className="flex flex-col h-full">
+      <div className="px-5 py-4 border-b flex items-center justify-between shrink-0">
+        <BrandMark variant="black" className="h-8 w-auto" />
+        <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={t('c.close')}>
+          <X className="w-5 h-5" />
+        </Button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {/* pesquisa (⌘K) */}
+        <div className="px-4 pt-4">
+          <button
+            onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('carsai:open-search')) }}
+            className="w-full flex items-center gap-2 rounded-xl border bg-secondary/40 px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-secondary transition-colors"
+            data-testid="side-search"
+          >
+            <Search className="w-4 h-4" />
+            {t('cp.search')}
+            <kbd className="pointer-events-none ml-auto h-4.5 select-none inline-flex items-center gap-0.5 rounded border bg-background px-1 font-mono text-[10px] font-medium">⌘K</kbd>
+          </button>
+        </div>
+
+        {/* conta */}
+        <div className="px-4 py-4 border-b mt-4">
+          {accountBlock}
+        </div>
+
+        {/* navegação do site */}
+        <nav className="px-3 py-3 space-y-1" aria-label="Principal">
+          {sideNav.map((n) => (
+            <button key={n.path} onClick={() => go(n.path)}
+              className={cn('block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
+                route.path === n.path && 'bg-secondary text-primary')}
+              aria-current={route.path === n.path ? 'page' : undefined}>
+              {t(n.key)}
+            </button>
+          ))}
+          {profile && (
+            <button onClick={() => go('student/messages')}
+              className="block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-secondary">
+              <MessageSquare className="w-4 h-4 mr-2 inline -mt-0.5" />
+              {t('n.messages')}
+            </button>
+          )}
+        </nav>
+      </div>
+
+      {/* personalizar: tema + idiomas */}
+      <div className="border-t px-4 py-3.5 space-y-3 shrink-0">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium">{t('th.title')}</span>
+          <ThemeToggle compact />
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground mb-1.5">{t('c.language')}</p>
+          <div className="grid grid-cols-2 gap-1">
+            {LANGS.map((l) => (
+              <button key={l.code} onClick={() => setLang(l.code)}
+                className={cn('text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  lang === l.code ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary text-foreground/80')}
+                aria-pressed={lang === l.code}>
+                {l.native}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-lg">
@@ -95,105 +213,28 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <CommandPalette />
-          <ThemeToggle />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')}>
-                <Globe className="w-4 h-4" />
-                <span className="hidden sm:inline uppercase text-xs font-semibold">{lang}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
-              {LANGS.map((l) => (
-                <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)}
-                  className={cn(lang === l.code && 'bg-secondary')}>
-                  {l.native} <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {profile ? (
-            <>
-              <Button variant="ghost" size="icon" className="relative" onClick={() => navigate(profile.role === 'student' ? 'student/notifications' : 'admin/notifications', {})}
-                aria-label={t('n.notifications')}>
-                <Bell className="w-5 h-5" />
-                {notifCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold">{notifCount > 9 ? '9+' : notifCount}</span>}
-              </Button>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="gap-2 px-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center text-white text-sm font-bold uppercase">
-                      {profile.full_name?.charAt(0) || 'U'}
-                    </div>
-                    <span className="hidden md:inline text-sm font-medium max-w-28 truncate">{profile.full_name}</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>
-                    <p className="font-medium truncate">{profile.full_name}</p>
-                    <p className="text-xs text-muted-foreground font-normal truncate">{profile.email}</p>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate(dashPath)}>
-                    <LayoutDashboard className="w-4 h-4 mr-2" /> {t('n.dashboard')}
-                  </DropdownMenuItem>
-                  {profile.role === 'student' && (
-                    <DropdownMenuItem onClick={() => navigate('student/messages')}>
-                      <MessageSquare className="w-4 h-4 mr-2" /> {t('n.messages')}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={() => navigate('profile')}>
-                    <User className="w-4 h-4 mr-2" /> {t('n.profile')}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="text-rose-600 focus:text-rose-600">
-                    <LogOut className="w-4 h-4 mr-2" /> {t('c.logout')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          ) : (
-            <div className="hidden sm:flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
-              <Button size="sm" onClick={() => navigate('auth', { tab: 'register' })}>{t('c.register')}</Button>
-            </div>
-          )}
-
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
+          <CommandPalette buttonless />
+          <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
+            <Menu className="w-5 h-5" />
           </Button>
         </div>
       </div>
 
-      {open && (
-        <div className="lg:hidden border-t bg-background px-4 py-3 space-y-1">
-          {nav.map((n) => (
-            <button key={n.path} onClick={() => go(n.path)}
-              className={cn('block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-secondary',
-                route.path === n.path && 'text-primary')}>
-              {t(n.key)}
-            </button>
-          ))}
-          {profile ? (
-            <Button className="w-full mt-2" onClick={() => navigate(dashPath)}>
-              <LayoutDashboard className="w-4 h-4 mr-2" /> {t('n.dashboard')}
-            </Button>
-          ) : (
-            <div className="flex gap-2 mt-2">
-              <Button variant="outline" className="flex-1" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
-              <Button className="flex-1" onClick={() => navigate('auth', { tab: 'register' })}>{t('c.register')}</Button>
-            </div>
-          )}
-          <div className="pt-2 border-t mt-2 flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">{t('th.title')}</span>
-            <ThemeToggle compact />
-          </div>
-        </div>
-      )}
+      {/* overlay + sidebar offcanvas pública (direita) */}
+      <div
+        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        aria-label="Menu"
+        data-testid="public-sidebar"
+        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200',
+          open ? 'translate-x-0' : 'translate-x-full')}
+      >
+        {sidebar}
+      </aside>
     </header>
   )
 }
@@ -299,7 +340,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.13.0</span>
+            <span>Carsai LMS v2.14.0</span>
           </p>
         </div>
       </div>

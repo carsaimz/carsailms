@@ -55,13 +55,41 @@ export async function POST(req: NextRequest) {
     const anon = getAnonClient()
     if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
     const lang = normalizeMailLang(body.lang)
+    // v2.14: código de convite (referências) — resolvido antes de criar o perfil
+    let referrer: { id: string; full_name: string } | null = null
+    const refCode = String(body.ref || '').trim().toUpperCase()
+    if (refCode) {
+      try {
+        const admin0 = getAdminClient()
+        if (admin0) {
+          const { data: ref } = await admin0.from('profiles').select('id, full_name').eq('referral_code', refCode).maybeSingle()
+          referrer = (ref as { id: string; full_name: string } | null) || null
+        }
+      } catch { /* schema antigo — segue sem referência */ }
+    }
     const { data, error } = await anon.auth.signUp({ email, password, options: { data: { full_name: name } } })
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
     const uid = data.user?.id
     if (uid && data.session) {
       const admin = getAdminClient()!
       const { data: prof } = await admin.from('profiles').select('*').eq('id', uid).maybeSingle()
-      if (!prof) await admin.from('profiles').upsert({ id: uid, full_name: name, email, role: 'student', status: 'active', preferences: { language: lang } })
+      if (!prof) await admin.from('profiles').upsert({ id: uid, full_name: name, email, role: 'student', status: 'active', preferences: { language: lang }, ...(referrer ? { referred_by: referrer.id } : {}) })
+      else if (referrer) await admin.from('profiles').update({ referred_by: referrer.id }).eq('id', uid).is('referred_by', null)
+      // v2.14: bónus de referência — quem convidou +50, o novo aluno +20 (idempotente via add_points)
+      if (referrer && referrer.id !== uid) {
+        try {
+          await admin.rpc('add_points', { p_user: referrer.id, p_action: 'referral', p_ref: uid, p_points: 50 })
+          await admin.rpc('add_points', { p_user: uid, p_action: 'referral', p_ref: referrer.id, p_points: 20 })
+          await admin.rpc('check_badges', { p_user: referrer.id })
+          await admin.from('notifications').insert({
+            user_id: referrer.id,
+            title: '🎁 Novo aluno por convite',
+            message: `${name} entrou na Carsai LMS com o seu convite (+50 pontos).`,
+            link: '/student/referrals',
+            type: 'referral',
+          } as never)
+        } catch { /* gamificação nunca bloqueia o registo */ }
+      }
       const { data: profile } = await db().from('profiles').select('*').eq('id', uid).maybeSingle()
       await setSessionCookie({ u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 })
       void sendWelcomeEmail(email, name, lang) // e-mail de boas-vindas (silencioso se SMTP ausente)

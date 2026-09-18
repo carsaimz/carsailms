@@ -6,6 +6,7 @@ import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { getEmbedding, cosineSim } from '@/lib/ai-provider'
+import { localBrainReply, type BrainInput } from '@/lib/carsai-brain'
 import type { Profile, Course } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -151,36 +152,20 @@ async function retrieveKnowledge(question: string, cfg: Record<string, unknown>)
   } catch { return '' }
 }
 
-/** Fallback local: responde por regras + RAG — funciona sem nenhum provedor IA (modelo de recuperação próprio). */
-function localFallbackReply(question: string, dbContext: string, ragText = ''): string {
-  const q = question.toLowerCase()
-  const courseLines = dbContext.split('\n').filter((l) => l.startsWith('- ')).slice(0, 6)
-  const has = (...w: string[]) => w.some((x) => q.includes(x))
-  let body: string
-  if (ragText) {
-    // modo de recuperação própria: os trechos indexados respondem directamente
-    body = `Encontrei isto no conteúdo dos cursos da plataforma:\n\n${ragText}\n\nConsulte a aula correspondente para o contexto completo. Posso ajudar com mais alguma dúvida sobre os cursos, inscrições ou pagamentos?`
-  } else if (has('olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hello', 'hi')) {
-    body = 'Olá! Sou o CarsaiBot. Posso ajudar com cursos, inscrições, pagamentos, certificados e suporte. O que procura?'
-  } else if (has('preço', 'preco', 'custo', 'quanto', 'preço', 'price', 'custa')) {
-    body = `Eis alguns cursos e preços actuais:\n${courseLines.join('\n') || '(catálogo indisponível)'}\n\nOs preços são em Meticais e os cursos gratuitos aparecem como GRATUITO.`
-  } else if (has('inscrev', 'matricul', 'entrar no curso', 'enrol', 'registo', 'registar')) {
-    body = 'Para se inscrever: 1) crie a sua conta (ou entre), 2) abra a página do curso, 3) clique em Inscrever-se. Em cursos pagos, siga as instruções e envie o comprovativo — o acesso é activado após confirmação pela equipa.'
-  } else if (has('pagamento', 'mpesa', 'm-pesa', 'e-mola', 'mola', 'mkesh', 'm-kesh', 'transferência', 'transferencia', 'pagar')) {
-    body = 'Aceitamos M-Pesa, e-Mola, M-Kesh e transferência bancária. Após pagar, envie o comprovativo na página de inscrição; a equipa confirma e o curso é activado de imediato.'
-  } else if (has('certificado', 'certificate')) {
-    body = 'Ao concluir todas as aulas e atingir a pontuação mínima nos testes, o certificado é emitido automaticamente com código único de verificação — pode descarregá-lo em PDF na área do estudante.'
-  } else if (has('contacto', 'suporte', 'apoio', 'email', 'telefone', 'help', 'support')) {
-    body = 'Pode falar connosco pela página de Contacto (cria um ticket directamente para a equipa) ou pelo e-mail carimosaidempinda@gmail.com. Respondemos em até 24 horas úteis.'
-  } else if (has('formador', 'instrutor', 'ensinar', 'instructor', 'teacher')) {
-    body = 'Para ser formador: crie a conta, submeta a candidatura com o seu currículo pela página “Virar Formador” e, após aprovação, publique cursos e ganhe com cada inscrição.'
-  } else {
-    body = `Aqui está um resumo da plataforma:\n${courseLines.join('\n') || '(catálogo indisponível)'}\n\nPergunte-me sobre preços, inscrições, pagamentos, certificados ou suporte!`
-  }
-  const tail = ragText
-    ? ''
-    : '\n\n_Resposta local do CarsaiBot (sem provedor IA configurado). Para respostas completas, configure um provedor nas Configurações → Chatbot._'
-  return `${body}${tail}`
+/**
+ * v2.14 — CarsaiBrain: motor local de conversação multilingue (ver src/lib/carsai-brain.ts).
+ * Detecta o idioma de cada mensagem, classifica a intenção com matching difuso,
+ * usa o contexto do banco (catálogo, pontos, streak) e os trechos RAG.
+ */
+function localFallbackReply(question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>): string {
+  return localBrainReply({
+    question,
+    dbContext,
+    ragText,
+    uiLang: brain?.uiLang || 'pt',
+    pageTitle: brain?.pageTitle || '',
+    history: (brain?.history || []) as { role: string; content: string }[],
+  })
 }
 
 async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
@@ -263,8 +248,8 @@ async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerato
   if (content) yield content
 }
 
-/** Gerador principal: escolhe o melhor caminho de streaming por provedor; fallback local (com RAG). */
-async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = ''): AsyncGenerator<string> {
+/** Gerador principal: escolhe o melhor caminho de streaming por provedor; fallback local (CarsaiBrain). */
+async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>, onMode?: (m: 'provider' | 'local') => void): AsyncGenerator<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '')
@@ -301,11 +286,11 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
     }
   } catch { /* cai para fallback local abaixo */ }
 
-  if (!emitted) yield localFallbackReply(question, dbContext, ragText)
+  if (!emitted) { try { onMode?.('local') } catch { /* ignore */ } yield localFallbackReply(question, dbContext, ragText, brain) }
 }
 
 /** Resposta SSE com deltas de texto para o widget; acumula o texto e chama onDone no fim. */
-function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full: string) => void): Response {
+function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full: string) => void, meta?: { engine: string }): Response {
   const encoder = new TextEncoder()
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -313,7 +298,7 @@ function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full
       let full = ''
       try {
         for await (const chunk of gen) { full += chunk; send({ t: chunk }) }
-        send({ done: true, provider })
+        send({ done: true, provider, engine: meta?.engine || provider })
       } catch {
         try { send({ done: true, error: 'Erro durante a resposta' }) } catch { /* cliente desconectou */ }
       }
@@ -331,7 +316,7 @@ function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full
   })
 }
 
-async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = ''): Promise<string> {
+async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>): Promise<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '')
@@ -353,8 +338,8 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
     // 2) Variáveis de ambiente ZAI_BASE_URL / ZAI_API_KEY (produção Vercel)
     const viaEnv = await callZaiViaEnv(messages)
     if (viaEnv) return viaEnv
-    // 3) Fallback local por regras + RAG com contexto do banco
-    return localFallbackReply(question, dbContext, ragText)
+    // 3) CarsaiBrain local (multilingue, com contexto do banco)
+    return localFallbackReply(question, dbContext, ragText, brain)
   }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -375,7 +360,7 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
       openrouter: 'https://openrouter.ai/api/v1',
     }
     const base = provider === 'custom' ? String(cfg.chatbot_base_url || '').replace(/\/$/, '') : bases[provider]
-    if (!base) return localFallbackReply(question, dbContext, ragText)
+    if (!base) return localFallbackReply(question, dbContext, ragText, brain)
     url = `${base}/chat/completions`
     headers['Authorization'] = `Bearer ${apiKey}`
     body = { model: model || 'gpt-4o-mini', messages, max_tokens: 1024, temperature: 0.7 }
@@ -386,15 +371,15 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
     if (!resp.ok) {
       const txt = await resp.text().catch(() => '')
       console.error(`[chat] provider ${provider} HTTP ${resp.status}: ${txt.slice(0, 200)}`)
-      return localFallbackReply(question, dbContext, ragText)
+      return localFallbackReply(question, dbContext, ragText, brain)
     }
     const json = await resp.json()
     if (provider === 'gemini') {
-      return json?.candidates?.[0]?.content?.parts?.[0]?.text || localFallbackReply(question, dbContext, ragText)
+      return json?.candidates?.[0]?.content?.parts?.[0]?.text || localFallbackReply(question, dbContext, ragText, brain)
     }
-    return json?.choices?.[0]?.message?.content || localFallbackReply(question, dbContext, ragText)
+    return json?.choices?.[0]?.message?.content || localFallbackReply(question, dbContext, ragText, brain)
   } catch {
-    return localFallbackReply(question, dbContext, ragText)
+    return localFallbackReply(question, dbContext, ragText, brain)
   }
 }
 
@@ -409,6 +394,12 @@ export async function POST(req: NextRequest) {
   const { user } = await getSessionUser()
   const cfg = await getChatbotConfig()
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || ''
+  // v2.14: idioma da UI + histórico leve para o CarsaiBrain (fallback local)
+  const brain: Partial<BrainInput> = {
+    uiLang: String(body.lang || 'pt'),
+    pageTitle: String(page.title || '').slice(0, 120),
+    history: messages.slice(-6).map((m: ChatMsg) => ({ role: m.role, content: String(m.content).slice(0, 400) })),
+  }
 
   if (cfg.chatbot_enabled === false && user?.role !== 'admin') {
     return NextResponse.json({ error: 'Chatbot desactivado pelo administrador.' }, { status: 403 })
@@ -458,11 +449,13 @@ export async function POST(req: NextRequest) {
   // v2.9: streaming token a token (SSE) quando o cliente pede stream
   if (body.stream === true) {
     const provider = String(cfg.chatbot_provider || 'zai')
-    return sseStream(streamProvider(cfg, payload, lastUser, dbContext, ragText), provider, (full) =>
-      logChat(user?.id || null, lastUser, full, provider, page.route))
+    const meta = { engine: provider }
+    const gen = streamProvider(cfg, payload, lastUser, dbContext, ragText, brain, (m) => { if (m === 'local') meta.engine = 'local' })
+    return sseStream(gen, provider, (full) =>
+      logChat(user?.id || null, lastUser, full, meta.engine, page.route), meta)
   }
 
-  const reply = await callProvider(cfg, payload, lastUser, dbContext, ragText)
+  const reply = await callProvider(cfg, payload, lastUser, dbContext, ragText, brain)
   logChat(user?.id || null, lastUser, reply, String(cfg.chatbot_provider || 'zai'), page.route)
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
 }

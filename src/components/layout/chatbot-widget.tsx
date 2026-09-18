@@ -1,18 +1,38 @@
 // Carsai LMS — Widget flutuante do CarsaiBot (assistente IA com contexto da página)
 // v2.13: voz — ouvir as respostas (TTS) e falar com o microfone (STT)
+// v2.14: IA no dispositivo (transformers.js), chips de sugestões, motor no rodapé
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Send, Trash2, Sparkles, Volume2, Square, Mic } from 'lucide-react'
+import { X, Send, Trash2, Sparkles, Volume2, Square, Mic, Cpu, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/lms/markdown'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import {
+  ON_DEVICE_MODELS, deviceSupported, loadOnDevice, generateOnDevice,
+  resetOnDevice, onDeviceReady, onDeviceKey, type OnDeviceKey, type OdProgress,
+} from '@/lib/on-device-ai'
 
 interface Msg { role: 'user' | 'assistant'; content: string }
 
 const STORE_KEY = 'carsai_chat_history'
+const OD_PREF_KEY = 'carsai_ondevice_ai'
+
+type OdState = 'off' | 'loading' | 'ready' | 'error'
+
+/** Rótulo do motor usado na última resposta (rodapé do widget) */
+const ENGINE_LABEL: Record<string, string> = {
+  local: 'CarsaiBrain',
+  zai: 'GLM (Z.ai)',
+  openai: 'OpenAI',
+  groq: 'Groq',
+  openrouter: 'OpenRouter',
+  gemini: 'Gemini',
+  custom: 'IA',
+  device: 'On-device',
+}
 
 /** Recolhe o contexto da página actual para o CarsaiBot explicar melhor o ecrã. */
 function collectPageContext() {
@@ -42,7 +62,7 @@ function bufferToBase64(buf: ArrayBuffer): string {
 }
 
 export function ChatbotWidget() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { settings, profile, route } = useApp()
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -56,6 +76,12 @@ export function ChatbotWidget() {
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
+  // v2.14: IA no dispositivo + motor da última resposta
+  const [odPanel, setOdPanel] = useState(false)
+  const [odState, setOdState] = useState<OdState>('off')
+  const [odKey, setOdKey] = useState<OnDeviceKey>('multi')
+  const [odPct, setOdPct] = useState(0)
+  const [lastEngine, setLastEngine] = useState<string>('')
 
   const enabled = settings.chatbot_enabled !== false
   const micSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined'
@@ -71,17 +97,47 @@ export function ChatbotWidget() {
       const saved = localStorage.getItem(STORE_KEY)
       const parsed = saved ? (JSON.parse(saved) as { msgs: Msg[]; at: number }) : null
       if (parsed && Date.now() - parsed.at < 3600_000) setMsgs(parsed.msgs)
+      const od = localStorage.getItem(OD_PREF_KEY)
+      if (od === 'small' || od === 'multi') setOdKey(od)
     } catch { /* ignore */ }
     return () => { try { audioRef.current?.pause() } catch { /* ignore */ } }
   }, [])
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-  }, [msgs, open])
+  }, [msgs, open, odPanel])
 
   const persist = (m: Msg[]) => {
     setMsgs(m)
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ msgs: m, at: Date.now() })) } catch { /* ignore */ }
+  }
+
+  // ── v2.14: activar/desligar a IA no dispositivo ──
+  const enableOd = async (key: OnDeviceKey) => {
+    setOdKey(key)
+    try { localStorage.setItem(OD_PREF_KEY, key) } catch { /* ignore */ }
+    if (onDeviceReady() && onDeviceKey() === key) { setOdState('ready'); return }
+    setOdState('loading')
+    setOdPct(0)
+    const filePct: Record<string, number> = {}
+    try {
+      await loadOnDevice(key, (p: OdProgress) => {
+        if (typeof p.progress === 'number' && p.file) {
+          filePct[p.file] = p.progress
+          const vals = Object.values(filePct)
+          setOdPct(Math.min(99, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)))
+        } else if (p.status === 'ready') setOdPct(100)
+      })
+      setOdPct(100)
+      setOdState('ready')
+    } catch {
+      setOdState('error')
+    }
+  }
+  const disableOd = () => {
+    resetOnDevice()
+    setOdState('off')
+    try { localStorage.setItem(OD_PREF_KEY, 'off') } catch { /* ignore */ }
   }
 
   const send = async (override?: string) => {
@@ -93,13 +149,32 @@ export function ChatbotWidget() {
     setInput('')
     setBusy(true)
     try {
+      // v2.14: IA no dispositivo primeiro (quando activa e pronta)
+      if (odState === 'ready') {
+        try {
+          let acc = ''
+          const sys = {
+            role: 'system' as const,
+            content: 'You are CarsaiBot, the assistant of the Carsai LMS platform (courses, enrolments, payments, certificates, points). Reply in the SAME language the user writes in. Be concise, friendly and helpful.',
+          }
+          const txt = await generateOnDevice(
+            [sys, ...next.slice(-4).map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))],
+            (d) => { acc += d; setMsgs([...next, { role: 'assistant', content: acc }]) },
+          )
+          const final = (txt || acc || '⚠️').trim()
+          setLastEngine('device')
+          persist([...next, { role: 'assistant', content: final }])
+          return
+        } catch { /* modelo falhou — segue para a API */ }
+      }
       // v2.9: streaming token a token — a mensagem do assistente cresce em tempo real
       let acc = ''
       setMsgs([...next, { role: 'assistant', content: '' }])
-      await api.chatStream(next, collectPageContext(), (delta) => {
+      const { engine } = await api.chatStream(next, collectPageContext(), (delta) => {
         acc += delta
         setMsgs([...next, { role: 'assistant', content: acc }])
-      })
+      }, lang)
+      setLastEngine(engine || '')
       persist([...next, { role: 'assistant', content: acc || '⚠️ Resposta vazia' }])
     } catch (e) {
       persist([...next, { role: 'assistant', content: `⚠️ ${e instanceof Error ? e.message : 'Erro de ligação'}` }])
@@ -166,6 +241,8 @@ export function ChatbotWidget() {
 
   if (!enabled || route.path.startsWith('wizard')) return null
 
+  const quickKeys = ['cb.q1', 'cb.q2', 'cb.q3', 'cb.q4']
+
   return (
     <>
       {/* Botão flutuante com o logo da marca */}
@@ -198,21 +275,89 @@ export function ChatbotWidget() {
                 <Sparkles className="w-3 h-3" /> {t('cb.sub')} {profile ? `· ${profile.full_name.split(' ')[0]}` : ''}
               </p>
             </div>
-            <button onClick={() => { stopAudio(); persist([]) }} className="text-white/80 hover:text-white" aria-label={t('cb.clear')}>
+            {/* v2.14: IA no dispositivo */}
+            <button
+              onClick={() => setOdPanel(!odPanel)}
+              className="text-white/80 hover:text-white relative shrink-0"
+              aria-label={t('cb.odTitle')}
+              title={t('cb.odTitle')}
+              data-testid="chatbot-od-btn"
+            >
+              <Cpu className="w-4 h-4" />
+              {odState === 'ready' && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-500" />}
+            </button>
+            <button onClick={() => { stopAudio(); persist([]) }} className="text-white/80 hover:text-white shrink-0" aria-label={t('cb.clear')}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
 
+          {/* v2.14: painel da IA no dispositivo */}
+          {odPanel && (
+            <div className="border-t px-3 py-2.5 space-y-2 text-xs bg-secondary/40" data-testid="chatbot-od-panel">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5" /> {t('cb.odTitle')}</p>
+                {odState === 'ready' && (
+                  <button onClick={disableOd} className="text-[11px] rounded-md border px-2 py-0.5 hover:bg-secondary shrink-0">
+                    {t('cb.odOff')}
+                  </button>
+                )}
+              </div>
+              <p className="text-muted-foreground leading-snug">{t('cb.odDesc')}</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['multi', 'small'] as OnDeviceKey[]).map((k) => (
+                  <button key={k} disabled={odState === 'loading'}
+                    onClick={() => enableOd(k)}
+                    className={cn('rounded-lg border px-2 py-1.5 text-left transition-colors',
+                      odKey === k ? 'border-orange-500 bg-orange-500/10' : 'hover:bg-secondary')}>
+                    <span className="font-semibold block">{t(k === 'multi' ? 'cb.odMulti' : 'cb.odSmall')}</span>
+                    <span className="text-[10px] text-muted-foreground">{ON_DEVICE_MODELS[k].size} · {k === 'multi' ? 'PT/ES/FR/DE/AR/ZH' : 'EN'}</span>
+                  </button>
+                ))}
+              </div>
+              {odState === 'off' && deviceSupported() && (
+                <Button size="sm" className="w-full" onClick={() => enableOd(odKey)} data-testid="od-enable">
+                  <Cpu className="w-3.5 h-3.5 mr-1.5" /> {t('cb.odLoad')} ({ON_DEVICE_MODELS[odKey].size})
+                </Button>
+              )}
+              {odState === 'loading' && (
+                <div className="space-y-1">
+                  <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                    <div className="h-full bg-orange-500 transition-all" style={{ width: `${odPct}%` }} />
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">{t('cb.odLoading')} {odPct}%</p>
+                </div>
+              )}
+              {odState === 'ready' && (
+                <p className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> {t('cb.odReady')}
+                </p>
+              )}
+              {odState === 'error' && <p className="text-rose-600">{t('cb.odError')}</p>}
+              {!deviceSupported() && <p className="text-muted-foreground">{t('cb.odUnsupported')}</p>}
+            </div>
+          )}
+
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" data-testid="chatbot-messages">
             {msgs.length === 0 && (
-              <div className="flex items-start gap-2">
-                <div className="w-8 h-8 rounded-lg bg-stone-950 flex items-center justify-center shrink-0 mt-0.5">
-                  <img src="/logo.png" alt="CarsaiBot" className="w-5 h-5 object-contain" />
+              <>
+                <div className="flex items-start gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-stone-950 flex items-center justify-center shrink-0 mt-0.5">
+                    <img src="/logo.png" alt="CarsaiBot" className="w-5 h-5 object-contain" />
+                  </div>
+                  <div className="bg-secondary rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%]">
+                    {t('cb.welcome')}
+                  </div>
                 </div>
-                <div className="bg-secondary rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%]">
-                  {t('cb.welcome')}
+                {/* v2.14: sugestões rápidas */}
+                <div className="flex flex-wrap gap-1.5 pl-10" data-testid="chatbot-quick">
+                  {quickKeys.map((k) => (
+                    <button key={k} onClick={() => send(t(k))}
+                      className="text-[11px] rounded-full border px-2.5 py-1 text-muted-foreground hover:border-orange-500 hover:text-orange-600 transition-colors">
+                      {t(k)}
+                    </button>
+                  ))}
                 </div>
-              </div>
+              </>
             )}
             {msgs.map((m, i) => (
               <div key={i} className={cn('flex items-start gap-2', m.role === 'user' && 'flex-row-reverse')}>
@@ -282,7 +427,10 @@ export function ChatbotWidget() {
               <Send className="w-4 h-4" />
             </Button>
           </div>
-          <p className="text-center text-[10px] text-muted-foreground pb-1.5 -mt-0.5">Powered by <span className="font-semibold text-orange-600">CarsaiBot</span></p>
+          <p className="text-center text-[10px] text-muted-foreground pb-1.5 -mt-0.5">
+            Powered by <span className="font-semibold text-orange-600">CarsaiBot</span>
+            {lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
+          </p>
         </div>
       )}
     </>

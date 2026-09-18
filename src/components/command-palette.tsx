@@ -13,7 +13,7 @@ import { api } from '@/lib/client'
 
 interface CourseLite { id: string; title: string; is_free: boolean; price: number; discount_price?: number | null; currency: string }
 
-export function CommandPalette() {
+export function CommandPalette({ buttonless = false }: { buttonless?: boolean } = {}) {
   const { t } = useI18n()
   const navigate = useApp((s) => s.navigate)
   const profile = useApp((s) => s.profile)
@@ -27,8 +27,14 @@ export function CommandPalette() {
         setOpen((v) => !v)
       }
     }
+    // v2.14: abre por evento (botão de pesquisa na sidebar pública)
+    const openByEvent = () => setOpen(true)
     document.addEventListener('keydown', down)
-    return () => document.removeEventListener('keydown', down)
+    window.addEventListener('carsai:open-search', openByEvent)
+    return () => {
+      document.removeEventListener('keydown', down)
+      window.removeEventListener('carsai:open-search', openByEvent)
+    }
   }, [])
 
   // carrega cursos publicados quando abre (banco real; falha silenciosa)
@@ -71,19 +77,23 @@ export function CommandPalette() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="hidden md:flex items-center gap-2 rounded-lg border bg-secondary/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary transition-colors"
-        aria-label={t('cp.open')}
-        data-testid="command-palette-btn"
-      >
-        <Search className="w-3.5 h-3.5" />
-        <span>{t('cp.search')}</span>
-        <kbd className="pointer-events-none hidden lg:inline-flex h-4.5 select-none items-center gap-0.5 rounded border bg-background px-1 font-mono text-[10px] font-medium">⌘K</kbd>
-      </button>
-      <button onClick={() => setOpen(true)} className="md:hidden p-2" aria-label={t('cp.open')}>
-        <Search className="w-5 h-5" />
-      </button>
+      {!buttonless && (
+        <>
+          <button
+            onClick={() => setOpen(true)}
+            className="hidden md:flex items-center gap-2 rounded-lg border bg-secondary/40 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary transition-colors"
+            aria-label={t('cp.open')}
+            data-testid="command-palette-btn"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>{t('cp.search')}</span>
+            <kbd className="pointer-events-none hidden lg:inline-flex h-4.5 select-none items-center gap-0.5 rounded border bg-background px-1 font-mono text-[10px] font-medium">⌘K</kbd>
+          </button>
+          <button onClick={() => setOpen(true)} className="md:hidden p-2" aria-label={t('cp.open')}>
+            <Search className="w-5 h-5" />
+          </button>
+        </>
+      )}
 
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder={t('cp.placeholder')} />

@@ -825,6 +825,8 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [error, setError] = useState('')
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
+  // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
+  const refCode = useApp.getState().route.params.ref || ''
   const loggedIn = sessionLoaded && !!profile
 
   // Reforço de sessão: se o carregamento inicial falhou (rede, arranque), tenta
@@ -842,7 +844,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     setError('')
     setBusy(true)
     try {
-      const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang })
+      const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang, ...(tab === 'register' && refCode ? { ref: refCode } : {}) })
       // registo com confirmação de e-mail activa: mostra aviso em vez de sessão
       if (res.needsConfirm) { setMode('verifyEmail'); return }
       let p: ProfileLite | null | undefined = res.profile
@@ -872,7 +874,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
+    <div className="flex items-center justify-center px-4 py-10 md:py-16 bg-gradient-to-b from-muted/40 to-background">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
@@ -909,6 +911,11 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       <Label>{t('c.name')}</Label>
                       <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
                     </div>
+                  )}
+                  {tab === 'register' && refCode && (
+                    <p className="text-xs rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-2" data-testid="auth-ref">
+                      🎁 {t('au.refApplied')} <b>{refCode}</b>
+                    </p>
                   )}
                   <div>
                     <Label>{t('c.email')}</Label>

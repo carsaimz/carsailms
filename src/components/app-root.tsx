@@ -7,7 +7,7 @@ import { Loading } from '@/components/lms/shared'
 import { useApp, initRouter } from '@/store/app'
 import { I18nProvider } from '@/lib/i18n'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -17,7 +17,7 @@ import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/c
 import { ToolsPage } from '@/components/views/tools'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications,
+  MessagesPage, SupportPage, StudentNotifications, ReferralsPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -40,6 +40,7 @@ const STUDENT_NAV = [
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
   { key: 'n.certificates', path: 'student/certificates', icon: Award },
   { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
+  { key: 'n.referrals', path: 'student/referrals', icon: Gift },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
   { key: 'n.profile', path: 'profile', icon: User },
@@ -115,6 +116,7 @@ function Router() {
       case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
+      case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
       case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
@@ -156,7 +158,9 @@ function Router() {
     }
   })()
 
-  if (p === 'auth' || p === 'wizard' || p === 'reset-password') return <>{content}</>
+  // v2.14: /auth é página pública (header + rodapé como as restantes) — apenas
+  // wizard e reset-password mantêm layout dedicado
+  if (p === 'wizard' || p === 'reset-password') return <>{content}</>
 
   // v2.11: áreas (student/instructor/admin/profile) têm shell próprio — sem header/rodapé públicos
   if (isArea) {

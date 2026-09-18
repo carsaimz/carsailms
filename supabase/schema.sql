@@ -1252,5 +1252,17 @@ $$;
 grant execute on function public.search_knowledge(text, int) to anon, authenticated;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.13
+-- v2.14 — Programa de referências
+-- ============================================================
+
+-- Código de convite único por utilizador + quem convidou
+alter table profiles add column if not exists referral_code text;
+alter table profiles add column if not exists referred_by uuid references public.profiles(id) on delete set null;
+
+create unique index if not exists profiles_referral_code_key
+  on public.profiles(referral_code) where referral_code is not null;
+create index if not exists profiles_referred_by_idx on public.profiles(referred_by);
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.14
 -- ============================================================

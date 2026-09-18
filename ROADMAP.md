@@ -142,14 +142,24 @@
 - [x] **Gerador de descrições por IA** no editor de cursos (descrição curta de venda + descrição completa em Markdown) via `/api/content-gen` / AI course descriptions for instructors
 - [x] i18n: 36 chaves novas × 8 idiomas — 871 chaves × 8, 0 em falta
 
+### v2.14 — CarsaiBrain v2, IA no dispositivo, referências e header público *(actual)*
+- [x] **CarsaiBrain v2 (motor local multilingue)**: detecta o idioma de cada mensagem e responde nos 8 idiomas; NLU difuso (tolera erros de escrita); respostas com dados reais (catálogo, preços, pontos, streak, medalhas); matemática segura; follow-up ("e o preço?"); pedidos de idioma ("responde em inglês") / local multilingual brain with fuzzy NLU and real data
+- [x] **IA no dispositivo**: modelos reais pequenos no navegador via transformers.js — Qwen2.5-0.5B (~350 MB, multilingue) ou SmolLM2-135M (~100 MB, EN), download 1× com cache, progresso e fallback automático / on-device small LLM (transformers.js via CDN)
+- [x] **Widget**: chips de sugestões rápidas × 8 idiomas, rótulo do motor usado (CarsaiBrain/GLM/OpenRouter/On-device…), idioma da UI enviado à API / quick prompts + engine badge
+- [x] **Programa de referências** (roadmap P5): código único CRS-XXXXXX + link de convite, +50 pts a quem convida e +20 ao novo aluno, notificação, página `student/referrals` com stats / referral programme end to end
+- [x] **Sugestões proactivas no painel** (roadmap P3): continuar curso, próxima medalha, explorar cursos — geradas dos dados reais / proactive dashboard suggestions
+- [x] **Header público minimalista + sidebar offcanvas pública**: avatar, notificações, pesquisa (⌘K), tema e 8 idiomas movidos para a sidebar à direita / slim header + offcanvas sidebar
+- [x] **/auth com header e rodapé públicos** (deixa de ser página standalone) / auth as a normal public page
+- [x] i18n: 37 chaves novas × 8 idiomas — 908 chaves × 8, 0 em falta
+
 ---
 
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui gamificação v2.8 + v2.9 + v2.10 + v2.12 + v2.13: `knowledge_chunks` + RPC `search_knowledge` — tudo idempotente, seguro re-executar) — **bloqueante para a base de conhecimento do CarsaiBot**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 + v2.9 + v2.10 + v2.12 + v2.13 + v2.14: `knowledge_chunks`, RPC `search_knowledge`, `profiles.referral_code`/`referred_by` — tudo idempotente, seguro re-executar) — **bloqueante para a base de conhecimento e referências**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
-- [ ] Configurar provedor IA no admin (Configurações → Chatbot) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel
+- [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
 - [ ] Utilizador: colar credenciais SMTP (Gmail app-password) em Configurações → Email e clicar "Testar SMTP" — necessário também para a recuperação de palavra-passe
 - [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
@@ -178,7 +188,7 @@
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
 - [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso**
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); teste no APK pendente**
-- [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y"
+- [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" no painel do estudante (continuar curso, próxima medalha, explorar)**
 - [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
 - [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
 - [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
@@ -203,7 +213,7 @@
 ### P5 — Crescimento
 - [ ] SEO avançado: índice de cursos no sitemap com imagens
 - [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
-- [ ] Programa de referências (link único por aluno com recompensa)
+- [x] Programa de referências (link único por aluno com recompensa) — **v2.14 concluído: código CRS-XXXXXX, link de convite, +50/+20 pontos, notificação e página student/referrals**
 - [ ] Loja de templates/recursos digitais (vendida com M-Pesa)
 - [ ] Assinatura premium (acesso ilimitado a um catálogo por mensalidade)
 - [ ] App iOS (Capacitor) quando houver conta Apple Developer
