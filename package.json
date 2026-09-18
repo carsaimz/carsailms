@@ -27,7 +27,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.9.1",
     "@mdxeditor/editor": "^4.2.5",
-    "@prisma/client": "^7.10.0",
+    "@prisma/client": "^6.19.3",
     "@radix-ui/react-accordion": "^1.2.20",
     "@radix-ui/react-alert-dialog": "^1.1.23",
     "@radix-ui/react-aspect-ratio": "^1.1.15",
@@ -110,5 +110,5 @@
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
   },
-  "description": "Carsai LMS \u2014 Plataforma de forma\u00e7\u00e3o online da Carsai Mozambique"
+  "description": "Carsai LMS — Plataforma de formação online da Carsai Mozambique"
 }

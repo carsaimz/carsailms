@@ -19,6 +19,9 @@ Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.c
 ### Técnico / Technical
 - chore: bump 2.14.0; `/api/chat` aceita `lang` + histórico e devolve `engine` no evento final SSE (log de chat_logs passa a registar o motor real: 'local' quando o CarsaiBrain responde); `CommandPalette` ganha modo `buttonless`; i18n: 37 chaves novas × 8 idiomas — 908 chaves × 8, 0 em falta (auditoria automática OK); admin → Chatbot: dica com caminho grátis (OpenRouter :free) para respostas IA completas / engine tracking, i18n × 8, free-provider hint
 
+### Correcções / Fixed
+- fix: **build quebrado na Vercel por dependabot** — um bump automático tinha colocado `@prisma/client` em 7.10.0 com o CLI `prisma` em 6.x, quebrando o `npm ci` (postinstall `prisma generate`: ficheiro `query_engine_bg.sqlite.wasm-base64.js` inexistente) e, com isso, o deploy v2.14; versões realinhadas (`@prisma/client` ^6.19.3 + `prisma` 6.19.2) — build validado localmente / fixed broken Vercel build caused by a prisma client/CLI version mismatch
+
 ## [v2.13.0] — 2026-09-18
 
 ### Novas funcionalidades / Features
