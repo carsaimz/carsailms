@@ -135,7 +135,7 @@ export function Header() {
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         {/* pesquisa (⌘K) */}
         <div className="px-4 pt-4">
           <button
@@ -198,30 +198,33 @@ export function Header() {
   )
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-lg">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        <Logo />
+    <>
+      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-lg">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          <Logo />
 
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
-          {nav.map((n) => (
-            <button key={n.path} onClick={() => go(n.path)}
-              className={cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary',
-                route.path === n.path ? 'text-primary' : 'text-foreground/80')}>
-              {t(n.key)}
-            </button>
-          ))}
-        </nav>
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
+            {nav.map((n) => (
+              <button key={n.path} onClick={() => go(n.path)}
+                className={cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary',
+                  route.path === n.path ? 'text-primary' : 'text-foreground/80')}>
+                {t(n.key)}
+              </button>
+            ))}
+          </nav>
 
-        <div className="flex items-center gap-1.5">
-          {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
-          <CommandPalette buttonless />
-          <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
-            <Menu className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-1.5">
+            {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
+            <CommandPalette buttonless />
+            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
+              <Menu className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* overlay + sidebar offcanvas pública (direita) */}
+      {/* overlay + sidebar offcanvas pública (direita) — FORA do <header>:
+          o backdrop-blur do header torna-o containing block dos fixed descendentes */}
       <div
         className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
         onClick={() => setOpen(false)}
@@ -235,7 +238,7 @@ export function Header() {
       >
         {sidebar}
       </aside>
-    </header>
+    </>
   )
 }
 
