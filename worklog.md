@@ -572,3 +572,10 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria exec_sql e ACTIVA o editor SQL; sem isso a UI mostra "re-importa o schema" ao executar
 - Para activar OAuth: Supabase → Authentication → Providers → activar Google/GitHub (credenciais do provedor) + adicionar https://carsailms.vercel.app e http://localhost:3000 em URL Redirects; os botões aparecem sozinhos
 - Editor SQL requer SUPABASE_SERVICE_ROLE_KEY no Vercel (já usada nas outras APIs admin)
+
+Testes produção v2.20 (curl + agent-browser):
+- footer v2.20.0 ✓ (hotfix c0a4242 incluído); home/auth/admin-database 200 ✓
+- /api/auth?providers=1 → {"providers":{"google":false,"github":false}} ✓ (botões OAuth escondidos até activar no Supabase)
+- action sql sem sessão → 403 "Sem permissão" ✓; como estudante → 403 ✓; oauth sem token → 400 ✓
+- HOTFIX pós-deploy: auditoria reforçada apanhou db.sqlOk em falta → add_i18n_v220b.py → 1210 × 8, 0 em falta
+- Browser (cookie estudante real): hero mostra "Explorar cursos" + "Ir para a área do estudante" (sem "Criar conta grátis"); CTA final "Explorar cursos" (sem "Começar agora"); /admin/database → redirect /student/dashboard (RoleGuard) ✓; 0 erros de consola; screenshot download/v220-home-logged-in.png
