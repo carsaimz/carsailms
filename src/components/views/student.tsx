@@ -21,7 +21,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
-import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
+import { B64Image, RichContent, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)

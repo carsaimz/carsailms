@@ -179,7 +179,36 @@ async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
       headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       body: JSON.stringify({ messages, max_tokens: 1024, temperature: 0.7 }),
     })
-    if (!resp.ok) return null
+    if (!resp.ok) {
+      console.error(`[chat] ZAI env HTTP ${resp.status}`)
+      return null
+    }
+    const json = await resp.json()
+    return json?.choices?.[0]?.message?.content || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * v2.15 — API pública Z.ai (GLM) usando a chatbot_api_key configurada no painel admin.
+ * Antes esta key era ignorada no provider 'zai' (só SDK local/env) — o admin configurava
+ * e o bot caía sempre para o motor local. Endpoint OpenAI-compatível: api.z.ai/api/paas/v4
+ */
+async function callZaiViaAdminKey(apiKey: string, model: string, messages: ChatMsg[]): Promise<string | null> {
+  if (!apiKey) return null
+  const base = 'https://api.z.ai/api/paas/v4'
+  try {
+    const resp = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: model || 'glm-4.5-flash', messages, max_tokens: 1024, temperature: 0.7 }),
+    })
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '')
+      console.error(`[chat] Z.ai admin-key HTTP ${resp.status}: ${txt.slice(0, 200)}`)
+      return null
+    }
     const json = await resp.json()
     return json?.choices?.[0]?.message?.content || null
   } catch {
@@ -257,13 +286,17 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
 
   try {
     if (provider === 'zai') {
-      try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch { /* tenta env */ }
+      try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
       if (!emitted) {
         const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
         const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
         if (base) {
-          try { for await (const d of streamOpenAICompat(base, key, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch { /* fallback local */ }
+          try { for await (const d of streamOpenAICompat(base, key, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai env falhou:', e instanceof Error ? e.message : e) }
         }
+      }
+      // v2.15: a key do painel admin passa a funcionar também no provider Z.ai (GLM público)
+      if (!emitted && apiKey) {
+        try { for await (const d of streamOpenAICompat('https://api.z.ai/api/paas/v4', apiKey, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai admin-key falhou:', e instanceof Error ? e.message : e) }
       }
     } else if (provider === 'gemini') {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:streamGenerateContent?alt=sse&key=${apiKey}`
@@ -275,16 +308,19 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
         }),
       })
       if (resp.ok) { for await (const d of iterUpstreamSSE(resp, 'gemini')) { emitted = true; yield d } }
+      else console.error(`[chat] gemini HTTP ${resp.status}`)
     } else {
       const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
       const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
       if (base) {
         try {
           for await (const d of streamOpenAICompat(base, apiKey, model || 'gpt-4o-mini', messages)) { emitted = true; yield d }
-        } catch { /* fallback local */ }
+        } catch (e) { console.error(`[chat] ${provider} falhou:`, e instanceof Error ? e.message : e) }
+      } else {
+        console.error(`[chat] provider ${provider} sem base URL configurada`)
       }
     }
-  } catch { /* cai para fallback local abaixo */ }
+  } catch (e) { console.error('[chat] stream geral:', e instanceof Error ? e.message : e) }
 
   if (!emitted) { try { onMode?.('local') } catch { /* ignore */ } yield localFallbackReply(question, dbContext, ragText, brain) }
 }
@@ -334,11 +370,14 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
       })
       const content = completion.choices[0]?.message?.content
       if (content) return content
-    } catch { /* tenta fallback por variáveis de ambiente */ }
+    } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
     // 2) Variáveis de ambiente ZAI_BASE_URL / ZAI_API_KEY (produção Vercel)
     const viaEnv = await callZaiViaEnv(messages)
     if (viaEnv) return viaEnv
-    // 3) CarsaiBrain local (multilingue, com contexto do banco)
+    // 3) v2.15: chatbot_api_key do painel admin — API pública Z.ai (GLM)
+    const viaAdmin = await callZaiViaAdminKey(apiKey, model, messages)
+    if (viaAdmin) return viaAdmin
+    // 4) CarsaiBrain local (multilingue, com contexto do banco)
     return localFallbackReply(question, dbContext, ragText, brain)
   }
 

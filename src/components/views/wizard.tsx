@@ -304,7 +304,7 @@ export function WizardPage() {
                 <div><Label className="text-stone-300">{t('ad.tagline')}</Label>
                   <Input value={site.site_tagline} onChange={(e) => setSite({ ...site, site_tagline: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Email</Label>
+                  <div><Label>{t('c.email')}</Label>
                     <Input value={site.contact_email} onChange={(e) => setSite({ ...site, contact_email: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
                   <div><Label>{t('c.phone')}</Label>
                     <Input value={site.contact_phone} onChange={(e) => setSite({ ...site, contact_phone: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>

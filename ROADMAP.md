@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.15 — Qualidade e editores (2026-09-19)
+- [x] QuillJS (Quill 2) em toda a plataforma: admin completo, formador standard, resto limitado; imagens base64; tema claro/escuro
+- [x] Avatar com foto em toda a plataforma (UserAvatar: sidebar pública, sidebars de área, header, CarsaiBot)
+- [x] Chatbot: API key do painel usada no provider Z.ai (api.z.ai/api/paas/v4); diagnóstico "Testar ligação" (cadeia de provedores com latência/erro); logs de falhas
+- [x] i18n auditado: descrição do rodapé completa (f.desc), /t/[id] traduzida, labels hardcoded removidos, 932 chaves × 8 sem falhas
+
 ### v1.x — Fundação
 - [x] Plataforma LMS completa (cursos, aulas, quizzes, inscrições, progresso)
 - [x] Áreas: Estudante, Formador, Administrador

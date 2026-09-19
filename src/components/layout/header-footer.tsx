@@ -1,6 +1,6 @@
 // Carsai LMS — Cabeçalho e rodapé públicos
-// v2.14: header minimalista (logo + navegação + menu) — avatar, pesquisa, tema,
-// idiomas e notificações vivem na sidebar offcanvas pública (à direita).
+// v2.14/2.15: header minimalista (logo + navegação + menu) — avatar (agora com foto),
+// pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
 'use client'
 import React, { useState, useEffect } from 'react'
 import {
@@ -13,6 +13,7 @@ import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import { UserAvatar } from '@/components/lms/shared'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
   /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
@@ -94,9 +95,7 @@ export function Header() {
   const accountBlock = profile ? (
     <div>
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center text-white font-bold uppercase shrink-0">
-          {profile.full_name?.charAt(0) || 'U'}
-        </div>
+        <UserAvatar src={profile.avatar_base64} name={profile.full_name} className="w-10 h-10 text-sm" />
         <div className="min-w-0">
           <p className="font-semibold text-sm truncate">{profile.full_name}</p>
           <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
@@ -290,7 +289,7 @@ export function Footer() {
             <BrandMark variant="red" className="h-10 w-auto" />
             <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
           </div>
-          <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('ab.text').slice(0, 120)}</p>
+          <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('f.desc')}</p>
           <div className="flex flex-wrap gap-1.5">
             {SOCIALS.map(({ key, label, Icon }) => {
               let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
@@ -343,7 +342,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.14.0</span>
+            <span>Carsai LMS v2.15.0</span>
           </p>
         </div>
       </div>

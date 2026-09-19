@@ -386,7 +386,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             <Sparkles className="w-3.5 h-3.5 mr-1" /> {t('cg.button')}
           </Button>
         </div>
-          <div className="mt-1.5"><RichEditor value={meta.description || ''} onChange={(v) => setMeta({ ...meta, description: v })} /></div></div>
+          <div className="mt-1.5"><RichEditor value={meta.description || ''} onChange={(v) => setMeta({ ...meta, description: v })} variant="standard" /></div></div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div><Label>{t('co.category')}</Label>
             <Select value={meta.category_id || ''} onValueChange={(v) => setMeta({ ...meta, category_id: v })}>
@@ -505,7 +505,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               )}
               {lessonDialog.lesson_type === 'text' && (
                 <div><Label>{t('in.textContent')}</Label>
-                  <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} /></div></div>
+                  <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} variant="standard" /></div></div>
               )}
               {lessonDialog.lesson_type === 'pdf' && (
                 <div><Label>{t('in.pdfFile')}</Label>

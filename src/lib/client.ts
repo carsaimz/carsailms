@@ -28,6 +28,8 @@ export interface DataReq {
 
 export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
+  /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
+  chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export */
   adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
@@ -127,6 +129,15 @@ export const api = {
   },
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
+}
+
+export interface ChatTestResult {
+  provider: string
+  model: string | null
+  hasKey: boolean
+  attempts: { target: string; ok: boolean; ms: number; error?: string; detail?: string }[]
+  working: string | null
+  localFallback: string
 }
 
 export interface ProfileLite {

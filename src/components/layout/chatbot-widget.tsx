@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { X, Send, Trash2, Sparkles, Volume2, Square, Mic, Cpu, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/lms/markdown'
+import { UserAvatar } from '@/components/lms/shared'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
@@ -361,10 +362,13 @@ export function ChatbotWidget() {
             )}
             {msgs.map((m, i) => (
               <div key={i} className={cn('flex items-start gap-2', m.role === 'user' && 'flex-row-reverse')}>
-                <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold',
-                  m.role === 'user' ? 'bg-rose-500/10 text-rose-600' : 'bg-stone-950')}>
-                  {m.role === 'user' ? (profile?.full_name?.charAt(0) || 'U') : <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />}
-                </div>
+                {m.role === 'user' ? (
+                  <UserAvatar src={profile?.avatar_base64} name={profile?.full_name} rounded="rounded-lg" className="w-8 h-8 text-xs" />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 bg-stone-950">
+                    <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />
+                  </div>
+                )}
                 {m.role === 'assistant' ? (
                   <div className="rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%] bg-secondary group relative">
                     <Markdown>{m.content}</Markdown>

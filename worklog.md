@@ -403,3 +403,26 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria profiles.referral_code/referred_by; sem isso os links de convite ficam vazios (UI já explica)
 - Nota: cfg do chatbot em produção está provider=gemini sem chave — tudo cai graciosamente para o CarsaiBrain; para respostas IA completas basta colar uma chave grátis do OpenRouter em Configurações → Chatbot
 - Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, precisa credenciais), trilhas de aprendizagem (P2), legendas no player (P2), relatórios PDF (P4), RAG sobre páginas institucionais/blog
+
+---
+Task ID: 17
+Agent: Super Z (main)
+Task: v2.15 — QuillJS em toda a plataforma, avatar com foto, cadeia de fallback do chatbot corrigida + diagnóstico, auditoria i18n completa
+
+Work Log:
+- Auditoria i18n profunda (scripts/i18n_deep_audit.py novo): 932 chaves PT × 8 idiomas, 0 em falta, 0 valores corrompidos (valor=chave), padrões dinâmicos t(`prefix.${var}`) verificados (in.* 43, lv.* 3, r.* 3, s.* 10, st.* 67 — todos OK); conclusão: os "só aparecem chaves" do utilizador vinham de labels hardcoded e do footer truncado
+- Footer: descrição era t('ab.text').slice(0,120) (cortava a meio da frase) → nova chave f.desc completa ×8
+- /t/[id] (página pública do formador) era 100% PT hardcoded → traduzida nos 8 idiomas com DICTS server-side, ?lang= com prioridade e fallback Accept-Language; chaves tp.*×12 com interpolação {n}/{name}/{m}/{y}; JSON-LD e metadata também traduzidos
+- Labels hardcoded traduzidos: "Avatar"→c.avatar, "Bio"→c.bio, "Description"→ad.siteDescription, "Website"→ad.website, "Email"→c.email (settings+wizard), "Número / detalhes"→ad.payDetails
+- Avatar: campo avatar_base64 já existia (upload no perfil, select(*) na sessão) mas NENHUM componente o mostrava; novo UserAvatar (shared.tsx) com foto + fallback inicial/gradiente aplicado em header-footer (sidebar pública), area-shell (sidebar de área + dropdown header), chatbot-widget (bolhas do user) e editor de perfil
+- QuillJS: instalado quill 2.0.3; novo src/components/lms/quill-editor.tsx (wrapper React: import dinâmico anti-SSR, TOOLBARS por variante full/standard/limited, handler de imagem base64, sincronização HTML por text-change + useEffect[value] com guard hasFocus para IA, isBlank() texto+embeds); RichEditor do shared.tsx virou wrapper com prop variant; call sites: admin full (broadcast blog, termos, privacidade, e-mail custom), instructor standard (descrição de curso, conteúdo de aula), student/public limited; estilos .carsai-quill no globals.css (dark mode, picker, tooltip, blockquote, code, RTL); RichContent mantido como renderer
+- Chatbot fallback: BUG real — provider 'zai' ignorava chatbot_api_key do painel (só SDK/env); adicionada tentativa OpenAI-compat contra api.z.ai/api/paas/v4 com a key admin em ambos os caminhos (callProvider + streamProvider); todas as quedas silenciosas passam a logar motivo (SDK/env/HTTP/base); callZaiViaAdminKey criado
+- Diagnóstico admin: novo /api/chat-test (só admin, guard 5/5min, maxDuration 60) tenta a MESMA cadeia na mesma ordem e devolve tentativas {target, ok, ms, error, detail}; UI no tab Chatbot (botão "Testar ligação" + lista ✓/✗ com latência/erro + estado final + nota do fallback CarsaiBrain); api.chatTest + ChatTestResult no client.ts
+- i18n: add_i18n_v215.py — 23 chaves (f.desc, c.avatar, c.bio, ad.website, ad.payDetails, ad.chatTest×6, tp.*×12) × 8 + ad.siteDescription inline ×8 = 932×8, 0 em falta; audit_i18n_usage 0 em falta
+- Bump 2.15.0 (package.json, capacitor, footer); CHANGELOG v2.15.0; ROADMAP secção v2.15 concluída
+- Validação: tsc 0 erros; eslint 0 erros (8 warnings pré-existentes); build OK (rota /api/chat-test registada)
+
+Stage Summary:
+- v2.15: Quill 2 substitui execCommand (admin completo / formador standard / resto limitado), avatar com foto em toda a plataforma, chatbot com cadeia de fallback corrigida e observável (botão Testar ligação mostra exatamente qual provedor responde), i18n auditado ponta a ponta com footer completo e /t/[id] traduzida
+- ⚠️ PASSO DO UTILIZADOR: para respostas IA completas com provider Z.ai, colar a API key (api.z.ai) em Configurações → Chatbot e clicar "Testar ligação" — o resultado mostra se funcionou; OpenRouter :free continua a ser o caminho grátis recomendado
+- Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), trilhas de aprendizagem (P2), legendas no player (P2), relatórios PDF (P4), RAG institucional/blog

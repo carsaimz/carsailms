@@ -1,11 +1,13 @@
 // Carsai LMS — Componentes partilhados
 'use client'
-import React, { useRef, useState } from 'react'
+import React from 'react'
 import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { fmtMoney } from '@/lib/client'
+import { cn } from '@/lib/utils'
+import { QuillEditor } from '@/components/lms/quill-editor'
 import type { Course } from '@/lib/types'
 
 const GRADIENTS = [
@@ -102,63 +104,41 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
   )
 }
 
-/** Botão da toolbar do editor (fora do render para evitar recriação) */
-function ToolbarBtn({ cmd, arg, onExec, children }: { cmd: string; arg?: string; onExec: (cmd: string, arg?: string) => void; children: React.ReactNode }) {
+/**
+ * v2.15 — Avatar do utilizador: mostra a imagem de perfil (avatar_base64) quando existe,
+ * senão a inicial do nome num gradiente. Usado em todas as áreas (sidebars, header, chat).
+ */
+export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbackClass = 'from-orange-500 to-rose-600', rounded = 'rounded-full' }: {
+  src?: string | null
+  name?: string | null
+  className?: string
+  fallbackClass?: string
+  rounded?: string
+}) {
+  const initial = (name || 'U').trim().charAt(0).toUpperCase()
+  if (src) {
+    return <img src={src} alt={name || 'Avatar'} className={cn(rounded, 'object-cover shrink-0 bg-secondary', className)} />
+  }
   return (
-    <button type="button" onMouseDown={(e) => { e.preventDefault(); onExec(cmd, arg) }}
-      className="px-2 py-1 rounded hover:bg-secondary text-sm font-medium min-w-8" aria-label={cmd}>
-      {children}
-    </button>
+    <div className={cn(rounded, 'bg-gradient-to-br text-white font-bold flex items-center justify-center uppercase shrink-0', fallbackClass, className)}>
+      {initial}
+    </div>
   )
 }
 
-/** Editor de texto enriquecido leve (contentEditable, não controlado) */
-export function RichEditor({ value, onChange, minHeight = 160, placeholder }: {
+/**
+ * Editor de texto enriquecido — v2.15 usa Quill 2 (substitui o antigo editor com
+ * document.execCommand, depreciado nos browsers). Variantes:
+ *  full (admin) · standard (formador) · limited (estudantes/público)
+ */
+export function RichEditor({ value, onChange, minHeight = 160, placeholder, variant = 'limited' }: {
   value: string
   onChange: (html: string) => void
   minHeight?: number
   placeholder?: string
+  variant?: 'full' | 'standard' | 'limited'
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [initialHtml] = useState(value)
-
-  const exec = (cmd: string, arg?: string) => {
-    document.execCommand(cmd, false, arg)
-    if (ref.current) {
-      onChange(ref.current.innerHTML)
-      ref.current.focus()
-    }
-  }
-
-  return (
-    <div className="border rounded-lg overflow-hidden bg-background">
-      <div className="flex flex-wrap items-center gap-0.5 border-b bg-muted/50 px-1.5 py-1">
-        <ToolbarBtn cmd="bold" onExec={exec}><b>B</b></ToolbarBtn>
-        <ToolbarBtn cmd="italic" onExec={exec}><i>I</i></ToolbarBtn>
-        <ToolbarBtn cmd="underline" onExec={exec}><u>U</u></ToolbarBtn>
-        <span className="w-px h-5 bg-border mx-1" />
-        <ToolbarBtn cmd="formatBlock" arg="<h2>" onExec={exec}>H2</ToolbarBtn>
-        <ToolbarBtn cmd="formatBlock" arg="<h3>" onExec={exec}>H3</ToolbarBtn>
-        <ToolbarBtn cmd="formatBlock" arg="<p>" onExec={exec}>¶</ToolbarBtn>
-        <span className="w-px h-5 bg-border mx-1" />
-        <ToolbarBtn cmd="insertUnorderedList" onExec={exec}>•</ToolbarBtn>
-        <ToolbarBtn cmd="insertOrderedList" onExec={exec}>1.</ToolbarBtn>
-        <span className="w-px h-5 bg-border mx-1" />
-        <ToolbarBtn cmd="createLink" arg="https://" onExec={exec}>🔗</ToolbarBtn>
-        <ToolbarBtn cmd="formatBlock" arg="<blockquote>" onExec={exec}>❝</ToolbarBtn>
-      </div>
-      <div
-        ref={ref}
-        contentEditable
-        suppressContentEditableWarning
-        data-placeholder={placeholder}
-        className="prose prose-sm dark:prose-invert max-w-none px-3 py-2 outline-none [&:empty]:before:content-[attr(data-placeholder)] [&:empty]:before:text-muted-foreground"
-        style={{ minHeight }}
-        onInput={(e) => onChange((e.target as HTMLDivElement).innerHTML)}
-        dangerouslySetInnerHTML={{ __html: initialHtml }}
-      />
-    </div>
-  )
+  return <QuillEditor value={value} onChange={onChange} minHeight={minHeight} placeholder={placeholder} variant={variant} />
 }
 
 /** Renderiza conteúdo HTML de aulas/posts (sanitizado de scripts) */

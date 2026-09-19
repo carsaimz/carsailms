@@ -18,6 +18,7 @@ import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { BrandMark } from '@/components/layout/header-footer'
+import { UserAvatar } from '@/components/lms/shared'
 
 export type AreaKey = 'admin' | 'instructor' | 'student'
 
@@ -125,9 +126,7 @@ export function AreaShell({ area, items, children }: {
       {profile && (
         <div className="px-5 py-4 border-b">
           <div className="flex items-center gap-3">
-            <div className={cn('w-10 h-10 rounded-xl bg-gradient-to-br text-white font-bold flex items-center justify-center uppercase shrink-0', theme.avatar)}>
-              {profile.full_name?.charAt(0)}
-            </div>
+            <UserAvatar src={profile.avatar_base64} name={profile.full_name} rounded="rounded-xl" className={cn('w-10 h-10 text-sm', !profile.avatar_base64 && theme.avatar)} />
             <div className="min-w-0">
               <p className="font-semibold text-sm truncate">{profile.full_name}</p>
               <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
@@ -220,9 +219,7 @@ export function AreaShell({ area, items, children }: {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="gap-2 px-2" aria-label={profile.full_name}>
-                      <div className={cn('w-8 h-8 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-sm font-bold uppercase', theme.avatar)}>
-                        {profile.full_name?.charAt(0) || 'U'}
-                      </div>
+                      <UserAvatar src={profile.avatar_base64} name={profile.full_name} className={cn('w-8 h-8 text-sm', !profile.avatar_base64 && theme.avatar)} />
                       <span className="hidden md:inline text-sm font-medium max-w-28 truncate">{profile.full_name}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                     </Button>

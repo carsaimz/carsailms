@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +23,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
-import { Loading, Empty, StatCard, RichEditor, RichContent } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar } from '@/components/lms/shared'
 import { AreaShell } from '@/components/views/student'
 import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment } from '@/lib/types'
 
@@ -630,7 +630,7 @@ export function PostsAdmin() {
             <div className="space-y-4">
               <div><Label>{t('bl.title')} *</Label><Input value={dialog.title || ''} onChange={(e) => setDialog({ ...dialog, title: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('in.shortDesc')}</Label><Input value={dialog.excerpt || ''} onChange={(e) => setDialog({ ...dialog, excerpt: e.target.value })} className="mt-1.5" /></div>
-              <div><Label>{t('ct.message')}</Label><div className="mt-1.5"><RichEditor value={dialog.content || ''} onChange={(v) => setDialog({ ...dialog, content: v })} /></div></div>
+              <div><Label>{t('ct.message')}</Label><div className="mt-1.5"><RichEditor value={dialog.content || ''} onChange={(v) => setDialog({ ...dialog, content: v })} variant="full" /></div></div>
               <div className="flex items-center gap-3">
                 <Label>{t('c.status')}</Label>
                 <Select value={dialog.status || 'draft'} onValueChange={(v) => setDialog({ ...dialog, status: v as Post['status'] })}>
@@ -942,6 +942,14 @@ export function SettingsAdmin() {
   const [form, setForm] = useState<Record<string, unknown>>({})
   const [busy, setBusy] = useState(false)
   const [logo, setLogo] = useState<string | null>(null)
+  // v2.15: diagnóstico do chatbot (cadeia de provedores)
+  const [ctBusy, setCtBusy] = useState(false)
+  const [ctResult, setCtResult] = useState<import('@/lib/client').ChatTestResult | null>(null)
+
+  const runChatTest = async () => {
+    setCtBusy(true)
+    try { setCtResult(await api.chatTest()) } catch { setCtResult(null) } finally { setCtBusy(false) }
+  }
 
   useEffect(() => { setForm({ ...settings }) }, [settings])
   useEffect(() => { setLogo((form.logo_base64 as string) || null) }, [form.logo_base64])
@@ -984,9 +992,9 @@ export function SettingsAdmin() {
               <div><Label>{t('ad.siteName')}</Label><Input value={String(form.site_name || '')} onChange={(e) => upd('site_name', e.target.value)} className="mt-1.5" /></div>
               <div><Label>{t('ad.tagline')}</Label><Input value={String(form.site_tagline || '')} onChange={(e) => upd('site_tagline', e.target.value)} className="mt-1.5" /></div>
             </div>
-            <div><Label>Description</Label><Textarea rows={2} value={String(form.site_description || '')} onChange={(e) => upd('site_description', e.target.value)} /></div>
+            <div><Label>{t('ad.siteDescription')}</Label><Textarea rows={2} value={String(form.site_description || '')} onChange={(e) => upd('site_description', e.target.value)} /></div>
             <div className="grid sm:grid-cols-3 gap-4">
-              <div><Label>Email</Label><Input value={String(form.contact_email || '')} onChange={(e) => upd('contact_email', e.target.value)} className="mt-1.5" /></div>
+              <div><Label>{t('c.email')}</Label><Input value={String(form.contact_email || '')} onChange={(e) => upd('contact_email', e.target.value)} className="mt-1.5" /></div>
               <div><Label>{t('c.phone')}</Label><Input value={String(form.contact_phone || '')} onChange={(e) => upd('contact_phone', e.target.value)} className="mt-1.5" /></div>
               <div><Label>{t('n.address')}</Label><Input value={String(form.address || '')} onChange={(e) => upd('address', e.target.value)} className="mt-1.5" /></div>
             </div>
@@ -1005,8 +1013,8 @@ export function SettingsAdmin() {
               <div><Label>{t('ad.donationGoal')}</Label><Input type="number" min="0" value={String(form.donation_goal ?? 0)} onChange={(e) => upd('donation_goal', Number(e.target.value) || 0)} className="mt-1.5" /></div>
               <div className="sm:col-span-2"><Label>{t('ad.donationInfo')}</Label><Input value={String(form.donation_info || '')} onChange={(e) => upd('donation_info', e.target.value)} className="mt-1.5" placeholder={t('ad.donationInfoPh')} /></div>
             </div>
-            <div><Label>{t('n.terms')}</Label><div className="mt-1.5"><RichEditor value={String(form.terms_content || '')} onChange={(v) => upd('terms_content', v)} minHeight={120} /></div></div>
-            <div><Label>{t('n.privacy')}</Label><div className="mt-1.5"><RichEditor value={String(form.privacy_content || '')} onChange={(v) => upd('privacy_content', v)} minHeight={120} /></div></div>
+            <div><Label>{t('n.terms')}</Label><div className="mt-1.5"><RichEditor value={String(form.terms_content || '')} onChange={(v) => upd('terms_content', v)} minHeight={120} variant="full" /></div></div>
+            <div><Label>{t('n.privacy')}</Label><div className="mt-1.5"><RichEditor value={String(form.privacy_content || '')} onChange={(v) => upd('privacy_content', v)} minHeight={120} variant="full" /></div></div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>
@@ -1047,7 +1055,7 @@ export function SettingsAdmin() {
                   </SelectContent>
                 </Select>
                 <Input value={m.name} onChange={(e) => { const arr = [...methods]; arr[i] = { ...m, name: e.target.value }; upd('payment_methods', arr) }} placeholder="M-Pesa" />
-                <Input value={m.details} onChange={(e) => { const arr = [...methods]; arr[i] = { ...m, details: e.target.value }; upd('payment_methods', arr) }} placeholder="Número / detalhes" />
+                <Input value={m.details} onChange={(e) => { const arr = [...methods]; arr[i] = { ...m, details: e.target.value }; upd('payment_methods', arr) }} placeholder={t('ad.payDetails')} />
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => upd('payment_methods', methods.filter((_, x) => x !== i))}><Trash2 className="w-4 h-4" /></Button>
               </div>
             ))}
@@ -1095,6 +1103,36 @@ export function SettingsAdmin() {
             <div><Label>{t('ad.sources')}</Label>
               <Textarea rows={4} value={String(form.chatbot_sources || '')} onChange={(e) => upd('chatbot_sources', e.target.value)} className="mt-1.5" placeholder={t('ad.sourcesHint')} data-testid="chatbot-sources" />
               <p className="text-xs text-muted-foreground mt-1">{t('ad.sourcesHint')}</p></div>
+            {/* v2.15: diagnóstico — tenta a cadeia de provedores e mostra cada tentativa */}
+            <div className="rounded-xl border px-4 py-3.5 space-y-3" data-testid="chatbot-test">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{t('ad.chatTest')}</p>
+                  <p className="text-xs text-muted-foreground leading-snug">{t('ad.chatTestHint')}</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={runChatTest} disabled={ctBusy} data-testid="chatbot-test-run">
+                  {ctBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <PlugZap className="w-4 h-4 mr-1.5" />}
+                  {t('ad.chatTestRun')}
+                </Button>
+              </div>
+              {ctResult && (
+                <div className="space-y-1.5 text-xs" data-testid="chatbot-test-result">
+                  {ctResult.attempts.map((a, i) => (
+                    <div key={i} className="flex items-start gap-2">
+                      {a.ok ? <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" /> : <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />}
+                      <span className="min-w-0">
+                        <span className="font-medium">{a.target}</span>
+                        <span className="text-muted-foreground"> · {a.ms}ms{a.error ? ` · ${a.error}` : ''}{a.detail && a.ok ? ` · ${a.detail}` : ''}</span>
+                      </span>
+                    </div>
+                  ))}
+                  <p className={ctResult.working ? 'text-emerald-600 font-medium pt-1' : 'text-rose-600 font-medium pt-1'}>
+                    {ctResult.working ? `${t('ad.chatTestOk')}: ${ctResult.working}` : t('ad.chatTestAllFail')}
+                  </p>
+                  <p className="text-muted-foreground">{t('ad.chatTestLocal')}</p>
+                </div>
+              )}
+            </div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>
@@ -1217,7 +1255,7 @@ export function EmailAdmin() {
         <div><Label>{t('em.subject')}</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1.5" /></div>
         <div>
           <Label>{t('em.message')}</Label>
-          <div className="mt-1.5"><RichEditor value={html} onChange={setHtml} minHeight={180} /></div>
+          <div className="mt-1.5"><RichEditor value={html} onChange={setHtml} minHeight={180} variant="full" /></div>
         </div>
         <p className="text-xs text-muted-foreground">{t('em.maxNote')}</p>
         <Button onClick={send} disabled={busy} className="w-full" data-testid="email-send">
@@ -1258,17 +1296,16 @@ export function ProfilePage() {
       <h1 className="text-2xl font-bold">{t('n.profile')}</h1>
       <Card className="py-0"><CardContent className="p-6 space-y-4">
         <div className="flex items-center gap-4">
-          {avatar ? <img src={avatar} alt="avatar" className="w-16 h-16 rounded-2xl object-cover" />
-            : <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold text-2xl flex items-center justify-center uppercase">{profile.full_name?.charAt(0)}</div>}
+          <UserAvatar src={avatar} name={profile.full_name} rounded="rounded-2xl" className="w-16 h-16 text-2xl" />
           <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
-            <Upload className="w-4 h-4" /> Avatar
+            <Upload className="w-4 h-4" /> {t('c.avatar')}
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setAvatar(await fileToBase64(f, 300)) }} />
           </label>
         </div>
         <div><Label>{t('c.name')}</Label><Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="mt-1.5" /></div>
         <div><Label>{t('c.email')}</Label><Input value={profile.email} disabled className="mt-1.5 opacity-60" /></div>
         <div><Label>{t('c.phone')}</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1.5" /></div>
-        <div><Label>Bio</Label><Textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1.5" /></div>
+        <div><Label>{t('c.bio')}</Label><Textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1.5" /></div>
         <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
       </CardContent></Card>
     </div>
@@ -1474,7 +1511,7 @@ export function PartnersAdmin() {
                   </Select>
                 </div>
               </div>
-              <div><Label>Website</Label><Input value={editing.website || ''} onChange={(e) => setEditing({ ...editing, website: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
+              <div><Label>{t('ad.website')}</Label><Input value={editing.website || ''} onChange={(e) => setEditing({ ...editing, website: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
               <div><Label>{t('ad.description')}</Label><Textarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('ad.sortOrder')}</Label><Input type="number" value={editing.sort_order ?? 0} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
               <div>
