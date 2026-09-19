@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
-import { Loading, Empty, StatCard, B64Image } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, B64Image, TagChip } from '@/components/lms/shared'
 
 const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
@@ -26,6 +26,9 @@ interface LeaderRow {
   user_id: string; points: number; full_name: string
   avatar_base64?: string | null
   streak?: number
+  is_vip?: boolean
+  tag?: { name: string; icon: string; color_from: string; color_to: string } | null
+  frame?: { color_from: string; color_to: string } | null
   badges: ({ name: string; icon: string } | null)[]
 }
 interface MyGamification {
@@ -235,14 +238,26 @@ export function GamificationPage() {
               return (
                 <div key={r.user_id} className={`flex items-center gap-3 p-3 text-sm ${isMe ? 'bg-orange-500/10' : ''}`}>
                   <span className={`w-8 text-center font-bold ${medalColor}`}>{i < 3 ? ['🥇', '🥈', '🥉'][i] : `#${i + 1}`}</span>
-                  <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase shrink-0">
-                    {r.avatar_base64
-                      ? <B64Image src={r.avatar_base64} alt={r.full_name} seed={r.user_id} className="w-full h-full object-cover" />
-                      : r.full_name.charAt(0)}
-                  </div>
+                  {/* v2.18: moldura equipada da loja (anel com gradiente) */}
+                  <span
+                    className="w-11 h-11 rounded-full shrink-0 inline-flex items-center justify-center p-[2.5px]"
+                    style={r.frame ? { background: `linear-gradient(135deg, ${r.frame.color_from}, ${r.frame.color_to})` } : undefined}
+                  >
+                    <span className="w-full h-full rounded-full bg-background p-[1.5px] inline-flex">
+                      <span className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">
+                        {r.avatar_base64
+                          ? <B64Image src={r.avatar_base64} alt={r.full_name} seed={r.user_id} className="w-full h-full object-cover" />
+                          : r.full_name.charAt(0)}
+                      </span>
+                    </span>
+                  </span>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}
-                      {!!r.streak && <span className="ml-1.5 text-xs font-normal" title={t('gm.myStreak')}>🔥{r.streak}</span>}
+                    <p className="font-medium truncate flex items-center gap-1.5">
+                      <span className="truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}</span>
+                      {/* v2.18: tag equipada + VIP */}
+                      {r.tag && <TagChip tag={r.tag} />}
+                      {r.is_vip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
+                      {!!r.streak && <span className="text-xs font-normal shrink-0" title={t('gm.myStreak')}>🔥{r.streak}</span>}
                     </p>
                     {r.badges.length > 0 && (
                       <p className="text-xs text-muted-foreground truncate">🏅 {r.badges.map((b) => b?.name).filter(Boolean).join(', ')}</p>

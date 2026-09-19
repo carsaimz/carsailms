@@ -21,10 +21,10 @@ interface DataReq {
 
 // Campos permitidos por tabela (sanitização de payload)
 const ALLOWED: Record<string, string[]> = {
-  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences'],
+  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'equipped_tag_id', 'equipped_frame_id'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
-  lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status'],
+  lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles'],
   quizzes: ['id', 'lesson_id', 'course_id', 'title', 'passing_score', 'time_limit'],
   quiz_questions: ['id', 'quiz_id', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'sort_order'],
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
@@ -60,6 +60,11 @@ const ALLOWED: Record<string, string[]> = {
   learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
   learning_path_enrollments: ['id', 'path_id', 'user_id', 'enrolled_at'],
+  // v2.18: loja, cosméticos e anúncios
+  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active'],
+  shop_purchases: ['id', 'user_id', 'item_id', 'price_paid', 'created_at'],
+  user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
+  ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
@@ -162,6 +167,23 @@ async function handleData(req: NextRequest) {
         if (payload && payload.user_id && payload.user_id !== uid && !isAdmin) return deny('Sem permissão')
         if (payload) payload.user_id = uid
       } else if (!isAdmin) return deny('Apenas administradores')
+      break
+    // v2.18: loja e cosméticos — compra/equipar passa sempre por /api/shop
+    case 'shop_items':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'shop_purchases':
+      if (body.op === 'select') {
+        if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (!isAdmin) return deny('Apenas administradores — compras passam pela Loja')
+      break
+    case 'user_cosmetics':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores — equipar passa pela Loja')
+      break
+    case 'ads':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
       break
     case 'courses':
       if (body.op === 'insert') {
@@ -432,8 +454,8 @@ async function handleData(req: NextRequest) {
           return deny('Sem permissão')
         }
         if (!isAdmin && payload) {
-          // não-admin não pode mudar role/status
-          delete payload.role; delete payload.status
+          // não-admin não pode mudar role/status nem conceder VIP/cosméticos a si próprio
+          delete payload.role; delete payload.status; delete payload.vip_until; delete payload.equipped_tag_id; delete payload.equipped_frame_id
         }
       }
       if (body.op === 'delete' && !isAdmin) return deny('Apenas administradores')

@@ -5,6 +5,27 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.18.0] — 2026-09-19
+
+### Novas funcionalidades / Features
+- feat: **pagamentos automáticos (SDK/clients próprios) + manuais** — `src/lib/payments.ts` com clientes REST sem dependências: **Stripe** (Checkout Sessions), **PayPal** (Orders v2 + captura), **M-Pesa** (Vodacom OpenAPI C2B com push para o telefone e consulta de estado) e **e-Mola** (Movam, endpoint configurável); `/api/payments/checkout` cria a linha pendente (pagamento ou doação) e devolve redirect ou instrução de push; `/api/payments/confirm` valida no retorno e **aprova + inscreve automaticamente**; `/api/payments/webhook/[provider]` aprova por callback (Stripe/PayPal/M-Pesa/e-Mola); os métodos **manuais (transferência + comprovativo)** continuam intactos; segredos (`pm_*_secret_key`, `pm_*_api_key`…) ficam sempre no servidor / automatic payments: Stripe, PayPal, M-Pesa and e-Mola clients with checkout/confirm/webhook chain, manual transfers untouched
+- feat: **doações com Buy Me a Coffee e companhia** — nova secção na página de Doações com links de apoio (Buy Me a Coffee, Ko-fi, GitHub Sponsors, Patreon — configuráveis no admin) + checkout automático de doações pelos mesmos provedores / donation support links + automatic donation checkout
+- feat: **loja (tags, molduras, VIP)** — tabelas `shop_items`, `shop_purchases`, `user_cosmetics` + `profiles.equipped_tag_id/equipped_frame_id/vip_until`; página `/student/shop` (saldo de pontos, catálogo por tipo com raridade, comprar com pontos via `/api/shop` com dedução idempotente no ledger, equipar/desequipar); `/admin/shop` com CRUD de itens (cores, ícone, raridade, preço, duração VIP, exclusivo VIP) e atribuição manual; VIP aparece com badge dourado / shop with points-based purchases of tags, avatar frames and VIP
+- feat: **tags e molduras em todo lugar** — `UserAvatar` desenha a moldura equipada (anel com gradiente); `TagChip` mostra a tag equipada ao lado do nome (sidebar pública, sidebars de área, leaderboard); o leaderboard mostra tag + moldura + VIP de cada aluno / equipped tags and frames render everywhere (sidebars, leaderboard)
+- feat: **sistema de anúncios** — tabela `ads` com placements (home topo/meio/fundo, cursos, blog, painéis do estudante e formador) e tipos **HTML, JS, texto, imagem e vídeo (base64)**; componente `AdSlot` (só renderiza quando há anúncio activo na janela de datas, prioridade máxima, rótulo "Anúncio"); gestão em `/admin/ads` com pré-visualização e upload de media / ads system with base64 content and placement slots
+- feat: **ficheiros na base de conhecimento do bot** — `/api/knowledge` aceita `upload_file` de **PDF (via unpdf), TXT e MD** (máx. 8 MB), extrai texto, cria chunks `source='file'` com embeddings quando disponíveis; `/admin/knowledge` lista e remove ficheiros indexados / RAG now ingests PDF/TXT/MD files
+- feat: **relatórios em PDF** — nova página `/admin/reports` com KPIs, receita por mês, top cursos, pagamentos/utilizadores/certificados recentes e botão "Exportar PDF" (impressão com CSS `@media print` que esconde a navegação) / PDF reports via print stylesheet
+- feat: **legendas no player** — lições suportam `subtitles` (lista idioma/rótulo/URL ou VTT em base64); vídeos directos (mp4/webm) renderizam `<video>` com `<track kind="subtitles">`; o editor de aulas do formador permite adicionar legendas por URL ou carregar ficheiros `.vtt` / player captions (VTT) with editor support
+- feat: **temas que mudam o fundo (ambientes)** — além do claro/escuro/sistema e das 5 cores de destaque, o seletor de tema ganhou 6 **ambientes**: Clássico, Creme, OLED (preto puro), Oceano, Floresta e Cereja — cada um redefine fundo, cartões, sidebar e bordas nos dois modos (`data-look` em globals.css) / full theme looks that restyle backgrounds in both modes
+
+### Correcções / Fixed
+- fix: **ícone da marca com fundo transparente e cor por tema** — favicon passa a `icon.svg` com `prefers-color-scheme` (**preto no modo claro, vermelho no escuro**); ícones PWA (512/192/webp) regenerados com fundo transparente e glifo vermelho legível em qualquer fundo; `apple-touch-icon` e ícone do APK com fundo **branco** sólido (o iOS/Android compõem transparência sobre **preto** — causa do "ícone vermelho com fundo preto"); assets do Capacitor (`icon-foreground` transparente + `icon-background` branco) substituem o gradiente azul antigo / theme-aware favicon + transparent brand icons everywhere
+
+### Técnico / Technical
+- chore: bump 2.18.0; i18n: 140 chaves novas × 8 idiomas (`pay.*`, `shop.*`, `ads.*`, `rep.*`, `th.look*`, `dn.*`, `kn.file*`, `n.shop/ads/reports`, `c.value/active/inactive/deleted`, `ad.role_*`, `in.subtitle*`) — 1152 chaves × 8, 0 em falta
+- chore: schema v2.18 idempotente (novas tabelas + colunas `payments/donations.provider|checkout_ref`, `lessons.subtitles`, `knowledge_chunks.file_name` + source `file`) — **re-importar `supabase/schema.sql`**
+- chore: `/api/data` com políticas para `shop_items` (leitura pública/escrita admin), `shop_purchases` e `user_cosmetics` (próprio lê, escrita só admin/via loja), `ads` (leitura pública/escrita admin); `profiles` aceita `vip_until`/`equipped_*` **apenas de admins**; `/api/settings` esconde todos os segredos de pagamento a não-admins (defesa em profundidade)
+
 ## [v2.17.0] — 2026-09-19
 
 ### Novas funcionalidades / Features

@@ -1,9 +1,12 @@
 // Carsai LMS — Temas: modo claro/escuro/sistema + cor de destaque (accent)
+// v2.18: "look" — ambientes completos que mudam o fundo (clássico, creme, OLED,
+// oceano, floresta, cereja) em combinação com o modo claro/escuro e o accent.
 'use client'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type ThemeAccent = 'carsai' | 'ocean' | 'forest' | 'royal' | 'mono'
+export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry'
 
 export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'carsai', label: 'Carsai Red', swatch: '#dc2626' },
@@ -13,18 +16,31 @@ export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'mono', label: 'Mono', swatch: '#18181b' },
 ]
 
+/** Ambientes completos — mudam o fundo para além do claro/escuro (i18n via th.look*) */
+export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[] = [
+  { key: 'classic', lightSwatch: '#ffffff', darkSwatch: '#0f0f10' },
+  { key: 'cream', lightSwatch: '#f7f1e3', darkSwatch: '#221c14' },
+  { key: 'oled', lightSwatch: '#ffffff', darkSwatch: '#000000' },
+  { key: 'ocean', lightSwatch: '#eef6fb', darkSwatch: '#0a1626' },
+  { key: 'forest', lightSwatch: '#eef6ef', darkSwatch: '#0b1a10' },
+  { key: 'cherry', lightSwatch: '#fbf0f1', darkSwatch: '#1e0d10' },
+]
+
 interface ThemeCtx {
   mode: ThemeMode
   accent: ThemeAccent
+  look: ThemeLook
   resolved: 'light' | 'dark'
   setMode: (m: ThemeMode) => void
   setAccent: (a: ThemeAccent) => void
+  setLook: (l: ThemeLook) => void
 }
 
-const Ctx = createContext<ThemeCtx>({ mode: 'system', accent: 'carsai', resolved: 'light', setMode: () => {}, setAccent: () => {} })
+const Ctx = createContext<ThemeCtx>({ mode: 'system', accent: 'carsai', look: 'classic', resolved: 'light', setMode: () => {}, setAccent: () => {}, setLook: () => {} })
 
 const MODE_KEY = 'carsai_theme_mode'
 const ACCENT_KEY = 'carsai_theme_accent'
+const LOOK_KEY = 'carsai_theme_look'
 
 function systemDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -33,29 +49,35 @@ function systemDark(): boolean {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('system')
   const [accent, setAccentState] = useState<ThemeAccent>('carsai')
+  const [look, setLookState] = useState<ThemeLook>('classic')
   const [resolved, setResolved] = useState<'light' | 'dark'>('light')
 
-  const apply = useCallback((m: ThemeMode, a: ThemeAccent) => {
+  const apply = useCallback((m: ThemeMode, a: ThemeAccent, l: ThemeLook) => {
     const isDark = m === 'dark' || (m === 'system' && systemDark())
     const root = document.documentElement
     root.classList.toggle('dark', isDark)
     root.style.colorScheme = isDark ? 'dark' : 'light'
     if (a === 'carsai') root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', a)
+    if (l === 'classic') root.removeAttribute('data-look')
+    else root.setAttribute('data-look', l)
     setResolved(isDark ? 'dark' : 'light')
   }, [])
 
   useEffect(() => {
     const savedMode = (localStorage.getItem(MODE_KEY) as ThemeMode) || 'system'
     const savedAccent = (localStorage.getItem(ACCENT_KEY) as ThemeAccent) || 'carsai'
+    const savedLook = (localStorage.getItem(LOOK_KEY) as ThemeLook) || 'classic'
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
     setModeState(savedMode)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
     setAccentState(savedAccent)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
-    apply(savedMode, savedAccent)
+    setLookState(savedLook)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- aplicação do tema guardado
+    apply(savedMode, savedAccent, savedLook)
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => { if ((localStorage.getItem(MODE_KEY) as ThemeMode) === 'system' || !localStorage.getItem(MODE_KEY)) apply('system', savedAccent) }
+    const onChange = () => { if ((localStorage.getItem(MODE_KEY) as ThemeMode) === 'system' || !localStorage.getItem(MODE_KEY)) apply('system', savedAccent, savedLook) }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [apply])
@@ -63,16 +85,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setMode = useCallback((m: ThemeMode) => {
     setModeState(m)
     localStorage.setItem(MODE_KEY, m)
-    apply(m, accent)
-  }, [accent, apply])
+    apply(m, accent, look)
+  }, [accent, look, apply])
 
   const setAccent = useCallback((a: ThemeAccent) => {
     setAccentState(a)
     localStorage.setItem(ACCENT_KEY, a)
-    apply(mode, a)
-  }, [mode, apply])
+    apply(mode, a, look)
+  }, [mode, look, apply])
 
-  return <Ctx.Provider value={{ mode, accent, resolved, setMode, setAccent }}>{children}</Ctx.Provider>
+  const setLook = useCallback((l: ThemeLook) => {
+    setLookState(l)
+    localStorage.setItem(LOOK_KEY, l)
+    apply(mode, accent, l)
+  }, [mode, accent, apply])
+
+  return <Ctx.Provider value={{ mode, accent, look, resolved, setMode, setAccent, setLook }}>{children}</Ctx.Provider>
 }
 
 export const useTheme = () => useContext(Ctx)

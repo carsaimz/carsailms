@@ -8,12 +8,34 @@ import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { getEmbedding, getChatbotConfig, chunkText } from '@/lib/ai-provider'
+import { extractText, getDocumentProxy } from 'unpdf'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 // limite por execução para respeitar o orçamento de 60s da serverless
 const MAX_CHUNKS_PER_RUN = 120
+
+/** v2.18: extrai texto de PDF/TXT/MD (base64) para indexação no RAG */
+async function extractFileText(name: string, mime: string, dataB64: string): Promise<{ text: string; error?: string }> {
+  const clean = dataB64.includes(',') ? dataB64.split(',')[1] : dataB64
+  const buf = Buffer.from(clean, 'base64')
+  if (buf.length > 8 * 1024 * 1024) return { text: '', error: 'Ficheiro demasiado grande (máx. 8 MB)' }
+  const isPdf = mime === 'application/pdf' || name.toLowerCase().endsWith('.pdf')
+  if (isPdf) {
+    try {
+      const pdf = await getDocumentProxy(new Uint8Array(buf))
+      const { text } = await extractText(pdf, { mergePages: true })
+      const stripped = String(text || '').replace(/\s+\n/g, '\n').trim()
+      if (!stripped || stripped.length < 40) return { text: '', error: 'PDF sem texto extraível (provavelmente digitalizado)' }
+      return { text: stripped }
+    } catch (e) {
+      return { text: '', error: e instanceof Error ? `Falha ao ler PDF: ${e.message}` : 'Falha ao ler PDF' }
+    }
+  }
+  // txt / md / outros texto-plano
+  return { text: buf.toString('utf-8').trim() }
+}
 
 export async function GET(req: NextRequest) {
   const limited = guard(req, 'knowledge', 60, 60_000)
@@ -36,18 +58,23 @@ export async function GET(req: NextRequest) {
     type CourseRow = { id: string; title: string; status: string; instructor_id: string }
     const courses = ((coursesRes.data || []) as unknown as CourseRow[])
       .filter((c) => profile.role === 'admin' || c.instructor_id === profile.id)
-    type ChunkRow = { course_id: string | null; emb_model: string | null }
+    type ChunkRow = { course_id: string | null; emb_model: string | null; source: string; file_name: string | null }
     const chunks = ((chunksRes.data || []) as unknown as ChunkRow[])
 
     // testa a disponibilidade de embeddings com uma frase curta (barato)
     const test = await getEmbedding('teste de disponibilidade de embeddings', cfg)
+
+    // v2.18: ficheiros indexados (PDF/TXT/MD)
+    const fileMap = new Map<string, number>()
+    for (const k of chunks) if (k.source === 'file' && k.file_name) fileMap.set(k.file_name, (fileMap.get(k.file_name) || 0) + 1)
 
     return NextResponse.json({
       embedding_ready: !!test,
       embed_dim: test?.length || 0,
       total_chunks: chunks.length,
       embedded_chunks: chunks.filter((k) => k.emb_model).length,
-      pages_chunks: chunks.filter((k) => !k.course_id).length,
+      pages_chunks: chunks.filter((k) => !k.course_id && k.source !== 'file').length,
+      files: [...fileMap.entries()].map(([name, n]) => ({ name, chunks: n })),
       courses: courses.map((c) => ({
         id: c.id, title: c.title, status: c.status,
         chunks: chunks.filter((k) => k.course_id === c.id).length,
@@ -86,6 +113,53 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
     }
     const del = await admin.from('knowledge_chunks').delete().eq('course_id', courseId)
+    if (del.error) return NextResponse.json({ error: 'Falha ao remover' }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'upload_file') {
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
+    const fileName = String((body as { file_name?: string }).file_name || '').slice(0, 120)
+    const mime = String((body as { mime?: string }).mime || '')
+    const dataB64 = String((body as { data_base64?: string }).data_base64 || '')
+    const label = String((body as { title?: string }).title || '') || fileName
+    if (!fileName || !dataB64) return NextResponse.json({ error: 'file_name e data_base64 em falta' }, { status: 400 })
+
+    const { text, error } = await extractFileText(fileName, mime, dataB64)
+    if (error) return NextResponse.json({ error }, { status: 400 })
+    if (!text || text.length < 40) return NextResponse.json({ error: 'Ficheiro sem conteúdo suficiente' }, { status: 400 })
+
+    // re-indexação limpa do mesmo ficheiro
+    await admin.from('knowledge_chunks').delete().eq('source', 'file').eq('file_name', fileName)
+
+    const testVec = await getEmbedding('teste de disponibilidade de embeddings', cfg)
+    const providerName = String(cfg?.chatbot_provider || 'zai')
+    const embedModel = testVec
+      ? String(cfg?.chatbot_embed_model || process.env.ZAI_EMBED_MODEL || (providerName === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'))
+      : null
+
+    const parts = chunkText(text).slice(0, 60)
+    const rows = parts.map((p, i) => ({
+      course_id: null, lesson_id: null, source: 'file', file_name: fileName,
+      title: parts.length > 1 ? `${label} (parte ${i + 1}/${parts.length})` : label,
+      content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+    }))
+    if (embedModel) {
+      for (const row of rows) {
+        const vec = await getEmbedding(`${row.title}\n${row.content}`, cfg)
+        if (vec) { (row as { embedding?: number[] }).embedding = vec; (row as { emb_model?: string }).emb_model = embedModel }
+      }
+    }
+    const ins = await admin.from('knowledge_chunks').insert(rows as never)
+    if (ins.error) return NextResponse.json({ error: 'Falha ao guardar chunks' }, { status: 500 })
+    return NextResponse.json({ ok: true, indexed: rows.length, embeddings_used: !!embedModel })
+  }
+
+  if (action === 'delete_file') {
+    if (profile.role !== 'admin') return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
+    const fileName = String((body as { file_name?: string }).file_name || '')
+    if (!fileName) return NextResponse.json({ error: 'file_name em falta' }, { status: 400 })
+    const del = await admin.from('knowledge_chunks').delete().eq('source', 'file').eq('file_name', fileName)
     if (del.error) return NextResponse.json({ error: 'Falha ao remover' }, { status: 500 })
     return NextResponse.json({ ok: true })
   }

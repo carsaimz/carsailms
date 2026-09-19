@@ -18,7 +18,8 @@ import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { BrandMark } from '@/components/layout/header-footer'
-import { UserAvatar } from '@/components/lms/shared'
+import { UserAvatar, TagChip } from '@/components/lms/shared'
+import type { ShopItem } from '@/lib/types'
 
 export type AreaKey = 'admin' | 'instructor' | 'student'
 
@@ -74,11 +75,15 @@ export function AreaShell({ area, items, children }: {
   children: React.ReactNode
 }) {
   const { t, lang, setLang } = useI18n()
-  const { route, navigate, profile, logout } = useApp()
+  const { route, navigate, profile, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
   const theme = THEMES[area]
   const current = route.path
+  // v2.18: moldura/tag equipadas + VIP (loja)
+  const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
+  const tag = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_tag_id) as ShopItem | undefined
+  const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
 
   // navega e fecha o offcanvas (handler-based, sem setState em efeito)
   const go = (path: string) => { setOpen(false); navigate(path) }
@@ -126,12 +131,17 @@ export function AreaShell({ area, items, children }: {
       {profile && (
         <div className="px-5 py-4 border-b">
           <div className="flex items-center gap-3">
-            <UserAvatar src={profile.avatar_base64} name={profile.full_name} rounded="rounded-xl" className={cn('w-10 h-10 text-sm', !profile.avatar_base64 && theme.avatar)} />
+            <UserAvatar src={profile.avatar_base64} name={profile.full_name} rounded="rounded-xl" frame={frame || null}
+              className={cn('w-10 h-10 text-sm', !profile.avatar_base64 && theme.avatar)} />
             <div className="min-w-0">
-              <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+                {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
+              </div>
               <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
             </div>
           </div>
+          {tag && <div className="mt-2"><TagChip tag={tag} /></div>}
         </div>
       )}
 

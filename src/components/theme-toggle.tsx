@@ -1,4 +1,5 @@
-// Carsai LMS — Alternador de tema (claro/escuro/sistema + cores de destaque)
+// Carsai LMS — Alternador de tema (claro/escuro/sistema + cor de destaque + ambiente)
+// v2.18: secção "Ambiente" — temas que mudam também o fundo da aplicação.
 'use client'
 import React from 'react'
 import { Sun, Moon, Monitor, Check } from 'lucide-react'
@@ -7,13 +8,13 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useTheme, ACCENTS, type ThemeMode } from '@/components/theme-provider'
+import { useTheme, ACCENTS, LOOKS, type ThemeMode } from '@/components/theme-provider'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n()
-  const { mode, accent, setMode, setAccent } = useTheme()
+  const { mode, accent, look, setMode, setAccent, setLook } = useTheme()
 
   const modes: { key: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'light', label: t('th.light'), Icon: Sun },
@@ -29,7 +30,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
           <Moon className="w-5 h-5 hidden dark:block" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>{t('th.title')}</DropdownMenuLabel>
         {modes.map(({ key, label, Icon }) => (
           <DropdownMenuItem key={key} onClick={() => setMode(key)} className={cn(mode === key && 'bg-secondary')}>
@@ -45,6 +46,20 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
               className={cn('h-7 rounded-lg border-2 flex items-center justify-center transition-transform hover:scale-105',
                 accent === a.key ? 'border-foreground/70' : 'border-transparent')}>
               <span className="w-4 h-4 rounded-full" style={{ backgroundColor: a.swatch }} />
+            </button>
+          ))}
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t('th.look')}</DropdownMenuLabel>
+        <div className="grid grid-cols-6 gap-1.5 px-2 pb-2 pt-0.5" data-testid="theme-looks">
+          {LOOKS.map((l) => (
+            <button key={l.key} onClick={() => setLook(l.key)} title={t(`th.look_${l.key}`)} aria-label={t(`th.look_${l.key}`)}
+              className={cn('h-7 rounded-lg border-2 overflow-hidden transition-transform hover:scale-105',
+                look === l.key ? 'border-foreground/70' : 'border-transparent')}>
+              <span className="flex h-full w-full">
+                <span className="h-full w-1/2" style={{ backgroundColor: l.lightSwatch }} />
+                <span className="h-full w-1/2" style={{ backgroundColor: l.darkSwatch }} />
+              </span>
             </button>
           ))}
         </div>

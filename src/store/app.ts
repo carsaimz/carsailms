@@ -3,6 +3,7 @@
 'use client'
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
+import type { MyCosmetics } from '@/lib/types'
 
 export interface Route {
   path: string                          // ex: 'student/dashboard' (sem barra inicial; 'home' = /)
@@ -18,9 +19,12 @@ interface AppState {
   settings: Record<string, unknown>
   settingsLoaded: boolean
   route: Route
+  // v2.18: cosméticos da loja (tag/moldura equipada) — carregados quando há sessão
+  cosmetics: MyCosmetics | null
   navigate: (path: string, params?: Record<string, string>, opts?: { replace?: boolean }) => void
   loadSession: () => Promise<void>
   loadSettings: () => Promise<void>
+  loadCosmetics: () => Promise<void>
   logout: () => Promise<void>
   refreshSession: () => Promise<void>
 }
@@ -87,6 +91,7 @@ export const useApp = create<AppState>((set, get) => ({
   settings: {},
   settingsLoaded: false,
   route: { path: 'home', params: {} },
+  cosmetics: null,
 
   navigate: (path, params = {}, opts) => {
     if (typeof window === 'undefined') return
@@ -100,9 +105,19 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const res = await api.me()
       set({ profile: res.profile, sessionLoaded: true })
+      if (res.profile) void get().loadCosmetics()
+      else set({ cosmetics: null })
     } catch {
       set({ profile: null, sessionLoaded: true })
     }
+  },
+
+  // v2.18: tag/moldura equipada + VIP (para sidebars, leaderboard e perfil)
+  loadCosmetics: async () => {
+    try {
+      const r = await api.view<MyCosmetics>('my_cosmetics')
+      set({ cosmetics: r.data || null })
+    } catch { set({ cosmetics: null }) }
   },
 
   refreshSession: async () => {
@@ -123,7 +138,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   logout: async () => {
     await api.auth('logout', {})
-    set({ profile: null })
+    set({ profile: null, cosmetics: null })
     get().navigate('home')
   },
 }))

@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,6 +37,9 @@ export const ADMIN_NAV = [
   { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
   { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle },
   { key: 'n.paths', path: 'admin/paths', icon: Route },
+  { key: 'n.shop', path: 'admin/shop', icon: ShoppingBag },
+  { key: 'n.ads', path: 'admin/ads', icon: Megaphone },
+  { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2 },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
@@ -1549,6 +1552,70 @@ export function SettingsAdmin() {
 
         <TabsContent value="payments" className="mt-4">
           <Card className="py-0"><CardContent className="p-6 space-y-4">
+            {/* v2.18: métodos automáticos — Stripe / PayPal / M-Pesa / e-Mola */}
+            <div className="rounded-xl border p-4 space-y-3" data-testid="auto-payments">
+              <p className="text-sm font-semibold">{t('pay.autoAdminTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('pay.autoAdminHint')}</p>
+
+              {(['stripe', 'paypal', 'mpesa', 'emola'] as const).map((p) => (
+                <div key={p} className="rounded-lg border p-3 space-y-2.5">
+                  <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                    <span>{p === 'stripe' ? 'Stripe' : p === 'paypal' ? 'PayPal' : p === 'mpesa' ? 'M-Pesa (Vodacom)' : 'e-Mola (Movam)'}</span>
+                    <Switch checked={form[`pm_${p}_enabled`] === true} onCheckedChange={(v) => upd(`pm_${p}_enabled`, v)} data-testid={`pm-${p}-enabled`} />
+                  </label>
+                  {p === 'stripe' && (
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      <div><Label>{t('pay.secretKey')}</Label><Input type="password" value={String(form.pm_stripe_secret_key || '')} onChange={(e) => upd('pm_stripe_secret_key', e.target.value)} className="mt-1" placeholder="sk_live_… / sk_test_…" /></div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div><Label>{t('pay.currency')}</Label><Input value={String(form.pm_stripe_currency || 'USD')} onChange={(e) => upd('pm_stripe_currency', e.target.value.toUpperCase())} className="mt-1" placeholder="USD" /></div>
+                        <div><Label>Modo</Label><Select value={String(form.pm_stripe_mode || 'live')} onValueChange={(v) => upd('pm_stripe_mode', v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="live">live</SelectItem><SelectItem value="test">test</SelectItem></SelectContent></Select></div>
+                      </div>
+                    </div>
+                  )}
+                  {p === 'paypal' && (
+                    <div className="grid sm:grid-cols-3 gap-2.5">
+                      <div><Label>Client ID</Label><Input value={String(form.pm_paypal_client_id || '')} onChange={(e) => upd('pm_paypal_client_id', e.target.value)} className="mt-1" /></div>
+                      <div><Label>Secret</Label><Input type="password" value={String(form.pm_paypal_secret || '')} onChange={(e) => upd('pm_paypal_secret', e.target.value)} className="mt-1" /></div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div><Label>{t('pay.currency')}</Label><Input value={String(form.pm_paypal_currency || 'USD')} onChange={(e) => upd('pm_paypal_currency', e.target.value.toUpperCase())} className="mt-1" /></div>
+                        <div><Label>Modo</Label><Select value={String(form.pm_paypal_mode || 'sandbox')} onValueChange={(v) => upd('pm_paypal_mode', v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sandbox">sandbox</SelectItem><SelectItem value="live">live</SelectItem></SelectContent></Select></div>
+                      </div>
+                    </div>
+                  )}
+                  {p === 'mpesa' && (
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      <div><Label>API Key</Label><Input type="password" value={String(form.pm_mpesa_api_key || '')} onChange={(e) => upd('pm_mpesa_api_key', e.target.value)} className="mt-1" /></div>
+                      <div><Label>Public Key</Label><Input type="password" value={String(form.pm_mpesa_public_key || '')} onChange={(e) => upd('pm_mpesa_public_key', e.target.value)} className="mt-1" /></div>
+                      <div><Label>Service Provider Code</Label><Input value={String(form.pm_mpesa_spcode || '')} onChange={(e) => upd('pm_mpesa_spcode', e.target.value)} className="mt-1" placeholder="171717" /></div>
+                      <div><Label>Ambiente</Label><Select value={String(form.pm_mpesa_env || 'live')} onValueChange={(v) => upd('pm_mpesa_env', v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="live">live</SelectItem><SelectItem value="sandbox">sandbox</SelectItem></SelectContent></Select></div>
+                    </div>
+                  )}
+                  {p === 'emola' && (
+                    <div className="grid sm:grid-cols-3 gap-2.5">
+                      <div><Label>Base URL</Label><Input value={String(form.pm_emola_base_url || '')} onChange={(e) => upd('pm_emola_base_url', e.target.value)} className="mt-1" placeholder="https://api.movam.co.mz/emola/api/v1" /></div>
+                      <div><Label>API Key</Label><Input type="password" value={String(form.pm_emola_api_key || '')} onChange={(e) => upd('pm_emola_api_key', e.target.value)} className="mt-1" /></div>
+                      <div><Label>Wallet da loja</Label><Input value={String(form.pm_emola_wallet || '')} onChange={(e) => upd('pm_emola_wallet', e.target.value)} className="mt-1" placeholder="258…" /></div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {/* links de apoio (doações) */}
+              <div className="rounded-lg border p-3 space-y-2.5">
+                <p className="text-sm font-medium">☕ {t('pay.supportLinksTitle')}</p>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  <div><Label>Buy Me a Coffee</Label><Input value={String(form.pm_buymeacoffee_url || '')} onChange={(e) => upd('pm_buymeacoffee_url', e.target.value)} className="mt-1" placeholder="https://buymeacoffee.com/carsaimz" /></div>
+                  <div><Label>Ko-fi</Label><Input value={String(form.pm_kofi_url || '')} onChange={(e) => upd('pm_kofi_url', e.target.value)} className="mt-1" placeholder="https://ko-fi.com/carsaimz" /></div>
+                  <div><Label>GitHub Sponsors</Label><Input value={String(form.pm_github_sponsors_url || '')} onChange={(e) => upd('pm_github_sponsors_url', e.target.value)} className="mt-1" placeholder="https://github.com/sponsors/carsaimz" /></div>
+                  <div><Label>Patreon</Label><Input value={String(form.pm_patreon_url || '')} onChange={(e) => upd('pm_patreon_url', e.target.value)} className="mt-1" placeholder="https://patreon.com/…" /></div>
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-secondary/50 px-3 py-2 text-xs font-mono break-all">Webhook: {t('pay.webhookHint')} /api/payments/webhook/&lt;provider&gt;</div>
+            </div>
+
+            <div className="border-t pt-4" />
+            <p className="text-sm font-semibold">{t('pay.manualTitle')} ({t('pay.manualHint')})</p>
             {methods.map((m, i) => (
               <div key={i} className="grid sm:grid-cols-[auto_1fr_1fr_auto] gap-2 items-center">
                 <Select value={m.icon || 'Smartphone'} onValueChange={(v) => { const arr = [...methods]; arr[i] = { ...m, icon: v }; upd('payment_methods', arr) }}>

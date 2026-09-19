@@ -470,15 +470,21 @@ async function handleViews(req: NextRequest) {
 
       // ─── Gamificação (v2.8) ───────────────────────────────────
       case 'leaderboard': {
-        // público: top alunos por pontos (sem dados sensíveis); v2.9: streak 🔥
-        const [up, profiles, ub, badges, streaks] = await Promise.all([
+        // público: top alunos por pontos (sem dados sensíveis); v2.9: streak 🔥; v2.18: cosméticos + VIP
+        const [up, profiles, ub, badges, streaks, cosmetics, items] = await Promise.all([
           all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('study_streaks'),
+          all('user_cosmetics'), all('shop_items'),
         ])
+        const itemById = new Map((items as unknown as { id: string; kind: string; name: string; icon: string; color_from: string; color_to: string }[]).map((i) => [i.id, i]))
         const data = (up as unknown as { user_id: string; points: number; updated_at?: string }[])
           .map((p) => {
             const pr = (profiles as unknown as Profile[]).find((x) => x.id === p.user_id)
             const myBadges = (ub as unknown as { user_id: string; badge_id: string }[]).filter((b) => b.user_id === p.user_id)
             const streak = (streaks as unknown as { user_id: string; current_streak: number }[]).find((s) => s.user_id === p.user_id)
+            const eq = (cosmetics as unknown as { user_id: string; item_id: string; equipped: boolean }[]).filter((c) => c.user_id === p.user_id && c.equipped)
+            const tag = eq.map((c) => itemById.get(c.item_id)).find((i) => i?.kind === 'tag') || null
+            const frame = eq.map((c) => itemById.get(c.item_id)).find((i) => i?.kind === 'frame') || null
+            const vipUntil = pr?.vip_until ? new Date(pr.vip_until) : null
             return {
               user_id: p.user_id,
               points: p.points || 0,
@@ -486,6 +492,9 @@ async function handleViews(req: NextRequest) {
               full_name: pr?.full_name || 'Anónimo',
               avatar_base64: pr?.avatar_base64 || null,
               streak: streak?.current_streak || 0,
+              is_vip: !!vipUntil && vipUntil > new Date(),
+              tag: tag ? { name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to } : null,
+              frame: frame ? { color_from: frame.color_from, color_to: frame.color_to } : null,
               badges: myBadges.map((b) => {
                 const def = (badges as unknown as { id: string; name: string; icon: string }[]).find((x) => x.id === b.badge_id)
                 return def ? { name: def.name, icon: def.icon } : null
@@ -496,6 +505,26 @@ async function handleViews(req: NextRequest) {
           .sort((a, b) => b.points - a.points)
           .slice(0, 50)
         return NextResponse.json({ data })
+      }
+
+      // v2.18: itens possuídos + equipados pelo utilizador (loja de cosméticos)
+      case 'my_cosmetics': {
+        if (!uid) return NextResponse.json({ data: null }, { status: 401 })
+        const [owned, items, profileRow] = await Promise.all([
+          all('user_cosmetics'), all('shop_items'),
+          C.from('profiles').select('equipped_tag_id, equipped_frame_id, vip_until').eq('id', uid).maybeSingle(),
+        ])
+        const pr = (profileRow.data || null) as unknown as { equipped_tag_id: string | null; equipped_frame_id: string | null; vip_until: string | null } | null
+        const itemIds = new Set((owned as unknown as { user_id: string; item_id: string }[]).filter((o) => o.user_id === uid).map((o) => o.item_id))
+        const mine = (items as unknown as Row[]).filter((i) => itemIds.has(String(i.id)))
+        return NextResponse.json({
+          data: {
+            items: mine,
+            equipped_tag_id: pr?.equipped_tag_id || null,
+            equipped_frame_id: pr?.equipped_frame_id || null,
+            vip_until: pr?.vip_until || null,
+          },
+        })
       }
 
       case 'my_gamification': {

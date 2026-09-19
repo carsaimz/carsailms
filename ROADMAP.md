@@ -12,6 +12,18 @@
 
 ## ✅ Concluído / Completed
 
+### v2.18 — Pagamentos automáticos, Loja, Anúncios, RAG de ficheiros, Ambientes (2026-09-19)
+- [x] **Pagamentos automáticos + manuais** (roadmap P1 parcial ✓): clientes REST próprios para **Stripe** (Checkout), **PayPal** (Orders v2), **M-Pesa** (Vodacom OpenAPI C2B push + consulta) e **e-Mola** (Movam configurável); cadeia checkout → confirm/webhook aprova e inscreve automaticamente; métodos manuais (transferência + comprovativo) mantidos; doações com **Buy Me a Coffee, Ko-fi, GitHub Sponsors e Patreon** + checkout automático / Stripe, PayPal, M-Pesa, e-Mola clients + donation support links
+- [x] **Loja de tags, molduras e VIP comprada com pontos**: `/student/shop` (saldo, catálogo por tipo, raridades, equipar) + `/admin/shop` (CRUD + atribuição manual); VIP com badge dourado / points-based cosmetics shop
+- [x] **Tags e molduras em todo lugar**: moldura-anel no avatar (sidebars, leaderboard) e tag equipada junto ao nome / equipped cosmetics everywhere
+- [x] **Anúncios em base64** (HTML/JS/texto/imagem/vídeo) com placements (home/cursos/blog/dashboards) e gestão `/admin/ads` com preview / ads system
+- [x] **RAG de ficheiros**: upload PDF (unpdf)/TXT/MD na base de conhecimento do CarsaiBot / knowledge base file uploads
+- [x] **Relatórios PDF** (roadmap P4 ✓): `/admin/reports` com KPIs e exportação via impressão / PDF reports
+- [x] **Legendas VTT no player** (roadmap P2 parcial ✓): `lessons.subtitles` + `<track>` em vídeos directos + upload `.vtt` no editor de aulas / player captions
+- [x] **Ambientes (temas que mudam o fundo)**: Clássico, Creme, OLED, Oceano, Floresta, Cereja — em ambos os modos / theme looks
+- [x] **Ícone da marca transparente e theme-aware**: favicon SVG (preto no claro/vermelho no escuro), PWA transparente, iOS/APK com base branca (correcção do fundo preto) / transparent brand icons
+- [x] i18n: 140 chaves novas × 8 idiomas — 1152 chaves × 8, 0 em falta
+
 ### v2.17 — Trilhas de aprendizagem, áreas por cargo, RAG institucional (2026-09-19)
 - [x] **Trilhas de aprendizagem end-to-end** (roadmap P2 ✓): tabelas `learning_paths`/`learning_path_items`/`learning_path_enrollments`; catálogo público `/paths` + detalhe com passos numerados `/path?id=…`; página do estudante `/student/paths` com progresso (cursos concluídos / total) e "Continuar" para o próximo curso; gestão admin `/admin/paths` com CRUD, adicionar/remover/reordenar cursos (↑/↓); inscrição dá +10 pontos; slug automático; navegação no menu público, ⌘K, estudante e admin / learning paths with progress tracking
 - [x] **Áreas restritas por cargo**: formador já não entra na área do estudante nem estudante na do formador — redirecção para o painel da própria conta; admin mantém acesso total / strict role-based area guards
@@ -178,7 +190,7 @@
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 + v2.9 + v2.10 + v2.12 + v2.13 + v2.14 + v2.17: `knowledge_chunks` com source `page`, RPC `search_knowledge`, `profiles.referral_code`/`referred_by`, tabelas `learning_paths`/`learning_path_items`/`learning_path_enrollments` — tudo idempotente, seguro re-executar) — **bloqueante para trilhas, base de conhecimento e referências**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.18: knowledge com source `file` + `file_name`, `payments/donations.provider|checkout_ref`, `lessons.subtitles`, tabelas `shop_items`/`shop_purchases`/`user_cosmetics`, `ads`, colunas de perfil `equipped_tag_id/equipped_frame_id/vip_until` — tudo idempotente, seguro re-executar) — **bloqueante para loja, anúncios, legendas, ficheiros RAG e pagamentos automáticos**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -186,15 +198,14 @@
 - [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
 
 ### P1 — Pagamentos e monetização
-- [ ] Integração directa M-Pesa (API Vodacom) — confirmação automática de pagamentos
-- [ ] Integração e-Mola / M-Kesh (API oficial) com webhook
-- [ ] Stripe/PayPal para pagamentos internacionais
+- [ ] Activar credenciais reais nos clientes v2.18: Stripe (sk_live), PayPal (client/secret), M-Pesa Vodacom (API key/public key/sp code), e-Mola (base URL/API key/wallet) em **Configurações → Pagamentos** — os clientes e a cadeia confirm/webhook já estão prontos
 - [ ] Facturação automática (PDF com número fiscal, IVA)
 - [x] Cupões com restrição por curso/categoria e relatório de uso — **v2.12: cupom aplicável no pagamento, validação server-side, consumo na aprovação, relatório em admin/coupons**
+- [x] Integrações de pagamento automático (SDKs/clients) — **v2.18: Stripe/PayPal/M-Pesa/e-Mola com checkout, confirmação no retorno e webhooks; falta colar credenciais reais**
 - [ ] Bursas/descontos por mérito (regras no admin)
 
 ### P2 — Aprendizagem
-- [ ] Player de vídeo melhorado (velocidade, legendas, marca de água com e-mail do aluno)
+- [ ] Player de vídeo melhorado (marca de água ✓ v2.10, velocidade ✓ v2.10, **legendas VTT ✓ v2.18** para vídeos directos; YouTube usa as legendas do próprio vídeo)
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [ ] Trabalhos com prazo + rubricas de avaliação
@@ -221,7 +232,7 @@
 
 ### P4 — Plataforma e infra
 - [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
-- [ ] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos)
+- [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
 - [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; cache ainda pendente**
 - [ ] MFA para admins (Supabase Auth factors)
 - [ ] Rate limiting global distribuído (Upstash/Supabase) — actual é por instância
@@ -235,8 +246,8 @@
 - [ ] SEO avançado: índice de cursos no sitemap com imagens
 - [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
 - [x] Programa de referências (link único por aluno com recompensa) — **v2.14 concluído: código CRS-XXXXXX, link de convite, +50/+20 pontos, notificação e página student/referrals**
-- [ ] Loja de templates/recursos digitais (vendida com M-Pesa)
-- [ ] Assinatura premium (acesso ilimitado a um catálogo por mensalidade)
+- [x] Loja de itens digitais comprados com pontos (tags/molduras/VIP) — **v2.18 concluída: /student/shop + /admin/shop; monetização externa (templates a dinheiro) continua em aberto**
+- [ ] Assinatura premium paga (acesso ilimitado por mensalidade — a base VIP por pontos existe na loja v2.18)
 - [ ] App iOS (Capacitor) quando houver conta Apple Developer
 - [ ] Parcerias com escolas/empresas: contas institucionais com matrícula em lote
 

@@ -16,6 +16,10 @@ export interface Profile {
   status: 'active' | 'suspended'
   fcm_token?: string | null
   preferences?: Record<string, unknown>
+  // v2.18: cosméticos equipados + VIP (loja)
+  equipped_tag_id?: string | null
+  equipped_frame_id?: string | null
+  vip_until?: string | null
   created_at: string
 }
 
@@ -70,6 +74,8 @@ export interface Lesson {
   is_free: boolean
   sort_order: number
   status: number
+  // v2.18: legendas do player — [{lang,label,src}] (src = URL ou base64 VTT)
+  subtitles?: { lang: string; label: string; src: string }[] | null
   created_at: string
 }
 
@@ -144,6 +150,9 @@ export interface Payment {
   currency: string
   status: PaymentStatus
   note?: string | null
+  // v2.18: provedor automático + referência de checkout
+  provider?: string | null
+  checkout_ref?: string | null
   created_at: string
   // agregados
   user_name?: string
@@ -345,4 +354,47 @@ export interface StudentStats {
   certificates: number
   pending_payments: number
   avg_progress: number
+}
+
+// ─── v2.18: Loja, cosméticos e anúncios ──────────────────────
+export type ShopKind = 'tag' | 'frame' | 'vip'
+export type ShopRarity = 'common' | 'rare' | 'epic' | 'legendary'
+
+export interface ShopItem {
+  id: string
+  kind: ShopKind
+  name: string
+  description?: string | null
+  icon: string
+  color_from: string
+  color_to: string
+  rarity: ShopRarity
+  price_points: number
+  duration_days?: number | null
+  vip_only: boolean
+  is_active: boolean
+  created_at?: string
+}
+
+export interface Ad {
+  id: string
+  name: string
+  placement: string
+  kind: 'html' | 'js' | 'text' | 'image' | 'video'
+  content: string
+  link_url?: string | null
+  is_active: boolean
+  priority: number
+  starts_at?: string | null
+  ends_at?: string | null
+  impressions: number
+  clicks: number
+  created_at?: string
+}
+
+export interface MyCosmetics {
+  items: ShopItem[]
+  equipped_tag_id: string | null
+  equipped_frame_id: string | null
+  vip_until: string | null
 }

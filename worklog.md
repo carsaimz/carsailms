@@ -493,3 +493,26 @@ Testes produção v2.17 (curl + agent-browser):
 - /student/paths com shell do estudante: nav "Trilhas" presente, empty state "Ainda não estás inscrito em nenhuma trilha" ✓; 0 erros de página/consola ✓
 - CSS produção contém max-h-[85dvh], w-\[calc\(100\%-2rem\)\], overscroll-contain e .sm\:max-w-lg já não existe no bundle do dialog (causa do esmagamento eliminada) ✓
 - CarsaiBot EN responde (fallback local) ✓; RAG institucional activa após re-importar schema + "Indexar tudo" no admin
+
+---
+Task ID: 20
+Agent: Super Z (main)
+Task: v2.18 — Pagamentos automáticos+manuais (Stripe/PayPal/M-Pesa/e-Mola + BMC), loja (tags/molduras/VIP), anúncios base64, RAG de ficheiros PDF/TXT/MD, relatórios PDF, legendas no player, temas que mudam o fundo, ícone transparente theme-aware
+
+Work Log:
+- Schema v2.18 idempotente: payments/donations +provider|checkout_ref; knowledge_chunks source 'file' + file_name; shop_items/shop_purchases/user_cosmetics; profiles.equipped_tag_id/equipped_frame_id/vip_until; ads (placements, html/js/text/image/video, prioridade, janela de datas)
+- src/lib/payments.ts: clientes REST sem dependências — Stripe Checkout Sessions, PayPal Orders v2+captura, M-Pesa Vodacom (token RSA + c2bPayment + queryTransactionStatus), e-Mola (Movam configurável); providerStatus() expõe apenas flags; SUPPORT_LINK_KEYS
+- APIs: /api/payments/checkout (curso|doação → linha pendente + redirect/instrução), /api/payments/confirm (valida no retorno e aprova+inscreve), /api/payments/webhook/[provider] (stripe/paypal/mpesa/emola), /api/shop (purchase com dedução idempotente no ledger + equip/unequip)
+- src/lib/payments-approve.ts: aprovação idempotente + inscrição automática + e-mail via notifyDataEvent
+- /api/settings: segredos pm_* nunca saem para não-admins (lista SENSITIVE + regex de defesa em profundidade); /api/data: políticas para shop/ads/cosmetics, lessons.subtitles, vip_until/equipped_* só admin; /api/views: leaderboard com tag/frame/vip + vista my_cosmetics
+- UI: PaymentsPage com secção automática (Stripe/PayPal/M-Pesa/e-Mola + telefone para push) e confirmação no retorno (?confirm=…); DonatePage com links de apoio (BMC/Ko-fi/Sponsors/Patreon) + doação automática; /student/shop (comprar/equipar); /admin/shop (CRUD + atribuir); /admin/ads (CRUD base64 com preview); /admin/reports (KPIs + ⌘P PDF); KnowledgeAdmin com upload PDF/TXT/MD; editor de aulas com legendas .vtt; LearnPage com <video>+<track> para mp4/webm; AdSlot em home_top/home_bottom/courses_top/blog_top/student_dashboard/instructor_dashboard
+- Temas: theme-provider + look (classic/cream/oled/ocean/forest/cherry) persistido; globals.css com data-look (fundo/card/popover/sidebar/bordas nos 2 modos); ThemeToggle com grelha de ambientes
+- Marca: favicon src/app/icon.svg + public/icon.svg com prefers-color-scheme (preto claro/vermelho escuro, transparente); icon-512/192 e webps transparentes com glifo vermelho; apple-touch-icon/apple-icon/APK assets com base BRANCA (iOS compõe transparência sobre preto — causa do fundo preto reportado); assets/icon-foreground transparente + icon-background branco (substitui gradiente azul antigo); layout.tsx com icon.svg
+- i18n: scripts/add_i18n_v218.py + v218b.py + hotfix — 140+9 chaves × 8 idiomas = 1152 × 8, 0 em falta; audit_i18n_usage 0 em falta
+- Bump 2.18.0 (package.json, capacitor, footer); CHANGELOG v2.18.0; ROADMAP v2.18 (P1 parcial ✓, P4 ✓, P2 parcial ✓, P5 loja ✓)
+- Validação: tsc --noEmit 0 erros; eslint 0 erros; npm run build OK (rotas novas em /api/payments/*, /api/shop)
+
+Stage Summary:
+- v2.18: pagamentos automáticos prontos a ligar (só faltam as credenciais reais no admin), loja de cosméticos com pontos VIP incluído, anúncios base64 em 7 placements, bot aprende PDF/TXT/MD, relatórios PDF, legendas VTT, 6 ambientes de fundo, ícone preto/vermelho conforme o tema
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria loja/ads/colunas novas; sem isso as páginas novas degradam graciosamente
+- Para activar Stripe: Configurações → Pagamentos → colar sk_live_… + activar; webhooks em /api/payments/webhook/stripe (o confirm do retorno já cobre sem webhook)

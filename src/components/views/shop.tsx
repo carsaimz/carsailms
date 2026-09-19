@@ -1,0 +1,408 @@
+// Carsai LMS — v2.18: Loja (tags, molduras de avatar, VIP) — comprada com pontos
+// ShopPage (/student/shop): saldo, catálogo, comprar, equipar/desequipar
+// ShopAdmin (/admin/shop): CRUD de itens + atribuição manual a utilizadores
+'use client'
+import React, { useCallback, useEffect, useState } from 'react'
+import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api } from '@/lib/client'
+import { UserAvatar, TagChip, Empty, Loading } from '@/components/lms/shared'
+import { cn } from '@/lib/utils'
+import type { ShopItem, ShopKind, ShopRarity, MyCosmetics } from '@/lib/types'
+
+const RARITY_STYLES: Record<ShopRarity, string> = {
+  common: 'bg-stone-500/15 text-stone-600 dark:text-stone-300',
+  rare: 'bg-sky-500/15 text-sky-600 dark:text-sky-300',
+  epic: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
+  legendary: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+}
+
+/** Pré-visualização do item (tag / moldura / VIP) */
+function ItemPreview({ item }: { item: ShopItem }) {
+  if (item.kind === 'frame') {
+    return (
+      <div className="flex items-center justify-center py-4">
+        <span className="inline-flex rounded-full p-[3px]" style={{ background: `linear-gradient(135deg, ${item.color_from}, ${item.color_to})` }}>
+          <span className="inline-flex rounded-full p-[2px] bg-background">
+            <UserAvatar name="C" className="w-14 h-14 text-lg" />
+          </span>
+        </span>
+      </div>
+    )
+  }
+  if (item.kind === 'tag') {
+    return (
+      <div className="flex items-center justify-center py-5">
+        <TagChip tag={{ name: item.name, icon: item.icon, color_from: item.color_from, color_to: item.color_to }} className="text-xs px-3 py-1" />
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-center justify-center py-4">
+      <span className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center">
+        <Crown className="w-7 h-7 text-black/70" />
+      </span>
+    </div>
+  )
+}
+
+export function ShopPage() {
+  const { t } = useI18n()
+  const { profile, cosmetics, loadCosmetics } = useApp()
+  const [items, setItems] = useState<ShopItem[] | null>(null)
+  const [points, setPoints] = useState<number | null>(null)
+  const [mine, setMine] = useState<MyCosmetics | null>(cosmetics)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const [it, pt, mc] = await Promise.all([
+        api.data<ShopItem>({ op: 'select', table: 'shop_items', filters: [{ op: 'eq', col: 'is_active', val: true }], order: { col: 'price_points', ascending: true } }),
+        api.data<{ points: number }>({ op: 'select', table: 'user_points', filters: [{ op: 'eq', col: 'user_id', val: profile?.id || '' }], single: true }),
+        api.view<MyCosmetics>('my_cosmetics'),
+      ])
+      setItems((it.data as unknown as ShopItem[]) || [])
+      setPoints(Number((pt.data as unknown as { points: number } | null)?.points || 0))
+      setMine(mc.data || null)
+    } catch { setItems([]) }
+  }, [profile?.id])
+
+  useEffect(() => { if (profile) void load() }, [profile, load])
+
+  const buy = async (item: ShopItem) => {
+    if (!confirm(t('shop.confirmBuy').replace('{name}', item.name).replace('{price}', String(item.price_points)))) return
+    setBusyId(item.id)
+    try {
+      await api.shop('purchase', item.id)
+      toast.success(t('shop.bought'))
+      await load()
+      await loadCosmetics()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  const equip = async (item: ShopItem, on: boolean) => {
+    setBusyId(item.id)
+    try {
+      await api.shop('equip', item.id, on)
+      toast.success(on ? t('shop.equipped') : t('shop.unequipped'))
+      await load()
+      await loadCosmetics()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  const ownedIds = new Set((mine?.items || []).map((i) => i.id))
+  const isVip = mine?.vip_until ? new Date(mine.vip_until) > new Date() : false
+
+  const sections: { kind: ShopKind; icon: React.ComponentType<{ className?: string }> }[] = [
+    { kind: 'tag', icon: Tag },
+    { kind: 'frame', icon: Frame },
+    { kind: 'vip', icon: Crown },
+  ]
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="student-shop">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('shop.subtitle')}</p>
+        </div>
+        <Card className="py-0">
+          <CardContent className="px-5 py-3 flex items-center gap-3">
+            <Coins className="w-6 h-6 text-amber-500" />
+            <div>
+              <p className="text-xs text-muted-foreground">{t('shop.balance')}</p>
+              <p className="text-xl font-bold leading-none">{points ?? '—'}</p>
+            </div>
+            {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
+          </CardContent>
+        </Card>
+      </div>
+
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
+        sections.map(({ kind, icon: Icon }) => {
+          const list = items.filter((i) => i.kind === kind)
+          if (list.length === 0) return null
+          return (
+            <div key={kind}>
+              <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Icon className="w-5 h-5 text-primary" /> {t(`shop.kind_${kind}`)}</h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {list.map((item) => {
+                  const owned = ownedIds.has(item.id)
+                  const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : false
+                  return (
+                    <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
+                      <CardContent className="p-4 flex-1 flex flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{item.icon} {item.name}</p>
+                            {item.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.description}</p>}
+                          </div>
+                          <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
+                            {t(`shop.rarity_${item.rarity}`)}
+                          </span>
+                        </div>
+                        <ItemPreview item={item} />
+                        <div className="mt-auto space-y-2">
+                          <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
+                          {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
+                            item.kind === 'vip' ? (
+                              <Button variant="outline" size="sm" className="w-full" disabled>
+                                <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.owned')}
+                              </Button>
+                            ) : equipped ? (
+                              <Button variant="outline" size="sm" className="w-full" onClick={() => void equip(item, false)} disabled={busyId === item.id}>
+                                {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
+                              </Button>
+                            ) : (
+                              <Button size="sm" className="w-full" onClick={() => void equip(item, true)} disabled={busyId === item.id}>
+                                {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
+                              </Button>
+                            )
+                          ) : (
+                            <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points} data-testid={`shop-buy-${item.id}`}>
+                              {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
+                              {(points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
+
+// ─── Admin: CRUD de itens + atribuição manual ────────────────
+const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true }
+
+export function ShopAdmin() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<ShopItem[] | null>(null)
+  const [open, setOpen] = useState(false)
+  const [editId, setEditId] = useState<string | null>(null)
+  const [form, setForm] = useState<typeof EMPTY_FORM>(EMPTY_FORM)
+  const [busy, setBusy] = useState(false)
+  // atribuição manual
+  const [grantOpen, setGrantOpen] = useState(false)
+  const [grantItem, setGrantItem] = useState<ShopItem | null>(null)
+  const [userQuery, setUserQuery] = useState('')
+  const [userResults, setUserResults] = useState<{ id: string; full_name: string; email: string }[]>([])
+
+  const load = useCallback(() => {
+    api.data<ShopItem>({ op: 'select', table: 'shop_items', order: { col: 'price_points', ascending: true } })
+      .then((r) => setItems((r.data as unknown as ShopItem[]) || []))
+      .catch(() => setItems([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const searchUsers = async (q: string) => {
+    setUserQuery(q)
+    if (q.trim().length < 2) return setUserResults([])
+    try {
+      const r = await api.data<{ id: string; full_name: string; email: string }>({ op: 'select', table: 'profiles', filters: [{ op: 'or', col: '', val: `full_name.ilike.%${q}%,email.ilike.%${q}%` }], limit: 8 })
+      setUserResults((r.data as unknown as { id: string; full_name: string; email: string }[]) || [])
+    } catch { setUserResults([]) }
+  }
+
+  const save = async () => {
+    if (!form.name.trim()) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      const payload = { ...form, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null }
+      if (editId) await api.data({ op: 'update', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
+      else await api.data({ op: 'insert', table: 'shop_items', payload })
+      toast.success(t('c.saved'))
+      setOpen(false); setEditId(null); setForm(EMPTY_FORM)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const remove = async (id: string) => {
+    if (!confirm(t('shop.confirmDelete'))) return
+    try { await api.data({ op: 'delete', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: id }] }); toast.success(t('c.deleted')); load() }
+    catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const grant = async (userId: string) => {
+    if (!grantItem) return
+    try {
+      if (grantItem.kind === 'vip') {
+        // VIP manual: cria compra + extensão directa via perfil (30 dias por defeito)
+        const days = Number(grantItem.duration_days || 30)
+        await api.data({ op: 'insert', table: 'shop_purchases', payload: { user_id: userId, item_id: grantItem.id, price_paid: 0 } })
+        const pr = await api.data<{ vip_until?: string }>({ op: 'select', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: userId }], single: true })
+        const cur = (pr.data as unknown as { vip_until?: string } | null)?.vip_until
+        const base = cur && new Date(cur) > new Date() ? new Date(cur) : new Date()
+        await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: userId }], payload: { vip_until: new Date(base.getTime() + days * 86_400_000).toISOString() } })
+      } else {
+        await api.data({ op: 'insert', table: 'shop_purchases', payload: { user_id: userId, item_id: grantItem.id, price_paid: 0 } })
+        await api.data({ op: 'upsert', table: 'user_cosmetics', payload: { user_id: userId, item_id: grantItem.id, equipped: false } })
+      }
+      toast.success(t('shop.granted'))
+      setGrantOpen(false); setGrantItem(null); setUserResults([]); setUserQuery('')
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-shop">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.adminTitle')}</h1>
+          <p className="text-muted-foreground mt-1">{t('shop.adminSubtitle')}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => { setGrantItem(items?.[0] || null); setGrantOpen(true) }} data-testid="shop-grant">
+            <Sparkles className="w-4 h-4 mr-1.5" /> {t('shop.grant')}
+          </Button>
+          <Button onClick={() => { setEditId(null); setForm(EMPTY_FORM); setOpen(true) }} data-testid="shop-create">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
+          </Button>
+        </div>
+      </div>
+
+      {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {items.map((item) => (
+            <Card key={item.id} className="py-0">
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{item.icon} {item.name}</p>
+                    <p className="text-xs text-muted-foreground">{t(`shop.kind_${item.kind}`)} · {item.price_points} pts</p>
+                  </div>
+                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
+                    {t(`shop.rarity_${item.rarity}`)}
+                  </span>
+                </div>
+                <ItemPreview item={item} />
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant={item.is_active ? 'default' : 'secondary'} className={item.is_active ? 'bg-emerald-600' : ''}>
+                    {item.is_active ? t('c.active') : t('c.inactive')}
+                  </Badge>
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30 } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* diálogo criar/editar */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>{editId ? t('shop.editItem') : t('shop.newItem')}</DialogTitle></DialogHeader>
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('shop.kind')}</Label>
+                <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v as ShopKind })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tag">{t('shop.kind_tag')}</SelectItem>
+                    <SelectItem value="frame">{t('shop.kind_frame')}</SelectItem>
+                    <SelectItem value="vip">{t('shop.kind_vip')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>{t('shop.rarity')}</Label>
+                <Select value={form.rarity} onValueChange={(v) => setForm({ ...form, rarity: v as ShopRarity })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="common">{t('shop.rarity_common')}</SelectItem>
+                    <SelectItem value="rare">{t('shop.rarity_rare')}</SelectItem>
+                    <SelectItem value="epic">{t('shop.rarity_epic')}</SelectItem>
+                    <SelectItem value="legendary">{t('shop.rarity_legendary')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-[1fr_80px] gap-3">
+              <div><Label>{t('shop.name')}</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('shop.icon')}</Label><Input value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })} className="mt-1.5 text-center" maxLength={4} /></div>
+            </div>
+            <div><Label>{t('shop.description')}</Label><Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1.5" /></div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>{t('shop.colorFrom')}</Label>
+                <input type="color" value={form.color_from} onChange={(e) => setForm({ ...form, color_from: e.target.value })} className="mt-1.5 h-9 w-full rounded-lg border cursor-pointer bg-transparent" />
+              </div>
+              <div>
+                <Label>{t('shop.colorTo')}</Label>
+                <input type="color" value={form.color_to} onChange={(e) => setForm({ ...form, color_to: e.target.value })} className="mt-1.5 h-9 w-full rounded-lg border cursor-pointer bg-transparent" />
+              </div>
+              <div><Label>{t('shop.price')}</Label><Input type="number" min="0" value={form.price_points} onChange={(e) => setForm({ ...form, price_points: Number(e.target.value) })} className="mt-1.5" /></div>
+            </div>
+            {form.kind === 'vip' && (
+              <div><Label>{t('shop.duration')}</Label><Input type="number" min="1" value={form.duration_days} onChange={(e) => setForm({ ...form, duration_days: Number(e.target.value) })} className="mt-1.5" /></div>
+            )}
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 text-sm"><Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /> {t('shop.active')}</label>
+              <label className="flex items-center gap-2 text-sm"><Switch checked={form.vip_only} onCheckedChange={(v) => setForm({ ...form, vip_only: v })} /> {t('shop.vipOnly')}</label>
+            </div>
+            <div className="flex items-center justify-center py-2 rounded-xl bg-secondary/40">
+              <ItemPreview item={{ ...form, id: 'preview' } as ShopItem} />
+            </div>
+            <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* diálogo atribuir a utilizador */}
+      <Dialog open={grantOpen} onOpenChange={setGrantOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('shop.grant')}</DialogTitle></DialogHeader>
+          <div className="space-y-3.5">
+            <div>
+              <Label>{t('shop.item')}</Label>
+              <Select value={grantItem?.id || ''} onValueChange={(v) => setGrantItem(items?.find((i) => i.id === v) || null)}>
+                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(items || []).map((i) => <SelectItem key={i.id} value={i.id}>{i.icon} {i.name} ({t(`shop.kind_${i.kind}`)})</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>{t('shop.findUser')}</Label>
+              <Input value={userQuery} onChange={(e) => void searchUsers(e.target.value)} placeholder={t('shop.findUserPh')} className="mt-1.5" />
+              <div className="mt-2 space-y-1">
+                {userResults.map((u) => (
+                  <button key={u.id} onClick={() => void grant(u.id)}
+                    className="w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm hover:bg-secondary">
+                    <UserAvatar name={u.full_name} className="w-8 h-8 text-xs" />
+                    <span className="min-w-0"><span className="block truncate font-medium">{u.full_name}</span><span className="block truncate text-xs text-muted-foreground">{u.email}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

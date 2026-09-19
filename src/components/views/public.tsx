@@ -23,6 +23,7 @@ import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, RichContent, Loading, Empty } from '@/components/lms/shared'
+import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
 type CourseFull = Course & {
@@ -76,6 +77,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* v2.18: anúncio após o hero (quando existir) */}
+      <div className="max-w-7xl mx-auto px-4"><AdSlot placement="home_top" className="mt-8" /></div>
 
       {/* Estatísticas */}
       <section className="border-y bg-muted/40">
@@ -159,6 +163,8 @@ export function HomePage() {
           </Button>
         </div>
       </section>
+      {/* v2.18: anúncio no fundo da home (quando existir) */}
+      <div className="max-w-7xl mx-auto px-4 pb-10"><AdSlot placement="home_bottom" /></div>
     </div>
   )
 }
@@ -197,6 +203,9 @@ export function CoursesPage() {
     <div className="max-w-7xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1>
       <p className="text-muted-foreground mt-1">{t('co.browseSub')}</p>
+
+      {/* v2.18: anúncio no topo do catálogo (quando existir) */}
+      <AdSlot placement="courses_top" className="mt-6" />
 
       {/* Filtros */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
@@ -460,6 +469,8 @@ export function BlogPage() {
     <div className="max-w-7xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold">{t('bl.title')}</h1>
       <p className="text-muted-foreground mt-1">{t('bl.sub')}</p>
+      {/* v2.18: anúncio no topo do blog (quando existir) */}
+      <AdSlot placement="blog_top" className="mt-6" />
       {!posts ? <Loading /> : posts.length === 0 ? <Empty title={t('c.noData')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
           {posts.map((p) => (

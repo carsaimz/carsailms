@@ -13,7 +13,8 @@ import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
-import { UserAvatar } from '@/components/lms/shared'
+import { UserAvatar, TagChip } from '@/components/lms/shared'
+import type { ShopItem } from '@/lib/types'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
   /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
@@ -47,9 +48,13 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function Header() {
   const { t, lang, setLang } = useI18n()
-  const { profile, navigate, route, logout } = useApp()
+  const { profile, navigate, route, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
+  // v2.18: moldura/tag equipada + VIP (loja)
+  const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
+  const tag = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_tag_id) as ShopItem | undefined
+  const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
 
   const go = (path: string, params?: Record<string, string>) => { setOpen(false); navigate(path, params) }
 
@@ -96,12 +101,16 @@ export function Header() {
   const accountBlock = profile ? (
     <div>
       <div className="flex items-center gap-3">
-        <UserAvatar src={profile.avatar_base64} name={profile.full_name} className="w-10 h-10 text-sm" />
+        <UserAvatar src={profile.avatar_base64} name={profile.full_name} className="w-10 h-10 text-sm" frame={frame || null} />
         <div className="min-w-0">
-          <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+            {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
+          </div>
           <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
         </div>
       </div>
+      {tag && <div className="mt-2"><TagChip tag={tag} /></div>}
       <div className="grid grid-cols-2 gap-2 mt-3">
         <Button size="sm" variant="outline" onClick={() => go(dashPath)} className="justify-start">
           <LayoutDashboard className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.dashboard')}</span>
@@ -343,7 +352,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.17.0</span>
+            <span>Carsai LMS v2.18.0</span>
           </p>
         </div>
       </div>

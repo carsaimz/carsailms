@@ -64,6 +64,9 @@ export const api = {
     },
     index: (courseId?: string) => post<{ ok: boolean; indexed: number; capped: boolean; embeddings_used: boolean; embed_model?: string }>('/api/knowledge', { action: 'index', ...(courseId ? { course_id: courseId } : {}) }),
     remove: (courseId: string) => post<{ ok: boolean }>('/api/knowledge', { action: 'delete', course_id: courseId }),
+    uploadFile: (fileName: string, mime: string, dataBase64: string, title?: string) =>
+      post<{ ok: boolean; indexed: number; embeddings_used: boolean }>('/api/knowledge', { action: 'upload_file', file_name: fileName, mime, data_base64: dataBase64, title }),
+    removeFile: (fileName: string) => post<{ ok: boolean }>('/api/knowledge', { action: 'delete_file', file_name: fileName }),
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
@@ -127,6 +130,15 @@ export const api = {
     }
     return { text: full, engine }
   },
+  /** v2.18: checkout automático (Stripe/PayPal/M-Pesa/e-Mola) */
+  paymentsCheckout: <T = { ok: boolean; payment_id?: string; donation_id?: string; redirect_url?: string | null; instruction?: string | null }>(payload: Record<string, unknown>) =>
+    post<T>('/api/payments/checkout', payload),
+  /** v2.18: confirmação no retorno do checkout (redirect flows) */
+  paymentsConfirm: (payload: { provider: string; ref: string; kind?: 'course' | 'donation'; session_id?: string; token?: string }) =>
+    post<{ ok: boolean; pending?: boolean; error?: string }>('/api/payments/confirm', payload),
+  /** v2.18: loja — comprar/equipar itens com pontos */
+  shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
+    post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
 }

@@ -20,6 +20,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+import { AdSlot } from '@/components/lms/ad-slot'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion } from '@/lib/types'
 
@@ -73,6 +74,8 @@ export function InstructorDashboard() {
           <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
         </Button>
       </div>
+      {/* v2.18: anúncio do painel do formador (quando existir) */}
+      <AdSlot placement="instructor_dashboard" />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
@@ -192,6 +195,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [busy, setBusy] = useState(false)
   const [savedId, setSavedId] = useState<string | null>(isNew ? null : courseId)
   const [lessonDialog, setLessonDialog] = useState<null | Partial<Lesson>>(null)
+  // v2.18: legendas VTT da lição — [{lang,label,src}]
+  const [subsList, setSubsList] = useState<{ lang: string; label: string; src: string }[]>([])
   const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
   // v2.13: geração de descrições por IA
   const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
@@ -280,6 +285,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         is_free: !!lessonDialog.is_free,
         sort_order: Number(lessonDialog.sort_order) || lessons.length + 1,
         status: 1,
+        // v2.18: legendas VTT do player (URL ou base64)
+        subtitles: subsList.length ? subsList : null,
       }
       if (lessonDialog.id) {
         await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: lessonDialog.id }], payload })
@@ -429,7 +436,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
-              <Button size="sm" onClick={() => setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false })}>
+              <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }}>
                 <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
               </Button>
             </div>
@@ -451,7 +458,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                     </p>
                   </div>
                   {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
-                  <Button size="icon" variant="ghost" onClick={() => setLessonDialog(l)} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" onClick={() => { setSubsList((l.subtitles as { lang: string; label: string; src: string }[] | null) || []); setLessonDialog(l) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => delLesson(l.id)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               ))}
@@ -501,7 +508,38 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               </div>
               {lessonDialog.lesson_type === 'video' && (
                 <div><Label>{t('in.videoUrl')}</Label>
-                  <Input value={lessonDialog.video_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=…" data-testid="lesson-video-url" /></div>
+                  <Input value={lessonDialog.video_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=… ou https://…/aula.mp4" data-testid="lesson-video-url" /></div>
+              )}
+              {/* v2.18: legendas VTT (só para vídeo directo mp4/webm; YouTube usa as do próprio vídeo) */}
+              {lessonDialog.lesson_type === 'video' && (
+                <div>
+                  <Label>{t('in.subtitles')} <span className="text-muted-foreground">({t('in.subtitlesHint')})</span></Label>
+                  <div className="mt-1.5 space-y-2">
+                    {subsList.map((s, i) => (
+                      <div key={i} className="flex gap-2 items-center">
+                        <Input value={s.lang} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, lang: e.target.value.toLowerCase().slice(0, 5) } : x))} className="w-20" placeholder="pt" aria-label="lang" />
+                        <Input value={s.label} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, label: e.target.value } : x))} className="w-28" placeholder="Português" aria-label="label" />
+                        <Input value={s.src.startsWith('data:') ? '✓ ficheiro VTT' : s.src} disabled={s.src.startsWith('data:')}
+                          onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, src: e.target.value } : x))} className="flex-1 font-mono text-xs" placeholder="URL .vtt ou ficheiro" aria-label="src" />
+                        <Button type="button" size="icon" variant="ghost" className="text-rose-600" onClick={() => setSubsList(subsList.filter((_, xi) => xi !== i))}><Trash2 className="w-4 h-4" /></Button>
+                      </div>
+                    ))}
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => setSubsList([...subsList, { lang: 'pt', label: 'Português', src: '' }])}>
+                        <Plus className="w-4 h-4 mr-1.5" /> {t('in.addSubtitle')}
+                      </Button>
+                      <label className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-secondary/60 text-xs">
+                        <Upload className="w-3.5 h-3.5" /> {t('in.uploadVtt')}
+                        <input type="file" accept=".vtt,text/vtt" className="hidden" onChange={async (e) => {
+                          const f = e.target.files?.[0]; if (!f) return
+                          const b64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(f) })
+                          const lang = (f.name.split('.')[0] || 'pt').slice(0, 5).toLowerCase()
+                          setSubsList((l) => [...l.filter((x) => x.lang !== lang), { lang, label: f.name.replace(/\.vtt$/i, ''), src: b64 }])
+                        }} />
+                      </label>
+                    </div>
+                  </div>
+                </div>
               )}
               {lessonDialog.lesson_type === 'text' && (
                 <div><Label>{t('in.textContent')}</Label>

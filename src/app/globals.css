@@ -126,6 +126,36 @@
 :root[data-theme="mono"] { --primary: oklch(0.205 0 0); --ring: oklch(0.4 0 0); --sidebar-primary: oklch(0.205 0 0); }
 .dark[data-theme="mono"] { --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0); --ring: oklch(0.556 0 0); --sidebar-primary: oklch(0.922 0 0); }
 
+/* ─── v2.18: Ambientes (temas que mudam o fundo) ────────────── */
+/* Creme — papel quente (claro) / castanho profundo (escuro) */
+:root[data-look="cream"] { --background: oklch(0.965 0.017 85); --card: oklch(0.982 0.012 85); --popover: oklch(0.982 0.012 85); --secondary: oklch(0.94 0.022 82); --muted: oklch(0.94 0.022 82); --accent: oklch(0.94 0.022 82); --sidebar: oklch(0.975 0.014 85); --border: oklch(0.885 0.025 80); --input: oklch(0.885 0.025 80); }
+.dark[data-look="cream"] { --background: oklch(0.19 0.014 70); --card: oklch(0.235 0.016 70); --popover: oklch(0.235 0.016 70); --secondary: oklch(0.28 0.018 70); --muted: oklch(0.28 0.018 70); --accent: oklch(0.28 0.018 70); --sidebar: oklch(0.235 0.016 70); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* OLED — preto puro no escuro (poupança de bateria) */
+.dark[data-look="oled"] { --background: oklch(0 0 0); --card: oklch(0.12 0 0); --popover: oklch(0.12 0 0); --secondary: oklch(0.18 0 0); --muted: oklch(0.18 0 0); --accent: oklch(0.18 0 0); --sidebar: oklch(0.12 0 0); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* Oceano — azul frio claro / azul-noite profundo */
+:root[data-look="ocean"] { --background: oklch(0.972 0.011 230); --card: oklch(0.985 0.008 230); --popover: oklch(0.985 0.008 230); --secondary: oklch(0.945 0.016 230); --muted: oklch(0.945 0.016 230); --accent: oklch(0.945 0.016 230); --sidebar: oklch(0.98 0.01 230); --border: oklch(0.9 0.02 230); --input: oklch(0.9 0.02 230); }
+.dark[data-look="ocean"] { --background: oklch(0.165 0.03 250); --card: oklch(0.205 0.032 250); --popover: oklch(0.205 0.032 250); --secondary: oklch(0.255 0.035 250); --muted: oklch(0.255 0.035 250); --accent: oklch(0.255 0.035 250); --sidebar: oklch(0.205 0.032 250); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* Floresta — verde suave / verde-noite */
+:root[data-look="forest"] { --background: oklch(0.972 0.012 150); --card: oklch(0.985 0.009 150); --popover: oklch(0.985 0.009 150); --secondary: oklch(0.945 0.018 150); --muted: oklch(0.945 0.018 150); --accent: oklch(0.945 0.018 150); --sidebar: oklch(0.98 0.011 150); --border: oklch(0.9 0.022 150); --input: oklch(0.9 0.022 150); }
+.dark[data-look="forest"] { --background: oklch(0.16 0.025 155); --card: oklch(0.2 0.028 155); --popover: oklch(0.2 0.028 155); --secondary: oklch(0.25 0.03 155); --muted: oklch(0.25 0.03 155); --accent: oklch(0.25 0.03 155); --sidebar: oklch(0.2 0.028 155); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* Cereja — rosa pálido / vinho profundo */
+:root[data-look="cherry"] { --background: oklch(0.972 0.012 20); --card: oklch(0.985 0.009 20); --popover: oklch(0.985 0.009 20); --secondary: oklch(0.945 0.016 20); --muted: oklch(0.945 0.016 20); --accent: oklch(0.945 0.016 20); --sidebar: oklch(0.98 0.01 20); --border: oklch(0.9 0.02 20); --input: oklch(0.9 0.02 20); }
+.dark[data-look="cherry"] { --background: oklch(0.16 0.025 15); --card: oklch(0.2 0.028 15); --popover: oklch(0.2 0.028 15); --secondary: oklch(0.25 0.03 15); --muted: oklch(0.25 0.03 15); --accent: oklch(0.25 0.03 15); --sidebar: oklch(0.2 0.028 15); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+
+/* ─── v2.18: Impressão (relatórios PDF via ⌘P) ──────────────── */
+@media print {
+  header, aside, nav, .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .print-area, .print-area * { color: #000 !important; }
+  .print-area { box-shadow: none !important; border: 0 !important; }
+  .print-break { break-inside: avoid; }
+}
+
+/* ─── v2.18: Anúncios (AdSlot) ──────────────────────────────── */
+.ad-slot img { max-width: 100%; height: auto; border-radius: 0.75rem; display: block; }
+.ad-slot video { max-width: 100%; border-radius: 0.75rem; display: block; }
+.ad-slot iframe { max-width: 100%; border: 0; }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

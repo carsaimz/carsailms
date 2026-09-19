@@ -1,9 +1,10 @@
 // Carsai LMS — v2.13: Base de conhecimento do CarsaiBot (RAG próprio) — admin
 // Indexa o conteúdo dos cursos (lições) em chunks com embeddings opcionais;
 // sem provedor de embeddings, a busca lexical (tsvector pt) alimenta o bot.
+// v2.18: upload de ficheiros PDF/TXT/MD como fonte extra de conhecimento.
 'use client'
 import React, { useEffect, useState, useCallback } from 'react'
-import { BrainCircuit, RefreshCw, Database, Zap, Trash2, Sparkles, Layers } from 'lucide-react'
+import { BrainCircuit, RefreshCw, Database, Zap, Trash2, Sparkles, Layers, FileUp, FileText, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +18,7 @@ interface KnowledgeStatus {
   embed_dim: number
   total_chunks: number
   embedded_chunks: number
+  files?: { name: string; chunks: number }[]
   courses: { id: string; title: string; status: string; chunks: number }[]
 }
 
@@ -25,6 +27,8 @@ export function KnowledgeAdmin() {
   const [data, setData] = useState<KnowledgeStatus | null>(null)
   const [err, setErr] = useState(false)
   const [busyCourse, setBusyCourse] = useState<string | 'all' | null>(null)
+  // v2.18: upload de ficheiros (PDF/TXT/MD)
+  const [uploading, setUploading] = useState(false)
 
   const load = useCallback(async () => {
     setErr(false)
@@ -67,6 +71,25 @@ export function KnowledgeAdmin() {
     } finally { setBusyCourse(null) }
   }
 
+  // v2.18: upload e indexação de ficheiro (PDF/TXT/MD)
+  const uploadFile = async (file: File) => {
+    if (file.size > 8 * 1024 * 1024) return toast.error(t('kn.fileTooBig'))
+    setUploading(true)
+    try {
+      const b64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(file) })
+      const r = await api.knowledge.uploadFile(file.name, file.type, b64)
+      toast.success(`${t('kn.fileIndexed')} ${r.indexed}${r.embeddings_used ? ' · embeddings' : ''}`)
+      await load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('kn.indexFail'))
+    } finally { setUploading(false) }
+  }
+
+  const removeFile = async (name: string) => {
+    try { await api.knowledge.removeFile(name); toast.success(t('kn.removed')); await load() }
+    catch (e) { toast.error(e instanceof Error ? e.message : t('kn.indexFail')) }
+  }
+
   if (err) return <Empty icon={BrainCircuit} title={t('kn.noData')} />
   if (!data) return <Loading />
 
@@ -101,6 +124,37 @@ export function KnowledgeAdmin() {
       <Card className="py-0">
         <CardContent className="p-4 text-sm text-muted-foreground leading-relaxed">
           {lexicalOnly ? t('kn.embOffHint') : t('kn.embOnHint')}
+        </CardContent>
+      </Card>
+
+      {/* v2.18: ficheiros (PDF/TXT/MD) — conhecimento extra do bot */}
+      <Card className="py-0">
+        <CardContent className="p-5 space-y-3" data-testid="knowledge-files">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p className="font-semibold flex items-center gap-2"><FileText className="w-4.5 h-4.5 text-orange-500" /> {t('kn.filesTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('kn.filesHint')}</p>
+            </div>
+            <label className="inline-flex items-center gap-1.5 h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground cursor-pointer hover:bg-primary/90">
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />} {t('kn.uploadFile')}
+              <input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" className="hidden"
+                onChange={async (e) => { const f = e.target.files?.[0]; if (f) await uploadFile(f); e.currentTarget.value = '' }} />
+            </label>
+          </div>
+          {(!data.files || data.files.length === 0) ? (
+            <p className="text-xs text-muted-foreground">{t('kn.noFiles')}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.files.map((f) => (
+                <div key={f.name} className="flex items-center gap-3 rounded-xl border px-3 py-2">
+                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm truncate flex-1" title={f.name}>{f.name}</span>
+                  <Badge variant="outline" className="text-[10px] shrink-0">{f.chunks} {t('kn.chunks')}</Badge>
+                  <Button size="icon" variant="ghost" className="text-rose-600 shrink-0" onClick={() => void removeFile(f.name)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

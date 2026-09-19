@@ -1325,5 +1325,102 @@ alter table knowledge_chunks add constraint knowledge_chunks_source_check
 create index if not exists idx_kc_source on knowledge_chunks(source);
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.17
+-- v2.18 — Pagamentos automáticos, Loja (tags/molduras/VIP),
+--         Anúncios e ficheiros na base de conhecimento
+-- (idempotente — seguro re-executar, não perde dados)
+-- ============================================================
+
+-- ── Pagamentos automáticos: provedor + referência de checkout ──
+alter table payments add column if not exists provider text;
+alter table payments add column if not exists checkout_ref text;
+create index if not exists idx_payments_checkout on payments(checkout_ref) where checkout_ref is not null;
+alter table donations add column if not exists provider text;
+alter table donations add column if not exists checkout_ref text;
+create index if not exists idx_donations_checkout on donations(checkout_ref) where checkout_ref is not null;
+
+-- ── RAG: ficheiros (PDF/TXT/MD) como fonte de conhecimento ──
+alter table knowledge_chunks drop constraint if exists knowledge_chunks_source_check;
+alter table knowledge_chunks add constraint knowledge_chunks_source_check
+  check (source in ('lesson','course','page','file'));
+alter table knowledge_chunks add column if not exists file_name text;
+create index if not exists idx_kc_file on knowledge_chunks(file_name) where file_name is not null;
+
+-- ── Loja: itens (tags, molduras de avatar, VIP) ──
+create table if not exists shop_items (
+  id uuid primary key default uuid_generate_v4(),
+  kind text not null check (kind in ('tag','frame','vip')),
+  name text not null,
+  description text,
+  icon text not null default '✨',
+  color_from text not null default '#f97316',
+  color_to text not null default '#e11d48',
+  rarity text not null default 'common' check (rarity in ('common','rare','epic','legendary')),
+  price_points integer not null default 100,
+  duration_days integer,
+  vip_only boolean not null default false,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_shop_items_kind on shop_items(kind);
+
+create table if not exists shop_purchases (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  item_id uuid not null references shop_items(id) on delete cascade,
+  price_paid integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique(user_id, item_id)
+);
+create index if not exists idx_shop_purchases_user on shop_purchases(user_id);
+
+-- posse de cosméticos (tag/moldura) + estado equipado
+create table if not exists user_cosmetics (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  item_id uuid not null references shop_items(id) on delete cascade,
+  equipped boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique(user_id, item_id)
+);
+create index if not exists idx_user_cosmetics_user on user_cosmetics(user_id);
+
+-- item de tag/moldura equipado + assinatura VIP
+alter table profiles add column if not exists equipped_tag_id uuid references shop_items(id) on delete set null;
+alter table profiles add column if not exists equipped_frame_id uuid references shop_items(id) on delete set null;
+alter table profiles add column if not exists vip_until timestamptz;
+
+alter table shop_items enable row level security;
+drop policy if exists "shop_items_read" on shop_items;
+create policy "shop_items_read" on shop_items for select using (true);
+alter table shop_purchases enable row level security;
+drop policy if exists "shop_purchases_read" on shop_purchases;
+create policy "shop_purchases_read" on shop_purchases for select using (true);
+alter table user_cosmetics enable row level security;
+drop policy if exists "user_cosmetics_read" on user_cosmetics;
+create policy "user_cosmetics_read" on user_cosmetics for select using (true);
+
+-- ── Anúncios (HTML, JS, texto, imagem, vídeo — em base64 quando binário) ──
+create table if not exists ads (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  placement text not null default 'home_top'
+    check (placement in ('home_top','home_mid','home_bottom','courses_top','blog_top','student_dashboard','instructor_dashboard')),
+  kind text not null default 'html' check (kind in ('html','js','text','image','video')),
+  content text not null default '',
+  link_url text,
+  is_active boolean not null default true,
+  priority integer not null default 0,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  impressions integer not null default 0,
+  clicks integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_ads_placement on ads(placement) where is_active;
+alter table ads enable row level security;
+drop policy if exists "ads_read" on ads;
+create policy "ads_read" on ads for select using (true);
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.18
 -- ============================================================

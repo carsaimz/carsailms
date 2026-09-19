@@ -107,22 +107,57 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
 /**
  * v2.15 — Avatar do utilizador: mostra a imagem de perfil (avatar_base64) quando existe,
  * senão a inicial do nome num gradiente. Usado em todas as áreas (sidebars, header, chat).
+ * v2.18 — Molduras da loja: `frame` desenha um anel com gradiente à volta do avatar.
  */
-export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbackClass = 'from-orange-500 to-rose-600', rounded = 'rounded-full' }: {
+export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbackClass = 'from-orange-500 to-rose-600', rounded = 'rounded-full', frame }: {
   src?: string | null
   name?: string | null
   className?: string
   fallbackClass?: string
   rounded?: string
+  frame?: { color_from: string; color_to: string } | null
 }) {
   const initial = (name || 'U').trim().charAt(0).toUpperCase()
-  if (src) {
-    return <img src={src} alt={name || 'Avatar'} className={cn(rounded, 'object-cover shrink-0 bg-secondary', className)} />
+  const inner = src ? (
+    <img src={src} alt={name || 'Avatar'} className={cn(rounded, 'object-cover shrink-0 bg-secondary w-full h-full')} />
+  ) : (
+    <div className={cn(rounded, 'bg-gradient-to-br text-white font-bold flex items-center justify-center uppercase shrink-0 w-full h-full', fallbackClass)}>
+      {initial}
+    </div>
+  )
+  if (frame?.color_from && frame?.color_to) {
+    return (
+      <span
+        className={cn('inline-flex items-center justify-center shrink-0 p-[2.5px]', rounded === 'rounded-full' ? 'rounded-full' : rounded)}
+        style={{ background: `linear-gradient(135deg, ${frame.color_from}, ${frame.color_to})` }}
+        data-testid="avatar-frame"
+      >
+        <span className={cn('inline-flex p-[1.5px] bg-background', rounded === 'rounded-full' ? 'rounded-full' : rounded, className)}>
+          {inner}
+        </span>
+      </span>
+    )
   }
-  return (
+  return src ? (
+    <img src={src} alt={name || 'Avatar'} className={cn(rounded, 'object-cover shrink-0 bg-secondary', className)} />
+  ) : (
     <div className={cn(rounded, 'bg-gradient-to-br text-white font-bold flex items-center justify-center uppercase shrink-0', fallbackClass, className)}>
       {initial}
     </div>
+  )
+}
+
+/** Chip de tag equipada (loja v2.18) — aparece ao lado do nome. */
+export function TagChip({ tag, className }: { tag: { name: string; icon?: string; color_from: string; color_to: string } | null; className?: string }) {
+  if (!tag) return null
+  return (
+    <span
+      className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide shrink-0', className)}
+      style={{ background: `linear-gradient(135deg, ${tag.color_from}, ${tag.color_to})` }}
+      data-testid="equipped-tag"
+    >
+      <span aria-hidden>{tag.icon || '✨'}</span> {tag.name}
+    </span>
   )
 }
 

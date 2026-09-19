@@ -2,7 +2,7 @@
 // Todos os dados vêm exclusivamente do banco (sem conteúdo simulado).
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
-import { Star, Quote, Handshake, HeartHandshake, Landmark, Heart, Send, ExternalLink, Users, Trophy, Sparkles, Upload } from 'lucide-react'
+import { Star, Quote, Handshake, Landmark, Heart, Send, ExternalLink, Users, Trophy, Sparkles, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,6 +19,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { B64Image, Empty, SectionTitle } from '@/components/lms/shared'
 import { cn } from '@/lib/utils'
+import { Coffee, HeartHandshake, Loader2, Zap } from 'lucide-react'
 import type { Course } from '@/lib/types'
 
 // ─── Tipos ───────────────────────────────────────────────────────
@@ -307,6 +308,32 @@ export function DonatePage() {
 
   const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
   const goal = Number(settings.donation_goal || 0)
+  // v2.18: links de apoio (Buy Me a Coffee e companhia) + métodos automáticos
+  const supportLinks = [
+    { key: 'pm_buymeacoffee_url', label: 'Buy Me a Coffee', Icon: Coffee },
+    { key: 'pm_kofi_url', label: 'Ko-fi', Icon: Coffee },
+    { key: 'pm_github_sponsors_url', label: 'GitHub Sponsors', Icon: HeartHandshake },
+    { key: 'pm_patreon_url', label: 'Patreon', Icon: HeartHandshake },
+  ].filter((l) => !!settings[l.key])
+  const autoMethods = [
+    { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
+    { id: 'paypal', name: 'PayPal', on: settings.pm_paypal_enabled === true },
+    { id: 'mpesa', name: 'M-Pesa', on: settings.pm_mpesa_enabled === true },
+    { id: 'emola', name: 'e-Mola', on: settings.pm_emola_enabled === true },
+  ].filter((m) => m.on)
+  const [donPhone, setDonPhone] = useState('')
+  const [autoBusy, setAutoBusy] = useState<string | null>(null)
+
+  const donateAuto = async (provider: string) => {
+    const amount = Number(form.amount)
+    if (!amount || amount <= 0) return toast.error(t('dn.error'))
+    setAutoBusy(provider)
+    try {
+      const r = await api.paymentsCheckout({ provider, kind: 'donation', amount, donor_name: form.donor_name || 'Anónimo', email: form.email, message: form.message, anonymous: form.anonymous, phone: donPhone })
+      if (r.redirect_url) { window.location.href = r.redirect_url; return }
+      if (r.instruction) toast.success(r.instruction)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
+  }
 
   useEffect(() => {
     api.data<Donation[]>({ op: 'select', table: 'donations', order: { col: 'created_at', ascending: false }, limit: 30 })
@@ -384,6 +411,42 @@ export function DonatePage() {
         {/* Formulário */}
         <div>
           <h2 className="text-xl font-semibold flex items-center gap-2"><Heart className="w-5 h-5 text-rose-500" /> {t('dn.donateNow')}</h2>
+          {/* v2.18: apoio com um clique — Buy Me a Coffee, Ko-fi, Sponsors, Patreon */}
+          {supportLinks.length > 0 && (
+            <div className="mt-4 rounded-2xl border bg-card p-5" data-testid="support-links">
+              <p className="text-sm font-semibold">☕ {t('dn.supportTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('dn.supportHint')}</p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {supportLinks.map(({ key, label, Icon }) => (
+                  <a key={key} href={String(settings[key])} target="_blank" rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium hover:bg-secondary transition-colors">
+                    <Icon className="w-4 h-4 text-amber-500" /> {label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* v2.18: checkout automático de doações */}
+          {autoMethods.length > 0 && (
+            <div className="mt-4 rounded-2xl border bg-card p-5" data-testid="donate-auto">
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('dn.autoTitle')}</p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {autoMethods.map((m) => (
+                  <Button key={m.id} variant="outline" size="sm" onClick={() => void donateAuto(m.id)} disabled={autoBusy !== null} data-testid={`donate-${m.id}`}>
+                    {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Zap className="w-4 h-4 mr-1.5 text-amber-500" />}
+                    {m.name}
+                  </Button>
+                ))}
+              </div>
+              {(autoMethods.some((m) => m.id === 'mpesa' || m.id === 'emola')) && (
+                <div className="mt-3">
+                  <Label>{t('pay.phone')} <span className="text-muted-foreground">({t('pay.phoneHint')})</span></Label>
+                  <Input value={donPhone} onChange={(e) => setDonPhone(e.target.value)} className="mt-1.5" placeholder="84 123 4567" inputMode="tel" />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground mt-2">{t('dn.autoHint')}</p>
+            </div>
+          )}
           <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="donation-form">
             <div>
               <Label>{t('dn.amount')} ({String(settings.currency || 'MZN')}) *</Label>

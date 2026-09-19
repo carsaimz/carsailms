@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
-  Users, Gift,
+  Users, Gift, Zap, Loader2, Captions,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichContent, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
+import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
@@ -57,6 +58,8 @@ export function StudentDashboard() {
         <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
         <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
       </div>
+      {/* v2.18: anúncio do painel do estudante (quando existir) */}
+      <AdSlot placement="student_dashboard" />
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
@@ -195,6 +198,9 @@ export function LearnPage({ courseId }: { courseId?: string }) {
   const embedUrl = lesson?.video_url
     ? (() => { const u = youtubeEmbed(lesson.video_url); return /youtube\.com\/embed|youtu\.be/.test(u) ? `${u}${u.includes('?') ? '&' : '?'}enablejsapi=1` : u })()
     : ''
+  // v2.18: vídeo directo (mp4/webm/base64) → <video> com legendas VTT; YouTube mantém iframe (legendas do próprio vídeo)
+  const isDirectVideo = !!lesson?.video_url && !isYoutubeVideo && /\.(mp4|webm|ogg|mov)(\?|$)/i.test(lesson.video_url)
+  const subs = (lesson?.subtitles || []) as { lang: string; label: string; src: string }[]
 
   const loadQuiz = async (quizId: string) => {
     const r = await api.view<{ quiz: Quiz; questions: QuizQuestion[] }>('quiz_with_questions', { quiz_id: quizId }).catch(() => null)
@@ -294,13 +300,26 @@ export function LearnPage({ courseId }: { courseId?: string }) {
         <div className="lg:col-span-3 space-y-5">
           <Card className="py-0 overflow-hidden" data-testid="lesson-player">
             <CardContent className="p-0">
-              {lesson.lesson_type === 'video' && lesson.video_url && (
+              {lesson.lesson_type === 'video' && lesson.video_url && !isDirectVideo && (
                 <div className="relative aspect-video bg-black">
                   <iframe ref={ytFrameRef} src={embedUrl} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
                   {/* v2.10: marca de água discreta com o e-mail do aluno (dissuade partilha de ecrã) */}
                   <div className="absolute inset-0 pointer-events-none flex items-end justify-end p-2 sm:p-3">
                     <span className="text-[10px] sm:text-xs text-white/45 bg-black/40 rounded px-2 py-0.5 select-none" data-testid="watermark">{profile?.email}</span>
                   </div>
+                </div>
+              )}
+              {/* v2.18: vídeo directo com legendas (VTT) — velocidade nativa do player */}
+              {lesson.lesson_type === 'video' && lesson.video_url && isDirectVideo && (
+                <div>
+                  <video src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video">
+                    {subs.map((s) => <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />)}
+                  </video>
+                  {subs.length > 0 && (
+                    <p className="flex items-center gap-1.5 px-4 py-2 text-xs text-muted-foreground border-b">
+                      <Captions className="w-3.5 h-3.5" /> {t('st.captionsAvailable')}: {subs.map((s) => s.label).join(' · ')}
+                    </p>
+                  )}
                 </div>
               )}
               {lesson.lesson_type === 'video' && lesson.video_url && isYoutubeVideo && (
@@ -426,7 +445,7 @@ export function LearnPage({ courseId }: { courseId?: string }) {
 // ─── Pagamentos ──────────────────────────────────────────────
 export function PaymentsPage({ courseId }: { courseId?: string }) {
   const { t } = useI18n()
-  const { profile, settings } = useApp()
+  const { profile, settings, route, navigate, refreshSession, loadSession } = useApp()
   const [pays, setPays] = useState<(Payment & { course_title?: string })[] | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [sel, setSel] = useState(courseId || '')
@@ -434,11 +453,22 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [reference, setReference] = useState('')
   const [proof, setProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // v2.18: pagamento automático (push C2B) — telefone para M-Pesa/e-Mola
+  const [phone, setPhone] = useState('')
+  const [autoBusy, setAutoBusy] = useState<string | null>(null)
   // v2.12: cupom aplicável ao pagamento
   const [coupon, setCoupon] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
   const [checkingCoupon, setCheckingCoupon] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+
+  // v2.18: provedores automáticos activos (segredos nunca chegam ao cliente — só flags)
+  const autoMethods = [
+    { id: 'stripe', name: 'Stripe', desc: t('pay.stripeDesc'), on: settings.pm_stripe_enabled === true },
+    { id: 'paypal', name: 'PayPal', desc: t('pay.paypalDesc'), on: settings.pm_paypal_enabled === true },
+    { id: 'mpesa', name: 'M-Pesa', desc: t('pay.mpesaDesc'), on: settings.pm_mpesa_enabled === true },
+    { id: 'emola', name: 'e-Mola', desc: t('pay.emolaDesc'), on: settings.pm_emola_enabled === true },
+  ].filter((m) => m.on)
 
   const load = useCallback(() => {
     if (!profile) return
@@ -452,6 +482,31 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       }).catch(() => setPays([]))
   }, [profile])
   useEffect(() => { load() }, [load])
+
+  // v2.18: retorno do checkout automático (?confirm=<id>&provider=…&session_id/token=…)
+  // valida junto do provedor e aprova (server-side) — depois limpa a URL e recarrega
+  const confirmKey = `${route.params.confirm || ''}|${route.params.provider || ''}`
+  const [confirmed, setConfirmed] = useState('')
+  useEffect(() => {
+    const ref = route.params.confirm
+    const provider = route.params.provider
+    if (!ref || !provider || confirmed === confirmKey) return
+    setConfirmed(confirmKey)
+    api.paymentsConfirm({
+      provider, ref, kind: (route.params.kind as 'course' | 'donation') || 'course',
+      ...(route.params.session_id ? { session_id: route.params.session_id } : {}),
+      ...(route.params.token ? { token: route.params.token } : {}),
+    }).then(async (r) => {
+      if (r.ok) {
+        toast.success(t('pay.autoApproved'))
+        await Promise.all([loadSession(), refreshSession()])
+        load()
+      } else if (r.pending) toast.message(t('pay.pending'))
+      else toast.error(r.error || t('c.error'))
+    }).catch(() => toast.error(t('pay.pending')))
+    // limpa os parâmetros da URL (mantém /student/payments)
+    navigate('student/payments', {}, { replace: true })
+  }, [confirmKey, confirmed, route.params, navigate, load, t, loadSession, refreshSession])
 
   const submit = async () => {
     if (!profile || !sel || !method || !proof) return toast.error(t('c.error'))
@@ -470,6 +525,21 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       setProof(null); setReference(''); setCoupon(''); setCouponInfo(null)
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  // v2.18: checkout automático — cria a linha pendente e segue para o provedor
+  const payAuto = async (provider: string) => {
+    if (!profile || !sel) return
+    setAutoBusy(provider)
+    try {
+      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: sel, phone: phone.trim() })
+      if (r.redirect_url) {
+        window.location.href = r.redirect_url // stripe/paypal: redirect
+        return
+      }
+      if (r.instruction) toast.success(r.instruction) // mpesa/emola: push no telefone
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
   }
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -516,6 +586,34 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3">
             💡 {methods.find((m) => m.name === method)?.details}
           </p>
+        )}
+
+        {/* v2.18: métodos automáticos (confirmação instantânea via provedor) */}
+        {autoMethods.length > 0 && (
+          <div className="mt-5 rounded-xl border p-4 space-y-3" data-testid="auto-methods">
+            <div>
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('pay.autoTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('pay.autoHint')}</p>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {autoMethods.map((m) => (
+                <Button key={m.id} variant="outline" className="justify-start"
+                  disabled={!sel || autoBusy !== null || ((m.id === 'mpesa' || m.id === 'emola') && !phone.trim())}
+                  onClick={() => void payAuto(m.id)} data-testid={`auto-pay-${m.id}`}>
+                  {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                  {m.name}
+                  <span className="hidden sm:inline text-xs text-muted-foreground ml-2 truncate">{m.desc}</span>
+                </Button>
+              ))}
+            </div>
+            {(autoMethods.some((m) => m.id === 'mpesa' || m.id === 'emola')) && (
+              <div>
+                <Label>{t('pay.phone')} <span className="text-muted-foreground">({t('pay.phoneHint')})</span></Label>
+                <Input value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1.5" placeholder="84 123 4567" inputMode="tel" />
+              </div>
+            )}
+            {autoBusy && <p className="text-xs text-muted-foreground">{t('pay.waitingProvider')}</p>}
+          </div>
         )}
         {/* v2.12: cupom de desconto */}
         <div className="grid sm:grid-cols-2 gap-4 mt-4">

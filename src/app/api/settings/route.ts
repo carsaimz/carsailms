@@ -7,7 +7,9 @@ import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
+const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
+  // v2.18: segredos dos provedores de pagamento nunca saem do servidor
+  'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
   site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
   contact_email: 'carsaimozambique@gmail.com', support_email: 'carimosaidempinda@gmail.com', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
@@ -17,6 +19,9 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   chatbot_enabled: true, site_description: '', logo_base64: null, become_instructor_info: '',
   terms_content: '', privacy_content: '',
   donation_goal: 0, donation_info: '',
+  // v2.18: provedores automáticos desligados por omissão (flags públicos; segredos ficam no servidor)
+  pm_stripe_enabled: false, pm_paypal_enabled: false, pm_mpesa_enabled: false, pm_emola_enabled: false,
+  pm_stripe_currency: 'USD', pm_paypal_currency: 'USD',
 }
 
 async function isAdminUser() {
@@ -42,6 +47,10 @@ export async function GET(req: NextRequest) {
     for (const row of rows) {
       if (!admin && SENSITIVE.includes(row.key)) continue
       settings[row.key] = row.value
+    }
+    if (!admin) {
+      // remove qualquer segredo que escape por engano (defesa em profundidade)
+      for (const k of Object.keys(settings)) if (/(secret|api_key|_pk$)/.test(k)) delete settings[k]
     }
     return NextResponse.json({ settings, notConfigured: false })
   } catch (e) {

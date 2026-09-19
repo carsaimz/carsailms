@@ -1,0 +1,114 @@
+// Carsai LMS — v2.18: Loja (pontos) — compra de tags, molduras e VIP
+// POST { action: 'purchase', item_id } — compra com pontos (dedução no ledger)
+// POST { action: 'equip', item_id, on: true|false } — equipar/desequipar tag ou moldura
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, verifySupabaseToken } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
+import type { Profile } from '@/lib/types'
+
+export const dynamic = 'force-dynamic'
+
+interface ShopItem {
+  id: string
+  kind: 'tag' | 'frame' | 'vip'
+  name: string
+  price_points: number
+  duration_days: number | null
+  vip_only: boolean
+  is_active: boolean
+}
+
+export async function POST(req: NextRequest) {
+  const limited = guard(req, 'shop', 30, 60_000)
+  if (limited) return limited
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+  const su = await verifySupabaseToken(session.t)
+  const profile = su?.profile
+  if (!profile) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const action = String(body.action || '')
+  const itemId = String(body.item_id || '')
+  if (!itemId) return NextResponse.json({ error: 'item_id em falta' }, { status: 400 })
+
+  const client = db()
+  const it = await client.from('shop_items').select('*').eq('id', itemId).maybeSingle()
+  const item = it.data as unknown as ShopItem | null
+  if (!item || !item.is_active) return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 })
+
+  const isVip = item.kind === 'vip' || (profile.vip_until ? new Date(profile.vip_until) > new Date() : false)
+  if (item.vip_only && !isVip) {
+    return NextResponse.json({ error: 'Item exclusivo para membros VIP' }, { status: 403 })
+  }
+
+  if (action === 'purchase') {
+    const price = Math.max(0, Number(item.price_points || 0))
+
+    // já possui? tags/molduras são únicas por utilizador
+    if (item.kind !== 'vip') {
+      const own = await client.from('shop_purchases').select('id').eq('user_id', profile.id).eq('item_id', item.id).maybeSingle()
+      if (own.data) return NextResponse.json({ error: 'Já tens este item' }, { status: 409 })
+    }
+
+    // saldo suficiente?
+    const bal = await client.from('user_points').select('points').eq('user_id', profile.id).maybeSingle()
+    const points = Number((bal.data as unknown as { points: number } | null)?.points || 0)
+    if (points < price) return NextResponse.json({ error: `Pontos insuficientes (${points}/${price})` }, { status: 402 })
+
+    const purchaseId = crypto.randomUUID()
+    // deduz no ledger (idempotente por purchaseId) — permitido negativo
+    await client.rpc('add_points', { p_user: profile.id, p_action: 'shop', p_ref: purchaseId, p_points: -price })
+
+    const ins = await client.from('shop_purchases').insert({ id: purchaseId, user_id: profile.id, item_id: item.id, price_paid: price } as never)
+    if (ins.error) {
+      // rollback da dedução
+      await client.rpc('add_points', { p_user: profile.id, p_action: 'shop_grant', p_ref: purchaseId, p_points: price })
+      return NextResponse.json({ error: 'Falha ao registar compra' }, { status: 500 })
+    }
+
+    if (item.kind === 'vip') {
+      const cur = profile.vip_until ? new Date(profile.vip_until) : new Date()
+      const base = cur > new Date() ? cur : new Date()
+      const days = Math.max(1, Number(item.duration_days || 30))
+      const until = new Date(base.getTime() + days * 86_400_000)
+      await client.from('profiles').update({ vip_until: until.toISOString() } as never).eq('id', profile.id)
+    } else {
+      await client.from('user_cosmetics').insert({ user_id: profile.id, item_id: item.id, equipped: false } as never)
+    }
+
+    try {
+      await client.from('notifications').insert({
+        user_id: profile.id, title: `🛍️ ${item.name}`,
+        message: `Compra concluída na loja por ${price} pontos. ${item.kind === 'vip' ? 'VIP activo!' : 'Vai ao perfil para equipar.'}`,
+        link: '/student/shop', type: 'shop',
+      } as never)
+    } catch { /* notificação nunca bloqueia a compra */ }
+
+    return NextResponse.json({ ok: true, kind: item.kind, vip_until: item.kind === 'vip' ? new Date(Date.now() + Math.max(1, Number(item.duration_days || 30)) * 86_400_000).toISOString() : undefined })
+  }
+
+  if (action === 'equip') {
+    if (item.kind === 'vip') return NextResponse.json({ error: 'VIP não se equipa' }, { status: 400 })
+    const on = body.on !== false
+    // posse?
+    const own = await client.from('user_cosmetics').select('id').eq('user_id', profile.id).eq('item_id', item.id).maybeSingle()
+    if (!own.data) return NextResponse.json({ error: 'Não possessuis este item' }, { status: 403 })
+    const col = item.kind === 'tag' ? 'equipped_tag_id' : 'equipped_frame_id'
+    if (on) {
+      // garante posse e desequipa outros do mesmo tipo
+      await client.from('user_cosmetics').update({ equipped: false } as never).eq('user_id', profile.id).eq('equipped', true)
+      await client.from('user_cosmetics').update({ equipped: true } as never).eq('user_id', profile.id).eq('item_id', item.id)
+      await client.from('profiles').update({ [col]: item.id } as never).eq('id', profile.id)
+    } else {
+      await client.from('user_cosmetics').update({ equipped: false } as never).eq('user_id', profile.id).eq('item_id', item.id)
+      await client.from('profiles').update({ [col]: null } as never).eq('id', profile.id)
+    }
+    return NextResponse.json({ ok: true, equipped: on, kind: item.kind })
+  }
+
+  return NextResponse.json({ error: 'Acção desconhecida' }, { status: 400 })
+}
