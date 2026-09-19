@@ -586,7 +586,7 @@ export function LessonsAdmin() {
                   <td className="px-4 py-3"><div className="flex items-center gap-2 text-orange-600">{lessonIcon(l)}<span className="font-medium text-foreground">{l.title}</span></div>
                     {l.quiz_title && <p className="text-xs text-muted-foreground mt-0.5">📋 {l.quiz_title}</p>}</td>
                   <td className="px-4 py-3 text-xs">{l.course_title}</td>
-                  <td className="px-4 py-3 text-xs">{t(l.lesson_type === 'video' ? 'in.multipleChoice' : l.lesson_type, l.lesson_type)}</td>
+                  <td className="px-4 py-3 text-xs">{t(`lty.${l.lesson_type}`, l.lesson_type)}</td>
                   <td className="px-4 py-3 text-xs">{l.duration || 0} min{l.is_free ? ` · ${t('co.free')}` : ''}</td>
                   <td className="px-4 py-3"><Badge variant={l.status === 1 ? 'default' : 'outline'} className={l.status === 1 ? 'bg-emerald-600' : ''}>{l.status === 1 ? t('s.published') : t('s.draft')}</Badge></td>
                   <td className="px-4 py-3">

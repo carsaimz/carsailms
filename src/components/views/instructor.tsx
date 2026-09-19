@@ -446,7 +446,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{l.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t(`in.${l.lesson_type === 'video' ? 'multipleChoice' : l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
+                      {t(`lty.${l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
                       {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
                     </p>
                   </div>
