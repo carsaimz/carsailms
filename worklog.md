@@ -516,3 +516,10 @@ Stage Summary:
 - v2.18: pagamentos automáticos prontos a ligar (só faltam as credenciais reais no admin), loja de cosméticos com pontos VIP incluído, anúncios base64 em 7 placements, bot aprende PDF/TXT/MD, relatórios PDF, legendas VTT, 6 ambientes de fundo, ícone preto/vermelho conforme o tema
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria loja/ads/colunas novas; sem isso as páginas novas degradam graciosamente
 - Para activar Stripe: Configurações → Pagamentos → colar sk_live_… + activar; webhooks em /api/payments/webhook/stripe (o confirm do retorno já cobre sem webhook)
+
+Testes produção v2.18 (curl + agent-browser):
+- footer v2.18.0 ✓ (3×20s poll); home/courses/donate/student-shop/admin-shop/admin-ads/admin-reports 200 ✓
+- /api/payments/webhook/stripe GET vivo ✓; /api/shop e /api/payments/checkout sem sessão → 401 "Sessão necessária" ✓ (guards OK)
+- icon.svg servido como image/svg+xml com @media prefers-color-scheme (preto claro/vermelho escuro) ✓; icon-512 200 ✓
+- Tema: grelha de ambientes no menu (Clássico/Creme/OLED/Oceano/Floresta/Cereja) ✓; Floresta aplicada → data-look="forest" e fundo com tinte verde ✓
+- /student/shop sem sessão → redirect /auth?tab=login&redirect=student/shop (RoleGuard) ✓; 0 erros de consola ✓
