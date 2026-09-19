@@ -894,7 +894,7 @@ export function SupportPage() {
 
       {/* detalhe */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{detail?.subject}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {(detail?.replies || []).map((r) => (

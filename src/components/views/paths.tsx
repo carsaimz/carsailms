@@ -1,0 +1,558 @@
+// Carsai LMS — v2.17: Trilhas de aprendizagem (learning paths)
+// Público: /paths (catálogo) e /path?id=… (detalhe com passos ordenados)
+// Estudante: /student/paths (as minhas trilhas com progresso)
+// Admin: /admin/paths (CRUD + ordenar cursos da trilha)
+'use client'
+import React, { useCallback, useEffect, useState } from 'react'
+import {
+  Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
+  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Progress } from '@/components/ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtMoney, fileToBase64 } from '@/lib/client'
+import { B64Image, Loading, Empty, RichEditor, RichContent } from '@/components/lms/shared'
+import type { ProfileLite } from '@/lib/client'
+
+// ─── Tipos ───────────────────────────────────────────────────
+export interface PathCourse {
+  id: string; title: string; slug?: string | null
+  price?: number | null; discount_price?: number | null; is_free?: boolean
+  currency?: string; level?: string; thumbnail_base64?: string | null
+  duration?: number | null; instructor_name?: string
+  enrolled?: boolean; completed?: boolean
+}
+export interface LearningPath {
+  id: string; title: string; slug?: string | null
+  short_description?: string | null; description?: string | null
+  thumbnail_base64?: string | null; level: string
+  status: string; is_featured?: boolean
+  n_courses?: number; total_duration?: number; students?: number
+  from_price?: number; all_free?: boolean
+  next_course?: { id: string; title: string } | null
+  completed?: number; progress?: number
+  courses?: PathCourse[]
+}
+
+function fmtDuration(min?: number | null): string {
+  const m = Number(min || 0)
+  if (m >= 60) return `${Math.round(m / 60)} h`
+  return m > 0 ? `${m} min` : '—'
+}
+
+// ─── Cartão de trilha (reutilizado no catálogo e no painel) ──
+export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: string) => void }) {
+  const { t } = useI18n()
+  const currency = path.courses?.[0]?.currency || 'MZN'
+  return (
+    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow" onClick={() => onOpen(path.id)} data-testid="path-card">
+      <div className="relative aspect-[16/9] bg-secondary">
+        {path.thumbnail_base64
+          ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" seed={path.id} />
+          : (
+            <div className="w-full h-full bg-gradient-to-br from-orange-500/15 via-rose-500/10 to-stone-950/90 flex items-center justify-center">
+              <Route className="w-10 h-10 text-orange-400/80" />
+            </div>
+          )}
+        {path.is_featured ? (
+          <Badge className="absolute top-3 left-3 bg-orange-500 text-white border-0 gap-1"><Star className="w-3 h-3" /> ★</Badge>
+        ) : null}
+        <Badge className="absolute bottom-3 left-3 bg-stone-950/80 text-white border-0" variant="secondary">
+          {path.n_courses || 0} {t('lp.courses')}
+        </Badge>
+      </div>
+      <CardContent className="p-4 space-y-2">
+        <h3 className="font-bold line-clamp-1 group-hover:text-orange-600 transition-colors">{path.title}</h3>
+        {path.short_description ? <p className="text-sm text-muted-foreground line-clamp-2">{path.short_description}</p> : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {fmtDuration(path.total_duration)}</span>
+          <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {path.students || 0} {t('lp.students')}</span>
+          <Badge variant="outline" className="text-[10px] px-1.5 py-0">{t(`lv.${path.level || 'beginner'}`)}</Badge>
+        </div>
+        <p className="text-sm font-semibold text-orange-600">
+          {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── Página pública: catálogo de trilhas (/paths) ────────────
+export function PathsPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [paths, setPaths] = useState<LearningPath[] | null>(null)
+
+  useEffect(() => {
+    api.view<LearningPath[]>('paths_public').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
+  }, [])
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-12" data-testid="paths-page">
+      <div className="flex items-center gap-3 mb-2">
+        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+          <Route className="w-6 h-6" />
+        </div>
+        <h1 className="text-3xl font-bold">{t('lp.title')}</h1>
+      </div>
+      <p className="text-muted-foreground max-w-2xl">{t('lp.subtitle')}</p>
+
+      {!paths ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className="aspect-[16/10] rounded-xl" />)}
+        </div>
+      ) : paths.length === 0 ? (
+        <Empty icon={Route} title={t('lp.empty')} action={<p className="text-xs max-w-xs">{t('lp.emptyHint')}</p>} />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10" data-testid="paths-grid">
+          {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate('path', { id })} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Página pública: detalhe da trilha (/path?id=…) ──────────
+export function PathDetailPage({ id }: { id: string }) {
+  const { t } = useI18n()
+  const { navigate, profile } = useApp()
+  const [paths, setPaths] = useState<LearningPath[] | null>(null)
+  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    api.view<LearningPath[]>('paths_public').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
+    if (profile) {
+      api.view<LearningPath[]>('paths_student').then((r) => {
+        setEnrolledIds(new Set((r.data || []).map((p) => p.id)))
+      }).catch(() => { /* público sem sessão */ })
+    }
+  }, [profile])
+  useEffect(() => { load() }, [load])
+
+  const enroll = async () => {
+    if (!profile) { navigate('auth', { tab: 'register', redirect: 'path' }); return }
+    setBusy(true)
+    try {
+      await api.data({ op: 'insert', table: 'learning_path_enrollments', payload: { path_id: id } })
+      toast.success(t('lp.enrolledToast'))
+      load()
+      navigate('student/paths')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
+  }
+
+  if (!paths) return <div className="max-w-7xl mx-auto px-4 py-12"><Loading /></div>
+  const path = paths.find((p) => p.id === id)
+  if (!path) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16">
+        <Empty icon={Route} title={t('lp.notFound')} action={
+          <Button variant="outline" onClick={() => navigate('paths')}><ArrowLeft className="w-4 h-4 mr-2" />{t('lp.explore')}</Button>
+        } />
+      </div>
+    )
+  }
+  const currency = path.courses?.[0]?.currency || 'MZN'
+  const isEnrolled = enrolledIds.has(path.id)
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10" data-testid="path-detail">
+      <Button variant="ghost" size="sm" className="mb-5 -ml-2" onClick={() => navigate('paths')}>
+        <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
+      </Button>
+
+      {/* Cabeçalho da trilha */}
+      <div className="grid md:grid-cols-[280px_1fr] gap-6 items-start">
+        <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-secondary">
+          {path.thumbnail_base64
+            ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover" seed={path.id} />
+            : (
+              <div className="w-full h-full bg-gradient-to-br from-orange-500/15 via-rose-500/10 to-stone-950/90 flex items-center justify-center">
+                <Route className="w-12 h-12 text-orange-400/80" />
+              </div>
+            )}
+        </div>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">{t(`lv.${path.level || 'beginner'}`)}</Badge>
+            <Badge className="bg-orange-500 text-white border-0">{path.n_courses || 0} {t('lp.courses')}</Badge>
+            {path.is_featured ? <Badge className="bg-stone-950 text-white border-0 gap-1"><Star className="w-3 h-3" /> ★</Badge> : null}
+          </div>
+          <h1 className="text-3xl font-bold">{path.title}</h1>
+          {path.short_description ? <p className="text-muted-foreground">{path.short_description}</p> : null}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {fmtDuration(path.total_duration)}</span>
+            <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" /> {path.students || 0} {t('lp.students')}</span>
+            <span className="font-semibold text-orange-600">
+              {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
+            </span>
+          </div>
+          {/* CTA de inscrição — estudantes inscrevem-se; staff navega; público faz login */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {profile?.role === 'student' && (
+              isEnrolled ? (
+                <Button variant="outline" onClick={() => navigate('student/paths')} data-testid="path-open-mine">
+                  <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> {t('lp.enrolled')}
+                </Button>
+              ) : (
+                <Button onClick={enroll} disabled={busy} data-testid="path-enroll">
+                  <Route className="w-4 h-4 mr-2" /> {t('lp.enroll')}
+                </Button>
+              )
+            )}
+            {!profile && (
+              <Button onClick={() => navigate('auth', { tab: 'register', redirect: 'path' })}>
+                <GraduationCap className="w-4 h-4 mr-2" /> {t('lp.needLogin')}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Passos da trilha */}
+      <h2 className="text-xl font-bold mt-10 mb-4">{t('lp.steps')}</h2>
+      <div className="space-y-3" data-testid="path-steps">
+        {(path.courses || []).map((c, i) => (
+          <Card key={c.id} className="py-0">
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-stone-950 text-white text-sm font-bold flex items-center justify-center shrink-0">{i + 1}</div>
+              <div className="w-14 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 hidden sm:block">
+                {c.thumbnail_base64
+                  ? <B64Image src={c.thumbnail_base64} alt={c.title} className="w-full h-full object-cover" seed={c.id} />
+                  : <div className="w-full h-full flex items-center justify-center"><BookOpen className="w-4 h-4 text-muted-foreground" /></div>}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-sm truncate">{c.title}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {c.instructor_name ? `${c.instructor_name} · ` : ''}{fmtDuration(c.duration)}
+                  {!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}
+                </p>
+              </div>
+              <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('course', { id: c.id })}>
+                {t('lp.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Descrição completa */}
+      {path.description ? (
+        <div className="mt-10">
+          <h2 className="text-xl font-bold mb-3">{t('lp.about')}</h2>
+          <RichContent html={path.description} className="text-sm leading-relaxed text-muted-foreground" />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// ─── Estudante: as minhas trilhas (/student/paths) ───────────
+export function MyPathsPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [paths, setPaths] = useState<LearningPath[] | null>(null)
+
+  useEffect(() => {
+    api.view<LearningPath[]>('paths_student').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
+  }, [])
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="student-paths">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('lp.myPaths')}</h1>
+        <Button variant="outline" size="sm" onClick={() => navigate('paths')} data-testid="explore-paths">
+          <Route className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
+        </Button>
+      </div>
+
+      {!paths ? <Loading /> : paths.length === 0 ? (
+        <Card className="py-0"><CardContent className="p-0">
+          <Empty icon={Route} title={t('lp.myEmpty')} action={
+            <>
+              <p className="text-xs max-w-xs">{t('lp.myEmptyHint')}</p>
+              <Button size="sm" onClick={() => navigate('paths')}>{t('lp.explore')}</Button>
+            </>
+          } />
+        </CardContent></Card>
+      ) : (
+        <div className="space-y-4">
+          {paths.map((p) => (
+            <Card key={p.id} className="py-0" data-testid="my-path-card">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold">{p.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {p.completed || 0}/{p.n_courses || 0} {t('lp.completed')} · {t('lp.progress')} {p.progress || 0}%
+                    </p>
+                  </div>
+                  {(p.progress || 0) >= 100 ? (
+                    <Badge className="bg-emerald-600 text-white border-0">{t('lp.done')}</Badge>
+                  ) : p.next_course ? (
+                    <Button size="sm" onClick={() => navigate('student/learn', { course: p.next_course!.id })} data-testid="path-continue">
+                      {t('lp.continue')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Button>
+                  ) : null}
+                </div>
+                <Progress value={p.progress || 0} className="h-2" />
+                <div className="flex flex-wrap gap-1.5">
+                  {(p.courses || []).map((c, i) => (
+                    <button key={c.id}
+                      onClick={() => navigate('student/learn', { course: c.id })}
+                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition-colors ${c.completed ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : c.enrolled ? 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+                      title={c.title}>
+                      {c.completed ? <CheckCircle2 className="w-3.5 h-3.5" /> : c.enrolled ? <Circle className="w-3.5 h-3.5" /> : <span className="font-semibold">{i + 1}</span>}
+                      <span className="max-w-[180px] truncate">{c.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Admin: gestão de trilhas (/admin/paths) ─────────────────
+interface AdminPath extends LearningPath { created_at?: string }
+
+export function PathsAdmin() {
+  const { t } = useI18n()
+  const [paths, setPaths] = useState<AdminPath[] | null>(null)
+  const [edit, setEdit] = useState<AdminPath | null>(null)
+  const [items, setItems] = useState<PathCourse[]>([])
+  const [courses, setCourses] = useState<{ id: string; title: string; status: string }[]>([])
+  const [addId, setAddId] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    Promise.all([
+      api.data<AdminPath[]>({ op: 'select', table: 'learning_paths', order: { col: 'created_at', ascending: false } }),
+      api.data<{ path_id: string }[]>({ op: 'select', table: 'learning_path_items' }),
+      api.data<{ path_id: string }[]>({ op: 'select', table: 'learning_path_enrollments' }),
+      api.data<{ id: string; title: string; status: string }[]>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'status', val: 'published' }], order: { col: 'title', ascending: true }, limit: 300 }),
+    ])
+      .then(([ps, its, lpe, cs]) => {
+        setCourses(cs.data || [])
+        setPaths((ps.data || []).map((p) => ({
+          ...p,
+          n_courses: (its.data || []).filter((i) => i.path_id === p.id).length,
+          students: (lpe.data || []).filter((e) => e.path_id === p.id).length,
+        })))
+      })
+      .catch(() => setPaths([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const loadItems = useCallback(async (pathId: string) => {
+    try {
+      const r = await api.data<{ id: string; path_id: string; course_id: string; position: number }[]>({ op: 'select', table: 'learning_path_items', filters: [{ op: 'eq', col: 'path_id', val: pathId }], order: { col: 'position', ascending: true } })
+      const list = r.data || []
+      const cs = courses.length ? courses : (await api.data<{ id: string; title: string }[]>({ op: 'select', table: 'courses', limit: 300 })).data || []
+      setItems(list.map((i) => ({ id: i.course_id, title: cs.find((c) => c.id === i.course_id)?.title || i.course_id, _itemId: i.id, _position: i.position } as PathCourse & { _itemId: string; _position: number })))
+    } catch { setItems([]) }
+  }, [courses])
+  useEffect(() => { if (edit) loadItems(edit.id) }, [edit, loadItems])
+
+  const newPath = async () => {
+    setBusy(true)
+    try {
+      const r = await api.data<AdminPath>({ op: 'insert', table: 'learning_paths', payload: { title: t('lp.untitled'), status: 'draft' } })
+      setEdit(r.data)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const savePath = async () => {
+    if (!edit) return
+    if (!edit.title?.trim()) { toast.error(t('lp.needTitle')); return }
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'learning_paths', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload: {
+        title: edit.title, short_description: edit.short_description || '', description: edit.description || '',
+        thumbnail_base64: edit.thumbnail_base64 || '', level: edit.level || 'beginner',
+        status: edit.status || 'draft', is_featured: !!edit.is_featured,
+      } })
+      toast.success(t('c.saved')); setEdit(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const removePath = async (p: AdminPath) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    try {
+      await api.data({ op: 'delete', table: 'learning_paths', filters: [{ op: 'eq', col: 'id', val: p.id }] })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  // itens: adicionar / remover / mover
+  const itemOf = (c: PathCourse) => (c as PathCourse & { _itemId: string })._itemId
+  const addItem = async () => {
+    if (!edit || !addId) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'insert', table: 'learning_path_items', payload: { path_id: edit.id, course_id: addId, position: items.length } })
+      setAddId(''); await loadItems(edit.id)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const removeItem = async (c: PathCourse) => {
+    if (!edit) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'delete', table: 'learning_path_items', filters: [{ op: 'eq', col: 'id', val: itemOf(c) }] })
+      await loadItems(edit.id)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const moveItem = async (idx: number, dir: -1 | 1) => {
+    if (!edit) return
+    const other = items[idx + dir]
+    if (!other) return
+    const cur = items[idx]
+    const curPos = (cur as PathCourse & { _position: number })._position
+    const otherPos = (other as PathCourse & { _position: number })._position
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'learning_path_items', filters: [{ op: 'eq', col: 'id', val: itemOf(cur) }], payload: { position: otherPos } })
+      await api.data({ op: 'update', table: 'learning_path_items', filters: [{ op: 'eq', col: 'id', val: itemOf(other) }], payload: { position: curPos } })
+      await loadItems(edit.id)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (!paths) return <Loading />
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-paths">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('lp.adminTitle')} ({paths.length})</h1>
+          <p className="text-xs text-muted-foreground mt-1">{t('lp.adminHint')}</p>
+        </div>
+        <Button size="sm" onClick={newPath} disabled={busy} data-testid="path-new"><Plus className="w-4 h-4 mr-1.5" /> {t('lp.newPath')}</Button>
+      </div>
+
+      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <table className="w-full text-sm" data-testid="paths-table">
+          <thead><tr className="border-b bg-muted/50 text-left">
+            <th className="px-4 py-3 font-medium">{t('lp.titleCol')}</th>
+            <th className="px-4 py-3 font-medium">{t('c.level')}</th>
+            <th className="px-4 py-3 font-medium">{t('lp.courses')}</th>
+            <th className="px-4 py-3 font-medium">{t('lp.students')}</th>
+            <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+            <th className="px-4 py-3 font-medium">{t('c.actions')}</th>
+          </tr></thead>
+          <tbody>
+            {paths.length === 0 ? (
+              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t('lp.emptyHint')}</td></tr>
+            ) : paths.map((p) => (
+              <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30">
+                <td className="px-4 py-3 font-medium">{p.title}{p.is_featured ? ' ★' : ''}</td>
+                <td className="px-4 py-3">{t(`lv.${p.level || 'beginner'}`)}</td>
+                <td className="px-4 py-3">{p.n_courses ?? '—'}</td>
+                <td className="px-4 py-3">{p.students ?? '—'}</td>
+                <td className="px-4 py-3"><Badge variant={p.status === 'published' ? 'default' : 'secondary'} className={p.status === 'published' ? 'bg-emerald-600' : ''}>{t(`s.${p.status || 'draft'}`)}</Badge></td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1">
+                    <Button size="sm" variant="outline" onClick={() => setEdit({ ...p })}>{t('c.edit')}</Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => removePath(p)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent></Card>
+
+      {/* dialog editar trilha */}
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader><DialogTitle>{t('lp.editPath')}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <div><Label>{t('lp.pathTitle')}</Label>
+                <Input value={edit.title || ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} className="mt-1.5" data-testid="path-title" /></div>
+              <div><Label>{t('lp.pathShort')}</Label>
+                <Textarea rows={2} value={edit.short_description || ''} onChange={(e) => setEdit({ ...edit, short_description: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('lp.pathDesc')}</Label>
+                <div className="mt-1.5"><RichEditor value={edit.description || ''} onChange={(v) => setEdit({ ...edit, description: v })} variant="full" /></div></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><Label>{t('lp.pathLevel')}</Label>
+                  <Select value={edit.level || 'beginner'} onValueChange={(v) => setEdit({ ...edit, level: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="beginner">{t('lv.beginner')}</SelectItem>
+                      <SelectItem value="intermediate">{t('lv.intermediate')}</SelectItem>
+                      <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('lp.pathStatus')}</Label>
+                  <Select value={edit.status || 'draft'} onValueChange={(v) => setEdit({ ...edit, status: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">{t('s.draft')}</SelectItem>
+                      <SelectItem value="published">{t('s.published')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+              </div>
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="flex items-center gap-2 text-sm"><Switch checked={!!edit.is_featured} onCheckedChange={(v) => setEdit({ ...edit, is_featured: v })} /> {t('lp.pathFeatured')}</label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    if (!f) return
+                    try { setEdit({ ...edit, thumbnail_base64: await fileToBase64(f, 900) }) } catch { toast.error(t('c.error')) }
+                  }} />
+                  <span className="text-xs px-3 py-1.5 rounded-md border cursor-pointer hover:bg-secondary">{t('lp.thumbnail')}</span>
+                </label>
+                {edit.thumbnail_base64 ? <div className="w-16 h-10 rounded overflow-hidden bg-secondary"><B64Image src={edit.thumbnail_base64} alt="capa" className="w-full h-full object-cover" seed={edit.id} /></div> : null}
+              </div>
+
+              {/* cursos da trilha */}
+              <div className="rounded-lg border p-3 space-y-2.5">
+                <p className="text-sm font-semibold">{t('lp.items')} ({items.length})</p>
+                <div className="space-y-1.5 max-h-52 overflow-y-auto">
+                  {items.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('lp.noItems')}</p> : items.map((c, i) => (
+                    <div key={itemOf(c)} className="flex items-center gap-2 text-sm">
+                      <span className="w-6 h-6 rounded-full bg-secondary text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                      <span className="truncate flex-1">{c.title}</span>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0 || busy} onClick={() => moveItem(i, -1)} aria-label={t('lp.moveUp')}><ChevronUp className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === items.length - 1 || busy} onClick={() => moveItem(i, 1)} aria-label={t('lp.moveDown')}><ChevronDown className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" disabled={busy} onClick={() => removeItem(c)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Select value={addId} onValueChange={setAddId}>
+                    <SelectTrigger className="flex-1"><SelectValue placeholder={t('lp.addCourse')} /></SelectTrigger>
+                    <SelectContent>
+                      {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button size="sm" onClick={addItem} disabled={!addId || busy}><Plus className="w-4 h-4 mr-1" /> {t('c.add')}</Button>
+                </div>
+              </div>
+
+              <Button className="w-full" onClick={savePath} disabled={busy} data-testid="path-save">{t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

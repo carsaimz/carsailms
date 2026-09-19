@@ -4,10 +4,10 @@ import React, { useEffect } from 'react'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
-import { useApp, initRouter } from '@/store/app'
+import { useApp, initRouter, areaForRole } from '@/store/app'
 import { I18nProvider } from '@/lib/i18n'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -15,6 +15,7 @@ import {
 } from '@/components/views/public'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
+import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
   MessagesPage, SupportPage, StudentNotifications, ReferralsPage,
@@ -37,6 +38,7 @@ import { WizardPage } from '@/components/views/wizard'
 const STUDENT_NAV = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard },
   { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen },
+  { key: 'n.paths', path: 'student/paths', icon: Route },
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
   { key: 'n.certificates', path: 'student/certificates', icon: Award },
   { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
@@ -54,7 +56,13 @@ function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student
       const here = route.path === 'auth' || route.path === 'home' ? '' : route.path
       navigate('auth', { tab: 'login', ...(here ? { redirect: here } : {}) }, { replace: true })
     }
-    else if (sessionLoaded && profile && profile.role !== role && profile.role !== 'admin') navigate('student/dashboard')
+    // v2.17: cada área é restrita por cargo — formador não entra na área de estudante
+    // nem estudante na área de formador; o admin mantém acesso a tudo.
+    // Redirecciona sempre para a área da própria conta (o antigo redirect fixo para
+    // student/dashboard era no-op quando o intruso já estava em student/*).
+    else if (sessionLoaded && profile && profile.role !== role && profile.role !== 'admin') {
+      navigate(areaForRole(profile.role), {}, { replace: true })
+    }
   }, [sessionLoaded, profile, role, navigate, route.path])
   if (!sessionLoaded) return <Loading />
   if (!profile) return null
@@ -107,6 +115,8 @@ function Router() {
       case 'partners': return <PartnersPage />
       case 'donate': return <DonatePage />
       case 'tools': return <ToolsPage />
+      case 'paths': return <PathsPage />
+      case 'path': return <PathDetailPage id={q.id || ''} />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'reset-password': return <ResetPasswordPage token={q.token} />
       case 'wizard': return <WizardPage />
@@ -116,6 +126,7 @@ function Router() {
       case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
+      case 'student/paths': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></AreaShell></RoleGuard>
       case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
       case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
@@ -136,6 +147,7 @@ function Router() {
       case 'admin/courses': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
       case 'admin/lessons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LessonsAdmin /></AreaShell></RoleGuard>
       case 'admin/quizzes': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QuizzesAdmin /></AreaShell></RoleGuard>
+      case 'admin/paths': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PathsAdmin /></AreaShell></RoleGuard>
       case 'admin/categories': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
       case 'admin/payments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PaymentsAdmin /></AreaShell></RoleGuard>
       case 'admin/coupons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>

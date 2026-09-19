@@ -13,6 +13,7 @@ export const POINTS_TABLE = {
   course: 100,
   certificate: 50,
   review: 15,
+  path_enroll: 10,
 } as const
 
 export type PointsAction = keyof typeof POINTS_TABLE
@@ -78,6 +79,14 @@ export async function awardForMutation(
         } else if (op === 'update' && payload?.is_completed === true) {
           const ref = String(row?.course_id || '')
           if (ref) await award(client, userId, 'course', ref, POINTS_TABLE.course)
+        }
+        break
+      }
+      // v2.17: inscrição numa trilha de aprendizagem
+      case 'learning_path_enrollments': {
+        if (op === 'insert') {
+          const ref = String(row?.path_id || payload?.path_id || '')
+          if (ref) await award(client, userId, 'path_enroll', ref, POINTS_TABLE.path_enroll)
         }
         break
       }

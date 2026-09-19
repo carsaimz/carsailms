@@ -5,6 +5,20 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.17.0] — 2026-09-19
+
+### Novas funcionalidades / Features
+- feat: **trilhas de aprendizagem (learning paths) end-to-end** — novas tabelas `learning_paths`, `learning_path_items` (cursos ordenados com posição) e `learning_path_enrollments` (inscrição única por trilha); catálogo público `/paths` com cartões (capa, nível, nº de cursos, duração total, estudantes, preço "desde"), página pública `/path?id=…` com passos numerados e descrição completa, página do estudante `/student/paths` com barra de progresso (cursos concluídos / total) e botão "Continuar" que abre o próximo curso, e gestão admin `/admin/paths` (CRUD completo + adicionar/remover/reordenar cursos da trilha com ↑/↓); inscrição numa trilha dá +10 pontos idempotentes (`path_enroll` no ledger + `check_badges`); slug automático `trilha-…`; navegação "Trilhas" no menu público, ⌘K, nav do estudante e nav admin / learning paths end to end: public catalog, detail page with numbered steps, student progress page and full admin management
+- feat: **RAG institucional** — "Indexar tudo" na base de conhecimento do CarsaiBot passa a indexar também as páginas do site (sobre/termos/privacidade/virar formador a partir de `site_settings`) e os artigos do blog publicados como chunks `source='page'` (com limpeza de HTML); o bot responde sobre regras e conteúdo institucional citando as páginas / institutional + blog content indexed into the RAG knowledge base
+- feat: pontos por inscrição em trilha (`POINTS_TABLE.path_enroll = 10`) com notificação de medalha automática quando aplicável / path enrollment awards points
+
+### Correcções / Fixed
+- fix: **áreas restritas por cargo** — formador já não consegue aceder à área do estudante nem estudante à área do formador (o antigo redirect fixo para `student/dashboard` era inócuo quando o intruso já estava dentro de `student/*`); agora cada intrusão redirecciona para o painel da própria conta (`areaForRole`); o admin mantém acesso a todas as áreas / strict role-based area restriction (instructor↔student cross-access blocked)
+- fix: **modais responsivos** — o `sm:max-w-lg` do `DialogContent` base ganhava (por ordem CSS) ao `max-w-2xl`/`max-w-xl` das instâncias e espremia TODOS os modais em desktop; base passa a `w-[calc(100%-2rem)] max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain` (largura de mobile garantida, altura com dvh e scroll — inclui teclado móvel); instâncias normalizadas; diálogo de edição de utilizador empilha telefone/perfil numa coluna no mobile / dialog width/height responsiveness fixed globally (user edit modal included)
+
+### Técnico / Technical
+- chore: bump 2.17.0; i18n: 46 chaves novas × 8 idiomas (`lp.*`×43, `n.paths`, `c.add`, `c.level`) — 1012 chaves × 8, 0 em falta; `/api/data` com políticas para as 3 tabelas novas (gestão admin, leitura pública, inscrição própria); `/api/views` com `paths_public` e `paths_student` (progresso calculado dos enrollments)
+
 ## [v2.16.0] — 2026-09-19
 
 ### Novas funcionalidades / Features

@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,6 +36,7 @@ export const ADMIN_NAV = [
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
   { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
   { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle },
+  { key: 'n.paths', path: 'admin/paths', icon: Route },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
@@ -274,9 +275,9 @@ export function UsersAdmin() {
         </table>
       </CardContent></Card>
 
-      {/* v2.16: dialog editar utilizador */}
+      {/* v2.16: dialog editar utilizador (v2.17: colunas empilham no mobile) */}
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{t('ad.editUser')}</DialogTitle></DialogHeader>
           {edit && (
             <div className="space-y-3">
@@ -284,7 +285,7 @@ export function UsersAdmin() {
                 <Input value={edit.full_name} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} className="mt-1.5" data-testid="user-edit-name" /></div>
               <div><Label>{t('c.email')}</Label>
                 <Input type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} className="mt-1.5" /></div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><Label>{t('c.phone')}</Label>
                   <Input value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} className="mt-1.5" /></div>
                 <div><Label>{t('c.role')}</Label>
@@ -412,7 +413,7 @@ export function CoursesAdmin() {
 
       {/* v2.16: dialog editar curso */}
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{t('ad.editCourse')}</DialogTitle></DialogHeader>
           {edit && (
             <div className="space-y-4">
@@ -604,7 +605,7 @@ export function LessonsAdmin() {
 
       {/* dialog aula */}
       <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{dialog?.id ? t('c.edit') : t('ad.newLesson')}</DialogTitle></DialogHeader>
           {dialog && (
             <div className="space-y-4">
@@ -1129,7 +1130,7 @@ export function PostsAdmin() {
         ))}
       </div>
       <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{dialog?.id ? t('c.edit') : t('c.create')}</DialogTitle></DialogHeader>
           {dialog && (
             <div className="space-y-4">
@@ -1289,7 +1290,7 @@ export function TicketsAdmin() {
         ))}
       </div>
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{detail?.subject}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {(detail?.replies || []).map((r, i) => (
@@ -1419,7 +1420,7 @@ export function ChatbotAdmin() {
       </div>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Bot className="w-5 h-5 text-orange-600" /> {t('ad.cbConversation')}</DialogTitle></DialogHeader>
           {open && (
             <div className="space-y-4 text-sm">
@@ -1990,7 +1991,7 @@ export function PartnersAdmin() {
 
       {/* Editor */}
       <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{editing?.id ? t('c.edit') : t('c.create')}</DialogTitle></DialogHeader>
           {editing && (
             <div className="space-y-3">
@@ -2124,7 +2125,7 @@ export function DonationsAdmin() {
         </div>
       )}
       <Dialog open={!!preview} onOpenChange={(v) => !v && setPreview(null)}>
-        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>{t('ad.viewProof')}</DialogTitle></DialogHeader>
           {preview && (preview.startsWith('data:image') ? <img src={preview} alt="" className="rounded-xl w-full" /> : <a href={preview} target="_blank" rel="noreferrer" className="text-orange-600 underline">PDF</a>)}
         </DialogContent>

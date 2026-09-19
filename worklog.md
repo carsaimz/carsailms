@@ -457,3 +457,30 @@ Stage Summary:
 - v2.16 live: o administrador agora edita TUDO — utilizadores (perfil completo + pontos com auditoria), cursos (todas as propriedades + reatribuição de formador + Quill), aulas de todos os cursos (nova página), avaliações de todos os cursos (nova página com QuizBuilder + IA), e a Gestão de BD passou de "ver/apagar" para "editar e criar registos" com formulários por tipo de campo
 - Toda a edição é auditada em activity_logs; tabelas readonly e guards por role mantidos
 - Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), trilhas de aprendizagem (P2), legendas no player (P2), relatórios PDF (P4), RAG institucional/blog
+
+---
+Task ID: 19
+Agent: Super Z (main)
+Task: v2.17 — áreas restritas por cargo, modais responsivos, trilhas de aprendizagem end-to-end, RAG institucional
+
+Work Log:
+- Pedidos do utilizador: "Instructor não pode aceder área de estudante e nem estudante na área de instructor. Cada área deve ser restrita por cargo." + "Modal de edição de utilizador parece não ter responsividade (o conteúdo não se encaixa dentro dele)" + "Continue com trilhas de aprendizagem e outros itens de roadmap"
+- FIX roles (app-root.tsx): RoleGuard redireccionava intruso para 'student/dashboard' — no-op quando o formador já estava em student/* (rota igual → effect não re-corre → conteúdo renderizava); agora navega para areaForRole(profile.role) com replace — formador em student/* → instructor/dashboard, estudante em instructor/* → student/dashboard; admin mantém acesso a tudo (navs admin já apontam para student/messages e instructor/reviews)
+- FIX modais (ui/dialog.tsx): bug real — base DialogContent tinha `w-full max-w-[calc(100%-2rem)] sm:max-w-lg` e as instâncias passavam `max-w-2xl/xl/sm` SEM variante sm → o sm:max-w-lg do base ganhava por ordem CSS (variantes depois de utilitários) e TODOS os modais ficavam 32rem em desktop; base agora `w-[calc(100%-2rem)] max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain` (largura mobile garantida, dvh respeita teclado móvel, scroll com overscroll-contain); instâncias normalizadas (max-h/overflow per-instance removidos); dialog de edição de utilizador: colunas telefone/role empilham no mobile (grid-cols-1 sm:grid-cols-2)
+- Trilhas — schema v2.17 (idempotente): learning_paths (título/slug/descrições/thumbnail/level/status/is_featured/created_by), learning_path_items (path_id+course_id únicos, position), learning_path_enrollments (path_id+user_id únicos); índices + RLS select; knowledge_chunks.source alargado a 'page' (drop+re-add constraint) + idx_kc_source
+- /api/data: ALLOWED +3 tabelas; políticas (learning_paths/items: select público, escrita admin; enrollments: select próprio/staff, insert próprio — payload.user_id forçado a uid —, resto admin); SLUG_TABLES + learning_paths (prefixo 'trilha-')
+- /api/views: paths_public (publicados com cursos publicados ordenados, total_duration, students, from_price, all_free) e paths_student (por inscrição, completed/progress/n_courses/next_course + estado por curso enrolled/completed)
+- Gamificação: POINTS_TABLE.path_enroll=10; awardForMutation case learning_path_enrollments (award + check_badges) — add_points RPC aceita qualquer action (ledger idempotente)
+- UI (novo src/components/views/paths.tsx): PathCard (capa/gradiente, nível, cursos, duração, estudantes, preço "desde"/grátis, destaque ★); PathsPage (/paths com skeletons + empty honesto); PathDetailPage (/path?id=… passos numerados, CTA inscrição para estudante / login para público, RichContent da descrição); MyPathsPage (/student/paths com Progress, chip "Continuar" → student/learn?course=, pills por curso com estado); PathsAdmin (/admin/paths: tabela com contagens calculadas client-side, criar → insert 'Nova trilha' draft e abre editor, dialog com RichEditor full + capa + destaque + estado + gestão de itens inline com Select de cursos publicados e ↑/↓/×, posições trocadas por update duplo)
+- Rotas/nav: app-root (paths, path, student/paths com RoleGuard student, admin/paths com RoleGuard admin), STUDENT_NAV + Trilhas (Route), ADMIN_NAV + Trilhas (Route), nav pública + n.paths, CommandPalette + n.paths
+- RAG institucional (/api/knowledge): no action=index sem course_id e admin — apaga chunks page antigos, indexa site_settings (site_tagline+site_description → sobre; terms_content; privacy_content; become_instructor_info) e posts publicados com stripHtml + chunkText (máx 8 chunks/página, orçamento MAX_CHUNKS_PER_RUN partilhado, embeddings quando disponíveis); GET passa a reportar pages_chunks; resposta inclui pages_indexed
+- i18n: scripts/add_i18n_v217.py — 46 chaves (lp.*×43, n.paths, c.add, c.level) × 8 idiomas, âncora n.wizard; i18n-check 1012×8 = 0 em falta; audit_i18n_usage 0 em falta
+- Bump 2.17.0 (package.json, capacitor, footer); CHANGELOG v2.17.0; ROADMAP secção v2.17 + P2 trilhas ✓ + P0 schema actualizado
+- Validação: tsc --noEmit 0 erros (fix: tipagem dos maps nas views com Row); eslint 0 erros; npm run build OK
+- Deploy: push → produção v2.17.0 (poll footer) + testes produção (ver Stage Summary)
+
+Stage Summary:
+- v2.17: trilhas de aprendizagem completas (público → estudante → admin), áreas estritamente por cargo (formador↔estudante bloqueados, admin universal), todos os modais com largura/altura correctas em qualquer ecrã, CarsaiBot aprende as páginas institucionais e o blog
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria as 3 tabelas de trilhas; sem isso /paths mostra vazio e admin/paths falha graciosamente
+- Como criar a primeira trilha: Admin → Trilhas → Nova trilha → preencher + adicionar cursos publicados + ordenar → Publicar → aparece em /paths
+- Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), legendas no player (P2), pré-requisitos rígidos em trilhas, relatórios PDF (P4)

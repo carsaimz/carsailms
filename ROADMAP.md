@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.17 — Trilhas de aprendizagem, áreas por cargo, RAG institucional (2026-09-19)
+- [x] **Trilhas de aprendizagem end-to-end** (roadmap P2 ✓): tabelas `learning_paths`/`learning_path_items`/`learning_path_enrollments`; catálogo público `/paths` + detalhe com passos numerados `/path?id=…`; página do estudante `/student/paths` com progresso (cursos concluídos / total) e "Continuar" para o próximo curso; gestão admin `/admin/paths` com CRUD, adicionar/remover/reordenar cursos (↑/↓); inscrição dá +10 pontos; slug automático; navegação no menu público, ⌘K, estudante e admin / learning paths with progress tracking
+- [x] **Áreas restritas por cargo**: formador já não entra na área do estudante nem estudante na do formador — redirecção para o painel da própria conta; admin mantém acesso total / strict role-based area guards
+- [x] **Modais responsivos**: corrigida a largura dos diálogos (o `sm:max-w-lg` do base espremia todos em desktop), `max-h` com `dvh` + scroll (inclui teclado móvel); modal de edição de utilizador empilha no mobile / dialog responsiveness fixed
+- [x] **RAG institucional** (roadmap P3 ✓): "Indexar tudo" indexa também páginas do site (sobre/termos/privacidade/virar formador) e artigos do blog como chunks `source='page'` / institutional + blog RAG
+- [x] i18n: 46 chaves novas × 8 idiomas — 1012 chaves × 8, 0 em falta
+
 ### v2.16 — Admin: edição completa (2026-09-19)
 - [x] Utilizadores: edição completa (nome, email, telefone, bio, perfil, estado) + ajuste manual de pontos (delta ± via `add_points`, auditado)
 - [x] Cursos: diálogo de edição completo (título, descrições com Quill, categoria, formador, preços, moeda, duração, nível, idioma, estado, grátis, destacado, thumbnail)
@@ -171,7 +178,7 @@
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 + v2.9 + v2.10 + v2.12 + v2.13 + v2.14: `knowledge_chunks`, RPC `search_knowledge`, `profiles.referral_code`/`referred_by` — tudo idempotente, seguro re-executar) — **bloqueante para a base de conhecimento e referências**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 + v2.9 + v2.10 + v2.12 + v2.13 + v2.14 + v2.17: `knowledge_chunks` com source `page`, RPC `search_knowledge`, `profiles.referral_code`/`referred_by`, tabelas `learning_paths`/`learning_path_items`/`learning_path_enrollments` — tudo idempotente, seguro re-executar) — **bloqueante para trilhas, base de conhecimento e referências**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -191,7 +198,7 @@
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [ ] Trabalhos com prazo + rubricas de avaliação
-- [ ] Trilhas de aprendizagem (learning paths) com pré-requisitos
+- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; pré-requisitos rígidos ficam para uma futura iteração**
 - [ ] Webinars/aulas ao vivo (integração Google Meet/Jitsi)
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [ ] Medalhas por avaliação de formadores
@@ -200,7 +207,7 @@
 
 ### P3 — IA (CarsaiBot)
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
-- [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso**
+- [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso; v2.17: também páginas institucionais e blog (source `page`)**
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); teste no APK pendente**
 - [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" no painel do estudante (continuar curso, próxima medalha, explorar)**
 - [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**

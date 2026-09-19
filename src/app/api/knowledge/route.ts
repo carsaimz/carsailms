@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     const courses = ((coursesRes.data || []) as unknown as CourseRow[])
       .filter((c) => profile.role === 'admin' || c.instructor_id === profile.id)
     type ChunkRow = { course_id: string | null; emb_model: string | null }
-    const chunks = ((chunksRes.data || []) as unknown as ChunkRow[]).filter((k) => k.course_id)
+    const chunks = ((chunksRes.data || []) as unknown as ChunkRow[])
 
     // testa a disponibilidade de embeddings com uma frase curta (barato)
     const test = await getEmbedding('teste de disponibilidade de embeddings', cfg)
@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
       embed_dim: test?.length || 0,
       total_chunks: chunks.length,
       embedded_chunks: chunks.filter((k) => k.emb_model).length,
+      pages_chunks: chunks.filter((k) => !k.course_id).length,
       courses: courses.map((c) => ({
         id: c.id, title: c.title, status: c.status,
         chunks: chunks.filter((k) => k.course_id === c.id).length,
@@ -120,7 +121,10 @@ export async function POST(req: NextRequest) {
 
   let indexedChunks = 0
   let capped = false
+  let pagesIndexed = 0
   const perCourse: { course_id: string; title: string; chunks: number }[] = []
+
+  type ChunkRowT = { course_id: string | null; lesson_id: string | null; source: 'lesson' | 'course' | 'page'; title: string; content: string; token_count: number; embedding?: number[]; emb_model?: string }
 
   for (const course of targets) {
     if (indexedChunks >= MAX_CHUNKS_PER_RUN) { capped = true; break }
@@ -132,7 +136,7 @@ export async function POST(req: NextRequest) {
     // remove chunks antigos do curso (reindexação limpa)
     await admin.from('knowledge_chunks').delete().eq('course_id', course.id)
 
-    const rows: { course_id: string; lesson_id: string | null; source: 'lesson' | 'course'; title: string; content: string; token_count: number; embedding?: number[]; emb_model?: string }[] = []
+    const rows: ChunkRowT[] = []
 
     // chunk de contexto do curso (descrição/apresentação)
     const courseIntro = [course.title, course.short_description, course.description].filter(Boolean).join('\n\n')
@@ -178,8 +182,80 @@ export async function POST(req: NextRequest) {
     perCourse.push({ course_id: course.id, title: course.title, chunks: slice.length })
   }
 
+  // ── v2.17: RAG institucional — páginas do site + blog (apenas admin, "Indexar tudo") ──
+  if (!courseId && profile.role === 'admin' && indexedChunks < MAX_CHUNKS_PER_RUN) {
+    // limpa chunks antigos de páginas
+    await admin.from('knowledge_chunks').delete().eq('source', 'page').is('course_id', null)
+
+    const stripHtml = (s: string) => s.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+    const pageRows: ChunkRowT[] = []
+
+    // páginas institucionais (site_settings editáveis pelo admin)
+    const st = await db().from('site_settings').select('key, value').in('key', ['site_name', 'site_tagline', 'site_description', 'terms_content', 'privacy_content', 'become_instructor_info'])
+    type SettingRow = { key: string; value: unknown }
+    const settingsMap = new Map(((st.data || []) as unknown as SettingRow[]).map((s) => [s.key, s.value]))
+    const siteName = String(settingsMap.get('site_name') || 'Carsai LMS')
+    const about = [settingsMap.get('site_tagline'), settingsMap.get('site_description')].map((v) => stripHtml(String(v || ''))).filter(Boolean).join(' ')
+    if (about.length >= 40) {
+      chunkText(`Sobre a plataforma ${siteName}. ${about}`).forEach((p, i, arr) => {
+        pageRows.push({
+          course_id: null, lesson_id: null, source: 'page',
+          title: arr.length > 1 ? `${siteName} — sobre (${i + 1}/${arr.length})` : `${siteName} — sobre`,
+          content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+        })
+      })
+    }
+    const legalPages: [string, string][] = [
+      ['terms_content', `${siteName} — termos e condições`],
+      ['privacy_content', `${siteName} — política de privacidade`],
+      ['become_instructor_info', `${siteName} — virar formador`],
+    ]
+    for (const [key, title] of legalPages) {
+      const body = stripHtml(String(settingsMap.get(key) || ''))
+      if (body.length < 40) continue
+      chunkText(body).slice(0, 8).forEach((p, pi, arr) => {
+        pageRows.push({
+          course_id: null, lesson_id: null, source: 'page',
+          title: arr.length > 1 ? `${title} (parte ${pi + 1}/${arr.length})` : title,
+          content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+        })
+      })
+    }
+
+    // artigos do blog publicados
+    const postsRes = await db().from('posts').select('id, title, excerpt, content').eq('status', 'published')
+    type PostRow = { id: string; title: string; excerpt: string | null; content: string | null }
+    for (const post of ((postsRes.data || []) as unknown as PostRow[])) {
+      if (pageRows.length >= MAX_CHUNKS_PER_RUN) { capped = true; break }
+      const body = stripHtml([post.title, post.excerpt, post.content].filter(Boolean).join('\n\n'))
+      if (body.length < 40) continue
+      chunkText(body).slice(0, 8).forEach((p, pi, arr) => {
+        pageRows.push({
+          course_id: null, lesson_id: null, source: 'page',
+          title: arr.length > 1 ? `${post.title} (parte ${pi + 1}/${arr.length})` : post.title,
+          content: p.slice(0, 6000), token_count: Math.ceil(p.length / 4),
+        })
+      })
+    }
+
+    if (pageRows.length) {
+      if (embedModel) {
+        for (const row of pageRows) {
+          const vec = await getEmbedding(`${row.title}\n${row.content}`, cfg)
+          if (vec) { row.embedding = vec; row.emb_model = embedModel }
+        }
+      }
+      const slicePages = pageRows.slice(0, Math.max(0, MAX_CHUNKS_PER_RUN - indexedChunks))
+      if (slicePages.length) {
+        const ins = await admin.from('knowledge_chunks').insert(slicePages as never)
+        if (!ins.error) pagesIndexed = slicePages.length
+      }
+    }
+  }
+
   return NextResponse.json({
     ok: true, indexed: indexedChunks, capped, per_course: perCourse,
+    pages_indexed: pagesIndexed,
     embeddings_used: !!embedModel, embed_model: embedModel,
   })
 }

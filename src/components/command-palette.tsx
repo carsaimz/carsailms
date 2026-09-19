@@ -3,7 +3,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
-  BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search,
+  BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search, Route,
   LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight, Sparkles,
 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
@@ -64,6 +64,7 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
   const nav = [
     { key: 'n.home', path: 'home', Icon: Home },
     { key: 'n.courses', path: 'courses', Icon: BookOpen },
+    { key: 'n.paths', path: 'paths', Icon: Route },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
     { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquare },
     { key: 'n.partners', path: 'partners', Icon: Handshake },

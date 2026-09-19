@@ -1264,5 +1264,66 @@ create unique index if not exists profiles_referral_code_key
 create index if not exists profiles_referred_by_idx on public.profiles(referred_by);
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.14
+-- v2.17 — Trilhas de aprendizagem (learning paths)
+-- ============================================================
+
+create table if not exists learning_paths (
+  id uuid primary key default uuid_generate_v4(),
+  title text not null,
+  slug text,
+  short_description text,
+  description text,
+  thumbnail_base64 text,
+  level text not null default 'beginner' check (level in ('beginner','intermediate','advanced')),
+  status text not null default 'draft' check (status in ('draft','published')),
+  is_featured boolean not null default false,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz default now()
+);
+create unique index if not exists learning_paths_slug_key on learning_paths(slug) where slug is not null;
+create index if not exists idx_learning_paths_status on learning_paths(status);
+
+-- cursos ordenados dentro da trilha
+create table if not exists learning_path_items (
+  id uuid primary key default uuid_generate_v4(),
+  path_id uuid not null references learning_paths(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  position integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique(path_id, course_id)
+);
+create index if not exists idx_lpi_path on learning_path_items(path_id);
+create index if not exists idx_lpi_course on learning_path_items(course_id);
+
+-- inscrição do estudante na trilha (progresso é calculado dos enrollments dos cursos)
+create table if not exists learning_path_enrollments (
+  id uuid primary key default uuid_generate_v4(),
+  path_id uuid not null references learning_paths(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  enrolled_at timestamptz not null default now(),
+  unique(path_id, user_id)
+);
+create index if not exists idx_lpe_path on learning_path_enrollments(path_id);
+create index if not exists idx_lpe_user on learning_path_enrollments(user_id);
+
+-- RLS (o servidor usa service-role; políticas mantêm leitura pública consistente)
+alter table learning_paths enable row level security;
+drop policy if exists "lp_read" on learning_paths;
+create policy "lp_read" on learning_paths for select using (true);
+alter table learning_path_items enable row level security;
+drop policy if exists "lpi_read" on learning_path_items;
+create policy "lpi_read" on learning_path_items for select using (true);
+alter table learning_path_enrollments enable row level security;
+drop policy if exists "lpe_read" on learning_path_enrollments;
+create policy "lpe_read" on learning_path_enrollments for select using (true);
+
+-- ── RAG institucional: chunks de páginas/blog no índice de conhecimento ──
+alter table knowledge_chunks drop constraint if exists knowledge_chunks_source_check;
+alter table knowledge_chunks add constraint knowledge_chunks_source_check
+  check (source in ('lesson','course','page'));
+create index if not exists idx_kc_source on knowledge_chunks(source);
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.17
 -- ============================================================

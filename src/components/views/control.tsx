@@ -513,7 +513,7 @@ export function DatabaseAdmin() {
 
       {/* v2.16: dialog editar registo */}
       <Dialog open={!!editRow} onOpenChange={(o) => !o && setEditRow(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle className="font-mono text-sm">{t('db.editRow')} — {editRow?.table} [{editRow?.id.slice(0, 8)}…]</DialogTitle></DialogHeader>
           {editRow && (
             <div className="space-y-3">
@@ -562,7 +562,7 @@ export function DatabaseAdmin() {
 
       {/* v2.16: dialog novo registo */}
       <Dialog open={!!newRow} onOpenChange={(o) => !o && setNewRow(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle className="font-mono text-sm">{t('db.newRow')} — {newRow?.table}</DialogTitle></DialogHeader>
           {newRow && (
             <div className="space-y-3">

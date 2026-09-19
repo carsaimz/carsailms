@@ -56,6 +56,10 @@ const ALLOWED: Record<string, string[]> = {
   points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
   question_bank: ['id', 'owner_id', 'category_id', 'difficulty', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'tags'],
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
+  // v2.17: trilhas de aprendizagem
+  learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by'],
+  learning_path_items: ['id', 'path_id', 'course_id', 'position'],
+  learning_path_enrollments: ['id', 'path_id', 'user_id', 'enrolled_at'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
@@ -89,11 +93,11 @@ function slugifyText(s: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 }
 
-const SLUG_TABLES = new Set(['courses', 'posts', 'categories'])
+const SLUG_TABLES = new Set(['courses', 'posts', 'categories', 'learning_paths'])
 
 /** Gera/normaliza slug e garante unicidade (sufixo -2, -3, …). */
 async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string, excludeId: string | null): Promise<string> {
-  const prefix = T === 'courses' ? 'curso' : T === 'posts' ? 'post' : 'cat'
+  const prefix = T === 'courses' ? 'curso' : T === 'posts' ? 'post' : T === 'learning_paths' ? 'trilha' : 'cat'
   let slug = slugifyText(desired || sourceTitle)
   if (!slug) slug = `${prefix}-${Date.now().toString(36)}`
   let candidate = slug
@@ -143,6 +147,21 @@ async function handleData(req: NextRequest) {
   switch (T) {
     case 'categories':
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    // v2.17: trilhas — gestão é do admin; leitura pública (itens idem)
+    case 'learning_paths': case 'learning_path_items':
+      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+      break
+    case 'learning_path_enrollments':
+      if (body.op === 'select') {
+        if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload && payload.user_id && payload.user_id !== uid && !isAdmin) return deny('Sem permissão')
+        if (payload) payload.user_id = uid
+      } else if (!isAdmin) return deny('Apenas administradores')
       break
     case 'courses':
       if (body.op === 'insert') {

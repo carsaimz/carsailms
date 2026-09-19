@@ -737,6 +737,88 @@ async function handleViews(req: NextRequest) {
         })
       }
 
+      // ─── v2.17: Trilhas de aprendizagem ─────────────────────────
+      case 'paths_public': {
+        const [paths, items, courses, profiles, lpe] = await Promise.all([
+          all('learning_paths'), all('learning_path_items'), all('courses'), all('profiles'),
+          all('learning_path_enrollments'),
+        ])
+        const data = (paths as Row[])
+          .filter((p) => p.status === 'published')
+          .map((p): Row => {
+            const its = (items as Row[])
+              .filter((i) => i.path_id === p.id)
+              .sort((a, b) => Number(a.position || 0) - Number(b.position || 0))
+            const cs = its
+              .map((i) => courses.find((c) => c.id === i.course_id))
+              .filter((c): c is Row => !!c && c.status === 'published')
+            const total_duration = cs.reduce((s, c) => s + Number(c.duration || 0), 0)
+            const prices = cs.map((c) => Number(c.is_free ? 0 : (c.discount_price ?? c.price ?? 0)))
+            const from_price = prices.length ? Math.min(...prices) : 0
+            const all_free = cs.length > 0 && cs.every((c) => !!c.is_free)
+            return {
+              ...p,
+              n_courses: cs.length,
+              total_duration,
+              students: lpe.filter((e) => e.path_id === p.id).length,
+              from_price,
+              all_free,
+              courses: cs.map((c) => ({
+                id: c.id, title: c.title, slug: c.slug, price: c.price, discount_price: c.discount_price,
+                is_free: c.is_free, currency: c.currency, level: c.level, thumbnail_base64: c.thumbnail_base64,
+                duration: c.duration,
+                instructor_name: (profiles as Row[]).find((pp) => pp.id === c.instructor_id)?.full_name || '',
+              })),
+            }
+          })
+          .filter((p) => Number(p.n_courses) > 0)
+          .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || String(a.title).localeCompare(String(b.title)))
+        return NextResponse.json({ data })
+      }
+
+      // trilhas do estudante com progresso (cursos concluídos / cursos da trilha)
+      case 'paths_student': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [paths, items, courses, enrollments, lpe] = await Promise.all([
+          all('learning_paths'), all('learning_path_items'), all('courses'), all('enrollments'),
+          all('learning_path_enrollments'),
+        ])
+        const myEnr = (enrollments as Row[]).filter((e) => e.student_id === uid)
+        const data = (lpe as Row[])
+          .filter((e) => e.user_id === uid)
+          .map((e): Row | null => {
+            const p = (paths as Row[]).find((pp) => pp.id === e.path_id)
+            if (!p) return null
+            const its = (items as Row[])
+              .filter((i) => i.path_id === p.id)
+              .sort((a, b) => Number(a.position || 0) - Number(b.position || 0))
+            const cs = its
+              .map((i) => courses.find((c) => c.id === i.course_id))
+              .filter((c): c is Row => !!c && c.status === 'published')
+            const completedIds = new Set(
+              cs.filter((c) => myEnr.some((m) => m.course_id === c.id && m.is_completed)).map((c) => c.id),
+            )
+            const enrolledIds = new Set(myEnr.filter((m) => cs.some((c) => c.id === m.course_id)).map((m) => m.course_id))
+            const n = cs.length
+            const completed = completedIds.size
+            const next = cs.find((c) => !completedIds.has(c.id)) || null
+            return {
+              ...p,
+              n_courses: n,
+              completed,
+              progress: n ? Math.round((completed / n) * 100) : 0,
+              next_course: next ? { id: next.id, title: next.title } : null,
+              courses: cs.map((c) => ({
+                id: c.id, title: c.title, thumbnail_base64: c.thumbnail_base64, duration: c.duration,
+                is_free: c.is_free, currency: c.currency, price: c.price, discount_price: c.discount_price,
+                enrolled: enrolledIds.has(c.id), completed: completedIds.has(c.id),
+              })),
+            }
+          })
+          .filter((p): p is Row => p !== null)
+        return NextResponse.json({ data })
+      }
+
       default:
         return NextResponse.json({ error: 'View desconhecida: ' + view }, { status: 404 })
     }

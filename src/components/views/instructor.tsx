@@ -477,7 +477,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
       {/* dialog aula */}
       <Dialog open={!!lessonDialog} onOpenChange={(o) => !o && setLessonDialog(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{lessonDialog?.id ? t('c.edit') : t('in.addLesson')}</DialogTitle></DialogHeader>
           {lessonDialog && (
             <div className="space-y-4">
@@ -670,7 +670,7 @@ export function QuizBuilder({ state, setState, onSave, t }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && setState(null)}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="quiz-builder">
+      <DialogContent className="max-w-2xl" data-testid="quiz-builder">
         <DialogHeader><DialogTitle>{t('in.quizBuilder')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div><Label>{t('in.quizTitle')} *</Label>
@@ -736,7 +736,7 @@ export function QuizBuilder({ state, setState, onSave, t }: {
 
       {/* v2.9: dialog do banco de perguntas */}
       <Dialog open={bankOpen} onOpenChange={setBankOpen}>
-        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto" data-testid="quiz-bank">
+        <DialogContent className="max-w-xl" data-testid="quiz-bank">
           <DialogHeader><DialogTitle>{t('qb.title')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="flex gap-2">
