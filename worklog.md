@@ -427,3 +427,33 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: para respostas IA completas com provider Z.ai, colar a API key (api.z.ai) em Configurações → Chatbot e clicar "Testar ligação" — o resultado mostra se funcionou; OpenRouter :free continua a ser o caminho grátis recomendado
 - Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), trilhas de aprendizagem (P2), legendas no player (P2), relatórios PDF (P4), RAG institucional/blog
 - Testes produção (curl + agent-browser): v2.15.0 no footer ✓; /api/chat-test 401 sem sessão ✓; footer com descrição completa "…apoio directo dos formadores." ✓; /api/chat pergunta EN → resposta EN (CarsaiBrain, provider cfg gemini sem key → fallback correcto) ✓; login estudante → /student/dashboard ✓; /student/profile: upload de avatar → preview UserAvatar → guardar → foto renderiza na sidebar de área (×2), dropdown header e editor de perfil ✓; widget: pergunta "What are the courses?" → resposta EN + bolha do user com foto ✓; Quill CSS (.ql-toolbar/.carsai-quill) presente no bundle estático ✓; 0 erros de página
+
+---
+Task ID: 18
+Agent: Super Z (main)
+Task: v2.16 — Admin pode editar tudo: utilizadores, cursos, aulas, avaliações, banco de dados
+
+Work Log:
+- Pedido: "Admin pode editar dados dos usuários, cursos, aulas, avaliações, banco de dados, etc."
+- Auditoria: UsersAdmin só mudava role/suspender; CoursesAdmin só status/apagar; NÃO existiam páginas admin de aulas nem de avaliações; Gestão de BD só browse/delete/export (sem editar/criar)
+- /api/admin-db: novas ações update (pk imutável, colunas validadas contra amostra, tabelas readonly bloqueadas) e insert (omite created_at/updated_at, aceita pk textual como site_settings.key); ambas registam em activity_logs (db.row_updated/db.row_inserted com campos)
+- /api/data: user_points passa a aceitar update por admin com {user_id, points_delta} via RPC add_points ('manual', ref admin-<ts> idempotente) + check_badges; devolve novo total; activity_logs points.adjusted; restante continua bloqueado ("Pontos são calculados pelo sistema"); ALLOWED ganhou points_delta
+- client.ts: adminDb widened para update|insert
+- UsersAdmin: botão Editar (Pencil) → dialog nome/email/telefone/bio/role/status; botão moeda (só estudantes) → dialog ajuste de pontos com saldo atual (select user_points single), delta ± e resultado com total
+- CoursesAdmin: botão Editar → dialog completo: título, short_description, descrição (RichEditor variant="full" — Quill completo), categoria, formador (reatribuição), preço/desconto/moeda/duração, nível, idioma (8), status (4 estados), grátis, destacado, thumbnail (upload + preview)
+- LessonsAdmin (NOVO admin/lessons): lista TODAS as aulas (join client-side com courses+quizzes), filtro por curso, pesquisa; criar/editar/apagar; dialog com curso, tipo, conteúdo Quill full (text), video_url (video), duração, ordem, status publicado/rascunho, grátis, quiz anexado do curso, descrição
+- QuizzesAdmin (NOVO admin/quizzes): lista todos os quizzes com curso/nº perguntas/nota mín./tempo; criar/editar reusando QuizBuilder do formador (agora exportado; setState em merge preserva course_id); apagar limpa quiz_questions e desliga lessons.quiz_id
+- DatabaseAdmin: botão Editar por linha → dialog com todos os campos por tipo (bool→Switch, num→number validado, json→textarea JSON com parse, b64→textarea com placeholder e botão "limpar", texto); só campos dirty são enviados; botão "Novo registo" (omita pk id) no toolbar; kindOf() com heurísticas is_*/anonymous/auto_award
+- ADMIN_NAV: + Aulas (PlayCircle) e Testes (HelpCircle) após Cursos; app-root: rotas admin/lessons e admin/quizzes com RoleGuard admin
+- i18n: scripts/add_i18n_v216.py — 30 chaves (ad.editUser, ad.points*×7, ad.editCourse, ad.courseInstructor, ad.imageLoaded, ad.newLesson, ad.allCourses, ad.lessonCourse, ad.manageQuizzesHint, ad.needCourseAndTitle, ad.needCourse, ad.quizNeedsTitle, ad.questionCount, in.courseLang, co.currency, db.*×9) × 8; + 4 chaves lty.* (fix de label de tipo de aula) = 966×8, 0 em falta
+- FIX bug pré-existente do formador: lista de aulas mostrava "Escolha múltipla" para aulas de vídeo (t(in.video→in.multipleChoice)) → novo mapeamento lty.video/text/pdf/quiz × 8, corrigido em instructor.tsx e admin.tsx
+- Bump 2.16.0 (package.json, capacitor, footer); CHANGELOG v2.16.0; ROADMAP secção v2.16
+- Validação: tsc 0 erros; eslint 0 erros (1 warning pré-existente); build OK; i18n-check 966×8 = 0 em falta
+- Deploy: 3bd12a0 → 1a220dc (fix lty); produção v2.16.0 live
+- Testes produção (curl + agent-browser): footer v2.16.0 ✓; /api/admin-db tables/update sem sessão → 403 "Sem permissão" ✓; /api/data user_points update sem sessão → 403 "Pontos são calculados pelo sistema" ✓; /admin/lessons sem sessão → redirect /auth?tab=login&redirect=admin/lessons ✓; login estudante → /student/dashboard ✓; estudante em /admin/quizzes → redirect /student/dashboard (RoleGuard) ✓; bundle de produção contém testids novos (admin-lessons, admin-quiz-new, course-edit-save, db-edit-save, db-new-row, points-delta, user-edit-save) ✓; 0 erros de consola
+- NOTA: conta demo admin@carsai.co.mz não existe na BD de produção (era do seed local) — testes da UI admin (dialogs em ação) requerem uma conta admin real; o utilizador deve validar com a sua conta admin
+
+Stage Summary:
+- v2.16 live: o administrador agora edita TUDO — utilizadores (perfil completo + pontos com auditoria), cursos (todas as propriedades + reatribuição de formador + Quill), aulas de todos os cursos (nova página), avaliações de todos os cursos (nova página com QuizBuilder + IA), e a Gestão de BD passou de "ver/apagar" para "editar e criar registos" com formulários por tipo de campo
+- Toda a edição é auditada em activity_logs; tabelas readonly e guards por role mantidos
+- Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), trilhas de aprendizagem (P2), legendas no player (P2), relatórios PDF (P4), RAG institucional/blog
