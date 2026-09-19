@@ -24,7 +24,7 @@ const ALLOWED: Record<string, string[]> = {
   profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'equipped_tag_id', 'equipped_frame_id'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
-  lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles'],
+  lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url'],
   quizzes: ['id', 'lesson_id', 'course_id', 'title', 'passing_score', 'time_limit'],
   quiz_questions: ['id', 'quiz_id', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'sort_order'],
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
