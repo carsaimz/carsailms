@@ -1,6 +1,7 @@
 // Carsai LMS — v2.11: API de gestão de base de dados (apenas administradores)
 // Ações: tables (listar + contagens) | browse (registos paginados + pesquisa)
 //        | delete (apagar registo) | export (CSV até 5000 linhas)
+//        | update (v2.16: editar linha) | insert (v2.16: criar linha)
 // Usa o cliente service-role (ignora RLS) — acesso restrito a role=admin e
 // limitado às tabelas da whitelist abaixo. Operações são registadas em activity_logs.
 import { NextRequest, NextResponse } from 'next/server'
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
-    action?: string; table?: string; page?: number; search?: string; id?: string
+    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row
   }
   const user = await getSessionUser()
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
@@ -166,6 +167,49 @@ async function handle(req: NextRequest) {
       if (error) return NextResponse.json({ error: error.message }, { status: 400 })
       await logActivity(user.id, user.full_name, 'db.row_deleted', `${T}[${cfg.pk}=${id}]`)
       return NextResponse.json({ data: { ok: true } })
+    }
+
+    // ── v2.16: editar linha (tabelas não readonly; pk imutável) ─
+    case 'update': {
+      const cfg = TABLES[T]
+      if (!cfg) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
+      if (cfg.readonly) return NextResponse.json({ error: 'Tabela só de leitura' }, { status: 403 })
+      const id = String(body.id || '')
+      if (!id) return NextResponse.json({ error: 'ID em falta' }, { status: 400 })
+      const payload = body.payload
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Object.keys(payload).length) {
+        return NextResponse.json({ error: 'Sem alterações' }, { status: 400 })
+      }
+      // a chave primária nunca é editável; colunas desconhecidas (não presentes na amostra) são ignoradas
+      const known = new Set(await columnsOf(admin, T))
+      const clean = Object.fromEntries(
+        Object.entries(payload).filter(([k, v]) => k !== cfg.pk && known.has(k) && v !== undefined)
+      )
+      if (!Object.keys(clean).length) return NextResponse.json({ error: 'Sem alterações' }, { status: 400 })
+      const { error } = await admin.from(T).update(clean as never).eq(cfg.pk, id)
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      await logActivity(user.id, user.full_name, 'db.row_updated', `${T}[${cfg.pk}=${id}] campos: ${Object.keys(clean).join(', ')}`)
+      return NextResponse.json({ data: { ok: true } })
+    }
+
+    // ── v2.16: criar linha (tabelas não readonly) ───────────────
+    case 'insert': {
+      const cfg = TABLES[T]
+      if (!cfg) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
+      if (cfg.readonly) return NextResponse.json({ error: 'Tabela só de leitura' }, { status: 403 })
+      const payload = body.payload
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Object.keys(payload).length) {
+        return NextResponse.json({ error: 'Sem dados' }, { status: 400 })
+      }
+      const known = new Set(await columnsOf(admin, T))
+      const clean = Object.fromEntries(
+        Object.entries(payload).filter(([k, v]) => k !== 'created_at' && k !== 'updated_at' && v !== undefined && (!known.size || known.has(k)))
+      )
+      if (!Object.keys(clean).length) return NextResponse.json({ error: 'Sem dados' }, { status: 400 })
+      const { data, error } = await admin.from(T).insert(clean as never).select().single()
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      await logActivity(user.id, user.full_name, 'db.row_inserted', `${T}[${cfg.pk}=${String((data as Row)?.[cfg.pk] ?? '')}]`)
+      return NextResponse.json({ data })
     }
 
     // ── Exportação CSV (até 5000 linhas) ───────────────────────

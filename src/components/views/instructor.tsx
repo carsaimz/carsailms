@@ -554,7 +554,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   )
 }
 
-function QuizBuilder({ state, setState, onSave, t }: {
+// v2.16: exportado também para o admin (QuizzesAdmin gere TODAS as avaliações)
+export function QuizBuilder({ state, setState, onSave, t }: {
   state: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }
   setState: (s: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }) => void
   onSave: () => void

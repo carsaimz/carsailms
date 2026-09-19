@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.16 — Admin: edição completa (2026-09-19)
+- [x] Utilizadores: edição completa (nome, email, telefone, bio, perfil, estado) + ajuste manual de pontos (delta ± via `add_points`, auditado)
+- [x] Cursos: diálogo de edição completo (título, descrições com Quill, categoria, formador, preços, moeda, duração, nível, idioma, estado, grátis, destacado, thumbnail)
+- [x] Aulas: nova página `admin/lessons` — CRUD de TODAS as aulas com filtro por curso e Quill completo
+- [x] Avaliações: nova página `admin/quizzes` — CRUD de TODOS os quizzes reusando o QuizBuilder (banco de perguntas + IA)
+- [x] Gestão de BD: editar e criar registos (formulários por tipo, base64 com "limpar", auditado em activity_logs)
+- [x] i18n: 30 chaves novas × 8 idiomas — 962 chaves × 8, 0 em falta
+
 ### v2.15 — Qualidade e editores (2026-09-19)
 - [x] QuillJS (Quill 2) em toda a plataforma: admin completo, formador standard, resto limitado; imagens base64; tema claro/escuro
 - [x] Avatar com foto em toda a plataforma (UserAvatar: sidebar pública, sidebars de área, header, CarsaiBot)

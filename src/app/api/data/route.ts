@@ -52,7 +52,7 @@ const ALLOWED: Record<string, string[]> = {
   partner_applications: ['id', 'org_name', 'contact_name', 'email', 'phone', 'kind', 'message', 'status'],
   badges: ['id', 'code', 'name', 'description', 'icon', 'points_required', 'auto_award'],
   user_badges: ['id', 'user_id', 'badge_id', 'awarded_at'],
-  user_points: ['user_id', 'points'],
+  user_points: ['user_id', 'points', 'points_delta'],
   points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
   question_bank: ['id', 'owner_id', 'category_id', 'difficulty', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'tags'],
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
@@ -384,9 +384,23 @@ async function handleData(req: NextRequest) {
       // inserção/apagação: admin (concessão manual) — o sistema usa RPC service-role
       if (!isAdmin) return deny('Apenas administradores')
       break
-    case 'user_points':
-      if (body.op !== 'select') return deny('Pontos são calculados pelo sistema')
-      break
+    case 'user_points': {
+      if (body.op === 'select') break
+      // v2.16: ajuste manual de pontos pelo admin (delta + ou −) via RPC idempotente
+      if (body.op === 'update' && isAdmin) {
+        const target = String(payload?.user_id || filters.find((f) => f.col === 'user_id')?.val || '')
+        const delta = Math.round(Number(payload?.points_delta))
+        if (!target || !Number.isFinite(delta) || delta === 0) {
+          return NextResponse.json({ error: 'Ajuste inválido' }, { status: 400 })
+        }
+        await db().rpc('add_points', { p_user: target, p_action: 'manual', p_ref: `admin-${Date.now()}`, p_points: delta })
+        await db().rpc('check_badges', { p_user: target })
+        await logActivity(uid, user?.full_name || '', 'points.adjusted', `${target} ${delta > 0 ? '+' : ''}${delta}`)
+        const { data: up } = await db().from('user_points').select('points').eq('user_id', target).maybeSingle()
+        return NextResponse.json({ data: { user_id: target, points: (up as Record<string, unknown> | null)?.points ?? 0 } })
+      }
+      return deny('Pontos são calculados pelo sistema')
+    }
     case 'points_ledger':
       if (body.op !== 'select') return deny('Apenas leitura')
       if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })

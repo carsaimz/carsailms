@@ -31,7 +31,7 @@ export const api = {
   /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export */
-  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export', payload: Record<string, unknown> = {}) =>
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
   /** v2.12: validação de cupom em tempo real */
   couponCheck: (code: string, courseId: string) =>

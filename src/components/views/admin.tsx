@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,8 @@ import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar } from '@/components/lms/shared'
 import { AreaShell } from '@/components/views/student'
-import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment } from '@/lib/types'
+import { QuizBuilder } from '@/components/views/instructor'
+import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion } from '@/lib/types'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
@@ -33,6 +34,8 @@ export const ADMIN_NAV = [
   { key: 'n.database', path: 'admin/database', icon: Database },
   { key: 'n.users', path: 'admin/users', icon: Users },
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
+  { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
+  { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
@@ -150,11 +153,48 @@ export function UsersAdmin() {
   const { t } = useI18n()
   const [users, setUsers] = useState<(Profile & { enrollments?: number; courses?: number })[] | null>(null)
   const [q, setQ] = useState('')
+  // v2.16: edição completa do utilizador
+  const [edit, setEdit] = useState<null | { id: string; full_name: string; email: string; phone: string; bio: string; role: string; status: string }>(null)
+  // v2.16: ajuste manual de pontos
+  const [pts, setPts] = useState<null | { user: Profile; delta: string; current: number | null }>(null)
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
     api.view<(Profile & { enrollments?: number; courses?: number })[]>('users_admin').then((r) => setUsers(r.data)).catch(() => setUsers([]))
   }, [])
   useEffect(() => { load() }, [load])
+
+  const openEdit = (u: Profile) => setEdit({ id: u.id, full_name: u.full_name || '', email: u.email || '', phone: (u as unknown as Record<string, unknown>).phone as string || '', bio: (u as unknown as Record<string, unknown>).bio as string || '', role: u.role || 'student', status: u.status || 'active' })
+
+  const saveEdit = async () => {
+    if (!edit) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload: { full_name: edit.full_name, email: edit.email, phone: edit.phone, bio: edit.bio, role: edit.role, status: edit.status } })
+      toast.success(t('c.saved')); setEdit(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const openPoints = async (u: Profile) => {
+    setPts({ user: u, delta: '', current: null })
+    try {
+      const r = await api.data<{ user_id: string; points: number }>({ op: 'select', table: 'user_points', filters: [{ op: 'eq', col: 'user_id', val: u.id }], single: true })
+      setPts({ user: u, delta: '', current: (r.data as unknown as { points: number })?.points ?? 0 })
+    } catch { /* sem linha = 0 */ }
+  }
+
+  const applyPoints = async () => {
+    if (!pts) return
+    const delta = Number(pts.delta)
+    if (!Number.isFinite(delta) || delta === 0) { toast.error(t('ad.pointsInvalid')); return }
+    setBusy(true)
+    try {
+      const r = await api.data<{ points: number }>({ op: 'update', table: 'user_points', filters: [{ op: 'eq', col: 'user_id', val: pts.user.id }], payload: { user_id: pts.user.id, points_delta: delta } })
+      const total = (r.data as unknown as { points?: number })?.points
+      toast.success(`${t('ad.pointsAdjusted')}${typeof total === 'number' ? ` · ${total}` : ''}`)
+      setPts(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
 
   const setRole = async (u: Profile, role: string) => {
     try {
@@ -218,15 +258,77 @@ export function UsersAdmin() {
                 <td className="px-4 py-3"><Badge variant={u.status === 'active' ? 'default' : 'destructive'} className={u.status === 'active' ? 'bg-emerald-600' : ''}>{t(`s.${u.status || 'active'}`)}</Badge></td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(u.created_at)}</td>
                 <td className="px-4 py-3">
-                  <Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>
-                    {u.status === 'active' ? t('ad.suspend') : t('ad.activate')}
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(u)} aria-label={t('c.edit')} title={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                    {u.role === 'student' && (
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-600" onClick={() => openPoints(u)} aria-label={t('ad.pointsAdjust')} title={t('ad.pointsAdjust')}><Coins className="w-4 h-4" /></Button>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>
+                      {u.status === 'active' ? t('ad.suspend') : t('ad.activate')}
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </CardContent></Card>
+
+      {/* v2.16: dialog editar utilizador */}
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{t('ad.editUser')}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <div><Label>{t('c.name')}</Label>
+                <Input value={edit.full_name} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} className="mt-1.5" data-testid="user-edit-name" /></div>
+              <div><Label>{t('c.email')}</Label>
+                <Input type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} className="mt-1.5" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>{t('c.phone')}</Label>
+                  <Input value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} className="mt-1.5" /></div>
+                <div><Label>{t('c.role')}</Label>
+                  <Select value={edit.role} onValueChange={(v) => setEdit({ ...edit, role: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">{t('r.admin')}</SelectItem>
+                      <SelectItem value="instructor">{t('r.instructor')}</SelectItem>
+                      <SelectItem value="student">{t('r.student')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+              </div>
+              <div><Label>{t('c.status')}</Label>
+                <Select value={edit.status} onValueChange={(v) => setEdit({ ...edit, status: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{t('s.active')}</SelectItem>
+                    <SelectItem value="suspended">{t('s.suspended')}</SelectItem>
+                  </SelectContent>
+                </Select></div>
+              <div><Label>{t('c.bio')}</Label>
+                <Textarea rows={3} value={edit.bio} onChange={(e) => setEdit({ ...edit, bio: e.target.value })} className="mt-1.5" /></div>
+              <Button className="w-full" onClick={saveEdit} disabled={busy} data-testid="user-edit-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.16: dialog ajustar pontos */}
+      <Dialog open={!!pts} onOpenChange={(o) => !o && setPts(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Coins className="w-4 h-4 text-orange-500" /> {t('ad.pointsAdjust')}</DialogTitle></DialogHeader>
+          {pts && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium">{pts.user.full_name}</p>
+              <p className="text-sm text-muted-foreground">{t('ad.pointsCurrent')}: <span className="font-bold text-foreground">{pts.current ?? '…'}</span></p>
+              <div><Label>{t('ad.pointsDelta')}</Label>
+                <Input type="number" value={pts.delta} onChange={(e) => setPts({ ...pts, delta: e.target.value })} className="mt-1.5" placeholder="50 / -20" data-testid="points-delta" />
+                <p className="text-xs text-muted-foreground mt-1">{t('ad.pointsDeltaHint')}</p></div>
+              <Button className="w-full" onClick={applyPoints} disabled={busy} data-testid="points-apply">{t('ad.pointsApply')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -235,11 +337,41 @@ export function UsersAdmin() {
 export function CoursesAdmin() {
   const { t } = useI18n()
   const [courses, setCourses] = useState<(Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number })[] | null>(null)
+  const [cats, setCats] = useState<Category[]>([])
+  const [instructors, setInstructors] = useState<Profile[]>([])
+  // v2.16: edição completa do curso
+  const [edit, setEdit] = useState<null | Course>(null)
+  const [thumb, setThumb] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
     api.view<(Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number })[]>('courses_admin').then((r) => setCourses(r.data)).catch(() => setCourses([]))
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    api.data<Category[]>({ op: 'select', table: 'categories', order: { col: 'name' } }).then((r) => setCats((r.data as unknown as Category[]) || [])).catch(() => setCats([]))
+    api.data<Profile[]>({ op: 'select', table: 'profiles', filters: [{ op: 'eq', col: 'role', val: 'instructor' }], order: { col: 'full_name' } }).then((r) => setInstructors((r.data as unknown as Profile[]) || [])).catch(() => setInstructors([]))
+  }, [])
+
+  const openEdit = (c: Course) => { setThumb(null); setEdit({ ...c }) }
+
+  const saveEdit = async () => {
+    if (!edit) return
+    setBusy(true)
+    try {
+      const payload: Record<string, unknown> = {
+        title: edit.title, category_id: edit.category_id || null, instructor_id: edit.instructor_id,
+        price: Number(edit.price) || 0, discount_price: Number(edit.discount_price) > 0 ? Number(edit.discount_price) : null,
+        currency: edit.currency || 'MZN', level: edit.level || 'beginner', language: edit.language || 'pt',
+        duration: edit.duration ? Number(edit.duration) : null,
+        is_featured: !!edit.is_featured, is_free: !!edit.is_free, status: edit.status || 'draft',
+        short_description: edit.short_description || '', description: edit.description || '',
+      }
+      if (thumb) payload.thumbnail_base64 = thumb
+      await api.data({ op: 'update', table: 'courses', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload })
+      toast.success(t('c.saved')); setEdit(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
 
   const setStatus = async (c: Course, status: string) => {
     try {
@@ -271,11 +403,384 @@ export function CoursesAdmin() {
               {c.status !== 'published' && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setStatus(c, 'published')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.approve')}</Button>}
               {c.status === 'pending' && <Button size="sm" variant="destructive" onClick={() => setStatus(c, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('ad.reject')}</Button>}
               {c.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(c, 'draft')}>{t('s.draft')}</Button>}
+              <Button size="icon" variant="ghost" onClick={() => openEdit(c)} aria-label={t('c.edit')} title={t('c.edit')} data-testid={`course-edit-${c.id}`}><Pencil className="w-4 h-4" /></Button>
               <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)}><Trash2 className="w-4 h-4" /></Button>
             </div>
           </CardContent></Card>
         ))}
       </div>
+
+      {/* v2.16: dialog editar curso */}
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{t('ad.editCourse')}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-4">
+              <div><Label>{t('in.courseTitle')} *</Label>
+                <Input value={edit.title || ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} className="mt-1.5" data-testid="course-edit-title" /></div>
+              <div><Label>{t('in.shortDesc')}</Label>
+                <Textarea rows={2} value={edit.short_description || ''} onChange={(e) => setEdit({ ...edit, short_description: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('in.fullDesc')}</Label>
+                <div className="mt-1.5"><RichEditor value={edit.description || ''} onChange={(v) => setEdit({ ...edit, description: v })} variant="full" /></div></div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div><Label>{t('co.category')}</Label>
+                  <Select value={edit.category_id || ''} onValueChange={(v) => setEdit({ ...edit, category_id: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
+                    <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                  </Select></div>
+                <div><Label>{t('ad.courseInstructor')}</Label>
+                  <Select value={edit.instructor_id || ''} onValueChange={(v) => setEdit({ ...edit, instructor_id: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>{instructors.map((i) => <SelectItem key={i.id} value={i.id}>{i.full_name}</SelectItem>)}</SelectContent>
+                  </Select></div>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><Label>{t('in.coursePrice')}</Label>
+                  <Input type="number" value={edit.price ?? 0} onChange={(e) => setEdit({ ...edit, price: Number(e.target.value) })} className="mt-1.5" disabled={edit.is_free} /></div>
+                <div><Label>{t('in.discountPrice')}</Label>
+                  <Input type="number" value={edit.discount_price ?? ''} onChange={(e) => setEdit({ ...edit, discount_price: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" disabled={edit.is_free} /></div>
+                <div><Label>{t('co.currency')}</Label>
+                  <Input value={edit.currency || 'MZN'} onChange={(e) => setEdit({ ...edit, currency: e.target.value })} className="mt-1.5" maxLength={5} /></div>
+                <div><Label>{t('co.duration')} (min)</Label>
+                  <Input type="number" value={edit.duration ?? ''} onChange={(e) => setEdit({ ...edit, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" /></div>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><Label>{t('in.courseLevel')}</Label>
+                  <Select value={edit.level || 'beginner'} onValueChange={(v) => setEdit({ ...edit, level: v as Course['level'] })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="beginner">{t('lv.beginner')}</SelectItem>
+                      <SelectItem value="intermediate">{t('lv.intermediate')}</SelectItem>
+                      <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('in.courseLang')}</Label>
+                  <Select value={edit.language || 'pt'} onValueChange={(v) => setEdit({ ...edit, language: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {['pt', 'en', 'es', 'fr', 'de', 'ar', 'sw', 'zh'].map((lg) => <SelectItem key={lg} value={lg}>{lg.toUpperCase()}</SelectItem>)}
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('c.status')}</Label>
+                  <Select value={edit.status || 'draft'} onValueChange={(v) => setEdit({ ...edit, status: v as Course['status'] })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">{t('s.draft')}</SelectItem>
+                      <SelectItem value="pending">{t('s.pending')}</SelectItem>
+                      <SelectItem value="published">{t('s.published')}</SelectItem>
+                      <SelectItem value="rejected">{t('s.rejected')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+              </div>
+              <div className="flex flex-wrap gap-6">
+                <label className="flex items-center gap-2 text-sm"><Switch checked={!!edit.is_free} onCheckedChange={(v) => setEdit({ ...edit, is_free: v })} /> {t('co.free')}</label>
+                <label className="flex items-center gap-2 text-sm"><Switch checked={!!edit.is_featured} onCheckedChange={(v) => setEdit({ ...edit, is_featured: v })} /> {t('in.featured')}</label>
+              </div>
+              <div><Label>{t('in.courseThumb')}</Label>
+                <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">
+                  <Upload className="w-4 h-4" /><span className="truncate">{thumb ? '✓ ' + t('ad.imageLoaded') : (edit.thumbnail_base64 ? '✓ ' + t('ad.imageLoaded') : 'PNG, JPG (máx. 2MB)')}</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setThumb(await fileToBase64(f, 900)) }} />
+                </label>
+                {(thumb || edit.thumbnail_base64) && <img src={thumb || edit.thumbnail_base64 || ''} alt="thumb" className="mt-2 w-40 rounded-lg" />}
+              </div>
+              <Button className="w-full" onClick={saveEdit} disabled={busy || !edit.title} data-testid="course-edit-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── v2.16: Aulas (TODOS os cursos) ──────────────────────────
+type AdminLesson = Lesson & { course_title?: string; quiz_title?: string | null }
+
+export function LessonsAdmin() {
+  const { t } = useI18n()
+  const [lessons, setLessons] = useState<AdminLesson[] | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const [q, setQ] = useState('')
+  const [courseFilter, setCourseFilter] = useState('all')
+  const [dialog, setDialog] = useState<null | Partial<Lesson> & { id?: string }>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    Promise.all([
+      api.data<Lesson>({ op: 'select', table: 'lessons', order: { col: 'created_at', ascending: false }, limit: 2000 }),
+      api.data<Course>({ op: 'select', table: 'courses', order: { col: 'title' } }),
+      api.data<Quiz>({ op: 'select', table: 'quizzes', order: { col: 'title' } }),
+    ]).then(([l, c, qz]) => {
+      const cl = (c.data as unknown as Course[]) || []
+      const cq = (qz.data as unknown as Quiz[]) || []
+      setCourses(cl)
+      setQuizzes(cq)
+      setLessons(((l.data as unknown as Lesson[]) || []).map((x) => ({ ...x, course_title: cl.find((cc) => cc.id === x.course_id)?.title || '—', quiz_title: cq.find((qq) => qq.id === x.quiz_id)?.title || null })))
+    }).catch(() => setLessons([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!dialog || !dialog.title || !dialog.course_id) { toast.error(t('ad.needCourseAndTitle')); return }
+    setBusy(true)
+    try {
+      const payload = {
+        course_id: dialog.course_id, title: dialog.title, lesson_type: dialog.lesson_type || 'video',
+        content: dialog.content || '', video_url: dialog.video_url || '', description: dialog.description || '',
+        quiz_id: dialog.quiz_id || null, duration: Number(dialog.duration) || 15,
+        is_free: !!dialog.is_free, sort_order: Number(dialog.sort_order) || 1, status: dialog.status === 0 ? 0 : 1,
+      }
+      if (dialog.id) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: dialog.id }], payload })
+      else await api.data({ op: 'insert', table: 'lessons', payload })
+      toast.success(t('c.saved')); setDialog(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const del = async (l: Lesson) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    try {
+      await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: l.id }] })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!lessons) return <Loading />
+  const courseQuizzes = (dialog?.course_id ? quizzes.filter((x) => x.course_id === dialog.course_id) : quizzes)
+  const filtered = lessons
+    .filter((l) => (courseFilter === 'all' ? true : l.course_id === courseFilter))
+    .filter((l) => (!q || l.title.toLowerCase().includes(q.toLowerCase()) || (l.course_title || '').toLowerCase().includes(q.toLowerCase())))
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-lessons">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('n.lessons')} ({lessons.length})</h1>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Select value={courseFilter} onValueChange={setCourseFilter}>
+            <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('ad.allCourses')}</SelectItem>
+              {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="relative w-52"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+          <Button size="sm" onClick={() => setDialog({ lesson_type: 'video', duration: 15, sort_order: 1, status: 1 })} data-testid="admin-lesson-new">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('ad.newLesson')}
+          </Button>
+        </div>
+      </div>
+      {filtered.length === 0 ? <Empty icon={BookOpen} title={t('c.noData')} /> : (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <table className="w-full text-sm" data-testid="lessons-table">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium">{t('in.lessonTitle')}</th>
+              <th className="px-4 py-3 font-medium">{t('co.category')}</th>
+              <th className="px-4 py-3 font-medium">{t('in.lessonType')}</th>
+              <th className="px-4 py-3 font-medium">{t('co.duration')}</th>
+              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+              <th className="px-4 py-3 font-medium">{t('c.actions')}</th>
+            </tr></thead>
+            <tbody>
+              {filtered.map((l) => (
+                <tr key={l.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <td className="px-4 py-3"><div className="flex items-center gap-2 text-orange-600">{lessonIcon(l)}<span className="font-medium text-foreground">{l.title}</span></div>
+                    {l.quiz_title && <p className="text-xs text-muted-foreground mt-0.5">📋 {l.quiz_title}</p>}</td>
+                  <td className="px-4 py-3 text-xs">{l.course_title}</td>
+                  <td className="px-4 py-3 text-xs">{t(l.lesson_type === 'video' ? 'in.multipleChoice' : l.lesson_type, l.lesson_type)}</td>
+                  <td className="px-4 py-3 text-xs">{l.duration || 0} min{l.is_free ? ` · ${t('co.free')}` : ''}</td>
+                  <td className="px-4 py-3"><Badge variant={l.status === 1 ? 'default' : 'outline'} className={l.status === 1 ? 'bg-emerald-600' : ''}>{l.status === 1 ? t('s.published') : t('s.draft')}</Badge></td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setDialog({ ...l })} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => del(l)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      )}
+
+      {/* dialog aula */}
+      <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{dialog?.id ? t('c.edit') : t('ad.newLesson')}</DialogTitle></DialogHeader>
+          {dialog && (
+            <div className="space-y-4">
+              <div><Label>{t('in.lessonTitle')} *</Label>
+                <Input value={dialog.title || ''} onChange={(e) => setDialog({ ...dialog, title: e.target.value })} className="mt-1.5" data-testid="admin-lesson-title" /></div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div><Label>{t('ad.lessonCourse')} *</Label>
+                  <Select value={dialog.course_id || ''} onValueChange={(v) => setDialog({ ...dialog, course_id: v, quiz_id: null })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
+                    <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                  </Select></div>
+                <div><Label>{t('in.lessonType')}</Label>
+                  <Select value={dialog.lesson_type || 'video'} onValueChange={(v) => setDialog({ ...dialog, lesson_type: v as Lesson['lesson_type'] })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="video">Video</SelectItem>
+                      <SelectItem value="text">Texto</SelectItem>
+                      <SelectItem value="pdf">PDF</SelectItem>
+                      <SelectItem value="quiz">Quiz</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+              </div>
+              <div className="grid sm:grid-cols-4 gap-3">
+                <div><Label>{t('co.duration')} (min)</Label>
+                  <Input type="number" value={dialog.duration ?? 15} onChange={(e) => setDialog({ ...dialog, duration: Number(e.target.value) })} className="mt-1.5" /></div>
+                <div><Label>{t('in.sortOrder')}</Label>
+                  <Input type="number" value={dialog.sort_order ?? 1} onChange={(e) => setDialog({ ...dialog, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
+                <div><Label>{t('c.status')}</Label>
+                  <Select value={dialog.status === 0 ? '0' : '1'} onValueChange={(v) => setDialog({ ...dialog, status: Number(v) })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">{t('s.published')}</SelectItem>
+                      <SelectItem value="0">{t('s.draft')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+                <div className="flex items-end pb-1"><label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_free} onCheckedChange={(v) => setDialog({ ...dialog, is_free: v })} /> {t('co.free')}</label></div>
+              </div>
+              {dialog.lesson_type === 'video' && (
+                <div><Label>{t('in.videoUrl')}</Label>
+                  <Input value={dialog.video_url || ''} onChange={(e) => setDialog({ ...dialog, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=…" /></div>
+              )}
+              {dialog.lesson_type === 'text' && (
+                <div><Label>{t('in.textContent')}</Label>
+                  <div className="mt-1.5"><RichEditor value={dialog.content || ''} onChange={(v) => setDialog({ ...dialog, content: v })} variant="full" /></div></div>
+              )}
+              {dialog.lesson_type === 'quiz' && (
+                <div><Label>{t('in.attachQuiz')}</Label>
+                  <Select value={dialog.quiz_id || ''} onValueChange={(v) => setDialog({ ...dialog, quiz_id: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
+                    <SelectContent>{courseQuizzes.map((x) => <SelectItem key={x.id} value={x.id}>{x.title}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">{t('ad.manageQuizzesHint')}</p></div>
+              )}
+              <div><Label>{t('ad.description')}</Label>
+                <Textarea rows={2} value={dialog.description || ''} onChange={(e) => setDialog({ ...dialog, description: e.target.value })} className="mt-1.5" /></div>
+              <Button className="w-full" onClick={save} disabled={busy} data-testid="admin-lesson-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── v2.16: Avaliações / quizzes (TODOS os cursos) ───────────
+export function QuizzesAdmin() {
+  const { t } = useI18n()
+  const [quizzes, setQuizzes] = useState<(Quiz & { course_title?: string; question_count?: number })[] | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [q, setQ] = useState('')
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    Promise.all([
+      api.data<Quiz>({ op: 'select', table: 'quizzes', order: { col: 'created_at', ascending: false }, limit: 1000 }),
+      api.data<Course>({ op: 'select', table: 'courses', order: { col: 'title' } }),
+      api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', order: { col: 'sort_order' }, limit: 5000 }),
+    ]).then(([qz, c, qq]) => {
+      const cl = (c.data as unknown as Course[]) || []
+      const cqq = (qq.data as unknown as QuizQuestion[]) || []
+      setCourses(cl)
+      setQuizzes(((qz.data as unknown as Quiz[]) || []).map((x) => ({ ...x, course_title: cl.find((cc) => cc.id === x.course_id)?.title || '—', question_count: cqq.filter((y) => y.quiz_id === x.id).length })))
+    }).catch(() => setQuizzes([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const openBuilder = (quiz?: Quiz & { course_title?: string; question_count?: number }) => {
+    if (quiz) setBuilder({ id: quiz.id, course_id: quiz.course_id, title: quiz.title, passing_score: quiz.passing_score ?? 70, time_limit: quiz.time_limit ?? null, questions: [] })
+    else {
+      if (courses.length === 0) { toast.error(t('ad.needCourse')); return }
+      setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [] })
+    }
+  }
+
+  const saveBuilder = async () => {
+    if (!builder || !builder.title) { toast.error(t('ad.quizNeedsTitle')); return }
+    setBusy(true)
+    try {
+      let quizId = builder.id
+      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null }
+      if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }], payload: qPayload })
+      else {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
+        quizId = (r.data as unknown as Quiz)?.id || undefined
+      }
+      if (!quizId) throw new Error('quiz id')
+      const existing = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }] })
+      const oldIds = ((existing.data as unknown as QuizQuestion[]) || []).map((x) => x.id)
+      const keep = (builder.questions || []).filter((x) => x.id).map((x) => x.id)
+      for (const oldId of oldIds.filter((x) => !keep.includes(x))) {
+        await api.data({ op: 'delete', table: 'quiz_questions', filters: [{ op: 'eq', col: 'id', val: oldId }] })
+      }
+      for (const [i, question] of (builder.questions || []).entries()) {
+        const qp = { quiz_id: quizId, question_type: question.question_type, question_text: question.question_text, options: question.question_type === 'multiple_choice' ? question.options : null, correct_answer: question.correct_answer || '', points: Number(question.points) || 10, sort_order: i + 1 }
+        if (question.id) await api.data({ op: 'update', table: 'quiz_questions', filters: [{ op: 'eq', col: 'id', val: question.id }], payload: qp })
+        else await api.data({ op: 'insert', table: 'quiz_questions', payload: qp })
+      }
+      toast.success(t('c.saved')); setBuilder(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const del = async (quiz: Quiz) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    setBusy(true)
+    try {
+      const qs = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }] })
+      for (const question of ((qs.data as unknown as QuizQuestion[]) || [])) {
+        await api.data({ op: 'delete', table: 'quiz_questions', filters: [{ op: 'eq', col: 'id', val: question.id }] })
+      }
+      await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }], payload: { quiz_id: null } })
+      await api.data({ op: 'delete', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quiz.id }] })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (!quizzes) return <Loading />
+  const filtered = quizzes.filter((x) => (!q || x.title.toLowerCase().includes(q.toLowerCase()) || (x.course_title || '').toLowerCase().includes(q.toLowerCase())))
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-quizzes">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('n.quizzes')} ({quizzes.length})</h1>
+        <div className="flex items-center gap-2">
+          <div className="relative w-52"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+          <Button size="sm" onClick={() => openBuilder()} data-testid="admin-quiz-new"><Plus className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}</Button>
+        </div>
+      </div>
+      {filtered.length === 0 ? <Empty icon={HelpCircle} title={t('c.noData')} /> : (
+        <div className="space-y-3">
+          {filtered.map((x) => (
+            <Card key={x.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <span className="text-orange-600"><HelpCircle className="w-5 h-5" /></span>
+              <div className="flex-1 min-w-52">
+                <p className="font-semibold">{x.title}</p>
+                <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
+              </div>
+              <div className="flex gap-1.5">
+                <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
+                <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(x)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+
+      {/* builder de quiz (reusado do formador) — setState em merge preserva course_id */}
+      {builder && (
+        <QuizBuilder
+          state={builder}
+          setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: '' }), ...s } : null))}
+          onSave={saveBuilder}
+          t={t}
+        />
+      )}
     </div>
   )
 }

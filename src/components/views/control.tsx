@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
-  ChevronLeft, ChevronRight, X, Table2, Lock,
+  ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -12,9 +12,12 @@ import {
 } from 'recharts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fmtDateTime, fmtMoney } from '@/lib/client'
@@ -42,6 +45,17 @@ interface BrowseData {
 
 const PIE_COLORS = ['#f97316', '#8b5cf6', '#e11d48', '#10b981', '#f59e0b', '#3b82f6']
 const BASE64_HINT = '_base64'
+
+// v2.16: tipo de campo para o editor de linhas
+export type FieldKind = 'bool' | 'num' | 'json' | 'b64' | 'text'
+function kindOf(col: string, v: unknown): FieldKind {
+  if (col.endsWith(BASE64_HINT)) return 'b64'
+  if (typeof v === 'boolean') return 'bool'
+  if (typeof v === 'number') return 'num'
+  if (v !== null && v !== undefined && typeof v === 'object') return 'json'
+  if (v === undefined && (col.startsWith('is_') || col.startsWith('has_') || col === 'anonymous' || col === 'auto_award')) return 'bool'
+  return 'text'
+}
 
 // ─── Página de Analíticas ────────────────────────────────────
 export function AnalyticsPage() {
@@ -233,6 +247,10 @@ export function DatabaseAdmin() {
   const [applied, setApplied] = useState('')
   const [busy, setBusy] = useState(false)
   const [delRow, setDelRow] = useState<Record<string, unknown> | null>(null)
+  // v2.16: editar + criar registos
+  const [editRow, setEditRow] = useState<null | { table: string; id: string; cols: string[]; vals: Record<string, string | boolean>; kinds: Record<string, FieldKind>; dirty: Set<string>; clear: Set<string> }>(null)
+  const [newRow, setNewRow] = useState<null | { table: string; cols: string[]; vals: Record<string, string | boolean>; kinds: Record<string, FieldKind> }>(null)
+  const [busyRow, setBusyRow] = useState(false)
 
   const loadTables = useCallback(() => {
     api.adminDb<DbTable[]>('tables').then((r) => setTables(r.data)).catch(() => setTables([]))
@@ -279,6 +297,83 @@ export function DatabaseAdmin() {
   }
 
   const totalPages = browse ? Math.max(1, Math.ceil(browse.count / browse.page_size)) : 1
+
+  // ── v2.16: edição/criação de linhas ──
+  const pkOf = (table: string) => tables?.find((x) => x.name === table)?.pk || 'id'
+
+  const openEditRow = (row: Record<string, unknown>) => {
+    if (!sel || !browse) return
+    const vals: Record<string, string | boolean> = {}
+    const kinds: Record<string, FieldKind> = {}
+    for (const c of browse.columns) {
+      const v = row[c]
+      kinds[c] = kindOf(c, v)
+      vals[c] = kinds[c] === 'bool' ? !!v
+        : kinds[c] === 'json' && v != null ? JSON.stringify(v)
+        : kinds[c] === 'b64' ? ''
+        : v === null || v === undefined ? '' : String(v)
+    }
+    setEditRow({ table: sel, id: String(row[pkOf(sel)] ?? ''), cols: browse.columns, vals, kinds, dirty: new Set(), clear: new Set() })
+  }
+
+  const openNewRow = () => {
+    if (!sel || !browse) return
+    const vals: Record<string, string | boolean> = {}
+    const kinds: Record<string, FieldKind> = {}
+    for (const c of browse.columns) {
+      kinds[c] = kindOf(c, undefined)
+      vals[c] = kinds[c] === 'bool' ? false : ''
+    }
+    setNewRow({ table: sel, cols: browse.columns, vals, kinds })
+  }
+
+  /** converte o estado do formulário em payload; devolve null em erro (com toast) */
+  const buildPayload = (
+    table: string, cols: string[], vals: Record<string, string | boolean>,
+    kinds: Record<string, FieldKind>, dirty: Set<string> | null, clear: Set<string> | null, mode: 'update' | 'insert'
+  ): Record<string, unknown> | null => {
+    const pk = pkOf(table)
+    const payload: Record<string, unknown> = {}
+    for (const c of cols) {
+      if (c === pk && pk === 'id') continue
+      if (mode === 'update' && dirty && !dirty.has(c)) continue
+      if (clear && clear.has(c)) { payload[c] = null; continue }
+      const raw = vals[c]
+      const kind = kinds[c]
+      if (kind === 'bool') { payload[c] = !!raw; continue }
+      if (mode === 'insert' && (raw === '' || raw === false)) continue // deixar defaults da BD
+      if (kind === 'num') { if (raw === '') { payload[c] = null } else if (Number.isFinite(Number(raw))) payload[c] = Number(raw); else { toast.error(`${c}: ${t('db.invalidNumber')}`); return null } continue }
+      if (kind === 'json') {
+        if (raw === '') { payload[c] = null; continue }
+        try { payload[c] = JSON.parse(String(raw)) } catch { toast.error(`${c}: ${t('db.invalidJson')}`); return null }
+        continue
+      }
+      payload[c] = raw === '' ? null : String(raw)
+    }
+    return Object.keys(payload).length ? payload : null
+  }
+
+  const saveEditRow = async () => {
+    if (!editRow) return
+    const payload = buildPayload(editRow.table, editRow.cols, editRow.vals, editRow.kinds, editRow.dirty, editRow.clear, 'update')
+    if (!payload) { toast.error(t('db.noChanges')); return }
+    setBusyRow(true)
+    try {
+      await api.adminDb('update', { table: editRow.table, id: editRow.id, payload })
+      toast.success(t('c.saved')); setEditRow(null); loadBrowse(editRow.table, page, applied); loadTables()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyRow(false) }
+  }
+
+  const saveNewRow = async () => {
+    if (!newRow) return
+    const payload = buildPayload(newRow.table, newRow.cols, newRow.vals, newRow.kinds, null, null, 'insert')
+    if (!payload) { toast.error(t('db.noChanges')); return }
+    setBusyRow(true)
+    try {
+      await api.adminDb('insert', { table: newRow.table, payload })
+      toast.success(t('db.created')); setNewRow(null); loadBrowse(newRow.table, 0, ''); loadTables()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyRow(false) }
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-database">
@@ -330,6 +425,9 @@ export function DatabaseAdmin() {
                   </Button>
                 )}
                 <Button size="sm" variant="outline" onClick={doExport}><Download className="w-4 h-4 mr-1" /> {t('db.export')}</Button>
+                {!tables?.find((x) => x.name === sel)?.readonly && (
+                  <Button size="sm" variant="outline" className="text-emerald-600" onClick={openNewRow} data-testid="db-new-row"><Plus className="w-4 h-4 mr-1" /> {t('db.newRow')}</Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => loadBrowse(sel, page, applied)}>
                   <RefreshCw className="w-4 h-4" />
                 </Button>
@@ -362,9 +460,14 @@ export function DatabaseAdmin() {
                             ))}
                             <td className="px-3 py-2">
                               {!tables?.find((x) => x.name === sel)?.readonly && (
-                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-rose-600" onClick={() => setDelRow(row)} aria-label={t('db.deleteRow')}>
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </Button>
+                                <div className="flex items-center gap-0.5">
+                                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEditRow(row)} aria-label={t('db.editRow')} title={t('db.editRow')} data-testid="db-edit-row">
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-rose-600" onClick={() => setDelRow(row)} aria-label={t('db.deleteRow')}>
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
                               )}
                             </td>
                           </tr>
@@ -405,6 +508,87 @@ export function DatabaseAdmin() {
             <Button variant="outline" onClick={() => setDelRow(null)}>{t('c.cancel')}</Button>
             <Button variant="destructive" onClick={doDelete}><Trash2 className="w-4 h-4 mr-1.5" /> {t('c.delete')}</Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.16: dialog editar registo */}
+      <Dialog open={!!editRow} onOpenChange={(o) => !o && setEditRow(null)}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="font-mono text-sm">{t('db.editRow')} — {editRow?.table} [{editRow?.id.slice(0, 8)}…]</DialogTitle></DialogHeader>
+          {editRow && (
+            <div className="space-y-3">
+              {editRow.cols.map((c) => {
+                const isPk = c === pkOf(editRow.table)
+                const kind = editRow.kinds[c]
+                const val = editRow.vals[c]
+                const isDirty = editRow.dirty.has(c)
+                const setField = (v: string | boolean) => {
+                  const d = new Set(editRow.dirty); d.add(c)
+                  const cl = new Set(editRow.clear); cl.delete(c)
+                  setEditRow({ ...editRow, vals: { ...editRow.vals, [c]: v }, dirty: d, clear: cl })
+                }
+                return (
+                  <div key={c}>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="font-mono text-xs">{c}{isPk ? ' 🔑' : ''}</Label>
+                      {kind === 'b64' && !isPk && (
+                        <button className="text-[11px] text-rose-600 hover:underline" onClick={() => {
+                          const d = new Set(editRow.dirty); d.add(c)
+                          const cl = new Set(editRow.clear); cl.add(c)
+                          setEditRow({ ...editRow, vals: { ...editRow.vals, [c]: '' }, dirty: d, clear: cl })
+                        }}>{t('db.clearField')}</button>
+                      )}
+                      {isDirty && kind !== 'b64' && <span className="text-[10px] text-orange-500">●</span>}
+                    </div>
+                    {isPk ? (
+                      <Input value={String(val)} disabled className="mt-1 font-mono text-xs h-8" />
+                    ) : kind === 'bool' ? (
+                      <div className="mt-1"><Switch checked={!!val} onCheckedChange={(v) => setField(v)} /></div>
+                    ) : kind === 'json' ? (
+                      <Textarea rows={4} value={String(val)} placeholder='{ … }' onChange={(e) => setField(e.target.value)} className="mt-1 font-mono text-xs" />
+                    ) : kind === 'b64' ? (
+                      <Textarea rows={2} value={editRow.clear.has(c) ? '' : String(val)} placeholder={t('db.binaryKeep')} disabled={editRow.clear.has(c)} onChange={(e) => setField(e.target.value)} className="mt-1 font-mono text-xs" />
+                    ) : (
+                      <Input type={kind === 'num' ? 'number' : 'text'} value={String(val)} onChange={(e) => setField(e.target.value)} className="mt-1 h-8" />
+                    )}
+                  </div>
+                )
+              })}
+              <Button className="w-full" onClick={saveEditRow} disabled={busyRow} data-testid="db-edit-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.16: dialog novo registo */}
+      <Dialog open={!!newRow} onOpenChange={(o) => !o && setNewRow(null)}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="font-mono text-sm">{t('db.newRow')} — {newRow?.table}</DialogTitle></DialogHeader>
+          {newRow && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">{t('db.newRowHint')}</p>
+              {newRow.cols.filter((c) => !(c === pkOf(newRow.table) && pkOf(newRow.table) === 'id')).map((c) => {
+                const kind = newRow.kinds[c]
+                const val = newRow.vals[c]
+                const setField = (v: string | boolean) => setNewRow({ ...newRow, vals: { ...newRow.vals, [c]: v } })
+                return (
+                  <div key={c}>
+                    <Label className="font-mono text-xs">{c}</Label>
+                    {kind === 'bool' ? (
+                      <div className="mt-1"><Switch checked={!!val} onCheckedChange={(v) => setField(v)} /></div>
+                    ) : kind === 'json' ? (
+                      <Textarea rows={3} value={String(val)} placeholder='{ … }' onChange={(e) => setField(e.target.value)} className="mt-1 font-mono text-xs" />
+                    ) : kind === 'b64' ? (
+                      <Textarea rows={2} value={String(val)} placeholder='data:… / base64' onChange={(e) => setField(e.target.value)} className="mt-1 font-mono text-xs" />
+                    ) : (
+                      <Input type={kind === 'num' ? 'number' : 'text'} value={String(val)} onChange={(e) => setField(e.target.value)} className="mt-1 h-8" />
+                    )}
+                  </div>
+                )
+              })}
+              <Button className="w-full" onClick={saveNewRow} disabled={busyRow} data-testid="db-new-save"><Plus className="w-4 h-4 mr-2" /> {t('c.create')}</Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

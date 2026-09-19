@@ -5,6 +5,18 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.16.0] — 2026-09-19
+
+### Novas funcionalidades / Features
+- feat: **admin edita utilizadores por completo** — nova acção "Editar" em Administração → Utilizadores: nome, e-mail, telefone, bio, perfil (admin/formador/estudante) e estado (activo/suspenso) num único diálogo; além disso, ajuste manual de **pontos** por utilizador (botão moeda): mostra o saldo actual, aceita delta positivo/negativo, aplica via RPC idempotente `add_points` (acção `manual`, registada no histórico de pontos e em activity_logs) e devolve o novo total / full user editing + manual points adjustment with auditable ledger entry
+- feat: **admin edita cursos por completo** — "Editar" em Administração → Cursos abre diálogo com título, descrição curta, descrição completa (editor Quill completo), categoria, formador (reatribuição de propriedade), preço, preço em desconto, moeda, duração, nível, idioma, estado (rascunho/pendente/publicado/rejeitado), grátis, destacado e thumbnail (upload com pré-visualização) / full course editing dialog including instructor reassignment and Quill description
+- feat: **admin gere TODAS as aulas** — nova página Administração → Aulas (`admin/lessons`): lista todas as aulas de todos os cursos com nome do curso, tipo, duração, grátis, estado e quiz associado; pesquisa por título/curso, filtro por curso; criar, editar (título, curso, tipo, conteúdo com Quill completo para aulas de texto, URL de vídeo, duração, ordem, estado publicado/rascunho, grátis, quiz anexado, descrição) e eliminar / new Lessons admin page: manage every lesson across all courses with full CRUD
+- feat: **admin gere TODAS as avaliações** — nova página Administração → Testes (`admin/quizzes`): lista todos os quizzes com curso, número de perguntas, nota mínima e limite de tempo; criar/editar via o mesmo construtor do formador (`QuizBuilder`, agora exportado: escolha múltipla, resposta curta, banco de perguntas, geração por IA) e eliminar com limpeza de perguntas e desligação de aulas associadas / new Quizzes admin page reusing the instructor QuizBuilder
+- feat: **Gestão de BD edita e cria registos** — em Administração → Base de dados, cada linha de tabelas editáveis tem botão "Editar" (diálogo com todos os campos: booleanos em interruptor, números validados, objectos como JSON, campos base64 com "limpar" explícito; só os campos alterados são enviados) e a barra de ferramentas ganhou "Novo registo" (formulário vazio que omite a chave primária `id` para a BD gerar); tudo limitado às tabelas da whitelist, tabelas só-de-leitura continuam bloqueadas e cada operação fica registada em `activity_logs` (`db.row_updated` / `db.row_inserted` com campos) / DB manager can now edit and create rows with type-aware forms, audited
+
+### Técnico / Technical
+- chore: bump 2.16.0; `/api/admin-db` novas acções `update` (pk imutável, colunas validadas contra a amostra da tabela) e `insert` (omite created_at/updated_at); `/api/data` passa a permitir a um admin ajustar `user_points` com delta via `add_points` + `check_badges` (resto das operações continua bloqueado); `QuizBuilder` exportado do módulo do formador; nav admin com Aulas e Testes; i18n: 30 chaves novas × 8 idiomas (ad.editUser, ad.points*×7, ad.editCourse, ad.courseInstructor, ad.imageLoaded, ad.newLesson, ad.allCourses, ad.lessonCourse, ad.manageQuizzesHint, ad.needCourseAndTitle, ad.needCourse, ad.quizNeedsTitle, ad.questionCount, in.courseLang, co.currency, db.*×9) — 962 chaves × 8, 0 em falta / admin-db update+insert actions, points adjustment API, i18n × 8
+
 ## [v2.15.0] — 2026-09-19
 
 ### Novas funcionalidades / Features
