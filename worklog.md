@@ -484,3 +484,12 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria as 3 tabelas de trilhas; sem isso /paths mostra vazio e admin/paths falha graciosamente
 - Como criar a primeira trilha: Admin → Trilhas → Nova trilha → preencher + adicionar cursos publicados + ordenar → Publicar → aparece em /paths
 - Próximos candidatos (ROADMAP): M-Pesa/e-Mola (P1, credenciais), legendas no player (P2), pré-requisitos rígidos em trilhas, relatórios PDF (P4)
+
+Testes produção v2.17 (curl + agent-browser):
+- footer v2.17.0 ✓ (após commit c71662a e 5ee46e8); home 200 ✓
+- /paths 200 com heading "Trilhas de aprendizagem", nav pública "Trilhas" ✓ e estado vazio honesto ("Ainda não existem trilhas publicadas") — schema ainda não re-importado, degradação graciosa ✓
+- /api/views paths_public → {"data":[]} ✓; /api/data insert learning_paths sem sessão → 403 "Apenas administradores" ✓; estudante → 403 ✓; paths_student com sessão → {"data":[]} ✓
+- RESTRIÇÃO DE CARGO: estudante (cookie real teste.sessao.1758141) abre /instructor/dashboard → URL final /student/dashboard ✓ (bug antigo era no-op); mecanismo simétrico por areaForRole
+- /student/paths com shell do estudante: nav "Trilhas" presente, empty state "Ainda não estás inscrito em nenhuma trilha" ✓; 0 erros de página/consola ✓
+- CSS produção contém max-h-[85dvh], w-\[calc\(100\%-2rem\)\], overscroll-contain e .sm\:max-w-lg já não existe no bundle do dialog (causa do esmagamento eliminada) ✓
+- CarsaiBot EN responde (fallback local) ✓; RAG institucional activa após re-importar schema + "Indexar tudo" no admin
