@@ -1,0 +1,193 @@
+// Carsai LMS — v2.19: Centro de notificações
+// POST { action: 'send' }          — staff: fan-out in-app + e-mail (SMTP) + push (FCM-ready)
+// POST { action: 'mark_read' }     — marca uma notificação própria como lida
+// POST { action: 'mark_all_read' } — marca todas as próprias como lidas
+// POST { action: 'register_push' } — regista token FCM do dispositivo actual
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, verifySupabaseToken } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
+import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
+import { MAIL, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
+import type { Profile } from '@/lib/types'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+interface Recipient { id: string; email: string; full_name: string; lang: MailLang }
+
+async function currentUser(): Promise<Profile | null> {
+  const jar = await cookies()
+  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session?.t) return null
+  const su = await verifySupabaseToken(session.t)
+  return su?.profile || null
+}
+
+async function getSettings(client: ReturnType<typeof db>, keys: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  const { data } = await client.from('site_settings').select('key, value').in('key', keys)
+  for (const row of ((data || []) as Record<string, unknown>[])) out[String(row.key)] = String(row.value ?? '')
+  return out
+}
+
+/** Resolve destinatários (all | role | user) — sempre a partir de profiles. */
+async function resolveRecipients(client: ReturnType<typeof db>, target: string, role: string, userId: string): Promise<Recipient[]> {
+  let q = client.from('profiles').select('id, email, full_name, preferences')
+  if (target === 'user') q = q.eq('id', userId)
+  else if (target === 'role') q = q.eq('role', role)
+  const { data } = await q
+  return ((data || []) as Record<string, unknown>[])
+    .filter((p) => p.email)
+    .map((p) => {
+      const prefs = (p.preferences && typeof p.preferences === 'object') ? p.preferences as Record<string, unknown> : {}
+      return { id: String(p.id), email: String(p.email), full_name: String(p.full_name || ''), lang: normalizeMailLang(prefs.language) }
+    })
+}
+
+/** Envio push via FCM (HTTP legacy — trocar por HTTP v1 quando Firebase for ligado). */
+async function sendPush(client: ReturnType<typeof db>, serverKey: string, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number }> {
+  const { data } = await client.from('push_tokens').select('token').in('user_id', userIds)
+  const tokens = ((data || []) as Record<string, unknown>[]).map((r) => String(r.token))
+  let sent = 0, failed = 0
+  for (const token of tokens) {
+    try {
+      const res = await fetch('https://fcm.googleapis.com/fcm/send', {
+        method: 'POST',
+        headers: { Authorization: `key=${serverKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: token, notification: { title, body }, data: { link } }),
+      })
+      if (res.ok) sent++; else failed++
+    } catch { failed++ }
+  }
+  return { sent, failed }
+}
+
+export async function POST(req: NextRequest) {
+  const limited = guard(req, 'notifications', 30, 60_000)
+  if (limited) return limited
+  const profile = await currentUser()
+  if (!profile) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const action = String(body.action || '')
+  const client = db()
+
+  // ── registar token push (qualquer utilizador autenticado) ──
+  if (action === 'register_push') {
+    const token = String(body.token || '').trim()
+    if (!token) return NextResponse.json({ error: 'token em falta' }, { status: 400 })
+    const platform = ['web', 'android', 'ios'].includes(String(body.platform)) ? String(body.platform) : 'web'
+    const { error } = await client.from('push_tokens').upsert(
+      { user_id: profile.id, token, platform, provider: 'fcm' } as never,
+      { onConflict: 'token' },
+    )
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── marcar como lida (apenas as próprias) ──
+  if (action === 'mark_read') {
+    const id = String(body.id || '')
+    if (!id) return NextResponse.json({ error: 'id em falta' }, { status: 400 })
+    await client.from('notifications').update({ read_at: new Date().toISOString() } as never)
+      .eq('id', id).eq('user_id', profile.id)
+    return NextResponse.json({ ok: true })
+  }
+  if (action === 'mark_all_read') {
+    await client.from('notifications').update({ read_at: new Date().toISOString() } as never)
+      .eq('user_id', profile.id).is('read_at', null)
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── envio (staff apenas) ──
+  if (action === 'send') {
+    if (profile.role !== 'admin' && profile.role !== 'instructor') {
+      return NextResponse.json({ error: 'Apenas instrutores e administradores' }, { status: 403 })
+    }
+    const title = String(body.title || '').trim().slice(0, 160)
+    const message = String(body.message || '').trim().slice(0, 2000)
+    const link = String(body.link || '').trim().slice(0, 300) || null
+    const type = ['info', 'success', 'warning'].includes(String(body.type)) ? String(body.type) : 'info'
+    const target = ['all', 'role', 'user'].includes(String(body.target)) ? String(body.target) : 'all'
+    const wantEmail = body.send_email === true
+    const wantPush = body.send_push === true
+    if (!title) return NextResponse.json({ error: 'Título obrigatório' }, { status: 400 })
+
+    const recipients = await resolveRecipients(client, target, String(body.role || 'student'), String(body.user_id || ''))
+    if (recipients.length === 0) return NextResponse.json({ error: 'Nenhum destinatário encontrado' }, { status: 400 })
+
+    // limite defensivo por envio (serverless)
+    const capped = recipients.slice(0, 500)
+
+    // 1) fan-out in-app (uma linha por destinatário → leitura individual + auditoria)
+    const now = new Date().toISOString()
+    const rows = capped.map((r) => ({ user_id: r.id, title, message, link, type, created_by: profile.id, created_at: now }))
+    const { data: inserted, error } = await client.from('notifications').insert(rows as never).select('id, user_id')
+    if (error || !inserted) return NextResponse.json({ error: error?.message || 'Falha ao inserir' }, { status: 400 })
+    const rowByUser = new Map<string, string>()
+    for (const row of (inserted as Record<string, unknown>[])) rowByUser.set(String(row.user_id), String(row.id))
+
+    // 2) e-mail — quando activado: SMTP configurado + toggle global notifications_email_enabled
+    const settings = await getSettings(client, ['notifications_email_enabled', 'push_fcm_key', 'site_name'])
+    let emails = { sent: 0, failed: 0 }
+    let emailStatus = 'disabled'
+    if (wantEmail) {
+      const cfg = await getSmtpConfig()
+      if (!isSmtpConfigured(cfg)) emailStatus = 'smtp_not_configured'
+      else if (settings.notifications_email_enabled === 'false') emailStatus = 'globally_disabled'
+      else {
+        emailStatus = 'sent'
+        // agrupa por idioma para o template brandido no idioma de cada destinatário
+        const byLang = new Map<MailLang, Recipient[]>()
+        for (const r of capped) { const l = r.lang; if (!byLang.has(l)) byLang.set(l, []); byLang.get(l)!.push(r) }
+        const site = settings.site_name || 'Carsai LMS'
+        const emailedUsers: string[] = []
+        for (const [lang, list] of byLang) {
+          const m = MAIL[lang] || MAIL.pt
+          const esc = message.replace(/</g, '&lt;')
+          const url = link ? (link.startsWith('http') ? link : `https://carsailms.vercel.app/#/${link.replace(/^\//, '')}`) : ''
+          const html = brandedEmail(title,
+            `<p style="margin:0 0 14px 0;">${m.hi}, <strong>${list[0].full_name || ''}</strong></p>` +
+            `<div style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:14px 16px;margin:0 0 16px 0;"><p style="margin:0;">${esc}</p></div>` +
+            (url ? `<a href="${url}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px;">${m.open}</a>` : ''),
+            cfg!, site, lang)
+          for (const r of list) {
+            const res = await sendMail({ to: r.email, subject: `${title} — ${site}`, html })
+            if (res.ok) { emails.sent++; emailedUsers.push(r.id) } else emails.failed++
+          }
+        }
+        const ids = emailedUsers.map((u) => rowByUser.get(u)).filter(Boolean) as string[]
+        if (ids.length) await client.from('notifications').update({ emailed_at: now } as never).in('id', ids)
+      }
+    }
+
+    // 3) push — FCM quando a server key estiver configurada; caso contrário fica "pronto"
+    let push = { sent: 0, failed: 0, status: 'disabled' }
+    if (wantPush) {
+      const key = settings.push_fcm_key || process.env.FCM_SERVER_KEY || ''
+      if (!key) push.status = 'fcm_not_configured'
+      else {
+        const r = await sendPush(client, key, capped.map((c) => c.id), title, message, link || '')
+        push = { sent: r.sent, failed: r.failed, status: 'sent' }
+        if (r.sent > 0) {
+          const ids = capped.map((c) => rowByUser.get(c.id)).filter(Boolean) as string[]
+          await client.from('notifications').update({ pushed_at: now } as never).in('id', ids)
+        }
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      in_app: (inserted as unknown[]).length,
+      emails,
+      push: { sent: push.sent, failed: push.failed, status: push.status },
+      email_status: emailStatus,
+      recipients: capped.length,
+      truncated: recipients.length > capped.length,
+    })
+  }
+
+  return NextResponse.json({ error: 'Acção desconhecida' }, { status: 400 })
+}

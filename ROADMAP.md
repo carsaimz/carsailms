@@ -12,6 +12,16 @@
 
 ## ✅ Concluído / Completed
 
+### v2.19 — Notificações em todas as áreas + Mensagens com elegibilidade (2026-09-19)
+- [x] **Página de notificações em cada área**: estudante, formador (nova) e admin; não lidas com destaque, "marcar todas como lidas", clique navega pelo link; sino do header aponta sempre à página da área / per-area notifications
+- [x] **Envio com e-mail + push**: formulário admin (todos / por cargo / utilizador), fan-out in-app com leitura individual, e-mail brandido no idioma de cada destinatário (SMTP + toggle global), push **FCM-ready** (`push_tokens` multi-dispositivo + envio implementado, activa com a server key) / notifications with per-language email + FCM-ready push
+- [x] **Auditoria de envio**: aba Enviadas com criador, destinatário e canais entregues (`emailed_at`/`pushed_at`) / send audit trail
+- [x] **Mensagens restritas por inscrição**: estudante ↔ formadores dos seus cursos; formador ↔ alunos inscritos; validação no servidor (`/api/data`) e na vista `chat_contacts`; avatares nas conversas / enrollment-based chat
+- [x] **Moderação admin**: `admin/messages` lista todas as conversas, auditoria read-only, apagar mensagens/conversas; o admin não inicia chats / admin moderation console
+- [x] **FIX crítico**: deletes da UI falhavam desde a v2.0 (`payload !== undefined` no executor) — cursos, aulas, quizzes, categorias, cupons, posts, etc. voltaram a eliminar / all UI deletes restored
+- [x] **FIX segurança**: leitura de conversas alheias por id e updates de notificações de outros utilizadores encerrados / access holes closed
+- [x] i18n: 29 chaves novas × 8 idiomas — 1181 chaves × 8, 0 em falta
+
 ### v2.18 — Pagamentos automáticos, Loja, Anúncios, RAG de ficheiros, Ambientes (2026-09-19)
 - [x] **Pagamentos automáticos + manuais** (roadmap P1 parcial ✓): clientes REST próprios para **Stripe** (Checkout), **PayPal** (Orders v2), **M-Pesa** (Vodacom OpenAPI C2B push + consulta) e **e-Mola** (Movam configurável); cadeia checkout → confirm/webhook aprova e inscreve automaticamente; métodos manuais (transferência + comprovativo) mantidos; doações com **Buy Me a Coffee, Ko-fi, GitHub Sponsors e Patreon** + checkout automático / Stripe, PayPal, M-Pesa, e-Mola clients + donation support links
 - [x] **Loja de tags, molduras e VIP comprada com pontos**: `/student/shop` (saldo, catálogo por tipo, raridades, equipar) + `/admin/shop` (CRUD + atribuição manual); VIP com badge dourado / points-based cosmetics shop

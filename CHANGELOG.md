@@ -5,6 +5,28 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.19.0] — 2026-09-19
+
+### Novas funcionalidades / Features
+- feat: **página de notificações em cada área** — estudante, formador e admin têm a sua própria página (`student/notifications`, `instructor/notifications` nova, `admin/notifications` reescrita); pontos não lidos com destaque, botão "Marcar todas como lidas", clique marca como lida e navega para o `link`; o sino do header de cada área mostra o contador e leva à página certa (antes o formador caía na área admin) / notifications page in every area with unread state and working bell
+- feat: **centro de envio do admin (Recebidas | Enviadas | Enviar)** — a página admin passou a listar as notificações recebidas, tudo o que a equipa enviou (auditoria com criador, destinatário e estado dos canais) e um formulário de envio para **todos / por cargo / utilizador específico** com tipo (info/sucesso/aviso) e link opcional / admin compose + audit trail
+- feat: **notificações por e-mail (quando activado)** — `/api/notifications` faz fan-out in-app (uma linha por destinatário → leitura individual) e envia e-mail com o template brandido **no idioma de cada utilizador** quando SMTP está configurado e o envio está activado (por notificação e toggle global `notifications_email_enabled`); a coluna `emailed_at` regista a entrega / branded per-language e-mail delivery
+- feat: **push preparado para Firebase FCM** — nova tabela `push_tokens` (multi-dispositivo, web/android/ios) + `register_push` na API + envio via FCM implementado (activa ao colar a server key em Configurações); sem chave, o in-app é sempre entregue e o push fica marcado como "pronto"; coluna `pushed_at` no registo / FCM-ready push pipeline
+- feat: **mensagens restritas por inscrição** — estudantes só conversam com **formadores dos cursos em que estão inscritos**; formadores só com **alunos inscritos nos seus cursos**; validação dupla (vista `chat_contacts` no cliente + políticas no `/api/data` no servidor); avatares com imagem nas conversas / enrollment-based chat eligibility enforced server-side
+- feat: **moderação de mensagens (admin)** — nova página `admin/messages`: lista todas as conversas com contagem de mensagens, leitura de auditoria (o admin não participa nem inicia conversas), apagar mensagem abusiva ou conversa inteira / admin moderation & audit console
+
+### Correcções / Fixed
+- fix: **CRÍTICO — deletes da UI nunca chegavam ao servidor** — o executor de mutações exigia `payload !== undefined` também para `delete`, mas todas as 21 chamadas de delete do cliente enviam apenas filtros → "Pedido mal formado"; desde a v2.0 que eliminar cursos, aulas, quizzes, categorias, cupons, posts, comentários, depoimentos, parcerias, doações, badges, itens da loja, trilhas e anúncios falhava silenciosamente / all UI deletes were broken since v2.0 — fixed
+- fix: **mensagens** — qualquer utilizador autenticado conseguia ler mensagens de conversas alheias por id (`messages_full` sem verificação de participante) e o staff podia enviar para qualquer conversa; agora apenas participantes leem e enviam (admin lê para auditoria) / unauthorized message access closed
+- fix: **notificações** — utilizadores conseguiam alterar notificações de outros via update genérico; agora só as próprias (e apenas `read_at`) / notifications update locked to own rows
+- fix: conversas antigas continuam a funcionar; admin deixa de conseguir iniciar chats (modera apenas)
+
+### Técnico / Technical
+- chore: bump 2.19.0; i18n: 29 chaves novas × 8 idiomas (`nf.*`, `chat.*`) — 1181 chaves × 8, 0 em falta
+- chore: schema v2.19 idempotente (`notifications.created_by/emailed_at/pushed_at` + tabela `push_tokens` com RLS) — **re-importar `supabase/schema.sql`**
+- chore: views novas `chat_contacts`, `conversations_admin`, `notifications_admin_sent`; `conversations_full` apenas participantes (+ avatar); `messages_full` com verificação de participante/admin
+- chore: mail-strings com `hi`/`open` em 8 idiomas para o template de notificação
+
 ## [v2.18.0] — 2026-09-19
 
 ### Novas funcionalidades / Features

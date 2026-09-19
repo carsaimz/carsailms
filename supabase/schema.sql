@@ -1422,5 +1422,30 @@ drop policy if exists "ads_read" on ads;
 create policy "ads_read" on ads for select using (true);
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.18
+-- v2.19 — Notificações (auditoria de envio) + Push (FCM-ready)
+-- ============================================================
+
+-- rastreio de envio: quem criou e por que canais foi entregue
+alter table notifications add column if not exists created_by uuid references profiles(id) on delete set null;
+alter table notifications add column if not exists emailed_at timestamptz;
+alter table notifications add column if not exists pushed_at timestamptz;
+
+-- tokens push multi-dispositivo (Firebase FCM depois; API já preparada)
+create table if not exists push_tokens (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  token text not null unique,
+  platform text not null default 'web', -- web | android | ios
+  provider text not null default 'fcm',
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_push_tokens_user on push_tokens(user_id);
+alter table push_tokens enable row level security;
+drop policy if exists "push_tokens_own" on push_tokens;
+create policy "push_tokens_own" on push_tokens for all
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.19
 -- ============================================================

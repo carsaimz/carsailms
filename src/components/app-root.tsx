@@ -21,7 +21,7 @@ import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications, ReferralsPage,
+  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -34,7 +34,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -144,7 +144,9 @@ function Router() {
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
       // admin
+      case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MessagesAdmin /></AreaShell></RoleGuard>
       case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
       case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
       case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>

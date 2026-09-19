@@ -112,7 +112,10 @@ export function AreaShell({ area, items, children }: {
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
-  const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
+  // v2.19: cada área tem a sua página de notificações (incl. formador)
+  const notifPath = profile?.role === 'student' ? 'student/notifications'
+    : profile?.role === 'instructor' ? 'instructor/notifications'
+    : 'admin/notifications'
 
   const sidebar = (
     <>

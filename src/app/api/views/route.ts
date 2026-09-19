@@ -182,27 +182,69 @@ async function handleViews(req: NextRequest) {
       }
 
       // ─── Mensagens ────────────────────────────────────────────
+      // v2.19: cada um vê apenas as próprias conversas (admin usa conversations_admin)
       case 'conversations_full': {
         if (!uid) return NextResponse.json({ data: [] })
         const [convs, profiles, msgs] = await Promise.all([all('conversations'), all('profiles'), all('messages')])
         let list = (convs as unknown as Conversation[])
-        if (!isStaff) list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
-        else if (!isAdmin && role === 'instructor') list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
+        list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
         const data = list.map((c) => {
-          const otherId = c.participant1 === uid ? c.participant2 : (uid ? c.participant1 : c.participant2)
+          const otherId = c.participant1 === uid ? c.participant2 : c.participant1
           const other = profiles.find((p) => p.id === otherId)
-          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1))[0]
-          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_role: other?.role || '', last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
+          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))[0]
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // v2.19: moderação — admin vê TODAS as conversas com os dois participantes
+      case 'conversations_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [convs, profiles, msgs] = await Promise.all([all('conversations'), all('profiles'), all('messages')])
+        const data = (convs as unknown as Row[]).map((c) => {
+          const p1 = profiles.find((p) => p.id === c.participant1)
+          const p2 = profiles.find((p) => p.id === c.participant2)
+          const mset = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Row).created_at) > String((b as Row).created_at) ? 1 : -1))
+          const last = mset[mset.length - 1]
+          return { ...c, p1_name: p1?.full_name || '—', p2_name: p2?.full_name || '—', p1_role: p1?.role || '', p2_role: p2?.role || '', msg_count: mset.length, last_message: last ? String((last as Row).body || '') : '', last_at: (last as Row | undefined)?.created_at || c.updated_at }
+        }).sort((a, b) => (String(a.last_at) < String(b.last_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // v2.19: contactos elegíveis para NOVA conversa (elegibilidade também validada no /api/data)
+      case 'chat_contacts': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [enrollments, courses, profiles] = await Promise.all([all('enrollments'), all('courses'), all('profiles')])
+        let ids: string[] = []
+        if (role === 'student') {
+          const myCourses = enrollments.filter((e) => e.student_id === uid).map((e) => String(e.course_id))
+          ids = [...new Set(courses.filter((c) => myCourses.includes(String(c.id))).map((c) => String(c.instructor_id)))]
+        } else if (role === 'instructor') {
+          const myCourses = courses.filter((c) => String(c.instructor_id) === uid).map((c) => String(c.id))
+          ids = [...new Set(enrollments.filter((e) => myCourses.includes(String(e.course_id))).map((e) => String(e.student_id)))]
+        }
+        const data = profiles
+          .filter((p) => ids.includes(String(p.id)))
+          .map((p) => ({ id: p.id, full_name: p.full_name, avatar_base64: p.avatar_base64, role: p.role }))
+          .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
         return NextResponse.json({ data })
       }
 
       case 'messages_full': {
         if (!uid) return NextResponse.json({ data: [] })
+        // v2.19: apenas participantes (ou admin em auditoria) leem a conversa
+        const convs = await all('conversations')
+        const conv = convs.find((c) => c.id === params.conversation_id) as Row | undefined
+        if (!conv || (conv.participant1 !== uid && conv.participant2 !== uid && !isAdmin)) {
+          return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        }
         const [msgs, profiles] = await Promise.all([all('messages'), all('profiles')])
         const data = (msgs as unknown as Message[])
           .filter((m) => m.conversation_id === params.conversation_id)
-          .map((m) => ({ ...m, sender_name: profiles.find((p) => p.id === m.sender_id)?.full_name || '' }))
+          .map((m) => {
+            const sender = profiles.find((p) => p.id === m.sender_id)
+            return { ...m, sender_name: sender?.full_name || '', sender_avatar: (sender as Row | undefined)?.avatar_base64 || null }
+          })
           .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -446,9 +488,25 @@ async function handleViews(req: NextRequest) {
       }
 
       case 'notifications_for_me': {
+        // v2.19: apenas as próprias + globais (o que a equipa enviou fica em notifications_admin_sent)
         const notifs = await all('notifications')
-        const data = notifs.filter((n) => n.user_id === uid || n.user_id === null || isStaff)
-          .sort((a, b) => (String((a as Record<string, unknown>).created_at) < String((b as Record<string, unknown>).created_at) ? 1 : -1)).slice(0, 50)
+        const data = notifs.filter((n) => n.user_id === uid || n.user_id === null)
+          .sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1)).slice(0, 100)
+        return NextResponse.json({ data })
+      }
+
+      // v2.19: admin — tudo o que foi enviado por qualquer membro da equipa (auditoria)
+      case 'notifications_admin_sent': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [notifs, profiles] = await Promise.all([all('notifications'), all('profiles')])
+        const data = notifs.filter((n) => n.created_by)
+          .map((n) => ({
+            ...n,
+            creator_name: profiles.find((p) => p.id === n.created_by)?.full_name || '—',
+            recipient_name: n.user_id ? (profiles.find((p) => p.id === n.user_id)?.full_name || '—') : '—',
+            recipient_email: n.user_id ? (profiles.find((p) => p.id === n.user_id)?.email || '') : '',
+          }))
+          .sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1)).slice(0, 200)
         return NextResponse.json({ data })
       }
 

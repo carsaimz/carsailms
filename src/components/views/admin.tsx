@@ -1,6 +1,6 @@
 // Carsai LMS — Área administrativa
 'use client'
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
@@ -24,7 +24,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar } from '@/components/lms/shared'
-import { AreaShell } from '@/components/views/student'
+import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder } from '@/components/views/instructor'
 import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion } from '@/lib/types'
 
@@ -56,7 +56,7 @@ export const ADMIN_NAV = [
   { key: 'n.notifications', path: 'admin/notifications', icon: Bell },
   { key: 'n.tickets', path: 'admin/tickets', icon: LifeBuoy },
   { key: 'em.title', path: 'admin/email', icon: Mail },
-  { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
+  { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
   { key: 'n.wizard', path: 'wizard', icon: Globe },
@@ -1190,55 +1190,278 @@ export function CommentsAdmin() {
   )
 }
 
-// ─── Notificações / broadcast ────────────────────────────────
+// ─── v2.19: Notificações (admin) — Recebidas | Enviadas | Enviar (e-mail + push) ──
 export function NotificationsAdmin() {
   const { t } = useI18n()
   const { profile } = useApp()
-  const [form, setForm] = useState({ title: '', message: '', target: 'all', userId: '' })
+  const [tab, setTab] = useState('inbox')
+  const [form, setForm] = useState({ title: '', message: '', link: '', type: 'info', target: 'all', role: 'student', userId: '', send_email: true, send_push: false })
   const [users, setUsers] = useState<Profile[]>([])
+  const [sent, setSent] = useState<(Record<string, unknown>)[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [cfg, setCfg] = useState<{ smtp: boolean; pushKey: boolean; emailEnabled: boolean }>({ smtp: false, pushKey: false, emailEnabled: true })
 
   useEffect(() => {
     api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => {})
+    api.view<(Record<string, unknown>)[]>('notifications_admin_sent').then((r) => setSent(r.data || [])).catch(() => setSent([]))
+    // pistas de configuração (SMTP / FCM)
+    api.settings().then((r) => {
+      const s = (r.settings || {}) as Record<string, unknown>
+      setCfg({
+        smtp: Boolean(s.smtp_host || s.smtp_user),
+        pushKey: Boolean(s.push_fcm_key),
+        emailEnabled: s.notifications_email_enabled !== 'false',
+      })
+    }).catch(() => {})
   }, [])
+
+  const loadSent = () => {
+    api.view<(Record<string, unknown>)[]>('notifications_admin_sent').then((r) => setSent(r.data || [])).catch(() => {})
+  }
 
   const send = async () => {
     if (!form.title) return toast.error(t('c.error'))
+    setBusy(true)
     try {
-      const payload = form.target === 'all'
-        ? { user_id: null, title: form.title, message: form.message, type: 'info' }
-        : { user_id: form.userId, title: form.title, message: form.message, type: 'info' }
-      await api.data({ op: 'insert', table: 'notifications', payload })
-      toast.success(t('c.saved'))
-      setForm({ title: '', message: '', target: 'all', userId: '' })
+      const res = await fetch('/api/notifications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send', title: form.title, message: form.message, link: form.link, type: form.type,
+          target: form.target, role: form.role, user_id: form.userId,
+          send_email: form.send_email, send_push: form.send_push,
+        }),
+      })
+      const j = await res.json() as { error?: string; in_app?: number; emails?: { sent: number; failed: number }; push?: { sent: number; failed: number; status: string }; email_status?: string }
+      if (!res.ok) throw new Error(j.error || t('c.error'))
+      toast.success(`${t('nf.received')}: ${j.in_app ?? 0} · ${t('em.title')}: ${j.emails?.sent ?? 0}${j.emails?.failed ? ` (-${j.emails.failed})` : ''} · Push: ${j.push?.sent ?? 0}${j.push && j.push.status === 'fcm_not_configured' ? ` (${t('nf.pushPending')})` : ''}`)
+      setForm({ ...form, title: '', message: '', link: '' })
+      loadSent()
+      setTab('sent')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
+  }
+
+  const channel = (n: Record<string, unknown>) => (
+    <span className="inline-flex items-center gap-1.5 text-xs">
+      <Mail className={`w-3.5 h-3.5 ${n.emailed_at ? 'text-emerald-600' : 'text-muted-foreground/40'}`} aria-label="email" />
+      <Smartphone className={`w-3.5 h-3.5 ${n.pushed_at ? 'text-emerald-600' : 'text-muted-foreground/40'}`} aria-label="push" />
+    </span>
+  )
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5" data-testid="admin-notifications">
+      <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="inbox">{t('nf.received')}</TabsTrigger>
+          <TabsTrigger value="sent">{t('nf.sent')}</TabsTrigger>
+          <TabsTrigger value="compose">{t('nf.compose')}</TabsTrigger>
+        </TabsList>
+
+        {/* Recebidas */}
+        <TabsContent value="inbox" className="mt-4">
+          <NotificationsPage testid="admin-notifications-inbox" showTitle={false} />
+        </TabsContent>
+
+        {/* Enviadas (auditoria) */}
+        <TabsContent value="sent" className="mt-4">
+          {!sent ? <Loading /> : sent.length === 0 ? <Empty icon={Bell} title={t('nf.emptySent')} /> : (
+            <div className="space-y-2">
+              {sent.map((n) => (
+                <Card key={String(n.id)} className="py-0"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <Badge variant="outline" className="shrink-0">{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
+                  <div className="flex-1 min-w-40">
+                    <p className="text-sm font-medium truncate">{String(n.title)}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {t('nf.to')}: {n.user_id ? `${String(n.recipient_name)}${n.recipient_email ? ` (${String(n.recipient_email)})` : ''}` : t('ad.sendToAll')}
+                    </p>
+                  </div>
+                  {channel(n)}
+                  <span className="text-xs text-muted-foreground">{String(n.creator_name)}</span>
+                  <span className="text-xs text-muted-foreground">{fmtDate(String(n.created_at))}</span>
+                </CardContent></Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Enviar */}
+        <TabsContent value="compose" className="mt-4">
+          <Card className="py-0"><CardContent className="p-6 space-y-4">
+            <div><Label>{t('ad.notifTitle')} *</Label>
+              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1.5" data-testid="notif-title" maxLength={160} /></div>
+            <div><Label>{t('ad.notifMsg')}</Label>
+              <Textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="notif-message" maxLength={2000} /></div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div><Label>{t('nf.link')}</Label>
+                <Input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} className="mt-1.5" placeholder="student/dashboard" data-testid="notif-link" /></div>
+              <div><Label>{t('nf.type')}</Label>
+                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="info">{t('nf.type.info')}</SelectItem>
+                    <SelectItem value="success">{t('nf.type.success')}</SelectItem>
+                    <SelectItem value="warning">{t('nf.type.warning')}</SelectItem>
+                  </SelectContent>
+                </Select></div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div><Label>{t('nf.target')}</Label>
+                <Select value={form.target} onValueChange={(v) => setForm({ ...form, target: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('ad.sendToAll')}</SelectItem>
+                    <SelectItem value="role">{t('nf.byRole')}</SelectItem>
+                    <SelectItem value="user">{t('ad.sendToUser')}</SelectItem>
+                  </SelectContent>
+                </Select></div>
+              {form.target === 'role' && (
+                <div><Label>{t('c.role')}</Label>
+                  <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="student">{t('r.student')}</SelectItem>
+                      <SelectItem value="instructor">{t('r.instructor')}</SelectItem>
+                      <SelectItem value="admin">{t('r.admin')}</SelectItem>
+                    </SelectContent>
+                  </Select></div>
+              )}
+              {form.target === 'user' && (
+                <div><Label>{t('ad.user')}</Label>
+                  <Select value={form.userId} onValueChange={(v) => setForm({ ...form, userId: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('ad.user')} /></SelectTrigger>
+                    <SelectContent className="max-h-64">
+                      {users.filter((u) => u.id !== profile?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email})</SelectItem>)}
+                    </SelectContent>
+                  </Select></div>
+              )}
+            </div>
+            <div className="rounded-xl border p-4 space-y-3">
+              <label className="flex items-start gap-3 text-sm cursor-pointer" data-testid="notif-email-switch">
+                <Switch checked={form.send_email} onCheckedChange={(v) => setForm({ ...form, send_email: v })} className="mt-0.5" />
+                <span>
+                  <span className="font-medium flex items-center gap-1.5"><Mail className="w-4 h-4" /> {t('nf.sendEmail')}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">
+                    {!cfg.smtp ? t('nf.emailHintNoSmtp') : !cfg.emailEnabled ? t('nf.emailHintDisabled') : t('nf.emailHintOk')}
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm cursor-pointer" data-testid="notif-push-switch">
+                <Switch checked={form.send_push} onCheckedChange={(v) => setForm({ ...form, send_push: v })} className="mt-0.5" />
+                <span>
+                  <span className="font-medium flex items-center gap-1.5"><Smartphone className="w-4 h-4" /> {t('nf.sendPush')}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">
+                    {!cfg.pushKey ? t('nf.pushHint') : t('nf.pushHintOk')}
+                  </span>
+                </span>
+              </label>
+            </div>
+            <Button className="w-full" onClick={send} disabled={busy} data-testid="notif-send">
+              {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} {t('c.send')}
+            </Button>
+          </CardContent></Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+// ─── v2.19: Mensagens (admin) — moderação e auditoria de conversas ──
+export function MessagesAdmin() {
+  const { t } = useI18n()
+  const [convs, setConvs] = useState<(Record<string, unknown>)[] | null>(null)
+  const [sel, setSel] = useState<string | null>(null)
+  const [msgs, setMsgs] = useState<(Record<string, unknown>)[]>([])
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const load = useCallback(() => {
+    api.view<(Record<string, unknown>)[]>('conversations_admin').then((r) => setConvs(r.data || [])).catch(() => setConvs([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const openConv = useCallback((id: string) => {
+    setSel(id)
+    api.view<(Record<string, unknown>)[]>('messages_full', { conversation_id: id }).then((r) => setMsgs(r.data || [])).catch(() => setMsgs([]))
+  }, [])
+  useEffect(() => {
+    if (!sel) return
+    const iv = setInterval(() => openConv(sel), 5000)
+    return () => clearInterval(iv)
+  }, [sel, openConv])
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+  }, [msgs])
+
+  const deleteMsg = async (id: string) => {
+    try {
+      await api.data({ op: 'delete', table: 'messages', filters: [{ op: 'eq', col: 'id', val: id }] })
+      toast.success(t('c.deleted'))
+      if (sel) openConv(sel)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const deleteConv = async (id: string) => {
+    try {
+      await api.data({ op: 'delete', table: 'conversations', filters: [{ op: 'eq', col: 'id', val: id }] })
+      toast.success(t('c.deleted'))
+      setSel(null); setMsgs([])
+      load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5" data-testid="admin-notifications">
-      <h1 className="text-2xl font-bold">{t('ad.broadcast')}</h1>
-      <Card className="py-0"><CardContent className="p-6 space-y-4">
-        <div><Label>{t('ad.notifTitle')} *</Label>
-          <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1.5" data-testid="notif-title" /></div>
-        <div><Label>{t('ad.notifMsg')}</Label>
-          <Textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="notif-message" /></div>
-        <div><Label>{form.target === 'all' ? t('ad.sendToAll') : t('ad.sendToUser')}</Label>
-          <Select value={form.target} onValueChange={(v) => setForm({ ...form, target: v })}>
-            <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('ad.sendToAll')}</SelectItem>
-              <SelectItem value="user">{t('ad.sendToUser')}</SelectItem>
-            </SelectContent>
-          </Select></div>
-        {form.target === 'user' && (
-          <Select value={form.userId} onValueChange={(v) => setForm({ ...form, userId: v })}>
-            <SelectTrigger><SelectValue placeholder={t('ad.user')} /></SelectTrigger>
-            <SelectContent>
-              {users.filter((u) => u.id !== profile?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email})</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
-        <Button className="w-full" onClick={send} data-testid="notif-send"><Send className="w-4 h-4 mr-2" /> {t('c.send')}</Button>
-      </CardContent></Card>
+    <div className="max-w-5xl mx-auto" data-testid="admin-messages">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">{t('chat.moderation')}</h1>
+        <Badge variant="outline">{t('chat.readOnly')}</Badge>
+      </div>
+      <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 16rem)', minHeight: 420 }}>
+        <div className="border-r overflow-y-auto max-md:hidden md:max-h-none max-h-48">
+          {!convs ? <Loading /> : convs.length === 0 ? <p className="text-xs text-muted-foreground p-4 text-center">{t('c.noData')}</p> : convs.map((c) => (
+            <button key={String(c.id)} onClick={() => openConv(String(c.id))}
+              className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-rose-500/10' : ''}`}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium truncate">{String(c.p1_name)} ↔ {String(c.p2_name)}</p>
+                <Badge variant="outline" className="shrink-0">{String(c.msg_count)}</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{String(c.last_message || '—')}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{fmtDate(String(c.last_at || c.updated_at))}</p>
+            </button>
+          ))}
+        </div>
+        <div className="md:col-span-2 flex flex-col">
+          {sel ? (
+            <>
+              <div className="border-b px-4 py-2.5 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium truncate">
+                  {(() => { const c = (convs || []).find((x) => String(x.id) === sel); return c ? `${String(c.p1_name)} (${t(`r.${String(c.p1_role)}`)}) ↔ ${String(c.p2_name)} (${t(`r.${String(c.p2_role)}`)})` : '' })()}
+                </p>
+                <Button variant="ghost" size="icon" className="text-rose-600" onClick={() => deleteConv(sel)} aria-label={t('chat.deleteConv')} data-testid="admin-conv-delete">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+              <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
+                {msgs.map((m) => (
+                  <div key={String(m.id)} className="group flex items-start gap-2">
+                    <UserAvatar src={(m.sender_avatar as string) || undefined} name={String(m.sender_name || 'U')} className="w-7 h-7 text-xs" />
+                    <div className="max-w-[70%] rounded-2xl px-4 py-2.5 text-sm bg-secondary">
+                      <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name)} · {fmtDate(String(m.created_at))}</p>
+                      {String(m.body)}
+                    </div>
+                    <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 text-rose-600 w-7 h-7 shrink-0"
+                      onClick={() => deleteMsg(String(m.id))} aria-label={t('chat.deleteMsg')} data-testid="admin-msg-delete">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))}
+                {msgs.length === 0 && <p className="text-xs text-muted-foreground text-center py-8">{t('c.noData')}</p>}
+              </div>
+            </>
+          ) : <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm px-6 text-center">{t('chat.moderationHint')}</div>}
+        </div>
+      </div>
     </div>
   )
 }

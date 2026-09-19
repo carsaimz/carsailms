@@ -11,6 +11,7 @@ export function normalizeMailLang(v: unknown): MailLang {
 
 export interface MailStrings {
   help: string; auto: string
+  hi: string; open: string
   lbl_course: string; lbl_value: string; lbl_method: string; lbl_ref: string
   lbl_note: string; lbl_code: string; lbl_subject: string; lbl_priority: string
   s_welcome: string; w_title: string; w_hello: string; w_body: string
@@ -30,6 +31,7 @@ export interface MailStrings {
 const PT: MailStrings = {
   help: 'Precisa de ajuda? Fale connosco:',
   auto: 'Mensagem automática, não responda.',
+  hi: 'Olá', open: 'Abrir a plataforma →',
   lbl_course: 'Curso', lbl_value: 'Valor', lbl_method: 'Método', lbl_ref: 'Referência',
   lbl_note: 'Nota da equipa', lbl_code: 'Código', lbl_subject: 'Assunto', lbl_priority: 'Prioridade',
   s_welcome: 'Bem-vindo ao {site}',
@@ -78,6 +80,7 @@ const PT: MailStrings = {
 const EN: MailStrings = {
   help: 'Need help? Talk to us:',
   auto: 'Automated message, please do not reply.',
+  hi: 'Hello', open: 'Open the platform →',
   lbl_course: 'Course', lbl_value: 'Amount', lbl_method: 'Method', lbl_ref: 'Reference',
   lbl_note: 'Team note', lbl_code: 'Code', lbl_subject: 'Subject', lbl_priority: 'Priority',
   s_welcome: 'Welcome to {site}',
@@ -126,6 +129,7 @@ const EN: MailStrings = {
 const ES: MailStrings = {
   help: '¿Necesitas ayuda? Hable con nosotros:',
   auto: 'Mensaje automático, no respondas.',
+  hi: 'Hola', open: 'Abrir la plataforma →',
   lbl_course: 'Curso', lbl_value: 'Importe', lbl_method: 'Método', lbl_ref: 'Referencia',
   lbl_note: 'Nota del equipo', lbl_code: 'Código', lbl_subject: 'Asunto', lbl_priority: 'Prioridad',
   s_welcome: 'Bienvenido a {site}',
@@ -174,6 +178,7 @@ const ES: MailStrings = {
 const FR: MailStrings = {
   help: "Besoin d'aide ? Contactez-nous :",
   auto: 'Message automatique, ne pas répondre.',
+  hi: 'Bonjour', open: 'Ouvrir la plateforme →',
   lbl_course: 'Cours', lbl_value: 'Montant', lbl_method: 'Méthode', lbl_ref: 'Référence',
   lbl_note: "Note de l'équipe", lbl_code: 'Code', lbl_subject: 'Objet', lbl_priority: 'Priorité',
   s_welcome: 'Bienvenue sur {site}',
@@ -222,6 +227,7 @@ const FR: MailStrings = {
 const DE: MailStrings = {
   help: 'Brauchen Sie Hilfe? Sprechen Sie mit uns:',
   auto: 'Automatische Nachricht, bitte nicht antworten.',
+  hi: 'Hallo', open: 'Plattform öffnen →',
   lbl_course: 'Kurs', lbl_value: 'Betrag', lbl_method: 'Methode', lbl_ref: 'Referenz',
   lbl_note: 'Team-Notiz', lbl_code: 'Code', lbl_subject: 'Betreff', lbl_priority: 'Priorität',
   s_welcome: 'Willkommen bei {site}',
@@ -270,6 +276,7 @@ const DE: MailStrings = {
 const AR: MailStrings = {
   help: 'هل تحتاج مساعدة؟ تواصل معنا:',
   auto: 'رسالة تلقائية، يرجى عدم الرد.',
+  hi: 'مرحبا', open: 'افتح المنصة →',
   lbl_course: 'الدورة', lbl_value: 'المبلغ', lbl_method: 'الطريقة', lbl_ref: 'المرجع',
   lbl_note: 'ملاحظة الفريق', lbl_code: 'الرمز', lbl_subject: 'الموضوع', lbl_priority: 'الأولوية',
   s_welcome: 'مرحباً بك في {site}',
@@ -318,6 +325,7 @@ const AR: MailStrings = {
 const SW: MailStrings = {
   help: 'Unahitaji msaada? Wasiliana nasi:',
   auto: 'Ujumbe wa kiotomatiki, usijibu.',
+  hi: 'Habari', open: 'Fungua jukwaa →',
   lbl_course: 'Kozi', lbl_value: 'Kiasi', lbl_method: 'Njia', lbl_ref: 'Rejea',
   lbl_note: 'Ujumbe wa timu', lbl_code: 'Msimbo', lbl_subject: 'Mada', lbl_priority: 'Kipaumbele',
   s_welcome: 'Karibu {site}',
@@ -366,6 +374,7 @@ const SW: MailStrings = {
 const ZH: MailStrings = {
   help: '需要帮助？请联系我们：',
   auto: '系统自动发送，请勿回复。',
+  hi: '您好', open: '打开平台 →',
   lbl_course: '课程', lbl_value: '金额', lbl_method: '支付方式', lbl_ref: '参考号',
   lbl_note: '团队备注', lbl_code: '代码', lbl_subject: '主题', lbl_priority: '优先级',
   s_welcome: '欢迎加入{site}',

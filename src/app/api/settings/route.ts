@@ -8,6 +8,8 @@ import { guard } from '@/lib/rate-limit'
 export const dynamic = 'force-dynamic'
 
 const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
+  // v2.19: chave de servidor FCM nunca sai do servidor
+  'push_fcm_key',
   // v2.18: segredos dos provedores de pagamento nunca saem do servidor
   'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {

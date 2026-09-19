@@ -36,7 +36,7 @@ const ALLOWED: Record<string, string[]> = {
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
   posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status'],
   comments: ['id', 'post_id', 'user_id', 'body'],
-  notifications: ['id', 'user_id', 'title', 'message', 'link', 'type', 'read_at'],
+  notifications: ['id', 'user_id', 'title', 'message', 'link', 'type', 'read_at', 'created_by', 'emailed_at', 'pushed_at'],
   conversations: ['id', 'participant1', 'participant2', 'updated_at'],
   messages: ['id', 'conversation_id', 'sender_id', 'body', 'read_at'],
   tickets: ['id', 'user_id', 'subject', 'category', 'priority', 'status'],
@@ -67,7 +67,7 @@ const ALLOWED: Record<string, string[]> = {
   ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks'],
 }
 
-const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret']
+const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret', 'push_fcm_key']
 
 async function getSessionUser() {
   const jar = await cookies()
@@ -303,15 +303,50 @@ async function handleData(req: NextRequest) {
         if (!uid) { filters.push({ op: 'eq', col: 'user_id', val: null }); }
         else filters.push({ op: 'or', val: `user_id.eq.${uid},user_id.eq.null` })
       }
+      // v2.19: envio centralizado em /api/notifications; update apenas nas próprias
       if (body.op === 'insert' && !isStaff) return deny('Sem permissão')
+      if (body.op === 'update') {
+        if (!uid) return deny('Sessão necessária')
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        if (payload) { for (const k of Object.keys(payload)) if (k !== 'read_at') delete payload[k] }
+      }
       if (body.op === 'delete' && !isAdmin) return deny('Sem permissão')
       break
+    // v2.19: mensagens — estudante só conversa com formadores dos cursos inscritos,
+    // formador só com alunos inscritos nos seus cursos; admin modera (não inicia conversas)
     case 'conversations':
       if (body.op === 'select' && !isStaff) {
         // apenas conversas onde participa
         // (implementado em /api/views para join; aqui filtro básico)
       }
-      if (body.op === 'insert' && !uid) return deny('Sessão necessária')
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (role === 'admin') return deny('O administrador modera conversas — não inicia novas')
+        const other = payload?.participant1 === uid ? payload?.participant2 : payload?.participant1
+        if (!other || (payload?.participant1 !== uid && payload?.participant2 !== uid)) return deny('Sem permissão')
+        if (payload) { payload.participant1 = uid; payload.participant2 = other; payload.updated_at = new Date().toISOString() }
+        if (role === 'student') {
+          // formadores dos cursos em que o estudante está inscrito
+          const { data: enr } = await db().from('enrollments').select('course_id').eq('student_id', uid as string)
+          const courseIds = ((enr || []) as Record<string, unknown>[]).map((e) => String(e.course_id))
+          if (!courseIds.length) return deny('Inscreve-te num curso para conversares com o formador')
+          const { data: crs } = await db().from('courses').select('instructor_id').in('id', courseIds)
+          const instructorIds = new Set(((crs || []) as Record<string, unknown>[]).map((c) => String(c.instructor_id)))
+          const { data: otherP } = await db().from('profiles').select('role').eq('id', String(other)).maybeSingle()
+          const otherRole = String((otherP as Record<string, unknown> | null)?.role || '')
+          if (otherRole === 'student' || !instructorIds.has(String(other))) return deny('Só podes conversar com formadores dos cursos em que estás inscrito')
+        } else if (role === 'instructor') {
+          // alunos inscritos nos cursos do formador
+          const { data: crs } = await db().from('courses').select('id').eq('instructor_id', uid as string)
+          const courseIds = ((crs || []) as Record<string, unknown>[]).map((c) => String(c.id))
+          if (!courseIds.length) return deny('Cria um curso primeiro')
+          const { data: enr } = await db().from('enrollments').select('student_id').in('course_id', courseIds).eq('student_id', String(other))
+          if (!enr || enr.length === 0) return deny('Só podes conversar com alunos inscritos nos teus cursos')
+        } else {
+          return deny('Sem permissão')
+        }
+      }
+      if (body.op === 'delete' && !isAdmin) return deny('Apenas administradores')
       break
     case 'messages':
       if (body.op === 'insert') {
@@ -319,7 +354,8 @@ async function handleData(req: NextRequest) {
         const convId = payload?.conversation_id
         const { data: conv } = await db().from('conversations').select('*').eq('id', String(convId)).maybeSingle()
         const c = conv as Record<string, unknown> | null
-        if (!c || (c.participant1 !== uid && c.participant2 !== uid && !isStaff)) return deny('Sem permissão')
+        // v2.19: apenas participantes enviam (admin lê, não conversa)
+        if (!c || (c.participant1 !== uid && c.participant2 !== uid)) return deny('Sem permissão')
         if (payload) payload.sender_id = uid
         await db().from('conversations').update({ updated_at: new Date().toISOString() } as never).eq('id', String(convId)).then(() => {})
       } else if (body.op === 'select' && !isStaff) {
@@ -332,6 +368,8 @@ async function handleData(req: NextRequest) {
           filters.push({ op: 'in', col: 'conversation_id', val: ids.length ? ids : ['none'] })
         }
       }
+      // v2.19: moderação — apenas admin apaga mensagens
+      if (body.op === 'delete' && !isAdmin) return deny('Apenas administradores (moderação)')
       break
     case 'tickets':
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
@@ -522,7 +560,9 @@ async function handleData(req: NextRequest) {
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       return NextResponse.json({ data: res.data })
     }
-    if ((body.op === 'update' || body.op === 'delete') && payload !== undefined) {
+    // v2.19 FIX: delete não precisa de payload — antes, TODOS os deletes da UI
+    // caíam em "Pedido mal formado" (payload undefined). Update mantém exigência.
+    if ((body.op === 'update' && payload !== undefined) || body.op === 'delete') {
       let mq: any = client.from(T)
       mq = body.op === 'update' ? mq.update(payload) : mq.delete()
       for (const f of filters) {

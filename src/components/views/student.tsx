@@ -21,7 +21,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
-import { B64Image, RichContent, Loading, Empty, StatCard, gradientFor } from '@/components/lms/shared'
+import { B64Image, RichContent, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
 
@@ -808,10 +808,11 @@ export function MessagesPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
-  // carregar instrutores para nova conversa
+  // v2.19: contactos elegíveis — estudante vê só formadores dos cursos inscritos;
+  // formador só alunos inscritos nos seus cursos (servidor valida de novo no /api/data)
   const openNew = async () => {
     try {
-      const r = await api.data<Profile>({ op: 'select', table: 'profiles', filters: [{ op: 'in', col: 'role', val: ['instructor', 'admin'] }] })
+      const r = await api.view<Profile[]>('chat_contacts')
       setInstructors(((r.data as unknown as Profile[]) || []).filter((p) => p.id !== profile?.id))
       setNewOpen(true)
     } catch { setNewOpen(true) }
@@ -831,9 +832,7 @@ export function MessagesPage() {
             <button key={String(c.id)} onClick={() => setSel(String(c.id))}
               className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
               <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm uppercase bg-gradient-to-br ${gradientFor(String(c.other_id))}`}>
-                  {String(c.other_name || 'U').charAt(0)}
-                </div>
+                <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-9 h-9 text-sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{c.other_name}</p>
                   <p className="text-xs text-muted-foreground truncate">{c.last_message}</p>
@@ -871,14 +870,20 @@ export function MessagesPage() {
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{t('st.chatWithInstructor')}</DialogTitle></DialogHeader>
-          <div className="space-y-2 max-h-72 overflow-y-auto">
-            {instructors.map((i) => (
-              <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">{i.full_name?.charAt(0)}</div>
-                <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
-              </button>
-            ))}
-          </div>
+          {instructors.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">
+              {profile?.role === 'instructor' ? t('chat.emptyContactsInstructor') : t('chat.emptyContactsStudent')}
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {instructors.map((i) => (
+                <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
+                  <UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" />
+                  <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
+                </button>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -1012,31 +1017,77 @@ export function SupportPage() {
   )
 }
 
-// ─── Notificações (estudante) ────────────────────────────────
-export function StudentNotifications() {
+// ─── v2.19: Notificações — página partilhada (estudante, formador e caixa de entrada admin) ───
+export function NotificationsPage({ testid = 'notifications', showTitle = true }: { testid?: string; showTitle?: boolean }) {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [notifs, setNotifs] = useState<(Record<string, unknown>)[] | null>(null)
-  useEffect(() => {
-    api.view<Record<string, unknown>[]>('notifications_for_me').then((r) => setNotifs(r.data)).catch(() => setNotifs([]))
+
+  const load = useCallback(() => {
+    api.view<(Record<string, unknown>)[]>('notifications_for_me').then((r) => setNotifs(r.data || [])).catch(() => setNotifs([]))
   }, [])
-  if (!notifs) return <Loading />
+  useEffect(() => { load() }, [load])
+
+  const markAll = async () => {
+    try {
+      await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mark_all_read' }) })
+      load()
+    } catch { /* silencioso */ }
+  }
+
+  const open = async (n: Record<string, unknown>) => {
+    if (!n.read_at && n.user_id) {
+      fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mark_read', id: n.id }) }).catch(() => {})
+    }
+    const link = String(n.link || '')
+    if (link) { navigate(link.replace(/^\//, '')) } else { setTimeout(load, 300) }
+  }
+
+  const unread = (notifs || []).filter((n) => !n.read_at && n.user_id).length
+  const typeStyle = (ty: string) => ty === 'success' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+    : ty === 'warning' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+    : 'bg-secondary text-secondary-foreground'
+
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>
-      {notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('c.noData')} /> : notifs.map((n) => (
-        <Card key={String(n.id)} className="py-0"><CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <Badge variant="outline" className="shrink-0">{String(n.type || 'info')}</Badge>
-            <div className="flex-1">
-              <p className="font-medium text-sm">{String(n.title)}</p>
-              <p className="text-sm text-muted-foreground">{String(n.message)}</p>
-              <p className="text-xs text-muted-foreground mt-1">{fmtDate(String(n.created_at))}</p>
-            </div>
-          </div>
-        </CardContent></Card>
-      ))}
+    <div className="max-w-3xl mx-auto space-y-4" data-testid={testid}>
+      <div className="flex items-center justify-between gap-3">
+        {showTitle && <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>}
+        {!showTitle && <h2 className="text-lg font-semibold">{t('n.notifications')}</h2>}
+        {unread > 0 && (
+          <Button variant="outline" size="sm" onClick={markAll} data-testid={`${testid}-mark-all`}>
+            <CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('nf.markAllRead')} ({unread})
+          </Button>
+        )}
+      </div>
+      {!notifs ? <Loading /> : notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('nf.emptyInbox')} /> : notifs.map((n) => {
+        const isUnread = !n.read_at && !!n.user_id
+        const link = String(n.link || '')
+        return (
+          <Card key={String(n.id)} className={`py-0 transition-colors ${link ? 'cursor-pointer hover:shadow-md' : ''} ${isUnread ? 'border-orange-500/40' : ''}`} onClick={() => open(n)}>
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm flex items-center gap-2">
+                    {isUnread && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden />}
+                    {String(n.title)}
+                  </p>
+                  {n.message ? <p className="text-sm text-muted-foreground mt-0.5">{String(n.message)}</p> : null}
+                  <p className="text-xs text-muted-foreground mt-1">{fmtDate(String(n.created_at))}</p>
+                </div>
+                {link && <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />}
+              </div>
+            </CardContent>
+          </Card>
+        )
+      })}
     </div>
   )
+}
+
+// compat: nome histórico usado no router
+export function StudentNotifications() {
+  return <NotificationsPage testid="student-notifications" />
 }
 
 // ─── v2.14: Programa de referências ──────────────────────────

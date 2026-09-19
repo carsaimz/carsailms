@@ -523,3 +523,28 @@ Testes produção v2.18 (curl + agent-browser):
 - icon.svg servido como image/svg+xml com @media prefers-color-scheme (preto claro/vermelho escuro) ✓; icon-512 200 ✓
 - Tema: grelha de ambientes no menu (Clássico/Creme/OLED/Oceano/Floresta/Cereja) ✓; Floresta aplicada → data-look="forest" e fundo com tinte verde ✓
 - /student/shop sem sessão → redirect /auth?tab=login&redirect=student/shop (RoleGuard) ✓; 0 erros de consola ✓
+
+---
+Task ID: 21
+Agent: Super Z (main)
+Task: v2.19 — Notificações em cada área (e-mail + push FCM-ready) e mensagens restritas por inscrição + moderação admin
+
+Work Log:
+- Pedidos: "página de notificações em cada área (no admin: recebidas, enviadas e formulário), enviar por e-mail (quando activado) e push (deixar pronto para Firebase FCM)" + "estudantes conversam com formadores dos cursos inscritos, formadores com alunos inscritos; admin só modera e audita"
+- Schema v2.19 idempotente: notifications.created_by/emailed_at/pushed_at + tabela push_tokens (multi-dispositivo, provider fcm, RLS próprio)
+- Nova API /api/notifications: action=send (staff; resolve destinatários all/role/user; fan-out in-app 1 linha/destinatário; e-mail brandido agrupado por idioma quando SMTP configurado + notifications_email_enabled; push via FCM legacy quando push_fcm_key/FCM_SERVER_KEY presente — status fcm_not_configured caso contrário), mark_read/mark_all_read (próprias), register_push (upsert por token)
+- mail-strings: chaves hi/open em 8 idiomas para o template de notificação
+- /api/data endurecido: conversations insert valida elegibilidade no SERVIDOR (student→formador de curso inscrito; instructor→aluno inscrito; admin bloqueado de iniciar), messages insert só participantes (admin não conversa), messages/conversations delete só admin, notifications update só próprias e só read_at; ALLOWED notifications +created_by/emailed_at/pushed_at
+- FIX CRÍTICO descoberto e corrigido: executor de mutações exigia payload !== undefined para DELETE, mas TODAS as 21 chamadas delete da UI enviam só filters → "Pedido mal formado" desde a v2.0 (eliminar cursos/aulas/quizzes/categorias/cupons/posts/comentários/depoimentos/parcerias/doações/badges/loja/trilhas/anúncios falhava); verificado contra produção (curl) antes e depois
+- Views: chat_contacts (elegíveis por inscrição), conversations_admin (todas + p1/p2 + contagem), notifications_admin_sent (criador/destinatário/canais); conversations_full só participantes + other_avatar; messages_full agora exige participante ou admin (buraco de leitura fechado); notifications_for_me só próprias+globais
+- UI: NotificationsPage partilhada (não lidas, marcar todas, clique navega) usada em student/instructor/admin-inbox; NotificationsAdmin reescrita com Tabs Recebidas|Enviadas|Enviar (tipo, link, alvo, switches e-mail/push com pistas SMTP/FCM); MessagesAdmin (moderação: lista conversas, auditoria, apagar mensagem/conversa); MessagesPage usa chat_contacts + UserAvatar com foto; INSTRUCTOR_NAV +notifications (e ícone MessageSquare no messages); ADMIN_NAV messages → admin/messages; notifPath por role no AreaShell (formador deixava de cair na área admin pelo sino)
+- Segurança: push_fcm_key adicionada às listas SENSITIVE de /api/settings e /api/data
+- i18n: scripts/add_i18n_v219.py — 29 chaves (nf.*, chat.*) × 8 idiomas = 1181 × 8, 0 em falta; audit_i18n_usage 0 em falta (corrigidos em.email→em.title, r.role→c.role)
+- Bump 2.19.0 (package.json, capacitor, footer); CHANGELOG v2.19.0; ROADMAP secção v2.19
+- Validação: tsc --noEmit 0; eslint 0; npm run build OK
+
+Stage Summary:
+- v2.19: notificações com e-mail por idioma e push preparado para FCM (basta colar a server key em Configurações), mensagens exclusivas por inscrição com moderação admin
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — adiciona colunas de auditoria e push_tokens
+- Para push: Configurações → adicionar push_fcm_key (server key do Firebase) e usar /api/notifications register_push nos clientes (web/APK)
+- Para e-mail das notificações: SMTP já configurado no admin é suficiente; toggle global notifications_email_enabled (omissão: activado)
