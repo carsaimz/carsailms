@@ -45,8 +45,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const client = getAdminClient()
     if (client) {
-      const { data } = await client.from('courses').select('slug, updated_at').eq('status', 'published').limit(500)
-      for (const c of (data || []) as { slug?: string; updated_at?: string }[]) {
+      // v2.21: com imagens (thumbnail servida por /api/thumb/[id] — Google Imagens)
+      const { data } = await client.from('courses').select('id, slug, updated_at, thumbnail_base64').eq('status', 'published').limit(500)
+      for (const c of (data || []) as { id?: string; slug?: string; updated_at?: string; thumbnail_base64?: string | null }[]) {
         if (!c.slug) continue
         entries.push({
           url: `${base}/c/${c.slug}`,
@@ -54,6 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: 'weekly',
           priority: 0.8,
           alternates: alternates(`${base}/c/${c.slug}`),
+          ...(c.thumbnail_base64 && c.id ? { images: [`${base}/api/thumb/${c.id}`] } : {}),
         })
       }
       // v2.8: posts publicados → páginas SSR /b/[slug]

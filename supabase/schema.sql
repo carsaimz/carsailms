@@ -1531,3 +1531,27 @@ grant execute on function public.exec_sql(text, integer) to service_role;
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.20
 -- ============================================================
+
+-- ============================================================
+-- v2.21 — Trabalhos (correcções) + Aulas ao vivo (webinars)
+-- ============================================================
+
+-- aula ao vivo: quando começa e onde entra (Google Meet / Zoom / Teams / Jitsi)
+alter table lessons add column if not exists scheduled_at timestamptz;
+alter table lessons add column if not exists live_url text;
+
+-- o tipo 'live' passa a ser válido (constraint inline antiga chama-se lessons_lesson_type_check)
+alter table lessons drop constraint if exists lessons_lesson_type_check;
+alter table lessons add constraint lessons_lesson_type_check
+  check (lesson_type in ('video','text','pdf','quiz','assignment','live'));
+
+-- correcções: quando o formador atribuiu nota (auditoria + ordenação)
+alter table assignment_submissions add column if not exists graded_at timestamptz;
+alter table assignment_submissions add column if not exists updated_at timestamptz default now();
+
+-- índice para a página "Trabalhos" do estudante
+create index if not exists idx_submissions_user on assignment_submissions(user_id);
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.21
+-- ============================================================

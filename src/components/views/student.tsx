@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
-  Users, Gift, Zap, Loader2, Captions,
+  Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,10 +20,10 @@ import { toast } from 'sonner'
 import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
-import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
-import { B64Image, RichContent, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
+import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
-import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile } from '@/lib/types'
+import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
 export { AreaShell } from '@/components/layout/area-shell'
@@ -161,14 +161,25 @@ export function StudentDashboard() {
 }
 
 // ─── Sala de aula (player) ───────────────────────────────────
-export function LearnPage({ courseId }: { courseId?: string }) {
+export function LearnPage({ courseId, initialLessonId }: { courseId?: string; initialLessonId?: string }) {
   const { t } = useI18n()
   const { navigate, profile } = useApp()
   const [data, setData] = useState<{ course: Course; lessons: Lesson[]; completed: string[]; enrollment: Enrollment | null } | null>(null)
-  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(initialLessonId || null)
   const [quiz, setQuiz] = useState<{ quiz: Quiz; questions: QuizQuestion[] } | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [quizResult, setQuizResult] = useState<{ score: number; passed: boolean } | null>(null)
+  // v2.21: trabalho da aula + a minha entrega (formulário)
+  const [asg, setAsg] = useState<{ assignment: Assignment; submission: AssignmentSubmission | null } | null>(null)
+  const [asgBody, setAsgBody] = useState('')
+  const [asgFile, setAsgFile] = useState<string | null>(null)
+  const [asgBusy, setAsgBusy] = useState(false)
+  // v2.21: aula ao vivo — relógio para estado/countdown (actualiza a cada 30s)
+  const [nowTs, setNowTs] = useState<number>(() => Date.now())
+  useEffect(() => {
+    const iv = setInterval(() => setNowTs(Date.now()), 30000)
+    return () => clearInterval(iv)
+  }, [])
 
   useEffect(() => {
     if (!profile || !courseId) return
@@ -214,6 +225,17 @@ export function LearnPage({ courseId }: { courseId?: string }) {
       Promise.resolve().then(() => loadQuiz(lesson.quiz_id as string))
     } else {
       Promise.resolve().then(() => setQuiz(null))
+    }
+    // v2.21: trabalho — carrega trabalho + entrega própria da aula
+    if (lesson?.lesson_type === 'assignment' && profile) {
+      Promise.resolve().then(async () => {
+        const r = await api.view<{ assignment: Assignment; submission: AssignmentSubmission | null }>('assignment_for_lesson', { lesson_id: lesson.id }).catch(() => null)
+        setAsg(r?.data || null)
+        setAsgBody('')
+        setAsgFile(null)
+      })
+    } else {
+      Promise.resolve().then(() => setAsg(null))
     }
   }, [lesson?.id])
 
@@ -271,6 +293,25 @@ export function LearnPage({ courseId }: { courseId?: string }) {
     } catch (e) { console.error(e) }
   }
 
+  // v2.21: entregar / reentregar o trabalho desta aula
+  const submitAssignment = async () => {
+    if (!asg || !profile || (!asgBody.trim() && !asgFile)) { if (asg) toast.error(t('asg.needContent')); return }
+    setAsgBusy(true)
+    try {
+      const payload: Record<string, unknown> = { assignment_id: asg.assignment.id, body: asgBody || null, file_base64: asgFile }
+      if (asg.submission) {
+        await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: asg.submission.id }], payload })
+      } else {
+        await api.data({ op: 'insert', table: 'assignment_submissions', payload })
+      }
+      toast.success(t('asg.submittedOk'))
+      const r = await api.view<{ assignment: Assignment; submission: AssignmentSubmission | null }>('assignment_for_lesson', { lesson_id: lesson?.id })
+      setAsg(r.data)
+      setAsgBody('')
+      setAsgFile(null)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAsgBusy(false) }
+  }
+
   if (!profile) return <Empty title="Sessão necessária" />
   if (!data) return <Loading />
   if (!lesson) return <Empty icon={BookOpen} title={t('c.noData')} />
@@ -278,6 +319,14 @@ export function LearnPage({ courseId }: { courseId?: string }) {
   const doneSet = new Set(data.completed)
   const idx = data.lessons.findIndex((l) => l.id === currentId)
   const isDone = doneSet.has(lesson.id)
+
+  // v2.21: estado da aula ao vivo (agendada / a decorrer / terminada)
+  const sched = lesson.scheduled_at ? new Date(lesson.scheduled_at).getTime() : null
+  const liveWindowMs = Math.max(15, Number(lesson.duration) || 60) * 60000
+  const liveState = sched == null ? 'unscheduled' : nowTs < sched ? 'upcoming' : nowTs <= sched + liveWindowMs ? 'ongoing' : 'ended'
+  const pad2 = (n: number) => String(n).padStart(2, '0')
+  const calDates = sched ? `${new Date(sched).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${new Date(sched + liveWindowMs).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}` : ''
+  const calUrl = sched ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${data.course.title} — ${lesson.title}`)}&dates=${calDates}&details=${encodeURIComponent(lesson.live_url || '')}` : ''
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -389,10 +438,92 @@ export function LearnPage({ courseId }: { courseId?: string }) {
                   {!quiz && <Loading />}
                 </div>
               )}
+              {/* v2.21: trabalho prático — instruções, prazo, entrega e nota */}
+              {lesson.lesson_type === 'assignment' && (
+                <div className="p-6 space-y-4" data-testid="assignment-panel">
+                  <div>
+                    <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><ClipboardList className="w-3 h-3 mr-1" />{t('lty.assignment')}</Badge>
+                    <h2 className="text-lg font-bold mt-2">{asg?.assignment.title || lesson.title}</h2>
+                    {asg?.assignment.due_date && (
+                      <p className={`text-xs mt-1 flex items-center gap-1.5 ${nowTs > new Date(asg.assignment.due_date).getTime() ? 'text-rose-600' : 'text-muted-foreground'}`}>
+                        <CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(asg.assignment.due_date)}
+                        {nowTs > new Date(asg.assignment.due_date).getTime() && !asg.submission && ` · ${t('asg.late')}`}
+                      </p>
+                    )}
+                  </div>
+                  {(asg?.assignment.description || lesson.description) && (
+                    <RichContent html={asg?.assignment.description || lesson.description || ''} className="text-sm bg-secondary/40 rounded-lg p-4" />
+                  )}
+                  {/* estado da minha entrega */}
+                  {asg?.submission?.status === 'graded' && (
+                    <div className="border rounded-xl p-4 bg-emerald-500/5 space-y-2" data-testid="graded-box">
+                      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('asg.graded')} — {t('asg.grade')}: <span className="font-bold">{Number(asg.submission.grade)}%</span></p>
+                      {asg.submission.feedback && <div><p className="text-xs font-medium text-muted-foreground mb-1">{t('asg.feedback')}:</p><RichContent html={asg.submission.feedback} className="text-sm" /></div>}
+                    </div>
+                  )}
+                  {asg?.submission && asg.submission.status !== 'graded' && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {t('asg.submittedOn')}: {fmtDateTime(asg.submission.updated_at || asg.submission.created_at)} · {t('asg.awaitingGrade')}</p>
+                  )}
+                  {/* formulário de entrega (bloqueado depois da correcção) */}
+                  {asg && asg.submission?.status !== 'graded' ? (
+                    <div className="space-y-3 border rounded-xl p-4">
+                      <Label>{asg.submission ? t('asg.resubmit') : t('asg.submitWork')}</Label>
+                      <RichEditor value={asgBody} onChange={setAsgBody} variant="standard" />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
+                          <Upload className="w-4 h-4" /><span className="truncate">{asgFile ? '✓ ' + t('asg.fileReady') : t('asg.attachFile')}</span>
+                          <input type="file" accept="application/pdf,image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setAsgFile(await fileToBase64(f)) }} />
+                        </label>
+                        {asgFile && <Button type="button" variant="ghost" size="sm" className="text-rose-600 h-8" onClick={() => setAsgFile(null)}><Trash2 className="w-3.5 h-3.5 mr-1" />{t('c.delete')}</Button>}
+                        <Button className="ml-auto" onClick={submitAssignment} disabled={asgBusy} data-testid="submit-assignment">
+                          {asgBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} {t('asg.sendSubmission')}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : asg && asg.submission?.status === 'graded' ? (
+                    <p className="text-xs text-muted-foreground">{t('asg.gradedLocked')}</p>
+                  ) : !asg ? <Loading /> : null}
+                </div>
+              )}
+              {/* v2.21: aula ao vivo — estado, contagem e botão de entrada */}
+              {lesson.lesson_type === 'live' && (
+                <div className="p-6 space-y-4" data-testid="live-panel">
+                  <div>
+                    <Badge className={liveState === 'ongoing' ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-orange-500/10 text-orange-600 border-orange-500/30'}>
+                      <Radio className="w-3 h-3 mr-1" />{t('lty.live')}
+                    </Badge>
+                    <h2 className="text-lg font-bold mt-2">{lesson.title}</h2>
+                    {sched != null && <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> {t('live.scheduledAt')}: {fmtDateTime(lesson.scheduled_at)}</p>}
+                  </div>
+                  {liveState === 'upcoming' && sched != null && (() => {
+                    const ms = sched - nowTs
+                    const mins = Math.floor(ms / 60000), days = Math.floor(mins / 1440), hours = Math.floor((mins % 1440) / 60)
+                    const when = days > 0 ? `${days}d ${hours}h ${pad2(mins % 60)}m` : hours > 0 ? `${hours}h ${pad2(mins % 60)}m` : `${mins}m`
+                    return (
+                      <div className="border rounded-xl p-5 text-center bg-secondary/30">
+                        <p className="text-sm text-muted-foreground">{t('live.startsIn')}</p>
+                        <p className="text-3xl font-bold mt-1 tabular-nums" dir="ltr">{when}</p>
+                        {calUrl && <a href={calUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline mt-3"><CalendarClock className="w-3.5 h-3.5" /> {t('live.calendar')}</a>}
+                      </div>
+                    )
+                  })()}
+                  {liveState === 'ongoing' && (
+                    <div className="border rounded-xl p-5 text-center bg-rose-500/5 space-y-3">
+                      <p className="text-sm font-semibold text-rose-600 flex items-center justify-center gap-2"><span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse inline-block" /> {t('live.inProgress')}</p>
+                      {lesson.live_url ? (
+                        <Button onClick={() => window.open(lesson.live_url as string, '_blank', 'noopener')} data-testid="join-live">{t('live.join')}</Button>
+                      ) : <p className="text-xs text-muted-foreground">{t('live.noUrl')}</p>}
+                    </div>
+                  )}
+                  {liveState === 'ended' && <p className="text-sm text-muted-foreground text-center py-4">{t('live.ended')}</p>}
+                  {liveState === 'unscheduled' && <p className="text-sm text-muted-foreground text-center py-4">{t('live.unscheduled')}</p>}
+                  {lesson.live_url && liveState === 'upcoming' && <p className="text-xs text-muted-foreground text-center">{t('live.hintEarly')}</p>}
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {lesson.description && lesson.lesson_type !== 'text' && (
+          {lesson.description && lesson.lesson_type !== 'text' && lesson.lesson_type !== 'assignment' && (
             <RichContent html={lesson.description} className="text-sm text-muted-foreground" />
           )}
 
@@ -428,7 +559,7 @@ export function LearnPage({ courseId }: { courseId?: string }) {
                     {doneSet.has(l.id) ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
                     <span className="flex-1 line-clamp-2">{l.title}</span>
                     <span className="text-muted-foreground/60 text-xs shrink-0">
-                      {l.lesson_type === 'video' ? <PlayCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'pdf' ? <FileText className="w-3.5 h-3.5" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
+                      {l.lesson_type === 'video' ? <PlayCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'pdf' ? <FileText className="w-3.5 h-3.5" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-3.5 h-3.5" /> : l.lesson_type === 'live' ? <Video className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
                     </span>
                     <span className="sr-only">{i}</span>
                   </button>
@@ -1150,6 +1281,57 @@ export function ReferralsPage() {
           <p className="text-muted-foreground">3. {t('rf.how3')}</p>
         </div>
       </CardContent></Card>
+    </div>
+  )
+}
+
+// ─── v2.21: Trabalhos (entregas pendentes/corrigidas nos cursos inscritos) ──
+export function StudentAssignments() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [rows, setRows] = useState<(Assignment & { course_title?: string; my_status?: string; my_grade?: number | null; my_submitted_at?: string | null })[] | null>(null)
+
+  useEffect(() => {
+    api.view<typeof rows>('my_assignments').then((r) => setRows(r.data)).catch(() => setRows([]))
+  }, [])
+
+  const open = (a: Assignment & { course_id?: string }) => navigate('student/learn', { course: String(a.course_id || ''), l: String(a.lesson_id || '') })
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-assignments">
+      <div>
+        <h1 className="text-2xl font-bold">{t('asg.pageTitle')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('asg.pageSub')}</p>
+      </div>
+
+      {!rows ? <Loading /> : rows.length === 0 ? (
+        <Empty icon={ClipboardList} title={t('asg.empty')} />
+      ) : (
+        <div className="space-y-3">
+          {rows.map((a) => {
+            const late = a.due_date && Date.now() > new Date(a.due_date).getTime() && a.my_status === 'none'
+            return (
+              <button key={a.id} onClick={() => open(a)} className="w-full text-left border rounded-xl px-4 py-3.5 hover:bg-secondary/50 transition-colors flex flex-wrap items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><ClipboardList className="w-4.5 h-4.5" /></div>
+                <div className="flex-1 min-w-48">
+                  <p className="font-medium text-sm truncate">{a.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.due_date ? ` · ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : ''}</p>
+                </div>
+                {a.my_status === 'graded' ? (
+                  <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(a.my_grade)}%</Badge>
+                ) : a.my_status === 'submitted' ? (
+                  <Badge variant="secondary" className="text-[10px]">{t('asg.awaitingGrade')}</Badge>
+                ) : late ? (
+                  <Badge variant="destructive" className="text-[10px]">{t('asg.lateBadge')}</Badge>
+                ) : (
+                  <Badge className="bg-orange-500 text-[10px]">{t('asg.todo')}</Badge>
+                )}
+                <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -9,7 +9,7 @@ import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -23,7 +23,7 @@ import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage,
+  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -43,6 +43,7 @@ import { WizardPage } from '@/components/views/wizard'
 const STUDENT_NAV = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard },
   { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen },
+  { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList },
   { key: 'n.paths', path: 'student/paths', icon: Route },
   { key: 'n.shop', path: 'student/shop', icon: ShoppingBag },
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
@@ -128,7 +129,7 @@ function Router() {
       case 'wizard': return <WizardPage />
       // estudante — v2.11: shell próprio (header + sidebar offcanvas por área)
       case 'student/dashboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
-      case 'student/learn': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/learn': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} initialLessonId={q.l} /></AreaShell></RoleGuard>
       case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
@@ -138,6 +139,7 @@ function Router() {
       case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
+      case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
       // instrutor
       case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
       case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>

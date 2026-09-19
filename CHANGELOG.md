@@ -5,6 +5,19 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.21.0] — 2026-09-20
+
+### Novas funcionalidades / Features
+- feat: **trabalhos práticos (assignments) ponta-a-ponta** — o formador cria o trabalho directamente na aula (tipo **"Trabalho"** no editor: instruções + prazo opcional); o estudante entrega **texto + ficheiro** (PDF/imagem) na sala de aula, pode **reentregar** enquanto não estiver corrigido e vê a **nota e o comentário** do formador; nova página **"Trabalhos"** do estudante (`student/assignments`) com tudo o que tem pendente/entregue/corrigido nos cursos inscritos; o formador corrige na lista de aulas (botão **"Entregas (n)"** com contador de por-corrigir): vê o texto, abre o anexo, atribui nota 0-100 e feedback — o aluno recebe **notificação** com a nota / full assignment flow: create in lesson, submit with attachment, resubmit, grade with feedback, student assignments page + notification
+- feat: **aulas ao vivo (webinars)** — novo tipo de aula **"Aula ao vivo"** com data/hora e link de entrada (Google Meet, Zoom, Teams ou Jitsi — colar o link, sem credenciais); na sala de aula o estudante vê o estado (**agendada** com contagem decrescente + botão "Adicionar ao Google Calendar", **a decorrer** com botão de entrada, **terminada**), e o formador vê a data agendada na lista de aulas / live lessons with schedule, countdown, calendar link and join button
+- feat: **imagens dos cursos no sitemap** — nova rota pública `/api/thumb/[id]` serve a miniatura (base64 do banco) como imagem HTTP com cache; o sitemap passa a incluir `<image:loc>` para os cursos com capa (Google Imagens) / course thumbnails in the sitemap via /api/thumb/[id]
+
+### Técnico / Technical
+- chore: schema v2.21 idempotente — `lessons.scheduled_at` + `lessons.live_url`, tipo `live` na constraint de aulas, `assignment_submissions.graded_at`/`updated_at` + índice por utilizador — **re-importar `supabase/schema.sql`**
+- chore: views novas — `assignment_for_lesson` (aula do estudante), `my_assignments` (página de trabalhos), `assignments_for_course` (contadores no editor), `assignment_submissions_list` (correcção, com verificação de dono do curso)
+- chore: `/api/data` — política de entregas reforçada: inserir exige inscrição no curso; reentrega só do autor e enquanto não corrigido; correcção só do dono do curso/admin (força `status='graded'` + `graded_at` server-side); notificação ao aluno criada pelo formador
+- chore: bump 2.21.0; i18n: 47 chaves novas × 8 idiomas (`asg.*` ×35, `live.*` ×11, `lty.assignment/live`, `n.assignments`) — 1257 chaves × 8, **0 em falta**; auditoria de uso limpa
+
 ## [v2.20.0] — 2026-09-20
 
 ### Novas funcionalidades / Features

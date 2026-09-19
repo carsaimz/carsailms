@@ -224,9 +224,9 @@
 - [ ] Player de vídeo melhorado (marca de água ✓ v2.10, velocidade ✓ v2.10, **legendas VTT ✓ v2.18** para vídeos directos; YouTube usa as legendas do próprio vídeo)
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
-- [ ] Trabalhos com prazo + rubricas de avaliação
+- [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; rubricas por critérios ficam para iteração futura**
 - [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; pré-requisitos rígidos ficam para uma futura iteração**
-- [ ] Webinars/aulas ao vivo (integração Google Meet/Jitsi)
+- [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [ ] Medalhas por avaliação de formadores
 - [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**
@@ -259,7 +259,7 @@
 - [x] Notificação in-app quando conquista medalha — **v2.12: check_badges cria notificação tipo 'badge' com ligação para a gamificação**
 
 ### P5 — Crescimento
-- [ ] SEO avançado: índice de cursos no sitemap com imagens
+- [x] SEO avançado: índice de cursos no sitemap com imagens — **v2.21: `/api/thumb/[id]` serve as miniaturas com cache e o sitemap inclui `<image:loc>` para os cursos com capa (Google Imagens)**
 - [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
 - [x] Programa de referências (link único por aluno com recompensa) — **v2.14 concluído: código CRS-XXXXXX, link de convite, +50/+20 pontos, notificação e página student/referrals**
 - [x] Loja de itens digitais comprados com pontos (tags/molduras/VIP) — **v2.18 concluída: /student/shop + /admin/shop; monetização externa (templates a dinheiro) continua em aberto**

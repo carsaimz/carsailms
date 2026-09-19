@@ -43,7 +43,7 @@ const ALLOWED: Record<string, string[]> = {
   ticket_replies: ['id', 'ticket_id', 'user_id', 'body', 'is_admin'],
   activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
   assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date'],
-  assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status'],
+  assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status', 'graded_at', 'updated_at'],
   invoices: ['id', 'user_id', 'payment_id', 'number', 'amount', 'currency', 'status'],
   site_settings: ['key', 'value'],
   testimonials: ['id', 'user_id', 'name', 'role', 'avatar_base64', 'rating', 'content', 'course_id', 'status'],
@@ -395,11 +395,43 @@ async function handleData(req: NextRequest) {
     case 'activity_logs':
       if (body.op !== 'select' || !isAdmin) return deny('Apenas administradores')
       break
-    case 'assignment_submissions':
-      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+    case 'assignment_submissions': {
+      // v2.21: entrega/reentrega do próprio trabalho; correcção apenas pelo formador dono do curso ou admin
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) { payload.user_id = uid; payload.status = 'submitted'; payload.grade = null; delete payload.feedback }
+        const aid = String(payload?.assignment_id || '')
+        const { data: asg } = await db().from('assignments').select('course_id').eq('id', aid).maybeSingle()
+        if (!asg) return deny('Trabalho não encontrado')
+        const asgCourse = String((asg as Record<string, unknown>).course_id || '')
+        if (role === 'student') {
+          const { data: enr } = await db().from('enrollments').select('id').eq('course_id', asgCourse).eq('student_id', uid as string).limit(1)
+          if (!enr || enr.length === 0) return deny('Inscreve-te no curso para entregares este trabalho')
+        } else if (!isStaff) return deny('Sem permissão')
+      }
       if (body.op === 'select' && role === 'student') filters.push({ op: 'eq', col: 'user_id', val: uid })
-      if (body.op === 'update' && !isStaff) return deny('Sem permissão')
+      if (body.op === 'update') {
+        const sid = String(filters.find((f) => f.col === 'id')?.val || '')
+        const { data: sub } = await db().from('assignment_submissions').select('user_id, status, assignment_id').eq('id', sid).maybeSingle()
+        const row = sub as Record<string, unknown> | null
+        if (!row) return deny('Entrega não encontrada')
+        if (isStaff) {
+          // dono do curso do trabalho (ou admin)
+          if (!isAdmin) {
+            const { data: asg } = await db().from('assignments').select('course_id').eq('id', String(row.assignment_id)).maybeSingle()
+            if (!asg || !(await isCourseOwner(user, String((asg as Record<string, unknown>).course_id)))) return deny('Sem permissão')
+          }
+          if (payload) { payload.status = 'graded'; payload.graded_at = new Date().toISOString() }
+        } else {
+          // reentrega: só o autor e enquanto não estiver corrigida
+          if (row.user_id !== uid) return deny('Sem permissão')
+          if (row.status === 'graded') return deny('Trabalho já corrigido — fala com o formador')
+          if (payload) { delete payload.grade; delete payload.feedback; delete payload.status; delete payload.user_id; payload.updated_at = new Date().toISOString() }
+        }
+      }
+      if (body.op === 'delete' && !isAdmin) return deny('Sem permissão')
       break
+    }
     case 'question_bank': {
       // v2.9: banco de perguntas — cada formador gere só as suas; admin vê tudo
       if (body.op === 'insert') {

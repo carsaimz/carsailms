@@ -1,7 +1,7 @@
 // Carsai LMS — Tipos de base de dados (Supabase / Postgres)
 export type Role = 'admin' | 'instructor' | 'student'
 export type CourseStatus = 'draft' | 'pending' | 'published' | 'rejected'
-export type LessonType = 'video' | 'text' | 'pdf' | 'quiz' | 'assignment'
+export type LessonType = 'video' | 'text' | 'pdf' | 'quiz' | 'assignment' | 'live'
 export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 export type TicketStatus = 'open' | 'answered' | 'closed'
 
@@ -76,6 +76,9 @@ export interface Lesson {
   status: number
   // v2.18: legendas do player — [{lang,label,src}] (src = URL ou base64 VTT)
   subtitles?: { lang: string; label: string; src: string }[] | null
+  // v2.21: aula ao vivo — quando começa e onde entra (Meet/Zoom/Teams/Jitsi)
+  scheduled_at?: string | null
+  live_url?: string | null
   created_at: string
 }
 
@@ -292,6 +295,13 @@ export interface Assignment {
   due_date?: string | null
   created_at: string
   course_title?: string
+  // agregados
+  submissions_count?: number
+  pending_count?: number
+  my_status?: 'none' | 'submitted' | 'graded'
+  my_grade?: number | null
+  my_feedback?: string | null
+  my_submission_id?: string | null
 }
 
 export interface AssignmentSubmission {
@@ -304,7 +314,11 @@ export interface AssignmentSubmission {
   feedback?: string | null
   status: 'submitted' | 'graded'
   created_at: string
+  // v2.21: auditoria de correcção
+  graded_at?: string | null
+  updated_at?: string | null
   user_name?: string
+  avatar_base64?: string | null
 }
 
 export interface Invoice {

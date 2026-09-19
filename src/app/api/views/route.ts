@@ -181,6 +181,77 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.21: Trabalhos (assignments) ─────────────────────────
+      // detalhe para o estudante: trabalho da aula + a minha entrega
+      case 'assignment_for_lesson': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [asgs, subs] = await Promise.all([all('assignments'), all('assignment_submissions')])
+        const asg = (asgs as unknown as Row[]).find((a) => a.lesson_id === params.lesson_id) || null
+        const my = asg ? (subs as unknown as Row[]).find((s) => s.assignment_id === asg.id && s.user_id === uid) || null : null
+        return NextResponse.json({ data: { assignment: asg, submission: my } })
+      }
+
+      // página "Trabalhos" do estudante: tudo o que tem pendente/entregue nos cursos inscritos
+      case 'my_assignments': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [asgs, subs, enrollments, courses, lessons] = await Promise.all([
+          all('assignments'), all('assignment_submissions'), all('enrollments'), all('courses'), all('lessons'),
+        ])
+        const myCourses = (enrollments as unknown as Row[]).filter((e) => e.student_id === uid).map((e) => String(e.course_id))
+        const data = (asgs as unknown as Row[])
+          .filter((a) => myCourses.includes(String(a.course_id)) && a.lesson_id)
+          .map((a): Row => {
+            const s = (subs as unknown as Row[]).find((x) => x.assignment_id === a.id && x.user_id === uid)
+            return {
+              ...a,
+              course_title: courses.find((c) => c.id === a.course_id)?.title || '',
+              lesson_status: lessons.find((l) => l.id === a.lesson_id)?.status ?? 1,
+              my_status: s ? (s.status === 'graded' ? 'graded' : 'submitted') : 'none',
+              my_grade: s?.grade ?? null,
+              my_feedback: s?.feedback ?? null,
+              my_submission_id: s?.id ?? null,
+              my_submitted_at: s?.created_at ?? null,
+            }
+          })
+          .sort((a, b) => (String(a.due_date || '9') > String(b.due_date || '9') ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // contadores por curso (lista de aulas do editor: badge de entregas)
+      case 'assignments_for_course': {
+        const courseId = String(params.course_id || '')
+        if (!courseId || !isStaff) return NextResponse.json({ data: [] })
+        const [asgs, subs] = await Promise.all([all('assignments'), all('assignment_submissions')])
+        const data = (asgs as unknown as Row[])
+          .filter((a) => a.course_id === courseId)
+          .map((a) => {
+            const ss = (subs as unknown as Row[]).filter((x) => x.assignment_id === a.id)
+            return { id: a.id, lesson_id: a.lesson_id, due_date: a.due_date, submissions_count: ss.length, pending_count: ss.filter((s) => s.status === 'submitted').length }
+          })
+        return NextResponse.json({ data })
+      }
+
+      // correcção (formador dono / admin): entregas de um trabalho com nome e avatar
+      case 'assignment_submissions_list': {
+        const asgId = String(params.assignment_id || '')
+        if (!asgId || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [asgs, subs, profiles] = await Promise.all([all('assignments'), all('assignment_submissions'), all('profiles')])
+        const asg = (asgs as unknown as Row[]).find((a) => a.id === asgId)
+        if (!asg) return NextResponse.json({ error: 'Trabalho não encontrado' }, { status: 404 })
+        if (!isAdmin) {
+          const { data: own } = await C.from('courses').select('id').eq('id', String(asg.course_id)).eq('instructor_id', uid as string).limit(1)
+          if (!own || own.length === 0) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        }
+        const data = (subs as unknown as Row[])
+          .filter((s) => s.assignment_id === asgId)
+          .map((s): Row => {
+            const p = profiles.find((x) => x.id === s.user_id)
+            return { ...s, user_name: p?.full_name || '—', avatar_base64: p?.avatar_base64 || null, user_email: p?.email || '' }
+          })
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data: { assignment: asg, submissions: data } })
+      }
+
       // ─── Mensagens ────────────────────────────────────────────
       // v2.19: cada um vê apenas as próprias conversas (admin usa conversations_admin)
       case 'conversations_full': {

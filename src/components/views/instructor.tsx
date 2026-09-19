@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
-  MessageSquare, Bell,
+  MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,11 +19,25 @@ import { Progress } from '@/components/ui/progress'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
-import { api, fmtMoney, fmtDate, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { AreaShell } from '@/components/views/student'
-import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion } from '@/lib/types'
+import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission } from '@/lib/types'
+
+/** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
+export function toLocalInput(iso?: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+export function fromLocalInput(s: string): string | null {
+  if (!s) return null
+  const d = new Date(s)
+  return isNaN(d.getTime()) ? null : d.toISOString()
+}
 
 /** v2.9: pergunta guardada no banco reutilizável do formador. */
 interface BankQuestion {
@@ -200,6 +214,11 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // v2.18: legendas VTT da lição — [{lang,label,src}]
   const [subsList, setSubsList] = useState<{ lang: string; label: string; src: string }[]>([])
   const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  // v2.21: entregas de trabalhos por aula (contadores) + dialog de correcção
+  const [asgRows, setAsgRows] = useState<{ id: string; lesson_id: string | null; due_date: string | null; submissions_count: number; pending_count: number }[]>([])
+  const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
+  const [gradeSel, setGradeSel] = useState<AssignmentSubmission | null>(null)
+  const [gradeForm, setGradeForm] = useState<{ grade: string; feedback: string }>({ grade: '', feedback: '' })
   // v2.13: geração de descrições por IA
   const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
   const [aiBusy, setAiBusy] = useState(false)
@@ -223,6 +242,44 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const loadLessons = () => {
     if (!courseId || courseId === 'new') return
     api.view<(Lesson & { quiz_title?: string | null })[]>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
+  }
+  // v2.21: contadores de entregas por trabalho do curso
+  const loadAsg = () => {
+    if (!courseId || courseId === 'new') return
+    api.view<typeof asgRows>('assignments_for_course', { course_id: courseId }).then((r) => setAsgRows(r.data || [])).catch(() => setAsgRows([]))
+  }
+  useEffect(() => { if (courseId) loadAsg() }, [courseId, loadAsg])
+
+  // v2.21: abrir dialog de correcção (formador dono / admin — validado na API)
+  const openGrading = async (lessonId: string) => {
+    try {
+      const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: (asgRows.find((a) => a.lesson_id === lessonId) || {}).id || '' })
+      setGradeDlg(r.data)
+      setGradeSel(null)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const saveGrade = async () => {
+    if (!gradeSel) return
+    const g = gradeForm.grade === '' ? null : Math.max(0, Math.min(100, Number(gradeForm.grade)))
+    if (g !== null && isNaN(g)) { toast.error(t('c.error')); return }
+    try {
+      await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: gradeSel.id }], payload: { grade: g, feedback: gradeForm.feedback || null } })
+      // notificação in-app para o aluno (staff pode inserir; e-mail/push tratados pelo dispatcher)
+      if (gradeSel.user_id) {
+        await api.data({ op: 'insert', table: 'notifications', payload: {
+          user_id: gradeSel.user_id,
+          title: t('asg.notifTitle'),
+          message: `${gradeDlg?.assignment.title || ''} — ${g !== null ? t('asg.notifGraded').replace('{g}', String(g)) : t('asg.notifFeedbackOnly')}`,
+          link: 'student/assignments', type: 'assignment',
+        } }).catch(() => {})
+      }
+      toast.success(t('asg.gradeSaved'))
+      const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: gradeSel.assignment_id })
+      setGradeDlg(r.data)
+      setGradeSel(null)
+      loadAsg()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
   // v2.13: gerar descrição (curta/completa) com IA
@@ -289,15 +346,30 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         status: 1,
         // v2.18: legendas VTT do player (URL ou base64)
         subtitles: subsList.length ? subsList : null,
+        // v2.21: aula ao vivo
+        scheduled_at: lessonDialog.lesson_type === 'live' ? fromLocalInput((lessonDialog as Partial<Lesson> & { scheduled_input?: string }).scheduled_input || '') : null,
+        live_url: lessonDialog.lesson_type === 'live' ? (lessonDialog.live_url || null) : null,
       }
+      let lessonId = lessonDialog.id
       if (lessonDialog.id) {
         await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: lessonDialog.id }], payload })
       } else {
-        await api.data({ op: 'insert', table: 'lessons', payload })
+        const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
+        lessonId = (r.data as unknown as Lesson)?.id || undefined
+      }
+      // v2.21: aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções)
+      if (lessonId && lessonDialog.lesson_type === 'assignment') {
+        const due = fromLocalInput((lessonDialog as Partial<Lesson> & { due_input?: string }).due_input || '')
+        const asgPayload = { course_id: savedId, lesson_id: lessonId, title: lessonDialog.title, description: lessonDialog.content || lessonDialog.description || '', due_date: due }
+        const existing = await api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }], limit: 1 })
+        const row = (existing.data as unknown as Assignment[] | undefined)?.[0]
+        if (row) await api.data({ op: 'update', table: 'assignments', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: asgPayload })
+        else await api.data({ op: 'insert', table: 'assignments', payload: asgPayload })
       }
       toast.success(t('c.saved'))
       setLessonDialog(null)
       loadLessons()
+      loadAsg()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -355,7 +427,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
-  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="course-editor">
@@ -457,9 +529,18 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                     <p className="text-xs text-muted-foreground">
                       {t(`lty.${l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
                       {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
+                      {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
                     </p>
                   </div>
                   {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
+                  {l.lesson_type === 'assignment' && (() => {
+                    const row = asgRows.find((a) => a.lesson_id === l.id)
+                    return row ? (
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openGrading(l.id)} data-testid="grading-btn">
+                        <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-orange-500 text-white px-1.5 text-[10px]">{row.pending_count}</span>}
+                      </Button>
+                    ) : null
+                  })()}
                   <Button size="icon" variant="ghost" onClick={() => { setSubsList((l.subtitles as { lang: string; label: string; src: string }[] | null) || []); setLessonDialog(l) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => delLesson(l.id)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
                 </div>
@@ -501,6 +582,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                       <SelectItem value="text">Texto</SelectItem>
                       <SelectItem value="pdf">PDF</SelectItem>
                       <SelectItem value="quiz">Quiz</SelectItem>
+                      <SelectItem value="assignment">{t('lty.assignment')}</SelectItem>
+                      <SelectItem value="live">{t('lty.live')}</SelectItem>
                     </SelectContent>
                   </Select></div>
                 <div><Label>{t('co.duration')} (min)</Label>
@@ -547,6 +630,29 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 <div><Label>{t('in.textContent')}</Label>
                   <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} variant="standard" /></div></div>
               )}
+              {/* v2.21: aula do tipo trabalho — instruções + prazo */}
+              {lessonDialog.lesson_type === 'assignment' && (
+                <>
+                  <div><Label>{t('asg.instructions')}</Label>
+                    <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} variant="standard" /></div>
+                    <p className="text-xs text-muted-foreground mt-1">{t('asg.instructionsHint')}</p></div>
+                  <div><Label>{t('asg.dueDate')}</Label>
+                    <Input type="datetime-local" dir="ltr" value={(lessonDialog as Partial<Lesson> & { due_input?: string }).due_input || toLocalInput((asgRows.find((a) => a.lesson_id === lessonDialog.id) || {}).due_date)}
+                      onChange={(e) => setLessonDialog({ ...lessonDialog, ...( { due_input: e.target.value } as Partial<Lesson>) })} className="mt-1.5" />
+                    <p className="text-xs text-muted-foreground mt-1">{t('asg.dueOptional')}</p></div>
+                </>
+              )}
+              {/* v2.21: aula ao vivo — quando começa e onde entra */}
+              {lessonDialog.lesson_type === 'live' && (
+                <>
+                  <div><Label>{t('live.scheduledAt')}</Label>
+                    <Input type="datetime-local" dir="ltr" value={(lessonDialog as Partial<Lesson> & { scheduled_input?: string }).scheduled_input || toLocalInput(lessonDialog.scheduled_at)}
+                      onChange={(e) => setLessonDialog({ ...lessonDialog, ...( { scheduled_input: e.target.value } as Partial<Lesson>) })} className="mt-1.5" /></div>
+                  <div><Label>{t('live.url')}</Label>
+                    <Input value={lessonDialog.live_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, live_url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" />
+                    <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p></div>
+                </>
+              )}
               {lessonDialog.lesson_type === 'pdf' && (
                 <div><Label>{t('in.pdfFile')}</Label>
                   <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
@@ -571,6 +677,45 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
       {/* dialog quiz */}
       <QuizBuilder state={quizDialog} setState={setQuizDialog} onSave={saveQuiz} t={t} />
+
+      {/* v2.21: dialog de correcção de entregas */}
+      <Dialog open={!!gradeDlg} onOpenChange={(o) => { if (!o) { setGradeDlg(null); setGradeSel(null) } }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {gradeDlg?.assignment.title}</DialogTitle></DialogHeader>
+          {gradeDlg && (
+            <div className="space-y-3">
+              {gradeDlg.assignment.due_date && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(gradeDlg.assignment.due_date)}</p>}
+              {gradeDlg.submissions.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{t('asg.noSubmissions')}</p>}
+              {gradeDlg.submissions.map((s) => (
+                <div key={s.id} className="border rounded-xl">
+                  <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => { setGradeSel(gradeSel?.id === s.id ? null : s); setGradeForm({ grade: s.grade != null ? String(s.grade) : '', feedback: s.feedback || '' }) }} data-testid="submission-row">
+                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(s.user_name || 'A').charAt(0)}</div>
+                    <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{s.user_name}</p><p className="text-xs text-muted-foreground">{fmtDateTime(s.updated_at || s.created_at)}</p></div>
+                    {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px]">{t('asg.pendingReview')}</Badge>}
+                  </button>
+                  {gradeSel?.id === s.id && (
+                    <div className="px-3 pb-3 space-y-3 border-t pt-3">
+                      {s.body && <RichContent html={s.body} className="text-sm bg-secondary/40 rounded-lg p-3" />}
+                      {s.file_base64 && (
+                        <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
+                          <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
+                        </a>
+                      )}
+                      <div className="grid sm:grid-cols-[7rem_1fr] gap-3">
+                        <div><Label>{t('asg.grade')} (0-100)</Label>
+                          <Input type="number" min={0} max={100} value={gradeForm.grade} onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })} className="mt-1.5" data-testid="grade-input" /></div>
+                        <div><Label>{t('asg.feedback')}</Label>
+                          <Textarea value={gradeForm.feedback} onChange={(e) => setGradeForm({ ...gradeForm, feedback: e.target.value })} className="mt-1.5" rows={3} data-testid="feedback-input" /></div>
+                      </div>
+                      <Button size="sm" onClick={saveGrade} data-testid="save-grade"><Save className="w-4 h-4 mr-1.5" /> {t('asg.saveGrade')}</Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* dialog IA — gerar descrições (v2.13) */}
       <Dialog open={!!aiGen} onOpenChange={(o) => !o && setAiGen(null)}>
