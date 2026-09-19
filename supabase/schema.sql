@@ -1449,3 +1449,85 @@ create policy "push_tokens_own" on push_tokens for all
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.19
 -- ============================================================
+
+-- ============================================================
+-- v2.20 — Editor SQL (gestor de base de dados do admin)
+-- ============================================================
+-- Permite ao painel de administração executar SQL directamente
+-- (mesmo trabalho do editor do Supabase, sem sair da plataforma).
+-- Segurança:
+--  • SECURITY DEFINER, mas com verificação interna do papel do JWT:
+--    apenas a service_role (chave do servidor, nunca exposta ao browser)
+--    consegue executar; anon/authenticated ficam bloqueados (REVOKE + guard).
+--  • SELECT devolve até max_rows linhas (omissão 500) em JSONB;
+--    outras instruções (INSERT/UPDATE/DELETE/DDL) devolvem ok.
+--  • A API /api/admin-db exige sessão de administrador e regista em activity_logs.
+create or replace function public.exec_sql(query text, max_rows int default 500)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  q text := btrim(coalesce(query, ''));
+  cur refcursor;
+  rec record;
+  rows jsonb := '[]'::jsonb;
+  n int := 0;
+  lim int := greatest(coalesce(max_rows, 500), 1);
+  first_word text;
+begin
+  -- guard: apenas service_role/postgres (a API do servidor usa a service key)
+  if coalesce(current_setting('request.jwt.claim.role', true), '') not in ('service_role', 'postgres') then
+    raise exception 'exec_sql: apenas o serviço pode executar SQL (usa a chave de serviço)';
+  end if;
+  if q = '' then
+    raise exception 'exec_sql: consulta vazia';
+  end if;
+  -- detecta a primeira palavra útil (salta comentários de linha e de bloco)
+  first_word := q;
+  loop
+    first_word := ltrim(first_word);
+    exit when first_word = '';
+    if left(first_word, 2) = '--' then
+      if strpos(first_word, chr(10)) = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, chr(10)) + 1); end if;
+    elsif left(first_word, 2) = '/*' then
+      if strpos(first_word, '*/') = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, '*/') + 2); end if;
+    else
+      exit;
+    end if;
+  end loop;
+  first_word := lower(split_part(coalesce(first_word, ' '), ' ', 1));
+  if first_word in ('select', 'with', 'table', 'values', 'show') then
+    open cur for execute q;
+    loop
+      fetch cur into rec;
+      exit when not found;
+      rows := rows || to_jsonb(rec);
+      n := n + 1;
+      exit when n >= lim;
+    end loop;
+    close cur;
+    return jsonb_build_object('kind', 'select', 'rows', rows, 'count', n, 'truncated', (n >= lim));
+  else
+    execute q;
+    return jsonb_build_object('kind', 'exec', 'ok', true);
+  end if;
+exception
+  when others then
+    begin
+      if cur%isopen then close cur; end if;
+    exception when others then null;
+    end;
+    raise;
+end;
+$$;
+
+revoke all on function public.exec_sql(text, integer) from public;
+revoke all on function public.exec_sql(text, integer) from anon;
+revoke all on function public.exec_sql(text, integer) from authenticated;
+grant execute on function public.exec_sql(text, integer) to service_role;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.20
+-- ============================================================

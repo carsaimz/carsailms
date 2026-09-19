@@ -1,11 +1,13 @@
 // Carsai LMS — Raiz da aplicação (router History API + layouts)
 'use client'
 import React, { useEffect } from 'react'
+import { toast } from 'sonner'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
-import { useApp, initRouter, areaForRole } from '@/store/app'
-import { I18nProvider } from '@/lib/i18n'
+import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
+import { I18nProvider, useI18n } from '@/lib/i18n'
+import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag,
 } from 'lucide-react'
@@ -206,7 +208,55 @@ function Router() {
   )
 }
 
+/** v2.20: callback OAuth (Google/GitHub) — o provedor devolve o utilizador ao site
+ *  com tokens no fragmento (#access_token=…). Este efeito global:
+ *   1. extrai e limpa o fragmento;  2. valida os tokens no servidor (/api/auth oauth)
+ *   que cria a sessão por cookie;   3. navega para a área da conta (ou /auth com erro).
+ *  Corre uma única vez, na carga da página — antes de qualquer rota renderizar. */
+function useOAuthCallback() {
+  const { t } = useI18n()
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const hash = window.location.hash
+    if (!hash || hash.length < 2) return
+    const frag = new URLSearchParams(hash.slice(1))
+    const access = frag.get('access_token')
+    const refresh = frag.get('refresh_token')
+    const providerError = frag.get('error') || frag.get('error_description')
+    // limpa o fragmento de imediato (evita re-processamento e tokens visíveis)
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    if (providerError && !access) {
+      try { sessionStorage.setItem('carsai:oauth-error', providerError) } catch { /* ignore */ }
+      useApp.getState().navigate('auth', { tab: 'login' }, { replace: true })
+      return
+    }
+    if (!access) return // fragmento desconhecido — ignorar
+    let alive = true
+    ;(async () => {
+      try {
+        const res = await api.auth('oauth', { access_token: access, refresh_token: refresh })
+        if (!alive) return
+        if (!res.profile) throw new Error(t('au.oauthFailed'))
+        toast.success(t('au.sessionStarted'))
+        await useApp.getState().loadSession()
+        let redirect = ''
+        try {
+          redirect = sessionStorage.getItem('carsai:oauth-redirect') || ''
+          sessionStorage.removeItem('carsai:oauth-redirect')
+        } catch { /* ignore */ }
+        navigateToArea(res.profile.role, redirect)
+      } catch {
+        if (!alive) return
+        try { sessionStorage.setItem('carsai:oauth-error', '1') } catch { /* ignore */ }
+        useApp.getState().navigate('auth', { tab: 'login' }, { replace: true })
+      }
+    })()
+    return () => { alive = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function RootWithRouter() {
+  useOAuthCallback()
   useEffect(() => {
     const cleanup = initRouter((r) => {
       useApp.setState({ route: r })

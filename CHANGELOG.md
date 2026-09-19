@@ -5,6 +5,22 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.20.0] — 2026-09-20
+
+### Novas funcionalidades / Features
+- feat: **editor SQL no gestor de base de dados (admin)** — executa consultas SQL directamente em Admin → Base de Dados, sem visitar o Supabase; divide scripts com várias instruções (respeita strings, dollar-quotes `$$…$$`, comentários de linha/bloco), executa-as por ordem, mostra por cada uma **tabela de resultados** (SELECT, até 500 linhas) ou **OK** (DDL/INSERT/UPDATE/DELETE), para no primeiro erro como o editor do Supabase; Ctrl+Enter executa; última consulta guardada no browser / SQL editor inside the admin database manager
+- feat: **segurança do editor SQL** — nova função `exec_sql(query, max_rows)` no schema (SECURITY DEFINER) com **dupla barreira**: REVOKE a anon/authenticated + GRANT só a service_role, e guard interno que valida o papel do JWT — a chave de serviço nunca chega ao browser; a API exige sessão de **admin**, rate-limit próprio (15/min) e regista cada execução em `activity_logs` / defense-in-depth SQL execution for admins
+- feat: **entrar com Google e GitHub (OAuth do Supabase)** — botões na página de autenticação com logótipos oficiais; **só aparecem quando o provedor está activado no Supabase** (deteção server-side via `/auth/v1/settings`); fluxo implícito com retorno ao site, validação do access token no servidor (`verifySupabaseToken` + criação automática de perfil) e sessão por cookie httpOnly; preserva a rota pretendida (redirect) e mostra erros do provedor no formulário / Google & GitHub sign-in gated by Supabase provider status
+- feat: **CTAs inteligentes para utilizadores com sessão** — quando o utilizador está logado, os botões de conta nas páginas públicas deixam de mostrar "Criar conta"/"Começar agora": o hero passa a **"Ir para a área do estudante/formador/administração"**, e "Começar agora" vira **"Explorar cursos"** (home e virar-formador; formador vê o atalho para a própria área) — nunca há botões de login/registo visíveis com sessão iniciada / logged-in CTA replacements everywhere on public pages
+
+### Correcções / Fixed
+- fix: **i18n — chave crua `ad.chatbotLog`** — o item de navegação "Registo do bot" (Admin → Chatbot) mostrava a chave crua porque nunca existiu nos dicionários; agora está traduzida nos 8 idiomas; a auditoria de uso i18n foi reforçada para apanhar também chaves em objectos de navegação (`{ key: 'x.y' }`), que antes passavam despercebidas / raw key fixed + stronger usage audit
+
+### Técnico / Technical
+- chore: bump 2.20.0; i18n: 28 chaves novas × 8 idiomas (`ad.chatbotLog`, `db.sql*` ×14, `h.goDash*` ×3, `au.oauth*`/`au.orContinue` ×4, status defensivos `s.*`/`st.urgent` ×8) — 1209 chaves × 8, **0 em falta**
+- chore: schema v2.20 idempotente (função `exec_sql` + grants) — **re-importar `supabase/schema.sql`** para activar o editor SQL
+- chore: `/api/admin-db` com action `sql` (divisor de instruções próprio, sem dependências); `/api/auth` com `GET ?providers=1` e action `oauth`; callback OAuth global no app-root (limpa o fragmento da URL antes de qualquer render)
+
 ## [v2.19.0] — 2026-09-19
 
 ### Novas funcionalidades / Features

@@ -37,8 +37,10 @@ type CourseFull = Course & {
 // ─────────────────────────────────────────────────────────────
 export function HomePage() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, profile } = useApp()
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
+  // v2.20: com sessão iniciada, CTA de conta passa a "Ir para a área do …" (sem botões de login/registo)
+  const dashKey = profile?.role === 'admin' ? 'h.goDashAdmin' : profile?.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent'
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
@@ -69,10 +71,17 @@ export function HomePage() {
               <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base">
                 {t('h.cta1')} <ArrowRight className="w-4 h-4" />
               </Button>
-              <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
-                {t('h.cta2')}
-              </Button>
+              {profile ? (
+                <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard">
+                  {t(dashKey)} <ArrowRight className="w-4 h-4" />
+                </Button>
+              ) : (
+                <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
+                  {t('h.cta2')}
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -158,8 +167,10 @@ export function HomePage() {
           <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
           <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
           <p className="mt-3 text-white/85 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
-          <Button size="lg" variant="secondary" className="mt-7 relative text-base" onClick={() => navigate('auth', { tab: 'register' })}>
-            {t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
+          {/* v2.20: logado → "Explorar cursos" em vez de "Começar agora" (registo) */}
+          <Button size="lg" variant="secondary" className="mt-7 relative text-base"
+            onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
+            {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </section>
@@ -762,7 +773,13 @@ export function StaticPage({ kind }: { kind: 'terms' | 'privacy' }) {
 
 export function BecomeInstructorPage() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, profile } = useApp()
+  // v2.20: logado → sem CTA de registo (formador → área do formador; aluno → explorar cursos)
+  const biCta = profile
+    ? profile.role === 'instructor'
+      ? { label: t('h.goDashInstructor'), to: () => navigateToArea('instructor') }
+      : { label: t('h.cta1'), to: () => navigate('courses') }
+    : { label: t('bi.cta1'), to: () => navigate('auth', { tab: 'register' }) }
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       <div className="text-center max-w-2xl mx-auto">
@@ -815,7 +832,7 @@ export function BecomeInstructorPage() {
       </div>
       {/* CTA */}
       <div className="flex flex-wrap gap-3 justify-center mt-10">
-        <Button size="lg" onClick={() => navigate('auth', { tab: 'register' })}>{t('bi.cta1')}</Button>
+        <Button size="lg" onClick={biCta.to}>{biCta.label}</Button>
         <Button size="lg" variant="outline" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
       </div>
     </div>
@@ -825,6 +842,26 @@ export function BecomeInstructorPage() {
 // ─────────────────────────────────────────────────────────────
 // Autenticação
 // ─────────────────────────────────────────────────────────────
+/** v2.20: logótipos oficiais Google/GitHub para os botões OAuth */
+function GoogleIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+  )
+}
+
+function GithubIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  )
+}
+
 export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: string; redirect?: string }) {
   const { t, lang } = useI18n()
   const { loadSession, refreshSession } = useApp()
@@ -834,6 +871,9 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // v2.20: OAuth (Google/GitHub) — botões só aparecem quando activados no Supabase
+  const [oauth, setOauth] = useState<{ google: boolean; github: boolean } | null>(null)
+  const [oauthError, setOauthError] = useState('')
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
   // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
@@ -845,6 +885,29 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   useEffect(() => {
     if (sessionLoaded && !profile) refreshSession()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // v2.20: provedores activados no Supabase + erro do callback OAuth (se existir)
+  useEffect(() => {
+    api.authProviders().then(setOauth).catch(() => setOauth({ google: false, github: false }))
+    try {
+      const saved = sessionStorage.getItem('carsai:oauth-error')
+      if (saved) {
+        setOauthError(saved === '1' ? t('au.oauthFailed') : saved)
+        sessionStorage.removeItem('carsai:oauth-error')
+      }
+    } catch { /* ignore */ }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** v2.20: inicia o fluxo OAuth do Supabase (redirect completo para o provedor).
+   *  O retorno cai no useOAuthCallback (app-root) que conclui a sessão. */
+  const startOAuth = (provider: 'google' | 'github') => {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    if (!supabaseUrl) return
+    try {
+      if (redirectTarget) sessionStorage.setItem('carsai:oauth-redirect', redirectTarget)
+    } catch { /* ignore */ }
+    window.location.href = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(window.location.origin + '/')}`
+  }
 
   // Redirect automático: visitar /auth com sessão iniciada → área da conta
   useEffect(() => {
@@ -948,6 +1011,28 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       </button>
                     </p>
                   )}
+                  {oauthError ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-oauth-error">{oauthError}</p> : null}
+                  {oauth && (oauth.google || oauth.github) ? (
+                    <>
+                      <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
+                        <span className="h-px flex-1 bg-border" />
+                        {t('au.orContinue')}
+                        <span className="h-px flex-1 bg-border" />
+                      </div>
+                      <div className="grid gap-2">
+                        {oauth.google && (
+                          <Button type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth('google')} data-testid="auth-google">
+                            <GoogleIcon className="w-4 h-4 mr-2" /> {t('au.continueGoogle')}
+                          </Button>
+                        )}
+                        {oauth.github && (
+                          <Button type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth('github')} data-testid="auth-github">
+                            <GithubIcon className="w-4 h-4 mr-2" /> {t('au.continueGithub')}
+                          </Button>
+                        )}
+                      </div>
+                    </>
+                  ) : null}
                   <p className="text-center text-sm text-muted-foreground">
                     {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
                     <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>

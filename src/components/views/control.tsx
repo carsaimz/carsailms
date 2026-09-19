@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
-  ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save,
+  ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -24,7 +24,7 @@ import { api, fmtDateTime, fmtMoney } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard } from '@/components/lms/shared'
 
-// ─── Tipos ───────────────────────────────────────────────────
+// ─── Tipos ───────────────────────────────────────────────────────
 interface AnalyticsData {
   total_users: number; new_users_30: number; total_enrollments: number; enrollments_30: number
   completed_courses: number; total_revenue: number; revenue_currency: string
@@ -237,6 +237,36 @@ function fmtCell(col: string, v: unknown): string {
   return s.length > 90 ? s.slice(0, 90) + '…' : s
 }
 
+// ─── v2.20: Editor SQL — tabela de resultados compacta ─────────────
+function SqlTable({ rows }: { rows: Record<string, unknown>[] }) {
+  if (!rows.length) return null
+  const cols = Object.keys(rows[0]).slice(0, 10)
+  return (
+    <div className="overflow-auto max-h-72 border-t">
+      <table className="w-full text-[11px] font-mono">
+        <thead>
+          <tr className="bg-secondary/40 sticky top-0">
+            {cols.map((c) => <th key={c} className="px-2 py-1.5 text-left font-semibold whitespace-nowrap">{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, 50).map((row, i) => (
+            <tr key={i} className="border-t">
+              {cols.map((c) => (
+                <td key={c} className="px-2 py-1 max-w-56 truncate" title={row[c] === null || row[c] === undefined ? '' : String(row[c])}>
+                  {row[c] === null || row[c] === undefined
+                    ? <span className="text-muted-foreground italic">NULL</span>
+                    : typeof row[c] === 'object' ? JSON.stringify(row[c]) : String(row[c])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function DatabaseAdmin() {
   const { t } = useI18n()
   const [tables, setTables] = useState<DbTable[] | null>(null)
@@ -251,6 +281,26 @@ export function DatabaseAdmin() {
   const [editRow, setEditRow] = useState<null | { table: string; id: string; cols: string[]; vals: Record<string, string | boolean>; kinds: Record<string, FieldKind>; dirty: Set<string>; clear: Set<string> }>(null)
   const [newRow, setNewRow] = useState<null | { table: string; cols: string[]; vals: Record<string, string | boolean>; kinds: Record<string, FieldKind> }>(null)
   const [busyRow, setBusyRow] = useState(false)
+  // v2.20: editor SQL
+  interface SqlResult { index: number; sql: string; kind?: string; rows?: Record<string, unknown>[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
+  const [sqlText, setSqlText] = useState('')
+  const [sqlBusy, setSqlBusy] = useState(false)
+  const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean } | null>(null)
+
+  useEffect(() => { setSqlText(localStorage.getItem('carsai:sql-editor') || '') }, [])
+
+  const runSql = async () => {
+    if (!sqlText.trim() || sqlBusy) return
+    setSqlBusy(true)
+    try {
+      const r = await api.adminDb<{ results: SqlResult[]; total: number; capped?: boolean }>('sql', { query: sqlText })
+      setSqlRes(r.data)
+      localStorage.setItem('carsai:sql-editor', sqlText)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'error'
+      setSqlRes({ results: [{ index: 0, sql: sqlText.slice(0, 120), error: msg }], total: 1 })
+    } finally { setSqlBusy(false) }
+  }
 
   const loadTables = useCallback(() => {
     api.adminDb<DbTable[]>('tables').then((r) => setTables(r.data)).catch(() => setTables([]))
@@ -381,6 +431,63 @@ export function DatabaseAdmin() {
         <h1 className="text-2xl font-bold">{t('db.title')}</h1>
         <p className="text-muted-foreground mt-1">{t('db.subtitle')}</p>
       </div>
+
+      {/* v2.20: Editor SQL — executa consultas sem sair da plataforma */}
+      <Card className="py-0" data-testid="admin-sql-editor">
+        <CardContent className="p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-rose-600/10 text-rose-600 flex items-center justify-center shrink-0">
+              <Terminal className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-semibold leading-tight">{t('db.sqlTitle')}</h3>
+              <p className="text-xs text-muted-foreground">{t('db.sqlSubtitle')}</p>
+            </div>
+          </div>
+          <Textarea
+            dir="ltr"
+            className="font-mono text-xs min-h-28 resize-y bg-secondary/30"
+            placeholder={t('db.sqlPlaceholder')}
+            value={sqlText}
+            onChange={(e) => setSqlText(e.target.value)}
+            onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runSql() } }}
+            data-testid="db-sql-input"
+          />
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-[11px] text-muted-foreground">{t('db.sqlHint')}</p>
+            <Button size="sm" onClick={runSql} disabled={sqlBusy || !sqlText.trim()} data-testid="db-sql-run">
+              {sqlBusy ? t('db.sqlRunning') : t('db.sqlRun')} <Play className="w-3.5 h-3.5 ml-1" />
+            </Button>
+          </div>
+          {sqlRes && (
+            <div className="space-y-2" dir="ltr" data-testid="db-sql-results">
+              {sqlRes.results.map((r) => (
+                <div key={r.index} className="rounded-lg border overflow-hidden">
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/60 text-xs flex-wrap">
+                    <Badge variant={r.error ? 'destructive' : 'secondary'} className="text-[10px] shrink-0">
+                      {t('db.sqlStmt')} {r.index + 1}
+                    </Badge>
+                    {r.error ? (
+                      <span className="text-rose-600 font-medium text-[11px]">
+                        {r.error === 'SQL_MISSING_FN' ? t('db.sqlMissingFn')
+                          : r.error === 'SQL_NO_SERVICE_ROLE' ? t('db.sqlNoServiceRole')
+                          : r.error}
+                      </span>
+                    ) : r.kind === 'select' ? (
+                      <span className="text-muted-foreground">{r.count} {t('db.sqlRows')}{r.truncated ? ` · ${t('db.sqlTruncated')} 500` : ''}</span>
+                    ) : (
+                      <span className="text-emerald-600 font-medium">{t('db.sqlOk')}</span>
+                    )}
+                    <span className="ml-auto font-mono text-[10px] text-muted-foreground truncate hidden sm:block max-w-72">{r.sql.replace(/\s+/g, ' ').slice(0, 90)}</span>
+                  </div>
+                  {r.kind === 'select' && r.rows && r.rows.length > 0 && <SqlTable rows={r.rows} />}
+                </div>
+              ))}
+              {sqlRes.capped && <p className="text-[11px] text-amber-600">… 100 / {sqlRes.total}</p>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* lista de tabelas */}
       {!tables && <Loading />}

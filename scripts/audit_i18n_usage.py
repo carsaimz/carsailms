@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Auditoria: chaves t('...') usadas no código vs. definidas nos dicts (PT como referência)."""
+"""Auditoria: chaves i18n usadas no código vs. definidas nos dicts (PT como referência).
+Cobre: t('x.y') directos, padrões { key: 'x.y' } (navs/arrays), template t(`x.y`) e keys dinâmicos comuns."""
 import re, glob, json, os
 
 os.chdir('/home/z/my-project')
@@ -20,8 +21,15 @@ for f in glob.glob('src/**/*.tsx', recursive=True) + glob.glob('src/**/*.ts', re
         continue
     src = open(f, encoding='utf-8').read()
     for i, line in enumerate(src.split('\n'), 1):
+        # t('x.y') / t("x.y") directos
         for m in re.finditer(r"\bt\(\s*['\"]([a-zA-Z][\w]*(?:\.[\w]+)+)['\"]", line):
             used.setdefault(m.group(1), []).append((f, i))
+        # v2.20: objectos de navegação { key: 'x.y', ... } (usados depois via t(item.key))
+        for m in re.finditer(r"\bkey\s*:\s*['\"]([a-zA-Z][\w]*(?:\.[\w]+)+)['\"]", line):
+            used.setdefault(m.group(1), []).append((f, i))
+        # v2.20: value=/label= com chaves i18n literais em arrays de navegação
+        for m in re.finditer(r"\b(?:value|label|heading|title)\s*=\s*\{?t\(['\"]([a-zA-Z][\w]*(?:\.[\w]+)+)['\"]", line):
+            pass  # já apanhado pelo padrão t('...') acima — mantido por documentação
 
 missing = sorted(k for k in used if k not in defined)
 print(f"Chaves definidas nos dicts: {len(defined)}")

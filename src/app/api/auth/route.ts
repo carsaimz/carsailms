@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
-import { verifySupabaseToken, getAnonClient, getAdminClient, db } from '@/lib/server-db'
+import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
 import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
@@ -105,6 +105,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true })
   }
 
+  // ── v2.20: OAuth (Google/GitHub) — o browser chega do provedor com tokens no
+  // fragmento (#access_token=…); o cliente envia-os aqui para verificação.
+  // verifySupabaseToken valida o token no Supabase e cria o perfil se faltar (auto-reparação).
+  if (action === 'oauth') {
+    const access = String(body.access_token || '')
+    const refresh = String(body.refresh_token || '')
+    if (!access) return NextResponse.json({ error: 'Token em falta' }, { status: 400 })
+    const user = await verifySupabaseToken(access)
+    if (!user) return NextResponse.json({ error: 'Token inválido ou expirado' }, { status: 401 })
+    await setSessionCookie({ u: user.id, t: access, r: refresh, exp: Date.now() + 7 * 86400000 })
+    return NextResponse.json({ profile: user.profile })
+  }
+
   // ── Recuperação de palavra-passe (v2.7) ───────────────────────
   // Gera token de uso único (1 h), guarda apenas o hash e envia link por e-mail.
   if (action === 'forgot') {
@@ -161,7 +174,26 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ error: 'Acção desconhecida' }, { status: 400 })
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // ── v2.20: provedores OAuth activados no Supabase (para os botões da autenticação) ──
+  if (new URL(req.url).searchParams.get('providers')) {
+    const providers = { google: false, github: false }
+    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+          headers: { apikey: SUPABASE_ANON_KEY },
+          cache: 'no-store',
+        })
+        if (r.ok) {
+          const s = (await r.json()) as { external?: Record<string, boolean> }
+          providers.google = !!s.external?.google
+          providers.github = !!s.external?.github
+        }
+      } catch { /* indisponível → botões escondidos */ }
+    }
+    return NextResponse.json({ providers })
+  }
+
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return NextResponse.json({ profile: null })

@@ -30,8 +30,8 @@ export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
   /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
-  /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export */
-  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert', payload: Record<string, unknown> = {}) =>
+  /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql */
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
   /** v2.12: validação de cupom em tempo real */
   couponCheck: (code: string, courseId: string) =>
@@ -70,8 +70,16 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset', payload: Record<string, unknown>) =>
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth', payload: Record<string, unknown>) =>
     post<{ profile?: ProfileLite; error?: string; message?: string; ok?: boolean; needsConfirm?: boolean }>('/api/auth', { action, ...payload }),
+  /** v2.20: provedores OAuth activados no Supabase (Google/GitHub) — botões só aparecem quando activos */
+  authProviders: async (): Promise<{ google: boolean; github: boolean }> => {
+    try {
+      const r = await fetch('/api/auth?providers=1')
+      const j = (await r.json()) as { providers?: { google: boolean; github: boolean } }
+      return j.providers || { google: false, github: false }
+    } catch { return { google: false, github: false } }
+  },
   me: async () => {
     const r = await fetch('/api/auth')
     return r.json() as Promise<{ profile: ProfileLite | null }>

@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.20 — Editor SQL no gestor de BD, OAuth Google/GitHub, CTAs para logados (2026-09-20)
+- [x] **Editor SQL** (Admin → Base de Dados): executa consultas sem sair da plataforma — divisor de instruções próprio (strings, dollar-quotes, comentários), resultados em tabela (SELECT até 500 linhas), OK para DDL/DML, para no primeiro erro, Ctrl+Enter, última consulta guardada; segurança em dupla barreira (`exec_sql` SECURITY DEFINER com guard do papel do JWT + REVOKE/GRANT service_role, API só-admin com rate-limit e auditoria em `activity_logs`) / SQL editor in the admin DB manager
+- [x] **Entrar com Google e GitHub**: botões com logótipos oficiais na autenticação, **visíveis só quando o provedor está activado no Supabase** (deteção via `/auth/v1/settings`); validação server-side do token + auto-criação de perfil + sessão httpOnly; preserva o redirect e reporta erros do provedor / Supabase OAuth with provider gating
+- [x] **CTAs para utilizadores logados**: hero "Ir para a área do estudante/formador/administração" e "Começar agora" → "Explorar cursos" (home + virar-formador); zero botões de login/registo com sessão iniciada / logged-in CTA replacements
+- [x] **FIX i18n**: chave crua `ad.chatbotLog` (Registo do bot) traduzida nos 8 idiomas; auditoria de uso reforçada para navs (`{ key: 'x.y' }`) — 1209 chaves × 8, 0 em falta / raw key fixed
+
 ### v2.19 — Notificações em todas as áreas + Mensagens com elegibilidade (2026-09-19)
 - [x] **Página de notificações em cada área**: estudante, formador (nova) e admin; não lidas com destaque, "marcar todas como lidas", clique navega pelo link; sino do header aponta sempre à página da área / per-area notifications
 - [x] **Envio com e-mail + push**: formulário admin (todos / por cargo / utilizador), fan-out in-app com leitura individual, e-mail brandido no idioma de cada destinatário (SMTP + toggle global), push **FCM-ready** (`push_tokens` multi-dispositivo + envio implementado, activa com a server key) / notifications with per-language email + FCM-ready push

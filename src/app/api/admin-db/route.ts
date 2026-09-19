@@ -2,6 +2,7 @@
 // Ações: tables (listar + contagens) | browse (registos paginados + pesquisa)
 //        | delete (apagar registo) | export (CSV até 5000 linhas)
 //        | update (v2.16: editar linha) | insert (v2.16: criar linha)
+//        | sql (v2.20: editor SQL — divide o script e executa via RPC exec_sql)
 // Usa o cliente service-role (ignora RLS) — acesso restrito a role=admin e
 // limitado às tabelas da whitelist abaixo. Operações são registadas em activity_logs.
 import { NextRequest, NextResponse } from 'next/server'
@@ -57,6 +58,56 @@ const TABLES: Record<string, { pk: string; readonly?: boolean }> = {
 
 const PAGE_SIZE = 25
 
+/** v2.20: divide um script SQL em instruções, respeitando strings, dollar-quotes
+ *  ($$…$$ e $tag$…$tag$), identificadores "quotados" e comentários de linha e de bloco. */
+export function splitSqlStatements(src: string): string[] {
+  const out: string[] = []
+  let cur = ''
+  let i = 0
+  const n = src.length
+  let st: 'norm' | 'sq' | 'dq' | 'line' | 'block' = 'norm'
+  let dollar: string | null = null
+  while (i < n) {
+    const c = src[i]
+    const c2 = src.slice(i, i + 2)
+    if (st === 'norm') {
+      if (dollar) {
+        if (src.startsWith(dollar, i)) { cur += dollar; i += dollar.length; dollar = null; continue }
+        cur += c; i++; continue
+      }
+      if (c === "'") { st = 'sq'; cur += c; i++; continue }
+      if (c === '"') { st = 'dq'; cur += c; i++; continue }
+      if (c2 === '--') { st = 'line'; cur += c2; i += 2; continue }
+      if (c2 === '/*') { st = 'block'; cur += c2; i += 2; continue }
+      if (c === '$') {
+        const m = /^\$[A-Za-z_]*\$/.exec(src.slice(i))
+        if (m) { dollar = m[0]; cur += m[0]; i += m[0].length; continue }
+      }
+      if (c === ';') { out.push(cur); cur = ''; i++; continue }
+      cur += c; i++; continue
+    }
+    if (st === 'sq') {
+      if (c === "'") {
+        if (src[i + 1] === "'") { cur += "''"; i += 2; continue }
+        st = 'norm'; cur += c; i++; continue
+      }
+      cur += c; i++; continue
+    }
+    if (st === 'dq') {
+      if (c === '"') { st = 'norm'; cur += c; i++; continue }
+      cur += c; i++; continue
+    }
+    if (st === 'line') {
+      if (c === '\n') { st = 'norm'; cur += c; i++; continue }
+      cur += c; i++; continue
+    }
+    if (c2 === '*/') { st = 'norm'; cur += c2; i += 2; continue }
+    cur += c; i++; continue
+  }
+  if (cur.trim()) out.push(cur)
+  return out.map((s) => s.trim()).filter(Boolean)
+}
+
 async function getSessionUser() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
@@ -96,7 +147,7 @@ export async function POST(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
-    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row
+    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row; query?: string
   }
   const user = await getSessionUser()
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
@@ -221,6 +272,43 @@ async function handle(req: NextRequest) {
       const rows = (data || []) as Row[]
       const columns = rows.length ? Object.keys(rows[0] as Row) : await columnsOf(admin, T)
       return NextResponse.json({ data: { rows, columns } })
+    }
+
+    // ── v2.20: Editor SQL (requer a função exec_sql do schema.sql) ──
+    case 'sql': {
+      const limitedSql = guard(req, 'admin-sql', 15, 60_000)
+      if (limitedSql) return limitedSql
+      const raw = String(body.query || '')
+      if (!raw.trim()) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
+      // a função exec_sql valida o papel do JWT (só service_role passa) — sem a
+      // service key o RPC seria bloqueado; avisamos antes com uma mensagem clara
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        return NextResponse.json({ error: 'SQL_NO_SERVICE_ROLE' }, { status: 400 })
+      }
+      const stmts = splitSqlStatements(raw)
+      if (!stmts.length) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
+      const capped = stmts.length > 100
+      const list = capped ? stmts.slice(0, 100) : stmts
+      type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
+      const results: SqlResult[] = []
+      for (let idx = 0; idx < list.length; idx++) {
+        const s = list[idx]
+        const { data, error } = await admin.rpc('exec_sql', { query: s, max_rows: 500 })
+        if (error) {
+          const code = String((error as { code?: string }).code || '')
+          const msg = String(error.message || '')
+          if (code === 'PGRST202' || msg.includes('exec_sql')) {
+            results.push({ index: idx, sql: s, error: 'SQL_MISSING_FN' })
+          } else {
+            results.push({ index: idx, sql: s, error: msg })
+          }
+          break // para no primeiro erro (como o editor do Supabase)
+        }
+        const r = (data || {}) as { kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean }
+        results.push({ index: idx, sql: s, kind: r.kind, rows: r.rows, count: r.count, truncated: r.truncated, ok: r.ok })
+      }
+      await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões): ${raw.replace(/\s+/g, ' ').slice(0, 180)}`)
+      return NextResponse.json({ data: { results, total: stmts.length, capped } })
     }
 
     default:

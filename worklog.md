@@ -548,3 +548,27 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — adiciona colunas de auditoria e push_tokens
 - Para push: Configurações → adicionar push_fcm_key (server key do Firebase) e usar /api/notifications register_push nos clientes (web/APK)
 - Para e-mail das notificações: SMTP já configurado no admin é suficiente; toggle global notifications_email_enabled (omissão: activado)
+
+---
+Task ID: 22
+Agent: Super Z (main)
+Task: v2.20 — Editor SQL no gestor de BD, OAuth Google/GitHub (activados no Supabase), CTAs para logados, auditoria i18n (ad.chatbotLog)
+
+Work Log:
+- Pedidos: "Cheque todas chaves e garanta que não haja chave sem tradução (ex: ad.chatbotLog)" + "Se usuário estiver logado, botões como 'Criar conta...' → 'Ir para painel/área do...', 'Começar agora' → 'Explorar cursos'" + "Editor de SQL no gestor de banco de dados (poupar visitas ao Supabase)" + "Entrar com Google e GitHub (OAuth third-party no Supabase), só quando activados"
+- i18n: audit_i18n_usage.py estendido com padrão { key: 'x.y' } (navs) — apanhava só t('...') e por isso a chave crua ad.chatbotLog (nav admin/chatbot) passava despercebida; scripts/add_i18n_v220.py inseriu 28 chaves × 8 idiomas: ad.chatbotLog, db.sql* (14), h.goDash* (3), au.orContinue/au.oauthFailed/au.continueGoogle/au.continueGithub (4), status defensivos s.paid/failed/completed/cancelled/expired/inactive/graded + st.urgent (8); verificação de dinâmicos lv./s./r./st./lty. contra valores usados; i18n-check: 1209 × 8 = 0 em falta; audit 0 em falta
+- CTAs (public.tsx): HomePage hero — logado mostra h.goDashStudent/Instructor/Admin → navigateToArea(role) em vez de "Criar conta grátis"; CTA final da home — logado mostra "Explorar cursos" (h.cta1) em vez de "Começar agora" (registo); BecomeInstructorPage — logado: formador → "Ir para a área do formador", resto → "Explorar cursos"; command palette e sidebar já estavam correctos
+- Editor SQL: supabase/schema.sql + função public.exec_sql(query text, max_rows int) SECURITY DEFINER — guard interno current_setting('request.jwt.claim.role') ∈ (service_role, postgres), deteção da 1ª palavra com salto de comentários, SELECT/WITH/TABLE/VALUES/SHOW devolve jsonb {kind:'select',rows,count,truncated} via cursor (limite max_rows), resto EXECUTE (devolve {kind:'exec',ok}), REVOKE public/anon/authenticated + GRANT service_role
+- /api/admin-db action 'sql': rate-limit próprio (15/min via bucket 'admin-sql'), exige SUPABASE_SERVICE_ROLE_KEY (erro SQL_NO_SERVICE_ROLE senão), splitSqlStatements() próprio (strings com '' esc, double-quoted ids, dollar-quotes $tag$, comentários -- e blocos, ';' só em estado normal), máx 100 instruções/carga, executa por ordem e PARA no 1º erro (PGRST202 → SQL_MISSING_FN com hint de re-importar schema), log db.sql_exec em activity_logs
+- UI (control.tsx DatabaseAdmin): cartão "Editor SQL" no topo da página — Textarea mono dir=ltr (Ctrl/Cmd+Enter), botão Executar, resultados por instrução (badge Instrução N + estado: N linhas/truncado/OK/erro traduzido), SqlTable compacta (10 colunas, 50 linhas, NULL em itálico, objetos em JSON), última consulta persistida em localStorage('carsai:sql-editor'); client.ts adminDb union + 'sql'
+- OAuth: /api/auth GET ?providers=1 → fetch {SUPABASE_URL}/auth/v1/settings (apikey anon, no-store) → {google,github} do external.*; POST action 'oauth' → verifySupabaseToken(access_token) (valida + auto-cria perfil) → cookie sessão 7 dias; client.ts api.authProviders() + union 'oauth' no api.auth
+- app-root: useOAuthCallback() global no RootWithRouter — extrai access_token/refresh_token/error do fragmento, limpa a URL (replaceState) antes de qualquer render, sucesso → toast + loadSession + redirect de sessionStorage('carsai:oauth-redirect') → navigateToArea; erro → sessionStorage('carsai:oauth-error') → /auth?tab=login
+- AuthPage (public.tsx): GoogleIcon/GithubIcon SVG próprios; useEffect carrega providers + erro OAuth guardado; botões outline com logótipo só quando o provedor está activo (auth-google/auth-github); startOAuth redireciona para {NEXT_PUBLIC_SUPABASE_URL}/auth/v1/authorize?provider=…&redirect_to=origin/ guardando o redirect pretendido
+- Bump 2.20.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.20.0; ROADMAP secção v2.20
+- Validação: tsc --noEmit 0 erros (fix: body.query no tipo do handler admin-db); eslint 0 erros (11 warnings pré-existentes); npm run build OK
+
+Stage Summary:
+- v2.20: SQL executável dentro do admin (sem Supabase), login Google/GitHub condicionado ao estado dos provedores no Supabase, páginas públicas sem CTAs de registo para quem já tem conta, i18n 100% (1209 × 8)
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria exec_sql e ACTIVA o editor SQL; sem isso a UI mostra "re-importa o schema" ao executar
+- Para activar OAuth: Supabase → Authentication → Providers → activar Google/GitHub (credenciais do provedor) + adicionar https://carsailms.vercel.app e http://localhost:3000 em URL Redirects; os botões aparecem sozinhos
+- Editor SQL requer SUPABASE_SERVICE_ROLE_KEY no Vercel (já usada nas outras APIs admin)
