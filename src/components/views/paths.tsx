@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
-  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap,
+  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,13 +32,13 @@ export interface PathCourse {
   price?: number | null; discount_price?: number | null; is_free?: boolean
   currency?: string; level?: string; thumbnail_base64?: string | null
   duration?: number | null; instructor_name?: string
-  enrolled?: boolean; completed?: boolean
+  enrolled?: boolean; completed?: boolean; locked?: boolean
 }
 export interface LearningPath {
   id: string; title: string; slug?: string | null
   short_description?: string | null; description?: string | null
   thumbnail_base64?: string | null; level: string
-  status: string; is_featured?: boolean
+  status: string; is_featured?: boolean; sequential?: boolean
   n_courses?: number; total_duration?: number; students?: number
   from_price?: number; all_free?: boolean
   next_course?: { id: string; title: string } | null
@@ -131,15 +131,18 @@ export function PathDetailPage({ id }: { id: string }) {
   const [paths, setPaths] = useState<LearningPath[] | null>(null)
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
+  // v2.22: progresso do estudante nesta trilha (bloqueios por pré-requisitos)
+  const [myEntry, setMyEntry] = useState<LearningPath | null>(null)
 
   const load = useCallback(() => {
     api.view<LearningPath[]>('paths_public').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
     if (profile) {
       api.view<LearningPath[]>('paths_student').then((r) => {
         setEnrolledIds(new Set((r.data || []).map((p) => p.id)))
+        setMyEntry((r.data || []).find((p) => p.id === id) || null)
       }).catch(() => { /* público sem sessão */ })
     }
-  }, [profile])
+  }, [profile, id])
   useEffect(() => { load() }, [load])
 
   const enroll = async () => {
@@ -224,30 +227,50 @@ export function PathDetailPage({ id }: { id: string }) {
       </div>
 
       {/* Passos da trilha */}
-      <h2 className="text-xl font-bold mt-10 mb-4">{t('lp.steps')}</h2>
+      <h2 className="text-xl font-bold mt-10 mb-4 flex items-center gap-2">
+        {t('lp.steps')}
+        {path.sequential && (
+          <Badge variant="outline" className="font-normal gap-1" data-testid="path-sequential-badge">
+            <Lock className="w-3 h-3" /> {t('lp.sequentialBadge')}
+          </Badge>
+        )}
+      </h2>
       <div className="space-y-3" data-testid="path-steps">
-        {(path.courses || []).map((c, i) => (
-          <Card key={c.id} className="py-0">
+        {(path.courses || []).map((c, i) => {
+          // v2.22: bloqueio por pré-requisitos (só para estudantes com progresso real)
+          const myCourse = myEntry?.courses?.find((mc) => mc.id === c.id)
+          const locked = !!path.sequential && !!myEntry && !!(myCourse?.locked)
+          return (
+          <Card key={c.id} className={`py-0 ${locked ? 'opacity-70' : ''}`}>
             <CardContent className="p-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-stone-950 text-white text-sm font-bold flex items-center justify-center shrink-0">{i + 1}</div>
+              <div className={`w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 ${locked ? 'bg-stone-500' : 'bg-stone-950'}`}>{i + 1}</div>
               <div className="w-14 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 hidden sm:block">
                 {c.thumbnail_base64
                   ? <B64Image src={c.thumbnail_base64} alt={c.title} className="w-full h-full object-cover" seed={c.id} />
                   : <div className="w-full h-full flex items-center justify-center"><BookOpen className="w-4 h-4 text-muted-foreground" /></div>}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-sm truncate">{c.title}</p>
+                <p className="font-medium text-sm truncate flex items-center gap-1.5">
+                  {locked && <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
+                  {c.title}
+                </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {c.instructor_name ? `${c.instructor_name} · ` : ''}{fmtDuration(c.duration)}
-                  {!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}
+                  {locked ? t('lp.lockHint') : `${c.instructor_name ? `${c.instructor_name} · ` : ''}${fmtDuration(c.duration)}${!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}`}
                 </p>
               </div>
-              <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('course', { id: c.id })}>
-                {t('lp.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
+              {locked ? (
+                <Button size="sm" variant="outline" className="shrink-0" disabled title={t('lp.lockHint')} data-testid="path-step-locked">
+                  <Lock className="w-3.5 h-3.5 mr-1" /> {t('lp.locked')}
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('course', { id: c.id })}>
+                  {t('lp.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              )}
             </CardContent>
           </Card>
-        ))}
+          )
+        })}
       </div>
 
       {/* Descrição completa */}
@@ -311,15 +334,19 @@ export function MyPathsPage() {
                 </div>
                 <Progress value={p.progress || 0} className="h-2" />
                 <div className="flex flex-wrap gap-1.5">
-                  {(p.courses || []).map((c, i) => (
+                  {(p.courses || []).map((c, i) => {
+                    const locked = !!(c as PathCourse & { locked?: boolean }).locked
+                    return (
                     <button key={c.id}
-                      onClick={() => navigate('student/learn', { course: c.id })}
-                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition-colors ${c.completed ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : c.enrolled ? 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400' : 'border-border text-muted-foreground hover:bg-secondary'}`}
-                      title={c.title}>
-                      {c.completed ? <CheckCircle2 className="w-3.5 h-3.5" /> : c.enrolled ? <Circle className="w-3.5 h-3.5" /> : <span className="font-semibold">{i + 1}</span>}
+                      onClick={() => !locked && navigate('student/learn', { course: c.id })}
+                      disabled={locked}
+                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition-colors ${locked ? 'border-border text-muted-foreground/60 cursor-not-allowed' : c.completed ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : c.enrolled ? 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+                      title={locked ? t('lp.lockHint') : c.title}>
+                      {locked ? <Lock className="w-3.5 h-3.5" /> : c.completed ? <CheckCircle2 className="w-3.5 h-3.5" /> : c.enrolled ? <Circle className="w-3.5 h-3.5" /> : <span className="font-semibold">{i + 1}</span>}
                       <span className="max-w-[180px] truncate">{c.title}</span>
                     </button>
-                  ))}
+                    )
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -388,7 +415,7 @@ export function PathsAdmin() {
       await api.data({ op: 'update', table: 'learning_paths', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload: {
         title: edit.title, short_description: edit.short_description || '', description: edit.description || '',
         thumbnail_base64: edit.thumbnail_base64 || '', level: edit.level || 'beginner',
-        status: edit.status || 'draft', is_featured: !!edit.is_featured,
+        status: edit.status || 'draft', is_featured: !!edit.is_featured, sequential: !!edit.sequential,
       } })
       toast.success(t('c.saved')); setEdit(null); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
@@ -512,6 +539,7 @@ export function PathsAdmin() {
               </div>
               <div className="flex flex-wrap items-center gap-5">
                 <label className="flex items-center gap-2 text-sm"><Switch checked={!!edit.is_featured} onCheckedChange={(v) => setEdit({ ...edit, is_featured: v })} /> {t('lp.pathFeatured')}</label>
+                <label className="flex items-center gap-2 text-sm" title={t('lp.sequentialHint')}><Switch checked={!!edit.sequential} onCheckedChange={(v) => setEdit({ ...edit, sequential: v })} data-testid="path-sequential" /> {t('lp.sequential')}</label>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
                     const f = e.target.files?.[0]

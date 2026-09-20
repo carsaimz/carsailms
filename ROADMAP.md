@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.22 — Matrícula em lote, pré-requisitos rígidos, facturas (2026-09-21)
+- [x] **Matrícula em lote institucional** (P5): cola a lista de e-mails e inscreve todos no curso — quem já tem conta é inscrito, quem não tem recebe **conta criada automaticamente** com palavra-passe temporária e **link de configuração de acesso** copiável; convite por e-mail brandido com SMTP; relatório por e-mail + registo em `activity_logs`; disponível ao admin (todos os cursos) e ao formador (próprios cursos) em `admin/bulk-enroll` e `instructor/bulk-enroll` / bulk enrollment for schools & companies
+- [x] **Pré-requisitos rígidos em trilhas** (P2): interruptor "Modo sequencial" no admin; bloqueio por cadeado no detalhe da trilha e nas "Minhas trilhas"; **reforçado no servidor** — inscrição no curso seguinte é recusada até concluir os anteriores / rigid sequential prerequisites, server-enforced
+- [x] **Facturas automáticas** (P1): número fiscal sequencial por ano (INV-2026-000123) emitido na aprovação de pagamentos e doações (manual e automática), snapshot fiscal da organização; página `/invoice` com impressão PDF; botões "Factura" no estudante/admin; dados de facturação (organização/NIF/endereço) em Configurações → Pagamentos / fiscal invoices end-to-end
+- [x] **Cache nas listagens públicas** (P4, parcial): `courses_public` e `paths_public` de convidados servidos de cache em memória (TTL 60s) / guest-view caching
+- [x] i18n: 45 chaves novas × 8 idiomas — 1302 chaves × 8, 0 em falta
+
 ### v2.20 — Editor SQL no gestor de BD, OAuth Google/GitHub, CTAs para logados (2026-09-20)
 - [x] **Editor SQL** (Admin → Base de Dados): executa consultas sem sair da plataforma — divisor de instruções próprio (strings, dollar-quotes, comentários), resultados em tabela (SELECT até 500 linhas), OK para DDL/DML, para no primeiro erro, Ctrl+Enter, última consulta guardada; segurança em dupla barreira (`exec_sql` SECURITY DEFINER com guard do papel do JWT + REVOKE/GRANT service_role, API só-admin com rate-limit e auditoria em `activity_logs`) / SQL editor in the admin DB manager
 - [x] **Entrar com Google e GitHub**: botões com logótipos oficiais na autenticação, **visíveis só quando o provedor está activado no Supabase** (deteção via `/auth/v1/settings`); validação server-side do token + auto-criação de perfil + sessão httpOnly; preserva o redirect e reporta erros do provedor / Supabase OAuth with provider gating
@@ -215,7 +222,7 @@
 
 ### P1 — Pagamentos e monetização
 - [ ] Activar credenciais reais nos clientes v2.18: Stripe (sk_live), PayPal (client/secret), M-Pesa Vodacom (API key/public key/sp code), e-Mola (base URL/API key/wallet) em **Configurações → Pagamentos** — os clientes e a cadeia confirm/webhook já estão prontos
-- [ ] Facturação automática (PDF com número fiscal, IVA)
+- [x] Facturação automática (PDF com número fiscal, IVA) — **v2.22: facturas INV-AAAA-###### emitidas na aprovação de pagamentos/doações (manual e automática) com snapshot fiscal, página /invoice com impressão em PDF e dados da organização em Configurações → Pagamentos; IVA calculado fica para iteração futura**
 - [x] Cupões com restrição por curso/categoria e relatório de uso — **v2.12: cupom aplicável no pagamento, validação server-side, consumo na aprovação, relatório em admin/coupons**
 - [x] Integrações de pagamento automático (SDKs/clients) — **v2.18: Stripe/PayPal/M-Pesa/e-Mola com checkout, confirmação no retorno e webhooks; falta colar credenciais reais**
 - [ ] Bursas/descontos por mérito (regras no admin)
@@ -225,7 +232,7 @@
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; rubricas por critérios ficam para iteração futura**
-- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; pré-requisitos rígidos ficam para uma futura iteração**
+- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor)**
 - [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [ ] Medalhas por avaliação de formadores
@@ -249,7 +256,7 @@
 ### P4 — Plataforma e infra
 - [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
 - [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
-- [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; cache ainda pendente**
+- [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); cache adicional continua em aberto**
 - [ ] MFA para admins (Supabase Auth factors)
 - [ ] Rate limiting global distribuído (Upstash/Supabase) — actual é por instância
 - [ ] Backup automático do Supabase (schedule) + runbook de restauro
@@ -265,7 +272,7 @@
 - [x] Loja de itens digitais comprados com pontos (tags/molduras/VIP) — **v2.18 concluída: /student/shop + /admin/shop; monetização externa (templates a dinheiro) continua em aberto**
 - [ ] Assinatura premium paga (acesso ilimitado por mensalidade — a base VIP por pontos existe na loja v2.18)
 - [ ] App iOS (Capacitor) quando houver conta Apple Developer
-- [ ] Parcerias com escolas/empresas: contas institucionais com matrícula em lote
+- [x] Parcerias com escolas/empresas: matrícula em lote — **v2.22: /admin/bulk-enroll inscreve turmas inteiras colando e-mails, criando contas com link de acesso copiável; facturas com dados da organização; gestão de contas institucionais propriamente dita (sub-contas/roles) fica para iteração futura**
 
 ---
 

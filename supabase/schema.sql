@@ -1553,5 +1553,125 @@ alter table assignment_submissions add column if not exists updated_at timestamp
 create index if not exists idx_submissions_user on assignment_submissions(user_id);
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.21
+-- v2.22 — Trilhas sequenciais (pré-requisitos rígidos),
+--         Facturação (número fiscal) e matrícula em lote
+-- (idempotente — seguro re-executar, não perde dados)
+-- ============================================================
+
+-- ── Trilhas: modo sequencial — cada curso só abre depois de concluir o anterior ──
+alter table learning_paths add column if not exists sequential boolean not null default false;
+
+-- ── Facturação: metadados na tabela invoices (v1) que passa a ser usada ──
+alter table invoices add column if not exists kind text not null default 'course';
+alter table invoices add column if not exists donation_id uuid references donations(id) on delete set null;
+alter table invoices add column if not exists seq integer not null default 0;
+alter table invoices add column if not exists invoice_meta jsonb;
+
+-- número único (INV-2026-000123) — usado pela função issue_invoice com retry
+create unique index if not exists invoices_number_key on public.invoices(number);
+create index if not exists idx_invoices_payment on public.invoices(payment_id);
+create index if not exists idx_invoices_donation on public.invoices(donation_id);
+create index if not exists idx_invoices_user on public.invoices(user_id);
+
+-- Emite (ou devolve) a factura de um pagamento aprovado — idempotente, com
+-- snapshot fiscal (dados da organização no momento da emissão) em invoice_meta.
+create or replace function public.issue_invoice(p_payment_id uuid default null, p_donation_id uuid default null)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_year int := extract(year from now());
+  v_seq int;
+  v_number text;
+  v_existing text;
+  v_user uuid;
+  v_amount numeric;
+  v_currency text;
+  v_meta jsonb;
+  v_org text; v_nif text; v_addr text; v_note text;
+  v_attempt int := 0;
+begin
+  -- idempotência: já existe factura para este pagamento/doação?
+  if p_payment_id is not null then
+    select number into v_existing from invoices where payment_id = p_payment_id limit 1;
+  elsif p_donation_id is not null then
+    select number into v_existing from invoices where donation_id = p_donation_id limit 1;
+  end if;
+  if v_existing is not null then
+    return v_existing;
+  end if;
+
+  -- snapshot dos dados fiscais da organização (site_settings)
+  select
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_org_name'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_nif'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_address'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_footer_note'), '')
+  into v_org, v_nif, v_addr, v_note;
+
+  if p_payment_id is not null then
+    select p.user_id, p.amount, p.currency,
+      jsonb_build_object(
+        'buyer_name', coalesce(pr.full_name, ''),
+        'buyer_email', coalesce(pr.email, ''),
+        'item_title', coalesce(c.title, ''),
+        'method', p.method,
+        'reference', p.reference,
+        'org_name', v_org, 'org_nif', v_nif, 'org_address', v_addr, 'footer_note', v_note
+      )
+      into v_user, v_amount, v_currency, v_meta
+      from payments p
+      left join profiles pr on pr.id = p.user_id
+      left join courses c on c.id = p.course_id
+      where p.id = p_payment_id;
+    if v_user is null then
+      return null;
+    end if;
+  elsif p_donation_id is not null then
+    select null::uuid, d.amount, d.currency,
+      jsonb_build_object(
+        'buyer_name', coalesce(d.donor_name, ''),
+        'buyer_email', coalesce(d.email, ''),
+        'item_title', 'donation',
+        'method', d.method,
+        'reference', d.reference,
+        'org_name', v_org, 'org_nif', v_nif, 'org_address', v_addr, 'footer_note', v_note
+      )
+      into v_user, v_amount, v_currency, v_meta
+      from donations d
+      where d.id = p_donation_id;
+    if v_amount is null then
+      return null;
+    end if;
+  else
+    return null;
+  end if;
+
+  -- número sequencial por ano com retry (defesa contra corridas)
+  loop
+    v_attempt := v_attempt + 1;
+    select coalesce(max(seq), 0) + 1 into v_seq from invoices where number like 'INV-' || v_year || '-%';
+    v_number := 'INV-' || v_year || '-' || lpad(v_seq::text, 6, '0');
+    begin
+      insert into invoices (user_id, payment_id, donation_id, kind, number, seq, amount, currency, status, invoice_meta)
+        values (v_user, p_payment_id, p_donation_id,
+                case when p_payment_id is not null then 'course' else 'donation' end,
+                v_number, v_seq, v_amount, coalesce(v_currency, 'MZN'), 'paid', v_meta);
+      return v_number;
+    exception when unique_violation then
+      if v_attempt >= 5 then
+        return null;
+      end if;
+    end;
+  end loop;
+end;
+$$;
+
+revoke all on function public.issue_invoice(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.issue_invoice(uuid, uuid) to service_role;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.22
 -- ============================================================

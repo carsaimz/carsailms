@@ -9,6 +9,13 @@ export const dynamic = 'force-dynamic'
 
 type Row = Record<string, unknown>
 
+// v2.22: cache em memória (por instância) para vistas públicas de convidados
+const gCache = new Map<string, { t: number; data: unknown }>()
+function gCacheStore(view: string, uid: string | null, data: unknown) {
+  if (uid) return
+  if (view === 'courses_public' || view === 'paths_public') gCache.set(view, { t: Date.now(), data })
+}
+
 async function getSessionUser() {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
@@ -51,6 +58,12 @@ async function handleViews(req: NextRequest) {
   }
 
   try {
+    // v2.22: cache TTL curta para vistas públicas de convidados (catálogo/trilhas)
+    // — apenas quando NÃO há sessão, para nunca servir dados pessoais obsoletos
+    if (!uid && (view === 'courses_public' || view === 'paths_public')) {
+      const hit = gCache.get(view)
+      if (hit && Date.now() - hit.t < 60_000) return NextResponse.json({ data: hit.data })
+    }
     switch (view) {
       // ─── Catálogo público ─────────────────────────────────────
       case 'courses_public': {
@@ -74,6 +87,7 @@ async function handleViews(req: NextRequest) {
             }
           })
           .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.created_at > a.created_at ? 1 : -1))
+        gCacheStore('courses_public', uid, data)
         return NextResponse.json({ data })
       }
 
@@ -931,6 +945,7 @@ async function handleViews(req: NextRequest) {
           })
           .filter((p) => Number(p.n_courses) > 0)
           .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || String(a.title).localeCompare(String(b.title)))
+        gCacheStore('paths_public', uid, data)
         return NextResponse.json({ data })
       }
 
@@ -960,21 +975,81 @@ async function handleViews(req: NextRequest) {
             const n = cs.length
             const completed = completedIds.size
             const next = cs.find((c) => !completedIds.has(c.id)) || null
+            // v2.22: pré-requisitos rígidos — curso bloqueado até concluir os anteriores
+            let allPrevDone = true
+            const coursesWithLock = cs.map((c) => {
+              const isDone = completedIds.has(c.id)
+              const locked = !!p.sequential && !allPrevDone && !isDone
+              allPrevDone = allPrevDone && isDone
+              return {
+                id: c.id, title: c.title, thumbnail_base64: c.thumbnail_base64, duration: c.duration,
+                is_free: c.is_free, currency: c.currency, price: c.price, discount_price: c.discount_price,
+                enrolled: enrolledIds.has(c.id), completed: isDone, locked,
+              }
+            })
             return {
               ...p,
               n_courses: n,
               completed,
               progress: n ? Math.round((completed / n) * 100) : 0,
               next_course: next ? { id: next.id, title: next.title } : null,
-              courses: cs.map((c) => ({
-                id: c.id, title: c.title, thumbnail_base64: c.thumbnail_base64, duration: c.duration,
-                is_free: c.is_free, currency: c.currency, price: c.price, discount_price: c.discount_price,
-                enrolled: enrolledIds.has(c.id), completed: completedIds.has(c.id),
-              })),
+              courses: coursesWithLock,
             }
           })
           .filter((p): p is Row => p !== null)
         return NextResponse.json({ data })
+      }
+
+      // ─── v2.22: Factura (dono da conta ou admin) ───────────────
+      case 'invoice_full': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const invId = String(params.id || '')
+        const payId = String(params.payment_id || '')
+        let inv: Row | null = null
+        if (invId) {
+          const r = await C.from('invoices').select('*').eq('id', invId).maybeSingle()
+          inv = (r.data as unknown as Row) || null
+        } else if (payId) {
+          const r = await C.from('invoices').select('*').eq('payment_id', payId).maybeSingle()
+          inv = (r.data as unknown as Row) || null
+        }
+        if (!inv) return NextResponse.json({ error: 'Factura não encontrada' }, { status: 404 })
+        if (!isAdmin && String(inv.user_id || '') !== uid) {
+          return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        }
+        let payment: Row | null = null
+        let donation: Row | null = null
+        let course_title = ''
+        if (inv.payment_id) {
+          const r = await C.from('payments').select('*').eq('id', String(inv.payment_id)).maybeSingle()
+          payment = (r.data as unknown as Row) || null
+          if (payment?.course_id) {
+            const c = await C.from('courses').select('title').eq('id', String(payment.course_id)).maybeSingle()
+            course_title = String((c.data as unknown as { title?: string } | null)?.title || '')
+          }
+        } else if (inv.donation_id) {
+          const r = await C.from('donations').select('*').eq('id', String(inv.donation_id)).maybeSingle()
+          donation = (r.data as unknown as Row) || null
+        }
+        // dados actuais da organização (fallback do snapshot)
+        const s = await C.from('site_settings').select('key, value').in('key', ['bill_org_name', 'bill_nif', 'bill_address', 'bill_footer_note', 'site_name'])
+        const sMap: Record<string, string> = {}
+        for (const row of (s.data || []) as { key: string; value: unknown }[]) sMap[row.key] = typeof row.value === 'string' ? row.value : JSON.stringify(row.value ?? '').replace(/^"|"$/g, '')
+        const meta = (inv.invoice_meta as Record<string, unknown> | null) || {}
+        return NextResponse.json({
+          data: {
+            invoice: inv,
+            payment,
+            donation,
+            course_title,
+            org: {
+              name: String(meta.org_name || sMap.bill_org_name || sMap.site_name || 'Carsai LMS'),
+              nif: String(meta.org_nif || sMap.bill_nif || ''),
+              address: String(meta.org_address || sMap.bill_address || ''),
+              footer_note: String(meta.footer_note || sMap.bill_footer_note || ''),
+            },
+          },
+        })
       }
 
       default:

@@ -24,6 +24,8 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   // v2.18: provedores automáticos desligados por omissão (flags públicos; segredos ficam no servidor)
   pm_stripe_enabled: false, pm_paypal_enabled: false, pm_mpesa_enabled: false, pm_emola_enabled: false,
   pm_stripe_currency: 'USD', pm_paypal_currency: 'USD',
+  // v2.22: dados de facturação (públicos — aparecem na factura impressa)
+  bill_org_name: '', bill_nif: '', bill_address: '', bill_footer_note: '',
 }
 
 async function isAdminUser() {

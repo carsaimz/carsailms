@@ -15,6 +15,7 @@ import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage,
 } from '@/components/views/public'
+import { InvoicePage } from '@/components/views/invoice'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
@@ -36,7 +37,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -125,6 +126,7 @@ function Router() {
       case 'paths': return <PathsPage />
       case 'path': return <PathDetailPage id={q.id || ''} />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
+      case 'invoice': return <SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate>
       case 'reset-password': return <ResetPasswordPage token={q.token} />
       case 'wizard': return <WizardPage />
       // estudante — v2.11: shell próprio (header + sidebar offcanvas por área)
@@ -149,12 +151,14 @@ function Router() {
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
+      case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
       // admin
       case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MessagesAdmin /></AreaShell></RoleGuard>
       case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
       case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
       case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>
       case 'admin/users': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><UsersAdmin /></AreaShell></RoleGuard>
+      case 'admin/bulk-enroll': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
       case 'admin/courses': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
       case 'admin/lessons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LessonsAdmin /></AreaShell></RoleGuard>
       case 'admin/quizzes': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QuizzesAdmin /></AreaShell></RoleGuard>

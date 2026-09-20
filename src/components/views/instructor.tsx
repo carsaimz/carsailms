@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
-  MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock,
+  MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,6 +55,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard },
   { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen },
   { key: 'n.students', path: 'instructor/students', icon: Users },
+  { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare },

@@ -7,6 +7,7 @@ import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation } from '@/lib/payments-approve'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -44,7 +45,7 @@ const ALLOWED: Record<string, string[]> = {
   activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
   assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date'],
   assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status', 'graded_at', 'updated_at'],
-  invoices: ['id', 'user_id', 'payment_id', 'number', 'amount', 'currency', 'status'],
+  invoices: ['id', 'user_id', 'payment_id', 'donation_id', 'kind', 'number', 'seq', 'amount', 'currency', 'status', 'invoice_meta'],
   site_settings: ['key', 'value'],
   testimonials: ['id', 'user_id', 'name', 'role', 'avatar_base64', 'rating', 'content', 'course_id', 'status'],
   partners: ['id', 'name', 'kind', 'logo_base64', 'website', 'description', 'sort_order', 'status'],
@@ -56,8 +57,8 @@ const ALLOWED: Record<string, string[]> = {
   points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
   question_bank: ['id', 'owner_id', 'category_id', 'difficulty', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'tags'],
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
-  // v2.17: trilhas de aprendizagem
-  learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by'],
+  // v2.17: trilhas de aprendizagem (v2.22: sequential = pré-requisitos rígidos)
+  learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by', 'sequential'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
   learning_path_enrollments: ['id', 'path_id', 'user_id', 'enrolled_at'],
   // v2.18: loja, cosméticos e anúncios
@@ -215,6 +216,35 @@ async function handleData(req: NextRequest) {
         if (!uid) return deny('Sessão necessária')
         if (payload && !payload.student_id) payload.student_id = uid
         if (payload && payload.student_id !== uid && !isAdmin) return deny('Sem permissão')
+        // v2.22: pré-requisitos rígidos — em trilhas sequenciais em que o aluno está
+        // inscrito, o curso só se pode frequentar depois de concluir o anterior
+        const targetStudent = String(payload?.student_id || uid || '')
+        const targetCourse = String(payload?.course_id || '')
+        if (targetCourse && targetStudent) {
+          try {
+            const { data: pathRows } = await db().from('learning_path_items').select('path_id').eq('course_id', targetCourse)
+            const pathIds = ((pathRows as unknown as { path_id: string }[]) || []).map((r) => r.path_id)
+            if (pathIds.length) {
+              const { data: seqPaths } = await db().from('learning_paths').select('id, status, sequential').in('id', pathIds)
+              for (const p of (seqPaths as unknown as { id: string; status: string; sequential: boolean }[]) || []) {
+                if (!p.sequential || p.status !== 'published') continue
+                const pe = await db().from('learning_path_enrollments').select('id').eq('path_id', p.id).eq('user_id', targetStudent).maybeSingle()
+                if (!pe.data) continue
+                const { data: items } = await db().from('learning_path_items').select('course_id, position').eq('path_id', p.id).order('position')
+                const ordered = ((items as unknown as { course_id: string }[]) || []).map((i) => i.course_id)
+                const idx = ordered.indexOf(targetCourse)
+                if (idx <= 0) continue
+                const prev = ordered.slice(0, idx)
+                const { data: prevEnr } = await db().from('enrollments').select('course_id, is_completed').eq('student_id', targetStudent).in('course_id', prev)
+                const done = new Set((((prevEnr as unknown as { course_id: string; is_completed: boolean }[]) || [])).filter((e) => e.is_completed).map((e) => e.course_id))
+                const missing = prev.filter((c) => !done.has(c))
+                if (missing.length) {
+                  return deny('Pré-requisito da trilha: conclui primeiro os cursos anteriores (faltam ' + missing.length + ')')
+                }
+              }
+            }
+          } catch { /* tabelas em falta — não bloqueia inscrições */ }
+        }
       } else if (!isAdmin) return deny('Sem permissão')
       break
     case 'lesson_progress':
@@ -246,6 +276,9 @@ async function handleData(req: NextRequest) {
       if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
       if (body.op === 'update' && payload?.status === 'approved' && isAdmin) {
         await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
+        // v2.22: emite a factura do pagamento aprovado manualmente (idempotente)
+        const invPid = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (invPid) void ensureInvoiceForPayment(invPid)
         // v2.12: aprovação de pagamento com cupom consome 1 uso (só na transição pending→approved)
         const pid = String(filters.find((f) => f.col === 'id')?.val || '')
         if (pid) {
@@ -481,6 +514,11 @@ async function handleData(req: NextRequest) {
         await logActivity(uid, String(payload?.donor_name || 'Anónimo'), 'donation.submitted', `Doação de ${payload?.amount} ${payload?.currency || 'MZN'} (${payload?.method || '—'})`)
       }
       if ((body.op === 'update' || body.op === 'delete') && !isAdmin) return deny('Apenas administradores')
+      // v2.22: factura da doação aprovada manualmente (idempotente)
+      if (body.op === 'update' && payload?.status === 'approved' && isAdmin) {
+        const invDid = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (invDid) void ensureInvoiceForDonation(invDid)
+      }
       break
     case 'partner_applications':
       if (body.op === 'insert') { if (payload) payload.status = 'new' }

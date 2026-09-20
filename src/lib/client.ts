@@ -147,6 +147,13 @@ export const api = {
   /** v2.18: loja — comprar/equipar itens com pontos */
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),
+  /** v2.22: matrícula em lote (admin/formador) */
+  enrollBulk: (courseId: string, emailsText: string, sendInvite: boolean) =>
+    post<{
+      results: { email: string; name: string; status: 'enrolled' | 'created' | 'already' | 'failed'; detail?: string; setup_link?: string; temp_password?: string; emailed?: boolean }[]
+      summary: { enrolled: number; created: number; already: number; failed: number; emailed: number }
+      course: { id: string; title: string }
+    }>('/api/enroll-bulk', { course_id: courseId, emails_text: emailsText, send_invite: sendInvite }),
   installer: (action: string, payload: Record<string, unknown> = {}) =>
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
 }

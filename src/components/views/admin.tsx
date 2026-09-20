@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,6 +33,7 @@ export const ADMIN_NAV = [
   { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3 },
   { key: 'n.database', path: 'admin/database', icon: Database },
   { key: 'n.users', path: 'admin/users', icon: Users },
+  { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus },
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
   { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
   { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle },
@@ -148,6 +149,135 @@ export function AdminDashboard() {
           ))}
         </div>
       </CardContent></Card>
+    </div>
+  )
+}
+
+// ─── v2.22: Matrícula em lote (contas institucionais) ────────
+export function BulkEnrollPage() {
+  const { t } = useI18n()
+  const { profile, navigate } = useApp()
+  const [courses, setCourses] = useState<Course[] | null>(null)
+  const [courseId, setCourseId] = useState('')
+  const [emailsText, setEmailsText] = useState('')
+  const [sendInvite, setSendInvite] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [results, setResults] = useState<{ email: string; name: string; status: 'enrolled' | 'created' | 'already' | 'failed'; detail?: string; setup_link?: string; temp_password?: string; emailed?: boolean }[]>([])
+  const [summary, setSummary] = useState<{ enrolled: number; created: number; already: number; failed: number; emailed: number } | null>(null)
+  const isAdmin = profile?.role === 'admin'
+
+  useEffect(() => {
+    if (!profile) return
+    api.data<Course[]>({ op: 'select', table: 'courses', order: { col: 'title', ascending: true }, limit: 300 })
+      .then((r) => {
+        // formador só pode inscrever nos próprios cursos (servidor reforça)
+        const list = ((r.data as unknown as Course[]) || []).filter((c) => isAdmin || c.instructor_id === profile.id)
+        setCourses(list)
+        if (list.length) setCourseId((prev) => prev || list[0].id)
+      })
+      .catch(() => setCourses([]))
+  }, [profile, isAdmin])
+
+  const submit = async () => {
+    if (!courseId) { toast.error(t('be.noCourse')); return }
+    if (!emailsText.trim()) { toast.error(t('be.needEmails')); return }
+    setBusy(true)
+    try {
+      const r = await api.enrollBulk(courseId, emailsText, sendInvite)
+      setResults(r.results)
+      setSummary(r.summary)
+      toast.success(t('be.done'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
+  }
+
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success(t('c.copied')) } catch { /* clipboard indisponível */ }
+  }
+
+  const statusBadge = (s: string) => {
+    if (s === 'enrolled') return <Badge className="bg-emerald-600 text-white border-0">{t('be.enrolled')}</Badge>
+    if (s === 'created') return <Badge className="bg-orange-600 text-white border-0">{t('be.created')}</Badge>
+    if (s === 'already') return <Badge variant="secondary">{t('be.already')}</Badge>
+    return <Badge variant="destructive">{t('be.failed')}</Badge>
+  }
+
+  if (!courses) return <Loading />
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-bulk-enroll">
+      <div>
+        <h1 className="text-2xl font-bold">{t('be.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('be.subtitle')}</p>
+      </div>
+
+      <Card className="py-0"><CardContent className="p-5 space-y-4">
+        <div className="space-y-1.5">
+          <Label>{t('be.course')}</Label>
+          <Select value={courseId} onValueChange={setCourseId}>
+            <SelectTrigger className="w-full" data-testid="be-course"><SelectValue placeholder={t('be.course')} /></SelectTrigger>
+            <SelectContent>
+              {(courses || []).map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.title}{c.status !== 'published' ? ' · ' + t('s.draft') : ''}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>{t('be.emails')}</Label>
+          <Textarea value={emailsText} onChange={(e) => setEmailsText(e.target.value)} dir="ltr"
+            placeholder={'escola1@gmail.com, escola2@gmail.com\nescola3@gmail.com'}
+            className="min-h-36 font-mono text-xs" data-testid="be-emails" />
+          <p className="text-xs text-muted-foreground">{t('be.emailsHint')}</p>
+        </div>
+        <div className="flex items-center justify-between rounded-xl border p-3">
+          <div>
+            <p className="text-sm font-medium">{t('be.invite')}</p>
+            <p className="text-xs text-muted-foreground">{t('be.inviteHint')}</p>
+          </div>
+          <Switch checked={sendInvite} onCheckedChange={setSendInvite} data-testid="be-invite" />
+        </div>
+        <Button onClick={submit} disabled={busy || !courses.length} data-testid="be-submit">
+          {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+          {busy ? t('be.sending') : t('be.send')}
+        </Button>
+      </CardContent></Card>
+
+      {summary && (
+        <div className="space-y-3" data-testid="be-results">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline" className="text-emerald-700 dark:text-emerald-400 border-emerald-500/40">{t('be.enrolled')}: {summary.enrolled}</Badge>
+            <Badge variant="outline" className="text-orange-700 dark:text-orange-400 border-orange-500/40">{t('be.created')}: {summary.created}</Badge>
+            <Badge variant="outline">{t('be.already')}: {summary.already}</Badge>
+            {summary.failed > 0 && <Badge variant="destructive">{t('be.failed')}: {summary.failed}</Badge>}
+            {summary.emailed > 0 && <Badge variant="outline" className="text-sky-700 dark:text-sky-400 border-sky-500/40">{t('be.emailed')}: {summary.emailed}</Badge>}
+          </div>
+          <Card className="py-0"><CardContent className="p-0">
+            {results.map((r, i) => (
+              <div key={`${r.email}-${i}`} className="flex flex-wrap items-center gap-2 p-3 border-b last:border-b-0 text-sm" data-testid="be-result-row">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium truncate" dir="ltr">{r.name || '—'}</p>
+                  <p className="text-xs text-muted-foreground truncate" dir="ltr">{r.email}</p>
+                  {r.detail && <p className="text-xs text-destructive mt-0.5">{r.detail}</p>}
+                  {r.temp_password && (
+                    <p className="text-xs mt-0.5" dir="ltr">
+                      {t('be.tempPass')}: <code className="font-mono font-semibold">{r.temp_password}</code>
+                      <Button size="icon" variant="ghost" className="h-6 w-6 ml-1" onClick={() => copy(`${r.email} · ${r.temp_password || ''}`)} aria-label={t('c.copy')}><Copy className="w-3 h-3" /></Button>
+                    </p>
+                  )}
+                  {r.setup_link && (
+                    <Button size="sm" variant="link" className="h-6 p-0 text-xs" onClick={() => copy(r.setup_link || '')}>{t('be.copyLink')}</Button>
+                  )}
+                </div>
+                {statusBadge(r.status)}
+              </div>
+            ))}
+          </CardContent></Card>
+          <Button variant="outline" size="sm" onClick={() => navigate(isAdmin ? 'admin/users' : 'instructor/students')}>
+            <Users className="w-4 h-4 mr-2" />{isAdmin ? t('n.users') : t('n.students')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
@@ -842,12 +972,18 @@ export function CategoriesAdmin() {
 // ─── Pagamentos ──────────────────────────────────────────────
 export function PaymentsAdmin() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [pays, setPays] = useState<(Payment & { user_name?: string; course_title?: string })[] | null>(null)
   const [proof, setProof] = useState<string | null>(null)
   const [filter, setFilter] = useState('all')
+  // v2.22: map payment_id → invoice id
+  const [invoiceMap, setInvoiceMap] = useState<Record<string, string>>({})
 
   const load = useCallback(() => {
     api.view<(Payment & { user_name?: string; course_title?: string })[]>('payments_full').then((r) => setPays(r.data)).catch(() => setPays([]))
+    api.data<{ id: string; payment_id: string | null }[]>({ op: 'select', table: 'invoices' })
+      .then((r) => setInvoiceMap(Object.fromEntries(((r.data || []) as { id: string; payment_id: string | null }[]).filter((i) => i.payment_id).map((i) => [i.payment_id as string, i.id]))))
+      .catch(() => setInvoiceMap({}))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -904,6 +1040,11 @@ export function PaymentsAdmin() {
               <span className="font-bold">{fmtMoney(p.amount, p.currency)}</span>
               <Badge variant={p.status === 'approved' ? 'default' : p.status === 'pending' ? 'secondary' : 'destructive'} className={p.status === 'approved' ? 'bg-emerald-600' : ''}>{t(`s.${p.status}`)}</Badge>
               {p.proof_base64 && <Button size="icon" variant="ghost" onClick={() => setProof(p.proof_base64 || null)} aria-label={t('ad.viewProof')}><Eye className="w-4 h-4" /></Button>}
+              {p.status === 'approved' && invoiceMap[p.id] && (
+                <Button size="sm" variant="outline" onClick={() => navigate('invoice', { id: invoiceMap[p.id] })} data-testid="invoice-open">
+                  <FileText className="w-3.5 h-3.5 mr-1.5" />{t('inv.open')}
+                </Button>
+              )}
               {p.status === 'pending' && (
                 <div className="flex gap-1.5">
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setStatus(p, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.approve')}</Button>
@@ -1858,6 +1999,19 @@ export function SettingsAdmin() {
             <Button variant="outline" onClick={() => upd('payment_methods', [...methods, { name: '', details: '', icon: 'Smartphone' }])}>
               <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
             </Button>
+
+            {/* v2.22: dados de facturação — aparecem nas facturas (INV-AAAA-…) */}
+            <div className="border-t pt-4 space-y-3" data-testid="billing-settings">
+              <p className="text-sm font-semibold">{t('set.billing')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.billingHint')}</p>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <div><Label>{t('set.billOrg')}</Label><Input value={String(form.bill_org_name || '')} onChange={(e) => upd('bill_org_name', e.target.value)} className="mt-1" /></div>
+                <div><Label>{t('set.billNif')}</Label><Input value={String(form.bill_nif || '')} onChange={(e) => upd('bill_nif', e.target.value)} className="mt-1" dir="ltr" /></div>
+              </div>
+              <div><Label>{t('set.billAddr')}</Label><Textarea rows={2} value={String(form.bill_address || '')} onChange={(e) => upd('bill_address', e.target.value)} className="mt-1" /></div>
+              <div><Label>{t('set.billNote')}</Label><Textarea rows={2} value={String(form.bill_footer_note || '')} onChange={(e) => upd('bill_footer_note', e.target.value)} className="mt-1" /></div>
+            </div>
+
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>

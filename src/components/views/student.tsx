@@ -589,6 +589,8 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [autoBusy, setAutoBusy] = useState<string | null>(null)
   // v2.12: cupom aplicável ao pagamento
   const [coupon, setCoupon] = useState('')
+  // v2.22: map payment_id → invoice id
+  const [invoiceMap, setInvoiceMap] = useState<Record<string, string>>({})
   const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
   const [checkingCoupon, setCheckingCoupon] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string }[]) || []
@@ -611,6 +613,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         setCourses(list)
         setPays(rows.map((p) => ({ ...p, course_title: list.find((c) => c.id === p.course_id)?.title || '' })))
       }).catch(() => setPays([]))
+    // v2.22: facturas do utilizador (para abrir a factura dos pagamentos aprovados)
+    api.data<{ id: string; payment_id: string | null }[]>({ op: 'select', table: 'invoices', filters: [{ op: 'eq', col: 'user_id', val: profile.id }] })
+      .then((r) => setInvoiceMap(Object.fromEntries(((r.data || []) as { id: string; payment_id: string | null }[]).filter((i) => i.payment_id).map((i) => [i.payment_id as string, i.id]))))
+      .catch(() => setInvoiceMap({}))
   }, [profile])
   useEffect(() => { load() }, [load])
 
@@ -805,6 +811,11 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
                   className={p.status === 'approved' ? 'bg-emerald-600' : ''}>
                   {t(`s.${p.status}`)}
                 </Badge>
+                {p.status === 'approved' && invoiceMap[p.id] && (
+                  <Button size="sm" variant="outline" onClick={() => navigate('invoice', { id: invoiceMap[p.id] })} data-testid="invoice-open">
+                    <FileText className="w-3.5 h-3.5 mr-1.5" />{t('inv.open')}
+                  </Button>
+                )}
               </CardContent></Card>
             ))}
           </div>

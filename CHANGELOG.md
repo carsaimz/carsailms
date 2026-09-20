@@ -5,6 +5,20 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.22.0] — 2026-09-21
+
+### Novas funcionalidades / Features
+- feat: **matrícula em lote (contas institucionais)** — nova página `admin/bulk-enroll` (e para o formador em `instructor/bulk-enroll` nos próprios cursos): cola uma lista de e-mails (vírgulas/espaços/linhas, até 200 por lote) e a plataforma inscreve quem já tem conta e **cria conta de estudante** para quem não tem, com **palavra-passe temporária visível ao operador** e **link de configuração de acesso** (action link do Supabase, copiável para WhatsApp etc.); relatório por e-mail (inscrito/conta criada/já inscrito/falha) + e-mail de convite brandido quando SMTP activo; registado em `activity_logs` como `enroll.bulk` / bulk enrollment with auto account creation, setup links, branded invites and per-email report
+- feat: **pré-requisitos rígidos nas trilhas** — novo interruptor **"Modo sequencial"** no admin de trilhas: com ele activo, cada curso da trilha só abre depois de concluir o anterior; bloqueio visível no detalhe público da trilha (cadeado + dica), nos cartões "As minhas trilhas" e **reforçado no servidor** — a inscrição num curso posterior de trilha sequencial (em que o aluno está inscrito) é recusada com mensagem clara enquanto não concluir os anteriores / rigid sequential prerequisites in learning paths, enforced server-side
+- feat: **facturas com número fiscal** — cada pagamento aprovado (manual ou automático) emite factura idempotente **INV-2026-000123** (função SQL `issue_invoice` com contagem por ano e retry), com *snapshot* fiscal (comprador, item, método, dados da organização); doações aprovadas também emitem factura; página `/invoice?id=…` para o dono da conta e admin com botão **Imprimir/PDF**; botões "Factura" no histórico do estudante, na gestão de pagamentos e nas doações; nova secção **Facturação** em Configurações → Pagamentos (nome da organização, NIF/NUIT, endereço fiscal, nota de rodapé) / fiscal invoices with sequential numbers, print-ready page and org billing settings
+
+### Técnico / Technical
+- chore: schema v2.22 idempotente — `learning_paths.sequential`, colunas `kind/donation_id/seq/invoice_meta` + índices e índice único de número na tabela `invoices`, função `issue_invoice(payment, donation)` SECURITY DEFINER (REVOKE público, GRANT service_role) — **re-importar `supabase/schema.sql`**
+- chore: nova API `/api/enroll-bulk` (staff; formador só nos próprios cursos; rate-limit 10/min; cria contas via Admin API com e-mail confirmado + perfil auto-reparado; SMTP opcional)
+- chore: `/api/data` — `learning_paths.sequential` no ALLOWED, facturas com novas colunas, guard de pré-requisitos na inserção de inscrições, emissão de factura na aprovação manual de pagamentos/doações
+- chore: `/api/views` — `paths_student` devolve `sequential` e `locked` por curso; nova vista `invoice_full` (dono/admin) com snapshot e fallback das configurações; **cache TTL 60s** para `courses_public`/`paths_public` de convidados
+- chore: bump 2.22.0; i18n: 45 chaves novas × 8 idiomas (`be.*` ×19, `lp.*` ×5, `inv.*` ×12, `set.*` ×6, `c.copy/copied`, `s.scheduled`) — 1302 chaves × 8, **0 em falta**; auditoria de uso limpa
+
 ## [v2.21.0] — 2026-09-20
 
 ### Novas funcionalidades / Features
