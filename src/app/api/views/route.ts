@@ -231,6 +231,30 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.24: sugestões proactivas — prazos de trabalhos + aulas ao vivo nos próximos 7 dias
+      case 'student_deadlines': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [asgs, enrollments, courses, lessons] = await Promise.all([
+          all('assignments'), all('enrollments'), all('courses'), all('lessons'),
+        ])
+        const now = Date.now()
+        const horizon = now + 7 * 86400000
+        const myCourses = new Set((enrollments as unknown as Row[]).filter((e) => e.student_id === uid).map((e) => String(e.course_id)))
+        const data: Row[] = []
+        for (const a of asgs as unknown as Row[]) {
+          const due = a.due_date ? new Date(String(a.due_date)).getTime() : 0
+          if (!due || due < now || due > horizon || !myCourses.has(String(a.course_id))) continue
+          data.push({ kind: 'assignment', title: String(a.title || ''), course_title: courses.find((c) => c.id === a.course_id)?.title || '', course_id: a.course_id, lesson_id: a.lesson_id, at: a.due_date })
+        }
+        for (const l of lessons as unknown as Row[]) {
+          const at = l.scheduled_at ? new Date(String(l.scheduled_at)).getTime() : 0
+          if (!at || at < now || at > horizon || !myCourses.has(String(l.course_id))) continue
+          data.push({ kind: 'live', title: String(l.title || ''), course_title: courses.find((c) => c.id === l.course_id)?.title || '', course_id: l.course_id, lesson_id: l.id, at: l.scheduled_at })
+        }
+        data.sort((x, y) => String(x.at).localeCompare(String(y.at)))
+        return NextResponse.json({ data: data.slice(0, 3) })
+      }
+
       // contadores por curso (lista de aulas do editor: badge de entregas)
       case 'assignments_for_course': {
         const courseId = String(params.course_id || '')

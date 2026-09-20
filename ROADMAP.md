@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.24 — MFA/TOTP admin, rate limiting distribuído, backup, sugestões com prazos (2026-09-21)
+- [x] **MFA para admins (P4)**: aba **Segurança** nas Configurações com activação TOTP (QR + chave manual + código de 6 dígitos); o login passa a exigir o **código da aplicação autenticadora** quando activo (2.º passo dedicado, cookie de pré-sessão curto e assinado); operações sensíveis do gestor de BD (SQL, criar/editar/apagar, backup) exigem a verificação (AAL2) / admin TOTP MFA end-to-end
+- [x] **Rate limiting distribuído (P4)**: RPC atómica `rate_limit_hit` no Postgres com contadores partilhados entre instâncias serverless; aplicada em auth, recuperação, checkout, chat, loja e editor SQL; *fallback* em memória / distributed rate limiting
+- [x] **Backup automático/exports + runbook (P4, parte)**: cartão "Backup completo" no gestor de BD exporta todas as tabelas em JSON (1000 reg/tabela); runbook `docs/BACKUP-RESTAURO.md` com restauro parcial/total e checklist / full JSON backup + restore runbook
+- [x] **Medalhas por avaliação de formadores (P2)**: medalha automática "Crítico Construtivo" na primeira avaliação de um curso / automatic first-review badge
+- [x] **Sugestões proactivas: prazos (P3, parte)**: "Sugestões para hoje" mostra trabalhos com entrega nos próximos 7 dias e aulas ao vivo agendadas (vista `student_deadlines`) / deadline suggestions
+- [x] **Testes E2E no pipeline (P4, parte)**: workflow `smoke` (GitHub Actions) — versão no rodapé, páginas públicas e APIs após cada deploy + diariamente / production smoke tests in CI
+- [x] i18n: 26 chaves novas × 8 idiomas — 1401 chaves × 8, 0 em falta
+
 ### v2.23 — Assinatura Premium, Bolsas por mérito, IVA nas facturas (2026-09-21)
 - [x] **Assinatura Premium (P5)**: página pública `/premium` com planos mensal/anual e benefícios; checkout automático (Stripe/PayPal/M-Pesa/e-Mola) **e** transferência manual com comprovativo; preços definidos no servidor (Configurações → Pagamentos); aprovação estende `vip_until` com idempotência + notificação; assinantes inscrevem-se **grátis** em cursos pagos (badge "Incluído no Premium" no curso, botão directo nos pagamentos) / premium subscription end-to-end
 - [x] **Bolsas por mérito (P1)**: regras admin (`/admin/merit`) com desconto % ou inscrição grátis por pontos, ofensiva e cursos concluídos; âmbito todos/curso + janela de datas; avaliação e aplicação **server-side** (desconto automático no pagamento; inscrição grátis directa); badge no curso e testador de elegibilidade no admin / merit scholarships
@@ -220,7 +229,7 @@
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.18: knowledge com source `file` + `file_name`, `payments/donations.provider|checkout_ref`, `lessons.subtitles`, tabelas `shop_items`/`shop_purchases`/`user_cosmetics`, `ads`, colunas de perfil `equipped_tag_id/equipped_frame_id/vip_until` — tudo idempotente, seguro re-executar) — **bloqueante para loja, anúncios, legendas, ficheiros RAG e pagamentos automáticos**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.24: knowledge com source `file` + `file_name`, `payments/donations.provider|checkout_ref`, `lessons.subtitles`, tabelas `shop_items`/`shop_purchases`/`user_cosmetics`, `ads`, colunas de perfil `equipped_tag_id/equipped_frame_id/vip_until` — tudo idempotente, seguro re-executar) — **bloqueante para loja, anúncios, legendas, ficheiros RAG e pagamentos automáticos**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
@@ -243,7 +252,7 @@
 - [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor)**
 - [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
-- [ ] Medalhas por avaliação de formadores
+- [x] Medalhas por avaliação de formadores — **v2.24: medalha automática "Crítico Construtivo" (first_review) na primeira avaliação; +15 pontos por avaliação já existiam (v2.8)**
 - [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**
 - [x] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos — **v2.10: RPC claim_challenges + secção na gamificação**
 
@@ -251,7 +260,7 @@
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
 - [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso; v2.17: também páginas institucionais e blog (source `page`)**
 - [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); teste no APK pendente**
-- [ ] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" no painel do estudante (continuar curso, próxima medalha, explorar)**
+- [x] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" (continuar curso, próxima medalha, explorar); v2.24: prazos — trabalhos a vencer em 7 dias e aulas ao vivo agendadas (vista student_deadlines)**
 - [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
 - [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
 - [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
@@ -265,11 +274,11 @@
 - [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
 - [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
 - [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); cache adicional continua em aberto**
-- [ ] MFA para admins (Supabase Auth factors)
-- [ ] Rate limiting global distribuído (Upstash/Supabase) — actual é por instância
-- [ ] Backup automático do Supabase (schedule) + runbook de restauro
+- [x] MFA para admins (Supabase Auth factors) — **v2.24: aba Segurança com activação TOTP (QR + chave manual), 2.º passo no login e AAL2 exigido no editor SQL e operações destrutivas do gestor de BD**
+- [x] Rate limiting global distribuído (Upstash/Supabase) — **v2.24: RPC atómica `rate_limit_hit` no Postgres partilhada por todas as instâncias, aplicada em auth/checkout/chat/loja/SQL com fallback em memória**
+- [x] Backup automático do Supabase (schedule) + runbook de restauro — **v2.24: backup JSON completo no gestor de BD (1000 reg/tabela) + runbook docs/BACKUP-RESTAURO.md; backups agendados do Supabase (plano Pro) continuam recomendados**
 - [ ] Monitorização: Sentry (front) + alertas de uptime
-- [ ] Testes E2E (Playwright) no pipeline para fluxos críticos (inscrição, pagamento, certificado)
+- [x] Testes no pipeline para fluxos críticos — **v2.24: smoke tests de produção no workflow `smoke` (GitHub Actions, pós-deploy + diário): versão no rodapé, páginas públicas, APIs de sessão e definições; fluxos E2E com Playwright (inscrição/pagamento com dados de teste) continuam em aberto**
 - [x] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
 - [x] Notificação in-app quando conquista medalha — **v2.12: check_badges cria notificação tipo 'badge' com ligação para a gamificação**
 

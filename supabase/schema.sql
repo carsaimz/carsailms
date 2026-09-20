@@ -1824,5 +1824,146 @@ revoke all on function public.issue_invoice(uuid, uuid) from public, anon, authe
 grant execute on function public.issue_invoice(uuid, uuid) to service_role;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.23
+-- v2.24 — Rate limiting distribuído (RPC atómica) +
+--         Medalha por avaliação de formadores
+-- (idempotente — seguro re-executar, não perde dados)
+-- ============================================================
+
+-- Contadores de rate limit partilhados entre instâncias (Vercel serverless):
+-- a API chama rate_limit_hit a cada pedido sensível — janela deslizante atómica.
+create table if not exists public.rate_limits (
+  bucket text primary key,
+  hits integer not null default 0,
+  window_start timestamptz not null default now()
+);
+
+alter table public.rate_limits enable row level security;
+drop policy if exists "rl_service_only" on public.rate_limits;
+-- sem políticas → apenas service_role (que ignora RLS) acede
+
+create or replace function public.rate_limit_hit(p_bucket text, p_limit integer, p_window_secs integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := now();
+  v_hits integer;
+  v_retry integer := 0;
+  v_ok boolean;
+begin
+  -- limpeza oportunista (1% dos pedidos): janelas de mais de 1 hora
+  if random() < 0.01 then
+    delete from public.rate_limits where window_start < v_now - interval '1 hour';
+  end if;
+
+  insert into public.rate_limits (bucket, hits, window_start)
+  values (p_bucket, 0, v_now)
+  on conflict (bucket) do nothing;
+
+  -- SELECT ... FOR UPDATE garante atomicidade entre instâncias
+  select hits into v_hits from public.rate_limits where bucket = p_bucket for update;
+
+  if v_hits >= p_limit then
+    -- dentro da janela actual? se a janela expirou, reinicia
+    if (select window_start from public.rate_limits where bucket = p_bucket) + make_interval(secs => p_window_secs) < v_now then
+      update public.rate_limits set hits = 1, window_start = v_now where bucket = p_bucket;
+      v_ok := true; v_hits := 1;
+    else
+      v_ok := false;
+      v_retry := ceil(extract(epoch from (
+        (select window_start from public.rate_limits where bucket = p_bucket) + make_interval(secs => p_window_secs) - v_now
+      )));
+    end if;
+  else
+    update public.rate_limits set hits = hits + 1 where bucket = p_bucket returning hits into v_hits;
+    v_ok := true;
+  end if;
+
+  return jsonb_build_object(
+    'ok', v_ok,
+    'remaining', case when v_ok then greatest(0, p_limit - v_hits) else 0 end,
+    'retry_after', greatest(0, v_retry)::int
+  );
+end;
+$$;
+
+revoke all on function public.rate_limit_hit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.rate_limit_hit(text, integer, integer) to service_role;
+
+-- v2.24: medalha por avaliar formadores (incentivo a feedback de qualidade)
+insert into badges (code, name, description, icon, points_required) values
+  ('first_review', 'Crítico Construtivo', 'Avaliou um formador pela primeira vez', 'star', 0)
+on conflict (code) do nothing;
+
+-- check_badges actualizado — reconhece a primeira avaliação de formador
+create or replace function public.check_badges(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_badge uuid;
+  v_count integer;
+  v_points integer;
+  v_code text;
+begin
+  -- primeira lição concluída
+  if exists (select 1 from lesson_progress where user_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_lesson';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro quiz realizado
+  if exists (select 1 from quiz_attempts where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_quiz';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro curso concluído
+  if exists (select 1 from enrollments where student_id = p_user and is_completed) then
+    select id into v_badge from badges where code = 'first_course';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- primeiro certificado
+  if exists (select 1 from certificates where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_certificate';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- v2.24: primeira avaliação de formador
+  if exists (select 1 from reviews where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_review';
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- limiares de pontos (badges points_N com auto_award activo)
+  select coalesce((select points from user_points where user_id = p_user), 0) into v_points;
+  foreach v_code in array array['points_100','points_500','points_1000','points_2500'] loop
+    if exists (
+      select 1 from badges
+      where code = v_code and auto_award and points_required <= v_points
+    ) then
+      select id into v_badge from badges where code = v_code;
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end loop;
+end;
+$$;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.24
 -- ============================================================

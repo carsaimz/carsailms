@@ -4,6 +4,26 @@ import { PT } from './dicts-1'
 
 // Francês — base completo com override das chaves principais
 export const FR: Dict = {
+
+  // v2.24 — MFA (2e étape de connexion)
+  'au.mfaTitle': 'Vérification en deux étapes', 'au.mfaHint': 'Saisis le code à 6 chiffres de ton application d\'authentification.',
+  'au.mfaCode': 'Code à 6 chiffres', 'au.mfaVerify': 'Vérifier le code', 'au.mfaBadCode': 'Code invalide — vérifie et réessaie.',
+  // v2.24 — Sécurité (2FA)
+  'mfa.tab': 'Sécurité', 'mfa.title': 'Authentification à deux facteurs (TOTP)',
+  'mfa.sub': 'Protection supplémentaire : chaque connexion demande un code de ton application d\'authentification (Google Authenticator, Authy, …).',
+  'mfa.statusOn': 'Actif', 'mfa.statusOff': 'Inactif', 'mfa.enable': 'Activer la 2FA', 'mfa.disable': 'Désactiver la 2FA',
+  'mfa.qrHint': 'Ouvre ton application d\'authentification et scanne ce QR (ou saisis la clé manuelle), puis tape le code à 6 chiffres pour confirmer.',
+  'mfa.secret': 'Clé manuelle (si tu ne peux pas scanner le QR)', 'mfa.code': 'Code de l\'application',
+  'mfa.enabledOk': '2FA activée — désormais la connexion demande le code.', 'mfa.disabledOk': '2FA désactivée.',
+  'mfa.enforcedNote': 'Avec la 2FA active, les opérations d\'administration sensibles (éditeur SQL, modifications de la base) ne fonctionnent qu\'après connexion avec le code.',
+  'mfa.enforcedLogin': 'La 2FA est active sur ton compte — déconnecte-toi et reconnecte-toi avec le code de l\'application pour continuer.',
+  'mfa.badCode': 'Code invalide — vérifie et réessaie.',
+  // v2.24 — Sauvegarde complète
+  'db.backupTitle': 'Sauvegarde complète', 'db.backupBtn': 'Exporter la sauvegarde (JSON)',
+  'db.backupHint': 'Toutes les tables de la plateforme en JSON (jusqu\'à 1000 lignes par table) — garde-la en lieu sûr.',
+  'db.backupDone': 'Sauvegarde exportée',
+  // v2.24 — suggestions avec échéances
+  'st.sugDue': 'Échéance proche', 'st.sugLive': 'Classe en direct bientôt',
   // gamificação (v2.8)
   'n.leaderboard': 'Classement',
   'gm.title': 'Gamification',
@@ -933,6 +953,26 @@ export const FR: Dict = {
 
 // Alemão
 export const DE: Dict = {
+
+  // v2.24 — MFA (zweiter Login-Schritt)
+  'au.mfaTitle': 'Bestätigung in zwei Schritten', 'au.mfaHint': 'Gib den 6-stelligen Code aus deiner Authenticator-App ein.',
+  'au.mfaCode': '6-stelliger Code', 'au.mfaVerify': 'Code prüfen', 'au.mfaBadCode': 'Ungültiger Code — prüfe ihn und versuche es erneut.',
+  // v2.24 — Sicherheit (2FA)
+  'mfa.tab': 'Sicherheit', 'mfa.title': 'Zwei-Faktor-Authentifizierung (TOTP)',
+  'mfa.sub': 'Zusatzschutz: Bei jeder Anmeldung wird ein Code aus deiner Authenticator-App abgefragt (Google Authenticator, Authy, …).',
+  'mfa.statusOn': 'Aktiv', 'mfa.statusOff': 'Inaktiv', 'mfa.enable': '2FA aktivieren', 'mfa.disable': '2FA deaktivieren',
+  'mfa.qrHint': 'Öffne deine Authenticator-App und scanne diesen QR-Code (oder gib den manuellen Schlüssel ein), dann tippe den 6-stelligen Code zur Bestätigung.',
+  'mfa.secret': 'Manueller Schlüssel (falls QR nicht scannbar)', 'mfa.code': 'App-Code',
+  'mfa.enabledOk': '2FA aktiviert — die Anmeldung fragt ab jetzt den Code ab.', 'mfa.disabledOk': '2FA deaktiviert.',
+  'mfa.enforcedNote': 'Mit aktivierter 2FA funktionieren sensible Admin-Vorgänge (SQL-Editor, Datenbankänderungen) erst nach Anmeldung mit dem Code.',
+  'mfa.enforcedLogin': '2FA ist auf deinem Konto aktiv — melde dich mit dem Code der Authenticator-App neu an, um fortzufahren.',
+  'mfa.badCode': 'Ungültiger Code — prüfe ihn und versuche es erneut.',
+  // v2.24 — Vollständiges Backup
+  'db.backupTitle': 'Vollständiges Backup', 'db.backupBtn': 'Backup exportieren (JSON)',
+  'db.backupHint': 'Alle Plattform-Tabellen als JSON (bis 1000 Zeilen pro Tabelle) — sicher aufbewahren.',
+  'db.backupDone': 'Backup exportiert',
+  // v2.24 — Vorschläge mit Fristen
+  'st.sugDue': 'Abgabe steht bevor', 'st.sugLive': 'Live-Unterricht bevorstehend',
   // gamificação (v2.8)
   'n.leaderboard': 'Bestenliste',
   'gm.title': 'Gamification',
@@ -1862,6 +1902,26 @@ export const DE: Dict = {
 
 // Árabe (RTL)
 export const AR: Dict = {
+
+  // v2.24 — MFA (الخطوة الثانية للدخول)
+  'au.mfaTitle': 'التحقق بخطوتين', 'au.mfaHint': 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',
+  'au.mfaCode': 'رمز من 6 أرقام', 'au.mfaVerify': 'تحقق من الرمز', 'au.mfaBadCode': 'رمز غير صالح — تحقق منه وحاول مرة أخرى.',
+  // v2.24 — الأمان (2FA)
+  'mfa.tab': 'الأمان', 'mfa.title': 'المصادقة الثنائية (TOTP)',
+  'mfa.sub': 'حماية إضافية: يتطلب كل تسجيل دخول رمزاً من تطبيق المصادقة (Google Authenticator وAuthy وغيرها).',
+  'mfa.statusOn': 'مفعّل', 'mfa.statusOff': 'غير مفعّل', 'mfa.enable': 'تفعيل المصادقة الثنائية', 'mfa.disable': 'تعطيل المصادقة الثنائية',
+  'mfa.qrHint': 'افتح تطبيق المصادقة وامسح رمز QR هذا (أو أدخل المفتاح اليدوي)، ثم اكتب الرمز المكوّن من 6 أرقام للتأكيد.',
+  'mfa.secret': 'المفتاح اليدوي (إذا تعذر مسح QR)', 'mfa.code': 'رمز التطبيق',
+  'mfa.enabledOk': 'تم تفعيل المصادقة الثنائية — من الآن سيطلب تسجيل الدخول الرمز.', 'mfa.disabledOk': 'تم تعطيل المصادقة الثنائية.',
+  'mfa.enforcedNote': 'مع تفعيل المصادقة الثنائية، تعمل العمليات الإدارية الحساسة (محرر SQL وتعديلات قاعدة البيانات) فقط بعد الدخول بالرمز.',
+  'mfa.enforcedLogin': 'المصادقة الثنائية مفعّلة في حسابك — سجّل الخروج ثم الدخول مجدداً برمز التطبيق للمتابعة.',
+  'mfa.badCode': 'رمز غير صالح — تحقق منه وحاول مرة أخرى.',
+  // v2.24 — نسخة احتياطية كاملة
+  'db.backupTitle': 'نسخة احتياطية كاملة', 'db.backupBtn': 'تصدير النسخة الاحتياطية (JSON)',
+  'db.backupHint': 'جميع جداول المنصة بصيغة JSON (حتى 1000 صف للجدول) — احتفظ بها في مكان آمن.',
+  'db.backupDone': 'تم تصدير النسخة الاحتياطية',
+  // v2.24 — اقتراحات بالمواعيد
+  'st.sugDue': 'موعد تسليم قريب', 'st.sugLive': 'درس مباشر قريباً',
   // gamificação (v2.8)
   'n.leaderboard': 'المتصدرون',
   'gm.title': 'التحفيز',

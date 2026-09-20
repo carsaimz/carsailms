@@ -5,6 +5,22 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.24.0] — 2026-09-21
+
+### Novas funcionalidades / Features
+- feat: **MFA/TOTP para administradores** — nova aba **Segurança** nas Configurações com activação de 2FA via aplicação autenticadora (QR + chave manual + código de 6 dígitos, verificação challenge/verify no GoTrue do Supabase); o **login passa a exigir o código** quando o utilizador tem 2FA activo (2.º passo dedicado na página de autenticação com cookie de pré-sessão curto e assinado); operações administrativas sensíveis (editor SQL, criar/editar/apagar registos, backup) ficam bloqueadas sem a verificação (AAL2) / admin TOTP MFA with enrollment UI, login second step and AAL2 enforcement on sensitive admin operations
+- feat: **rate limiting distribuído** — nova RPC atómica `rate_limit_hit` (Postgres, `SELECT … FOR UPDATE`) com contadores partilhados entre todas as instâncias serverless; aplicada nas rotas sensíveis (**auth/login, recuperação de palavra-passe, checkout, chat, loja, editor SQL**) com *fallback* automático em memória quando o RPC não existe / distributed rate limiting via shared Postgres counters with in-memory fallback
+- feat: **backup completo no gestor de base de dados** — cartão "Backup completo" exporta **todas as tabelas da whitelist em JSON** (até 1000 registos/tabela, com `count` e `truncated`), descarrega como `carsai-backup-AAAA-MM-DD-HHMM.json` e fica registado em `activity_logs`; novo runbook `docs/BACKUP-RESTAURO.md` com cenários de restauro parcial/total e checklist / full JSON backup export + restore runbook
+- feat: **medalha por avaliar formadores** — nova medalha automática "Crítico Construtivo" (`first_review`) atribuída pelo `check_badges` na primeira avaliação de um curso/formador (os pontos por avaliação já existiam desde a v2.8) / automatic badge for first instructor review
+- feat: **sugestões proactivas com prazos** — o cartão "Sugestões para hoje" do painel do estudante mostra agora **trabalhos com entrega nos próximos 7 dias** e **aulas ao vivo agendadas** (nova vista server-side `student_deadlines`, ordenada por data, com atalho directo para o curso) / proactive deadline suggestions (assignments + live lessons)
+
+### Técnico / Technical
+- chore: schema v2.24 idempotente — tabela `rate_limits` + RPC `rate_limit_hit` (service-role only), seed da medalha `first_review`, `check_badges` actualizado — **re-importar `supabase/schema.sql`**
+- chore: `/api/auth` ganha `mfa_status/mfa_enroll/mfa_verify/mfa_login_verify/mfa_cancel/mfa_disable` via GoTrue REST (factores verificados consultados com service role + cache 5 min); cookie `carsai_mfa` de pré-sessão (10 min, assinado)
+- chore: `/api/admin-db` ganha acção `backup` e bloqueia acções sensíveis sem AAL2 quando o admin tem 2FA activo (erro `MFA_REQUIRED`, traduzido na UI)
+- chore: smoke tests de produção — novo workflow `smoke` (GitHub Actions) após cada deploy e diariamente (`scripts/smoke.mjs`): versão no rodapé (com retries), páginas públicas, API de sessão e de definições
+- chore: bump 2.24.0; i18n: 26 chaves novas × 8 idiomas (`mfa.*` ×15, `au.*` ×5, `db.*` ×4, `st.sugDue`/`st.sugLive`) — 1401 chaves × 8, **0 em falta**; auditoria de uso limpa
+
 ## [v2.23.0] — 2026-09-21
 
 ### Novas funcionalidades / Features

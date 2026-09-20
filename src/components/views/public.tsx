@@ -909,6 +909,9 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   // v2.20: OAuth (Google/GitHub) — botões só aparecem quando activados no Supabase
   const [oauth, setOauth] = useState<{ google: boolean; github: boolean } | null>(null)
   const [oauthError, setOauthError] = useState('')
+  // v2.24: 2.º passo do login — código TOTP quando a conta tem 2FA activo
+  const [mfaStep, setMfaStep] = useState(false)
+  const [mfaCode, setMfaCode] = useState('')
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
   // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
@@ -954,6 +957,8 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     setBusy(true)
     try {
       const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang, ...(tab === 'register' && refCode ? { ref: refCode } : {}) })
+      // v2.24: conta com 2FA activo → pede o código TOTP antes de abrir a sessão
+      if (res.mfa_required) { setMfaStep(true); return }
       // registo com confirmação de e-mail activa: mostra aviso em vez de sessão
       if (res.needsConfirm) { setMode('verifyEmail'); return }
       let p: ProfileLite | null | undefined = res.profile
@@ -968,6 +973,33 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     } catch (e) {
       setError(e instanceof Error ? e.message : t('c.error'))
     } finally { setBusy(false) }
+  }
+
+  // v2.24: verifica o código TOTP do 2.º passo e abre a sessão
+  const verifyMfa = async () => {
+    setError('')
+    if (!/^\d{6}$/.test(mfaCode)) { setError(t('au.mfaHint')); return }
+    setBusy(true)
+    try {
+      const res = await api.auth('mfa_login_verify', { code: mfaCode })
+      let p: ProfileLite | null | undefined = res.profile
+      if (!p) { // fallback: repõe a sessão pelo cookie
+        await loadSession()
+        p = useApp.getState().profile
+      }
+      if (!p) throw new Error(t('au.noSession'))
+      useApp.setState({ profile: p })
+      toast.success(t('au.sessionStarted'))
+      navigateToArea(p.role, redirectTarget)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      setError(msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg) ? t('au.mfaBadCode') : (msg || t('c.error')))
+    } finally { setBusy(false) }
+  }
+
+  const cancelMfa = async () => {
+    setMfaStep(false); setMfaCode(''); setError('')
+    try { await api.auth('mfa_cancel', {}) } catch { /* ignore */ }
   }
 
   const submitForgot = async () => {
@@ -1026,6 +1058,28 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       🎁 {t('au.refApplied')} <b>{refCode}</b>
                     </p>
                   )}
+{mfaStep ? (
+                    <div className="space-y-3" data-testid="mfa-step">
+                      <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
+                        <p className="font-semibold">{t('au.mfaTitle')}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{t('au.mfaHint')}</p>
+                      </div>
+                      <div>
+                        <Label>{t('au.mfaCode')}</Label>
+                        <Input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                          value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/[^0-9]/g, ''))}
+                          onKeyDown={(e) => e.key === 'Enter' && verifyMfa()}
+                          className="mt-1.5 text-center text-2xl tracking-[0.5em] font-mono" placeholder="000000" data-testid="auth-mfa-code" />
+                      </div>
+                      {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-mfa-error">{error}</p> : null}
+                      <Button className="w-full h-11" onClick={verifyMfa} disabled={busy || mfaCode.length !== 6} data-testid="auth-mfa-verify">
+                        {busy ? t('c.loading') : t('au.mfaVerify')}
+                      </Button>
+                      <button type="button" className="text-sm text-muted-foreground hover:text-foreground w-full text-center" onClick={cancelMfa} data-testid="auth-mfa-cancel">
+                        ← {t('au.backToLogin')}
+                      </button>
+                    </div>
+                  ) : (<>
                   <div>
                     <Label>{t('c.email')}</Label>
                     <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
@@ -1068,6 +1122,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       </div>
                     </>
                   ) : null}
+                  </>)}
                   <p className="text-center text-sm text-muted-foreground">
                     {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
                     <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>

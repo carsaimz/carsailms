@@ -4,6 +4,26 @@ import { PT } from './dicts-1'
 
 // Suaíli (Kiswahili)
 export const SW: Dict = {
+
+  // v2.24 — MFA (hatua ya pili ya kuingia)
+  'au.mfaTitle': 'Uthibitisho wa hatua mbili', 'au.mfaHint': 'Weka msimbo wa tarakimu 6 kutoka kwa programu yako ya uthibitisho.',
+  'au.mfaCode': 'Msimbo wa tarakimu 6', 'au.mfaVerify': 'Thibitisha msimbo', 'au.mfaBadCode': 'Msimbo si sahihi — uangalie na ujaribu tena.',
+  // v2.24 — Usalama (2FA)
+  'mfa.tab': 'Usalama', 'mfa.title': 'Uthibitisho wa mambo mawili (TOTP)',
+  'mfa.sub': 'Ulinzi wa ziada: kila uingiaji unahitaji msimbo kutoka kwa programu yako ya uthibitisho (Google Authenticator, Authy, n.k.).',
+  'mfa.statusOn': 'Imewashwa', 'mfa.statusOff': 'Imezimwa', 'mfa.enable': 'Washa 2FA', 'mfa.disable': 'Zima 2FA',
+  'mfa.qrHint': 'Fungua programu yako ya uthibitisho na usome msimbo huu wa QR (au weka ufunguo wa mkono), kisha andika msimbo wa tarakimu 6 kuthibitisha.',
+  'mfa.secret': 'Ufunguo wa mkono (ikiwa huwezi kusoma QR)', 'mfa.code': 'Msimbo wa programu',
+  'mfa.enabledOk': '2FA imewashwa — kuanzia sasa kuingia kunahitaji msimbo.', 'mfa.disabledOk': '2FA imezimwa.',
+  'mfa.enforcedNote': '2FA ikiwa imewashwa, shughuli nyeti za msimamizi (mhariri wa SQL, mabadiliko ya hifadhidata) hufanya kazi tu baada ya kuingia kwa msimbo.',
+  'mfa.enforcedLogin': '2FA imewashwa kwenye akaunti yako — toka na uingie tena kwa msimbo wa programu ili kuendelea.',
+  'mfa.badCode': 'Msimbo si sahihi — uangalie na ujaribu tena.',
+  // v2.24 — Chelezo kamili
+  'db.backupTitle': 'Chelezo kamili', 'db.backupBtn': 'Hamisha chelezo (JSON)',
+  'db.backupHint': 'Majedwali yote ya jukwaa kwa JSON (hadi safu 1000 kwa jedwali) — hifadhi mahali salama.',
+  'db.backupDone': 'Chelezo kimetoka',
+  // v2.24 — mapendekezo na nyakati za mwisho
+  'st.sugDue': 'Mwisho wa kuwasilisha unakaribia', 'st.sugLive': 'Somo la moja kwa moja linakaribia',
   // gamificação (v2.8)
   'n.leaderboard': 'Daraja',
   'gm.title': 'Pointi na Medali',
@@ -933,6 +953,26 @@ export const SW: Dict = {
 
 // Chinês (simplificado)
 export const ZH: Dict = {
+
+  // v2.24 — MFA（登录第二步）
+  'au.mfaTitle': '两步验证', 'au.mfaHint': '输入验证器应用中的 6 位数字代码。',
+  'au.mfaCode': '6 位数字代码', 'au.mfaVerify': '验证代码', 'au.mfaBadCode': '代码无效——请核对后重试。',
+  // v2.24 — 安全（2FA）
+  'mfa.tab': '安全', 'mfa.title': '双因素认证 (TOTP)',
+  'mfa.sub': '额外保护：每次登录都需要验证器应用中的代码（Google Authenticator、Authy 等）。',
+  'mfa.statusOn': '已启用', 'mfa.statusOff': '未启用', 'mfa.enable': '启用 2FA', 'mfa.disable': '停用 2FA',
+  'mfa.qrHint': '打开验证器应用扫描此二维码（或手动输入密钥），然后输入 6 位数字代码确认。',
+  'mfa.secret': '手动密钥（无法扫描二维码时）', 'mfa.code': '应用代码',
+  'mfa.enabledOk': '双因素认证已启用——今后登录需要输入代码。', 'mfa.disabledOk': '双因素认证已停用。',
+  'mfa.enforcedNote': '启用双因素认证后，敏感的管理操作（SQL 编辑器、数据库更改）只有用代码登录后才能使用。',
+  'mfa.enforcedLogin': '您的账号已启用双因素认证——请退出并使用验证器代码重新登录以继续。',
+  'mfa.badCode': '代码无效——请核对后重试。',
+  // v2.24 — 完整备份
+  'db.backupTitle': '完整备份', 'db.backupBtn': '导出备份 (JSON)',
+  'db.backupHint': '平台所有数据表为 JSON（每表最多 1000 行）——请妥善保存。',
+  'db.backupDone': '备份已导出',
+  // v2.24 — 带截止日期的建议
+  'st.sugDue': '截止日期临近', 'st.sugLive': '直播课即将开始',
   // gamificação (v2.8)
   'n.leaderboard': '排行榜',
   'gm.title': '学习激励',

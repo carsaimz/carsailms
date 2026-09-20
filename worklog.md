@@ -663,3 +663,30 @@ Testes produção v2.23 (curl):
 - /api/merit sem sessão → 401 "Sessão necessária" ✓
 - /api/payments/checkout kind=premium sem sessão → 401 ✓
 - Próximos passos do utilizador: re-importar supabase/schema.sql; Configurações → Pagamentos → Premium (switch + preços) e Facturação → taxa do IVA; criar regras em Admin → Bolsas de mérito
+
+---
+Task ID: 25
+Agent: Super Z (main)
+Task: v2.24 — MFA/TOTP para admins, rate limiting distribuído, backup no gestor de BD, medalha por avaliação, sugestões com prazos, smoke tests no CI
+
+Work Log:
+- Âmbito escolhido do ROADMAP (P4 MFA, P4 rate limiting, P4 backup/runbook, P2 medalhas por avaliação, P3 sugestões com prazos, P4 testes no pipeline) — tudo accionável sem credenciais do utilizador
+- Schema v2.24 idempotente: tabela rate_limits (RLS sem políticas = só service_role) + RPC atómica rate_limit_hit(p_bucket, p_limit, p_window_secs) com SELECT…FOR UPDATE, limpeza oportunista (1%, janelas >1h) e REVOKE/GRANT service_role; seed da medalha first_review ("Crítico Construtivo") + check_badges recriada com o bloco de reviews; pglast validou 424 statements
+- MFA server (/api/auth): helpers goTrue() (GoTrue REST) e hasVerifiedMfa() (admin/mfa/factors com service role, cache 5 min); acções novas mfa_status/mfa_enroll/mfa_verify/mfa_login_verify/mfa_cancel/mfa_disable; login interceptado quando há factor TOTP verificado → cookie carsai_mfa (pré-sessão AAL1, 10 min, assinada) e resposta {mfa_required}; mfa_login_verify faz challenge+verify e usa a nova sessão AAL2 (amr mfa/totp) para emitir a sessão com a2; erros mapeados (MFA_INVALID_CODE/MFA_SESSION_EXPIRED)
+- MFA enforcement (/api/admin-db): acções sql/delete/update/insert/backup exigem session.a2 quando o admin tem MFA activo → 403 MFA_REQUIRED (cache 5 min); getSessionUser passa a devolver o payload da sessão
+- MFA client: AuthPage ganha 2.º passo (mfaStep/mfaCode) com painel dedicado (título, hint, input 6 dígitos mono, Enter, cancelar → mfa_cancel); SettingsAdmin ganha aba "Segurança" (ShieldCheck) com MfaSection: estado activo/inactivo, activar (QR data-URL + chave manual + código), desactivar (apaga factores verificados via admin REST); client.ts api.auth alargada + AuthResponse
+- Rate limiting distribuído: rate-limit.ts ganha rateLimitGlobal/guardGlobal (RPC rate_limit_hit via service role; fallback memória automática); trocado em auth (login/forgot/reset), admin-db (geral + admin-sql), payments/checkout, chat, shop
+- Backup: /api/admin-db acção 'backup' — todas as tabelas da whitelist até 1000 linhas (count + truncated), JSON {generated_at, version, tables}, log db.backup; UI: cartão "Backup completo" no topo da página Base de dados com download de blob carsai-backup-*.json; runbook docs/BACKUP-RESTAURO.md (exportação, inclusões/exclusões, restauro parcial/total, checklist pós-restauro)
+- Gamificação: medalha first_review atribuída pelo check_badges (reviews já davam +15 pts via awardForMutation)
+- Sugestões com prazos: nova vista student_deadlines (trabalhos com due_date nos próximos 7 dias + aulas com scheduled_at, dos cursos inscritos, ordenadas, máx 3); cartões adicionais no "Sugestões para hoje" (st.sugDue rose/CalendarClock, st.sugLive violeta/Radio, data+curso, atalho student/learn)
+- Smoke CI: scripts/smoke.mjs (versão do rodapé com 8 retries × 30s, /courses /auth /premium 200, /api/auth profile null, /api/settings site_name) + .github/workflows/smoke.yml (workflow_run do deploy-vercel com success-check, schedule 05:00 UTC diário, workflow_dispatch)
+- i18n: scripts/add_i18n_v224.py — 26 chaves × 8 (mfa.* ×15, au.* ×5, db.* ×4, st.sugDue/st.sugLive); correio do script de inserção idempotente por bloco de idioma; i18n-check 1401 × 8, 0 em falta; audit_i18n_usage 0 em falta
+- Bump 2.24.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.24.0; ROADMAP secção v2.24 + P4/P2/P3 actualizados (MFA, rate limiting, backup, testes, medalhas, sugestões)
+- Validação: tsc --noEmit 0 erros (fixes: guard→guardGlobal admin-db, union 'backup' no client, verified no tipo do factor, lesson_id no tipo dos deadlines); eslint 0 erros (11 warnings pré-existentes); npm run build OK
+- Nota de transporte: artefacto "[m" removido na saída do terminal persiste — edições em zonas afectadas feitas por scripts Python com âncoras verificadas em processo
+
+Stage Summary:
+- v2.24: conta admin com 2FA real (TOTP do Supabase), limites de pedidos partilhados entre instâncias, backup descarregável da plataforma com runbook de restauro, medalha por avaliar formadores, sugestões do estudante com prazos e aulas ao vivo, e CI a testar a produção após cada deploy
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria rate_limits/rate_limit_hit e a medalha first_review; sem isso o rate limiting global cai no fallback em memória (tudo continua a funcionar)
+- Para activar o 2FA: Admin → Configurações → Segurança → Activar 2FA (ler o QR com Google Authenticator/Authy e confirmar com o código); o login passará a pedir o código
+- Smoke tests: Actions → smoke corre após cada deploy e diariamente às 05:00 UTC; falha se a versão do rodapé estiver desalinhada ou páginas/APIs caírem

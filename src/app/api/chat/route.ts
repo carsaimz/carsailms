@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
-import { guard } from '@/lib/rate-limit'
+import { guardGlobal } from '@/lib/rate-limit'
 import { getEmbedding, cosineSim } from '@/lib/ai-provider'
 import { localBrainReply, type BrainInput } from '@/lib/carsai-brain'
 import type { Profile, Course } from '@/lib/types'
@@ -423,7 +423,7 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
 }
 
 export async function POST(req: NextRequest) {
-  const limited = guard(req, 'chat', 20, 5 * 60_000)
+  const limited = await guardGlobal(req, 'chat', 20, 5 * 60_000)
   if (limited) return limited
   const body = await req.json().catch(() => ({ messages: [] }))
   const { messages } = body as { messages: ChatMsg[] }

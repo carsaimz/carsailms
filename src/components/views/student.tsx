@@ -37,12 +37,16 @@ export function StudentDashboard() {
     courses: (Enrollment & { course_title?: string; thumbnail_base64?: string | null; level?: string; total_lessons?: number; completed_lessons?: number })[]
   } | null>(null)
   const [points, setPoints] = useState<number | null>(null)
+  // v2.24: prazos próximos (trabalhos + aulas ao vivo) para as sugestões
+  const [deadlines, setDeadlines] = useState<{ kind: string; title: string; course_title: string; course_id: string; lesson_id: string; at: string }[]>([])
 
   useEffect(() => {
     if (!profile) return
     api.view<typeof data>('student_dashboard').then((r) => setData(r.data)).catch(() => setData(null))
     // v2.8: pontos de gamificação (silencioso se o banco não estiver migrado)
     api.view<{ points: number }>('my_gamification').then((r) => setPoints(r.data?.points ?? 0)).catch(() => setPoints(null))
+    // v2.24: prazos nos próximos 7 dias (silencioso)
+    api.view<typeof deadlines>('student_deadlines').then((r) => setDeadlines(r.data || [])).catch(() => setDeadlines([]))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -70,7 +74,7 @@ export function StudentDashboard() {
       </div>
 
       {/* v2.14: sugestões proactivas com base nos dados reais da conta */}
-      {(active || (points !== null && nextMilestone) || data.courses.length === 0) && (
+      {(active || (points !== null && nextMilestone) || data.courses.length === 0 || deadlines.length > 0) && (
         <div>
           <h2 className="font-semibold text-lg mb-3">{t('st.sugTitle')}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="student-suggestions">
@@ -106,6 +110,16 @@ export function StudentDashboard() {
                 <p className="text-xs text-muted-foreground mt-1.5">{t('st.sugExploreSub')}</p>
               </button>
             )}
+            {deadlines.map((d, idx) => (
+              <button key={`${d.kind}-${d.lesson_id}-${idx}`} onClick={() => navigate('student/learn', { course: d.course_id })}
+                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                <p className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${d.kind === 'live' ? 'text-violet-600' : 'text-rose-600'}`}>
+                  {d.kind === 'live' ? <><Radio className="w-4 h-4" /> {t('st.sugLive')}</> : <><CalendarClock className="w-4 h-4" /> {t('st.sugDue')}</>}
+                </p>
+                <p className="font-medium mt-1.5 line-clamp-1">{d.title}</p>
+                <p className="text-xs text-muted-foreground mt-1.5">{fmtDateTime(d.at)} · {d.course_title}</p>
+              </button>
+            ))}
           </div>
         </div>
       )}

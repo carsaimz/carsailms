@@ -286,6 +286,8 @@ export function DatabaseAdmin() {
   const [sqlText, setSqlText] = useState('')
   const [sqlBusy, setSqlBusy] = useState(false)
   const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean } | null>(null)
+  // v2.24: backup completo em JSON
+  const [bkBusy, setBkBusy] = useState(false)
 
   useEffect(() => { setSqlText(localStorage.getItem('carsai:sql-editor') || '') }, [])
 
@@ -297,9 +299,30 @@ export function DatabaseAdmin() {
       setSqlRes(r.data)
       localStorage.setItem('carsai:sql-editor', sqlText)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'error'
+      const msg0 = e instanceof Error ? e.message : 'error'
+      const msg = msg0 === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : msg0
       setSqlRes({ results: [{ index: 0, sql: sqlText.slice(0, 120), error: msg }], total: 1 })
     } finally { setSqlBusy(false) }
+  }
+
+  // v2.24: backup completo — descarrega todas as tabelas da whitelist em JSON
+  const runBackup = async () => {
+    if (bkBusy) return
+    setBkBusy(true)
+    try {
+      const r = await api.adminDb<{ generated_at: string; tables: Record<string, { count: number; truncated: boolean; rows: unknown[] }> }>('backup')
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `carsai-backup-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(t('db.backupDone'))
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      toast.error(msg === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : (msg || t('c.error')))
+    } finally { setBkBusy(false) }
   }
 
   const loadTables = useCallback(() => {
@@ -431,6 +454,24 @@ export function DatabaseAdmin() {
         <h1 className="text-2xl font-bold">{t('db.title')}</h1>
         <p className="text-muted-foreground mt-1">{t('db.subtitle')}</p>
       </div>
+
+      {/* v2.24: Backup completo — descarrega todas as tabelas em JSON */}
+      <Card className="py-0" data-testid="admin-backup">
+        <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-600/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <Database className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-semibold leading-tight">{t('db.backupTitle')}</h3>
+              <p className="text-xs text-muted-foreground">{t('db.backupHint')}</p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" onClick={runBackup} disabled={bkBusy} className="shrink-0" data-testid="db-backup-run">
+            {bkBusy ? t('c.loading') : t('db.backupBtn')} <Download className="w-3.5 h-3.5 ml-1" />
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* v2.20: Editor SQL — executa consultas sem sair da plataforma */}
       <Card className="py-0" data-testid="admin-sql-editor">

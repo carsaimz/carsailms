@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1856,6 +1856,7 @@ export function SettingsAdmin() {
           <TabsTrigger value="payments">{t('ad.paymentMethods')}</TabsTrigger>
           <TabsTrigger value="email"><Mail className="w-3.5 h-3.5 mr-1" />{t('em.title')}</TabsTrigger>
           <TabsTrigger value="chatbot"><Bot className="w-3.5 h-3.5 mr-1" />{t('ad.chatbot')}</TabsTrigger>
+          <TabsTrigger value="security"><ShieldCheck className="w-3.5 h-3.5 mr-1" />{t('mfa.tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="mt-4">
@@ -2117,6 +2118,10 @@ export function SettingsAdmin() {
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>
+
+        <TabsContent value="security" className="mt-4">
+          <MfaSection />
+        </TabsContent>
       </Tabs>
     </div>
   )
@@ -2124,6 +2129,114 @@ export function SettingsAdmin() {
 
 function SaveIcon() {
   return <Check className="w-4 h-4 mr-2" />
+}
+
+// ─── v2.24: Segurança — Autenticação em dois factores (TOTP) ──
+function MfaSection() {
+  const { t } = useI18n()
+  const [enrolled, setEnrolled] = useState<boolean | null>(null)
+  const [setup, setSetup] = useState<{ factor_id: string; qr_code: string; secret: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const loadStatus = useCallback(() => {
+    api.auth('mfa_status', {}).then((r) => setEnrolled(!!r.enrolled)).catch(() => setEnrolled(false))
+  }, [])
+
+  useEffect(() => { loadStatus() }, [loadStatus])
+
+  const startEnroll = async () => {
+    setBusy(true)
+    try {
+      const r = await api.auth('mfa_enroll', {})
+      if (r.factor_id && r.qr_code) {
+        setSetup({ factor_id: r.factor_id, qr_code: r.qr_code.startsWith('data:') ? r.qr_code : `data:image/svg+xml;base64,${r.qr_code}`, secret: r.secret || '' })
+        setCode('')
+      } else throw new Error(r.error || t('c.error'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const verifyEnroll = async () => {
+    if (!setup || code.length !== 6) return
+    setBusy(true)
+    try {
+      await api.auth('mfa_verify', { factor_id: setup.factor_id, code })
+      toast.success(t('mfa.enabledOk'))
+      setSetup(null); setCode('')
+      loadStatus()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      toast.error(msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg) ? t('mfa.badCode') : (msg || t('c.error')))
+    } finally { setBusy(false) }
+  }
+
+  const disable = async () => {
+    setBusy(true)
+    try {
+      await api.auth('mfa_disable', {})
+      toast.success(t('mfa.disabledOk'))
+      loadStatus()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const qrSrc = setup?.qr_code || ''
+
+  return (
+    <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="mfa-settings">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold">{t('mfa.title')}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t('mfa.sub')}</p>
+        </div>
+        {enrolled !== null && (
+          <Badge className={enrolled ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : 'bg-secondary text-muted-foreground border-transparent'}>
+            {enrolled ? t('mfa.statusOn') : t('mfa.statusOff')}
+          </Badge>
+        )}
+      </div>
+
+      {enrolled ? (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t('mfa.enforcedNote')}</p>
+          <Button variant="outline" onClick={disable} disabled={busy} data-testid="mfa-disable">
+            <ShieldCheck className="w-4 h-4 mr-2" /> {t('mfa.disable')}
+          </Button>
+        </div>
+      ) : setup ? (
+        <div className="space-y-4" data-testid="mfa-setup">
+          <p className="text-sm">{t('mfa.qrHint')}</p>
+          <div className="flex flex-col sm:flex-row gap-4 items-start">
+            <div className="rounded-xl bg-white p-3 border" data-testid="mfa-qr">
+              {qrSrc ? <img src={qrSrc} alt="QR" className="w-48 h-48" /> : <div className="w-48 h-48" />}
+            </div>
+            <div className="flex-1 space-y-2 min-w-0">
+              <div>
+                <Label>{t('mfa.secret')}</Label>
+                <p className="mt-1 text-xs font-mono bg-secondary rounded px-2 py-1.5 break-all select-all" dir="ltr">{setup.secret}</p>
+              </div>
+              <div>
+                <Label>{t('mfa.code')}</Label>
+                <Input dir="ltr" inputMode="numeric" maxLength={6} value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+                  onKeyDown={(e) => e.key === 'Enter' && verifyEnroll()}
+                  className="mt-1.5 text-center text-xl tracking-[0.4em] font-mono max-w-[200px]" placeholder="000000" data-testid="mfa-code" />
+              </div>
+              <Button onClick={verifyEnroll} disabled={busy || code.length !== 6} data-testid="mfa-verify">
+                {busy ? t('c.loading') : t('mfa.enable')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t('mfa.enforcedNote')}</p>
+          <Button onClick={startEnroll} disabled={busy} data-testid="mfa-enable">
+            <ShieldCheck className="w-4 h-4 mr-2" /> {t('mfa.enable')}
+          </Button>
+        </div>
+      )}
+    </CardContent></Card>
+  )
 }
 
 // ─── Email: teste SMTP + envio manual ────────────────────────

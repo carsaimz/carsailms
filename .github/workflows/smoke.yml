@@ -1,0 +1,39 @@
+# 💨 Carsai LMS — Smoke tests de produção (v2.24)
+# PT: Verifica a produção após cada deploy e diariamente: versão no rodapé,
+#     páginas públicas, API de sessão e API de definições.
+# EN: Verifies production after each deploy and daily: footer version,
+#     public pages, session API and settings API.
+name: smoke
+
+on:
+  workflow_run:
+    workflows: [deploy-vercel]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * *' # diário às 05:00 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Produção / Production smoke
+    runs-on: ubuntu-latest
+    # no workflow_run, só corre quando o deploy teve sucesso
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Smoke tests (versão + páginas + APIs)
+        env:
+          BASE_URL: https://carsailms.vercel.app
+          SMOKE_RETRIES: '8'
+          SMOKE_WAIT_SECS: '30'
+        run: node scripts/smoke.mjs

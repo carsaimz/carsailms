@@ -7,9 +7,9 @@
 // limitado às tabelas da whitelist abaixo. Operações são registadas em activity_logs.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { getAdminClient, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
-import { guard } from '@/lib/rate-limit'
+import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession, type SessionPayload } from '@/lib/session'
+import { guardGlobal } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,6 +57,35 @@ const TABLES: Record<string, { pk: string; readonly?: boolean }> = {
 }
 
 const PAGE_SIZE = 25
+
+// ── v2.24: MFA para operações administrativas sensíveis ──────────
+// Com o 2FA (TOTP) activo, acções destrutivas/editor SQL exigem a verificação
+// no login (AAL2). Cache de 5 min para não consultar o GoTrue a cada pedido.
+const mfaEnrolledCache = new Map<string, { t: number; enrolled: boolean }>()
+
+async function hasVerifiedMfa(uid: string): Promise<boolean> {
+  const hit = mfaEnrolledCache.get(uid)
+  if (hit && Date.now() - hit.t < 5 * 60_000) return hit.enrolled
+  let enrolled = false
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (SUPABASE_URL && svc) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/mfa/factors?user_id=${encodeURIComponent(uid)}`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${svc}` },
+        cache: 'no-store',
+      })
+      if (r.ok) {
+        const j = (await r.json()) as { factors?: { status?: string; verified?: boolean }[] }
+        enrolled = (j.factors || []).some((f) => f.status === 'verified' || f.verified === true)
+      }
+    } catch { /* indisponível → assume sem MFA */ }
+  }
+  mfaEnrolledCache.set(uid, { t: Date.now(), enrolled })
+  return enrolled
+}
+
+/** Ações que exigem AAL2 quando o utilizador tem MFA activo */
+const MFA_SENSITIVE_ACTIONS = new Set(['sql', 'delete', 'update', 'insert', 'backup'])
 
 /** v2.20: divide um script SQL em instruções, respeitando strings, dollar-quotes
  *  ($$…$$ e $tag$…$tag$), identificadores "quotados" e comentários de linha e de bloco. */
@@ -108,13 +137,13 @@ export function splitSqlStatements(src: string): string[] {
   return out.map((s) => s.trim()).filter(Boolean)
 }
 
-async function getSessionUser() {
+async function getSessionUser(): Promise<{ user: NonNullable<Awaited<ReturnType<typeof verifySupabaseToken>>>; session: SessionPayload } | null> {
   const jar = await cookies()
   const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return null
   if (session.t) {
     const su = await verifySupabaseToken(session.t)
-    if (su) return su.profile
+    if (su) return { user: su, session }
   }
   return null
 }
@@ -133,7 +162,7 @@ async function columnsOf(admin: NonNullable<ReturnType<typeof getAdminClient>>, 
 }
 
 export async function POST(req: NextRequest) {
-  const limited = guard(req, 'admin-db', 90, 60_000)
+  const limited = await guardGlobal(req, 'admin-db', 90, 60_000)
   if (limited) return limited
   try {
     return await handle(req)
@@ -149,8 +178,13 @@ async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
     action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row; query?: string
   }
-  const user = await getSessionUser()
-  if (!user || user.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+  const su = await getSessionUser()
+  if (!su || su.user.profile?.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+  const user = su.user.profile!
+  // v2.24: com 2FA activo, operações sensíveis exigem verificação no login (AAL2)
+  if (MFA_SENSITIVE_ACTIONS.has(String(body.action)) && !su.session.a2 && (await hasVerifiedMfa(user.id))) {
+    return NextResponse.json({ error: 'MFA_REQUIRED' }, { status: 403 })
+  }
   const admin = getAdminClient()
   if (!admin) return NextResponse.json({ error: 'Base de dados não configurada' }, { status: 503 })
 
@@ -276,7 +310,7 @@ async function handle(req: NextRequest) {
 
     // ── v2.20: Editor SQL (requer a função exec_sql do schema.sql) ──
     case 'sql': {
-      const limitedSql = guard(req, 'admin-sql', 15, 60_000)
+      const limitedSql = await guardGlobal(req, 'admin-sql', 15, 60_000)
       if (limitedSql) return limitedSql
       const raw = String(body.query || '')
       if (!raw.trim()) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
@@ -309,6 +343,32 @@ async function handle(req: NextRequest) {
       }
       await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões): ${raw.replace(/\s+/g, ' ').slice(0, 180)}`)
       return NextResponse.json({ data: { results, total: stmts.length, capped } })
+    }
+
+    // ── v2.24: Backup completo em JSON (todas as tabelas geríveis) ──
+    case 'backup': {
+      const MAX_ROWS = 1000
+      const tables: Record<string, { count: number; truncated: boolean; rows: Row[] }> = {}
+      for (const [name, cfg] of Object.entries(TABLES)) {
+        try {
+          const { count } = await admin.from(name).select('*', { count: 'exact', head: true })
+          const total = count ?? 0
+          const { data, error } = await admin.from(name).select('*').order(cfg.pk, { ascending: false }).limit(MAX_ROWS)
+          tables[name] = { count: total, truncated: total > MAX_ROWS, rows: (error ? [] : (data || [])) as Row[] }
+        } catch {
+          tables[name] = { count: -1, truncated: false, rows: [] }
+        }
+      }
+      await logActivity(user.id, user.full_name, 'db.backup', `backup JSON de ${Object.keys(TABLES).length} tabelas`)
+      return NextResponse.json({
+        data: {
+          generated_at: new Date().toISOString(),
+          app: 'carsai-lms',
+          version: process.env.npm_package_version || '2.24.0',
+          max_rows_per_table: MAX_ROWS,
+          tables,
+        },
+      })
     }
 
     default:

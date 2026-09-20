@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
-import { SESSION_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
-import { guard } from '@/lib/rate-limit'
+import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
+import { guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
 import { normalizeMailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
@@ -16,8 +16,57 @@ async function setSessionCookie(payload: Parameters<typeof encodeSession>[0]) {
   jar.set(SESSION_COOKIE, encodeSession(payload), sessionCookieOptions())
 }
 
+// ─── v2.24: MFA TOTP (GoTrue REST) ──────────────────────────────
+// Activar/verificar/desactivar 2FA e o 2.º passo do login. O cliente nunca
+// guarda tokens — tudo circula em cookies assinados httpOnly.
+
+const mfaFactorCache = new Map<string, { t: number; enrolled: boolean }>()
+
+function serviceKey(): string {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+}
+
+async function goTrue(path: string, opts: { method?: string; token?: string; service?: boolean; body?: unknown } = {}) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
+  const headers: Record<string, string> = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }
+  if (opts.service && serviceKey()) headers.Authorization = `Bearer ${serviceKey()}`
+  else if (opts.token) headers.Authorization = `Bearer ${opts.token}`
+  try {
+    return await fetch(`${SUPABASE_URL}/auth/v1${path}`, {
+      method: opts.method || 'POST',
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      cache: 'no-store',
+    })
+  } catch { return null }
+}
+
+interface GoTrueError { msg?: string; message?: string; error_description?: string; code?: string }
+
+function mfaErr(j: GoTrueError | null): string {
+  const m = String(j?.msg || j?.message || j?.error_description || j?.code || '')
+  if (/invalid totp|invalid code|totp_invalid|Invalid TOTP/i.test(m)) return 'MFA_INVALID_CODE'
+  return m || 'MFA_FAILED'
+}
+
+/** O utilizador tem factores TOTP verificados? (cache 5 min; via service role) */
+async function hasVerifiedMfa(uid: string): Promise<boolean> {
+  const hit = mfaFactorCache.get(uid)
+  if (hit && Date.now() - hit.t < 5 * 60_000) return hit.enrolled
+  let enrolled = false
+  try {
+    const r = await goTrue(`/admin/mfa/factors?user_id=${encodeURIComponent(uid)}`, { method: 'GET', service: true })
+    if (r?.ok) {
+      const j = (await r.json()) as { factors?: { status?: string; verified?: boolean }[] }
+      enrolled = (j.factors || []).some((f) => f.status === 'verified' || f.verified === true)
+    }
+  } catch { /* indisponível → assume sem MFA */ }
+  mfaFactorCache.set(uid, { t: Date.now(), enrolled })
+  return enrolled
+}
+
 export async function POST(req: NextRequest) {
-  const limited = guard(req, 'auth', 30, 5 * 60_000)
+  const limited = await guardGlobal(req, 'auth', 30, 5 * 60_000)
   if (limited) return limited
   const body = await req.json().catch(() => ({}))
   const action = body.action as string
@@ -41,6 +90,15 @@ export async function POST(req: NextRequest) {
       }
     }
     const { data: profile } = await db().from('profiles').select('*').eq('id', data.user.id).maybeSingle()
+    // v2.24: MFA — com TOTP verificado, o login exige o 2.º passo (código da app)
+    if (await hasVerifiedMfa(data.user.id)) {
+      const jar0 = await cookies()
+      jar0.set(MFA_COOKIE, encodeSession({
+        u: data.user.id, t: data.session.access_token, r: data.session.refresh_token,
+        exp: Date.now() + 10 * 60_000, k: 'mfa',
+      }), { ...sessionCookieOptions(), maxAge: 600 })
+      return NextResponse.json({ mfa_required: true })
+    }
     await setSessionCookie({
       u: data.user.id, t: data.session.access_token, r: data.session.refresh_token,
       exp: Date.now() + 7 * 86400000,
@@ -121,7 +179,7 @@ export async function POST(req: NextRequest) {
   // ── Recuperação de palavra-passe (v2.7) ───────────────────────
   // Gera token de uso único (1 h), guarda apenas o hash e envia link por e-mail.
   if (action === 'forgot') {
-    const limited = guard(req, 'forgot', 5, 15 * 60_000)
+    const limited = await guardGlobal(req, 'forgot', 5, 15 * 60_000)
     if (limited) return limited
     const email = String(body.email || '').trim().toLowerCase()
     if (!email) return NextResponse.json({ error: 'Indique o seu e-mail' }, { status: 400 })
@@ -151,7 +209,7 @@ export async function POST(req: NextRequest) {
 
   // Define nova palavra-passe a partir do token recebido por e-mail
   if (action === 'reset') {
-    const limited = guard(req, 'forgot', 10, 15 * 60_000)
+    const limited = await guardGlobal(req, 'forgot', 10, 15 * 60_000)
     if (limited) return limited
     const { token, password } = body
     if (!token || !password) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
@@ -168,6 +226,99 @@ export async function POST(req: NextRequest) {
     if (upErr) return NextResponse.json({ error: upErr.message }, { status: 400 })
     await admin.from('password_resets').update({ used_at: new Date().toISOString() }).eq('id', String(r.id))
     await admin.from('password_resets').update({ used_at: new Date().toISOString() }).eq('user_id', String(r.user_id)).is('used_at', null)
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── v2.24: MFA TOTP — activação, verificação no login, desactivação ──
+  if (action === 'mfa_status') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    return NextResponse.json({ enrolled: await hasVerifiedMfa(session.u) })
+  }
+
+  if (action === 'mfa_enroll') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const r = await goTrue('/mfa/factors', { token: session.t, body: { factor_type: 'totp', friendly_name: 'Carsai LMS' } })
+    const j = r ? await r.json().catch(() => null) : null
+    if (!r?.ok || !j) return NextResponse.json({ error: mfaErr(j as GoTrueError | null) || 'MFA indisponível — confirma que o Supabase tem o factor TOTP activo' }, { status: 400 })
+    const e = j as { id?: string; totp?: { qr_code?: string; secret?: string } }
+    return NextResponse.json({ factor_id: e.id, qr_code: e.totp?.qr_code, secret: e.totp?.secret })
+  }
+
+  if (action === 'mfa_verify') {
+    // activação: challenge + verify do factor criado em mfa_enroll
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const factorId = String(body.factor_id || '')
+    const code = String(body.code || '').replace(/\s+/g, '')
+    if (!factorId || !/^\d{6}$/.test(code)) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 400 })
+    const ch = await goTrue('/mfa/challenge', { token: session.t, body: { factor_id: factorId } })
+    const chj = ch ? await ch.json().catch(() => null) : null
+    if (!ch?.ok || !chj?.id) return NextResponse.json({ error: mfaErr(chj as GoTrueError | null) }, { status: 400 })
+    const vf = await goTrue(`/mfa/factors/${encodeURIComponent(factorId)}/verify`, { token: session.t, body: { challenge_id: chj.id, code } })
+    if (!vf?.ok) {
+      const vj = await vf?.json().catch(() => null)
+      return NextResponse.json({ error: mfaErr(vj as GoTrueError | null) }, { status: 400 })
+    }
+    mfaFactorCache.delete(session.u)
+    await setSessionCookie({ u: session.u, t: session.t, r: session.r, exp: Date.now() + 7 * 86400000, a2: Date.now() })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'mfa_login_verify') {
+    // 2.º passo do login: verifica o código TOTP com a pré-sessão AAL1 (cookie curto)
+    const jar = await cookies()
+    const pre = decodeSession(jar.get(MFA_COOKIE)?.value)
+    if (!pre || pre.k !== 'mfa' || !pre.t) {
+      return NextResponse.json({ error: 'MFA_SESSION_EXPIRED' }, { status: 401 })
+    }
+    const code = String(body.code || '').replace(/\s+/g, '')
+    if (!/^\d{6}$/.test(code)) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 400 })
+    let fid = String(body.factor_id || pre.f || '')
+    if (!fid) {
+      const r = await goTrue(`/admin/mfa/factors?user_id=${encodeURIComponent(pre.u)}`, { method: 'GET', service: true })
+      const j = r ? await r.json().catch(() => null) : null
+      const f = ((j?.factors || []) as { id?: string; status?: string }[]).find((x) => x.status === 'verified')
+      fid = String(f?.id || '')
+    }
+    if (!fid) return NextResponse.json({ error: 'MFA_NO_FACTOR' }, { status: 400 })
+    const ch = await goTrue('/mfa/challenge', { token: pre.t, body: { factor_id: fid } })
+    const chj = ch ? await ch.json().catch(() => null) : null
+    if (!ch?.ok || !chj?.id) return NextResponse.json({ error: mfaErr(chj as GoTrueError | null) }, { status: 401 })
+    const vf = await goTrue(`/mfa/factors/${encodeURIComponent(fid)}/verify`, { token: pre.t, body: { challenge_id: chj.id, code } })
+    const vj = vf ? await vf.json().catch(() => null) : null
+    if (!vf?.ok) return NextResponse.json({ error: mfaErr(vj as GoTrueError | null) }, { status: 401 })
+    // o verify devolve nova sessão com AAL2 (amr inclui mfa/totp)
+    const tok = (vj || {}) as { access_token?: string; refresh_token?: string; token?: { access_token?: string; refresh_token?: string }; session?: { access_token?: string; refresh_token?: string } }
+    const at = tok.access_token || tok.token?.access_token || tok.session?.access_token || pre.t
+    const rt = tok.refresh_token || tok.token?.refresh_token || tok.session?.refresh_token || pre.r
+    mfaFactorCache.delete(pre.u)
+    const su = await verifySupabaseToken(at)
+    if (!su) return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 })
+    jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
+    await setSessionCookie({ u: pre.u, t: at, r: rt, exp: Date.now() + 7 * 86400000, a2: Date.now() })
+    return NextResponse.json({ profile: su.profile })
+  }
+
+  if (action === 'mfa_cancel') {
+    const jar = await cookies()
+    jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'mfa_disable') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    if (!serviceKey()) return NextResponse.json({ error: 'Desactivar o 2FA requer a SUPABASE_SERVICE_ROLE_KEY' }, { status: 400 })
+    const r = await goTrue(`/admin/mfa/factors?user_id=${encodeURIComponent(session.u)}`, { method: 'GET', service: true })
+    const j = r ? await r.json().catch(() => null) : null
+    const factors = ((j?.factors || []) as { id?: string; status?: string; verified?: boolean }[]).filter((f) => f.status === 'verified' || f.verified === true)
+    for (const f of factors) {
+      if (f.id) await goTrue(`/admin/mfa/factors/${encodeURIComponent(f.id)}`, { method: 'DELETE', service: true })
+    }
+    mfaFactorCache.delete(session.u)
+    await setSessionCookie({ u: session.u, t: session.t, r: session.r, exp: Date.now() + 7 * 86400000 })
     return NextResponse.json({ ok: true })
   }
 

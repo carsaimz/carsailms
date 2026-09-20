@@ -1,7 +1,8 @@
-// Carsai LMS — Rate limiting em memória (janela deslizante) para as APIs públicas.
-// Nota: em serverless (Vercel) cada instância tem a sua janela — suficiente para travar
-// abuso básico sem infra extra. Um futuro upgrade pode usar Upstash/Supabase para limites globais.
+// Carsai LMS — Rate limiting: memória (janela deslizante) + RPC distribuído (v2.24).
+// Rotas sensíveis usam guardGlobal → RPC rate_limit_hit no Postgres (contadores
+// partilhados entre instâncias do Vercel). Sem banco/falha → fallback em memória.
 import { NextRequest, NextResponse } from 'next/server'
+import { getAdminClient } from './server-db'
 
 interface Bucket {
   hits: number[]
@@ -74,6 +75,34 @@ export function tooManyRequests(rl: RateLimitResult): NextResponse {
 
 /** Aplica o limite e devolve uma resposta 429 quando excedido (ou null se permitido). */
 export function guard(req: NextRequest, route: string, limit: number, windowMs: number): NextResponse | null {
+  const rl = rateLimit(req, route, limit, windowMs)
+  return rl.ok ? null : tooManyRequests(rl)
+}
+
+/** v2.24: tentativa de limite DISTRIBUÍDO via RPC rate_limit_hit (Postgres).
+ *  Devolve null quando o RPC não está disponível (schema antigo/falha) —
+ *  nesse caso o chamador cai no limite em memória por instância. */
+export async function rateLimitGlobal(route: string, key: string, limit: number, windowMs: number): Promise<RateLimitResult | null> {
+  const admin = getAdminClient()
+  if (!admin || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null
+  try {
+    const { data, error } = await admin.rpc('rate_limit_hit', {
+      p_bucket: `${route}:${key}`,
+      p_limit: limit,
+      p_window_secs: Math.max(1, Math.ceil(windowMs / 1000)),
+    })
+    if (error || !data) return null
+    const r = data as { ok?: boolean; remaining?: number; retry_after?: number }
+    return { ok: !!r.ok, remaining: Number(r.remaining || 0), retryAfterSec: Number(r.retry_after || 0) }
+  } catch { return null }
+}
+
+/** v2.24: guard distribuído — RPC partilhada entre instâncias com fallback em memória.
+ *  Usar nas rotas sensíveis (auth, checkout, editor SQL, chat): o limite passa a
+ *  valer para TODAS as instâncias serverless, não só a que recebeu o pedido. */
+export async function guardGlobal(req: NextRequest, route: string, limit: number, windowMs: number): Promise<NextResponse | null> {
+  const g = await rateLimitGlobal(route, clientIp(req), limit, windowMs)
+  if (g) return g.ok ? null : tooManyRequests(g)
   const rl = rateLimit(req, route, limit, windowMs)
   return rl.ok ? null : tooManyRequests(rl)
 }

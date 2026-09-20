@@ -31,7 +31,7 @@ export const api = {
   /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql */
-  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql', payload: Record<string, unknown> = {}) =>
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
   /** v2.12: validação de cupom em tempo real */
   couponCheck: (code: string, courseId: string) =>
@@ -73,8 +73,8 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth', payload: Record<string, unknown>) =>
-    post<{ profile?: ProfileLite; error?: string; message?: string; ok?: boolean; needsConfirm?: boolean }>('/api/auth', { action, ...payload }),
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable', payload: Record<string, unknown>) =>
+    post<AuthResponse>('/api/auth', { action, ...payload }),
   /** v2.20: provedores OAuth activados no Supabase (Google/GitHub) — botões só aparecem quando activos */
   authProviders: async (): Promise<{ google: boolean; github: boolean }> => {
     try {
@@ -180,6 +180,21 @@ export interface ProfileLite {
   phone?: string | null
   status?: string
   preferences?: Record<string, unknown>
+}
+
+/** Resposta da API de autenticação (inclui o 2.º passo MFA da v2.24) */
+export interface AuthResponse {
+  profile?: ProfileLite
+  error?: string
+  message?: string
+  ok?: boolean
+  needsConfirm?: boolean
+  // v2.24: MFA TOTP
+  mfa_required?: boolean
+  enrolled?: boolean
+  factor_id?: string
+  qr_code?: string
+  secret?: string
 }
 
 export function fmtMoney(n: number, currency = 'MZN') {
