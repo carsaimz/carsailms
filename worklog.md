@@ -656,3 +656,10 @@ Stage Summary:
 - ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria prem_plan, merit_rules e issue_invoice com IVA; sem isso, bolsas/premium manual não gravam
 - Para activar: Configurações → Pagamentos → Premium (switch + preços mensal/anual na moeda do site); Facturação → Taxa do imposto (ex.: 16) para mostrar o IVA nas facturas; Admin → Bolsas de mérito para criar regras
 - O checkout automático de premium aparece sozinho quando um provedor (Stripe/PayPal/M-Pesa/e-Mola) estiver activo; a transferência manual cai na aprovação normal de pagamentos
+
+Testes produção v2.23 (curl):
+- footer v2.23.0 ✓ (deploy Vercel automático do commit d3ac582)
+- /premium 200 ✓, / 200 ✓, /courses 200 ✓, /admin/merit 200 ✓ (SPA shell; RoleGuard redige client-side)
+- /api/merit sem sessão → 401 "Sessão necessária" ✓
+- /api/payments/checkout kind=premium sem sessão → 401 ✓
+- Próximos passos do utilizador: re-importar supabase/schema.sql; Configurações → Pagamentos → Premium (switch + preços) e Facturação → taxa do IVA; criar regras em Admin → Bolsas de mérito
