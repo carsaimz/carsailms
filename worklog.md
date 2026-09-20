@@ -604,3 +604,25 @@ Stage Summary:
 - Para facturas completas: Configurações → Pagamentos → Facturação (nome da organização, NIF/NUIT, endereço, nota de rodapé) → Guardar
 - Para convites por e-mail na matrícula em lote: SMTP activo + switch "Enviar convite"; sem SMTP, copiar o link de acesso e enviar por WhatsApp
 - Nota de operação: a saída de terminal remove "[m" literal (parece corrupção de código quando há "const [m…"); verificar com comparações de comprimento antes de "corrigir"
+
+---
+Task ID: migracao-cursos-aulas
+Agent: Super Z (main)
+Task: Adaptar cursos e aulas do dump antigo (phpMyAdmin PHP/MySQL if0_38218178_carsaimz) para a estrutura actual do Carsai LMS (Supabase v2.22), gerando SQL pronto a colar no SQL Editor
+
+Work Log:
+- Parseado o dump (715 KB): 6 categorias, 150 aulas (31 text HTML rico, 111 video YouTube, 8 assignment), 7 cursos derivados por course_id (1,3,4,6,7,8,9); sem tabela courses no dump — cursos recriados a partir do agrupamento das aulas
+- Corrigido bug do parser (vírgula dividia valores em vez de tuplas: depth==1 → depth==0); validado 150/150 linhas
+- Verificado o código actual: player usa youtubeEmbed() (youtu.be/watch/embed OK), RichContent renderiza HTML com sanitização, lesson_type inclui assignment/live, RLS publica cursos 'published', categories.slug é unique, courses.slug não tem unique
+- Gerado SQL idempotente: guarda de profiles vazio; categorias ON CONFLICT (slug) DO NOTHING (ícones FA→Lucide: Laptop, Code2, Languages, Globe, BookOpen, Bot); 7 cursos INSERT..SELECT com instructor = primeira conta admin (fallback qualquer perfil), category por slug, WHERE NOT EXISTS slug; 150 aulas num INSERT..SELECT por VALUES com dollar-quoting $mig$, join por course_slug, WHERE NOT EXISTS (curso+título)
+- Descrições dos 7 cursos escritas com base nos tópicos reais das aulas; preços 0/MZN/gratuitos/published (usuário atribui formador e preços depois); durações de curso = soma dos vídeos (estimativas nos de texto: 4h/12h)
+- Limpezas: URLs YouTube normalizadas (youtu.be/?si= → watch?v=), descrição-URL → NULL (2 aulas), datas 0000-00-00 → now(), conteúdo vazio → NULL
+- Validação: pglast (libpg_query PG17) — 11 statements OK; AST — 150 tuplas × 11 campos, tipos/datas OK, $mig$ balanceado, 0 duplicados (curso,título)
+- Corrigido durante validação: alias de subquery VALUES não aceita tipos em PG (removidos)
+- Commit 9c1db93 pushed: supabase/migracoes/2026-09-21-migracao-cursos-aulas.sql (15651 linhas, 624 KB)
+- Entregável: /home/z/my-project/download/carsai-lms-migracao-cursos-aulas.sql
+
+Stage Summary:
+- SQL de migração validado e entregue em download/ + versionado no repo (supabase/migracoes/)
+- 6 categorias, 7 cursos (Introdução ao Desenvolvimento Web, Língua Inglesa — Fundamentos, Inglês Básico, Fundamentos de Programação, Programação em PHP, HTML5 e CSS3 do Zero, Programação em JavaScript), 150 aulas
+- Próximos passos do usuário: colar no SQL Editor do Supabase → Run → verificar notices (esperado 7 cursos/150 aulas) → atribuir formador e preços no painel admin
