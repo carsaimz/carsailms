@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
-  ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage,
+  ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage,
 } from '@/components/views/public'
 import { InvoicePage } from '@/components/views/invoice'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
@@ -37,7 +37,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage,
+  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin,
 } from '@/components/views/admin'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -125,6 +125,7 @@ function Router() {
       case 'tools': return <ToolsPage />
       case 'paths': return <PathsPage />
       case 'path': return <PathDetailPage id={q.id || ''} />
+      case 'premium': return <PremiumPage />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'invoice': return <SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate>
       case 'reset-password': return <ResetPasswordPage token={q.token} />
@@ -168,6 +169,7 @@ function Router() {
       case 'admin/reports': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ReportsAdmin /></AreaShell></RoleGuard>
       case 'admin/categories': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
       case 'admin/payments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PaymentsAdmin /></AreaShell></RoleGuard>
+      case 'admin/merit': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MeritAdmin /></AreaShell></RoleGuard>
       case 'admin/coupons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>
       case 'admin/certificates': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
       case 'admin/gamification': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>

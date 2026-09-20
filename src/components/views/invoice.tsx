@@ -58,9 +58,17 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const meta = inv.invoice_meta || {}
   const buyerName = String(meta.buyer_name || (data.donation?.donor_name) || profile.full_name || '')
   const buyerEmail = String(meta.buyer_email || profile.email || '')
-  const itemTitle = inv.kind === 'donation' ? t('inv.donation') : (data.course_title || String(meta.item_title || ''))
+  // v2.23: item traduzido (token premium) ou título do curso
+  const itemTitleRaw = inv.kind === 'donation' ? t('inv.donation') : (data.course_title || String(meta.item_title || ''))
+  const itemTitle = itemTitleRaw === 'premium_monthly' ? t('inv.premMonthly')
+    : itemTitleRaw === 'premium_yearly' ? t('inv.premYearly') : itemTitleRaw
   const method = data.payment?.method || data.donation?.method || String(meta.method || '—')
   const reference = data.payment?.reference || data.donation?.reference || (meta.reference as string) || ''
+  // v2.23: IVA (preço com imposto incluído — snapshot fiscal no momento da emissão)
+  const taxRate = Number(meta.tax_rate || 0)
+  const taxName = String(meta.tax_name || t('inv.tax'))
+  const netAmount = meta.net_amount !== undefined ? Number(meta.net_amount) : null
+  const taxAmount = meta.tax_amount !== undefined ? Number(meta.tax_amount) : null
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="invoice-page">
@@ -118,6 +126,19 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
                   <td className="p-3 font-medium">{itemTitle || '—'}</td>
                   <td className="p-3 text-right font-semibold whitespace-nowrap" data-testid="invoice-amount">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>
                 </tr>
+                {/* v2.23: breakdown do IVA quando a taxa está configurada */}
+                {taxRate > 0 && netAmount !== null && taxAmount !== null && (
+                  <>
+                    <tr className="border-t">
+                      <td className="p-3 text-muted-foreground">{t('inv.subtotal')}</td>
+                      <td className="p-3 text-right whitespace-nowrap">{fmtMoney(netAmount, inv.currency || 'MZN')}</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-3 text-muted-foreground" dir="ltr">{taxName} ({taxRate}%)</td>
+                      <td className="p-3 text-right whitespace-nowrap" data-testid="invoice-tax">{fmtMoney(taxAmount, inv.currency || 'MZN')}</td>
+                    </tr>
+                  </>
+                )}
                 <tr className="border-t bg-secondary/40">
                   <td className="p-3 font-bold">{t('inv.total')}</td>
                   <td className="p-3 text-right font-bold whitespace-nowrap">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>

@@ -2,12 +2,12 @@
 // Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, verifySupabaseToken, DbNotConfiguredError, validateCoupon } from '@/lib/server-db'
+import { db, verifySupabaseToken, DbNotConfiguredError, validateCoupon, bestMeritFor } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
-import { ensureInvoiceForPayment, ensureInvoiceForDonation } from '@/lib/payments-approve'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment } from '@/lib/payments-approve'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +31,9 @@ const ALLOWED: Record<string, string[]> = {
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
   lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
-  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code'],
+  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan'],
+  // v2.23: bolsas por mérito (leitura pública, escrita admin)
+  merit_rules: ['id', 'name', 'description', 'kind', 'percent', 'min_points', 'min_streak', 'min_courses', 'scope', 'course_id', 'status', 'starts_at', 'ends_at', 'created_by'],
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
@@ -222,6 +224,29 @@ async function handleData(req: NextRequest) {
         const targetCourse = String(payload?.course_id || '')
         if (targetCourse && targetStudent) {
           try {
+            // v2.23: curso pago exige pagamento aprovado, assinatura Premium activa
+            // ou bolsa por mérito (inscrição grátis) — o staff/admin não é bloqueado
+            const crsRow = !isStaff
+              ? await db().from('courses').select('price, discount_price, is_free').eq('id', targetCourse).maybeSingle()
+              : null
+            const cr = (crsRow?.data as unknown as { price?: number; discount_price?: number | null; is_free?: boolean } | null) || null
+            if (cr && !cr.is_free && Number(cr.discount_price ?? cr.price ?? 0) > 0) {
+              const [pay, prof] = await Promise.all([
+                db().from('payments').select('id').eq('course_id', targetCourse).eq('user_id', targetStudent).eq('status', 'approved').limit(1),
+                db().from('profiles').select('vip_until').eq('id', targetStudent).maybeSingle(),
+              ])
+              const hasPaid = (pay.data as unknown as { id: string }[] | null)?.length
+              const vip = (prof.data as unknown as { vip_until?: string | null } | null)?.vip_until
+              const isVip = vip ? new Date(vip).getTime() > Date.now() : false
+              if (!hasPaid && !isVip) {
+                const m = await bestMeritFor(db(), targetStudent, targetCourse)
+                if (!(m.eligible && m.kind === 'free')) {
+                  return deny('Este curso é pago — completa o pagamento para te inscreveres')
+                }
+              }
+            }
+            // v2.22: pré-requisitos rígidos — em trilhas sequenciais em que o aluno está
+            // inscrito, o curso só se pode frequentar depois de concluir o anterior
             const { data: pathRows } = await db().from('learning_path_items').select('path_id').eq('course_id', targetCourse)
             const pathIds = ((pathRows as unknown as { path_id: string }[]) || []).map((r) => r.path_id)
             if (pathIds.length) {
@@ -258,17 +283,45 @@ async function handleData(req: NextRequest) {
         if (!uid) return deny('Sessão necessária')
         if (payload) {
           payload.user_id = uid; payload.status = 'pending'
-          // v2.12: normaliza o cupom e valida contra o curso ANTES de aceitar o pagamento
-          const code = String(payload.coupon_code || '').trim().toUpperCase().slice(0, 40)
-          if (code) {
-            const chk = await validateCoupon(db(), code, String(payload.course_id || ''))
-            if (!chk.ok) return deny(chk.reason || 'Cupom inválido')
-            payload.coupon_code = code
-            const price = Number(payload.amount || 0)
-            payload.amount = Math.max(0, Math.round((price * (100 - (chk.discount || 0))) / 100))
-            payload.note = `Cupom ${code} (-${chk.discount}%)${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
-          } else {
+          // v2.23: assinatura Premium (manual) — o preço é definido no SERVIDOR
+          const plan = String(payload.prem_plan || '')
+          if (plan === 'monthly' || plan === 'yearly') {
+            payload.prem_plan = plan
+            payload.course_id = null
             delete payload.coupon_code
+            const s = await db().from('site_settings').select('key, value').in('key', ['prem_price_monthly', 'prem_price_yearly', 'prem_enabled'])
+            const sMap: Record<string, number | boolean> = {}
+            for (const row of (s.data || []) as { key: string; value: unknown }[]) {
+              const v = typeof row.value === 'string' ? JSON.parse(row.value) : row.value
+              sMap[row.key] = typeof v === 'string' ? Number(v) : (v as number | boolean)
+            }
+            if (sMap.prem_enabled === false) return deny('A assinatura Premium não está activa')
+            payload.amount = Number(plan === 'monthly' ? sMap.prem_price_monthly : sMap.prem_price_yearly) || 0
+            payload.note = `Premium (${plan === 'monthly' ? 'Mensal' : 'Anual'})${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
+          } else {
+            delete payload.prem_plan
+            // v2.12: normaliza o cupom e valida contra o curso ANTES de aceitar o pagamento
+            const code = String(payload.coupon_code || '').trim().toUpperCase().slice(0, 40)
+            if (code) {
+              const chk = await validateCoupon(db(), code, String(payload.course_id || ''))
+              if (!chk.ok) return deny(chk.reason || 'Cupom inválido')
+              payload.coupon_code = code
+              const price = Number(payload.amount || 0)
+              payload.amount = Math.max(0, Math.round((price * (100 - (chk.discount || 0))) / 100))
+              payload.note = `Cupom ${code} (-${chk.discount}%)${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
+            } else {
+              delete payload.coupon_code
+              // v2.23: bolsa por mérito automática (quando não há cupom) — desconto definido no servidor
+              try {
+                const m = await bestMeritFor(db(), uid, String(payload.course_id || ''))
+                if (m.eligible) {
+                  const pct = m.kind === 'free' ? 100 : Number(m.percent || 0)
+                  const price = Number(payload.amount || 0)
+                  payload.amount = Math.max(0, Math.round((price * (100 - pct)) / 100))
+                  payload.note = `Bolsa de mérito: ${m.rule_name} (-${pct}%)${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
+                }
+              } catch { /* regras em falta — sem desconto */ }
+            }
           }
         }
         await logActivity(uid, user?.full_name || '', 'payment.submitted', `Comprovativo enviado (${payload?.method})`)
@@ -278,7 +331,7 @@ async function handleData(req: NextRequest) {
         await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
         // v2.22: emite a factura do pagamento aprovado manualmente (idempotente)
         const invPid = String(filters.find((f) => f.col === 'id')?.val || '')
-        if (invPid) void ensureInvoiceForPayment(invPid)
+        if (invPid) { void ensureInvoiceForPayment(invPid); void ensureVipForPayment(invPid) }
         // v2.12: aprovação de pagamento com cupom consome 1 uso (só na transição pending→approved)
         const pid = String(filters.find((f) => f.col === 'id')?.val || '')
         if (pid) {
@@ -292,6 +345,15 @@ async function handleData(req: NextRequest) {
       break
     case 'coupons':
       if (body.op === 'insert' || body.op === 'update' || body.op === 'delete') { if (!isAdmin) return deny('Apenas administradores') }
+      break
+    // v2.23: bolsas por mérito — escrita só admin (leitura pública para badges)
+    case 'merit_rules':
+      if (body.op === 'insert') {
+        if (!isAdmin) return deny('Apenas administradores')
+        if (payload) payload.created_by = uid
+      } else if (body.op === 'update' || body.op === 'delete') {
+        if (!isAdmin) return deny('Apenas administradores')
+      }
       break
     case 'certificates':
       if (body.op === 'insert' && !isAdmin) return deny('Apenas administradores')

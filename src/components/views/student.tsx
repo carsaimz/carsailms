@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
-  Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2,
+  Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -593,6 +593,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [invoiceMap, setInvoiceMap] = useState<Record<string, string>>({})
   const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
   const [checkingCoupon, setCheckingCoupon] = useState(false)
+  // v2.23: assinatura Premium activa + bolsa por mérito do curso seleccionado
+  const [isVip, setIsVip] = useState(false)
+  const [meritInfo, setMeritInfo] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
+  const [enrolling, setEnrolling] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string }[]) || []
 
   // v2.18: provedores automáticos activos (segredos nunca chegam ao cliente — só flags)
@@ -619,6 +623,32 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       .catch(() => setInvoiceMap({}))
   }, [profile])
   useEffect(() => { load() }, [load])
+
+  // v2.23: estado VIP + elegibilidade de bolsa para o curso seleccionado
+  useEffect(() => {
+    if (!profile) return
+    api.view<{ vip_until: string | null }>('my_cosmetics', {})
+      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
+      .catch(() => setIsVip(false))
+  }, [profile])
+  useEffect(() => {
+    if (!profile || !sel) { setMeritInfo(null); return }
+    const cr = courses.find((c) => c.id === sel)
+    if (!cr || cr.is_free) { setMeritInfo(null); return }
+    api.meritCheck(sel).then((r) => setMeritInfo(r)).catch(() => setMeritInfo(null))
+  }, [profile, sel, courses])
+
+  // v2.23: inscrição directa (Premium activo ou bolsa 100%)
+  const enrollIncluded = async () => {
+    if (!profile || !sel) return
+    setEnrolling(true)
+    try {
+      await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: sel, student_id: profile.id, status: 'active', progress: 0 } })
+      toast.success(t('st.enrollFree'))
+      setSel('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
+  }
 
   // v2.18: retorno do checkout automático (?confirm=<id>&provider=…&session_id/token=…)
   // valida junto do provedor e aprova (server-side) — depois limpa a URL e recarrega
@@ -723,6 +753,28 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3">
             💡 {methods.find((m) => m.name === method)?.details}
           </p>
+        )}
+
+        {/* v2.23: assinatura Premium activa — inscrição directa incluída */}
+        {isVip && sel && (
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="premium-included-card">
+            <div>
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" /> {t('st.premiumIncluded')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('st.premiumIncludedHint')}</p>
+            </div>
+            <Button size="sm" onClick={enrollIncluded} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
+          </div>
+        )}
+        {/* v2.23: bolsa por mérito aplicada automaticamente pelo servidor */}
+        {meritInfo?.eligible && !isVip && (
+          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center gap-2" data-testid="merit-applied-card">
+            <GraduationCap className="w-4 h-4 text-emerald-600 shrink-0" />
+            <p className="text-sm text-emerald-700 dark:text-emerald-400">
+              {meritInfo.kind === 'free'
+                ? t('st.meritFreeCard')
+                : `${t('st.meritAppliedCard').replace('{name}', meritInfo.rule_name || '')} (−${meritInfo.percent}%)`}
+            </p>
+          </div>
         )}
 
         {/* v2.18: métodos automáticos (confirmação instantânea via provedor) */}

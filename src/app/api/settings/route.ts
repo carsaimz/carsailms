@@ -26,6 +26,10 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   pm_stripe_currency: 'USD', pm_paypal_currency: 'USD',
   // v2.22: dados de facturação (públicos — aparecem na factura impressa)
   bill_org_name: '', bill_nif: '', bill_address: '', bill_footer_note: '',
+  // v2.23: IVA nas facturas (preço com imposto incluído) — taxa 0 = sem IVA
+  bill_tax_name: 'IVA', bill_tax_rate: 0,
+  // v2.23: assinatura Premium (acesso ilimitado aos cursos pagos por mensalidade)
+  prem_enabled: false, prem_price_monthly: 500, prem_price_yearly: 4500,
 }
 
 async function isAdminUser() {

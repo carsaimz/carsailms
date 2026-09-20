@@ -36,6 +36,9 @@ export const api = {
   /** v2.12: validação de cupom em tempo real */
   couponCheck: (code: string, courseId: string) =>
     post<{ valid: boolean; reason?: string; discount_percent?: number; base_amount?: number; final_amount?: number; currency?: string }>('/api/coupon', { code, course_id: courseId }),
+  /** v2.23: elegibilidade de bolsas por mérito (pré-visualização; admin pode testar outro utilizador) */
+  meritCheck: (courseId: string, userId?: string) =>
+    post<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null; stats?: { points: number; streak: number; completed: number }; base_amount?: number; final_amount?: number; currency?: string; error?: string }>('/api/merit', { course_id: courseId, ...(userId ? { user_id: userId } : {}) }),
   /** v2.12: geração assistida de perguntas por IA (formador/admin) */
   quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number }) =>
     post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),

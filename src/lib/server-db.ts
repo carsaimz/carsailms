@@ -125,6 +125,74 @@ export async function validateCoupon(
   return { ok: true, discount: Number(coupon.discount_percent), coupon_id: String(coupon.id) }
 }
 
+// ─── v2.23: Bolsas por mérito ────────────────────────────────────
+export interface MeritCheck {
+  eligible: boolean
+  kind?: 'percent' | 'free'
+  percent?: number
+  rule_id?: string
+  rule_name?: string
+}
+
+export interface MeritStats {
+  points: number
+  streak: number
+  completed: number
+}
+
+/** Métricas de mérito do utilizador: pontos, streak actual e cursos concluídos. */
+export async function meritStatsFor(client: SupabaseClient, userId: string): Promise<MeritStats> {
+  const stats: MeritStats = { points: 0, streak: 0, completed: 0 }
+  try {
+    const [pts, stk, enr] = await Promise.all([
+      client.from('user_points').select('points').eq('user_id', userId).maybeSingle(),
+      client.from('study_streaks').select('current_streak').eq('user_id', userId).maybeSingle(),
+      client.from('enrollments').select('id', { count: 'exact', head: true }).eq('student_id', userId).eq('is_completed', true),
+    ])
+    stats.points = Number((pts.data as unknown as { points?: number } | null)?.points || 0)
+    stats.streak = Number((stk.data as unknown as { current_streak?: number } | null)?.current_streak || 0)
+    stats.completed = enr.count || 0
+  } catch { /* tabelas em falta — métricas a zero */ }
+  return stats
+}
+
+/** Melhor regra de bolsa aplicável ao utilizador e curso (gratis > maior desconto).
+ *  Tolerante a tabelas em falta: devolve sem elegibilidade em vez de falhar. */
+export async function bestMeritFor(
+  client: SupabaseClient,
+  userId: string,
+  courseId: string,
+  stats?: MeritStats,
+): Promise<MeritCheck> {
+  try {
+    const { data: rules } = await client.from('merit_rules').select('*').eq('status', 1)
+    const list = (rules as unknown as {
+      id: string; name: string; kind: string; percent: number; min_points: number
+      min_streak: number; min_courses: number; scope: string; course_id: string | null
+      starts_at: string | null; ends_at: string | null
+    }[] | null) || []
+    const now = Date.now()
+    const st = stats || await meritStatsFor(client, userId)
+    let best: MeritCheck = { eligible: false }
+    for (const r of list) {
+      if (r.starts_at && new Date(r.starts_at).getTime() > now) continue
+      if (r.ends_at && new Date(r.ends_at).getTime() < now) continue
+      if (r.scope === 'course' && String(r.course_id || '') !== String(courseId)) continue
+      if (st.points < Number(r.min_points || 0)) continue
+      if (st.streak < Number(r.min_streak || 0)) continue
+      if (st.completed < Number(r.min_courses || 0)) continue
+      const cand: MeritCheck = { eligible: true, kind: r.kind === 'free' ? 'free' : 'percent', percent: Number(r.percent || 0), rule_id: r.id, rule_name: r.name }
+      const better = !best.eligible
+        || (cand.kind === 'free' && best.kind !== 'free')
+        || (cand.kind === best.kind && (cand.percent || 0) > (best.percent || 0))
+      if (better) best = cand
+    }
+    return best
+  } catch {
+    return { eligible: false }
+  }
+}
+
 /** Cria utilizador admin no Supabase (usado pelo instalador/wizard) */
 export async function createAdminUser(name: string, email: string, password: string) {
   const admin = getAdminClient()

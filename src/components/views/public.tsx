@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
-  Target, Eye, HeartHandshake, ShieldCheck,
+  Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { BrandMark } from '@/components/layout/header-footer'
@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
-import { api, fmtMoney } from '@/lib/client'
+import { api, fmtMoney, fileToBase64 } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, RichContent, Loading, Empty } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -287,16 +287,31 @@ export function CourseDetailPage({ id }: { id: string }) {
   const [myRating, setMyRating] = useState(5)
   const [myComment, setMyComment] = useState('')
   const [enrolling, setEnrolling] = useState(false)
+  // v2.23: bolsa por mérito + assinatura Premium (curso pago)
+  const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
+  const [isVip, setIsVip] = useState(false)
 
   const load = useCallback(() => {
     api.view<CourseFull>('course_detail', { id }).then((r) => setCourse(r.data)).catch(() => setNotFound(true))
   }, [id])
   useEffect(() => { load() }, [load])
 
+  useEffect(() => {
+    if (!profile || !course || course.is_free || course.enrolled) { setMerit(null); return }
+    api.meritCheck(course.id).then((r) => setMerit(r)).catch(() => setMerit(null))
+    api.view<{ vip_until: string | null }>('my_cosmetics', {})
+      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
+      .catch(() => setIsVip(false))
+  }, [profile, course?.id, course?.is_free, course?.enrolled])
+
+  const meritFree = !!merit?.eligible && merit.kind === 'free'
+  const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
+  const basePrice = Number(course?.discount_price ?? course?.price ?? 0)
+  const finalPrice = meritFree ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
+
   if (notFound) return <div className="max-w-7xl mx-auto px-4 py-16"><Empty title={t('co.notFound')} action={<Button onClick={() => navigate('courses')}>{t('c.back')}</Button>} /></div>
   if (!course) return <Loading label={t('c.loading')} />
 
-  const price = course.is_free ? t('co.free') : fmtMoney((course.discount_price as number) || course.price, course.currency)
   const isOwner = profile && (profile.id === course.instructor_id || profile.role === 'admin')
 
   const enrollFree = async () => {
@@ -314,7 +329,7 @@ export function CourseDetailPage({ id }: { id: string }) {
   const goLearn = () => {
     if (!profile) return navigate('auth', { tab: 'login' })
     if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
-    else if (course.is_free) enrollFree()
+    else if (course.is_free || meritFree || isVip) enrollFree()
     else navigate('student/payments', { course: course.id })
   }
 
@@ -419,8 +434,28 @@ export function CourseDetailPage({ id }: { id: string }) {
           <Card className="sticky top-24 py-0">
             <CardContent className="p-6">
               <div className="text-center">
-                <p className="text-4xl font-extrabold text-primary">{price}</p>
-                {course.discount_price && !course.is_free && <p className="text-muted-foreground line-through text-sm">{fmtMoney(course.price, course.currency)}</p>}
+                {isVip && !course.is_free && !course.enrolled && (
+                  <Badge className="mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="premium-included">
+                    <Crown className="w-3.5 h-3.5 mr-1" /> {t('co.premiumIncluded')}
+                  </Badge>
+                )}
+                {meritFree && !course.is_free && !course.enrolled && (
+                  <Badge className="mb-2 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" data-testid="merit-free">
+                    <GraduationCap className="w-3.5 h-3.5 mr-1" /> {t('co.meritFree')}
+                  </Badge>
+                )}
+                <p className="text-4xl font-extrabold text-primary" data-testid="course-price">
+                  {course.is_free || meritFree || isVip ? t('co.free') : fmtMoney(finalPrice, course.currency)}
+                </p>
+                {((course.discount_price && !course.is_free) || meritPct > 0) && (
+                  <p className="text-muted-foreground line-through text-sm" dir="ltr">
+                    {fmtMoney(course.discount_price || course.price, course.currency)}
+                    {meritPct > 0 && !isVip ? <span className="no-underline text-emerald-600 ml-1.5">−{meritPct}%</span> : null}
+                  </p>
+                )}
+                {meritPct > 0 && !isVip && !meritFree && (
+                  <p className="text-xs text-emerald-600 mt-1" data-testid="merit-badge">{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</p>
+                )}
               </div>
               <Button className="w-full mt-5 h-12 text-base" onClick={goLearn} disabled={enrolling}
                 data-testid={course.enrolled ? 'continue-course' : 'enroll-btn'}>
@@ -1155,6 +1190,167 @@ export function ResetPasswordPage({ token }: { token?: string }) {
           </CardContent>
         </Card>
       </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// v2.23: Assinatura Premium — acesso ilimitado aos cursos pagos por mensalidade
+// ─────────────────────────────────────────────────────────────
+export function PremiumPage() {
+  const { t } = useI18n()
+  const { settings, navigate, profile } = useApp()
+  const [vipUntil, setVipUntil] = useState<string | null>(null)
+  const [plan, setPlan] = useState<'monthly' | 'yearly'>('monthly')
+  const [method, setMethod] = useState('')
+  const [reference, setReference] = useState('')
+  const [proof, setProof] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [autoBusy, setAutoBusy] = useState<string | null>(null)
+
+  const currency = String(settings.currency || 'MZN')
+  const enabled = settings.prem_enabled === true
+  const pMonthly = Number(settings.prem_price_monthly || 0)
+  const pYearly = Number(settings.prem_price_yearly || 0)
+  const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
+  const autoMethods = [
+    { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
+    { id: 'paypal', name: 'PayPal', on: settings.pm_paypal_enabled === true },
+    { id: 'mpesa', name: 'M-Pesa', on: settings.pm_mpesa_enabled === true },
+    { id: 'emola', name: 'e-Mola', on: settings.pm_emola_enabled === true },
+  ].filter((m) => m.on)
+
+  useEffect(() => {
+    if (!profile) return
+    api.view<{ vip_until: string | null }>('my_cosmetics', {})
+      .then((r) => setVipUntil(r.data?.vip_until || null))
+      .catch(() => setVipUntil(null))
+  }, [profile])
+
+  const isVip = vipUntil ? new Date(vipUntil).getTime() > Date.now() : false
+
+  const payAuto = async (provider: string) => {
+    setAutoBusy(provider)
+    try {
+      const r = await api.paymentsCheckout({ provider, kind: 'premium', plan, phone: '' })
+      if (r.redirect_url) { window.location.href = r.redirect_url; return }
+      if (r.instruction) toast.success(r.instruction)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
+  }
+
+  const submitManual = async () => {
+    if (!profile) return navigate('auth', { tab: 'login', redirect: 'premium' })
+    if (!method && !methods.length) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'payments',
+        payload: {
+          user_id: profile.id, prem_plan: plan, method: method || methods[0]?.name || 'transferência',
+          reference: reference.trim() || null, proof_base64: proof,
+        },
+      })
+      toast.success(t('prem.sent'))
+      setReference(''); setProof(null)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const benefits = [t('prem.b1'), t('prem.b2'), t('prem.b3'), t('prem.b4'), t('prem.b5')]
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-12" data-testid="premium-page">
+      <div className="text-center max-w-2xl mx-auto">
+        <Badge variant="secondary" className="gap-1.5"><Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.premium')}</Badge>
+        <h1 className="text-3xl font-bold mt-4">{t('prem.title')}</h1>
+        <p className="text-muted-foreground mt-3 leading-relaxed">{t('prem.sub')}</p>
+      </div>
+
+      {isVip && (
+        <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5" data-testid="premium-active">
+          <CardContent className="p-5 text-center">
+            <p className="font-semibold text-emerald-700 dark:text-emerald-400">{t('prem.activeTitle')}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('prem.activeUntil')}: {new Date(vipUntil!).toLocaleDateString()}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* benefícios */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-10">
+        {benefits.map((b, i) => (
+          <div key={i} className="rounded-xl border bg-card p-4 flex items-start gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <p className="text-sm">{b}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* planos */}
+      <div className="grid sm:grid-cols-2 gap-5 mt-10 max-w-2xl mx-auto">
+        {(['monthly', 'yearly'] as const).map((pl) => {
+          const price = pl === 'monthly' ? pMonthly : pYearly
+          const selected = plan === pl
+          return (
+            <button key={pl} onClick={() => setPlan(pl)}
+              className={`rounded-2xl border p-6 text-left transition-all ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
+              data-testid={`prem-plan-${pl}`}>
+              <p className="font-semibold">{pl === 'monthly' ? t('prem.planMonthly') : t('prem.planYearly')}</p>
+              <p className="text-3xl font-extrabold text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{pl === 'monthly' ? t('prem.perMonth') : t('prem.perYear')}</p>
+            </button>
+          )
+        })}
+      </div>
+
+      {!enabled ? (
+        <Card className="py-0 mt-10"><CardContent className="p-6 text-center text-sm text-muted-foreground">{t('prem.disabled')}</CardContent></Card>
+      ) : (
+        <div className="mt-10 grid md:grid-cols-2 gap-6">
+          {/* métodos automáticos */}
+          {autoMethods.length > 0 && (
+            <Card className="py-0"><CardContent className="p-6 space-y-3">
+              <p className="font-semibold flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> {t('prem.payAuto')}</p>
+              {autoMethods.map((m) => (
+                <Button key={m.id} variant="outline" className="w-full justify-between" disabled={!!autoBusy}
+                  onClick={() => (profile ? payAuto(m.id) : navigate('auth', { tab: 'login', redirect: 'premium' }))}>
+                  <span>{m.name}</span>
+                  {autoBusy === m.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                </Button>
+              ))}
+            </CardContent></Card>
+          )}
+          {/* transferência manual */}
+          <Card className="py-0"><CardContent className="p-6 space-y-3">
+            <p className="font-semibold flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('prem.payManual')}</p>
+            <p className="text-xs text-muted-foreground">{t('prem.manualHint')}</p>
+            {methods.length > 0 && (
+              <div>
+                <Label>{t('prem.method')}</Label>
+                <Select value={method || methods[0]?.name} onValueChange={setMethod}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {methods.map((m, i) => <SelectItem key={i} value={m.name}>{m.name}{m.details ? ` — ${m.details}` : ''}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div>
+              <Label>{t('st.reference')}</Label>
+              <Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1.5" placeholder={t('prem.refPlaceholder')} />
+            </div>
+            <div>
+              <Label>{t('prem.proof')}</Label>
+              <Input type="file" accept="image/*,application/pdf" className="mt-1.5"
+                onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f)) }} />
+              {proof && <Button variant="ghost" size="sm" className="mt-1 text-rose-600" onClick={() => setProof(null)}>{t('c.remove')}</Button>}
+            </div>
+            <Button className="w-full" onClick={submitManual} disabled={busy} data-testid="prem-submit">
+              {busy ? t('c.loading') : t('prem.submit')}
+            </Button>
+          </CardContent></Card>
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center mt-8 max-w-xl mx-auto">{t('prem.note')}</p>
     </div>
   )
 }

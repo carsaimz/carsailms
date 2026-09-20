@@ -626,3 +626,33 @@ Stage Summary:
 - SQL de migração validado e entregue em download/ + versionado no repo (supabase/migracoes/)
 - 6 categorias, 7 cursos (Introdução ao Desenvolvimento Web, Língua Inglesa — Fundamentos, Inglês Básico, Fundamentos de Programação, Programação em PHP, HTML5 e CSS3 do Zero, Programação em JavaScript), 150 aulas
 - Próximos passos do usuário: colar no SQL Editor do Supabase → Run → verificar notices (esperado 7 cursos/150 aulas) → atribuir formador e preços no painel admin
+
+---
+Task ID: 24
+Agent: Super Z (main)
+Task: v2.23 — Assinatura Premium (mensalidade), Bolsas por mérito, IVA nas facturas
+
+Work Log:
+- Escolha do âmbito a partir do ROADMAP: P5 assinatura premium, P1 bolsas por mérito + IVA (iteração da v2.22), e guard de cursos pagos (buraco de acesso antigo)
+- Schema v2.23 idempotente: payments.prem_plan (check monthly/yearly + índice parcial), tabela merit_rules (kind percent|free, percent, min_points, min_streak, min_courses, scope all|course, course_id, status, starts_at/ends_at, created_by) com RLS de leitura, issue_invoice recriada com snapshot de bill_tax_name/bill_tax_rate e breakdown com imposto incluído (net_amount/tax_amount) + item_title token 'premium_monthly'/'premium_yearly'; pglast validou 416 statements
+- /api/settings: PUBLIC_DEFAULTS + bill_tax_name (IVA), bill_tax_rate (0), prem_enabled (false), prem_price_monthly (500), prem_price_yearly (4500)
+- server-db: meritStatsFor (pontos, streak, cursos concluídos) e bestMeritFor (grátis > maior desconto; tolerante a tabelas em falta)
+- Nova API /api/merit: POST {course_id, user_id?} — elegibilidade + métricas + base/final amount; user_id só para admin (teste de elegibilidade)
+- /api/data: ALLOWED merit_rules e payments.prem_plan; política merit_rules (insert admin + created_by, update/delete admin); payments insert — premium manual com preço do SERVIDOR (prem_enabled/prem_price_*), cupom ignora premium, bolsa automática quando não há cupom (amount e note definidos no servidor); aprovação manual chama ensureVipForPayment; enrollments insert — guard de cursos pagos (não-staff): exige pagamento aprovado OU vip_until activo OU bolsa grátis (também cobre aluno inscrito por si)
+- payments-approve: approveCoursePayment com branch prem_plan (estende VIP em vez de inscrever), extendVipForPremium (meses calendário, base = max(agora, vip_until), notificação in-app), ensureVipForPayment para o fluxo manual
+- /api/payments/checkout: kind 'premium' — plano mensal/anual, preço do servidor, descrição "Assinatura Premium (Mensal|Anual)", cria payments.prem_plan + checkout_ref
+- UI pública: PremiumPage (benefícios, planos seleccionáveis, estado activo via my_cosmetics.vip_until, checkout automático por provedor activo, transferência manual com método/referência/comprovativo fileToBase64, CTAs com redirect para auth); CourseDetailPage — badge "Incluído no Premium" / "Grátis por mérito", preço final com desconto riscado + −X%, goLearn inscreve directamente quando meritFree||isVip
+- UI estudante: PaymentsPage — cartão "Incluído no Premium" com inscrição directa (enrollIncluded), cartão de bolsa aplicada (nome + percentagem), api.meritCheck por curso seleccionado
+- UI admin: MeritAdmin (/admin/merit) — CRUD com formulário completo (critérios, âmbito, datas), activar/suspender, testador de elegibilidade com métricas reais; ADMIN_NAV 'n.merit' (GraduationCap); Settings → Pagamentos — secção Premium (switch + preços) e Facturação ganha bill_tax_name/bill_tax_rate; PaymentsAdmin com badge Premium
+- invoice.tsx: linhas Subtotal (líquido) + IVA (taxa) quando tax_rate > 0; item traduzido via tokens premium_monthly/premium_yearly
+- Navegação: 'Premium' no header público + ⌘K (Crown) + sitemap.xml (prio 0.7); footer v2.23.0
+- i18n: scripts/add_i18n_v223.py — 73 chaves × 8 (prem.* ×25, merit.* ×25, set.* ×8, co.* ×3, st.* ×5, inv.* ×4, n.* ×2, c.remove) = 1375 × 8, 0 em falta; audit_i18n_usage 0 em falta
+- Bump 2.23.0 (package.json, capacitor.config.ts, footer); CHANGELOG v2.23.0; ROADMAP secção v2.23 + P1/P5 actualizados
+- Artefacto de transporte reencontrado e documentado: "[m" desaparece na saída (const [meritInfo → "const eritInfo") — verificar sempre com comparações em processo (python len/contains) antes de "corrigir"
+- Validação: tsc --noEmit 0 erros (fix: insert notifications PromiseLike .catch → .then(ok, err)); eslint 0 erros (11 warnings pré-existentes, nenhum do código novo); npm run build OK (rota /api/merit no bundle); i18n-check 1375×8
+
+Stage Summary:
+- v2.23: monetização completa — mensalidade Premium que desbloqueia todos os cursos pagos (com o mesmo estado VIP da loja), bolsas por mérito com regras server-side para premiar alunos dedicados, e facturas com IVA (imposto incluído) prontas para conformidade fiscal
+- ⚠️ PASSO DO UTILIZADOR: re-importar supabase/schema.sql (idempotente) — cria prem_plan, merit_rules e issue_invoice com IVA; sem isso, bolsas/premium manual não gravam
+- Para activar: Configurações → Pagamentos → Premium (switch + preços mensal/anual na moeda do site); Facturação → Taxa do imposto (ex.: 16) para mostrar o IVA nas facturas; Admin → Bolsas de mérito para criar regras
+- O checkout automático de premium aparece sozinho quando um provedor (Stripe/PayPal/M-Pesa/e-Mola) estiver activo; a transferência manual cai na aprovação normal de pagamentos

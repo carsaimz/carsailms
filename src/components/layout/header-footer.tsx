@@ -85,6 +85,7 @@ export function Header() {
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
     { key: 'n.paths', path: 'paths' },
+    { key: 'n.premium', path: 'premium' },
     { key: 'n.tools', path: 'tools' },
     { key: 'n.testimonials', path: 'testimonials' },
     { key: 'n.partners', path: 'partners' },
@@ -352,7 +353,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
           <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
           <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.22.0</span>
+            <span>Carsai LMS v2.23.0</span>
           </p>
         </div>
       </div>

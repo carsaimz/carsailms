@@ -6,7 +6,7 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,6 +43,7 @@ export const ADMIN_NAV = [
   { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2 },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
+  { key: 'n.merit', path: 'admin/merit', icon: GraduationCap },
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
@@ -1034,7 +1035,13 @@ export function PaymentsAdmin() {
           {filtered.map((p) => (
             <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-52">
-                <p className="font-medium text-sm">{p.course_title || '—'}</p>
+                <p className="font-medium text-sm flex items-center gap-1.5">
+                  {p.course_title || '—'}
+                  {/* v2.23: assinatura Premium (course_id nulo + prem_plan) */}
+                  {(p as unknown as { prem_plan?: string | null }).prem_plan && (
+                    <Badge variant="outline" className="gap-1 border-amber-500/40 text-amber-700 dark:text-amber-400"><Crown className="w-3 h-3" /> Premium</Badge>
+                  )}
+                </p>
                 <p className="text-xs text-muted-foreground">{p.user_name} · {p.method} · {p.reference || '—'} · {fmtDateTime(p.created_at)}</p>
               </div>
               <span className="font-bold">{fmtMoney(p.amount, p.currency)}</span>
@@ -2010,6 +2017,30 @@ export function SettingsAdmin() {
               </div>
               <div><Label>{t('set.billAddr')}</Label><Textarea rows={2} value={String(form.bill_address || '')} onChange={(e) => upd('bill_address', e.target.value)} className="mt-1" /></div>
               <div><Label>{t('set.billNote')}</Label><Textarea rows={2} value={String(form.bill_footer_note || '')} onChange={(e) => upd('bill_footer_note', e.target.value)} className="mt-1" /></div>
+              {/* v2.23: IVA — aparece nas facturas quando a taxa > 0 (preço com imposto incluído) */}
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <div><Label>{t('set.billTaxName')}</Label><Input value={String(form.bill_tax_name || 'IVA')} onChange={(e) => upd('bill_tax_name', e.target.value)} className="mt-1" /></div>
+                <div><Label>{t('set.billTaxRate')}</Label>
+                  <Input type="number" min={0} max={25} step={0.5} value={String(form.bill_tax_rate ?? 0)} onChange={(e) => upd('bill_tax_rate', Number(e.target.value))} className="mt-1" dir="ltr" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('set.billTaxHint')}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* v2.23: Assinatura Premium — acesso ilimitado por mensalidade */}
+            <div className="border-t pt-4 space-y-3" data-testid="premium-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><Crown className="w-4 h-4 text-amber-500" /> {t('set.premium')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.premHint')}</p>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={form.prem_enabled === true} onCheckedChange={(v) => upd('prem_enabled', v)} /> {t('set.premEnabled')}
+              </label>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <div><Label>{t('set.premMonthly')}</Label>
+                  <Input type="number" min={0} value={String(form.prem_price_monthly ?? 0)} onChange={(e) => upd('prem_price_monthly', Number(e.target.value))} className="mt-1" dir="ltr" /></div>
+                <div><Label>{t('set.premYearly')}</Label>
+                  <Input type="number" min={0} value={String(form.prem_price_yearly ?? 0)} onChange={(e) => upd('prem_price_yearly', Number(e.target.value))} className="mt-1" dir="ltr" /></div>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('set.premPricesHint')}</p>
             </div>
 
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
@@ -2756,6 +2787,228 @@ export function GamificationAdmin() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// v2.23: Bolsas por mérito — descontos/inscrição grátis por pontos, streak e conclusões
+// ─────────────────────────────────────────────────────────────
+interface MeritRule {
+  id: string; name: string; description?: string | null
+  kind: 'percent' | 'free'; percent: number
+  min_points: number; min_streak: number; min_courses: number
+  scope: 'all' | 'course'; course_id?: string | null
+  status: number; starts_at?: string | null; ends_at?: string | null
+}
+
+export function MeritAdmin() {
+  const { t } = useI18n()
+  const [rules, setRules] = useState<MeritRule[] | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [form, setForm] = useState<Partial<MeritRule>>({ name: '', kind: 'percent', percent: 25, min_points: 0, min_streak: 0, min_courses: 0, scope: 'all', status: 1 })
+  const [editing, setEditing] = useState<string | null>(null)
+  // v2.23: pré-visualização de elegibilidade (admin testa outro utilizador)
+  const [testCourse, setTestCourse] = useState('')
+  const [testUser, setTestUser] = useState('')
+  const [testResult, setTestResult] = useState<{ eligible: boolean; kind?: string | null; percent?: number; rule_name?: string | null; stats?: { points: number; streak: number; completed: number } } | null>(null)
+  const [testing, setTesting] = useState(false)
+
+  const load = useCallback(() => {
+    api.data<MeritRule[]>({ op: 'select', table: 'merit_rules', order: { col: 'created_at', ascending: false } })
+      .then((r) => setRules((r.data as unknown as MeritRule[]) || []))
+      .catch(() => setRules([]))
+    api.data<Course[]>({ op: 'select', table: 'courses', order: { col: 'created_at', ascending: false } })
+      .then((r) => setCourses((r.data as unknown as Course[]) || []))
+      .catch(() => setCourses([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!form.name?.trim()) return toast.error(t('c.error'))
+    const payload = {
+      name: form.name.trim().slice(0, 120),
+      description: form.description?.trim().slice(0, 400) || null,
+      kind: form.kind || 'percent',
+      percent: Number(form.percent) || 0,
+      min_points: Number(form.min_points) || 0,
+      min_streak: Number(form.min_streak) || 0,
+      min_courses: Number(form.min_courses) || 0,
+      scope: form.scope || 'all',
+      course_id: form.scope === 'course' ? (form.course_id || null) : null,
+      status: form.status ?? 1,
+      starts_at: form.starts_at || null,
+      ends_at: form.ends_at || null,
+    }
+    try {
+      if (editing) {
+        await api.data({ op: 'update', table: 'merit_rules', filters: [{ op: 'eq', col: 'id', val: editing }], payload })
+        setEditing(null)
+      } else {
+        await api.data({ op: 'insert', table: 'merit_rules', payload })
+      }
+      toast.success(t('c.saved'))
+      setForm({ name: '', kind: 'percent', percent: 25, min_points: 0, min_streak: 0, min_courses: 0, scope: 'all', status: 1 })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const edit = (r: MeritRule) => {
+    setEditing(r.id)
+    setForm({ ...r })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const del = async (r: MeritRule) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'merit_rules', filters: [{ op: 'eq', col: 'id', val: r.id }] })
+    load()
+  }
+
+  const toggle = async (r: MeritRule) => {
+    await api.data({ op: 'update', table: 'merit_rules', filters: [{ op: 'eq', col: 'id', val: r.id }], payload: { status: r.status ? 0 : 1 } })
+    load()
+  }
+
+  const runTest = async () => {
+    if (!testCourse || !testUser.trim()) return
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const r = await api.meritCheck(testCourse, testUser.trim())
+      setTestResult(r)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setTesting(false) }
+  }
+
+  if (!rules) return <Loading />
+  return (
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-merit">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><GraduationCap className="w-6 h-6 text-emerald-600" /> {t('merit.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('merit.subtitle')}</p>
+      </div>
+
+      {/* formulário */}
+      <Card className="py-0"><CardContent className="p-4 space-y-3">
+        <p className="text-sm font-semibold">{editing ? t('merit.edit') : t('merit.new')}</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div><Label>{t('merit.name')}</Label>
+            <Input value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" data-testid="merit-name" /></div>
+          <div><Label>{t('merit.kind')}</Label>
+            <Select value={form.kind || 'percent'} onValueChange={(v) => setForm({ ...form, kind: v as 'percent' | 'free' })}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="percent">{t('merit.kindPercent')}</SelectItem>
+                <SelectItem value="free">{t('merit.kindFree')}</SelectItem>
+              </SelectContent>
+            </Select></div>
+        </div>
+        {form.kind === 'percent' && (
+          <div className="max-w-xs"><Label>{t('merit.percent')}</Label>
+            <Input type="number" min={1} max={100} value={form.percent ?? ''} onChange={(e) => setForm({ ...form, percent: Number(e.target.value) })} className="mt-1" /></div>
+        )}
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">{t('merit.criteria')}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div><Label>{t('merit.minPoints')}</Label>
+              <Input type="number" min={0} value={form.min_points ?? ''} onChange={(e) => setForm({ ...form, min_points: Number(e.target.value) })} className="mt-1" /></div>
+            <div><Label>{t('merit.minStreak')}</Label>
+              <Input type="number" min={0} value={form.min_streak ?? ''} onChange={(e) => setForm({ ...form, min_streak: Number(e.target.value) })} className="mt-1" /></div>
+            <div><Label>{t('merit.minCourses')}</Label>
+              <Input type="number" min={0} value={form.min_courses ?? ''} onChange={(e) => setForm({ ...form, min_courses: Number(e.target.value) })} className="mt-1" /></div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">{t('merit.criteriaHint')}</p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div><Label>{t('merit.scope')}</Label>
+            <Select value={form.scope || 'all'} onValueChange={(v) => setForm({ ...form, scope: v as 'all' | 'course' })}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('merit.scopeAll')}</SelectItem>
+                <SelectItem value="course">{t('merit.scopeCourse')}</SelectItem>
+              </SelectContent>
+            </Select></div>
+          {form.scope === 'course' && (
+            <div><Label>{t('merit.course')}</Label>
+              <Select value={form.course_id || ''} onValueChange={(v) => setForm({ ...form, course_id: v })}>
+                <SelectTrigger className="mt-1"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
+                <SelectContent>
+                  {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+                </SelectContent>
+              </Select></div>
+          )}
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div><Label>{t('merit.starts')}</Label>
+            <Input type="date" value={form.starts_at ? String(form.starts_at).slice(0, 10) : ''} onChange={(e) => setForm({ ...form, starts_at: e.target.value || null })} className="mt-1" dir="ltr" /></div>
+          <div><Label>{t('merit.ends')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
+            <Input type="date" value={form.ends_at ? String(form.ends_at).slice(0, 10) : ''} onChange={(e) => setForm({ ...form, ends_at: e.target.value || null })} className="mt-1" dir="ltr" /></div>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={save} data-testid="merit-save"><Save className="w-4 h-4 mr-1.5" /> {editing ? t('c.save') : t('merit.new')}</Button>
+          {editing && <Button variant="outline" onClick={() => { setEditing(null); setForm({ name: '', kind: 'percent', percent: 25, min_points: 0, min_streak: 0, min_courses: 0, scope: 'all', status: 1 }) }}>{t('c.cancel')}</Button>}
+        </div>
+      </CardContent></Card>
+
+      {/* lista */}
+      {rules.length === 0 ? (
+        <Empty icon={GraduationCap} title={t('merit.empty')} />
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {rules.map((r) => (
+            <Card key={r.id} className="py-0"><CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{r.name}</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {r.kind === 'free' ? t('merit.kindFree') : `−${r.percent}%`}
+                    {' · '}{t('merit.minPoints')}: {r.min_points} · {t('merit.minStreak')}: {r.min_streak} · {t('merit.minCourses')}: {r.min_courses}
+                  </p>
+                  {r.scope === 'course' && <p className="text-xs mt-1 inline-flex items-center gap-1 bg-secondary rounded px-1.5 py-0.5"><BookOpen className="w-3 h-3" /> {courses.find((c) => c.id === r.course_id)?.title || '—'}</p>}
+                  {(r.starts_at || r.ends_at) && <p className="text-xs text-muted-foreground mt-1" dir="ltr">{r.starts_at ? fmtDate(String(r.starts_at)) : '…'} → {r.ends_at ? fmtDate(String(r.ends_at)) : '∞'}</p>}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button size="icon" variant="ghost" onClick={() => toggle(r)} title={r.status ? t('s.suspended') : t('s.active')}>
+                    {r.status ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-muted-foreground" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => edit(r)}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(r)}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+
+      {/* pré-visualização de elegibilidade */}
+      <Card className="py-0"><CardContent className="p-4 space-y-3">
+        <p className="text-sm font-semibold">{t('merit.test')}</p>
+        <p className="text-xs text-muted-foreground">{t('merit.testHint')}</p>
+        <div className="grid sm:grid-cols-2 gap-2">
+          <div><Label>{t('merit.testUser')}</Label>
+            <Input value={testUser} onChange={(e) => setTestUser(e.target.value)} className="mt-1" placeholder="id do perfil (uuid)" dir="ltr" data-testid="merit-test-user" /></div>
+          <div><Label>{t('merit.course')}</Label>
+            <Select value={testCourse} onValueChange={setTestCourse}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
+              <SelectContent>
+                {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+              </SelectContent>
+            </Select></div>
+        </div>
+        <Button variant="outline" onClick={runTest} disabled={!testCourse || !testUser.trim() || testing}>
+          {testing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Search className="w-4 h-4 mr-1.5" />} {t('merit.test')}
+        </Button>
+        {testResult && (
+          <div className={`rounded-lg px-3 py-2 text-sm ${testResult.eligible ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-secondary/60 text-muted-foreground'}`} data-testid="merit-test-result">
+            {testResult.eligible
+              ? `${t('merit.eligible')} — ${testResult.kind === 'free' ? t('merit.kindFree') : `−${testResult.percent}%`} (${testResult.rule_name || '—'})`
+              : t('merit.notEligible')}
+            {testResult.stats && (
+              <p className="text-xs mt-1 text-muted-foreground">{t('merit.minPoints')}: {testResult.stats.points} · {t('merit.minStreak')}: {testResult.stats.streak} · {t('merit.minCourses')}: {testResult.stats.completed}</p>
+            )}
+          </div>
+        )}
+      </CardContent></Card>
     </div>
   )
 }

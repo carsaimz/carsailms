@@ -5,6 +5,21 @@ All notable changes to this project are documented here (PT/EN).
 
 Formato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v2.23.0] — 2026-09-21
+
+### Novas funcionalidades / Features
+- feat: **assinatura Premium (mensalidade)** — nova página pública `/premium` com planos mensal/anual, benefícios e estado da assinatura; compra por **checkout automático** (Stripe/PayPal/M-Pesa/e-Mola) ou **transferência manual** (método + comprovativo, aprovada pelo admin); o preço é definido **no servidor** (Configurações → Pagamentos → Premium); a aprovação (manual ou automática) **estende o `vip_until`** com idempotência e notifica o utilizador; enquanto a assinatura estiver activa, a inscrição em cursos pagos é **grátis e directa** — badge "Incluído no Premium" na página do curso e botão de inscrição na página de pagamentos / premium subscription with auto + manual checkout, server-priced, extending VIP and unlocking free enrolment in paid courses
+- feat: **bolsas por mérito** — nova tabela `merit_rules` com regras (desconto % ou inscrição grátis) por critérios de **pontos, ofensiva de estudo (dias) e cursos concluídos**, âmbito todos-ou-curso, janela de datas e estado; avaliação **server-side** (`bestMeritFor`) escolhe a melhor regra elegível; o desconto aplica-se **automaticamente** no envio do pagamento (sem empilhar com cupons) e a inscrição grátis é permitida directamente no servidor; badge "Bolsa de mérito" na página do curso e cartão explicativo nos pagamentos; gestão em `/admin/merit` (CRUD + testador de elegibilidade com métricas reais do utilizador) / merit-based scholarships enforced server-side
+- feat: **guard de cursos pagos** — a inscrição directa por API num curso pago exige **pagamento aprovado, assinatura Premium activa ou bolsa de inscrição grátis** (fecha um buraco antigo; staff/admin não é afectado; matrícula em lote e aprovações automáticas mantêm-se) / paid-course enrolment guard closes an access hole
+- feat: **IVA nas facturas** (iteração da v2.22) — Configurações → Pagamentos → Facturação ganha **nome e taxa do imposto**; a função `issue_invoice` faz *snapshot* fiscal e calcula o breakdown **com imposto incluído** (subtotal líquido + imposto + total) em `invoice_meta`; a página da factura mostra as novas linhas quando a taxa > 0 / tax-inclusive invoice breakdown
+
+### Técnico / Technical
+- chore: schema v2.23 idempotente — `payments.prem_plan` (+ índice parcial), tabela `merit_rules` com RLS de leitura, `issue_invoice` recriada com IVA e títulos Premium — **re-importar `supabase/schema.sql`**
+- chore: nova API `/api/merit` (elegibilidade + pré-visualização para admins) e helpers `meritStatsFor`/`bestMeritFor` em server-db; `/api/payments/checkout` aceita `kind: 'premium'` com preço do servidor; `extendVipForPremium`/`ensureVipForPayment` em payments-approve
+- chore: `/api/data` — ALLOWED com `merit_rules` e `payments.prem_plan`; inserção de pagamentos com preço Premium no servidor e desconto de bolsa automático; aprovação manual chama `ensureVipForPayment`; política de `merit_rules` (leitura pública, escrita admin)
+- chore: navegação — "Premium" no menu público, ⌘K e sitemap; "Bolsas de mérito" na nav do admin; badge Premium na gestão de pagamentos
+- chore: bump 2.23.0; i18n: 73 chaves novas × 8 idiomas (`prem.*` ×25, `merit.*` ×25, `set.*` ×8, `co.*` ×3, `st.*` ×5, `inv.*` ×4, `n.*` ×2, `c.remove`) — 1375 chaves × 8, **0 em falta**; auditoria de uso limpa
+
 ## [v2.22.0] — 2026-09-21
 
 ### Novas funcionalidades / Features

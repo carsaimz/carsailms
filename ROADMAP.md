@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.23 — Assinatura Premium, Bolsas por mérito, IVA nas facturas (2026-09-21)
+- [x] **Assinatura Premium (P5)**: página pública `/premium` com planos mensal/anual e benefícios; checkout automático (Stripe/PayPal/M-Pesa/e-Mola) **e** transferência manual com comprovativo; preços definidos no servidor (Configurações → Pagamentos); aprovação estende `vip_until` com idempotência + notificação; assinantes inscrevem-se **grátis** em cursos pagos (badge "Incluído no Premium" no curso, botão directo nos pagamentos) / premium subscription end-to-end
+- [x] **Bolsas por mérito (P1)**: regras admin (`/admin/merit`) com desconto % ou inscrição grátis por pontos, ofensiva e cursos concluídos; âmbito todos/curso + janela de datas; avaliação e aplicação **server-side** (desconto automático no pagamento; inscrição grátis directa); badge no curso e testador de elegibilidade no admin / merit scholarships
+- [x] **Guard de cursos pagos**: inscrição por API em curso pago exige pagamento aprovado, Premium activo ou bolsa grátis — fecha buraco de acesso antigo / paid-course enrolment guard
+- [x] **IVA nas facturas**: nome + taxa do imposto nas Configurações; `issue_invoice` com snapshot e breakdown com imposto incluído (subtotal + imposto + total) na página da factura / tax-inclusive invoices
+- [x] i18n: 73 chaves novas × 8 idiomas — 1375 chaves × 8, 0 em falta
+
 ### v2.22 — Matrícula em lote, pré-requisitos rígidos, facturas (2026-09-21)
 - [x] **Matrícula em lote institucional** (P5): cola a lista de e-mails e inscreve todos no curso — quem já tem conta é inscrito, quem não tem recebe **conta criada automaticamente** com palavra-passe temporária e **link de configuração de acesso** copiável; convite por e-mail brandido com SMTP; relatório por e-mail + registo em `activity_logs`; disponível ao admin (todos os cursos) e ao formador (próprios cursos) em `admin/bulk-enroll` e `instructor/bulk-enroll` / bulk enrollment for schools & companies
 - [x] **Pré-requisitos rígidos em trilhas** (P2): interruptor "Modo sequencial" no admin; bloqueio por cadeado no detalhe da trilha e nas "Minhas trilhas"; **reforçado no servidor** — inscrição no curso seguinte é recusada até concluir os anteriores / rigid sequential prerequisites, server-enforced
@@ -222,10 +229,11 @@
 
 ### P1 — Pagamentos e monetização
 - [ ] Activar credenciais reais nos clientes v2.18: Stripe (sk_live), PayPal (client/secret), M-Pesa Vodacom (API key/public key/sp code), e-Mola (base URL/API key/wallet) em **Configurações → Pagamentos** — os clientes e a cadeia confirm/webhook já estão prontos
-- [x] Facturação automática (PDF com número fiscal, IVA) — **v2.22: facturas INV-AAAA-###### emitidas na aprovação de pagamentos/doações (manual e automática) com snapshot fiscal, página /invoice com impressão em PDF e dados da organização em Configurações → Pagamentos; IVA calculado fica para iteração futura**
+- [x] Facturação automática (PDF com número fiscal, IVA) — **v2.22: facturas INV-AAAA-###### emitidas na aprovação de pagamentos/doações (manual e automática) com snapshot fiscal, página /invoice com impressão em PDF e dados da organização em Configurações → Pagamentos; v2.23: IVA com imposto incluído (subtotal + imposto) configurável em Facturação**
 - [x] Cupões com restrição por curso/categoria e relatório de uso — **v2.12: cupom aplicável no pagamento, validação server-side, consumo na aprovação, relatório em admin/coupons**
 - [x] Integrações de pagamento automático (SDKs/clients) — **v2.18: Stripe/PayPal/M-Pesa/e-Mola com checkout, confirmação no retorno e webhooks; falta colar credenciais reais**
-- [ ] Bursas/descontos por mérito (regras no admin)
+- [x] Bursas/descontos por mérito (regras no admin) — **v2.23: /admin/merit com regras de desconto % ou inscrição grátis por pontos/ofensiva/cursos concluídos, aplicação e elegibilidade avaliadas no servidor**
+- [x] Assinatura premium paga (acesso ilimitado por mensalidade — a base VIP por pontos existe na loja v2.18) — **v2.23: /premium com planos mensal/anual, checkout automático + manual, preços no servidor, aprovação estende vip_until, inscrição grátis em cursos pagos**
 
 ### P2 — Aprendizagem
 - [ ] Player de vídeo melhorado (marca de água ✓ v2.10, velocidade ✓ v2.10, **legendas VTT ✓ v2.18** para vídeos directos; YouTube usa as legendas do próprio vídeo)
@@ -270,7 +278,7 @@
 - [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
 - [x] Programa de referências (link único por aluno com recompensa) — **v2.14 concluído: código CRS-XXXXXX, link de convite, +50/+20 pontos, notificação e página student/referrals**
 - [x] Loja de itens digitais comprados com pontos (tags/molduras/VIP) — **v2.18 concluída: /student/shop + /admin/shop; monetização externa (templates a dinheiro) continua em aberto**
-- [ ] Assinatura premium paga (acesso ilimitado por mensalidade — a base VIP por pontos existe na loja v2.18)
+- [x] Assinatura premium paga (acesso ilimitado por mensalidade) — **v2.23 concluída (ver P1): /premium com planos mensal/anual, checkout automático + manual, preços no servidor, aprovação estende vip_until, inscrição grátis em cursos pagos**
 - [ ] App iOS (Capacitor) quando houver conta Apple Developer
 - [x] Parcerias com escolas/empresas: matrícula em lote — **v2.22: /admin/bulk-enroll inscreve turmas inteiras colando e-mails, criando contas com link de acesso copiável; facturas com dados da organização; gestão de contas institucionais propriamente dita (sub-contas/roles) fica para iteração futura**
 

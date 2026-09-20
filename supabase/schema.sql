@@ -1673,5 +1673,156 @@ revoke all on function public.issue_invoice(uuid, uuid) from public, anon, authe
 grant execute on function public.issue_invoice(uuid, uuid) to service_role;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.22
+-- v2.23 — Assinatura Premium, Bolsas por mérito, IVA nas facturas
+-- (idempotente — seguro re-executar, não perde dados)
+-- ============================================================
+
+-- ── Premium: pagamentos de assinatura (mensal/anual) — course_id fica a null ──
+alter table payments add column if not exists prem_plan text
+  check (prem_plan is null or prem_plan in ('monthly','yearly'));
+create index if not exists idx_payments_prem on payments(prem_plan) where prem_plan is not null;
+
+-- ── Bolsas por mérito: regras de desconto/inscrição grátis por critérios ──
+create table if not exists merit_rules (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  description text,
+  kind text not null default 'percent' check (kind in ('percent','free')),
+  percent integer not null default 0 check (percent between 0 and 100),
+  min_points integer not null default 0,
+  min_streak integer not null default 0,
+  min_courses integer not null default 0,
+  scope text not null default 'all' check (scope in ('all','course')),
+  course_id uuid references courses(id) on delete cascade,
+  status smallint not null default 1,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_merit_rules_status on merit_rules(status);
+alter table merit_rules enable row level security;
+drop policy if exists "merit_rules_read" on merit_rules;
+create policy "merit_rules_read" on merit_rules for select using (true);
+-- escrita apenas via service_role (API /api/data com políticas de admin)
+
+-- ── Facturas com IVA: recomputa issue_invoice com taxa snapshot e itens premium ──
+create or replace function public.issue_invoice(p_payment_id uuid default null, p_donation_id uuid default null)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_year int := extract(year from now());
+  v_seq int;
+  v_number text;
+  v_existing text;
+  v_user uuid;
+  v_amount numeric;
+  v_currency text;
+  v_meta jsonb;
+  v_org text; v_nif text; v_addr text; v_note text;
+  v_tax_name text; v_tax_rate numeric;
+  v_prem_plan text;
+  v_attempt int := 0;
+begin
+  -- idempotência: já existe factura para este pagamento/doação?
+  if p_payment_id is not null then
+    select number into v_existing from invoices where payment_id = p_payment_id limit 1;
+  elsif p_donation_id is not null then
+    select number into v_existing from invoices where donation_id = p_donation_id limit 1;
+  end if;
+  if v_existing is not null then
+    return v_existing;
+  end if;
+
+  -- snapshot dos dados fiscais da organização (site_settings)
+  select
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_org_name'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_nif'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_address'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_footer_note'), ''),
+    coalesce((select value #>> '{}' from site_settings where key = 'bill_tax_name'), 'IVA'),
+    coalesce((select (value #>> '{}')::numeric from site_settings where key = 'bill_tax_rate'), 0)
+  into v_org, v_nif, v_addr, v_note, v_tax_name, v_tax_rate;
+
+  if p_payment_id is not null then
+    select p.user_id, p.amount, p.currency, p.prem_plan,
+      jsonb_build_object(
+        'buyer_name', coalesce(pr.full_name, ''),
+        'buyer_email', coalesce(pr.email, ''),
+        'item_title', case
+          when p.prem_plan = 'monthly' then 'premium_monthly'
+          when p.prem_plan = 'yearly' then 'premium_yearly'
+          else coalesce(c.title, '') end,
+        'method', p.method,
+        'reference', p.reference,
+        'org_name', v_org, 'org_nif', v_nif, 'org_address', v_addr, 'footer_note', v_note
+      )
+      into v_user, v_amount, v_currency, v_prem_plan, v_meta
+      from payments p
+      left join profiles pr on pr.id = p.user_id
+      left join courses c on c.id = p.course_id
+      where p.id = p_payment_id;
+    if v_user is null then
+      return null;
+    end if;
+  elsif p_donation_id is not null then
+    select null::uuid, d.amount, d.currency,
+      jsonb_build_object(
+        'buyer_name', coalesce(d.donor_name, ''),
+        'buyer_email', coalesce(d.email, ''),
+        'item_title', 'donation',
+        'method', d.method,
+        'reference', d.reference,
+        'org_name', v_org, 'org_nif', v_nif, 'org_address', v_addr, 'footer_note', v_note
+      )
+      into v_user, v_amount, v_currency, v_meta
+      from donations d
+      where d.id = p_donation_id;
+    if v_amount is null then
+      return null;
+    end if;
+  else
+    return null;
+  end if;
+
+  -- IVA (preço com imposto incluído — prática comum em Moçambique):
+  -- líquido = total / (1 + taxa), imposto = total − líquido
+  if v_tax_rate > 0 then
+    v_meta := v_meta
+      || jsonb_build_object(
+        'tax_name', v_tax_name,
+        'tax_rate', v_tax_rate,
+        'net_amount', round(v_amount / (1 + v_tax_rate / 100.0), 2),
+        'tax_amount', round(v_amount - (v_amount / (1 + v_tax_rate / 100.0)), 2)
+      );
+  end if;
+
+  -- número sequencial por ano com retry (defesa contra corridas)
+  loop
+    v_attempt := v_attempt + 1;
+    select coalesce(max(seq), 0) + 1 into v_seq from invoices where number like 'INV-' || v_year || '-%';
+    v_number := 'INV-' || v_year || '-' || lpad(v_seq::text, 6, '0');
+    begin
+      insert into invoices (user_id, payment_id, donation_id, kind, number, seq, amount, currency, status, invoice_meta)
+        values (v_user, p_payment_id, p_donation_id,
+                case when p_payment_id is not null then 'course' else 'donation' end,
+                v_number, v_seq, v_amount, coalesce(v_currency, 'MZN'), 'paid', v_meta);
+      return v_number;
+    exception when unique_violation then
+      if v_attempt >= 5 then
+        return null;
+      end if;
+    end;
+  end loop;
+end;
+$$;
+
+revoke all on function public.issue_invoice(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.issue_invoice(uuid, uuid) to service_role;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.23
 -- ============================================================
