@@ -716,3 +716,20 @@ Stage Summary:
 - ⚠️ Sem passos de utilizador obrigatórios nesta ronda (não há schema novo); para reaproveitar o wizard: definir SUPABASE_DB_URL ou SUPABASE_ACCESS_TOKEN+SUPABASE_PROJECT_REF nas env vars
 - Windows/Android: Actions → windows-build / android-build → Run workflow (ou tag v*) → artefactos .exe / APK+AAB anexados à release
 - Hotfix pós-rebase: dependabot tinha fundido majors que quebravam (lucide-react 1.47 removeu ícones de marca, recharts 3 quebra chart.tsx, prisma 7 quebra generate, react-day-picker 10 quebra calendar, typescript 7 incompatível com ts-eslint) — fixados lucide-react@0.525.0, recharts@^2.15.4, react-day-picker@9.8.0, prisma@6.11.1, @prisma/client@6.19.3, typescript@5.9.3; dependabot.yml com ignore de majors; revalidado tsc/eslint/build/i18n
+
+---
+Task ID: 26-deploy
+Agent: Super Z (main)
+Task: Diagnóstico do deploy travado da v2.25
+
+Work Log:
+- Push 4966c5d (v2.25.0) + b07bcc4/6a98ac2 (fix deps) em main; produção continuou v2.24.0
+- Causa: dependabot fundiu majors durante a ronda (recharts 3.10.1 via #8, lucide-react 1.47.0, prisma 7.10.0, react-day-picker 10, typescript 7, react-resizable-panels 4 via #31/#33) — package.json dessincronizado com bun.lock quebrou o install congelado da Vercel; deploys falham desde ~04:03
+- Correcções aplicadas e push (6a98ac2): pins lucide-react 0.525→(0.577.0 do dependabot aceito, ícones de marca confirmados), recharts ^2.15.4, react-day-picker ^9.8.0→9.14.0 remoto, prisma 6.19.3/@prisma/client 6.19.3, typescript 5.9.3, react-resizable-panels 3.0.6; bun.lock REMOVIDO do repo (Vercel usa package-lock.json — npm — sempre sincronizado pelo dependabot); dependabot.yml ignora majors dos pacotes sensíveis; deploy-vercel.yml: branches malformado "ain]" → "[main]" (o gatilho por push nunca funcionou — typo desde o commit inicial 7433042; os deploys de v2.22–2.24 vinham da integração nativa da Vercel)
+- Trigger extra f5a2c12 (commit vazio); produção mantém v2.24.0 após ~1,5 h — deploy não disparou nem via integração nativa nem via workflow
+- Sem token Vercel/GitHub no ambiente (repo privado) — não é possível inspecionar Actions/Vercel daqui
+
+Stage Summary:
+- Código v2.25.0 completo, validado (tsc/eslint/build/i18n 1430×8) e em main (f5a2c12)
+- PRÓXIMO PASSO DO UTILIZADOR: ver github.com/carsaimz/carsailms/actions (run deploy-vercel do último push) — se "VERCEL_TOKEN ausente", configurar segredos VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID; ou no dashboard da Vercel fazer "Redeploy" do commit f5a2c12 — com o bun.lock removido e os pins alinhados, o build passa e o rodapé passa a v2.25.0
+- Depois: Actions → windows-build / android-build para gerar .exe / APK+AAB da v2.25
