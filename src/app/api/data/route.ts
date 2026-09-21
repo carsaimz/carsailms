@@ -276,6 +276,27 @@ async function handleData(req: NextRequest) {
       if (body.op === 'select') break
       if (!uid) return deny('Sessão necessária')
       if (payload && payload.user_id !== uid && !isStaff) return deny('Sem permissão')
+      // v2.25: progressão sequencial — o estudante só conclui uma aula quando
+      // TODAS as anteriores (por sort_order) estão concluídas; staff não é bloqueado
+      if ((body.op === 'upsert' || body.op === 'insert') && payload?.is_completed === true && !isStaff) {
+        try {
+          const lid = String(payload.lesson_id || '')
+          const { data: ls } = await db().from('lessons').select('id, course_id, sort_order').eq('id', lid).maybeSingle()
+          const row = ls as unknown as { id: string; course_id: string; sort_order: number } | null
+          if (row?.course_id) {
+            const { data: sibs } = await db().from('lessons').select('id, sort_order').eq('course_id', row.course_id).order('sort_order')
+            const list = (sibs as unknown as { id: string; sort_order: number }[]) || []
+            const pos = list.findIndex((l) => l.id === lid)
+            if (pos > 0) {
+              const prevIds = list.slice(0, pos).map((l) => l.id)
+              const { data: prog } = await db().from('lesson_progress').select('lesson_id, is_completed').eq('user_id', payload.user_id).in('lesson_id', prevIds)
+              const doneIds = new Set((((prog as unknown as { lesson_id: string; is_completed: boolean }[]) || [])).filter((p) => p.is_completed).map((p) => p.lesson_id))
+              const missing = prevIds.filter((id2) => !doneIds.has(id2))
+              if (missing.length) return deny('Conclui as aulas anteriores primeiro (faltam ' + missing.length + ')')
+            }
+          }
+        } catch { /* tabelas em falta — não bloqueia a progressão */ }
+      }
       break
     case 'payments':
       if (body.op === 'select' && !isStaff) { filters.push({ op: 'eq', col: 'user_id', val: uid }); }

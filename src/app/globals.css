@@ -250,3 +250,37 @@
 .carsai-quill .ql-editor ol > li::marker { color: var(--foreground); }
 .carsai-quill .ql-editor a { color: var(--primary); }
 .carsai-quill .ql-snow.ql-toolbar button svg { transition: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   v2.25 — Prevenção global de overflow horizontal
+   URLs, IDs, e-mails e links longos passam a QUEBRAR (wrap) em vez
+   de arrastar a página para o lado ou sair de dentro dos cards.
+   overflow-wrap: anywhere só actua quando uma palavra não cabe —
+   não muda o aspecto normal do texto.
+   ═════════════════════════════════════════════════════════════ */
+p, h1, h2, h3, h4, h5, h6, span, a, li, td, th, label, button, code, small, strong, em {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* tabelas: nunca estouram o contentor — quebram ou fazem scroll horizontal */
+table {
+  max-width: 100%;
+}
+td, th {
+  overflow-wrap: anywhere;
+}
+/* conteúdo rico (Quill/HTML das aulas, blog, descrições) — imagens e iframes
+   embedados nunca ultrapassam o card */
+.rich-content img, .rich-content video, .rich-content iframe,
+.rich-content table, .rich-content pre,
+.prose img, .prose video, .prose iframe, .prose table, .prose pre {
+  max-width: 100%;
+}
+.rich-content pre, .prose pre {
+  overflow-x: auto;
+}
+/* pre/code longos fazem scroll em vez de estourar */
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+}

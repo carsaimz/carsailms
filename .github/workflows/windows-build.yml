@@ -1,0 +1,118 @@
+# 🪟 Carsai LMS — Build Windows (100% GitHub Actions — sem PC / no PC needed)
+# PT: Gera o instalador .exe (NSIS) e a versão portátil do programa Windows.
+#     A app é um shell Electron que carrega a plataforma web (sempre actualizada).
+# EN: Produces the Windows .exe installer (NSIS) and the portable build.
+#     The app is an Electron shell that loads the web platform (always up to date).
+#
+# Quando corre / When it runs:
+#   • manualmente (Actions → windows-build → Run workflow)
+#   • em tags v*.*.*  / on v*.*.* tags
+#   • após o workflow 'release'  / after the 'release' workflow
+# Artefactos em "Actions → run → Artifacts" e anexados à Release.
+# Artifacts under "Actions → run → Artifacts" and attached to the Release.
+name: windows-build
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Tipo de build / Build type'
+        type: choice
+        default: both
+        options: [both, installer, portable]
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows — Electron (Setup .exe + Portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Variáveis / Variables
+        id: vars
+        shell: bash
+        run: |
+          git fetch --tags --force 2>/dev/null || true
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            echo "attach=true" >> $GITHUB_OUTPUT
+          elif [[ $GITHUB_REF == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "attach=true" >> $GITHUB_OUTPUT
+          else
+            VERSION="2.25.0"
+            echo "attach=false" >> $GITHUB_OUTPUT
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Alinhar versão com a tag / Align version with tag
+        shell: bash
+        run: |
+          cd desktop
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            p.version = '${{ steps.vars.outputs.version }}';
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+            console.log('desktop version →', p.version);
+          "
+
+      - name: Instalar dependências / Install deps
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: 🔨 Build (NSIS + Portable)
+        working-directory: desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BT="${{ github.event.inputs.build_type || 'both' }}"
+          if [ "$BT" = "installer" ]; then
+            npx electron-builder --win nsis
+          elif [ "$BT" = "portable" ]; then
+            npx electron-builder --win portable
+          else
+            npx electron-builder --win nsis portable
+          fi
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: carsai-lms-windows-v${{ steps.vars.outputs.version }}
+          path: desktop/dist/*.exe
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: 🚀 Anexar à Release / Attach to Release
+        if: steps.vars.outputs.attach == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.vars.outputs.version }}
+          files: desktop/dist/*.exe
+
+      - name: Resumo / Summary
+        shell: bash
+        run: |
+          {
+            echo "### 🪟 Windows build v${{ steps.vars.outputs.version }}"
+            echo ""
+            echo "| Artefacto / Artifact | Tipo / Type |"
+            echo "|---|---|"
+            echo "| CarsaiLMS-Setup-v${{ steps.vars.outputs.version }}.exe | Instalador / Installer (NSIS) |"
+            echo "| CarsaiLMS-Portable-v${{ steps.vars.outputs.version }}.exe | Portátil / Portable |"
+          } >> $GITHUB_STEP_SUMMARY

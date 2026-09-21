@@ -5,6 +5,29 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.25 — Malipo ya usajili
+  'ck.title': 'Kamilisha usajili', 'ck.summary': 'Muhtasari wa oda',
+  'ck.subtotal': 'Bei ya msingi', 'ck.total': 'Jumla',
+  'ck.method': 'Njia ya malipo', 'ck.secure': 'Malipo salama — siri zinabaki kwenye seva.',
+  'ck.autoDesc': 'Uthibitisho wa papo hapo kutoka kwa mtoa huduma', 'ck.manualTitle': 'Uhamisho / uthibitisho',
+  'ck.manualDesc': 'Unasubiri hadi kuidhinishwa', 'ck.autoReturn': 'Baada ya kulipa unarudi kiotomatiki kama umekubaliwa au kufutwa.',
+  'ck.noAuto': 'Hakuna njia ya kiotomatiki iliyo hai — tumia uhamisho wa mkono au wasiliana na utawala.',
+  'ck.noManual': 'Hakuna njia ya mkono iliyosanidiwa — tumia malipo ya kiotomatiki.',
+  'ck.sendPending': 'Tuma na usubiri',
+  'ck.pendingInfo': 'Malipo yanabaki yasubiri — baada ya kutuma uthibitisho (au kuthibitisha kwenye simu), timu inaidhinisha na kozi inafunguka.',
+  'ck.enrolled': 'Umejiandikisha tayari kwenye kozi hii', 'ck.backToCourse': 'Rudi kwenye kozi',
+  // v2.25 — Maendeleo ya masomo
+  'lk.locked': 'Imefungwa', 'lk.completeFirst': 'Kamilisha masomo yaliyotangulia ili kufungua hili.',
+  'lk.autoComplete': 'Masomo ya video hukamilika kiotomatiki unapowaza 100%.',
+  // v2.25 — Wasifu wa umma wa mwalimu
+  'ip.notFound': 'Mwalimu hajapatikana', 'ip.joinedOn': 'Kwenye jukwaa tangu',
+  'ip.courses': 'Kozi', 'ip.students': 'Wanafunzi', 'ip.lessons': 'Masomo', 'ip.rating': 'Wastani wa tathmini',
+  'ip.coursesBy': 'Kozi za {name}', 'ip.noCourses': 'Mwalimu huu bado hana kozi zilizochapishwa.',
+  // v2.25 — Wizard na mazingira
+  'wz.envSchemaHint': 'Muundo unatumika kwa vitambulisho vya mazingira (.env ya ndani / Vercel) — bila kihariri cha SQL.',
+  // v2.25 — Taarifa rasmi
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS na CarsaiDev ni miradi huru — si kampuni zilizosajiliwa.',
+
   // v2.24 — MFA (hatua ya pili ya kuingia)
   'au.mfaTitle': 'Uthibitisho wa hatua mbili', 'au.mfaHint': 'Weka msimbo wa tarakimu 6 kutoka kwa programu yako ya uthibitisho.',
   'au.mfaCode': 'Msimbo wa tarakimu 6', 'au.mfaVerify': 'Thibitisha msimbo', 'au.mfaBadCode': 'Msimbo si sahihi — uangalie na ujaribu tena.',
@@ -953,6 +976,29 @@ export const SW: Dict = {
 
 // Chinês (simplificado)
 export const ZH: Dict = {
+
+  // v2.25 — 报名结账
+  'ck.title': '完成报名', 'ck.summary': '订单摘要',
+  'ck.subtotal': '基础价格', 'ck.total': '合计',
+  'ck.method': '支付方式', 'ck.secure': '安全支付——密钥仅保存在服务器。',
+  'ck.autoDesc': '服务商即时确认', 'ck.manualTitle': '转账 / 凭证',
+  'ck.manualDesc': '在批准前保持待处理', 'ck.autoReturn': '支付后自动返回，显示已批准或已取消。',
+  'ck.noAuto': '没有启用的自动方式——请使用手动转账或联系管理员。',
+  'ck.noManual': '没有配置手动方式——请使用自动支付。',
+  'ck.sendPending': '发送并保持待处理',
+  'ck.pendingInfo': '支付保持待处理——发送凭证（或在手机上确认）后，团队批准即可打开课程。',
+  'ck.enrolled': '你已报名此课程', 'ck.backToCourse': '返回课程',
+  // v2.25 — 课程进度
+  'lk.locked': '已锁定', 'lk.completeFirst': '先完成前面的课程才能解锁本课。',
+  'lk.autoComplete': '视频课程在观看 100% 后自动标记完成。',
+  // v2.25 — 讲师公开主页
+  'ip.notFound': '未找到讲师', 'ip.joinedOn': '入驻平台时间',
+  'ip.courses': '课程', 'ip.students': '学员', 'ip.lessons': '课时', 'ip.rating': '平均评分',
+  'ip.coursesBy': '{name} 的课程', 'ip.noCourses': '该讲师还没有发布课程。',
+  // v2.25 — 使用环境变量的向导
+  'wz.envSchemaHint': '使用环境凭据（本地 .env / Vercel）应用数据库结构——无需 SQL 编辑器。',
+  // v2.25 — 官方说明
+  'f.projectNote': 'Carsai Mozambique、Carsai LMS 和 CarsaiDev 是独立项目——不是注册公司。',
 
   // v2.24 — MFA（登录第二步）
   'au.mfaTitle': '两步验证', 'au.mfaHint': '输入验证器应用中的 6 位数字代码。',

@@ -30,10 +30,23 @@ async function isInstalled() {
 }
 
 export async function GET() {
+  // v2.25: o wizard reutiliza as credenciais do ambiente (.env local / Vercel) sem
+  // pedir outra vez — apenas valores públicos (URL/anon) voltam ao cliente;
+  // segredos (service key/db url/access token) são usados só server-side
+  const env = {
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || null,
+    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || null,
+    serviceConfigured: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+    dbUrlConfigured: !!process.env.SUPABASE_DB_URL,
+    accessTokenConfigured: !!process.env.SUPABASE_ACCESS_TOKEN,
+    projectRef: process.env.SUPABASE_PROJECT_REF || null,
+    aiConfigured: !!(process.env.OPENROUTER_API_KEY || process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY),
+  }
   return NextResponse.json({
     installed: await isInstalled(),
-    supabaseConfigured: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-    steps: ['vercel', 'test_supabase', 'import_schema', 'create_admin', 'seed_settings', 'firebase'],
+    supabaseConfigured: !!env.supabaseUrl,
+    env,
+    steps: ['vercel', 'test_supabase', 'apply_schema', 'create_admin', 'seed_settings', 'firebase'],
   })
 }
 
@@ -58,26 +71,60 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // ─── Testar e importar schema via ligação Postgres ───────────
-  if (action === 'import_schema') {
+  // ─── Aplicar o schema (v2.25) — sem SQL Editor do Supabase ───
+  // Fontes, por ordem: db_url do pedido → SUPABASE_DB_URL (env) →
+  // Management API (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF).
+  // Se o site já está instalado, exige sessão de admin.
+  if (action === 'apply_schema' || action === 'import_schema') {
     const { db_url } = body
+    if (await isInstalled() && !(await isAdminSession())) {
+      return NextResponse.json({ ok: false, error: 'Sessão de administrador necessária' })
+    }
     try {
       const fs = await import('fs')
       const path = await import('path')
       const sqlPath = path.join(process.cwd(), 'supabase', 'schema.sql')
       if (!fs.existsSync(sqlPath)) return NextResponse.json({ ok: false, error: 'schema.sql não encontrado' })
       const sql = fs.readFileSync(sqlPath, 'utf8')
-      const pg = await import('pg')
-      const client = new pg.Client({
-        connectionString: String(db_url),
-        ssl: String(db_url).includes('localhost') || String(db_url).includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+
+      const viaBody = String(db_url || '').trim()
+      const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
+      const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
+      const ref = String(body.project_ref || process.env.SUPABASE_PROJECT_REF || '').trim()
+
+      if (viaBody || viaEnv) {
+        const cs = viaBody || viaEnv
+        const pg = await import('pg')
+        const client = new pg.Client({
+          connectionString: cs,
+          ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+        })
+        await client.connect()
+        await client.query(sql)
+        await client.end()
+        return NextResponse.json({ ok: true, via: viaBody ? 'db_url' : 'env', message: 'Schema aplicado com sucesso (todas as tabelas + RLS)' })
+      }
+
+      if (viaMgmt && ref) {
+        // Supabase Management API — executa o SQL no projecto sem SQL Editor
+        const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${viaMgmt}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: sql }),
+        })
+        if (!r.ok) {
+          const j = (await r.json().catch(() => ({}))) as { message?: string; error?: string }
+          return NextResponse.json({ ok: false, error: j.message || j.error || `Management API HTTP ${r.status}` })
+        }
+        return NextResponse.json({ ok: true, via: 'management_api', message: 'Schema aplicado via Management API (todas as tabelas + RLS)' })
+      }
+
+      return NextResponse.json({
+        ok: false,
+        error: 'Sem fonte de ligação — preenche a connection string, ou define SUPABASE_DB_URL / (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF) no .env/Vercel',
       })
-      await client.connect()
-      await client.query(sql)
-      await client.end()
-      return NextResponse.json({ ok: true, message: 'Schema importado com sucesso (28 tabelas + RLS)' })
     } catch (e) {
-      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha na importação' })
+      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha na aplicação do schema' })
     }
   }
 

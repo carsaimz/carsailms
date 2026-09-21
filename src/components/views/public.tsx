@@ -20,9 +20,9 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
-import { api, fmtMoney, fileToBase64 } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, RichContent, Loading, Empty } from '@/components/lms/shared'
+import { B64Image, CourseCard, RichContent, Loading, Empty, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -330,7 +330,7 @@ export function CourseDetailPage({ id }: { id: string }) {
     if (!profile) return navigate('auth', { tab: 'login' })
     if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
     else if (course.is_free || meritFree || isVip) enrollFree()
-    else navigate('student/payments', { course: course.id })
+    else navigate('student/checkout', { course: course.id }) // v2.25: inscrever → checkout
   }
 
   const submitReview = async () => {
@@ -483,21 +483,90 @@ export function CourseDetailPage({ id }: { id: string }) {
             <Card className="py-0">
               <CardContent className="p-6">
                 <h3 className="font-semibold mb-3">{t('co.aboutInstructor')}</h3>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center text-lg uppercase">
-                    {course.instructor.full_name?.charAt(0) || 'F'}
-                  </div>
-                  <div>
-                    <p className="font-medium">{course.instructor.full_name}</p>
+                {/* v2.25: clicar no formador abre o perfil público */}
+                <button className="w-full flex items-center gap-3 text-left group" data-testid="course-instructor-link"
+                  onClick={() => { if (course.instructor) navigate('instructor-profile', { id: course.instructor.id }) }}>
+                  <UserAvatar src={course.instructor.avatar_base64} name={course.instructor.full_name} className="w-12 h-12 text-lg" />
+                  <div className="min-w-0">
+                    <p className="font-medium group-hover:text-primary transition-colors truncate">{course.instructor.full_name}</p>
                     <p className="text-xs text-muted-foreground">{t('r.instructor')}</p>
                   </div>
-                </div>
+                  <ArrowRight className="w-4 h-4 ml-auto shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
+                </button>
                 {course.instructor.bio && <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{course.instructor.bio}</p>}
               </CardContent>
             </Card>
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Perfil público do formador (v2.25)
+// ─────────────────────────────────────────────────────────────
+export function InstructorProfilePage({ id }: { id: string }) {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [data, setData] = useState<{
+    instructor: { id: string; full_name: string; bio: string; avatar_base64: string | null; role: string; created_at: string }
+    courses: (Course & { instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number })[]
+    total_courses: number; total_students: number; total_lessons: number; rating: number
+  } | null>(null)
+  const [notFound, setNotFound] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    api.view<NonNullable<typeof data>>('instructor_public', { id }).then((r) => setData(r.data)).catch(() => setNotFound(true))
+  }, [id])
+
+  if (!id || notFound) return <div className="max-w-7xl mx-auto px-4 py-16"><Empty title={t('ip.notFound')} action={<Button onClick={() => navigate('courses')}>{t('c.back')}</Button>} /></div>
+  if (!data) return <Loading label={t('c.loading')} />
+
+  const ins = data.instructor
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8" data-testid="instructor-profile">
+      {/* cabeçalho do perfil */}
+      <Card className="py-0 overflow-hidden mb-8">
+        <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
+        <CardContent className="p-6">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14">
+            <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-background" />
+            <div className="flex-1 min-w-0 sm:pb-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold" data-testid="instructor-name">{ins.full_name}</h1>
+                <Badge variant="secondary" className="gap-1"><GraduationCap className="w-3.5 h-3.5" /> {t('r.instructor')}</Badge>
+              </div>
+              {ins.created_at && <p className="text-xs text-muted-foreground mt-0.5">{t('ip.joinedOn')} {fmtDate(ins.created_at)}</p>}
+            </div>
+          </div>
+          {ins.bio && <p className="text-muted-foreground mt-4 leading-relaxed max-w-3xl">{ins.bio}</p>}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+            {[
+              { icon: BookOpen, label: t('ip.courses'), value: data.total_courses },
+              { icon: Users, label: t('ip.students'), value: data.total_students },
+              { icon: PlayCircle, label: t('ip.lessons'), value: data.total_lessons },
+              { icon: Star, label: t('ip.rating'), value: data.rating || '—' },
+            ].map((s, i) => (
+              <div key={i} className="rounded-xl border p-4 flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><s.icon className="w-5 h-5" /></div>
+                <div className="min-w-0"><p className="text-lg font-bold leading-tight">{s.value}</p><p className="text-xs text-muted-foreground truncate">{s.label}</p></div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* cursos do formador */}
+      <h2 className="text-xl font-bold mb-4">{t('ip.coursesBy').replace('{name}', ins.full_name)}</h2>
+      {data.courses.length === 0 ? (
+        <Empty title={t('ip.noCourses')} />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {data.courses.map((c) => <CourseCard key={c.id} course={c} onOpen={(cid) => navigate('course', { id: cid })} />)}
+        </div>
+      )}
     </div>
   )
 }

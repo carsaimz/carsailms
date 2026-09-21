@@ -44,7 +44,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills",
+    "desktop/**", // app Electron (Windows) — CommonJS fora do build Next
+    "www/**",     // shell Cordova (HTML/JS próprio)
+    "res/**"]
 }];
 
 export default eslintConfig;

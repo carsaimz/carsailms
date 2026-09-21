@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
-  ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage,
+  ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
 } from '@/components/views/public'
 import { InvoicePage } from '@/components/views/invoice'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
@@ -23,7 +23,7 @@ import { ShopPage, ShopAdmin } from '@/components/views/shop'
 import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
-  StudentDashboard, LearnPage, PaymentsPage, CertificatesPage,
+  StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
   MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
@@ -126,6 +126,7 @@ function Router() {
       case 'paths': return <PathsPage />
       case 'path': return <PathDetailPage id={q.id || ''} />
       case 'premium': return <PremiumPage />
+      case 'instructor-profile': return <InstructorProfilePage id={q.id || ''} />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'invoice': return <SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate>
       case 'reset-password': return <ResetPasswordPage token={q.token} />
@@ -134,6 +135,7 @@ function Router() {
       case 'student/dashboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
       case 'student/learn': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} initialLessonId={q.l} /></AreaShell></RoleGuard>
       case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/checkout': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CheckoutPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
       case 'student/paths': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></AreaShell></RoleGuard>

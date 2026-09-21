@@ -1,10 +1,12 @@
 // Carsai LMS — Cabeçalho e rodapé públicos
 // v2.14/2.15: header minimalista (logo + navegação + menu) — avatar (agora com foto),
 // pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
+// v2.25: sidebar com ícones em todas as opções + mais opções (termos/privacidade/versão).
 'use client'
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -81,6 +83,7 @@ export function Header() {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [open])
 
+  // v2.25: ícones em todas as opções da sidebar + mais opções
   const nav = [
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
@@ -93,7 +96,22 @@ export function Header() {
     { key: 'n.about', path: 'about' },
     { key: 'n.contact', path: 'contact' },
   ]
-  const sideNav = [...nav, { key: 'n.blog', path: 'blog' }, { key: 'n.becomeInstructor', path: 'become-instructor' }]
+  const sideNav = [
+    { key: 'n.home', path: 'home', Icon: Home },
+    { key: 'n.courses', path: 'courses', Icon: BookOpen },
+    { key: 'n.paths', path: 'paths', Icon: Route },
+    { key: 'n.premium', path: 'premium', Icon: Crown },
+    { key: 'n.tools', path: 'tools', Icon: Wrench },
+    { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
+    { key: 'n.partners', path: 'partners', Icon: Handshake },
+    { key: 'n.donate', path: 'donate', Icon: Heart },
+    { key: 'n.blog', path: 'blog', Icon: Newspaper },
+    { key: 'n.becomeInstructor', path: 'become-instructor', Icon: GraduationCap },
+    { key: 'n.about', path: 'about', Icon: Info },
+    { key: 'n.contact', path: 'contact', Icon: Mail },
+    { key: 'n.terms', path: 'terms', Icon: ScrollText },
+    { key: 'n.privacy', path: 'privacy', Icon: ShieldCheck },
+  ]
 
   const dashPath = profile?.role === 'admin' ? 'admin/dashboard' : profile?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard'
   const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
@@ -168,17 +186,18 @@ export function Header() {
         <nav className="px-3 py-3 space-y-1" aria-label="Principal">
           {sideNav.map((n) => (
             <button key={n.path} onClick={() => go(n.path)}
-              className={cn('block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
+              className={cn('flex w-full items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
                 route.path === n.path && 'bg-secondary text-primary')}
               aria-current={route.path === n.path ? 'page' : undefined}>
-              {t(n.key)}
+              <n.Icon className="w-[18px] h-[18px] shrink-0 text-muted-foreground" />
+              <span className="truncate">{t(n.key)}</span>
             </button>
           ))}
           {profile && (
             <button onClick={() => go('student/messages')}
-              className="block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-secondary">
-              <MessageSquare className="w-4 h-4 mr-2 inline -mt-0.5" />
-              {t('n.messages')}
+              className="flex w-full items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-secondary">
+              <MessageSquare className="w-[18px] h-[18px] shrink-0 text-muted-foreground" />
+              <span className="truncate">{t('n.messages')}</span>
             </button>
           )}
         </nav>
@@ -203,6 +222,7 @@ export function Header() {
             ))}
           </div>
         </div>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.25.0</p>
       </div>
     </div>
   )
@@ -350,11 +370,15 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-stone-800">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
-          <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
-          <p className="flex items-center gap-2">
-            <span>Carsai LMS v2.24.0</span>
-          </p>
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1.5">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+            <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
+            <p className="flex items-center gap-2">
+              <span>Carsai LMS v2.25.0</span>
+            </p>
+          </div>
+          {/* v2.25: nota oficial — os projectos Carsai não são empresas */}
+          <p className="text-[11px] text-stone-600 text-center sm:text-left">{t('f.projectNote')}</p>
         </div>
       </div>
     </footer>

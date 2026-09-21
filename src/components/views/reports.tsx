@@ -111,6 +111,7 @@ export function ReportsAdmin() {
         {/* receita por mês */}
         <Card className="py-0 print-break"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.revenueByMonth')}</h2>
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('rep.month')}</th><th className="py-1.5">{t('rep.revenue')}</th></tr></thead>
             <tbody>
@@ -119,12 +120,14 @@ export function ReportsAdmin() {
               ))}
             </tbody>
           </table>
+          </div>
         </CardContent></Card>
 
         {/* top cursos */}
         <Card className="py-0 print-break"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.topCourses')}</h2>
           {data.top_courses.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('n.courses')}</th><th className="py-1.5">{t('rep.students')}</th></tr></thead>
               <tbody>
@@ -133,6 +136,7 @@ export function ReportsAdmin() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent></Card>
 
@@ -140,6 +144,7 @@ export function ReportsAdmin() {
         <Card className="py-0 print-break"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.recentPayments')}</h2>
           {payments.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('rep.date')}</th><th className="py-1.5">{t('n.users')}</th><th className="py-1.5">{t('n.courses')}</th><th className="py-1.5">{t('c.value')}</th><th className="py-1.5">{t('c.status')}</th></tr></thead>
               <tbody>
@@ -154,6 +159,7 @@ export function ReportsAdmin() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent></Card>
 
@@ -161,6 +167,7 @@ export function ReportsAdmin() {
         <Card className="py-0 print-break"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.recentUsers')}</h2>
           {users.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('rep.name')}</th><th className="py-1.5">{t('c.email')}</th><th className="py-1.5">{t('ad.role')}</th><th className="py-1.5">{t('rep.date')}</th></tr></thead>
               <tbody>
@@ -174,6 +181,7 @@ export function ReportsAdmin() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent></Card>
 
@@ -181,6 +189,7 @@ export function ReportsAdmin() {
         <Card className="py-0 print-break"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.certificatesList')}</h2>
           {certs.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('rep.serial')}</th><th className="py-1.5">{t('rep.student')}</th><th className="py-1.5">{t('n.courses')}</th><th className="py-1.5">{t('rep.date')}</th></tr></thead>
               <tbody>
@@ -194,6 +203,7 @@ export function ReportsAdmin() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent></Card>
       </div>

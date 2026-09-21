@@ -5,6 +5,29 @@ import { PT } from './dicts-1'
 // Francês — base completo com override das chaves principais
 export const FR: Dict = {
 
+  // v2.25 — Paiement de l'inscription
+  'ck.title': 'Finaliser l\'inscription', 'ck.summary': 'Récapitulatif de la commande',
+  'ck.subtotal': 'Prix de base', 'ck.total': 'Total',
+  'ck.method': 'Moyen de paiement', 'ck.secure': 'Paiement sécurisé — les secrets restent sur le serveur.',
+  'ck.autoDesc': 'Confirmation immédiate par le fournisseur', 'ck.manualTitle': 'Virement / justificatif',
+  'ck.manualDesc': 'Reste en attente jusqu\'à validation', 'ck.autoReturn': 'Après le paiement, tu reviens automatiquement comme approuvé ou annulé.',
+  'ck.noAuto': 'Aucun moyen automatique actif — utilise le virement manuel ou contacte l\'administration.',
+  'ck.noManual': 'Aucun moyen manuel configuré — utilise le paiement automatique.',
+  'ck.sendPending': 'Envoyer et laisser en attente',
+  'ck.pendingInfo': 'Le paiement reste en attente — après l\'envoi du justificatif (ou la confirmation sur ton téléphone), l\'équipe valide et le cours s\'ouvre.',
+  'ck.enrolled': 'Tu es déjà inscrit à ce cours', 'ck.backToCourse': 'Retour au cours',
+  // v2.25 — Progression des leçons
+  'lk.locked': 'Verrouillée', 'lk.completeFirst': 'Termine les leçons précédentes pour déverrouiller celle-ci.',
+  'lk.autoComplete': 'Les leçons vidéo sont terminées automatiquement quand tu regardes 100%.',
+  // v2.25 — Profil public du formateur
+  'ip.notFound': 'Formateur introuvable', 'ip.joinedOn': 'Sur la plateforme depuis',
+  'ip.courses': 'Cours', 'ip.students': 'Étudiants', 'ip.lessons': 'Leçons', 'ip.rating': 'Note moyenne',
+  'ip.coursesBy': 'Cours de {name}', 'ip.noCourses': 'Ce formateur n\'a pas encore de cours publiés.',
+  // v2.25 — Assistant avec environnement
+  'wz.envSchemaHint': 'Le schéma est appliqué avec les identifiants de l\'environnement (.env local / Vercel) — sans éditeur SQL.',
+  // v2.25 — Note officielle
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS et CarsaiDev sont des projets indépendants — ce ne sont pas des entreprises enregistrées.',
+
   // v2.24 — MFA (2e étape de connexion)
   'au.mfaTitle': 'Vérification en deux étapes', 'au.mfaHint': 'Saisis le code à 6 chiffres de ton application d\'authentification.',
   'au.mfaCode': 'Code à 6 chiffres', 'au.mfaVerify': 'Vérifier le code', 'au.mfaBadCode': 'Code invalide — vérifie et réessaie.',
@@ -954,6 +977,29 @@ export const FR: Dict = {
 // Alemão
 export const DE: Dict = {
 
+  // v2.25 — Kursanmeldung: Checkout
+  'ck.title': 'Anmeldung abschliessen', 'ck.summary': 'Bestellübersicht',
+  'ck.subtotal': 'Grundpreis', 'ck.total': 'Gesamt',
+  'ck.method': 'Zahlungsmethode', 'ck.secure': 'Sichere Zahlung — Geheimnisse bleiben auf dem Server.',
+  'ck.autoDesc': 'Sofortige Bestätigung durch den Anbieter', 'ck.manualTitle': 'Überweisung / Beleg',
+  'ck.manualDesc': 'Bleibt bis zur Freigabe ausstehend', 'ck.autoReturn': 'Nach der Zahlung kehrst du automatisch als genehmigt oder abgebrochen zurück.',
+  'ck.noAuto': 'Keine automatische Methode aktiv — nutze die manuelle Überweisung oder kontaktiere die Verwaltung.',
+  'ck.noManual': 'Keine manuelle Methode konfiguriert — nutze die automatische Zahlung.',
+  'ck.sendPending': 'Senden und ausstehend lassen',
+  'ck.pendingInfo': 'Die Zahlung bleibt ausstehend — nach dem Senden des Belegs (oder der Bestätigung am Telefon) gibt das Team frei und der Kurs öffnet sich.',
+  'ck.enrolled': 'Du bist bereits in diesem Kurs angemeldet', 'ck.backToCourse': 'Zurück zum Kurs',
+  // v2.25 — Lernfortschritt
+  'lk.locked': 'Gesperrt', 'lk.completeFirst': 'Schliesse die vorherigen Lektionen ab, um diese freizuschalten.',
+  'lk.autoComplete': 'Videolektionen werden automatisch abgeschlossen, wenn du 100% ansiehst.',
+  // v2.25 — Öffentliches Dozentenprofil
+  'ip.notFound': 'Dozent nicht gefunden', 'ip.joinedOn': 'Auf der Plattform seit',
+  'ip.courses': 'Kurse', 'ip.students': 'Studierende', 'ip.lessons': 'Lektionen', 'ip.rating': 'Durchschnittsbewertung',
+  'ip.coursesBy': 'Kurse von {name}', 'ip.noCourses': 'Dieser Dozent hat noch keine veröffentlichten Kurse.',
+  // v2.25 — Assistent mit Umgebung
+  'wz.envSchemaHint': 'Das Schema wird mit den Umgebungs-Zugangsdaten (.env lokal / Vercel) angewendet — ohne SQL-Editor.',
+  // v2.25 — Offizieller Hinweis
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS und CarsaiDev sind unabhängige Projekte — keine eingetragenen Unternehmen.',
+
   // v2.24 — MFA (zweiter Login-Schritt)
   'au.mfaTitle': 'Bestätigung in zwei Schritten', 'au.mfaHint': 'Gib den 6-stelligen Code aus deiner Authenticator-App ein.',
   'au.mfaCode': '6-stelliger Code', 'au.mfaVerify': 'Code prüfen', 'au.mfaBadCode': 'Ungültiger Code — prüfe ihn und versuche es erneut.',
@@ -1902,6 +1948,29 @@ export const DE: Dict = {
 
 // Árabe (RTL)
 export const AR: Dict = {
+
+  // v2.25 — الدفع عند التسجيل
+  'ck.title': 'إتمام التسجيل', 'ck.summary': 'ملخص الطلب',
+  'ck.subtotal': 'السعر الأساسي', 'ck.total': 'الإجمالي',
+  'ck.method': 'طريقة الدفع', 'ck.secure': 'دفع آمن — البيانات السرية تبقى على الخادم.',
+  'ck.autoDesc': 'تأكيد فوري من المزود', 'ck.manualTitle': 'تحويل / إيصال',
+  'ck.manualDesc': 'يبقى معلقاً حتى الموافقة', 'ck.autoReturn': 'بعد الدفع تعود تلقائياً كمقبول أو ملغى.',
+  'ck.noAuto': 'لا توجد طريقة تلقائية مفعّلة — استخدم التحويل اليدوي أو تواصل مع الإدارة.',
+  'ck.noManual': 'لا توجد طريقة يدوية مُهيأة — استخدم الدفع التلقائي.',
+  'ck.sendPending': 'إرسال والبقاء معلقاً',
+  'ck.pendingInfo': 'يبقى الدفع معلقاً — بعد إرسال الإيصال (أو التأكيد على الهاتف)، توافق عليه الفريق ويُفتح الكورس.',
+  'ck.enrolled': 'أنت مسجل بالفعل في هذا الكورس', 'ck.backToCourse': 'العودة إلى الكورس',
+  // v2.25 — تقدم الدروس
+  'lk.locked': 'مقفل', 'lk.completeFirst': 'أكمل الدروس السابقة لفتح هذا الدرس.',
+  'lk.autoComplete': 'تكتمل دروس الفيديو تلقائياً عند مشاهدة 100%.',
+  // v2.25 — الملف العام للمدرب
+  'ip.notFound': 'المدرب غير موجود', 'ip.joinedOn': 'على المنصة منذ',
+  'ip.courses': 'الكورسات', 'ip.students': 'الطلاب', 'ip.lessons': 'الدروس', 'ip.rating': 'متوسط التقييم',
+  'ip.coursesBy': 'كورسات {name}', 'ip.noCourses': 'لا يوجد لدى هذا المدرب كورسات منشورة بعد.',
+  // v2.25 — المعالج مع البيئة
+  'wz.envSchemaHint': 'يُطبق المخطط باستخدام بيانات البيئة (.env المحلي / Vercel) — بدون محرر SQL.',
+  // v2.25 — ملاحظة رسمية
+  'f.projectNote': 'Carsai Mozambique وCarsai LMS وCarsaiDev مشاريع مستقلة — وليست شركات مسجلة.',
 
   // v2.24 — MFA (الخطوة الثانية للدخول)
   'au.mfaTitle': 'التحقق بخطوتين', 'au.mfaHint': 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.',

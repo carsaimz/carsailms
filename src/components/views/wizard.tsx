@@ -32,6 +32,12 @@ export function WizardPage() {
   const [sb, setSb] = useState({ url: '', anon: '', service: '', dbUrl: '' })
   const [schemaOk, setSchemaOk] = useState(false)
   const [envSynced, setEnvSynced] = useState(false)
+  // v2.25: credenciais vindas do ambiente (.env local / Vercel) — sem repetir sempre
+  const [envInfo, setEnvInfo] = useState<{
+    supabaseUrl?: string | null; anonKey?: string | null; serviceConfigured?: boolean
+    dbUrlConfigured?: boolean; accessTokenConfigured?: boolean; projectRef?: string | null
+  } | null>(null)
+  const [schemaMsg, setSchemaMsg] = useState('')
   // Admin
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' })
   // Site
@@ -40,8 +46,15 @@ export function WizardPage() {
   const [fb, setFb] = useState({ apiKey: '', projectId: '', senderId: '', appId: '' })
 
   useEffect(() => {
-    fetch('/api/installer').then((r) => r.json()).then((j: { supabaseConfigured?: boolean }) => {
-      if (j.supabaseConfigured) setSchemaOk(true)
+    fetch('/api/installer').then((r) => r.json()).then((j: {
+      supabaseConfigured?: boolean
+      env?: { supabaseUrl?: string | null; anonKey?: string | null; serviceConfigured?: boolean; dbUrlConfigured?: boolean; accessTokenConfigured?: boolean; projectRef?: string | null }
+    }) => {
+      if (j.env) {
+        setEnvInfo(j.env)
+        // v2.25: preenche automaticamente a partir do ambiente (URL/anon são públicos)
+        setSb((s) => ({ ...s, url: s.url || j.env?.supabaseUrl || '', anon: s.anon || j.env?.anonKey || '' }))
+      }
     }).catch(() => {})
   }, [])
 
@@ -100,12 +113,18 @@ export function WizardPage() {
   }
 
   const importSchema = async () => {
-    if (!sb.dbUrl) return toast.error('Preencha a string de conexão Postgres')
+    // v2.25: apply_schema usa o ambiente (SUPABASE_DB_URL ou Management API) quando
+    // não há connection string no campo — schema sem SQL Editor, sem repetir credenciais
+    const canEnv = !!(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef))
+    if (!sb.dbUrl && !canEnv) return toast.error('Preencha a string de conexão Postgres (ou defina SUPABASE_DB_URL no ambiente)')
     setBusy(true)
     try {
-      const r = await api.installer('import_schema', { db_url: sb.dbUrl })
-      if (r.ok) { setSchemaOk(true); toast.success(String(r.message)) }
-      else toast.error(String(r.error))
+      const r = await api.installer('apply_schema', { db_url: sb.dbUrl || undefined, project_ref: envInfo?.projectRef || undefined })
+      if (r.ok) {
+        setSchemaOk(true)
+        setSchemaMsg(String(r.message || ''))
+        toast.success(String(r.message))
+      } else toast.error(String(r.error))
     } finally { setBusy(false) }
   }
 
@@ -256,6 +275,14 @@ export function WizardPage() {
                     {envSynced ? `✓ ${t('wz.envSynced')}` : t('wz.autoSyncNote')}
                   </p>
                 )}
+                {/* v2.25: credenciais detectadas no ambiente (.env local / Vercel) */}
+                {envInfo && (envInfo.serviceConfigured || envInfo.dbUrlConfigured || envInfo.accessTokenConfigured) && (
+                  <div className="flex flex-wrap gap-1.5" data-testid="wizard-env-chips">
+                    {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🔑 Service key: ambiente</Badge>}
+                    {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ DB URL: ambiente</Badge>}
+                    {envInfo.accessTokenConfigured && envInfo.projectRef && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🛠️ Management API: {envInfo.projectRef}</Badge>}
+                  </div>
+                )}
                 <div><Label className="text-stone-300">{t('wz.supabaseUrl')}</Label>
                   <Input value={sb.url} onChange={(e) => setSb({ ...sb, url: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="https://xxxx.supabase.co" data-testid="wizard-sb-url" /></div>
                 <div><Label className="text-stone-300">{t('wz.anonKey')}</Label>
@@ -266,13 +293,14 @@ export function WizardPage() {
                   <Input type="password" value={sb.dbUrl} onChange={(e) => setSb({ ...sb, dbUrl: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="postgresql://postgres:•••@db.xxxx.supabase.co:5432/postgres" data-testid="wizard-db-url" /></div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button variant="outline" size="sm" onClick={testSupabase} disabled={busy} className="border-stone-700 hover:bg-stone-800">{t('wz.test')}</Button>
-                  <Button size="sm" onClick={importSchema} disabled={busy || !sb.dbUrl} data-testid="wizard-import-schema">
+                  <Button size="sm" onClick={importSchema} disabled={busy || (!sb.dbUrl && !(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef)))} data-testid="wizard-import-schema">
                     {schemaOk ? <><CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('wz.imported')}</> : busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
                     {t('wz.importSchema')}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={saveEnv} disabled={busy} className="text-stone-400">.env.local</Button>
                 </div>
-                <p className="text-[11px] text-stone-500">💡 Schema: 28 tabelas + RLS + triggers. Alternativa: cole o ficheiro <code className="text-orange-400">supabase/schema.sql</code> no SQL Editor do Supabase.</p>
+                {schemaMsg && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {schemaMsg}</p>}
+                <p className="text-[11px] text-stone-500">💡 {t('wz.envSchemaHint')} — alternativa: cole o ficheiro <code className="text-orange-400">supabase/schema.sql</code> no SQL Editor do Supabase.</p>
               </div>
             )}
 
@@ -370,7 +398,7 @@ export function WizardPage() {
         </Card>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.4.0 · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.25.0 · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

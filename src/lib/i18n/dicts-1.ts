@@ -3,6 +3,29 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.25 — Checkout de matrícula
+  'ck.title': 'Finalizar matrícula', 'ck.summary': 'Resumo do pedido',
+  'ck.subtotal': 'Preço base', 'ck.total': 'Total',
+  'ck.method': 'Método de pagamento', 'ck.secure': 'Pagamento seguro — os segredos ficam no servidor.',
+  'ck.autoDesc': 'Confirmação imediata pelo provedor', 'ck.manualTitle': 'Transferência / comprovativo',
+  'ck.manualDesc': 'Fica pendente até aprovação', 'ck.autoReturn': 'Depois de pagar, voltas automaticamente como aprovado ou cancelado.',
+  'ck.noAuto': 'Nenhum método automático activo — usa a transferência manual ou contacta a administração.',
+  'ck.noManual': 'Nenhum método manual configurado — usa o pagamento automático.',
+  'ck.sendPending': 'Enviar e ficar pendente',
+  'ck.pendingInfo': 'O pagamento fica pendente — depois de enviares o comprovativo (ou confirmares no telefone), a equipa aprova e o curso abre.',
+  'ck.enrolled': 'Já estás inscrito neste curso', 'ck.backToCourse': 'Voltar ao curso',
+  // v2.25 — Progressão de aulas
+  'lk.locked': 'Bloqueada', 'lk.completeFirst': 'Conclui as aulas anteriores para desbloquear esta.',
+  'lk.autoComplete': 'A aula de vídeo é concluída automaticamente quando assistes 100%.',
+  // v2.25 — Perfil público do formador
+  'ip.notFound': 'Formador não encontrado', 'ip.joinedOn': 'Na plataforma desde',
+  'ip.courses': 'Cursos', 'ip.students': 'Estudantes', 'ip.lessons': 'Aulas', 'ip.rating': 'Avaliação média',
+  'ip.coursesBy': 'Cursos de {name}', 'ip.noCourses': 'Este formador ainda não tem cursos publicados.',
+  // v2.25 — Wizard com ambiente
+  'wz.envSchemaHint': 'O schema aplica-se com as credenciais do ambiente (.env local / Vercel) — sem SQL Editor.',
+  // v2.25 — Nota oficial
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS e CarsaiDev são projectos independentes — não são empresas registadas.',
+
   // v2.24 — MFA (2.º passo do login)
   'au.mfaTitle': 'Verificação em dois passos', 'au.mfaHint': 'Introduz o código de 6 dígitos da tua aplicação autenticadora.',
   'au.mfaCode': 'Código de 6 dígitos', 'au.mfaVerify': 'Verificar código', 'au.mfaBadCode': 'Código inválido — verifica e tenta novamente.',
@@ -1041,6 +1064,29 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.25 — Enrollment checkout
+  'ck.title': 'Checkout', 'ck.summary': 'Order summary',
+  'ck.subtotal': 'Base price', 'ck.total': 'Total',
+  'ck.method': 'Payment method', 'ck.secure': 'Secure payment — secrets stay on the server.',
+  'ck.autoDesc': 'Instant confirmation by the provider', 'ck.manualTitle': 'Transfer / receipt',
+  'ck.manualDesc': 'Stays pending until approval', 'ck.autoReturn': 'After paying you return automatically as approved or cancelled.',
+  'ck.noAuto': 'No automatic method active — use the manual transfer or contact the administration.',
+  'ck.noManual': 'No manual method configured — use automatic payment.',
+  'ck.sendPending': 'Send and keep pending',
+  'ck.pendingInfo': 'The payment stays pending — after you send the receipt (or confirm on your phone), the team approves it and the course opens.',
+  'ck.enrolled': 'You are already enrolled in this course', 'ck.backToCourse': 'Back to course',
+  // v2.25 — Lesson progression
+  'lk.locked': 'Locked', 'lk.completeFirst': 'Complete the previous lessons to unlock this one.',
+  'lk.autoComplete': 'Video lessons are automatically completed when you watch 100%.',
+  // v2.25 — Public instructor profile
+  'ip.notFound': 'Instructor not found', 'ip.joinedOn': 'On the platform since',
+  'ip.courses': 'Courses', 'ip.students': 'Students', 'ip.lessons': 'Lessons', 'ip.rating': 'Average rating',
+  'ip.coursesBy': 'Courses by {name}', 'ip.noCourses': 'This instructor has no published courses yet.',
+  // v2.25 — Wizard with environment
+  'wz.envSchemaHint': 'The schema is applied using environment credentials (.env local / Vercel) — no SQL Editor needed.',
+  // v2.25 — Official note
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS and CarsaiDev are independent projects — they are not registered companies.',
+
   // v2.24 — MFA (login second step)
   'au.mfaTitle': 'Two-step verification', 'au.mfaHint': 'Enter the 6-digit code from your authenticator app.',
   'au.mfaCode': '6-digit code', 'au.mfaVerify': 'Verify code', 'au.mfaBadCode': 'Invalid code — check it and try again.',
@@ -2060,6 +2106,29 @@ export const EN: Dict = {
 }
 
 export const ES: Dict = {
+
+  // v2.25 — Pago de la inscripción
+  'ck.title': 'Finalizar inscripción', 'ck.summary': 'Resumen del pedido',
+  'ck.subtotal': 'Precio base', 'ck.total': 'Total',
+  'ck.method': 'Método de pago', 'ck.secure': 'Pago seguro — los secretos quedan en el servidor.',
+  'ck.autoDesc': 'Confirmación inmediata del proveedor', 'ck.manualTitle': 'Transferencia / comprobante',
+  'ck.manualDesc': 'Queda pendiente hasta la aprobación', 'ck.autoReturn': 'Después de pagar vuelves automáticamente como aprobado o cancelado.',
+  'ck.noAuto': 'Ningún método automático activo — usa la transferencia manual o contacta con la administración.',
+  'ck.noManual': 'Ningún método manual configurado — usa el pago automático.',
+  'ck.sendPending': 'Enviar y quedar pendiente',
+  'ck.pendingInfo': 'El pago queda pendiente — después de enviar el comprobante (o confirmar en el teléfono), el equipo lo aprueba y el curso se abre.',
+  'ck.enrolled': 'Ya estás inscrito en este curso', 'ck.backToCourse': 'Volver al curso',
+  // v2.25 — Progresión de lecciones
+  'lk.locked': 'Bloqueada', 'lk.completeFirst': 'Completa las lecciones anteriores para desbloquear esta.',
+  'lk.autoComplete': 'Las lecciones de vídeo se completan automáticamente al ver el 100%.',
+  // v2.25 — Perfil público del formador
+  'ip.notFound': 'Formador no encontrado', 'ip.joinedOn': 'En la plataforma desde',
+  'ip.courses': 'Cursos', 'ip.students': 'Estudiantes', 'ip.lessons': 'Lecciones', 'ip.rating': 'Valoración media',
+  'ip.coursesBy': 'Cursos de {name}', 'ip.noCourses': 'Este formador todavía no tiene cursos publicados.',
+  // v2.25 — Asistente con entorno
+  'wz.envSchemaHint': 'El esquema se aplica con las credenciales del entorno (.env local / Vercel) — sin editor SQL.',
+  // v2.25 — Nota oficial
+  'f.projectNote': 'Carsai Mozambique, Carsai LMS y CarsaiDev son proyectos independientes — no son empresas registradas.',
 
   // v2.24 — MFA (2.º paso del login)
   'au.mfaTitle': 'Verificación en dos pasos', 'au.mfaHint': 'Introduce el código de 6 dígitos de tu aplicación autenticadora.',

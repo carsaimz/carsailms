@@ -1,6 +1,8 @@
-# 📱 Carsai LMS — Build Android (100% GitHub Actions — sem PC / no PC needed)
-# PT: Gera APK debug, APK release assinado e AAB (Play Store) em tags v* ou manualmente.
-# EN: Produces debug APK, signed release APK and AAB (Play Store) on v* tags or manually.
+# 📱 Carsai LMS — Build Android com **Cordova** (100% GitHub Actions — sem PC / no PC needed)
+# PT: v2.25 migrou de Capacitor para Cordova (mais plugins nativos, ecossistema maior).
+#     Gera APK debug, APK release assinado e AAB (Play Store) em tags v* ou manualmente.
+# EN: v2.25 migrated from Capacitor to Cordova (more native plugins, bigger ecosystem).
+#     Produces debug APK, signed release APK and AAB (Play Store) on v* tags or manually.
 #
 # Artefactos sempre disponíveis em "Actions → run → Artifacts".
 # Artifacts always available under "Actions → run → Artifacts".
@@ -26,7 +28,7 @@ permissions:
 
 jobs:
   android:
-    name: Android (APK debug + release + AAB)
+    name: Android — Cordova (APK debug + release + AAB)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,23 +60,21 @@ jobs:
             echo "attach=false" >> $GITHUB_OUTPUT
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "vcode=$(echo $VERSION | awk -F. '{print $1*10000+$2*100+$3}')" >> $GITHUB_OUTPUT
 
-      - name: Instalar dependências + Capacitor / Install deps + Capacitor
+      - name: Instalar dependências + Cordova / Install deps + Cordova
         run: |
           npm install --no-audit --no-fund
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications @capacitor/splash-screen
-          npx cap add android || true
-          # Ícones/splash da pasta assets/ → android/app/src/main/res (usa @capacitor/assets)
-          npx @capacitor/assets generate --android || true
-          npx cap sync android
+          npm install --no-audit --no-fund --global cordova@12
+          # plataformas/plugins vêm do config.xml (cordova prepare instala tudo)
+          cordova platform add android@14
+          cordova prepare android
 
-      - name: Injectar versão no build.gradle / Inject version into build.gradle
+      - name: Injectar versão no config.xml / Inject version into config.xml
         run: |
-          cd android
-          GRADLE_FILE=app/build.gradle
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" $GRADLE_FILE
-          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ steps.vars.outputs.version }}\"/" $GRADLE_FILE
-          grep -E "version(Code|Name)" $GRADLE_FILE | head -2
+          sed -i "s/ version=\"[0-9.]*\"/ version=\"${{ steps.vars.outputs.version }}\"/" config.xml
+          sed -i "s/ android-versionCode=\"[0-9]*\"/ android-versionCode=\"${{ steps.vars.outputs.vcode }}\"/" config.xml
+          grep -o 'version="[^"]*" android-versionCode="[0-9]*"' config.xml || grep -E 'widget id=' config.xml
 
       - name: Decodificar keystore / Decode keystore
         id: keystore
@@ -83,44 +83,44 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            cat > build.json <<EOF
+          {
+            "android": {
+              "release": {
+                "keystore": "$(pwd)/release.keystore",
+                "storePassword": "$KEYSTORE_PASS",
+                "alias": "${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }}",
+                "password" : "$KEYSTORE_PASS"
+              }
+            }
+          }
+          EOF
             echo "available=true" >> $GITHUB_OUTPUT
           else
             echo "available=false" >> $GITHUB_OUTPUT
             echo "::notice::Keystore ausente — build release ficará não-assinado. Gere um em 'android-keystore'. / Keystore missing — release build will be unsigned. Generate one in 'android-keystore'."
           fi
 
-      - name: 🔨 Build APK Debug
-        run: |
-          cd android && chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+      - name: 🔨 Build APK Debug (Cordova)
+        run: cordova build android --debug --no-telemetry
 
       - name: Renomear APK debug / Rename debug APK
         run: |
           mkdir -p output
-          cp android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
+          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
 
-      - name: 🔨 Build APK Release assinado / signed
+      - name: 🔨 Build APK Release assinado / signed (Cordova)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
-          cd android
-          ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
-            -Pandroid.injected.signing.store.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }} \
-            -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          cp app/build/outputs/apk/release/app-release.apk ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
+          cordova build android --release --no-telemetry --buildConfig=build.json
+          cp platforms/android/app/build/outputs/apk/release/app-release.apk output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
 
-      - name: 🔨 Build AAB (Play Store) assinado / signed
+      - name: 🔨 Build AAB (Play Store) assinado / signed (Cordova)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
-          cd android
-          ./gradlew bundleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
-            -Pandroid.injected.signing.store.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }} \
-            -Pandroid.injected.signing.key.password=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          cp app/build/outputs/bundle/release/app-release.aab ../output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
+          cordova build android --release --no-telemetry --buildConfig=build.json -- --packageType=bundle
+          cp platforms/android/app/build/outputs/bundle/release/app-release.aab output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
 
       - name: Aviso keystore ausente / Missing keystore warning
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
@@ -144,7 +144,7 @@ jobs:
       - name: Resumo / Summary
         run: |
           {
-            echo "### 📱 Android build v${{ steps.vars.outputs.version }}"
+            echo "### 📱 Android build (Cordova) v${{ steps.vars.outputs.version }}"
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"

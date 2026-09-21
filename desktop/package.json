@@ -1,0 +1,58 @@
+{
+  "name": "carsai-lms-desktop",
+  "productName": "Carsai LMS",
+  "version": "2.25.0",
+  "description": "Carsai LMS — Desktop app (Windows) — projecto independente Carsai Mozambique",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.carsaimz.lms.desktop",
+    "productName": "Carsai LMS",
+    "copyright": "© Carsai Mozambique — projecto independente (não é uma empresa)",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "icon.ico"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CarsaiLMS-Setup-v${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Carsai LMS",
+      "artifactName": "CarsaiLMS-Setup-v${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "CarsaiLMS-Portable-v${version}.${ext}"
+    }
+  }
+}

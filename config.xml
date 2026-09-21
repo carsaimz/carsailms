@@ -1,0 +1,70 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  Carsai LMS — Apache Cordova (v2.25)
+  PT: Substitui o Capacitor (v2.24 e anteriores) — mais plugins nativos e
+      ecossistema mais alargado. App shell leve: carrega a plataforma web
+      (carsailms.vercel.app), mantendo o APK pequeno e sempre actualizado,
+      com fallback offline.
+  EN: Replaces Capacitor (v2.24 and earlier) — more native plugins and a
+      broader ecosystem. Light app shell: loads the web platform
+      (carsailms.vercel.app), keeping the APK small and always up to date,
+      with an offline fallback.
+  Build (sem PC — GitHub Actions no workflow 'android-build'):
+    cordova platform add android
+    cordova build android --release --buildConfig=build.json
+-->
+<widget id="com.carsaimz.lms" version="2.25.0" android-versionCode="22500"
+        xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <name>Carsai LMS</name>
+  <description>
+    Plataforma de formação online da Carsai Mozambique — Learn today, lead tomorrow.
+  </description>
+  <author email="carsaimozambique@gmail.com" href="https://carsaimz.vercel.app">
+    Carsai Mozambique — projecto independente (não é uma empresa)
+  </author>
+
+  <!-- shell: página local com splash → redirecciona para a plataforma web -->
+  <content src="index.html" />
+
+  <access origin="*" />
+  <allow-navigation href="https://carsailms.vercel.app/*" />
+  <allow-intent href="https://*/*" />
+  <allow-intent href="http://*/*" />
+  <allow-intent href="tel:*" />
+  <allow-intent href="mailto:*" />
+  <allow-intent href="whatsapp:*" />
+  <allow-intent href="market:*" />
+
+  <!-- aparência -->
+  <preference name="BackgroundColor" value="0xff1c1917" />
+  <preference name="AndroidWindowSplashScreenBackground" value="#1c1917" />
+  <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/android/ic_launcher_192.png" />
+  <preference name="SplashMaintainAspectRatio" value="true" />
+  <preference name="SplashShowOnlyFirstTime" value="false" />
+  <preference name="Orientation" value="default" />
+  <preference name="android-minSdkVersion" value="23" />
+  <preference name="android-targetSdkVersion" value="35" />
+
+  <!-- ícones (gerados a partir de assets/icon.png em scripts/gen_cordova_res.py) -->
+  <platform name="android">
+    <icon src="res/android/ldpi.png" density="ldpi" />
+    <icon src="res/android/mdpi.png" density="mdpi" />
+    <icon src="res/android/hdpi.png" density="hdpi" />
+    <icon src="res/android/xhdpi.png" density="xhdpi" />
+    <icon src="res/android/xxhdpi.png" density="xxhdpi" />
+    <icon src="res/android/xxxhdpi.png" density="xxxhdpi" />
+    <icon src="res/android/ic_launcher_192.png" density="any" />
+    <!-- ecrã de splash (opcional; pode ser gerado em res/android/screen/*) -->
+    <preference name="AndroidWindowSplashScreenBackgroundColor" value="#1c1917" />
+  </platform>
+
+  <!-- plugins nativos (instalados automaticamente pelo cordova prepare) -->
+  <plugin name="cordova-plugin-splashscreen" spec="^6.0.2" />
+  <plugin name="cordova-plugin-network-information" spec="^3.0.0" />
+  <plugin name="cordova-plugin-device" spec="^2.1.0" />
+  <plugin name="cordova-plugin-inappbrowser" spec="^6.0.0" />
+  <plugin name="cordova-plugin-statusbar" spec="^4.0.0" />
+  <!-- v2.26+: push notifications (cordova-plugin-push ou Firebase) e biometria
+       (cordova-plugin-fingerprint-aio) podem ser adicionados aqui — um dos motivos
+       da migração para Cordova é este ecossistema alargado de plugins. -->
+</widget>

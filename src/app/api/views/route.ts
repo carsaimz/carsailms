@@ -113,6 +113,52 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.25: perfil público do formador (clicar no nome nas informações do curso)
+      case 'instructor_public': {
+        const [profiles, courses, cats, enrollments, lessons, reviews] = await Promise.all([
+          all('profiles'), all('courses'), all('categories'), all('enrollments'), all('lessons'), all('reviews'),
+        ])
+        const prof = (profiles as unknown as Row[]).find((p) => p.id === params.id)
+        if (!prof) return NextResponse.json({ error: 'Formador não encontrado' }, { status: 404 })
+        // apenas campos públicos do perfil
+        const instructor = {
+          id: prof.id, full_name: prof.full_name, bio: prof.bio || '',
+          avatar_base64: prof.avatar_base64 || null, role: prof.role,
+          created_at: prof.created_at,
+        }
+        const mine = (courses as unknown as Course[])
+          .filter((c) => c.instructor_id === prof.id && c.status === 'published')
+          .map((c) => {
+            const enr = enrollments.filter((e) => e.course_id === c.id)
+            const ls = lessons.filter((l) => l.course_id === c.id)
+            const rv = reviews.filter((r) => r.course_id === c.id)
+            return {
+              ...c,
+              category_name: cats.find((k) => k.id === c.category_id)?.name || '',
+              total_students: enr.length,
+              total_lessons: ls.length,
+              rating: rv.length ? Math.round((rv.reduce((s, r) => s + (r.rating as number), 0) / rv.length) * 10) / 10 : 0,
+              reviews_count: rv.length,
+            }
+          })
+          .sort((a, b) => (b.created_at > a.created_at ? 1 : -1))
+        const data = {
+          instructor,
+          courses: mine,
+          total_courses: mine.length,
+          total_students: mine.reduce((s, c) => s + c.total_students, 0),
+          total_lessons: mine.reduce((s, c) => s + c.total_lessons, 0),
+          rating: (() => {
+            const all = mine.filter((c) => c.reviews_count > 0)
+            if (!all.length) return 0
+            const w = all.reduce((s, c) => s + (c.rating * c.reviews_count), 0)
+            const n = all.reduce((s, c) => s + c.reviews_count, 0)
+            return Math.round((w / n) * 10) / 10
+          })(),
+        }
+        return NextResponse.json({ data })
+      }
+
       case 'blog_list': {
         const [posts, profiles, comments] = await Promise.all([all('posts'), all('profiles'), all('comments')])
         const data = (posts as unknown as Post[])

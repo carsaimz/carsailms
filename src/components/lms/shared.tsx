@@ -5,6 +5,7 @@ import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, Ticket
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
@@ -33,10 +34,12 @@ export function B64Image({ src, alt, className, seed = 'x' }: { src?: string | n
 }
 
 /** Cartão de curso */
-export function CourseCard({ course, onOpen }: { course: Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number }; onOpen: (id: string) => void }) {
+export function CourseCard({ course, onOpen }: { course: Course & { instructor_name?: string; instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number }; onOpen: (id: string) => void }) {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const price = course.is_free ? t('co.free') : fmtMoney((course.discount_price as number) || course.price, course.currency)
   const hasDiscount = !course.is_free && course.discount_price && course.discount_price < course.price
+  // v2.25: clicar no nome do formador abre o perfil público (sem abrir o curso)
   return (
     <Card
       data-testid={`course-card-${course.slug || course.id}`}
@@ -64,9 +67,20 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
           <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{course.total_students || 0}</span>
           <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" />{course.total_lessons || 0}</span>
         </div>
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/60">
-          <span className="text-sm text-muted-foreground truncate max-w-[55%]">{course.instructor_name}</span>
-          <span className="font-bold text-primary text-lg">{price}</span>
+        <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/60 gap-2 min-w-0">
+          {course.instructor_id ? (
+            <button
+              data-testid={`course-instructor-${course.slug || course.id}`}
+              className="text-sm text-muted-foreground hover:text-primary transition-colors truncate min-w-0 text-left"
+              onClick={(e) => { e.stopPropagation(); navigate('instructor-profile', { id: course.instructor_id as string }) }}
+              title={course.instructor_name}
+            >
+              {course.instructor_name}
+            </button>
+          ) : (
+            <span className="text-sm text-muted-foreground truncate min-w-0">{course.instructor_name}</span>
+          )}
+          <span className="font-bold text-primary text-lg shrink-0">{price}</span>
         </div>
       </CardContent>
     </Card>

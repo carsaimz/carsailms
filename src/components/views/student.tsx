@@ -6,7 +6,9 @@ import {
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
+  ShieldCheck, Landmark, Clock, Lock, LockOpen,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -227,6 +229,44 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const isDirectVideo = !!lesson?.video_url && !isYoutubeVideo && /\.(mp4|webm|ogg|mov)(\?|$)/i.test(lesson.video_url)
   const subs = (lesson?.subtitles || []) as { lang: string; label: string; src: string }[]
 
+  // v2.25: auto-conclusão de vídeo — YouTube (infoDelivery via postMessage) e <video> (timeupdate)
+  const videoDoneRef = useRef(false)
+  useEffect(() => { videoDoneRef.current = false }, [lesson?.id])
+
+  useEffect(() => {
+    if (!lesson || lesson.lesson_type !== 'video' || !lesson.video_url || isDirectVideo) return
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') return
+      let d: { event?: string; info?: { currentTime?: number; duration?: number } }
+      try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
+      const cur = d?.info?.currentTime, dur = d?.info?.duration
+      if (d?.event === 'infoDelivery' && typeof cur === 'number' && typeof dur === 'number' && dur > 0) {
+        if (cur / dur >= 0.95 && !videoDoneRef.current) {
+          videoDoneRef.current = true
+          void markComplete()
+        }
+      }
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [lesson?.id, lesson?.lesson_type, isDirectVideo])
+
+  // v2.25: deep link para aula bloqueada → cai na primeira aula acessível
+  useEffect(() => {
+    if (!data) return
+    const done = new Set(data.completed)
+    let blocked = false
+    const lockedIds = new Set<string>()
+    for (const l of data.lessons) {
+      if (blocked) lockedIds.add(l.id)
+      if (!done.has(l.id)) blocked = true
+    }
+    if (currentId && lockedIds.has(currentId)) {
+      const firstOpen = data.lessons.find((l) => !lockedIds.has(l.id))
+      if (firstOpen) setCurrentId(firstOpen.id)
+    }
+  }, [data, currentId])
+
   const loadQuiz = async (quizId: string) => {
     const r = await api.view<{ quiz: Quiz; questions: QuizQuestion[] }>('quiz_with_questions', { quiz_id: quizId }).catch(() => null)
     if (!r) return
@@ -334,6 +374,18 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const idx = data.lessons.findIndex((l) => l.id === currentId)
   const isDone = doneSet.has(lesson.id)
 
+  // v2.25: progressão sequencial — uma aula só fica acessível quando todas as
+  // anteriores estão concluídas (o servidor também valida no lesson_progress)
+  const locked = new Set<string>()
+  {
+    let blocked = false
+    for (const l of data.lessons) {
+      if (blocked) locked.add(l.id)
+      if (!doneSet.has(l.id)) blocked = true
+    }
+  }
+  const canGoNext = idx >= 0 && idx < data.lessons.length - 1 && !locked.has(data.lessons[idx + 1].id)
+
   // v2.21: estado da aula ao vivo (agendada / a decorrer / terminada)
   const sched = lesson.scheduled_at ? new Date(lesson.scheduled_at).getTime() : null
   const liveWindowMs = Math.max(15, Number(lesson.duration) || 60) * 60000
@@ -375,7 +427,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               {/* v2.18: vídeo directo com legendas (VTT) — velocidade nativa do player */}
               {lesson.lesson_type === 'video' && lesson.video_url && isDirectVideo && (
                 <div>
-                  <video src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video">
+                  <video src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video"
+                    onTimeUpdate={(e) => {
+                      const v = e.currentTarget
+                      if (v.duration > 0 && v.currentTime / v.duration >= 0.95 && !videoDoneRef.current) {
+                        videoDoneRef.current = true
+                        void markComplete()
+                      }
+                    }}>
                     {subs.map((s) => <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />)}
                   </video>
                   {subs.length > 0 && (
@@ -552,12 +611,20 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 </Button>
               )}
               {idx < data.lessons.length - 1 && (
-                <Button onClick={() => setCurrentId(data.lessons[idx + 1].id)} data-testid="next-lesson">
-                  {t('st.nextLesson')} <ArrowRight className="w-4 h-4 ml-2" />
+                <Button onClick={() => setCurrentId(data.lessons[idx + 1].id)} data-testid="next-lesson"
+                  disabled={!canGoNext} title={canGoNext ? undefined : t('lk.completeFirst')}>
+                  {canGoNext
+                    ? <>{t('st.nextLesson')} <ArrowRight className="w-4 h-4 ml-2" /></>
+                    : <><Lock className="w-4 h-4 mr-2" /> {t('lk.locked')}</>}
                 </Button>
               )}
             </div>
           </div>
+          {!isDone && lesson.lesson_type === 'video' && lesson.video_url && (
+            <p className="text-xs text-muted-foreground flex items-center gap-1.5" data-testid="auto-complete-hint">
+              <Clock className="w-3.5 h-3.5" /> {t('lk.autoComplete')}
+            </p>
+          )}
         </div>
 
         {/* lista de aulas */}
@@ -566,22 +633,332 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
             <CardContent className="p-3">
               <p className="text-xs font-semibold text-muted-foreground uppercase px-2 py-1.5">{t('co.curriculum')}</p>
               <div className="space-y-1 max-h-[60vh] overflow-y-auto">
-                {data.lessons.map((l, i) => (
-                  <button key={l.id} onClick={() => setCurrentId(l.id)}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
-                      l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : 'hover:bg-secondary'}`}>
-                    {doneSet.has(l.id) ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
-                    <span className="flex-1 line-clamp-2">{l.title}</span>
-                    <span className="text-muted-foreground/60 text-xs shrink-0">
-                      {l.lesson_type === 'video' ? <PlayCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'pdf' ? <FileText className="w-3.5 h-3.5" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-3.5 h-3.5" /> : l.lesson_type === 'live' ? <Video className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
-                    </span>
-                    <span className="sr-only">{i}</span>
-                  </button>
-                ))}
+                {data.lessons.map((l, i) => {
+                  const isLocked = locked.has(l.id)
+                  return (
+                    <button key={l.id} onClick={() => !isLocked && setCurrentId(l.id)} disabled={isLocked}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
+                        l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
+                      title={isLocked ? t('lk.completeFirst') : undefined}>
+                      {isLocked
+                        ? <Lock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                        : doneSet.has(l.id) ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
+                      <span className="flex-1 line-clamp-2">{l.title}</span>
+                      <span className="text-muted-foreground/60 text-xs shrink-0">
+                        {l.lesson_type === 'video' ? <PlayCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'pdf' ? <FileText className="w-3.5 h-3.5" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-3.5 h-3.5" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-3.5 h-3.5" /> : l.lesson_type === 'live' ? <Video className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
+                      </span>
+                      <span className="sr-only">{i}</span>
+                    </button>
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Checkout de matrícula (v2.25) ───────────────────────────
+// Fluxo pedido: inscrever → checkout → escolher método.
+// Automático: vai directo ao provedor e volta como aprovado ou cancelado.
+// Manual: fica pendente até enviar o comprovativo (aprovação no admin).
+type CheckoutCourse = Course & {
+  instructor_name?: string; enrolled?: boolean; total_lessons?: number
+}
+
+export function CheckoutPage({ courseId }: { courseId?: string }) {
+  const { t } = useI18n()
+  const { profile, settings, navigate } = useApp()
+  const [course, setCourse] = useState<CheckoutCourse | null>(null)
+  const [loading, setLoading] = useState(!!courseId)
+  const [enrolling, setEnrolling] = useState(false)
+  // método: 'auto' | 'manual'
+  const [tab, setTab] = useState<'auto' | 'manual'>('auto')
+  const [phone, setPhone] = useState('')
+  const [method, setMethod] = useState('')
+  const [reference, setReference] = useState('')
+  const [proof, setProof] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [autoBusy, setAutoBusy] = useState<string | null>(null)
+  const [coupon, setCoupon] = useState('')
+  const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
+  const [checkingCoupon, setCheckingCoupon] = useState(false)
+  // v2.23: VIP/bolsa podem dar inscrição directa
+  const [isVip, setIsVip] = useState(false)
+  const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
+  const [done, setDone] = useState<'pending' | null>(null)
+
+  const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+  const autoMethods = [
+    { id: 'stripe', name: 'Stripe', desc: t('pay.stripeDesc'), on: settings.pm_stripe_enabled === true },
+    { id: 'paypal', name: 'PayPal', desc: t('pay.paypalDesc'), on: settings.pm_paypal_enabled === true },
+    { id: 'mpesa', name: 'M-Pesa', desc: t('pay.mpesaDesc'), on: settings.pm_mpesa_enabled === true },
+    { id: 'emola', name: 'e-Mola', desc: t('pay.emolaDesc'), on: settings.pm_emola_enabled === true },
+  ].filter((m) => m.on)
+
+  useEffect(() => {
+    if (!profile || !courseId) { setLoading(false); return }
+    api.view<CheckoutCourse>('course_detail', { id: courseId })
+      .then((r) => { setCourse(r.data); setLoading(false) })
+      .catch(() => { setCourse(null); setLoading(false) })
+  }, [profile, courseId])
+
+  useEffect(() => {
+    if (!profile || !courseId || course?.enrolled) return
+    api.view<{ vip_until: string | null }>('my_cosmetics', {})
+      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
+      .catch(() => setIsVip(false))
+    if (course && !course.is_free) {
+      api.meritCheck(courseId).then((r) => setMerit(r)).catch(() => setMerit(null))
+    }
+  }, [profile, courseId, course?.enrolled, course?.is_free])
+
+  const meritFree = !!merit?.eligible && merit.kind === 'free'
+  const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
+  const basePrice = Number(course ? (course.discount_price ?? course.price ?? 0) : 0)
+  const finalPrice = meritFree || isVip ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
+
+  const enrollFree = async () => {
+    if (!profile || !courseId) return
+    setEnrolling(true)
+    try {
+      await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: courseId, student_id: profile.id, status: 'active', progress: 0 } })
+      toast.success(t('st.enrollFree'))
+      setCourse((c) => (c ? { ...c, enrolled: true } : c))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
+  }
+
+  const checkCoupon = async () => {
+    if (!coupon.trim() || !courseId) return
+    setCheckingCoupon(true)
+    try {
+      const r = await api.couponCheck(coupon.trim().toUpperCase(), courseId)
+      setCouponInfo(r)
+      if (r.valid) toast.success(t('st.couponApplied'))
+      else toast.error(r.reason || t('st.couponInvalid'))
+    } catch { toast.error(t('st.couponInvalid')); setCouponInfo(null) } finally { setCheckingCoupon(false) }
+  }
+
+  // checkout automático — cria o pagamento pendente e segue para o provedor;
+  // o retorno (?confirm=…) é tratado em student/payments (aprovado/cancelado)
+  const payAuto = async (provider: string) => {
+    if (!profile || !courseId) return
+    setAutoBusy(provider)
+    try {
+      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: courseId, phone: phone.trim() })
+      if (r.redirect_url) {
+        window.location.href = r.redirect_url // Stripe/PayPal: redirect → volta aprovado/cancelado
+        return
+      }
+      if (r.instruction) {
+        toast.success(r.instruction) // M-Pesa/e-Mola: push no telefone
+        setDone('pending')
+      }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
+  }
+
+  // manual — fica pendente até o admin aprovar o comprovativo
+  const submitManual = async () => {
+    if (!profile || !courseId || !method || !proof) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'payments',
+        payload: {
+          user_id: profile.id, course_id: courseId, method, reference, proof_base64: proof,
+          amount: finalPrice, currency: course?.currency || 'MZN', status: 'pending',
+          ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}),
+        },
+      })
+      toast.success(t('st.enrollSent'))
+      setDone('pending')
+      setProof(null); setReference(''); setCoupon(''); setCouponInfo(null)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (loading) return <Loading />
+  if (!course) return <Empty title={t('co.notFound')} action={<Button onClick={() => navigate('courses')}>{t('c.back')}</Button>} />
+
+  // já inscrito → estado de sucesso
+  if (course.enrolled) {
+    return (
+      <div className="max-w-lg mx-auto py-14 text-center" data-testid="checkout-enrolled">
+        <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
+          <CheckCircle2 className="w-10 h-10" />
+        </div>
+        <h1 className="text-2xl font-bold mt-5">{t('ck.enrolled')}</h1>
+        <p className="text-muted-foreground mt-2">{course.title}</p>
+        <div className="flex flex-wrap justify-center gap-2 mt-6">
+          <Button onClick={() => navigate('student/learn', { course: course.id })} data-testid="checkout-go-learn">
+            {t('co.continueLearning')} <ArrowRight className="w-4 h-4 ml-1" />
+          </Button>
+          <Button variant="outline" onClick={() => navigate('course', { id: course.id })}>{t('ck.backToCourse')}</Button>
+        </div>
+      </div>
+    )
+  }
+
+  // gratuito (curso, VIP ou bolsa 100%) → inscrição directa
+  if (course.is_free || meritFree || isVip) {
+    return (
+      <div className="max-w-lg mx-auto py-14 text-center" data-testid="checkout-free">
+        <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
+          <GraduationCap className="w-10 h-10" />
+        </div>
+        <h1 className="text-2xl font-bold mt-5">{isVip && !course.is_free ? t('co.premiumIncluded') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
+        <p className="text-muted-foreground mt-2">{course.title}</p>
+        <Button className="mt-6" onClick={enrollFree} disabled={enrolling} data-testid="checkout-enroll-free">
+          {enrolling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+          {t('co.enrollFree')} <ArrowRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
+    )
+  }
+
+  // pendente (manual enviado ou push C2B à espera de confirmação)
+  if (done === 'pending') {
+    return (
+      <div className="max-w-lg mx-auto py-14 text-center" data-testid="checkout-pending">
+        <div className="w-20 h-20 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto">
+          <Clock className="w-10 h-10" />
+        </div>
+        <h1 className="text-2xl font-bold mt-5">{t('pay.pending')}</h1>
+        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{t('ck.pendingInfo')}</p>
+        <div className="flex flex-wrap justify-center gap-2 mt-6">
+          <Button onClick={() => navigate('student/payments')} data-testid="checkout-view-payments">{t('st.myPayments')}</Button>
+          <Button variant="outline" onClick={() => navigate('student/dashboard')}>{t('n.dashboard')}</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="checkout">
+      <div>
+        <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('course', { id: course.id })}>
+          <ArrowLeft className="w-4 h-4" /> {t('ck.backToCourse')}
+        </button>
+        <h1 className="text-2xl font-bold mt-1">{t('ck.title')}</h1>
+      </div>
+
+      <div className="grid lg:grid-cols-5 gap-6">
+        {/* resumo do pedido */}
+        <Card className="py-0 lg:col-span-2 h-fit"><CardContent className="p-5">
+          <h2 className="font-semibold mb-4">{t('ck.summary')}</h2>
+          <div className="flex gap-3">
+            <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id} className="w-24 h-16 rounded-lg object-cover shrink-0" />
+            <div className="min-w-0">
+              <p className="font-medium text-sm leading-snug line-clamp-2">{course.title}</p>
+              <p className="text-xs text-muted-foreground mt-1 truncate">{course.instructor_name}</p>
+            </div>
+          </div>
+          <div className="border-t mt-4 pt-4 space-y-2 text-sm">
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('ck.subtotal')}</span><span className="line-through text-muted-foreground">{fmtMoney(basePrice, course.currency)}</span></div>
+            {meritPct > 0 && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</span><span>−{meritPct}%</span></div>}
+            {couponInfo?.valid && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('st.coupon')} {coupon.trim().toUpperCase()}</span><span>−{couponInfo.discount_percent}%</span></div>}
+            <div className="flex justify-between gap-2 font-bold text-base"><span>{t('ck.total')}</span><span data-testid="checkout-total">{fmtMoney(couponInfo?.valid ? (couponInfo.final_amount ?? finalPrice) : finalPrice, course.currency)}</span></div>
+          </div>
+          <div className="border-t mt-4 pt-4">
+            <Label>{t('st.coupon')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
+            <div className="flex gap-2 mt-1.5">
+              <Input value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponInfo(null) }} placeholder="CARSAI10" className="uppercase font-mono" maxLength={40} />
+              <Button variant="outline" onClick={checkCoupon} disabled={!coupon.trim() || checkingCoupon} type="button">
+                <TicketPercent className="w-4 h-4 mr-1.5" /> {t('st.couponApply')}
+              </Button>
+            </div>
+          </div>
+        </CardContent></Card>
+
+        {/* métodos de pagamento */}
+        <Card className="py-0 lg:col-span-3"><CardContent className="p-5">
+          <h2 className="font-semibold mb-1">{t('ck.method')}</h2>
+          <p className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('ck.secure')}</p>
+
+          <div className="grid grid-cols-2 gap-2 mb-5">
+            <button onClick={() => setTab('auto')} disabled={autoMethods.length === 0}
+              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'auto' ? 'border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-400 font-semibold' : 'hover:bg-secondary')}>
+              <span className="flex items-center gap-2"><Zap className="w-4 h-4" /> {t('pay.autoTitle')}</span>
+              <span className="block text-[11px] text-muted-foreground mt-0.5">{t('ck.autoDesc')}</span>
+            </button>
+            <button onClick={() => setTab('manual')} disabled={methods.length === 0}
+              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'manual' ? 'border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-400 font-semibold' : 'hover:bg-secondary')}>
+              <span className="flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('ck.manualTitle')}</span>
+              <span className="block text-[11px] text-muted-foreground mt-0.5">{t('ck.manualDesc')}</span>
+            </button>
+          </div>
+
+          {tab === 'auto' && autoMethods.length > 0 && (
+            <div className="space-y-3" data-testid="checkout-auto">
+              <div className="grid sm:grid-cols-2 gap-2">
+                {autoMethods.map((m) => (
+                  <Button key={m.id} variant="outline" className="justify-start"
+                    disabled={autoBusy !== null || ((m.id === 'mpesa' || m.id === 'emola') && !phone.trim())}
+                    onClick={() => void payAuto(m.id)} data-testid={`checkout-auto-${m.id}`}>
+                    {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                    {m.name}
+                    <span className="hidden sm:inline text-xs text-muted-foreground ml-2 truncate">{m.desc}</span>
+                  </Button>
+                ))}
+              </div>
+              {autoMethods.some((m) => m.id === 'mpesa' || m.id === 'emola') && (
+                <div>
+                  <Label>{t('pay.phone')} <span className="text-muted-foreground">({t('pay.phoneHint')})</span></Label>
+                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1.5" placeholder="84 123 4567" inputMode="tel" />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">{t('ck.autoReturn')}</p>
+            </div>
+          )}
+
+          {tab === 'auto' && autoMethods.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t('ck.noAuto')}</p>
+          )}
+
+          {tab === 'manual' && methods.length > 0 && (
+            <div className="space-y-4" data-testid="checkout-manual">
+              <div>
+                <Label>{t('st.selectMethod')}</Label>
+                <Select value={method} onValueChange={setMethod}>
+                  <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
+                  <SelectContent>
+                    {methods.map((m) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              {method && methods.find((m) => m.name === method)?.details && (
+                <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2">
+                  💡 {methods.find((m) => m.name === method)?.details}
+                </p>
+              )}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <Label>{t('st.reference')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
+                  <Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1.5" placeholder="MP1234.5678.A90123" />
+                </div>
+                <div>
+                  <Label>{t('st.uploadProof')}</Label>
+                  <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                    <Upload className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{proof ? '✓ ' + t('asg.fileReady') : t('st.proofHint')}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+                      onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
+                  </label>
+                </div>
+              </div>
+              <Button className="w-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="checkout-manual-submit">
+                {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+                {t('ck.sendPending')}
+              </Button>
+              <p className="text-xs text-muted-foreground">{t('ck.pendingInfo')}</p>
+            </div>
+          )}
+
+          {tab === 'manual' && methods.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t('ck.noManual')}</p>
+          )}
+        </CardContent></Card>
       </div>
     </div>
   )

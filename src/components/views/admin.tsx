@@ -1698,6 +1698,7 @@ export function LogsAdmin() {
     <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-logs">
       <h1 className="text-2xl font-bold">{t('ad.logs')}</h1>
       <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-background"><tr className="border-b bg-muted/50 text-left">
             <th className="px-4 py-3 font-medium">{t('c.date')}</th>
@@ -1717,6 +1718,7 @@ export function LogsAdmin() {
             {logs.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">{t('c.noData')}</td></tr>}
           </tbody>
         </table>
+        </div>
       </CardContent></Card>
       {visible < logs.length && (
         <div className="text-center">
