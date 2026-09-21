@@ -785,3 +785,26 @@ Stage Summary:
 - v2.27 fecha os 3 pedidos da ronda: deploy da Vercel desbloqueado (next-auth removida), app Android/Windows agora COMPLETA (UI inteira embutida, dados na nuvem via Bearer — fiel ao site, abre instantâneo, funciona offline na navegação) e +16 cosméticos com GIFs/formas/animações/cores de texto
 - ⚠️ Sem passos obrigatórios do utilizador no site; para as 16 novidades da loja aparecerem: Admin → Base de dados → "Aplicar schema v2.27" (ou re-importar supabase/schema.sql)
 - App: Actions → android-build / windows-build → artefactos APK/AAB/.exe com a UI completa; NOTA: se o Supabase restringir Redirect URLs, adicionar https://localhost/** para OAuth dentro da app (a ponte alternativa via site funciona sem isso)
+
+
+---
+Task ID: 29
+Agent: Super Z (main)
+Task: v2.28 — formador: páginas Aulas/Avaliações/Ao vivo + estudante: Ao vivo (pedido: "formador não tem opção para adicionar aulas, nem avaliações. E aquele tal aulas do tipo live?")
+
+Work Log:
+- Branch v2.28-instructor criada a partir de origin/main (5a44147, v2.27.0) — outra sessão tinha entretanto publicado v2.25 (checkout/progressão/Cordova/docs bilingues), v2.26 (premium por quota, limpar logs, cosméticos) e v2.27 (app nativa, fix ERESOLVE); rebase do commit local antigo abortado e trabalho reaplicado na base nova
+- src/app/api/data: política de lessons/quizzes/quiz_questions/assignments resolve o curso por course_id → quiz_id/lesson_id → id da linha; fecha o buraco que bloqueava o formador ("Sem permissão sobre este curso") ao editar perguntas de quizzes existentes
+- /api/views: 3 vistas novas — instructor_live, instructor_assignments, student_live (aulas ao vivo dos cursos inscritos, próximas + a decorrer, janela 2d/90d)
+- instructor.tsx: extraídos LessonDlg/SubtitleRow/persistLesson/LessonDialogShared/GradingDialogShared; editor reutiliza; dtFromInput corrige a perda de datas agendadas ao regravar sem tocar no campo; novas páginas InstructorLessons, InstructorAssessments (tabs Quizzes + Trabalhos), InstructorLive (agendamento rápido, copiar link, Avisar alunos → notifications com link student/live); INSTRUCTOR_NAV + n.lessons/n.assessments/n.live
+- student.tsx: página StudentLive (a decorrer + join; próximas com contagem e Google Calendar; refresh 30 s)
+- app-root.tsx: rotas instructor/lessons|assessments|live e student/live; STUDENT_NAV + n.live (Radio)
+- i18n: 25 chaves × 8 (n.* ×2, ls.* ×5, av.* ×3, live.* ×15); i18n-check 0 em falta; audit de uso 0 em falta
+- Bump 2.28.0 (package.json, config.xml, desktop/package.json, rodapé); secções v2.28 nos 4 docs bilingues; linha P2 dos webinars actualizada (PT)
+- Validação: tsc 0 erros; eslint 0 erros no código novo; npm run build OK
+- Git: o ambiente fez checkout automático v2.28-instructor → main várias vezes; resolvido com push explícito v2.28-instructor:main (5a44147..93b2f65)
+
+Stage Summary:
+- v2.28: o formador tem entradas directas para gerir Aulas, Avaliações e Ao vivo; o estudante tem a página Ao vivo com contagem e entrada directa
+- Sem alterações de schema — sem passos obrigatórios do utilizador
+- Deploy: commit 93b2f65 em main → Vercel; smoke workflow corre após o deploy
