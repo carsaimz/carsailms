@@ -398,7 +398,7 @@ export function WizardPage() {
         </Card>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.26.0 · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.27.0 · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

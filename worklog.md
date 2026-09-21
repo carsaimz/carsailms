@@ -757,3 +757,31 @@ Stage Summary:
 - v2.26 fecha os 5 pedidos da ronda: limpar logs (admin/chatbot/recuperações), Premium por quota de cursos + cupão automático com benefícios configuráveis, cosméticos com GIFs/formas/animações (12 itens novos), reparação do schema sem SQL Editor (resolve o erro exec_sql do utilizador com um clique) e novas páginas (ranking, verificação de certificados, favoritos)
 - ⚠️ PASSO DO UTILIZADOR: em Admin → Base de dados, clicar "Aplicar schema v2.26" no cartão Reparar schema (ou re-importar o supabase/schema.sql no SQL Editor) — cria prem_grants, course_wishlist, colunas de cosméticos e resolve o erro exec_sql; para a reparação funcionar sem SQL Editor, definir SUPABASE_DB_URL (ou SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF) nas variáveis da Vercel, ou colar a connection string no cartão
 - Para configurar os benefícios: Configurações → Pagamentos → Premium (switch, preços, cursos por assinatura 3-5, usos do cupão 3-5)
+
+---
+Task ID: 28
+Agent: Super Z (main)
+Task: v2.27 — app nativa COMPLETA (UI embutida em vez de shell com URL), fix do deploy Vercel (ERESOLVE next-auth/nodemailer), 16 cosméticos novos
+
+Work Log:
+- Fix ERESOLVE (pedido do dono, log da Vercel anexado): next-auth 4.24.15 exigia peerOptional nodemailer@^7 e o projecto usa nodemailer@10 — next-auth não é importado em lado nenhum (grep em src/scripts) → npm uninstall next-auth + package-lock.json regenerado; npm install e build passam
+- App nativa completa (pedido: "app completo, fiel ao site, nativo, funcionando perfeitamente" — já não shell que carrega a URL):
+  * next.config.ts: NEXT_PUBLIC_APP_BUNDLE=1 → output:'export' + images.unoptimized (web mantém standalone + outputFileTracingIncludes)
+  * scripts/build-app-export.mjs: move à parte src/app/api, /b, /c, /t, robots, sitemap e src/proxy.ts; troca o catch-all pela variante de export (dynamicParams=false + generateStaticParams [{slug:[]}]); next build; copia out/ → destino (www/ ou desktop/app/); restaura tudo em finally; validado localmente (3.5 MB)
+  * Sessão Bearer: session.ts ganha sessionFromRequest() (headers() → Authorization Bearer com o MESMO payload assinado HMAC) e isAppRequest(); 18 rotas de API patchadas (scripts/patch_bearer_v227.py) — cookie continua a funcionar no site
+  * /api/auth: login/register/oauth/mfa_login_verify devolvem `session` assinada SÓ a pedidos X-Carsai-App:1; MFA 2.º passo na app via `mfa_token` (pré-sessão AAL1) porque o WebView não guarda cookies cross-origin; GET renova e devolve sessão nova à app
+  * CORS: src/proxy.ts (Next 16 proxy — confirmado no build: "ƒ Proxy (Middleware)") responde OPTIONS e autoriza origens da app (https://localhost, capacitor://, ionic://; null → *) em /api/*; sem cookies, auth é por Bearer
+  * Cliente: src/lib/app-shell.ts (APP_BUNDLE, API_BASE, getAppSession/setAppSession, authHeaders); client.ts com apiUrl()+authHeaders() e captureSession; src/lib/app-fetch.ts intercepta TODOS os fetch relativos /api/* (cobre fetches directos em views/tools/wizard/i18n); store/app.ts com rotas em hash no modo app (#/rota?x=1 sobrevive a reload no WebView)
+  * UI nativa: src/components/native-bridge.tsx (backbutton: exit na raiz/history.back; resume → refreshSession; splashscreen.hide), layout.tsx injeta cordova.js (Script beforeInteractive) + NativeBridge só no bundle
+  * OAuth na app: startAppOAuth (InAppBrowser) + ponte no useOAuthCallback (?src=app-oauth troca tokens pela sessão assinada e entrega via localStorage do site, lida com executeScript a cada 900 ms); /api/auth?providers=1 devolve authorize_base (a app não tem env de build)
+  * Cordova: config.xml com comentários v2.27 + AutoHideSplashScreen/SplashScreenDelay/AllowInlineMediaPlayback/MediaPlaybackRequiresUserAction; www/index.html marcado como fallback de dev; android-build.yml gera o bundle (npm ci → export → platform add → prepare → APK/AAB); package.json scripts cordova:build/release e app:export correm o export antes
+  * Windows: desktop/main.js carrega app/index.html embutido (hasLocalUI, fallback remoto) com allow-list de navegação (API/Supabase); desktop/package.json files + app/**; windows-build.yml instala deps da raiz e gera o bundle antes do electron-builder
+- 16 cosméticos novos (pedido: "Adicione mais cosméticos"): scripts/gen_cosmetics_v227.py gera 9 GIFs novos (matrix 21 KB, aurora 54 KB, trovão 4,5 KB, galáxia 28 KB, diamante 29 KB, pôr do sol 12 KB, tóxica 6,6 KB, fénix 14 KB, doce 3,4 KB — ~173 KB total) e acrescenta ao schema.sql 8 tags (Matrix, Aurora, Trovão, Galáxia, Diamante, Doce, Pôr do Sol, Tóxica) + 8 molduras (Matrix, Galáxia, Aurora, Diamante, Trovão, Doce, Fénix, Retrô) com guardas `where not exists` por nome; formas novas em uso (tag rounded/hexagon/shield, frame square/hexagon) + text_color; script idempotente (regenera a própria secção entre marcadores)
+- Bump 2.27.0: bump-version.mjs (package.json, config.xml 22700, desktop, rodapé) + badge do wizard (v2.27.0) + fallback VERSION no windows-build.yml
+- Docs: CHANGELOG.md/CHANGELOG.pt.md secção v2.27.0; ROADMAP.md/ROADMAP.pt.md secção v2.27 + P0 do re-import actualizado (28 itens de loja); .gitignore +/out/ +/desktop/app/; eslint ignores +.app-build-tmp
+- Validação: tsc --noEmit 0 erros; eslint 0 erros (15 warnings pré-existentes/estilo); npm run build OK (Proxy detectado); i18n-check 0 em falta (sem chaves novas); pglast 468 statements no schema.sql; export testado (out/index.html + 3,5 MB)
+
+Stage Summary:
+- v2.27 fecha os 3 pedidos da ronda: deploy da Vercel desbloqueado (next-auth removida), app Android/Windows agora COMPLETA (UI inteira embutida, dados na nuvem via Bearer — fiel ao site, abre instantâneo, funciona offline na navegação) e +16 cosméticos com GIFs/formas/animações/cores de texto
+- ⚠️ Sem passos obrigatórios do utilizador no site; para as 16 novidades da loja aparecerem: Admin → Base de dados → "Aplicar schema v2.27" (ou re-importar supabase/schema.sql)
+- App: Actions → android-build / windows-build → artefactos APK/AAB/.exe com a UI completa; NOTA: se o Supabase restringir Redirect URLs, adicionar https://localhost/** para OAuth dentro da app (a ponte alternativa via site funciona sem isso)

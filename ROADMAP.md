@@ -60,6 +60,12 @@
 - ✅ **Advanced cosmetics**: shapes, CSS animations and animated GIFs; 12 new seeded items
 - ✅ **Public ranking** (`/ranking`) · **certificate verification** (`/verify`) · **favourites** (wishlist)
 
+### v2.27 — Complete native app (bundled UI) + second wave of cosmetics (2026-09-21)
+
+- ✅ **Complete native app** (owner request): Android/Windows no longer load the site URL — they **bundle the entire platform UI** (static export) and talk to the production API (Bearer session); Android back button, splash, session refresh on resume and in-app OAuth via native window bridge
+- ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
+- ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
+
 ## 🔜 Next up (TODO)
 
 ### P0 — User actions (need your credentials/device)

@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { createCheckout, providerStatus, loadPaymentSettings } from '@/lib/payments'
 import type { ProviderId } from '@/lib/payments'
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const limited = await guardGlobal(req, 'checkout', 10, 60_000)
   if (limited) return limited
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   const su = session?.t ? await verifySupabaseToken(session.t) : null
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
 

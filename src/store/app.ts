@@ -3,6 +3,7 @@
 'use client'
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
+import { APP_BUNDLE } from '@/lib/app-shell'
 import type { MyCosmetics } from '@/lib/types'
 
 export interface Route {
@@ -76,6 +77,21 @@ function migrateLegacyHash(): void {
 
 function parseLocation(): Route {
   if (typeof window === 'undefined') return { path: 'home', params: {} }
+  // v2.27 — modo app (Cordova/Electron): a UI vive em index.html local; a rota
+  // viaja no fragmento (#/student/learn?x=1) para sobreviver a reload/abertura.
+  if (APP_BUNDLE) {
+    const hash = window.location.hash
+    const raw = hash && hash.startsWith('#/') ? hash.slice(1) : ''
+    const [p, q] = raw.split('?')
+    const params: Record<string, string> = {}
+    const qs = q || (p.includes('?') ? '' : window.location.search.replace(/^\?/, ''))
+    if (qs) for (const [k, v] of new URLSearchParams(qs)) params[k] = v
+    const path = p.replace(/^\/+|\/+$/g, '')
+    if (!path && window.location.search) {
+      for (const [k, v] of new URLSearchParams(window.location.search)) params[k] = v
+    }
+    return { path: path || 'home', params }
+  }
   migrateLegacyHash()
   const clean = window.location.pathname.replace(/^\/+|\/+$/g, '')
   const params: Record<string, string> = {}
@@ -96,6 +112,14 @@ export const useApp = create<AppState>((set, get) => ({
   navigate: (path, params = {}, opts) => {
     if (typeof window === 'undefined') return
     const url = urlFor(path, params)
+    // v2.27 — modo app: rotas no fragmento (o WebView só serve index.html)
+    if (APP_BUNDLE) {
+      const hashUrl = url === '/' ? '#/' : `#${url}`
+      if (opts?.replace) window.history.replaceState(null, '', hashUrl)
+      else window.history.pushState(null, '', hashUrl)
+      window.dispatchEvent(new Event(NAV_EVENT))
+      return
+    }
     if (opts?.replace) window.history.replaceState(null, '', url)
     else window.history.pushState(null, '', url)
     window.dispatchEvent(new Event(NAV_EVENT))

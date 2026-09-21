@@ -1,9 +1,13 @@
 <!doctype html>
 <!--
-  Carsai LMS — shell Cordova (v2.25)
-  Página local do APK: mostra o splash e redirecciona para a plataforma web
-  (sempre actualizada, sem precisar de publicar nova versão do APK).
-  Se não houver ligação, mostra um ecrã de retry (fallback offline).
+  Carsai LMS — fallback de desenvolvimento (v2.27)
+  PT: Desde a v2.27 a app embute a UI COMPLETA — o CI corre
+  scripts/build-app-export.mjs para substituir www/ pelo export estático.
+  Este shell só é usado se alguém correr `cordova build` sem gerar o bundle:
+  mostra o splash e redirecciona para a plataforma web (fallback offline).
+  EN: Since v2.27 the app bundles the COMPLETE UI — CI runs
+  scripts/build-app-export.mjs to replace www/ with the static export.
+  This shell is only a dev fallback for `cordova build` without the bundle.
 -->
 <html lang="pt">
 <head>

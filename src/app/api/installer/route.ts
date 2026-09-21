@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'
 import { db, findProfileByEmail } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,7 @@ export const maxDuration = 120
 
 async function isAdminSession() {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return false
   if (session.t) {
     const { verifySupabaseToken } = await import('@/lib/server-db')

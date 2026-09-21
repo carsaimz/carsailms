@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ function gCacheStore(view: string, uid: string | null, data: unknown) {
 
 async function getSessionUser() {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return null
   if (session.t) {
     const su = await verifySupabaseToken(session.t)

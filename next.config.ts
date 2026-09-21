@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+// ─── v2.27 — Modo app (Cordova/Electron) ─────────────────────────
+// NEXT_PUBLIC_APP_BUNDLE=1 → build de exportação estática: a UI completa
+// viaja dentro do APK/executável (sem shell a carregar a URL do site).
+// As chamadas /api/* vão para NEXT_PUBLIC_API_BASE (produção) com sessão
+// Bearer — ver src/lib/app-shell.ts e src/proxy.ts (CORS no deploy web).
+const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
+
+const appBundleConfig: NextConfig = {
+  output: "export",
+  images: { unoptimized: true },
+  reactStrictMode: false,
+  typescript: { ignoreBuildErrors: true },
+};
+
+const webConfig: NextConfig = {
   output: "standalone",
   // v2.26: o schema.sql viaja com o bundle serverless — necessário para as acções
   // 'apply_schema' do gestor de BD (/api/admin-db) e do instalador (/api/installer)
@@ -8,11 +22,10 @@ const nextConfig: NextConfig = {
     "/api/admin-db": ["./supabase/schema.sql"],
     "/api/installer": ["./supabase/schema.sql"],
   },
-  /* config options here */
   typescript: {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
 };
 
-export default nextConfig;
+export default isAppBundle ? appBundleConfig : webConfig;

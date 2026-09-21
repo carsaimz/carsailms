@@ -3,6 +3,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import NativeBridge from "@/components/native-bridge";
+import Script from "next/script";
 
 /** Aplica o tema guardado antes da hidratação (evita flash de tema errado) */
 const themeInit = `(function(){try{var m=localStorage.getItem('carsai_theme_mode')||'system';var a=localStorage.getItem('carsai_theme_accent');var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;if(d){e.classList.add('dark');e.style.colorScheme='dark'}if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}}catch(_){}})()`;
@@ -76,6 +78,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // v2.27: bundle da app nativa — cordova.js (plugins) + ponte nativa
+  const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
   return (
     <html lang="pt" suppressHydrationWarning>
       <head>
@@ -86,6 +90,8 @@ export default function RootLayout({
       <body className="antialiased bg-background text-foreground min-h-screen">
         <ThemeProvider>
           {children}
+          {isAppBundle ? <NativeBridge /> : null}
+          {isAppBundle ? <Script src="cordova.js" strategy="beforeInteractive" /> : null}
           <Toaster />
           <Sonner position="top-right" richColors closeButton />
         </ThemeProvider>

@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { getEmbedding, cosineSim } from '@/lib/ai-provider'
 import { localBrainReply, type BrainInput } from '@/lib/carsai-brain'
@@ -17,7 +17,7 @@ interface PageCtx { route?: string; params?: Record<string, string>; title?: str
 
 async function getSessionUser() {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return { user: null as Profile | null }
   if (session.t) {
     const su = await verifySupabaseToken(session.t)

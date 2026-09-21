@@ -1,3 +1,21 @@
+## [v2.27.0] — 2026-09-21
+
+### Novas funcionalidades
+- feat: **app nativa completa (Android e Windows)** — a app deixou de ser um shell leve que carrega a URL do site. Agora **embute a UI inteira da plataforma** (export estático da mesma app React: todas as páginas, ecrãs e assets) e fala com a API de produção por HTTPS. Abertura instantânea, navegação local (`#/rota`), botão "voltar" do Android tratado nativamente, splash escondido automaticamente, sessão refrescada ao voltar ao foco; a app Windows carrega a mesma UI embutida. OAuth (Google/GitHub) funciona dentro da app através de uma ponte com janela nativa
+- feat: **16 cosméticos novos** — segunda vaga de itens da loja com GIFs gerados (chuva Matrix, aurora, relâmpagos, galáxia, brilho de diamante, pôr do sol, pulso tóxico, chamas de fénix) além de peças CSS pastel/retrô; novas formas (tags arredondadas, molduras hexagonais) e cores de texto — 8 tags + 8 molduras, preços 300-700 pontos
+- feat: script `app:export` + `npm run cordova:build`/`cordova:release` geram agora o bundle completo da UI antes de empacotar o APK
+
+### Correcções
+- fix: **deploy da Vercel reparado** — removida a dependência `next-auth` (sem uso) cujo peer opcional (`nodemailer@^7`) conflituava com `nodemailer@10` e quebrava o `npm install` (ERESOLVE)
+
+### Técnico
+- chore: arquitectura do bundle da app — `NEXT_PUBLIC_APP_BUNDLE=1` comuta o `next.config.ts` para `output: export`; código server-only (rotas `/api`, páginas SSR `/b` `/c` `/t`, sitemap/robots, proxy CORS) é excluído do bundle em tempo de build por `scripts/build-app-export.mjs`; a rota catch-all gera só a raiz (navegação por hash)
+- chore: sessão Bearer para a app — todas as rotas de API aceitam `Authorization: Bearer <sessão assinada>` (via `sessionFromRequest()`) além do cookie httpOnly; login/registo/OAuth/MFA devolvem a sessão assinada apenas a pedidos da app (`X-Carsai-App: 1`), incluindo o token de pré-sessão MFA para o 2.º passo
+- chore: CORS — novo `src/proxy.ts` (proxy do Next 16) responde a preflights e autoriza as origens da app (`https://localhost`, `capacitor://localhost`, …) em `/api/*`
+- chore: interceptor global de fetch (`src/lib/app-fetch.ts`) reescreve pedidos relativos `/api/*` para a API de produção e injecta os headers de autenticação — cobre `api.*` e fetch directos; router corre em modo hash dentro do bundle (`src/store/app.ts`)
+- chore: Electron `main.js` carrega o `app/index.html` embutido (fallback: modo remoto); `windows-build.yml` gera o bundle antes de empacotar; `android-build.yml` gera o export antes do `cordova prepare`; config.xml ganha preferências de splash/media
+- chore: schema v2.27 — 16 sementes de cosméticos (idempotentes, `where not exists` por nome); versão 2.27.0 (package.json, config.xml `22700`, desktop, rodapé, badge do wizard)
+
 ## [v2.26.0] — 2026-09-21
 
 ### Novas funcionalidades

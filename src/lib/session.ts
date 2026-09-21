@@ -45,3 +45,29 @@ export const sessionCookieOptions = (maxAgeDays = 7) => ({
   path: '/',
   maxAge: maxAgeDays * 86400,
 })
+
+/** v2.27 — app nativa (Cordova/Electron): a sessão pode chegar no header
+ *  `Authorization: Bearer <sessão-assinada>` em vez do cookie (o WebView de
+ *  outra origem não partilha cookies). Aceita o MESMO formato assinado. */
+export function sessionFromAuthHeader(req: Request): SessionPayload | null {
+  const h = req.headers.get('authorization') || ''
+  if (!h.toLowerCase().startsWith('bearer ')) return null
+  return decodeSession(h.slice(7).trim())
+}
+
+/** Lê a sessão Bearer do pedido actual via headers() (funciona dentro de
+ *  helpers das route handlers, sem precisar do objecto req). */
+export async function sessionFromRequest(): Promise<SessionPayload | null> {
+  try {
+    const { headers } = await import('next/headers')
+    const h = await headers()
+    const auth = h.get('authorization') || ''
+    if (!auth.toLowerCase().startsWith('bearer ')) return null
+    return decodeSession(auth.slice(7).trim())
+  } catch { return null }
+}
+
+/** Pedido vem da app nativa? (o servidor só devolve a sessão assinada neste caso) */
+export function isAppRequest(req: Request): boolean {
+  return (req.headers.get('x-carsai-app') || '') === '1'
+}

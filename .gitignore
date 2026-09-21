@@ -65,3 +65,7 @@ server.log
 /db/
 scripts/tsc-errors.txt
 tool-results/
+
+# v2.27: export da app nativa (gerado, nunca commitado)
+/out/
+/desktop/app/

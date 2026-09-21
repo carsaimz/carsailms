@@ -251,10 +251,16 @@
 - ✅ **Verificar certificado** (`/verify`): consulta pública por número de série; QR dos certificados aponta para a página
 - ✅ **Favoritos**: coração no curso + secção no painel do estudante (`course_wishlist`)
 
+### v2.27 — App nativa completa (UI embutida) + 2.ª vaga de cosméticos (2026-09-21)
+
+- ✅ **App nativa completa** (pedido do dono): Android/Windows deixam de carregar a URL do site — **embutem a UI inteira da plataforma** (export estático) e falam com a API de produção (sessão Bearer); botão "voltar" do Android, splash, refresco de sessão ao voltar ao foco e OAuth dentro da app por ponte de janela nativa
+- ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
+- ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
+
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.26: `prem_grants`, `course_wishlist`, `vip_source`, colunas de cosméticos `shape/animation/media_url/text_color` + 12 itens novos) — ou usar o novo cartão **"Reparar schema"** no Admin → Base de dados (sem SQL Editor) — **necessário para premium por quota/cupão, favoritos e cosméticos avançados**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.27: `prem_grants`, `course_wishlist`, `vip_source`, colunas de cosméticos + 28 itens novos da loja) — ou usar o novo cartão **"Reparar schema"** no Admin → Base de dados (sem SQL Editor) — **necessário para premium por quota/cupão, favoritos e cosméticos avançados**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`

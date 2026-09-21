@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
 
   // só admin
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session?.t) return NextResponse.json({ error: 'Sessão ausente' }, { status: 401 })
   const user = await verifySupabaseToken(session.t)
   if (!user || user.profile?.role !== 'admin') {

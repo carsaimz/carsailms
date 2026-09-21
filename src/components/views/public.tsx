@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { BrandMark } from '@/components/layout/header-footer'
+import { APP_BUNDLE, API_BASE, setAppSession } from '@/lib/app-shell' // v2.27: app nativa
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -1032,11 +1033,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // v2.20: OAuth (Google/GitHub) — botões só aparecem quando activados no Supabase
-  const [oauth, setOauth] = useState<{ google: boolean; github: boolean } | null>(null)
+  const [oauth, setOauth] = useState<{ google: boolean; github: boolean; authorize_base?: string } | null>(null)
   const [oauthError, setOauthError] = useState('')
   // v2.24: 2.º passo do login — código TOTP quando a conta tem 2FA activo
   const [mfaStep, setMfaStep] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
+  const [mfaToken, setMfaToken] = useState('') // v2.27: pré-sessão da app nativa (sem cookies)
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
   // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
@@ -1062,14 +1064,52 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** v2.20: inicia o fluxo OAuth do Supabase (redirect completo para o provedor).
-   *  O retorno cai no useOAuthCallback (app-root) que conclui a sessão. */
+   *  O retorno cai no useOAuthCallback (app-root) que conclui a sessão.
+   *  v2.27: na app nativa abre numa janela nativa (InAppBrowser) com ponte de sessão. */
   const startOAuth = (provider: 'google' | 'github') => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseUrl = oauth?.authorize_base || process.env.NEXT_PUBLIC_SUPABASE_URL
     if (!supabaseUrl) return
     try {
       if (redirectTarget) sessionStorage.setItem('carsai:oauth-redirect', redirectTarget)
     } catch { /* ignore */ }
+    if (APP_BUNDLE) { void startAppOAuth(provider, supabaseUrl); return }
     window.location.href = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(window.location.origin + '/')}`
+  }
+
+  /** v2.27 — OAuth na app nativa: o provedor devolve ao site com ?src=app-oauth;
+   *  a página do site troca os tokens pela sessão assinada e guarda-a no localStorage
+   *  do site; aqui lemos por executeScript, guardamos na app e fechamos a janela. */
+  const startAppOAuth = (provider: 'google' | 'github', supabaseUrl: string) => {
+    type InAppRef = { close?: () => void; executeScript?: (o: { code: string }, cb: (r: unknown) => void) => void }
+    const iab = (window as unknown as { cordova?: { InAppBrowser?: { open: (u: string, t: string, o: string) => InAppRef | null } } }).cordova?.InAppBrowser
+    if (!iab) { toast.error(t('au.oauthFailed')); return }
+    const redirect = encodeURIComponent(`${API_BASE}/auth?src=app-oauth`)
+    const browser = iab.open(`${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${redirect}`, '_blank', 'location=yes,zoom=no,toolbar=yes')
+    if (!browser) return
+    let done = false
+    const finish = (session: string) => {
+      if (done) return
+      done = true
+      window.clearInterval(poll)
+      try { browser.executeScript?.({ code: "window.localStorage.removeItem('carsai:app-oauth-session')" }, () => {}) } catch { /* ignore */ }
+      setAppSession(session)
+      try { browser.close?.() } catch { /* ignore */ }
+      void (async () => {
+        toast.success(t('au.sessionStarted'))
+        await loadSession()
+        const p = useApp.getState().profile
+        if (p) navigateToArea(p.role, redirectTarget)
+      })()
+    }
+    const poll = window.setInterval(() => {
+      try {
+        browser.executeScript?.({ code: "window.localStorage.getItem('carsai:app-oauth-session') || ''" }, (res) => {
+          const val = Array.isArray(res) ? String(res[0] || '') : String(res || '')
+          if (val && val.length > 10) finish(val)
+        })
+      } catch { /* janela fechada — o timeout limpa o polling */ }
+    }, 900)
+    window.setTimeout(() => { if (!done) window.clearInterval(poll) }, 5 * 60_000)
   }
 
   // Redirect automático: visitar /auth com sessão iniciada → área da conta
@@ -1083,7 +1123,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     try {
       const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang, ...(tab === 'register' && refCode ? { ref: refCode } : {}) })
       // v2.24: conta com 2FA activo → pede o código TOTP antes de abrir a sessão
-      if (res.mfa_required) { setMfaStep(true); return }
+      if (res.mfa_required) { setMfaToken(res.mfa_token || ''); setMfaStep(true); return }
       // registo com confirmação de e-mail activa: mostra aviso em vez de sessão
       if (res.needsConfirm) { setMode('verifyEmail'); return }
       let p: ProfileLite | null | undefined = res.profile
@@ -1106,7 +1146,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     if (!/^\d{6}$/.test(mfaCode)) { setError(t('au.mfaHint')); return }
     setBusy(true)
     try {
-      const res = await api.auth('mfa_login_verify', { code: mfaCode })
+      const res = await api.auth('mfa_login_verify', { code: mfaCode, ...(mfaToken ? { mfa_token: mfaToken } : {}) })
       let p: ProfileLite | null | undefined = res.profile
       if (!p) { // fallback: repõe a sessão pelo cookie
         await loadSession()

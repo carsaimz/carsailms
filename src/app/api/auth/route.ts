@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
-import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions } from '@/lib/session'
+import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions, sessionFromRequest, isAppRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
 import { normalizeMailLang } from '@/lib/mail-strings'
@@ -92,18 +92,25 @@ export async function POST(req: NextRequest) {
     const { data: profile } = await db().from('profiles').select('*').eq('id', data.user.id).maybeSingle()
     // v2.24: MFA — com TOTP verificado, o login exige o 2.º passo (código da app)
     if (await hasVerifiedMfa(data.user.id)) {
-      const jar0 = await cookies()
-      jar0.set(MFA_COOKIE, encodeSession({
+      const pre = {
         u: data.user.id, t: data.session.access_token, r: data.session.refresh_token,
         exp: Date.now() + 10 * 60_000, k: 'mfa',
-      }), { ...sessionCookieOptions(), maxAge: 600 })
-      return NextResponse.json({ mfa_required: true })
+      } as const
+      const jar0 = await cookies()
+      jar0.set(MFA_COOKIE, encodeSession(pre), { ...sessionCookieOptions(), maxAge: 600 })
+      // v2.27: app nativa não guarda cookies cross-origin → pré-sessão vai na resposta
+      return NextResponse.json({ mfa_required: true, ...(isAppRequest(req) ? { mfa_token: encodeSession(pre) } : {}) })
     }
-    await setSessionCookie({
+    const sessPayload = {
       u: data.user.id, t: data.session.access_token, r: data.session.refresh_token,
       exp: Date.now() + 7 * 86400000,
+    }
+    await setSessionCookie(sessPayload)
+    // v2.27: app nativa — devolve a sessão assinada (guarda em localStorage + Bearer)
+    return NextResponse.json({
+      profile: profile || { id: data.user.id, email, role: 'student', full_name: data.user.user_metadata?.full_name || '' },
+      ...(isAppRequest(req) ? { session: encodeSession(sessPayload) } : {}),
     })
-    return NextResponse.json({ profile: profile || { id: data.user.id, email, role: 'student', full_name: data.user.user_metadata?.full_name || '' } })
   }
 
   if (action === 'register') {
@@ -149,9 +156,10 @@ export async function POST(req: NextRequest) {
         } catch { /* gamificação nunca bloqueia o registo */ }
       }
       const { data: profile } = await db().from('profiles').select('*').eq('id', uid).maybeSingle()
-      await setSessionCookie({ u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 })
+      const regPayload = { u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 }
+      await setSessionCookie(regPayload)
       void sendWelcomeEmail(email, name, lang) // e-mail de boas-vindas (silencioso se SMTP ausente)
-      return NextResponse.json({ profile })
+      return NextResponse.json({ profile, ...(isAppRequest(req) ? { session: encodeSession(regPayload) } : {}) })
     }
     void sendWelcomeEmail(email, name, lang)
     return NextResponse.json({ ok: true, needsConfirm: true, message: 'Verifique o seu e-mail para confirmar a conta.' })
@@ -172,8 +180,9 @@ export async function POST(req: NextRequest) {
     if (!access) return NextResponse.json({ error: 'Token em falta' }, { status: 400 })
     const user = await verifySupabaseToken(access)
     if (!user) return NextResponse.json({ error: 'Token inválido ou expirado' }, { status: 401 })
-    await setSessionCookie({ u: user.id, t: access, r: refresh, exp: Date.now() + 7 * 86400000 })
-    return NextResponse.json({ profile: user.profile })
+    const oaPayload = { u: user.id, t: access, r: refresh, exp: Date.now() + 7 * 86400000 }
+    await setSessionCookie(oaPayload)
+    return NextResponse.json({ profile: user.profile, ...(isAppRequest(req) ? { session: encodeSession(oaPayload) } : {}) })
   }
 
   // ── Recuperação de palavra-passe (v2.7) ───────────────────────
@@ -267,9 +276,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'mfa_login_verify') {
-    // 2.º passo do login: verifica o código TOTP com a pré-sessão AAL1 (cookie curto)
+    // 2.º passo do login: verifica o código TOTP com a pré-sessão AAL1 (cookie curto
+    // no browser; token na resposta do login quando é a app nativa — v2.27)
     const jar = await cookies()
-    const pre = decodeSession(jar.get(MFA_COOKIE)?.value)
+    const pre = (isAppRequest(req) && body.mfa_token)
+      ? decodeSession(String(body.mfa_token))
+      : decodeSession(jar.get(MFA_COOKIE)?.value)
     if (!pre || pre.k !== 'mfa' || !pre.t) {
       return NextResponse.json({ error: 'MFA_SESSION_EXPIRED' }, { status: 401 })
     }
@@ -296,9 +308,10 @@ export async function POST(req: NextRequest) {
     mfaFactorCache.delete(pre.u)
     const su = await verifySupabaseToken(at)
     if (!su) return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 })
-    jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
-    await setSessionCookie({ u: pre.u, t: at, r: rt, exp: Date.now() + 7 * 86400000, a2: Date.now() })
-    return NextResponse.json({ profile: su.profile })
+    if (!isAppRequest(req)) jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
+    const mfaPayload = { u: pre.u, t: at, r: rt, exp: Date.now() + 7 * 86400000, a2: Date.now() }
+    await setSessionCookie(mfaPayload)
+    return NextResponse.json({ profile: su.profile, ...(isAppRequest(req) ? { session: encodeSession(mfaPayload) } : {}) })
   }
 
   if (action === 'mfa_cancel') {
@@ -342,11 +355,14 @@ export async function GET(req: NextRequest) {
         }
       } catch { /* indisponível → botões escondidos */ }
     }
-    return NextResponse.json({ providers })
+    // v2.27: authorize_base acompanha a resposta — a app nativa (bundle sem env)
+    // precisa dele para iniciar o fluxo OAuth
+    return NextResponse.json({ providers, authorize_base: SUPABASE_URL || '' })
   }
 
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  // v2.27: app nativa envia a sessão no header Authorization (sem cookies)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return NextResponse.json({ profile: null })
 
   let user = session.t ? await verifySupabaseToken(session.t) : null
@@ -355,8 +371,12 @@ export async function GET(req: NextRequest) {
       const anon = getAnonClient()!
       const { data } = await anon.auth.refreshSession({ refresh_token: session.r })
       if (data.session) {
-        await setSessionCookie({ u: session.u, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 })
+        const refPayload = { u: session.u, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 }
+        await setSessionCookie(refPayload)
         user = await verifySupabaseToken(data.session.access_token)
+        if (user && isAppRequest(req)) {
+          return NextResponse.json({ profile: user.profile, session: encodeSession(refPayload) })
+        }
       }
     } catch { /* expirado */ }
   }

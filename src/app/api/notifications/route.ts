@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { MAIL, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
@@ -19,7 +19,7 @@ interface Recipient { id: string; email: string; full_name: string; lang: MailLa
 
 async function currentUser(): Promise<Profile | null> {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session?.t) return null
   const su = await verifySupabaseToken(session.t)
   return su?.profile || null

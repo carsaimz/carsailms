@@ -1,8 +1,10 @@
 # 🪟 Carsai LMS — Build Windows (100% GitHub Actions — sem PC / no PC needed)
 # PT: Gera o instalador .exe (NSIS) e a versão portátil do programa Windows.
-#     A app é um shell Electron que carrega a plataforma web (sempre actualizada).
+#     v2.27: a app é COMPLETA — embute a UI inteira da plataforma (export
+#     estático) e fala com a API de produção; não é um shell que carrega a URL.
 # EN: Produces the Windows .exe installer (NSIS) and the portable build.
-#     The app is an Electron shell that loads the web platform (always up to date).
+#     v2.27: the app is COMPLETE — it bundles the whole platform UI (static
+#     export) and talks to the production API; not a shell loading the URL.
 #
 # Quando corre / When it runs:
 #   • manualmente (Actions → windows-build → Run workflow)
@@ -54,7 +56,7 @@ jobs:
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
           else
-            VERSION="2.25.0"
+            VERSION="2.27.0"
             echo "attach=false" >> $GITHUB_OUTPUT
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -71,9 +73,17 @@ jobs:
             console.log('desktop version →', p.version);
           "
 
-      - name: Instalar dependências / Install deps
+      - name: Instalar dependências da raiz (build UI) / Install root deps (UI build)
+        shell: bash
+        run: npm install --no-audit --no-fund
+
+      - name: Instalar dependências do desktop / Install desktop deps
         working-directory: desktop
         run: npm install --no-audit --no-fund
+
+      - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
+        shell: bash
+        run: node scripts/build-app-export.mjs desktop/app
 
       - name: 🔨 Build (NSIS + Portable)
         working-directory: desktop

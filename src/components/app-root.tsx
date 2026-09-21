@@ -6,6 +6,7 @@ import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
+import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
@@ -244,6 +245,30 @@ function useOAuthCallback() {
       return
     }
     if (!access) return // fragmento desconhecido — ignorar
+    // ── v2.27: ponte OAuth da app nativa — a página corre no InAppBrowser do site
+    // (redirect ?src=app-oauth): troca os tokens pela sessão assinada e entrega-a à
+    // app via localStorage do site (a app lê com executeScript e fecha a janela).
+    if (new URLSearchParams(window.location.search).get('src') === 'app-oauth') {
+      let alive0 = true
+      ;(async () => {
+        try {
+          const r = await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Carsai-App': '1' },
+            body: JSON.stringify({ action: 'oauth', access_token: access, refresh_token: refresh }),
+          })
+          const j = (await r.json()) as { session?: string }
+          if (!alive0) return
+          if (j.session) {
+            try { window.localStorage.setItem('carsai:app-oauth-session', j.session) } catch { /* ignore */ }
+            document.title = 'Carsai LMS — sessão entregue à app ✓'
+          } else {
+            document.title = 'Carsai LMS — falha ao entregar a sessão'
+          }
+        } catch { document.title = 'Carsai LMS — falha ao entregar a sessão' }
+      })()
+      return () => { alive0 = false }
+    }
     let alive = true
     ;(async () => {
       try {

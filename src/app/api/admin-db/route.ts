@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession, type SessionPayload } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -154,7 +154,7 @@ export function splitSqlStatements(src: string): string[] {
 
 async function getSessionUser(): Promise<{ user: NonNullable<Awaited<ReturnType<typeof verifySupabaseToken>>>; session: SessionPayload } | null> {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session) return null
   if (session.t) {
     const su = await verifySupabaseToken(session.t)

@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { sendMail, sendBulkMail, brandedEmail, getSmtpConfig, isSmtpConfigured } from '@/lib/mailer'
 
@@ -15,7 +15,7 @@ const MAX_RECIPIENTS = 500
 
 async function isAdminUser(): Promise<{ admin: boolean; email: string; name: string }> {
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session?.t) return { admin: false, email: '', name: '' }
   const su = await verifySupabaseToken(session.t)
   if (!su?.profile || su.profile.role !== 'admin') return { admin: false, email: '', name: '' }

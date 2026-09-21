@@ -1,16 +1,24 @@
 // Carsai LMS — Cliente de API (browser)
 'use client'
+import { APP_BUNDLE, apiUrl, authHeaders, setAppSession } from './app-shell'
 
 export interface Filter { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col: string; val: unknown }
 
+/** v2.27: se o servidor devolveu uma sessão nova (modo app), guarda-a */
+function captureSession(json: unknown): void {
+  const s = (json as { session?: unknown })?.session
+  if (APP_BUNDLE && typeof s === 'string' && s.length > 10) setAppSession(s)
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, {
+  const r = await fetch(apiUrl(url), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   })
   const json = await r.json().catch(() => ({ error: 'Resposta inválida' }))
   if (!r.ok) throw new Error((json as { error?: string }).error || `HTTP ${r.status}`)
+  captureSession(json)
   return json as T
 }
 
@@ -45,7 +53,7 @@ export const api = {
     post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),
   /** v2.13: voz — texto → áudio wav (CarsaiBot fala) */
   tts: async (text: string, voice?: string): Promise<Blob> => {
-    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice }) })
+    const r = await fetch(apiUrl('/api/tts'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ text, voice }) })
     if (!r.ok) {
       const j = await r.json().catch(() => ({ error: 'Voz indisponível' }))
       throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
@@ -61,7 +69,7 @@ export const api = {
   /** v2.13: base de conhecimento RAG (admin/formador) */
   knowledge: {
     status: async <T = unknown>(): Promise<T> => {
-      const r = await fetch('/api/knowledge')
+      const r = await fetch(apiUrl('/api/knowledge'), { headers: authHeaders() })
       const j = await r.json().catch(() => ({ error: 'Resposta inválida' }))
       if (!r.ok) throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
       return j as unknown as T
@@ -74,26 +82,35 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable', payload: Record<string, unknown>) =>
-    post<AuthResponse>('/api/auth', { action, ...payload }),
-  /** v2.20: provedores OAuth activados no Supabase (Google/GitHub) — botões só aparecem quando activos */
-  authProviders: async (): Promise<{ google: boolean; github: boolean }> => {
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable', payload: Record<string, unknown>) => {
+    if (APP_BUNDLE && action === 'logout') setAppSession(null) // v2.27: limpa a sessão local da app
+    return post<AuthResponse>('/api/auth', { action, ...payload })
+  },
+  /** v2.20: provedores OAuth activados no Supabase (Google/GitHub) — botões só aparecem quando activos
+   *  v2.27: authorize_base permite iniciar o fluxo na app nativa (bundle sem env) */
+  authProviders: async (): Promise<{ google: boolean; github: boolean; authorize_base?: string }> => {
     try {
-      const r = await fetch('/api/auth?providers=1')
-      const j = (await r.json()) as { providers?: { google: boolean; github: boolean } }
-      return j.providers || { google: false, github: false }
-    } catch { return { google: false, github: false } }
+      const r = await fetch(apiUrl('/api/auth?providers=1'), { headers: authHeaders() })
+      const j = (await r.json()) as { providers?: { google: boolean; github: boolean }; authorize_base?: string }
+      return { ...(j.providers || { google: false, github: false }), authorize_base: j.authorize_base || '' }
+    } catch { return { google: false, github: false, authorize_base: '' } }
   },
   me: async () => {
-    const r = await fetch('/api/auth')
-    return r.json() as Promise<{ profile: ProfileLite | null }>
+    const r = await fetch(apiUrl('/api/auth'), { headers: authHeaders() })
+    const j = await r.json() as { profile: ProfileLite | null; session?: string }
+    // v2.27: sessão expirada/renovada — sincroniza o storage da app
+    if (APP_BUNDLE) {
+      if (typeof j.session === 'string' && j.session.length > 10) setAppSession(j.session)
+      else if (!j.profile && getAppSessionSilent()) setAppSession(null)
+    }
+    return j
   },
   settings: async () => {
-    const r = await fetch('/api/settings')
+    const r = await fetch(apiUrl('/api/settings'), { headers: authHeaders() })
     return r.json() as Promise<{ settings: Record<string, unknown>; notConfigured?: boolean }>
   },
   saveSettings: (settings: Record<string, unknown>) =>
-    fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
+    fetch(apiUrl('/api/settings'), { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
   chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }, lang?: string) =>
     post<{ reply: string; provider?: string }>('/api/chat', { messages, page, lang }),
   /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve texto + motor usado. */
@@ -103,9 +120,9 @@ export const api = {
     onDelta: (delta: string) => void,
     lang?: string,
   ): Promise<{ text: string; engine?: string }> => {
-    const res = await fetch('/api/chat', {
+    const res = await fetch(apiUrl('/api/chat'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ messages, page, stream: true, lang }),
     })
     const ct = res.headers.get('content-type') || ''
@@ -162,6 +179,11 @@ export const api = {
     post<{ ok: boolean; error?: string; [key: string]: unknown }>('/api/installer', { action, ...payload }),
 }
 
+/** Lê a sessão sem criar dependência circular com app-shell (app bundle) */
+function getAppSessionSilent(): string | null {
+  try { return window.localStorage.getItem('carsai_app_session') } catch { return null }
+}
+
 export interface ChatTestResult {
   provider: string
   model: string | null
@@ -192,10 +214,13 @@ export interface AuthResponse {
   needsConfirm?: boolean
   // v2.24: MFA TOTP
   mfa_required?: boolean
+  mfa_token?: string  // v2.27: pré-sessão AAL1 da app nativa (sem cookies cross-origin)
   enrolled?: boolean
   factor_id?: string
   qr_code?: string
   secret?: string
+  // v2.27: sessão assinada devolvida à app nativa (Bearer)
+  session?: string
 }
 
 export function fmtMoney(n: number, currency = 'MZN') {

@@ -1,0 +1,49 @@
+// Carsai LMS — v2.27: modo app (Cordova/Electron) — UI completa embutida
+// PT: A app nativa carrega a UI inteira localmente (export estático) e fala
+//     com a API de produção em HTTPS, autenticando por header Bearer (a
+//     sessão assinada viaja no header em vez do cookie httpOnly, porque o
+//     WebView de outra origem não partilha cookies de forma fiável).
+// EN: The native app loads the whole UI locally (static export) and talks to
+//     the production HTTPS API, authenticating via Bearer header (the signed
+//     session travels in the header instead of the httpOnly cookie, because
+//     the WebView origin cannot reliably share cookies cross-origin).
+'use client'
+
+/** Activo quando o bundle foi construído com NEXT_PUBLIC_APP_BUNDLE=1 */
+export const APP_BUNDLE = process.env.NEXT_PUBLIC_APP_BUNDLE === '1'
+
+/** Base da API em modo app (produção por omissão) */
+export const API_BASE = APP_BUNDLE
+  ? (process.env.NEXT_PUBLIC_API_BASE || 'https://carsailms.vercel.app')
+  : ''
+
+const SESSION_KEY = 'carsai_app_session'
+
+/** Sessão assinada guardada pela app (string opaque body.sig — igual à do cookie) */
+export function getAppSession(): string | null {
+  if (!APP_BUNDLE || typeof window === 'undefined') return null
+  try { return window.localStorage.getItem(SESSION_KEY) } catch { return null }
+}
+
+export function setAppSession(value: string | null): void {
+  if (!APP_BUNDLE || typeof window === 'undefined') return
+  try {
+    if (value) window.localStorage.setItem(SESSION_KEY, value)
+    else window.localStorage.removeItem(SESSION_KEY)
+  } catch { /* storage indisponível */ }
+}
+
+/** Headers de autenticação da app (Bearer + marcador para o servidor devolver a sessão) */
+export function authHeaders(): Record<string, string> {
+  if (!APP_BUNDLE) return {}
+  const h: Record<string, string> = { 'X-Carsai-App': '1' }
+  const s = getAppSession()
+  if (s) h.Authorization = `Bearer ${s}`
+  return h
+}
+
+/** Converte um caminho relativo ('/api/data') na URL absoluta da API */
+export function apiUrl(path: string): string {
+  if (!API_BASE) return path
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+}

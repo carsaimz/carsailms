@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
-import { SESSION_COOKIE, decodeSession } from '@/lib/session'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { getChatbotConfig, callProvider, type ChatMsg } from '@/lib/ai-provider'
 
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
 
   // só formadores e administradores
   const jar = await cookies()
-  const session = decodeSession(jar.get(SESSION_COOKIE)?.value)
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
   if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
   const su = await verifySupabaseToken(session.t)
   const role = su?.profile?.role
