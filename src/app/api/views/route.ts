@@ -474,6 +474,66 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.28: aulas ao vivo do formador (todas as datas) — gestão na página "Ao vivo"
+      case 'instructor_live': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, lessons, enrollments] = await Promise.all([all('courses'), all('lessons'), all('enrollments')])
+        const myCourses = (courses as unknown as Row[]).filter((c) => isAdmin || c.instructor_id === uid)
+        const ids = myCourses.map((c) => String(c.id))
+        const data = (lessons as unknown as Row[])
+          .filter((l) => l.lesson_type === 'live' && ids.includes(String(l.course_id)))
+          .map((l) => ({
+            id: l.id, course_id: l.course_id, course_title: myCourses.find((c) => c.id === l.course_id)?.title || '',
+            title: l.title, scheduled_at: l.scheduled_at, live_url: l.live_url, duration: l.duration || 60,
+            students: enrollments.filter((e) => e.course_id === l.course_id).length,
+          }))
+          .sort((a, b) => String(a.scheduled_at || '9').localeCompare(String(b.scheduled_at || '9')))
+        return NextResponse.json({ data })
+      }
+
+      // v2.28: trabalhos do formador (todas as disciplinas) com contagens de entregas
+      case 'instructor_assignments': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, asgs, subs, lessons] = await Promise.all([all('courses'), all('assignments'), all('assignment_submissions'), all('lessons')])
+        const myCourses = (courses as unknown as Row[]).filter((c) => isAdmin || c.instructor_id === uid)
+        const ids = myCourses.map((c) => String(c.id))
+        const data = (asgs as unknown as Row[])
+          .filter((a) => ids.includes(String(a.course_id)))
+          .map((a) => {
+            const ss = (subs as unknown as Row[]).filter((x) => x.assignment_id === a.id)
+            return {
+              id: a.id, course_id: a.course_id, course_title: myCourses.find((c) => c.id === a.course_id)?.title || '',
+              lesson_id: a.lesson_id, title: a.title, due_date: a.due_date,
+              lesson_title: lessons.find((l) => l.id === a.lesson_id)?.title || '',
+              submissions_count: ss.length, pending_count: ss.filter((s) => s.status === 'submitted').length,
+            }
+          })
+          .sort((a, b) => String(a.due_date || '9').localeCompare(String(b.due_date || '9')))
+        return NextResponse.json({ data })
+      }
+
+      // v2.28: aulas ao vivo dos cursos em que o aluno está inscrito (próximas + a decorrer)
+      case 'student_live': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [enrollments, lessons, courses] = await Promise.all([all('enrollments'), all('lessons'), all('courses')])
+        const myCourses = new Set((enrollments as unknown as Row[]).filter((e) => e.student_id === uid).map((e) => String(e.course_id)))
+        const from = Date.now() - 2 * 86400000
+        const to = Date.now() + 90 * 86400000
+        const data = (lessons as unknown as Row[])
+          .filter((l) => l.lesson_type === 'live' && myCourses.has(String(l.course_id)))
+          .map((l) => {
+            const at = l.scheduled_at ? new Date(String(l.scheduled_at)).getTime() : 0
+            return {
+              id: l.id, course_id: l.course_id, course_title: courses.find((c) => c.id === l.course_id)?.title || '',
+              title: l.title, scheduled_at: l.scheduled_at, live_url: l.live_url, duration: l.duration || 60,
+              state: !at ? 'unscheduled' : at < from || at > to ? 'past' : at > Date.now() ? 'upcoming' : 'ongoing',
+            }
+          })
+          .filter((l) => l.state === 'upcoming' || l.state === 'ongoing')
+          .sort((a, b) => String(a.scheduled_at || '9').localeCompare(String(b.scheduled_at || '9')))
+        return NextResponse.json({ data })
+      }
+
       case 'course_students': {
         if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
         const [enrollments, profiles, courses] = await Promise.all([all('enrollments'), all('profiles'), all('courses')])

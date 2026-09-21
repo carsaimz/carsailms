@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.28 — Instructor: Lessons, Assessments & Live pages + student Live page (2026-09-21)
+- [x] **Instructor "Lessons" page**: direct lesson management per course (add/edit/reorder/delete, all types incl. live) without the course editor / dedicated cross-course lessons page
+- [x] **Instructor "Assessments" page**: Quizzes tab (full builder) and Assignments tab (due dates, pending submissions, one-click grading) / instructor assessments hub
+- [x] **Instructor "Live" page**: quick scheduling, upcoming/finished, copy link, edit and "Notify students" (in-app notification to every enrolled student) / live-classes manager with student notifications
+- [x] **Student "Live" page**: live lessons of enrolled courses — happening now with direct join, upcoming with countdown and Google Calendar / student live page
+- [x] **Permission fixes**: instructors can now edit existing quiz questions (course resolved by quiz_id/lesson_id/id in the `/api/data` policy); scheduled dates no longer wiped when re-saving unchanged lessons
+- [x] i18n: 25 new keys × 8 languages — 0 missing
+
 ### v2.25 — Enrollment checkout, public instructor profiles, lesson progression, Cordova + Windows app (2026-09-21)
 - [x] **Enrollment checkout**: "Enroll" on a paid course leads to a checkout page (order summary + coupon/scholarship + total); automatic methods go straight to the provider and return approved/cancelled; manual methods stay pending until the receipt is sent
 - [x] **Public instructor profile**: clicking the instructor's name on a course or card opens a public page with bio, avatar, stats and published courses (`instructor_public` view)

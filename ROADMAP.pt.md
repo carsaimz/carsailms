@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.28 — Formador: páginas Aulas, Avaliações e Ao vivo + página Ao vivo do estudante (2026-09-21)
+- [x] **Página "Aulas" do formador**: gestão directa de aulas por curso (adicionar/editar/reordenar/apagar, todos os tipos incl. ao vivo) sem passar pelo editor de curso / dedicated cross-course lessons page
+- [x] **Página "Avaliações" do formador**: separadores Quizzes (builder completo) e Trabalhos (prazos, entregas pendentes, correcção directa) / instructor assessments hub
+- [x] **Página "Ao vivo" do formador**: agendamento rápido, próximas/terminadas, copiar link, editar e "Avisar alunos" (notificação in-app a todos os inscritos) / live-classes manager with student notifications
+- [x] **Página "Ao vivo" do estudante**: aulas ao vivo dos cursos inscritos — a decorrer com entrada directa, próximas com contagem decrescente e Google Calendar / student live page
+- [x] **Correcções de permissões**: formador já consegue editar perguntas de quizzes existentes (curso resolvido por quiz_id/lesson_id/id na política do `/api/data`); datas agendadas já não são apagadas ao regravar sem alterações
+- [x] i18n: 25 chaves novas × 8 idiomas — 0 em falta
+
 ### v2.25 — Checkout de matrícula, perfil público do formador, progressão de aulas, Cordova + app Windows (2026-09-21)
 - [x] **Checkout de matrícula**: "Inscrever-se" em curso pago leva à página de checkout (resumo + cupom/bolsa + total); métodos automáticos vão directo ao provedor e voltam como aprovados/cancelados; métodos manuais ficam pendentes até enviar o comprovativo / enrollment checkout flow
 - [x] **Perfil público do formador**: clicar no nome do formador no curso ou no cartão abre página pública com bio, avatar, estatísticas e cursos publicados (vista `instructor_public`) / public instructor profile
@@ -281,7 +289,7 @@
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; rubricas por critérios ficam para iteração futura**
 - [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor)**
-- [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; embed Jitsi nativo dentro da plataforma fica para iteração futura**
+- [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; v2.28: páginas "Ao vivo" dedicadas no formador (agendamento rápido + avisar alunos) e no estudante (próximas/a decorrer com entrada directa); embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [x] Medalhas por avaliação de formadores — **v2.24: medalha automática "Crítico Construtivo" (first_review) na primeira avaliação; +15 pontos por avaliação já existiam (v2.8)**
 - [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**

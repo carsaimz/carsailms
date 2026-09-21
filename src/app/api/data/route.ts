@@ -207,7 +207,25 @@ async function handleData(req: NextRequest) {
       break
     case 'lessons': case 'quizzes': case 'quiz_questions': case 'assignments': {
       if (body.op === 'select') break
-      const courseId = filters.find((f) => f.col === 'course_id')?.val ?? payload?.course_id
+      // v2.28: o curso pode vir directo (course_id) ou por referência — quiz_id,
+      // lesson_id ou o próprio id da linha (delete/update por id). Sem esta
+      // resolução o formador era bloqueado ao editar perguntas/aulas existentes.
+      let courseId: unknown = filters.find((f) => f.col === 'course_id')?.val ?? payload?.course_id
+      if (!courseId) {
+        const refId = filters.find((f) => f.col === 'quiz_id')?.val ?? payload?.quiz_id
+          ?? filters.find((f) => f.col === 'lesson_id')?.val ?? payload?.lesson_id
+        if (refId) {
+          const { data: qz } = await db().from('quizzes').select('course_id').eq('id', String(refId)).maybeSingle()
+          if (qz) courseId = (qz as Record<string, unknown>).course_id
+        }
+        if (!courseId && (body.op === 'update' || body.op === 'delete')) {
+          const rowId = filters.find((f) => f.col === 'id')?.val
+          if (rowId) {
+            const { data: row } = await db().from(T).select('course_id').eq('id', String(rowId)).maybeSingle()
+            if (row) courseId = (row as Record<string, unknown>).course_id
+          }
+        }
+      }
       if (!isAdmin && !(await isCourseOwner(user, courseId))) return deny('Sem permissão sobre este curso')
       break
     }

@@ -5,6 +5,22 @@ import { PT } from './dicts-1'
 // Francês — base completo com override das chaves principais
 export const FR: Dict = {
 
+  // v2.25 — navigation et nouvelles pages du formateur
+  'n.assessments': 'Évaluations', 'n.live': 'En direct',
+  'ls.hint': 'Ajoutez, modifiez et réordonnez les leçons de vos cours.', 'ls.chooseCourse': 'Choisir le cours',
+  'ls.empty': "Ce cours n'a pas encore de leçons.", 'ls.needTitleCourse': "Choisissez le cours et saisissez le titre.", 'ls.course': 'Cours',
+  'av.hint': "Quiz et devoirs de vos cours en un seul endroit.",
+  'av.noQuizzes': "Pas encore de quiz dans vos cours.", 'av.noAssignments': "Pas encore de devoirs dans vos cours.",
+  // v2.25 — cours en direct (formateur et étudiant)
+  'live.pageHint': "Planifiez des cours en direct (Meet/Zoom/Teams/Jitsi) et prévenez les élèves en un clic.",
+  'live.schedule': 'Planifier un cours en direct', 'live.notifTitle': 'Nouveau cours en direct planifié',
+  'live.notified': '{n} élèves prévenus', 'live.notifyBtn': 'Prévenir les élèves',
+  'live.copyLink': 'Copier le lien', 'live.copied': 'Lien copié',
+  'live.upcomingTitle': 'Prochains cours', 'live.pastTitle': 'Cours terminés', 'live.none': 'Aucun cours en direct planifié.',
+  'live.goRoom': 'Aller à la leçon', 'live.studentHint': 'Les prochains cours en direct des cours où vous êtes inscrit.',
+  'live.emptyStudent': "Pas encore de cours en direct dans vos cours.", 'live.browseCourses': 'Explorer les cours',
+  'live.noneUpcoming': 'Aucun cours en direct à venir.',
+
   // v2.26 — Vider les journaux
   'ad.clearLogs': 'Vider', 'ad.clearLogsTitle': 'Vider les journaux d’activité',
   'ad.clearLogsDesc': 'Supprime les entrées d’activité de l’admin. Le vidage lui-même est enregistré comme unique nouvelle entrée.',
@@ -1013,6 +1029,22 @@ export const FR: Dict = {
 // Alemão
 export const DE: Dict = {
 
+  // v2.25 — Navigation und neue Trainer-Seiten
+  'n.assessments': 'Bewertungen', 'n.live': 'Live',
+  'ls.hint': 'Lektionen in deinen Kursen hinzufügen, bearbeiten und umordnen.', 'ls.chooseCourse': 'Kurs wählen',
+  'ls.empty': 'Dieser Kurs hat noch keine Lektionen.', 'ls.needTitleCourse': 'Kurs wählen und Titel eingeben.', 'ls.course': 'Kurs',
+  'av.hint': 'Quiz und Aufgaben deiner Kurse an einem Ort.',
+  'av.noQuizzes': 'Noch keine Quiz in deinen Kursen.', 'av.noAssignments': 'Noch keine Aufgaben in deinen Kursen.',
+  // v2.25 — Live-Unterricht (Trainer und Schüler)
+  'live.pageHint': 'Live-Stunden planen (Meet/Zoom/Teams/Jitsi) und Schüler mit einem Klick benachrichtigen.',
+  'live.schedule': 'Live-Stunde planen', 'live.notifTitle': 'Neue Live-Stunde geplant',
+  'live.notified': '{n} Schüler benachrichtigt', 'live.notifyBtn': 'Schüler benachrichtigen',
+  'live.copyLink': 'Link kopieren', 'live.copied': 'Link kopiert',
+  'live.upcomingTitle': 'Kommende Stunden', 'live.pastTitle': 'Beendete Stunden', 'live.none': 'Keine Live-Stunden geplant.',
+  'live.goRoom': 'Zur Lektion', 'live.studentHint': 'Die kommenden Live-Stunden deiner eingeschriebenen Kurse.',
+  'live.emptyStudent': 'Noch keine Live-Stunden in deinen Kursen.', 'live.browseCourses': 'Kurse entdecken',
+  'live.noneUpcoming': 'Keine kommenden Live-Stunden.',
+
   // v2.26 — Protokolle löschen
   'ad.clearLogs': 'Löschen', 'ad.clearLogsTitle': 'Aktivitätsprotokoll löschen',
   'ad.clearLogsDesc': 'Löscht die Aktivitätseinträge des Admins. Die Löschung selbst wird als einzige neue Notiz erfasst.',
@@ -2020,6 +2052,22 @@ export const DE: Dict = {
 
 // Árabe (RTL)
 export const AR: Dict = {
+
+  // v2.25 — التنقل والصفحات الجديدة للمدرب
+  'n.assessments': 'التقييمات', 'n.live': 'مباشر',
+  'ls.hint': 'أضف الدروس في أي من دوراتك وعدّلها وأعد ترتيبها.', 'ls.chooseCourse': 'اختر الدورة',
+  'ls.empty': 'هذه الدورة لا تحتوي على دروس بعد.', 'ls.needTitleCourse': 'اختر الدورة واكتب العنوان.', 'ls.course': 'الدورة',
+  'av.hint': 'الاختبارات والواجبات من دوراتك في مكان واحد.',
+  'av.noQuizzes': 'لا توجد اختبارات في دوراتك بعد.', 'av.noAssignments': 'لا توجد واجبات في دوراتك بعد.',
+  // v2.25 — الدروس المباشرة (المدرب والطالب)
+  'live.pageHint': 'حدّد مواعيد الدروس المباشرة (Meet/Zoom/Teams/Jitsi) وأبلغ الطلاب بنقرة واحدة.',
+  'live.schedule': 'جدولة درس مباشر', 'live.notifTitle': 'تم جدولة درس مباشر جديد',
+  'live.notified': 'تم إشعار {n} طالباً', 'live.notifyBtn': 'إشعار الطلاب',
+  'live.copyLink': 'نسخ الرابط', 'live.copied': 'تم نسخ الرابط',
+  'live.upcomingTitle': 'الدروس القادمة', 'live.pastTitle': 'الدروس المنتهية', 'live.none': 'لا توجد دروس مباشرة مجدولة.',
+  'live.goRoom': 'الذهاب إلى الدرس', 'live.studentHint': 'الدروس المباشرة القادمة في الدورات المسجّل بها.',
+  'live.emptyStudent': 'لا توجد دروس مباشرة في دوراتك بعد.', 'live.browseCourses': 'استكشاف الدورات',
+  'live.noneUpcoming': 'لا توجد دروس مباشرة قادمة.',
 
   // v2.26 — مسح السجلات
   'ad.clearLogs': 'مسح', 'ad.clearLogsTitle': 'مسح سجلات النشاط',

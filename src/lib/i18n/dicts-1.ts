@@ -3,6 +3,22 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.25 — navegação e páginas novas do formador
+  'n.assessments': 'Avaliações', 'n.live': 'Ao vivo',
+  'ls.hint': 'Adiciona, edita e reordena as aulas de qualquer curso teu.', 'ls.chooseCourse': 'Escolhe o curso',
+  'ls.empty': 'Este curso ainda não tem aulas.', 'ls.needTitleCourse': 'Escolhe o curso e escreve o título.', 'ls.course': 'Curso',
+  'av.hint': 'Quizzes e trabalhos dos teus cursos num só lugar.',
+  'av.noQuizzes': 'Ainda não há quizzes nos teus cursos.', 'av.noAssignments': 'Ainda não há trabalhos nos teus cursos.',
+  // v2.25 — aulas ao vivo (formador e estudante)
+  'live.pageHint': 'Agenda aulas ao vivo (Meet/Zoom/Teams/Jitsi) e avisa os alunos com um clique.',
+  'live.schedule': 'Agendar aula ao vivo', 'live.notifTitle': 'Nova aula ao vivo agendada',
+  'live.notified': '{n} alunos avisados', 'live.notifyBtn': 'Avisar alunos',
+  'live.copyLink': 'Copiar link', 'live.copied': 'Link copiado',
+  'live.upcomingTitle': 'Próximas aulas', 'live.pastTitle': 'Aulas terminadas', 'live.none': 'Sem aulas ao vivo agendadas.',
+  'live.goRoom': 'Ir para a aula', 'live.studentHint': 'As próximas aulas ao vivo dos cursos em que estás inscrito.',
+  'live.emptyStudent': 'Ainda não há aulas ao vivo nos teus cursos.', 'live.browseCourses': 'Explorar cursos',
+  'live.noneUpcoming': 'Sem próximas aulas ao vivo.',
+
   // v2.26 — Limpar logs
   'ad.clearLogs': 'Limpar', 'ad.clearLogsTitle': 'Limpar registos de actividade',
   'ad.clearLogsDesc': 'Apaga os registos de actividade do admin. A própria limpeza fica registada como único registo novo.',
@@ -1100,6 +1116,22 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.25 — instructor navigation and new pages
+  'n.assessments': 'Assessments', 'n.live': 'Live',
+  'ls.hint': 'Add, edit and reorder lessons in any of your courses.', 'ls.chooseCourse': 'Choose the course',
+  'ls.empty': 'This course has no lessons yet.', 'ls.needTitleCourse': 'Choose a course and type the title.', 'ls.course': 'Course',
+  'av.hint': 'Quizzes and assignments from your courses in one place.',
+  'av.noQuizzes': 'No quizzes in your courses yet.', 'av.noAssignments': 'No assignments in your courses yet.',
+  // v2.25 — live classes (instructor & student)
+  'live.pageHint': 'Schedule live classes (Meet/Zoom/Teams/Jitsi) and notify students with one click.',
+  'live.schedule': 'Schedule live class', 'live.notifTitle': 'New live class scheduled',
+  'live.notified': '{n} students notified', 'live.notifyBtn': 'Notify students',
+  'live.copyLink': 'Copy link', 'live.copied': 'Link copied',
+  'live.upcomingTitle': 'Upcoming classes', 'live.pastTitle': 'Finished classes', 'live.none': 'No live classes scheduled.',
+  'live.goRoom': 'Go to the lesson', 'live.studentHint': 'Upcoming live classes from the courses you are enrolled in.',
+  'live.emptyStudent': 'No live classes in your courses yet.', 'live.browseCourses': 'Browse courses',
+  'live.noneUpcoming': 'No upcoming live classes.',
+
   // v2.26 — Clear logs
   'ad.clearLogs': 'Clear', 'ad.clearLogsTitle': 'Clear activity logs',
   'ad.clearLogsDesc': 'Deletes the admin activity records. The clearing itself is recorded as the only new entry.',
@@ -2178,6 +2210,22 @@ export const EN: Dict = {
 }
 
 export const ES: Dict = {
+
+  // v2.25 — navegación y páginas nuevas del instructor
+  'n.assessments': 'Evaluaciones', 'n.live': 'En vivo',
+  'ls.hint': 'Añade, edita y reordena las lecciones de cualquier curso tuyo.', 'ls.chooseCourse': 'Elige el curso',
+  'ls.empty': 'Este curso todavía no tiene lecciones.', 'ls.needTitleCourse': 'Elige el curso y escribe el título.', 'ls.course': 'Curso',
+  'av.hint': 'Evaluaciones y trabajos de tus cursos en un solo lugar.',
+  'av.noQuizzes': 'Todavía no hay evaluaciones en tus cursos.', 'av.noAssignments': 'Todavía no hay trabajos en tus cursos.',
+  // v2.25 — clases en vivo (instructor y estudiante)
+  'live.pageHint': 'Programa clases en vivo (Meet/Zoom/Teams/Jitsi) y avisa a los alumnos con un clic.',
+  'live.schedule': 'Programar clase en vivo', 'live.notifTitle': 'Nueva clase en vivo programada',
+  'live.notified': '{n} alumnos avisados', 'live.notifyBtn': 'Avisar a los alumnos',
+  'live.copyLink': 'Copiar enlace', 'live.copied': 'Enlace copiado',
+  'live.upcomingTitle': 'Próximas clases', 'live.pastTitle': 'Clases terminadas', 'live.none': 'Sin clases en vivo programadas.',
+  'live.goRoom': 'Ir a la lección', 'live.studentHint': 'Las próximas clases en vivo de los cursos en los que estás inscrito.',
+  'live.emptyStudent': 'Todavía no hay clases en vivo en tus cursos.', 'live.browseCourses': 'Explorar cursos',
+  'live.noneUpcoming': 'Sin próximas clases en vivo.',
 
   // v2.26 — Limpiar registros
   'ad.clearLogs': 'Limpiar', 'ad.clearLogsTitle': 'Limpiar registros de actividad',

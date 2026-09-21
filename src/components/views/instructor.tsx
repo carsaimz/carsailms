@@ -5,6 +5,7 @@ import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
+  Radio, Copy, Megaphone, ListVideo,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,6 +40,253 @@ export function fromLocalInput(s: string): string | null {
   return isNaN(d.getTime()) ? null : d.toISOString()
 }
 
+// ─── v2.28: partilhados entre o editor de curso e as novas páginas Aulas/Avaliações/Ao vivo ──
+export interface LessonDlg extends Partial<Lesson> { scheduled_input?: string; due_input?: string }
+export type SubtitleRow = { lang: string; label: string; src: string }
+
+/** Converte o valor do <input datetime-local> mantendo o valor já gravado quando
+ *  o campo não foi tocado (antes, regravar sem tocar apagava a data — corrigido na v2.28). */
+function dtFromInput(input: string | undefined, existing?: string | null): string | null {
+  if (input !== undefined && input !== '') return fromLocalInput(input)
+  if (input !== undefined) return null // campo limpo explicitamente
+  return existing || null
+}
+
+/** v2.28: grava aula (insert/update) e sincroniza a linha assignments quando o tipo é
+ *  "trabalho". Usada pelo editor de curso, pela página Aulas e pela página Ao vivo. */
+export async function persistLesson(courseId: string, dlg: LessonDlg, subs: SubtitleRow[], lessonCount: number): Promise<string | undefined> {
+  const payload = {
+    course_id: courseId,
+    title: dlg.title,
+    description: dlg.description || '',
+    lesson_type: dlg.lesson_type || 'video',
+    content: dlg.content || '',
+    video_url: dlg.video_url || '',
+    pdf_base64: dlg.pdf_base64 || null,
+    quiz_id: dlg.quiz_id || null,
+    duration: Number(dlg.duration) || 15,
+    is_free: !!dlg.is_free,
+    sort_order: Number(dlg.sort_order) || lessonCount + 1,
+    status: 1,
+    // legendas VTT do player (URL ou base64)
+    subtitles: subs.length ? subs : null,
+    // aula ao vivo
+    scheduled_at: dlg.lesson_type === 'live' ? dtFromInput(dlg.scheduled_input, dlg.scheduled_at) : null,
+    live_url: dlg.lesson_type === 'live' ? (dlg.live_url || null) : null,
+  }
+  let lessonId = dlg.id
+  if (dlg.id) {
+    await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: dlg.id }, { op: 'eq', col: 'course_id', val: courseId }], payload })
+  } else {
+    const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
+    lessonId = (r.data as unknown as Lesson)?.id || undefined
+  }
+  // aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções)
+  if (lessonId && dlg.lesson_type === 'assignment') {
+    const due = dtFromInput(dlg.due_input, null)
+    const asgPayload = { course_id: courseId, lesson_id: lessonId, title: dlg.title, description: dlg.content || dlg.description || '', due_date: due }
+    const existing = await api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }], limit: 1 })
+    const row = (existing.data as unknown as Assignment[] | undefined)?.[0]
+    if (row) await api.data({ op: 'update', table: 'assignments', filters: [{ op: 'eq', col: 'id', val: row.id }, { op: 'eq', col: 'course_id', val: courseId }], payload: asgPayload })
+    else await api.data({ op: 'insert', table: 'assignments', payload: asgPayload })
+  }
+  return lessonId
+}
+
+/** v2.28: dialog de aula (todos os tipos) partilhado pelo editor e pela página Aulas. */
+export function LessonDialogShared({ state, setState, quizzes, subsList, setSubsList, dueFallback, onSave, t }: {
+  state: LessonDlg | null
+  setState: (s: LessonDlg | null) => void
+  quizzes: Quiz[]
+  subsList: SubtitleRow[]
+  setSubsList: (l: SubtitleRow[]) => void
+  dueFallback?: string | null
+  onSave: () => void
+  t: (k: string, f?: string) => string
+}) {
+  return (
+    <Dialog open={!!state} onOpenChange={(o) => !o && setState(null)}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader><DialogTitle>{state?.id ? t('c.edit') : t('in.addLesson')}</DialogTitle></DialogHeader>
+        {state && (
+          <div className="space-y-4">
+            <div><Label>{t('in.lessonTitle')} *</Label>
+              <Input value={state.title || ''} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" data-testid="lesson-title" /></div>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div><Label>{t('in.lessonType')}</Label>
+                <Select value={state.lesson_type || 'video'} onValueChange={(v) => setState({ ...state, lesson_type: v as Lesson['lesson_type'] })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="video">Video</SelectItem>
+                    <SelectItem value="text">Texto</SelectItem>
+                    <SelectItem value="pdf">PDF</SelectItem>
+                    <SelectItem value="quiz">Quiz</SelectItem>
+                    <SelectItem value="assignment">{t('lty.assignment')}</SelectItem>
+                    <SelectItem value="live">{t('lty.live')}</SelectItem>
+                  </SelectContent>
+                </Select></div>
+              <div><Label>{t('co.duration')} (min)</Label>
+                <Input type="number" value={state.duration ?? 15} onChange={(e) => setState({ ...state, duration: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><Label>{t('in.sortOrder')}</Label>
+                <Input type="number" value={state.sort_order ?? 1} onChange={(e) => setState({ ...state, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
+            </div>
+            {state.lesson_type === 'video' && (
+              <div><Label>{t('in.videoUrl')}</Label>
+                <Input value={state.video_url || ''} onChange={(e) => setState({ ...state, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=… ou https://…/aula.mp4" data-testid="lesson-video-url" /></div>
+            )}
+            {/* legendas VTT (só para vídeo directo mp4/webm; YouTube usa as do próprio vídeo) */}
+            {state.lesson_type === 'video' && (
+              <div>
+                <Label>{t('in.subtitles')} <span className="text-muted-foreground">({t('in.subtitlesHint')})</span></Label>
+                <div className="mt-1.5 space-y-2">
+                  {subsList.map((s, i) => (
+                    <div key={i} className="flex gap-2 items-center">
+                      <Input value={s.lang} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, lang: e.target.value.toLowerCase().slice(0, 5) } : x))} className="w-20" placeholder="pt" aria-label="lang" />
+                      <Input value={s.label} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, label: e.target.value } : x))} className="w-28" placeholder="Português" aria-label="label" />
+                      <Input value={s.src.startsWith('data:') ? '✓ ficheiro VTT' : s.src} disabled={s.src.startsWith('data:')}
+                        onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, src: e.target.value } : x))} className="flex-1 font-mono text-xs" placeholder="URL .vtt ou ficheiro" aria-label="src" />
+                      <Button type="button" size="icon" variant="ghost" className="text-rose-600" onClick={() => setSubsList(subsList.filter((_, xi) => xi !== i))}><Trash2 className="w-4 h-4" /></Button>
+                    </div>
+                  ))}
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setSubsList([...subsList, { lang: 'pt', label: 'Português', src: '' }])}>
+                      <Plus className="w-4 h-4 mr-1.5" /> {t('in.addSubtitle')}
+                    </Button>
+                    <label className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-secondary/60 text-xs">
+                      <Upload className="w-3.5 h-3.5" /> {t('in.uploadVtt')}
+                      <input type="file" accept=".vtt,text/vtt" className="hidden" onChange={async (e) => {
+                        const f = e.target.files?.[0]; if (!f) return
+                        const b64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(f) })
+                        const lang = (f.name.split('.')[0] || 'pt').slice(0, 5).toLowerCase()
+                        setSubsList([...subsList.filter((x) => x.lang !== lang), { lang, label: f.name.replace(/\.vtt$/i, ''), src: b64 }])
+                      }} />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+            {state.lesson_type === 'text' && (
+              <div><Label>{t('in.textContent')}</Label>
+                <div className="mt-1.5"><RichEditor value={state.content || ''} onChange={(v) => setState({ ...state, content: v })} variant="standard" /></div></div>
+            )}
+            {/* aula do tipo trabalho — instruções + prazo */}
+            {state.lesson_type === 'assignment' && (
+              <>
+                <div><Label>{t('asg.instructions')}</Label>
+                  <div className="mt-1.5"><RichEditor value={state.content || ''} onChange={(v) => setState({ ...state, content: v })} variant="standard" /></div>
+                  <p className="text-xs text-muted-foreground mt-1">{t('asg.instructionsHint')}</p></div>
+                <div><Label>{t('asg.dueDate')}</Label>
+                  <Input type="datetime-local" dir="ltr" value={state.due_input ?? toLocalInput(dueFallback)}
+                    onChange={(e) => setState({ ...state, due_input: e.target.value })} className="mt-1.5" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('asg.dueOptional')}</p></div>
+              </>
+            )}
+            {/* aula ao vivo — quando começa e onde entra */}
+            {state.lesson_type === 'live' && (
+              <>
+                <div><Label>{t('live.scheduledAt')}</Label>
+                  <Input type="datetime-local" dir="ltr" value={state.scheduled_input ?? toLocalInput(state.scheduled_at)}
+                    onChange={(e) => setState({ ...state, scheduled_input: e.target.value })} className="mt-1.5" /></div>
+                <div><Label>{t('live.url')}</Label>
+                  <Input value={state.live_url || ''} onChange={(e) => setState({ ...state, live_url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p></div>
+              </>
+            )}
+            {state.lesson_type === 'pdf' && (
+              <div><Label>{t('in.pdfFile')}</Label>
+                <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                  <Upload className="w-4 h-4" /><span className="truncate">{state.pdf_base64 ? '✓ PDF carregado' : 'PDF (máx. 10MB)'}</span>
+                  <input type="file" accept="application/pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setState({ ...state, pdf_base64: await fileToBase64(f) }) }} />
+                </label></div>
+            )}
+            {state.lesson_type === 'quiz' && (
+              <div><Label>{t('in.attachQuiz')}</Label>
+                <Select value={state.quiz_id || ''} onValueChange={(v) => setState({ ...state, quiz_id: v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
+                  <SelectContent>{quizzes.map((q) => <SelectItem key={q.id} value={q.id}>{q.title}</SelectItem>)}</SelectContent>
+                </Select></div>
+            )}
+            <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_free} onCheckedChange={(v) => setState({ ...state, is_free: v })} /> {t('co.free')} (preview)</label>
+            <Button className="w-full" onClick={onSave} data-testid="lesson-save"><Save className="w-4 h-4 mr-2" /> {t('in.saveLesson')}</Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** v2.28: dialog de correcção de entregas partilhado (editor + página Avaliações). */
+export function GradingDialogShared({ state, setState, t, onSaved }: {
+  state: null | { assignment: Assignment; submissions: AssignmentSubmission[] }
+  setState: (s: null | { assignment: Assignment; submissions: AssignmentSubmission[] }) => void
+  t: (k: string, f?: string) => string
+  onSaved?: () => void
+}) {
+  const [sel, setSel] = useState<AssignmentSubmission | null>(null)
+  const [form, setForm] = useState<{ grade: string; feedback: string }>({ grade: '', feedback: '' })
+  const close = () => { setState(null); setSel(null) }
+  const save = async () => {
+    if (!sel) return
+    const g = form.grade === '' ? null : Math.max(0, Math.min(100, Number(form.grade)))
+    if (g !== null && isNaN(g)) { toast.error(t('c.error')); return }
+    try {
+      await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: sel.id }], payload: { grade: g, feedback: form.feedback || null } })
+      if (sel.user_id) {
+        await api.data({ op: 'insert', table: 'notifications', payload: {
+          user_id: sel.user_id,
+          title: t('asg.notifTitle'),
+          message: `${state?.assignment.title || ''} — ${g !== null ? t('asg.notifGraded').replace('{g}', String(g)) : t('asg.notifFeedbackOnly')}`,
+          link: 'student/assignments', type: 'assignment',
+        } }).catch(() => {})
+      }
+      toast.success(t('asg.gradeSaved'))
+      const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: sel.assignment_id })
+      setState(r.data)
+      setSel(null)
+      onSaved?.()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+  return (
+    <Dialog open={!!state} onOpenChange={(o) => !o && close()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader><DialogTitle className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {state?.assignment.title}</DialogTitle></DialogHeader>
+        {state && (
+          <div className="space-y-3">
+            {state.assignment.due_date && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(state.assignment.due_date)}</p>}
+            {state.submissions.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{t('asg.noSubmissions')}</p>}
+            {state.submissions.map((s) => (
+              <div key={s.id} className="border rounded-xl">
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => { setSel(sel?.id === s.id ? null : s); setForm({ grade: s.grade != null ? String(s.grade) : '', feedback: s.feedback || '' }) }} data-testid="submission-row">
+                  <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(s.user_name || 'A').charAt(0)}</div>
+                  <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{s.user_name}</p><p className="text-xs text-muted-foreground">{fmtDateTime(s.updated_at || s.created_at)}</p></div>
+                  {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px]">{t('asg.pendingReview')}</Badge>}
+                </button>
+                {sel?.id === s.id && (
+                  <div className="px-3 pb-3 space-y-3 border-t pt-3">
+                    {s.body && <RichContent html={s.body} className="text-sm bg-secondary/40 rounded-lg p-3" />}
+                    {s.file_base64 && (
+                      <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
+                        <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
+                      </a>
+                    )}
+                    <div className="grid sm:grid-cols-[7rem_1fr] gap-3">
+                      <div><Label>{t('asg.grade')} (0-100)</Label>
+                        <Input type="number" min={0} max={100} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} className="mt-1.5" data-testid="grade-input" /></div>
+                      <div><Label>{t('asg.feedback')}</Label>
+                        <Textarea value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} className="mt-1.5" rows={3} data-testid="feedback-input" /></div>
+                    </div>
+                    <Button size="sm" onClick={save} data-testid="save-grade"><Save className="w-4 h-4 mr-1.5" /> {t('asg.saveGrade')}</Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** v2.9: pergunta guardada no banco reutilizável do formador. */
 interface BankQuestion {
   id?: string
@@ -54,6 +302,9 @@ interface BankQuestion {
 export const INSTRUCTOR_NAV = [
   { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard },
   { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen },
+  { key: 'n.lessons', path: 'instructor/lessons', icon: ListVideo },
+  { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck },
+  { key: 'n.live', path: 'instructor/live', icon: Radio },
   { key: 'n.students', path: 'instructor/students', icon: Users },
   { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
@@ -211,15 +462,13 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [thumb, setThumb] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [savedId, setSavedId] = useState<string | null>(isNew ? null : courseId)
-  const [lessonDialog, setLessonDialog] = useState<null | Partial<Lesson>>(null)
+  const [lessonDialog, setLessonDialog] = useState<LessonDlg | null>(null)
   // v2.18: legendas VTT da lição — [{lang,label,src}]
   const [subsList, setSubsList] = useState<{ lang: string; label: string; src: string }[]>([])
   const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
   // v2.21: entregas de trabalhos por aula (contadores) + dialog de correcção
   const [asgRows, setAsgRows] = useState<{ id: string; lesson_id: string | null; due_date: string | null; submissions_count: number; pending_count: number }[]>([])
   const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
-  const [gradeSel, setGradeSel] = useState<AssignmentSubmission | null>(null)
-  const [gradeForm, setGradeForm] = useState<{ grade: string; feedback: string }>({ grade: '', feedback: '' })
   // v2.13: geração de descrições por IA
   const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
   const [aiBusy, setAiBusy] = useState(false)
@@ -256,30 +505,6 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     try {
       const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: (asgRows.find((a) => a.lesson_id === lessonId) || {}).id || '' })
       setGradeDlg(r.data)
-      setGradeSel(null)
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
-
-  const saveGrade = async () => {
-    if (!gradeSel) return
-    const g = gradeForm.grade === '' ? null : Math.max(0, Math.min(100, Number(gradeForm.grade)))
-    if (g !== null && isNaN(g)) { toast.error(t('c.error')); return }
-    try {
-      await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: gradeSel.id }], payload: { grade: g, feedback: gradeForm.feedback || null } })
-      // notificação in-app para o aluno (staff pode inserir; e-mail/push tratados pelo dispatcher)
-      if (gradeSel.user_id) {
-        await api.data({ op: 'insert', table: 'notifications', payload: {
-          user_id: gradeSel.user_id,
-          title: t('asg.notifTitle'),
-          message: `${gradeDlg?.assignment.title || ''} — ${g !== null ? t('asg.notifGraded').replace('{g}', String(g)) : t('asg.notifFeedbackOnly')}`,
-          link: 'student/assignments', type: 'assignment',
-        } }).catch(() => {})
-      }
-      toast.success(t('asg.gradeSaved'))
-      const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: gradeSel.assignment_id })
-      setGradeDlg(r.data)
-      setGradeSel(null)
-      loadAsg()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -329,44 +554,11 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
+  // v2.28: gravação movida para persistLesson (partilhada com as páginas Aulas/Ao vivo)
   const saveLesson = async () => {
     if (!lessonDialog || !lessonDialog.title || !savedId) return
     try {
-      const payload = {
-        course_id: savedId,
-        title: lessonDialog.title,
-        description: lessonDialog.description || '',
-        lesson_type: lessonDialog.lesson_type || 'video',
-        content: lessonDialog.content || '',
-        video_url: lessonDialog.video_url || '',
-        pdf_base64: lessonDialog.pdf_base64 || null,
-        quiz_id: lessonDialog.quiz_id || null,
-        duration: Number(lessonDialog.duration) || 15,
-        is_free: !!lessonDialog.is_free,
-        sort_order: Number(lessonDialog.sort_order) || lessons.length + 1,
-        status: 1,
-        // v2.18: legendas VTT do player (URL ou base64)
-        subtitles: subsList.length ? subsList : null,
-        // v2.21: aula ao vivo
-        scheduled_at: lessonDialog.lesson_type === 'live' ? fromLocalInput((lessonDialog as Partial<Lesson> & { scheduled_input?: string }).scheduled_input || '') : null,
-        live_url: lessonDialog.lesson_type === 'live' ? (lessonDialog.live_url || null) : null,
-      }
-      let lessonId = lessonDialog.id
-      if (lessonDialog.id) {
-        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: lessonDialog.id }], payload })
-      } else {
-        const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
-        lessonId = (r.data as unknown as Lesson)?.id || undefined
-      }
-      // v2.21: aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções)
-      if (lessonId && lessonDialog.lesson_type === 'assignment') {
-        const due = fromLocalInput((lessonDialog as Partial<Lesson> & { due_input?: string }).due_input || '')
-        const asgPayload = { course_id: savedId, lesson_id: lessonId, title: lessonDialog.title, description: lessonDialog.content || lessonDialog.description || '', due_date: due }
-        const existing = await api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }], limit: 1 })
-        const row = (existing.data as unknown as Assignment[] | undefined)?.[0]
-        if (row) await api.data({ op: 'update', table: 'assignments', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: asgPayload })
-        else await api.data({ op: 'insert', table: 'assignments', payload: asgPayload })
-      }
+      await persistLesson(savedId, lessonDialog, subsList, lessons.length)
       toast.success(t('c.saved'))
       setLessonDialog(null)
       loadLessons()
@@ -566,157 +758,23 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       )}
       {!isNew && !savedId && <Loading />}
 
-      {/* dialog aula */}
-      <Dialog open={!!lessonDialog} onOpenChange={(o) => !o && setLessonDialog(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>{lessonDialog?.id ? t('c.edit') : t('in.addLesson')}</DialogTitle></DialogHeader>
-          {lessonDialog && (
-            <div className="space-y-4">
-              <div><Label>{t('in.lessonTitle')} *</Label>
-                <Input value={lessonDialog.title || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, title: e.target.value })} className="mt-1.5" data-testid="lesson-title" /></div>
-              <div className="grid sm:grid-cols-3 gap-3">
-                <div><Label>{t('in.lessonType')}</Label>
-                  <Select value={lessonDialog.lesson_type || 'video'} onValueChange={(v) => setLessonDialog({ ...lessonDialog, lesson_type: v as Lesson['lesson_type'] })}>
-                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="video">Video</SelectItem>
-                      <SelectItem value="text">Texto</SelectItem>
-                      <SelectItem value="pdf">PDF</SelectItem>
-                      <SelectItem value="quiz">Quiz</SelectItem>
-                      <SelectItem value="assignment">{t('lty.assignment')}</SelectItem>
-                      <SelectItem value="live">{t('lty.live')}</SelectItem>
-                    </SelectContent>
-                  </Select></div>
-                <div><Label>{t('co.duration')} (min)</Label>
-                  <Input type="number" value={lessonDialog.duration ?? 15} onChange={(e) => setLessonDialog({ ...lessonDialog, duration: Number(e.target.value) })} className="mt-1.5" /></div>
-                <div><Label>{t('in.sortOrder')}</Label>
-                  <Input type="number" value={lessonDialog.sort_order ?? lessons.length + 1} onChange={(e) => setLessonDialog({ ...lessonDialog, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
-              </div>
-              {lessonDialog.lesson_type === 'video' && (
-                <div><Label>{t('in.videoUrl')}</Label>
-                  <Input value={lessonDialog.video_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=… ou https://…/aula.mp4" data-testid="lesson-video-url" /></div>
-              )}
-              {/* v2.18: legendas VTT (só para vídeo directo mp4/webm; YouTube usa as do próprio vídeo) */}
-              {lessonDialog.lesson_type === 'video' && (
-                <div>
-                  <Label>{t('in.subtitles')} <span className="text-muted-foreground">({t('in.subtitlesHint')})</span></Label>
-                  <div className="mt-1.5 space-y-2">
-                    {subsList.map((s, i) => (
-                      <div key={i} className="flex gap-2 items-center">
-                        <Input value={s.lang} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, lang: e.target.value.toLowerCase().slice(0, 5) } : x))} className="w-20" placeholder="pt" aria-label="lang" />
-                        <Input value={s.label} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, label: e.target.value } : x))} className="w-28" placeholder="Português" aria-label="label" />
-                        <Input value={s.src.startsWith('data:') ? '✓ ficheiro VTT' : s.src} disabled={s.src.startsWith('data:')}
-                          onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, src: e.target.value } : x))} className="flex-1 font-mono text-xs" placeholder="URL .vtt ou ficheiro" aria-label="src" />
-                        <Button type="button" size="icon" variant="ghost" className="text-rose-600" onClick={() => setSubsList(subsList.filter((_, xi) => xi !== i))}><Trash2 className="w-4 h-4" /></Button>
-                      </div>
-                    ))}
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setSubsList([...subsList, { lang: 'pt', label: 'Português', src: '' }])}>
-                        <Plus className="w-4 h-4 mr-1.5" /> {t('in.addSubtitle')}
-                      </Button>
-                      <label className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-secondary/60 text-xs">
-                        <Upload className="w-3.5 h-3.5" /> {t('in.uploadVtt')}
-                        <input type="file" accept=".vtt,text/vtt" className="hidden" onChange={async (e) => {
-                          const f = e.target.files?.[0]; if (!f) return
-                          const b64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(f) })
-                          const lang = (f.name.split('.')[0] || 'pt').slice(0, 5).toLowerCase()
-                          setSubsList((l) => [...l.filter((x) => x.lang !== lang), { lang, label: f.name.replace(/\.vtt$/i, ''), src: b64 }])
-                        }} />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {lessonDialog.lesson_type === 'text' && (
-                <div><Label>{t('in.textContent')}</Label>
-                  <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} variant="standard" /></div></div>
-              )}
-              {/* v2.21: aula do tipo trabalho — instruções + prazo */}
-              {lessonDialog.lesson_type === 'assignment' && (
-                <>
-                  <div><Label>{t('asg.instructions')}</Label>
-                    <div className="mt-1.5"><RichEditor value={lessonDialog.content || ''} onChange={(v) => setLessonDialog({ ...lessonDialog, content: v })} variant="standard" /></div>
-                    <p className="text-xs text-muted-foreground mt-1">{t('asg.instructionsHint')}</p></div>
-                  <div><Label>{t('asg.dueDate')}</Label>
-                    <Input type="datetime-local" dir="ltr" value={(lessonDialog as Partial<Lesson> & { due_input?: string }).due_input || toLocalInput((asgRows.find((a) => a.lesson_id === lessonDialog.id) || {}).due_date)}
-                      onChange={(e) => setLessonDialog({ ...lessonDialog, ...( { due_input: e.target.value } as Partial<Lesson>) })} className="mt-1.5" />
-                    <p className="text-xs text-muted-foreground mt-1">{t('asg.dueOptional')}</p></div>
-                </>
-              )}
-              {/* v2.21: aula ao vivo — quando começa e onde entra */}
-              {lessonDialog.lesson_type === 'live' && (
-                <>
-                  <div><Label>{t('live.scheduledAt')}</Label>
-                    <Input type="datetime-local" dir="ltr" value={(lessonDialog as Partial<Lesson> & { scheduled_input?: string }).scheduled_input || toLocalInput(lessonDialog.scheduled_at)}
-                      onChange={(e) => setLessonDialog({ ...lessonDialog, ...( { scheduled_input: e.target.value } as Partial<Lesson>) })} className="mt-1.5" /></div>
-                  <div><Label>{t('live.url')}</Label>
-                    <Input value={lessonDialog.live_url || ''} onChange={(e) => setLessonDialog({ ...lessonDialog, live_url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" />
-                    <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p></div>
-                </>
-              )}
-              {lessonDialog.lesson_type === 'pdf' && (
-                <div><Label>{t('in.pdfFile')}</Label>
-                  <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
-                    <Upload className="w-4 h-4" /><span className="truncate">{lessonDialog.pdf_base64 ? '✓ PDF carregado' : 'PDF (máx. 10MB)'}</span>
-                    <input type="file" accept="application/pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setLessonDialog({ ...lessonDialog, pdf_base64: await fileToBase64(f) }) }} />
-                  </label></div>
-              )}
-              {lessonDialog.lesson_type === 'quiz' && (
-                <div><Label>{t('in.attachQuiz')}</Label>
-                  <Select value={lessonDialog.quiz_id || ''} onValueChange={(v) => setLessonDialog({ ...lessonDialog, quiz_id: v })}>
-                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="—" /></SelectTrigger>
-                    <SelectContent>{quizzes.map((q) => <SelectItem key={q.id} value={q.id}>{q.title}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground mt-1">{t('in.newQuiz')} → botão acima.</p></div>
-              )}
-              <label className="flex items-center gap-2 text-sm"><Switch checked={!!lessonDialog.is_free} onCheckedChange={(v) => setLessonDialog({ ...lessonDialog, is_free: v })} /> {t('co.free')} (preview)</label>
-              <Button className="w-full" onClick={saveLesson} data-testid="lesson-save"><Save className="w-4 h-4 mr-2" /> {t('in.saveLesson')}</Button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* v2.25: dialog de aula partilhado */}
+      <LessonDialogShared
+        state={lessonDialog}
+        setState={setLessonDialog}
+        quizzes={quizzes}
+        subsList={subsList}
+        setSubsList={setSubsList}
+        dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date}
+        onSave={saveLesson}
+        t={t}
+      />
 
       {/* dialog quiz */}
       <QuizBuilder state={quizDialog} setState={setQuizDialog} onSave={saveQuiz} t={t} />
 
-      {/* v2.21: dialog de correcção de entregas */}
-      <Dialog open={!!gradeDlg} onOpenChange={(o) => { if (!o) { setGradeDlg(null); setGradeSel(null) } }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {gradeDlg?.assignment.title}</DialogTitle></DialogHeader>
-          {gradeDlg && (
-            <div className="space-y-3">
-              {gradeDlg.assignment.due_date && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(gradeDlg.assignment.due_date)}</p>}
-              {gradeDlg.submissions.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{t('asg.noSubmissions')}</p>}
-              {gradeDlg.submissions.map((s) => (
-                <div key={s.id} className="border rounded-xl">
-                  <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => { setGradeSel(gradeSel?.id === s.id ? null : s); setGradeForm({ grade: s.grade != null ? String(s.grade) : '', feedback: s.feedback || '' }) }} data-testid="submission-row">
-                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(s.user_name || 'A').charAt(0)}</div>
-                    <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{s.user_name}</p><p className="text-xs text-muted-foreground">{fmtDateTime(s.updated_at || s.created_at)}</p></div>
-                    {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px]">{t('asg.pendingReview')}</Badge>}
-                  </button>
-                  {gradeSel?.id === s.id && (
-                    <div className="px-3 pb-3 space-y-3 border-t pt-3">
-                      {s.body && <RichContent html={s.body} className="text-sm bg-secondary/40 rounded-lg p-3" />}
-                      {s.file_base64 && (
-                        <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
-                          <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
-                        </a>
-                      )}
-                      <div className="grid sm:grid-cols-[7rem_1fr] gap-3">
-                        <div><Label>{t('asg.grade')} (0-100)</Label>
-                          <Input type="number" min={0} max={100} value={gradeForm.grade} onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })} className="mt-1.5" data-testid="grade-input" /></div>
-                        <div><Label>{t('asg.feedback')}</Label>
-                          <Textarea value={gradeForm.feedback} onChange={(e) => setGradeForm({ ...gradeForm, feedback: e.target.value })} className="mt-1.5" rows={3} data-testid="feedback-input" /></div>
-                      </div>
-                      <Button size="sm" onClick={saveGrade} data-testid="save-grade"><Save className="w-4 h-4 mr-1.5" /> {t('asg.saveGrade')}</Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* v2.25: dialog de correcção partilhado */}
+      <GradingDialogShared state={gradeDlg} setState={setGradeDlg} t={t} onSaved={loadAsg} />
 
       {/* dialog IA — gerar descrições (v2.13) */}
       <Dialog open={!!aiGen} onOpenChange={(o) => !o && setAiGen(null)}>
@@ -1131,6 +1189,469 @@ export function InstructorReviews() {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+
+// ─── v2.25: Aulas — gestão de aulas por curso (atalho directo na navegação) ───
+type AsgRow = { id: string; lesson_id: string | null; due_date: string | null; submissions_count: number; pending_count: number }
+
+export function InstructorLessons() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+  const [courseId, setCourseId] = useState('')
+  const [lessons, setLessons] = useState<(Lesson & { quiz_title?: string | null })[]>([])
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const [asgRows, setAsgRows] = useState<AsgRow[]>([])
+  const [lessonDialog, setLessonDialog] = useState<LessonDlg | null>(null)
+  const [subsList, setSubsList] = useState<SubtitleRow[]>([])
+
+  useEffect(() => {
+    api.view<ICourse[]>('instructor_courses').then((r) => {
+      setCourses(r.data)
+      if (r.data && r.data.length > 0) setCourseId((prev) => prev || r.data[0].id)
+    }).catch(() => setCourses([]))
+  }, [])
+
+  const loadAll = useCallback(() => {
+    if (!courseId) return
+    api.view<(Lesson & { quiz_title?: string | null })[]>('course_lessons_admin', { course_id: courseId })
+      .then((r) => setLessons(r.data)).catch(() => setLessons([]))
+    api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: courseId }] })
+      .then((r) => setQuizzes((r.data as unknown as Quiz[]) || [])).catch(() => setQuizzes([]))
+    api.view<AsgRow[]>('assignments_for_course', { course_id: courseId })
+      .then((r) => setAsgRows(r.data || [])).catch(() => setAsgRows([]))
+  }, [courseId])
+  useEffect(() => { loadAll() }, [loadAll])
+
+  const saveLesson = async () => {
+    if (!lessonDialog || !lessonDialog.title || !courseId) return
+    try {
+      await persistLesson(courseId, lessonDialog, subsList, lessons.length)
+      toast.success(t('c.saved'))
+      setLessonDialog(null)
+      loadAll()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const delLesson = async (id: string) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }, { op: 'eq', col: 'course_id', val: courseId }] })
+    loadAll()
+  }
+
+  const move = async (idx: number, dir: -1 | 1) => {
+    const a = lessons[idx]
+    const b = lessons[idx + dir]
+    if (!a || !b) return
+    await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: a.id }, { op: 'eq', col: 'course_id', val: courseId }], payload: { sort_order: b.sort_order } })
+    await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: b.id }, { op: 'eq', col: 'course_id', val: courseId }], payload: { sort_order: a.sort_order } })
+    loadAll()
+  }
+
+  if (!courses) return <Loading />
+
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+
+  const openNew = () => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-lessons">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('n.lessons')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('ls.hint')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={courseId} onValueChange={setCourseId}>
+            <SelectTrigger className="w-full sm:w-64" data-testid="lessons-course-select"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
+            <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" disabled={!courseId} onClick={openNew} data-testid="lessons-add">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
+          </Button>
+        </div>
+      </div>
+
+      {courses.length === 0 ? (
+        <Empty icon={BookOpen} title={t('in.noCourses')}
+          action={<Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
+      ) : !courseId ? null : lessons.length === 0 ? (
+        <Empty icon={ListVideo} title={t('ls.empty')} action={<Button onClick={openNew}>{t('in.addLesson')}</Button>} />
+      ) : (
+        <div className="space-y-2">
+          {lessons.map((l, i) => (
+            <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
+              <div className="flex flex-col gap-0.5">
+                <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
+                <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
+              </div>
+              <span className="text-orange-600">{lessonIcon(l)}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{l.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(`lty.${l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
+                  {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
+                  {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
+                </p>
+              </div>
+              {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
+              {l.lesson_type === 'assignment' && (() => {
+                const row = asgRows.find((a) => a.lesson_id === l.id)
+                return row ? (
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => navigate('instructor/assessments')}>
+                    <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-orange-500 text-white px-1.5 text-[10px]">{row.pending_count}</span>}
+                  </Button>
+                ) : null
+              })()}
+              <Button size="icon" variant="ghost" onClick={() => { setSubsList((l.subtitles as unknown as SubtitleRow[] | null) || []); setLessonDialog(l) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => delLesson(l.id)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <LessonDialogShared state={lessonDialog} setState={setLessonDialog} quizzes={quizzes} subsList={subsList} setSubsList={setSubsList}
+        dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date} onSave={saveLesson} t={t} />
+    </div>
+  )
+}
+
+// ─── v2.25: Avaliações — quizzes e trabalhos do formador num só lugar ───
+type QuizRow = Quiz & { course_title?: string; question_count?: number }
+type AsgFullRow = { id: string; course_id: string; course_title: string; lesson_id: string | null; title: string; due_date: string | null; lesson_title: string; submissions_count: number; pending_count: number }
+
+export function InstructorAssessments() {
+  const { t } = useI18n()
+  const [tab, setTab] = useState<'quizzes' | 'assignments'>('quizzes')
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+  const [quizzes, setQuizzes] = useState<QuizRow[] | null>(null)
+  const [asgs, setAsgs] = useState<AsgFullRow[] | null>(null)
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    api.view<ICourse[]>('instructor_courses').then((r) => {
+      const cl = r.data || []
+      setCourses(cl)
+      const ids = cl.map((c) => c.id)
+      if (ids.length === 0) { setQuizzes([]); setAsgs([]); return }
+      Promise.all([
+        api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'in', col: 'course_id', val: ids }], order: { col: 'created_at', ascending: false }, limit: 1000 }),
+        api.view<AsgFullRow[]>('instructor_assignments'),
+      ]).then(([qz, ag]) => {
+        const ql = (qz.data as unknown as Quiz[]) || []
+        setAsgs(ag.data || [])
+        const qids = ql.map((x) => x.id)
+        const req = qids.length
+          ? api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'in', col: 'quiz_id', val: qids }], limit: 5000 })
+          : Promise.resolve({ data: [] })
+        req.then((qq) => {
+          const qs = ((qq.data as unknown as QuizQuestion[]) || [])
+          setQuizzes(ql.map((x) => ({ ...x, course_title: cl.find((cc) => cc.id === x.course_id)?.title || '—', question_count: qs.filter((y) => y.quiz_id === x.id).length })))
+        }).catch(() => setQuizzes(ql))
+      })
+    }).catch(() => { setQuizzes([]); setAsgs([]) })
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const openBuilder = (q?: QuizRow) => {
+    if (!courses || courses.length === 0) { toast.error(t('ad.needCourse')); return }
+    if (q) setBuilder({ id: q.id, course_id: q.course_id, title: q.title, passing_score: q.passing_score ?? 70, time_limit: q.time_limit ?? null, questions: [] })
+    else setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [] })
+  }
+
+  const saveBuilder = async () => {
+    if (!builder || !builder.title) { toast.error(t('ad.quizNeedsTitle')); return }
+    setBusy(true)
+    try {
+      let quizId = builder.id
+      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null }
+      if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }, { op: 'eq', col: 'course_id', val: builder.course_id }], payload: qPayload })
+      else {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
+        quizId = (r.data as unknown as Quiz)?.id || undefined
+      }
+      if (!quizId) throw new Error('quiz id')
+      const existing = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }] })
+      const oldIds = ((existing.data as unknown as QuizQuestion[]) || []).map((x) => x.id)
+      const keep = (builder.questions || []).filter((x) => x.id).map((x) => x.id)
+      for (const oldId of oldIds.filter((x) => !keep.includes(x))) {
+        await api.data({ op: 'delete', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }, { op: 'eq', col: 'id', val: oldId }] })
+      }
+      for (const [i, question] of (builder.questions || []).entries()) {
+        const qp = { quiz_id: quizId, question_type: question.question_type, question_text: question.question_text, options: question.question_type === 'multiple_choice' ? question.options : null, correct_answer: question.correct_answer || '', points: Number(question.points) || 10, sort_order: i + 1 }
+        if (question.id) await api.data({ op: 'update', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }, { op: 'eq', col: 'id', val: question.id }], payload: qp })
+        else await api.data({ op: 'insert', table: 'quiz_questions', payload: qp })
+      }
+      toast.success(t('c.saved')); setBuilder(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const del = async (quiz: QuizRow) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    setBusy(true)
+    try {
+      const qs = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }] })
+      for (const q of ((qs.data as unknown as QuizQuestion[]) || [])) {
+        await api.data({ op: 'delete', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }, { op: 'eq', col: 'id', val: q.id }] })
+      }
+      await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }, { op: 'eq', col: 'course_id', val: quiz.course_id }], payload: { quiz_id: null } })
+      await api.data({ op: 'delete', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quiz.id }, { op: 'eq', col: 'course_id', val: quiz.course_id }] })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const openGrading = async (assignmentId: string) => {
+    try {
+      const r = await api.view<{ assignment: Assignment; submissions: AssignmentSubmission[] }>('assignment_submissions_list', { assignment_id: assignmentId })
+      setGradeDlg(r.data)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!quizzes || !asgs || !courses) return <Loading />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-assessments">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('n.assessments')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('av.hint')}</p>
+        </div>
+        {tab === 'quizzes' && (
+          <Button size="sm" onClick={() => openBuilder()} data-testid="assessments-new-quiz">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
+          </Button>
+        )}
+      </div>
+
+      {/* separadores */}
+      <div className="flex gap-2 border-b pb-px">
+        <button onClick={() => setTab('quizzes')} data-testid="tab-quizzes"
+          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 ${tab === 'quizzes' ? 'border-orange-500 text-orange-600 bg-orange-500/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <HelpCircle className="w-4 h-4" /> {t('n.quizzes')} ({quizzes.length})
+        </button>
+        <button onClick={() => setTab('assignments')} data-testid="tab-assignments"
+          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 ${tab === 'assignments' ? 'border-orange-500 text-orange-600 bg-orange-500/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <ClipboardList className="w-4 h-4" /> {t('asg.pageTitle')} ({asgs.length})
+        </button>
+      </div>
+
+      {tab === 'quizzes' && (
+        quizzes.length === 0 ? <Empty icon={HelpCircle} title={t('av.noQuizzes')} action={<Button onClick={() => openBuilder()}>{t('in.newQuiz')}</Button>} /> : (
+          <div className="space-y-3">
+            {quizzes.map((x) => (
+              <Card key={x.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="text-orange-600"><HelpCircle className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-52">
+                  <p className="font-semibold">{x.title}</p>
+                  <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`av-quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
+                  <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(x)} aria-label={t('c.delete')} disabled={busy}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              </CardContent></Card>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'assignments' && (
+        asgs.length === 0 ? <Empty icon={ClipboardList} title={t('av.noAssignments')} /> : (
+          <div className="space-y-3">
+            {asgs.map((a) => (
+              <Card key={a.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="text-orange-600"><ClipboardList className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-52">
+                  <p className="font-semibold">{a.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.lesson_title ? ` · ${a.lesson_title}` : ''}</p>
+                </div>
+                {a.due_date && <span className={`text-xs flex items-center gap-1 ${Date.now() > new Date(a.due_date).getTime() ? 'text-rose-600' : 'text-muted-foreground'}`}><CalendarClock className="w-3.5 h-3.5" /> {fmtDateTime(a.due_date)}</span>}
+                <Button size="sm" variant={a.pending_count > 0 ? 'default' : 'outline'} className={a.pending_count > 0 ? 'bg-orange-600 hover:bg-orange-700' : ''} onClick={() => openGrading(a.id)} data-testid={`av-grade-${a.id}`}>
+                  <ClipboardCheck className="w-3.5 h-3.5 mr-1.5" /> {t('asg.submissionsBtn').replace('{n}', String(a.submissions_count))}
+                  {a.pending_count > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-[10px]">{a.pending_count}</span>}
+                </Button>
+              </CardContent></Card>
+            ))}
+          </div>
+        )
+      )}
+
+      {builder && (
+        <QuizBuilder
+          state={builder}
+          setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: courses[0]?.id || '' }), ...s } : null))}
+          onSave={saveBuilder}
+          t={t}
+        />
+      )}
+      <GradingDialogShared state={gradeDlg} setState={setGradeDlg} t={t} onSaved={load} />
+    </div>
+  )
+}
+
+// ─── v2.25: Ao vivo — agendar e gerir aulas ao vivo (todas as disciplinas) ───
+type LiveRow = { id: string; course_id: string; course_title: string; title: string; scheduled_at: string | null; live_url: string | null; duration: number; students: number }
+
+export function InstructorLive() {
+  const { t } = useI18n()
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+  const [rows, setRows] = useState<LiveRow[] | null>(null)
+  const [dlg, setDlg] = useState<null | { id?: string; course_id: string; title: string; when: string; url: string }>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    Promise.all([api.view<ICourse[]>('instructor_courses'), api.view<LiveRow[]>('instructor_live')])
+      .then(([c, l]) => { setCourses(c.data || []); setRows(l.data || []) })
+      .catch(() => { setCourses([]); setRows([]) })
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const now = Date.now()
+  const upcoming = (rows || []).filter((r) => r.scheduled_at && new Date(r.scheduled_at).getTime() + Math.max(15, r.duration) * 60000 >= now)
+  const past = (rows || []).filter((r) => !r.scheduled_at || new Date(r.scheduled_at).getTime() + Math.max(15, r.duration) * 60000 < now)
+
+  const save = async () => {
+    if (!dlg || !dlg.title.trim() || !dlg.course_id) { toast.error(t('ls.needTitleCourse')); return }
+    setBusy(true)
+    try {
+      const iso = fromLocalInput(dlg.when)
+      if (dlg.id) {
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: dlg.id }, { op: 'eq', col: 'course_id', val: dlg.course_id }], payload: { title: dlg.title.trim(), scheduled_at: iso, live_url: dlg.url || null } })
+      } else {
+        await api.data({ op: 'insert', table: 'lessons', payload: { course_id: dlg.course_id, title: dlg.title.trim(), lesson_type: 'live', duration: 60, is_free: false, sort_order: 999, status: 1, description: '', content: '', video_url: '', scheduled_at: iso, live_url: dlg.url || null } })
+      }
+      toast.success(t('c.saved'))
+      setDlg(null)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const del = async (r: LiveRow) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: r.id }, { op: 'eq', col: 'course_id', val: r.course_id }] })
+    load()
+  }
+
+  const copyLink = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); toast.success(t('live.copied')) }
+    catch { toast.error(t('c.error')) }
+  }
+
+  const notify = async (r: LiveRow) => {
+    try {
+      const enr = await api.data<{ student_id: string }>({ op: 'select', table: 'enrollments', filters: [{ op: 'eq', col: 'course_id', val: r.course_id }], limit: 1000 })
+      const students = [...new Set((((enr.data as unknown as { student_id: string }[]) || []).map((x) => x.student_id)))]
+      let n = 0
+      for (const sid of students) {
+        await api.data({ op: 'insert', table: 'notifications', payload: {
+          user_id: sid,
+          title: t('live.notifTitle'),
+          message: `${r.title} — ${r.course_title}${r.scheduled_at ? ' · ' + fmtDateTime(r.scheduled_at) : ''}`,
+          link: 'student/live', type: 'live',
+        } })
+        n++
+      }
+      toast.success(t('live.notified').replace('{n}', String(n)))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!courses || !rows) return <Loading />
+
+  const openNew = () => {
+    if (courses.length === 0) { toast.error(t('ad.needCourse')); return }
+    setDlg({ course_id: courses[0].id, title: '', when: '', url: '' })
+  }
+
+  const openEdit = (r: LiveRow) => setDlg({ id: r.id, course_id: r.course_id, title: r.title, when: toLocalInput(r.scheduled_at), url: r.live_url || '' })
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-live">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Radio className="w-6 h-6 text-rose-500" /> {t('n.live')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('live.pageHint')}</p>
+        </div>
+        <Button size="sm" onClick={openNew} data-testid="live-new">
+          <Plus className="w-4 h-4 mr-1.5" /> {t('live.schedule')}
+        </Button>
+      </div>
+
+      {rows.length === 0 ? (
+        <Empty icon={Radio} title={t('live.none')} action={<Button onClick={openNew}>{t('live.schedule')}</Button>} />
+      ) : (
+        <>
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.upcomingTitle')} ({upcoming.length})</h2>
+            {upcoming.length === 0 && <p className="text-sm text-muted-foreground">{t('live.none')}</p>}
+            {upcoming.map((r) => (
+              <Card key={r.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="text-rose-500"><Radio className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-52">
+                  <p className="font-semibold">{r.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">{r.course_title} · {r.students} {t('co.students')}</p>
+                </div>
+                <div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {r.scheduled_at ? fmtDateTime(r.scheduled_at) : t('live.unscheduled')}</div>
+                <div className="flex gap-1.5">
+                  {r.live_url && (
+                    <Button size="icon" variant="ghost" onClick={() => copyLink(r.live_url as string)} aria-label={t('live.copyLink')} title={t('live.copyLink')}><Copy className="w-4 h-4" /></Button>
+                  )}
+                  <Button size="sm" variant="outline" onClick={() => notify(r)} data-testid={`live-notify-${r.id}`}>
+                    <Megaphone className="w-3.5 h-3.5 mr-1.5" /> {t('live.notifyBtn')}
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => openEdit(r)} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(r)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                </div>
+              </CardContent></Card>
+            ))}
+          </div>
+          {past.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.pastTitle')} ({past.length})</h2>
+              {past.slice(0, 12).map((r) => (
+                <Card key={r.id} className="py-0 opacity-75"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <span className="text-muted-foreground"><Radio className="w-4 h-4" /></span>
+                  <div className="flex-1 min-w-40">
+                    <p className="text-sm font-medium truncate">{r.title}</p>
+                    <p className="text-xs text-muted-foreground truncate">{r.course_title}</p>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{r.scheduled_at ? fmtDateTime(r.scheduled_at) : '—'}</span>
+                  <Button size="icon" variant="ghost" onClick={() => openEdit(r)} aria-label={t('c.edit')}><Pencil className="w-3.5 h-3.5" /></Button>
+                  <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(r)} aria-label={t('c.delete')}><Trash2 className="w-3.5 h-3.5" /></Button>
+                </CardContent></Card>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* dialog agendar/editar aula ao vivo */}
+      <Dialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Radio className="w-4 h-4 text-rose-500" /> {dlg?.id ? t('c.edit') : t('live.schedule')}</DialogTitle></DialogHeader>
+          {dlg && (
+            <div className="space-y-4">
+              <div><Label>{t('ls.course')} *</Label>
+                <Select value={dlg.course_id} onValueChange={(v) => setDlg({ ...dlg, course_id: v })}>
+                  <SelectTrigger className="mt-1.5" data-testid="live-course"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
+                  <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                </Select></div>
+              <div><Label>{t('in.lessonTitle')} *</Label>
+                <Input value={dlg.title} onChange={(e) => setDlg({ ...dlg, title: e.target.value })} className="mt-1.5" data-testid="live-title" /></div>
+              <div><Label>{t('live.scheduledAt')}</Label>
+                <Input type="datetime-local" dir="ltr" value={dlg.when} onChange={(e) => setDlg({ ...dlg, when: e.target.value })} className="mt-1.5" data-testid="live-when" /></div>
+              <div><Label>{t('live.url')}</Label>
+                <Input value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" data-testid="live-url" />
+                <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p></div>
+              <Button className="w-full" onClick={save} disabled={busy} data-testid="live-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

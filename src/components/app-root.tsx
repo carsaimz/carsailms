@@ -10,7 +10,7 @@ import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Be
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -26,7 +26,7 @@ import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments,
+  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -34,7 +34,7 @@ import { GamificationPage } from '@/components/views/gamification'
 import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
-  InstructorStudents, InstructorEarnings, InstructorReviews,
+  InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
 } from '@/components/views/instructor'
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
@@ -47,6 +47,7 @@ const STUDENT_NAV = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard },
   { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen },
   { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList },
+  { key: 'n.live', path: 'student/live', icon: Radio },
   { key: 'n.paths', path: 'student/paths', icon: Route },
   { key: 'n.shop', path: 'student/shop', icon: ShoppingBag },
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
@@ -149,9 +150,13 @@ function Router() {
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
       case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
+      case 'student/live': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentLive /></AreaShell></RoleGuard>
       // instrutor
       case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
       case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>
+      case 'instructor/lessons': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLessons /></AreaShell></RoleGuard>
+      case 'instructor/assessments': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorAssessments /></AreaShell></RoleGuard>
+      case 'instructor/live': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLive /></AreaShell></RoleGuard>
       case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
       case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>

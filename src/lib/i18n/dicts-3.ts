@@ -5,6 +5,22 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.25 — urambazaji na kurasa mpya za mwalimu
+  'n.assessments': 'Tathmini', 'n.live': 'Moja kwa moja',
+  'ls.hint': 'Ongeza, hariri na panga upya somo katika kozi zozote zako.', 'ls.chooseCourse': 'Chagua kozi',
+  'ls.empty': 'Kozi hii bado haina somo.', 'ls.needTitleCourse': 'Chagua kozi na uandike kichwa.', 'ls.course': 'Kozi',
+  'av.hint': 'Maswali na kazi za kozi zako mahali pamoja.',
+  'av.noQuizzes': 'Bado hakuna maswali katika kozi zako.', 'av.noAssignments': 'Bado hakuna kazi katika kozi zako.',
+  // v2.25 — masomo ya moja kwa moja (mwalimu na mwanafunzi)
+  'live.pageHint': 'Panga masomo ya moja kwa moja (Meet/Zoom/Teams/Jitsi) na udiriki wanafunzi kwa mbofyo mmoja.',
+  'live.schedule': 'Panga somo la moja kwa moja', 'live.notifTitle': 'Somo jipya la moja kwa moja limepangwa',
+  'live.notified': 'Wanafunzi {n} wamedirikiwa', 'live.notifyBtn': 'Diriki wanafunzi',
+  'live.copyLink': 'Nakili kiungo', 'live.copied': 'Kiungo kimenakiliwa',
+  'live.upcomingTitle': 'Masomo yanayokuja', 'live.pastTitle': 'Masomo yaliyoisha', 'live.none': 'Hakuna somo la moja kwa moja lililopangwa.',
+  'live.goRoom': 'Nenda kwenye somo', 'live.studentHint': 'Masomo ya moja kwa moja yatakayofuata katika kozi ulizojiandikisha.',
+  'live.emptyStudent': 'Bado hakuna masomo ya moja kwa moja katika kozi zako.', 'live.browseCourses': 'Vinjari kozi',
+  'live.noneUpcoming': 'Hakuna masomo ya moja kwa moja yanayokuja.',
+
   // v2.26 — Kufuta kumbukumbu
   'ad.clearLogs': 'Futa', 'ad.clearLogsTitle': 'Futa kumbukumbu za shughuli',
   'ad.clearLogsDesc': 'Hufuta kumbukumbu za shughuli za msimamizi. Ufutaji wenyewe hurekodiwa kama kipengele kipya pekee.',
@@ -1012,6 +1028,22 @@ export const SW: Dict = {
 
 // Chinês (simplificado)
 export const ZH: Dict = {
+
+  // v2.25 — 讲师导航与新增页面
+  'n.assessments': '测评', 'n.live': '直播',
+  'ls.hint': '在您的任何课程中添加、编辑和重新排序课时。', 'ls.chooseCourse': '选择课程',
+  'ls.empty': '该课程还没有课时。', 'ls.needTitleCourse': '请选择课程并填写标题。', 'ls.course': '课程',
+  'av.hint': '您所有课程的测验和作业集中在一处。',
+  'av.noQuizzes': '您的课程中还没有测验。', 'av.noAssignments': '您的课程中还没有作业。',
+  // v2.25 — 直播课（讲师与学生）
+  'live.pageHint': '安排直播课（Meet/Zoom/Teams/Jitsi），一键通知学生。',
+  'live.schedule': '安排直播课', 'live.notifTitle': '新的直播课已安排',
+  'live.notified': '已通知 {n} 名学生', 'live.notifyBtn': '通知学生',
+  'live.copyLink': '复制链接', 'live.copied': '链接已复制',
+  'live.upcomingTitle': '即将开始的课时', 'live.pastTitle': '已结束的课时', 'live.none': '暂无已安排的直播课。',
+  'live.goRoom': '进入课时', 'live.studentHint': '您所注册课程的即将开始的直播课。',
+  'live.emptyStudent': '您的课程中还没有直播课。', 'live.browseCourses': '浏览课程',
+  'live.noneUpcoming': '暂无即将开始的直播课。',
 
   // v2.26 — 清除日志
   'ad.clearLogs': '清除', 'ad.clearLogsTitle': '清除活动日志',

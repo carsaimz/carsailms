@@ -1,3 +1,22 @@
+## [v2.28.0] — 2026-09-21
+
+### Novas funcionalidades
+- feat: **página "Aulas" para o formador** — nova entrada na navegação (`instructor/lessons`) com selector de curso e gestão completa de aulas (adicionar, editar, reordenar, apagar) de **todos os tipos** (vídeo, texto, PDF, quiz, trabalho, **ao vivo**) sem passar pelo editor de curso; legendas VTT e sincronização de trabalhos incluídas
+- feat: **página "Avaliações" para o formador** — nova entrada (`instructor/assessments`) com dois separadores: **Quizzes** (criar, editar, apagar com o builder completo — antes só no editor de curso ou no admin) e **Trabalhos** (todos os trabalhos dos próprios cursos com prazos e contagem de entregas pendentes, correcção directa)
+- feat: **página "Ao vivo" para o formador** — nova entrada (`instructor/live`) com todas as aulas ao vivo dos próprios cursos divididas em **próximas** e **terminadas**; agendamento rápido (curso + título + data/hora + link Meet/Zoom/Teams/Jitsi), copiar link, editar, apagar e botão **"Avisar alunos"** que envia notificação in-app a todos os inscritos
+- feat: **página "Ao vivo" para o estudante** — nova entrada na navegação do estudante (`student/live`) com as aulas ao vivo dos cursos inscritos: **a decorrer agora** (destaque vermelho + botão de entrada directa), **próximas** (contagem decrescente + "Adicionar ao Google Calendar" + atalho para a sala de aula); actualiza o estado a cada 30 s
+- feat: notificações de aulas ao vivo apontam para a nova página do estudante (`link: student/live`)
+
+### Correcções
+- fix: **`/api/data`** — a política de `lessons/quizzes/quiz_questions/assignments` resolve agora o curso por **`quiz_id`, `lesson_id` ou `id` da linha** quando não há `course_id` nos filtros; antes, o formador era bloqueado ("Sem permissão sobre este curso") ao editar perguntas de quizzes existentes
+- fix: regravar uma aula **ao vivo** ou **trabalho** sem tocar no campo de data **já não apaga** a data agendada (o valor gravado é mantido)
+
+### Técnico
+- chore: 3 vistas novas em `/api/views` — `instructor_live` (aulas ao vivo do formador + nº de inscritos), `instructor_assignments` (trabalhos com contagens) e `student_live` (aulas ao vivo dos cursos inscritos, próximas + a decorrer)
+- chore: dialogs de aula e correcção extraídos para componentes partilhados (`LessonDialogShared`, `GradingDialogShared`, `persistLesson`) — editor de curso, página Aulas e página Ao vivo partilham a mesma lógica
+- chore: navegação — "Aulas", "Avaliações" e "Ao vivo" na nav do formador; "Ao vivo" na nav do estudante; rotas registadas no router
+- chore: bump 2.28.0; i18n: 25 chaves novas × 8 idiomas (`n.*` ×2, `ls.*` ×5, `av.*` ×3, `live.*` ×15) — **0 em falta**; auditoria de uso limpa
+
 ## [v2.27.0] — 2026-09-21
 
 ### Novas funcionalidades

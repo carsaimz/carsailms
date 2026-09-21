@@ -1,3 +1,22 @@
+## [v2.28.0] — 2026-09-21
+
+### Features
+- feat: **instructor "Lessons" page** — new nav entry (`instructor/lessons`) with a course picker and full lesson management (add, edit, reorder, delete) of **all types** (video, text, PDF, quiz, assignment, **live**) without going through the course editor; VTT subtitles and assignment syncing included
+- feat: **instructor "Assessments" page** — new nav entry (`instructor/assessments`) with two tabs: **Quizzes** (create, edit, delete with the full builder — previously only inside the course editor or the admin area) and **Assignments** (all assignments of your own courses with due dates and pending submission counts, one-click grading)
+- feat: **instructor "Live" page** — new nav entry (`instructor/live`) with every live lesson of your own courses split into **upcoming** and **finished**; quick scheduling (course + title + date/time + Meet/Zoom/Teams/Jitsi link), copy link, edit, delete and a **"Notify students"** button that sends an in-app notification to every enrolled student
+- feat: **student "Live" page** — new entry in the student nav (`student/live`) with the live lessons of enrolled courses: **happening now** (red highlight + direct join button), **upcoming** (countdown + "Add to Google Calendar" + shortcut to the lesson room); state refreshes every 30 s
+- feat: live-class notifications now point to the new student page (`link: student/live`)
+
+### Fixes
+- fix: **`/api/data`** — the `lessons/quizzes/quiz_questions/assignments` policy now resolves the course through **`quiz_id`, `lesson_id` or the row's `id`** when there is no `course_id` in the filters; instructors used to be blocked ("Sem permissão sobre este curso") when editing existing quiz questions
+- fix: re-saving a **live** or **assignment** lesson without touching the date field **no longer wipes** the scheduled date (the stored value is kept)
+
+### Technical
+- chore: 3 new views in `/api/views` — `instructor_live` (instructor live lessons + enrolled count), `instructor_assignments` (assignments with submission counts) and `student_live` (live lessons of enrolled courses, upcoming + happening)
+- chore: lesson and grading dialogs extracted into shared components (`LessonDialogShared`, `GradingDialogShared`, `persistLesson`) — the course editor, the Lessons page and the Live page share the same logic
+- chore: navigation — "Lessons", "Assessments" and "Live" in the instructor nav; "Live" in the student nav; routes registered in the router
+- chore: bump 2.28.0; i18n: 25 new keys × 8 languages (`n.*` ×2, `ls.*` ×5, `av.*` ×3, `live.*` ×15) — **0 missing**; usage audit clean
+
 ## [v2.27.0] — 2026-09-21
 
 ### Features
