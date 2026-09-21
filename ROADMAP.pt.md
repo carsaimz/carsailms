@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.32 — saques (payouts) com aprovação do admin, ganhos só no líquido (2026-09-22)
+- [x] **Página de Saques (`/instructor/withdrawals`)**: cartões de saldo (disponível/em análise/já sacado), **gestor de métodos de pagamento** (M-Pesa/e-Mola/mKesh = carteiras auto; banco/outro = manual), método predefinido, pedido com mínimo + saldo guardado no servidor, histórico com estados / withdrawals page with payment methods and history
+- [x] **Gestão de saques pelo admin (`/admin/withdrawals`)**: fila de pendentes com totais, filtro por estado, Aprovar / Recusar com motivo (o valor volta ao saldo) / Marcar como pago com referência — o formador é notificado em cada decisão / admin withdrawal management with notifications
+- [x] **Ganhos só no líquido (esclarecimento do dono)**: a comissão da plataforma (20/25% independente · 10+10% instituição) é descontada antes do crédito — o formador só vê e levanta a parte líquida; Ganhos abre com "Disponível para saque" e mostra o líquido por inscrição / net-only earnings view
+- [x] **Comissões de instituição levantáveis**: o dono da instituição levanta os 10% da instituição na mesma página / institution commissions withdrawable by the owner
+- [x] i18n: 68 chaves novas × 8 idiomas (`wd.*` + corrigidas `c.approve`/`c.reject` em falta) — 1843 chaves, 0 em falta
+
 ### v2.31 — marketplace de materiais (MT), verificação KYC, instituições, comissões, filtros da loja, atalhos, Premium (2026-09-22)
 - [x] **Marketplace de materiais em Meticais (MT)**: instituições e formadores submetem livros/manuais/slides/exercícios à venda (MZN); estudantes compram com comprovativo M-Pesa/e-Mola/transferência; admin aprova; descarrego seguro (`/api/file`) desbloqueado após aprovação / materials marketplace with manual payment in MZN
 - [x] **Verificação de formadores (KYC)**: submeter BI/certificado/diploma → revisão do admin → **selo Verificado** em toda a UI + notificação; limitações de não verificados: comissão 25%, só materiais gratuitos / KYC verification with badge and unverified limitations

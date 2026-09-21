@@ -3,6 +3,42 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.32 — Saques (métodos de pagamento + pedidos com aprovação do admin)
+  'wd.nav': 'Saques', 'wd.navAdmin': 'Saques',
+  'wd.title': 'Saques', 'wd.subtitle': 'Pede o levantamento dos teus ganhos líquidos por M-Pesa, e-Mola, mKesh ou transferência bancária — após aprovação do administrador.',
+  'wd.available': 'Disponível para saque', 'wd.pendingSum': 'Em análise', 'wd.paidSum': 'Já sacado', 'wd.netTotal': 'Ganhos líquidos',
+  'wd.cta': 'Pedir saque', 'wd.request': 'Pedir saque', 'wd.sendReq': 'Enviar pedido de saque',
+  'wd.rulesTitle': 'Os teus ganhos já são líquidos',
+  'wd.rulesBody': 'A comissão da plataforma (20% verificado · 25% não verificado · instituição: 10% instituição + 10% plataforma) é retirada antes do crédito — só vês e levantas a tua parte.',
+  'wd.instCommission': 'Comissões da tua instituição (dono)',
+  'wd.minHint': 'Montante mínimo: {min} MT · Disponível: {avail}',
+  'wd.methods': 'Métodos de pagamento',
+  'wd.methodsHint': 'Métodos automáticos (carteiras móveis) são processados mais depressa; manuais (banco) exigem transferência.',
+  'wd.addMethod': 'Adicionar método', 'wd.kind': 'Tipo',
+  'wd.kind_mpesa': 'M-Pesa', 'wd.kind_emola': 'e-Mola', 'wd.kind_mkesh': 'mKesh', 'wd.kind_bank': 'Transferência bancária', 'wd.kind_other': 'Outro',
+  'wd.modeAuto': 'Auto', 'wd.modeManual': 'Manual',
+  'wd.labelOpt': 'Etiqueta (opcional)', 'wd.labelPh': 'Ex.: M-Pesa pessoal',
+  'wd.holder': 'Titular da conta', 'wd.holderPh': 'Ex.: Ana Macuácua',
+  'wd.account': 'Número / IBAN', 'wd.accountPh': 'Ex.: 84 123 4567 ou NIB do banco',
+  'wd.setDefault': 'Tornar predefinido', 'wd.isDefault': 'Predefinido',
+  'wd.confirmDelMethod': 'Remover "{name}"?',
+  'wd.noMethods': 'Ainda não tens métodos de pagamento — adiciona um para poder pedir saques.',
+  'wd.needMethodData': 'Preenche o titular e o número da conta', 'wd.needMethodPick': 'Escolhe o método de pagamento', 'wd.needAmount': 'Indica o montante',
+  'wd.sent': 'Pedido de saque enviado! Aguarda a aprovação do administrador.',
+  'wd.history': 'Histórico de saques', 'wd.noWithdrawals': 'Ainda não pediste nenhum saque.',
+  'wd.method': 'Método', 'wd.reference': 'Referência',
+  'wd.stPending': 'Pendente', 'wd.stApproved': 'Aprovado', 'wd.stPaid': 'Pago', 'wd.stRejected': 'Recusado',
+  'wd.payMethod': 'Método de pagamento', 'wd.noteOpt': 'Nota (opcional)', 'wd.notePh': 'Ex.: Prefiro receber até às 17h', 'wd.amount': 'Montante (MT)',
+  'wd.netCol': 'Líquido',
+  'wd.adminTitle': 'Saques', 'wd.adminSubtitle': 'Aprova, processa e paga os pedidos de saque dos formadores',
+  'wd.user': 'Formador', 'wd.markPaid': 'Marcar como pago',
+  'wd.rejectNotePh': 'Motivo da recusa (opcional)', 'wd.paidRefPh': 'Referência do pagamento (opcional)', 'wd.confirmNoNote': 'Enviar sem preencher?',
+  'wd.reviewed': 'Decisão registada — o formador foi notificado.',
+  'wd.pendingCount': 'Pedidos pendentes', 'wd.totalPaid': 'Total pago', 'wd.allTab': 'Todos', 'wd.noRequests': 'Sem pedidos de saque.',
+  'wd.adminNote': 'Recusar devolve o valor ao saldo do formador; “Marcar como pago” fecha o pedido definitivamente.',
+  // v2.32 — fix: chaves usadas pela moderação desde a v2.31
+  'c.approve': 'Aprovar', 'c.reject': 'Recusar',
+
   // v2.31 — Materiais (marketplace em MT)
   'mt.nav': 'Materiais', 'mt.navAdmin': 'Materiais',
   'mt.title': 'Materiais', 'mt.subtitle': 'Livros, manuais e materiais de estudo — pagamento em Meticais (MT)',
@@ -150,7 +186,7 @@ export const PT: Dict = {
   'ad.logsCleared': '{n} registo(s) apagado(s)', 'ad.clearChat': 'Limpar conversas', 'ad.clearChatConfirm': 'Apagar TODAS as conversas do chatbot? Esta acção não pode ser revertida.',
   // v2.26 — Reparar schema
   'db.repairTitle': 'Reparar schema', 'db.repairDesc': 'Reaplica o supabase/schema.sql — resolve o erro “A função exec_sql ainda não existe” e cria tabelas novas, sem SQL Editor.',
-  'db.repairBtn': 'Aplicar schema v2.29', 'db.repairBusy': 'A aplicar…', 'db.repairDone': 'Schema aplicado com sucesso — tudo actualizado para a v2.29.',
+  'db.repairBtn': 'Aplicar schema v2.32', 'db.repairBusy': 'A aplicar…', 'db.repairDone': 'Schema aplicado com sucesso — tudo actualizado para a v2.32.',
   'db.repairNeed': 'Sem fonte de ligação — define SUPABASE_DB_URL ou SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF nas variáveis da Vercel, ou cola a connection string abaixo.',
   'db.repairDbUrl': 'Connection string (opcional se já definida no servidor)', 'db.repairHint': 'Idempotente: pode correr quantas vezes quiser sem perder dados.', 'db.repairGo': '→ Reparar schema',
   // v2.26 — Premium por quota + cupão
@@ -1240,6 +1276,42 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.32 — Withdrawals (payment methods + admin-approved requests)
+  'wd.nav': 'Withdrawals', 'wd.navAdmin': 'Withdrawals',
+  'wd.title': 'Withdrawals', 'wd.subtitle': 'Request your net earnings by M-Pesa, e-Mola, mKesh or bank transfer — after admin approval.',
+  'wd.available': 'Available to withdraw', 'wd.pendingSum': 'In review', 'wd.paidSum': 'Withdrawn', 'wd.netTotal': 'Net earnings',
+  'wd.cta': 'Request withdrawal', 'wd.request': 'Request withdrawal', 'wd.sendReq': 'Send withdrawal request',
+  'wd.rulesTitle': 'Your earnings are already net',
+  'wd.rulesBody': 'The platform fee (20% verified · 25% unverified · institution: 10% institution + 10% platform) is deducted before credit — you only see and withdraw your share.',
+  'wd.instCommission': 'Your institution commissions (owner)',
+  'wd.minHint': 'Minimum: {min} MT · Available: {avail}',
+  'wd.methods': 'Payment methods',
+  'wd.methodsHint': 'Automatic methods (mobile wallets) are processed faster; manual (bank) ones require a transfer.',
+  'wd.addMethod': 'Add method', 'wd.kind': 'Type',
+  'wd.kind_mpesa': 'M-Pesa', 'wd.kind_emola': 'e-Mola', 'wd.kind_mkesh': 'mKesh', 'wd.kind_bank': 'Bank transfer', 'wd.kind_other': 'Other',
+  'wd.modeAuto': 'Auto', 'wd.modeManual': 'Manual',
+  'wd.labelOpt': 'Label (optional)', 'wd.labelPh': 'E.g.: Personal M-Pesa',
+  'wd.holder': 'Account holder', 'wd.holderPh': 'E.g.: Ana Macuácua',
+  'wd.account': 'Number / IBAN', 'wd.accountPh': 'E.g.: 84 123 4567 or bank NIB',
+  'wd.setDefault': 'Make default', 'wd.isDefault': 'Default',
+  'wd.confirmDelMethod': 'Remove "{name}"?',
+  'wd.noMethods': "You don't have payment methods yet — add one to request withdrawals.",
+  'wd.needMethodData': 'Fill in the holder and the account number', 'wd.needMethodPick': 'Choose the payment method', 'wd.needAmount': 'Enter the amount',
+  'wd.sent': 'Withdrawal request sent! Wait for the admin approval.',
+  'wd.history': 'Withdrawal history', 'wd.noWithdrawals': "You haven't requested any withdrawal yet.",
+  'wd.method': 'Method', 'wd.reference': 'Reference',
+  'wd.stPending': 'Pending', 'wd.stApproved': 'Approved', 'wd.stPaid': 'Paid', 'wd.stRejected': 'Rejected',
+  'wd.payMethod': 'Payment method', 'wd.noteOpt': 'Note (optional)', 'wd.notePh': 'E.g.: I prefer to receive before 5 pm', 'wd.amount': 'Amount (MT)',
+  'wd.netCol': 'Net',
+  'wd.adminTitle': 'Withdrawals', 'wd.adminSubtitle': 'Approve, process and pay instructor withdrawal requests',
+  'wd.user': 'Instructor', 'wd.markPaid': 'Mark as paid',
+  'wd.rejectNotePh': 'Rejection reason (optional)', 'wd.paidRefPh': 'Payment reference (optional)', 'wd.confirmNoNote': 'Send without filling in?',
+  'wd.reviewed': 'Decision saved — the instructor was notified.',
+  'wd.pendingCount': 'Pending requests', 'wd.totalPaid': 'Total paid', 'wd.allTab': 'All', 'wd.noRequests': 'No withdrawal requests.',
+  'wd.adminNote': 'Rejecting returns the amount to the instructor balance; “Mark as paid” closes the request for good.',
+  // v2.32 — fix: keys used by moderation since v2.31
+  'c.approve': 'Approve', 'c.reject': 'Reject',
+
   // v2.31 — Materials (marketplace in MT)
   'mt.nav': 'Materials', 'mt.navAdmin': 'Materials',
   'mt.title': 'Materials', 'mt.subtitle': 'Books, manuals and study materials — pay in Meticais (MT)',
@@ -1387,7 +1459,7 @@ export const EN: Dict = {
   'ad.logsCleared': '{n} record(s) deleted', 'ad.clearChat': 'Clear chats', 'ad.clearChatConfirm': 'Delete ALL chatbot conversations? This action cannot be undone.',
   // v2.26 — Repair schema
   'db.repairTitle': 'Repair schema', 'db.repairDesc': 'Re-applies supabase/schema.sql — fixes the “exec_sql function does not exist” error and creates new tables, no SQL Editor needed.',
-  'db.repairBtn': 'Apply schema v2.29', 'db.repairBusy': 'Applying…', 'db.repairDone': 'Schema applied successfully — everything is now on v2.29.',
+  'db.repairBtn': 'Apply schema v2.32', 'db.repairBusy': 'Applying…', 'db.repairDone': 'Schema applied successfully — everything is now on v2.32.',
   'db.repairNeed': 'No connection source — set SUPABASE_DB_URL or SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF in your Vercel env vars, or paste the connection string below.',
   'db.repairDbUrl': 'Connection string (optional if already set on the server)', 'db.repairHint': 'Idempotent: you can run it as many times as you like without losing data.', 'db.repairGo': '→ Repair schema',
   // v2.26 — Premium by quota + coupon
@@ -2459,6 +2531,42 @@ export const EN: Dict = {
 
 export const ES: Dict = {
 
+  // v2.32 — Retiros (métodos de pago + solicitudes con aprobación del admin)
+  'wd.nav': 'Retiros', 'wd.navAdmin': 'Retiros',
+  'wd.title': 'Retiros', 'wd.subtitle': 'Solicita tus ganancias netas por M-Pesa, e-Mola, mKesh o transferencia bancaria — tras la aprobación del administrador.',
+  'wd.available': 'Disponible para retiro', 'wd.pendingSum': 'En revisión', 'wd.paidSum': 'Ya retirado', 'wd.netTotal': 'Ganancias netas',
+  'wd.cta': 'Solicitar retiro', 'wd.request': 'Solicitar retiro', 'wd.sendReq': 'Enviar solicitud de retiro',
+  'wd.rulesTitle': 'Tus ganancias ya son netas',
+  'wd.rulesBody': 'La comisión de la plataforma (20% verificado · 25% no verificado · institución: 10% institución + 10% plataforma) se descuenta antes del abono — solo ves y retiras tu parte.',
+  'wd.instCommission': 'Comisiones de tu institución (dueño)',
+  'wd.minHint': 'Mínimo: {min} MT · Disponible: {avail}',
+  'wd.methods': 'Métodos de pago',
+  'wd.methodsHint': 'Los métodos automáticos (billeteras móviles) se procesan más rápido; los manuales (banco) requieren transferencia.',
+  'wd.addMethod': 'Añadir método', 'wd.kind': 'Tipo',
+  'wd.kind_mpesa': 'M-Pesa', 'wd.kind_emola': 'e-Mola', 'wd.kind_mkesh': 'mKesh', 'wd.kind_bank': 'Transferencia bancaria', 'wd.kind_other': 'Otro',
+  'wd.modeAuto': 'Auto', 'wd.modeManual': 'Manual',
+  'wd.labelOpt': 'Etiqueta (opcional)', 'wd.labelPh': 'Ej.: M-Pesa personal',
+  'wd.holder': 'Titular de la cuenta', 'wd.holderPh': 'Ej.: Ana Macuácua',
+  'wd.account': 'Número / IBAN', 'wd.accountPh': 'Ej.: 84 123 4567 o NIB del banco',
+  'wd.setDefault': 'Hacer predeterminado', 'wd.isDefault': 'Predeterminado',
+  'wd.confirmDelMethod': '¿Quitar "{name}"?',
+  'wd.noMethods': 'Aún no tienes métodos de pago — añade uno para solicitar retiros.',
+  'wd.needMethodData': 'Rellena el titular y el número de cuenta', 'wd.needMethodPick': 'Elige el método de pago', 'wd.needAmount': 'Indica el monto',
+  'wd.sent': '¡Solicitud de retiro enviada! Espera la aprobación del administrador.',
+  'wd.history': 'Historial de retiros', 'wd.noWithdrawals': 'Aún no has solicitado ningún retiro.',
+  'wd.method': 'Método', 'wd.reference': 'Referencia',
+  'wd.stPending': 'Pendiente', 'wd.stApproved': 'Aprobado', 'wd.stPaid': 'Pagado', 'wd.stRejected': 'Rechazado',
+  'wd.payMethod': 'Método de pago', 'wd.noteOpt': 'Nota (opcional)', 'wd.notePh': 'Ej.: Prefiero recibir antes de las 17h', 'wd.amount': 'Monto (MT)',
+  'wd.netCol': 'Neto',
+  'wd.adminTitle': 'Retiros', 'wd.adminSubtitle': 'Aprueba, procesa y paga las solicitudes de retiro de los formadores',
+  'wd.user': 'Formador', 'wd.markPaid': 'Marcar como pagado',
+  'wd.rejectNotePh': 'Motivo del rechazo (opcional)', 'wd.paidRefPh': 'Referencia del pago (opcional)', 'wd.confirmNoNote': '¿Enviar sin rellenar?',
+  'wd.reviewed': 'Decisión registrada — el formador fue notificado.',
+  'wd.pendingCount': 'Solicitudes pendientes', 'wd.totalPaid': 'Total pagado', 'wd.allTab': 'Todas', 'wd.noRequests': 'Sin solicitudes de retiro.',
+  'wd.adminNote': 'Rechazar devuelve el monto al saldo del formador; “Marcar como pagado” cierra la solicitud definitivamente.',
+  // v2.32 — fix: claves usadas por la moderación desde la v2.31
+  'c.approve': 'Aprobar', 'c.reject': 'Rechazar',
+
   // v2.31 — Materiales (marketplace en MT)
   'mt.nav': 'Materiales', 'mt.navAdmin': 'Materiales',
   'mt.title': 'Materiales', 'mt.subtitle': 'Libros, manuales y materiales de estudio — pago en Meticales (MT)',
@@ -2606,7 +2714,7 @@ export const ES: Dict = {
   'ad.logsCleared': '{n} registro(s) borrado(s)', 'ad.clearChat': 'Limpiar conversaciones', 'ad.clearChatConfirm': '¿Borrar TODAS las conversaciones del chatbot? Esta acción no se puede deshacer.',
   // v2.26 — Reparar schema
   'db.repairTitle': 'Reparar schema', 'db.repairDesc': 'Vuelve a aplicar supabase/schema.sql — corrige el error “la función exec_sql no existe” y crea tablas nuevas, sin SQL Editor.',
-  'db.repairBtn': 'Aplicar schema v2.29', 'db.repairBusy': 'Aplicando…', 'db.repairDone': 'Schema aplicado con éxito — todo actualizado a la v2.29.',
+  'db.repairBtn': 'Aplicar schema v2.32', 'db.repairBusy': 'Aplicando…', 'db.repairDone': 'Schema aplicado con éxito — todo actualizado a la v2.32.',
   'db.repairNeed': 'Sin fuente de conexión — define SUPABASE_DB_URL o SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF en las variables de Vercel, o pega la connection string abajo.',
   'db.repairDbUrl': 'Connection string (opcional si ya está en el servidor)', 'db.repairHint': 'Idempotente: puedes ejecutarlo todas las veces que quieras sin perder datos.', 'db.repairGo': '→ Reparar schema',
   // v2.26 — Premium por cuota + cupón

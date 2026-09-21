@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.32 — withdrawals (payouts) with admin approval, net-only earnings view (2026-09-22)
+- [x] **Withdrawals page (`/instructor/withdrawals`)**: available/in-review/withdrawn balance cards, **payment methods manager** (M-Pesa/e-Mola/mKesh = auto wallets; bank/other = manual), default method, request dialog with minimum + available guard, full history with statuses / página de saques com métodos de pagamento e histórico
+- [x] **Admin withdrawal management (`/admin/withdrawals`)**: pending queue with totals, status filter tabs, Approve / Reject with reason (amount returns to balance) / Mark as paid with reference — the instructor is notified on every decision / gestão de saques pelo admin com notificações
+- [x] **Net-only earnings (owner clarification)**: platform fee (20/25% independent · 10+10% institution) is deducted before credit — the instructor only sees and can withdraw the net share; Earnings page leads with "Available to withdraw" and shows net per enrollment / o formador só vê e levanta o líquido
+- [x] **Institution commissions withdrawable**: the institution owner can withdraw the institution's 10% share on the same page / comissões da instituição levantáveis pelo dono
+- [x] i18n: 68 new keys × 8 languages (`wd.*` + fixed missing `c.approve`/`c.reject`) — 1843 keys, 0 missing
+
 ### v2.31 — materials marketplace (MT), KYC verification, institutions, commissions, shop filters, shortcuts, Premium update (2026-09-22)
 - [x] **Materials marketplace in Meticais (MT)**: institutions and instructors submit books/manuals/slides/exercises for sale (MZN); students buy with M-Pesa/e-Mola/transfer proof; admin approves; secure downloads (`/api/file`) unlock after approval / marketplace de materiais com pagamento manual em Meticais
 - [x] **Instructor verification (KYC)**: submit ID/certificate/degree → admin review → **Verified badge** everywhere + notification; unverified limitations: 25% fee, free materials only / verificação de formadores com selo e limitações para não verificados

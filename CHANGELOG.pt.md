@@ -1,3 +1,18 @@
+## [v2.32.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **saques (payouts)** — os formadores têm agora uma página dedicada **`/instructor/withdrawals`** para pedir os seus **ganhos líquidos**: cartões de saldo (disponível / em análise / já sacado), **gestor de métodos de pagamento** (M-Pesa, e-Mola, mKesh como carteiras **auto**; transferência bancária / outro como **manual**), método predefinido, diálogo de pedido (montante ≤ disponível, mínimo configurável) e **histórico** completo com estados (pendente → aprovado → pago, ou recusado)
+- feat: **aprovação de saques (admin)** — nova página **`/admin/withdrawals`**: fila de pendentes com totais, filtro por estado e acções de um clique — **Aprovar**, **Recusar com motivo** (o valor volta ao saldo do formador) ou **Marcar como pago com referência**; cada decisão **notifica o formador** na aplicação
+- feat: **modelo de comissões esclarecido (pedido do dono)** — a comissão da plataforma (20% verificado / 25% não verificado independente; 10%+10% instituição) é **descontada antes do crédito**: o formador **só vê e pode levantar a parte líquida**. A página de Ganhos passa a abrir com **"Disponível para saque"**, mostra o líquido por inscrição (o bruto fica como referência esbatida) e a tabela de repartições destaca a parte do formador
+- feat: **comissões de instituição são levantáveis** — o dono da instituição pode levantar os 10% da instituição na mesma página de saques (mostrado como linha separada no saldo)
+
+### Técnico
+- chore: schema v2.32 (idempotente) — tabelas novas `payout_methods` (tipo auto/manual, titular, conta, predefinido) e `withdrawals` (montante, snapshot do método, estado pending/approved/paid/rejected, admin_note, reference, reviewed_by/at, paid_at) com RLS; definição `wd_min_amount=50` semeada
+- chore: `/api/data` — validação no servidor na inserção de saques (método próprio, montante mínimo, **saldo disponível** calculado a partir do `earnings_ledger` menos saques reservados); mudanças de estado são **só para o admin** com payload filtrado e notificação na aplicação; `payout_methods` geridos pelo dono
+- chore: nova lib partilhada `src/lib/withdrawals.ts` (cálculo do saldo + mínimo + etiquetas) usada por `/api/data` e `/api/views`; vistas novas `wd_overview` (saldo + métodos + histórico numa chamada) e `withdrawals_admin`
+- chore: chaves i18n novas ×8 idiomas — `wd.*` (66) + **corrigidas `c.approve`/`c.reject` em falta** usadas pela moderação desde a v2.31; textos do botão de reparação do schema actualizados para v2.32; **1843 chaves, 0 em falta**
+- chore: bump 2.32.0 (`android-versionCode` 23200)
+
 ## [v2.31.0] — 2026-09-22
 
 ### Novas funcionalidades

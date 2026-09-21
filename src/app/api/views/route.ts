@@ -1420,6 +1420,74 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.32: saques — saldo líquido + métodos + histórico do formador numa resposta
+      case 'wd_overview': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [methods, wds, led] = await Promise.all([
+          all('payout_methods'), all('withdrawals'), all('earnings_ledger'),
+        ])
+        const myMethods = (methods as unknown as Row[])
+          .filter((m) => m.user_id === uid)
+          .sort((a, b) => Number(b.is_default) - Number(a.is_default) || String(a.created_at).localeCompare(String(b.created_at)))
+        const myWds = (wds as unknown as Row[])
+          .filter((w) => w.user_id === uid)
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        // saldo — mesma regra de src/lib/withdrawals.ts (líquido creditado − reservas)
+        const insts = await all('institutions')
+        const myInstIds = new Set((insts as unknown as Row[]).filter((i) => i.owner_id === uid).map((i) => String(i.id)))
+        let instructorTotal = 0
+        let institutionTotal = 0
+        for (const l of led as unknown as Row[]) {
+          if (l.instructor_id === uid) instructorTotal += Number(l.instructor_amount || 0)
+          if (l.instructor_id !== uid && l.institution_id && myInstIds.has(String(l.institution_id))) {
+            // instituições de que sou dono → a quota da instituição é minha
+            institutionTotal += Number(l.institution_amount || 0)
+          }
+        }
+        let reserved = 0
+        let paidTotal = 0
+        for (const w of myWds) {
+          if (w.status === 'rejected') continue
+          if (w.status === 'paid') paidTotal += Number(w.amount || 0)
+          else reserved += Number(w.amount || 0)
+        }
+        let minAmount = 50
+        try {
+          const s = await C.from('site_settings').select('value').eq('key', 'wd_min_amount').maybeSingle()
+          const n = Number((s.data as Record<string, unknown> | null)?.value)
+          if (!isNaN(n) && n > 0) minAmount = n
+        } catch { /* padrão */ }
+        const netTotal = instructorTotal + institutionTotal
+        const data = {
+          summary: {
+            net_total: Math.round(netTotal * 100) / 100,
+            instructor_total: Math.round(instructorTotal * 100) / 100,
+            institution_total: Math.round(institutionTotal * 100) / 100,
+            reserved: Math.round(reserved * 100) / 100,
+            paid_total: Math.round(paidTotal * 100) / 100,
+            available: Math.max(0, Math.round((netTotal - reserved - paidTotal) * 100) / 100),
+            min_amount: minAmount,
+            currency: 'MZN',
+          },
+          methods: myMethods,
+          withdrawals: myWds,
+        }
+        return NextResponse.json({ data })
+      }
+
+      // v2.32: saques — admin vê todos os pedidos com o nome do formador
+      case 'withdrawals_admin': {
+        if (!isAdmin) return NextResponse.json({ data: [] })
+        const [wds, profiles] = await Promise.all([all('withdrawals'), all('profiles')])
+        const data = (wds as unknown as Row[])
+          .map((w): Row => {
+            const u = (profiles as unknown as Row[]).find((p) => p.id === w.user_id)
+            return { ...w, user_name: String(u?.full_name || '—'), user_email: String(u?.email || '') }
+          })
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
       // comissões — formador: próprias + da instituição (dono); admin: tudo
       case 'earnings_full': {
         const led = await all('earnings_ledger')

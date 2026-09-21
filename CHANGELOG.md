@@ -1,3 +1,18 @@
+## [v2.32.0] — 2026-09-22
+
+### Features
+- feat: **withdrawals (payouts)** — instructors now have a dedicated **`/instructor/withdrawals`** page where they can request their **net earnings**: balance cards (available / in review / withdrawn), **payment methods manager** (M-Pesa, e-Mola, mKesh as **auto** wallet methods; bank transfer / other as **manual**), default method, withdrawal request dialog (amount ≤ available, minimum configurable) and full **history** with status badges (pending → approved → paid, or rejected)
+- feat: **withdrawal approval flow (admin)** — new **`/admin/withdrawals`** page: pending queue with totals, filter tabs by status, and one-click actions — **Approve**, **Reject with reason** (amount returns to the instructor's balance) or **Mark as paid with reference**; every decision **notifies the instructor** in-app
+- feat: **clarified commission model (owner request)** — the platform fee (20% verified / 25% unverified independent; 10%+10% institution) is **deducted before credit**: the instructor **only sees and can withdraw the net share**. The Earnings page now leads with **"Available to withdraw"**, shows net per enrollment (gross as faded reference), and the splits table highlights the instructor's share
+- feat: **institution commissions are withdrawable** — the owner of an institution can withdraw the institution's 10% share through the same withdrawals page (shown as a separate line on the balance)
+
+### Technical
+- chore: schema v2.32 (idempotent) — new tables `payout_methods` (kind auto/manual, holder, account, default) and `withdrawals` (amount, method snapshot, status pending/approved/paid/rejected, admin_note, reference, reviewed_by/at, paid_at) with RLS; setting `wd_min_amount=50` seeded
+- chore: `/api/data` — server-side validation on withdrawal insert (own payout method, minimum amount, **available balance** computed from `earnings_ledger` minus reserved withdrawals); status changes are **admin-only** with a whitelisted payload and in-app notification; `payout_methods` are owner-managed
+- chore: new shared lib `src/lib/withdrawals.ts` (balance computation + minimum + kind labels) used by both `/api/data` and `/api/views`; new views `wd_overview` (balance + methods + history in one call) and `withdrawals_admin`
+- chore: new i18n keys ×8 languages — `wd.*` (66) + **fixed missing `c.approve`/`c.reject`** used by moderation since v2.31; schema-repair button/done strings bumped to v2.32; **1843 keys, 0 missing**
+- chore: bump 2.32.0 (`android-versionCode` 23200)
+
 ## [v2.31.0] — 2026-09-22
 
 ### Features

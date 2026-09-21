@@ -555,3 +555,55 @@ export interface EarningEntry {
   instructor_name?: string
   institution_name?: string | null
 }
+
+// v2.32 — Saques: métodos de pagamento do formador (auto = carteiras móveis,
+// manual = banco/outro) e pedidos de saque aprovados pelo administrador.
+export interface PayoutMethod {
+  id: string
+  user_id: string
+  kind: 'mpesa' | 'emola' | 'mkesh' | 'bank' | 'other'
+  mode: 'auto' | 'manual'
+  label: string
+  holder_name: string
+  account: string
+  is_default: boolean
+  created_at: string
+}
+
+export interface Withdrawal {
+  id: string
+  user_id: string
+  amount: number
+  currency: string
+  method_id?: string | null
+  method_kind: string
+  method_mode: 'auto' | 'manual'
+  method_details: string
+  status: 'pending' | 'approved' | 'paid' | 'rejected'
+  note?: string | null
+  admin_note?: string | null
+  reference?: string | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
+  paid_at?: string | null
+  created_at: string
+  // agregados (withdrawals_admin)
+  user_name?: string
+  user_email?: string
+}
+
+// wd_overview — saldo líquido + métodos + histórico numa só resposta
+export interface WithdrawOverview {
+  summary: {
+    net_total: number       // líquido creditado (formador + instituições próprias)
+    instructor_total: number
+    institution_total: number
+    reserved: number        // pendentes + aprovados
+    paid_total: number
+    available: number       // levantável agora
+    min_amount: number
+    currency: 'MZN'
+  }
+  methods: PayoutMethod[]
+  withdrawals: Withdrawal[]
+}

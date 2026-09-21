@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2,
+  Package, Percent, BadgeCheck, Building2, Banknote,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,6 +48,7 @@ export const ADMIN_NAV = [
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
   { key: 'mt.navAdmin', path: 'admin/materials', icon: Package },
   { key: 'cm.nav', path: 'admin/commissions', icon: Percent },
+  { key: 'wd.navAdmin', path: 'admin/withdrawals', icon: Banknote },
   { key: 'ky.navAdmin', path: 'admin/verifications', icon: BadgeCheck },
   { key: 'ins.navAdmin', path: 'admin/institutions', icon: Building2 },
   { key: 'n.merit', path: 'admin/merit', icon: GraduationCap },

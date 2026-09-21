@@ -4,11 +4,12 @@
 //  · InstructorInstitution (/instructor/institution): criar/entrar/gerir instituição
 //  · InstitutionsAdmin (/admin/institutions): verificar/suspender instituições
 //  · CommissionsAdmin (/admin/commissions): ledger de repartição de receitas
+// v2.32: WithdrawalsAdmin (/admin/withdrawals): aprovar/processar saques dos formadores
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   BadgeCheck, Building2, Check, Download, Eye, Landmark, Loader2, Percent, Plus,
-  ShieldAlert, Wallet, X, LogOut, UserPlus,
+  ShieldAlert, Wallet, X, LogOut, UserPlus, Banknote, Clock, CheckCircle2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -24,7 +25,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { B64Image, Empty, Loading, VerifiedBadge } from '@/components/lms/shared'
 import { downloadBase64 } from '@/components/views/materials'
-import type { KycSubmission, Institution, InstitutionMember, EarningEntry, Profile } from '@/lib/types'
+import type { KycSubmission, Institution, InstitutionMember, EarningEntry, Profile, Withdrawal } from '@/lib/types'
 
 const KYC_STATUS: Record<string, { cls: string; key: string }> = {
   pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', key: 'ky.stPending' },
@@ -595,6 +596,137 @@ export function CommissionsAdmin() {
         </CardContent></Card>
       )}
       {hasInstitution && <p className="text-xs text-muted-foreground">{t('cm.institutionNote')}</p>}
+    </div>
+  )
+}
+
+// ─── Admin: saques (v2.32) ───────────────────────────────────
+// O formador pede o levantamento do LÍQUIDO; o administrador aprova,
+// recusa (o valor volta ao saldo) ou marca como pago com referência.
+const WD_ST: Record<string, { cls: string; key: string }> = {
+  pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', key: 'wd.stPending' },
+  approved: { cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400', key: 'wd.stApproved' },
+  paid: { cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', key: 'wd.stPaid' },
+  rejected: { cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400', key: 'wd.stRejected' },
+}
+
+export function WithdrawalsAdmin() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<Withdrawal[] | null>(null)
+  const [tab, setTab] = useState<'all' | 'pending' | 'approved' | 'paid' | 'rejected'>('pending')
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+    api.view<Withdrawal[]>('withdrawals_admin').then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const review = async (w: Withdrawal, status: 'approved' | 'rejected' | 'paid') => {
+    let admin_note: string | null = null
+    let reference: string | null = null
+    if (status === 'rejected') { admin_note = prompt(t('wd.rejectNotePh')) || null; if (admin_note === null && !confirm(t('wd.confirmNoNote'))) return }
+    if (status === 'paid') { reference = prompt(t('wd.paidRefPh')) || null; if (reference === null && !confirm(t('wd.confirmNoNote'))) return }
+    setBusyId(w.id)
+    try {
+      await api.data({
+        op: 'update', table: 'withdrawals',
+        filters: [{ op: 'eq', col: 'id', val: w.id }],
+        payload: { status, admin_note, reference },
+      })
+      toast.success(t('wd.reviewed'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  if (!rows) return <Loading />
+  const list = tab === 'all' ? rows : rows.filter((w) => w.status === tab)
+  const pending = rows.filter((w) => w.status === 'pending')
+  const pendingSum = pending.reduce((s, w) => s + Number(w.amount || 0), 0)
+  const paidSum = rows.filter((w) => w.status === 'paid').reduce((s, w) => s + Number(w.amount || 0), 0)
+  const TABS: { k: typeof tab; label: string; n: number }[] = [
+    { k: 'pending', label: t('wd.stPending'), n: pending.length },
+    { k: 'approved', label: t('wd.stApproved'), n: rows.filter((w) => w.status === 'approved').length },
+    { k: 'paid', label: t('wd.stPaid'), n: rows.filter((w) => w.status === 'paid').length },
+    { k: 'rejected', label: t('wd.stRejected'), n: rows.filter((w) => w.status === 'rejected').length },
+    { k: 'all', label: t('wd.allTab'), n: rows.length },
+  ]
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-withdrawals">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="w-6 h-6 text-emerald-500" /> {t('wd.adminTitle')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('wd.adminSubtitle')}</p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Clock className="w-8 h-8 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(pendingSum)}</p><p className="text-xs text-muted-foreground">{t('wd.pendingCount')} ({pending.length})</p></div></CardContent></Card>
+        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><CheckCircle2 className="w-8 h-8 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(paidSum)}</p><p className="text-xs text-muted-foreground">{t('wd.totalPaid')}</p></div></CardContent></Card>
+        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Banknote className="w-8 h-8 text-violet-500" /><div><p className="text-lg font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('wd.allTab')}</p></div></CardContent></Card>
+      </div>
+
+      {/* filtro por estado */}
+      <div className="flex flex-wrap gap-1.5">
+        {TABS.map((x) => (
+          <Button key={x.k} size="sm" variant={tab === x.k ? 'default' : 'outline'} className="h-8" onClick={() => setTab(x.k)}>
+            {x.label} ({x.n})
+          </Button>
+        ))}
+      </div>
+
+      {list.length === 0 ? <Empty icon={Banknote} title={t('wd.noRequests')} /> : (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b bg-secondary/30 text-left">
+              <th className="px-4 py-2.5 font-medium min-w-32">{t('c.date')}</th>
+              <th className="px-4 py-2.5 font-medium min-w-36">{t('wd.user')}</th>
+              <th className="px-4 py-2.5 font-medium text-right">{t('c.amount')}</th>
+              <th className="px-4 py-2.5 font-medium min-w-44">{t('wd.method')}</th>
+              <th className="px-4 py-2.5 font-medium">{t('c.status')}</th>
+              <th className="px-4 py-2.5 font-medium text-right">{t('mt.actions')}</th>
+            </tr></thead>
+            <tbody>
+              {list.map((w) => {
+                const st = WD_ST[w.status] || WD_ST.pending
+                return (
+                  <tr key={w.id} className="border-b last:border-0 align-top" data-testid="wd-admin-row">
+                    <td className="px-4 py-2.5 text-xs">{fmtDate(w.created_at)}</td>
+                    <td className="px-4 py-2.5"><p className="font-medium">{w.user_name}</p><p className="text-[11px] text-muted-foreground" dir="ltr">{w.user_email}</p></td>
+                    <td className="px-4 py-2.5 text-right font-semibold">{fmtMoney(w.amount, w.currency)}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant="secondary" className="mr-1.5 h-5 px-1.5 text-[10px]">{w.method_mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
+                      <span className="text-xs">{w.method_details}</span>
+                      {w.note && <span className="block text-[11px] text-muted-foreground mt-0.5 italic">“{w.note}”</span>}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant="secondary" className={st.cls}>{t(st.key)}</Badge>
+                      {w.reference && <span className="block text-[11px] text-muted-foreground mt-0.5" dir="ltr">ref: {w.reference}</span>}
+                      {w.admin_note && <span className="block text-[11px] text-muted-foreground mt-0.5">{w.admin_note}</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="inline-flex flex-wrap gap-1 justify-end">
+                        {w.status === 'pending' && (
+                          <>
+                            <Button size="sm" variant="outline" className="h-8 text-emerald-600" disabled={busyId === w.id} onClick={() => void review(w, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('c.approve')}</Button>
+                            <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === w.id} onClick={() => void review(w, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>
+                          </>
+                        )}
+                        {w.status === 'approved' && (
+                          <>
+                            <Button size="sm" variant="outline" className="h-8 text-emerald-600" disabled={busyId === w.id} onClick={() => void review(w, 'paid')}><Banknote className="w-3.5 h-3.5 mr-1" />{t('wd.markPaid')}</Button>
+                            <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === w.id} onClick={() => void review(w, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>
+                          </>
+                        )}
+                        {w.status === 'paid' && <span className="text-[11px] text-muted-foreground">{fmtDate(w.paid_at || w.created_at)}</span>}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      )}
+      <p className="text-xs text-muted-foreground">{t('wd.adminNote')}</p>
     </div>
   )
 }

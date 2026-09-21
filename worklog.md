@@ -885,3 +885,25 @@ Stage Summary:
 - v2.31 fecha o lote H: venda de materiais pagos em MT com aprovação e descarrego seguro, KYC de formadores com selo Verificado e limitações para não verificados, instituições com dono/membros/pedidos e verificação pelo admin, comissões exactas (20/25% indep. · 10%+10% instituição, +5% não verificado) gravadas no ledger com relatório para admin e líquido para o formador, Premium 1 curso + cupão 5×50%, loja com mais filtros e atalhos de teclado
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.31" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; as definições premium passam a 1 curso / 5 usos / 50%
 - Deploy: commit 24b0632 em main → Vercel; smoke workflow corre após o deploy
+
+---
+Task ID: 33
+Agent: Super Z (main)
+Task: v2.32 — esclarecimento das comissões (formador só vê/levanta o líquido) + página de Saques com métodos de pagamento (auto + manual) e aprovação do admin
+
+Work Log:
+- Schema v2.32 (idempotente, pglast 538 statements): tabelas payout_methods (kind mpesa/emola/mkesh/bank/other, mode auto/manual, holder, account, is_default) e withdrawals (amount, snapshot do método, status pending/approved/paid/rejected, note/admin_note/reference/reviewed_by/reviewed_at/paid_at) + RLS + setting wd_min_amount=50 semeada
+- src/lib/withdrawals.ts (NOVO): withdrawableBalanceFor() — líquido creditado (instructor_amount próprio + institution_amount de instituições de que é dono) menos saques reservados (pending/approved); paid fica contabilizado; rejected liberta; minWithdrawalAmount() lê wd_min_amount; payoutKindLabel() partilhada
+- /api/data: ALLOWED += payout_methods/withdrawals; insert de saques valida NO SERVIDOR (método próprio, montante > 0, mínimo, saldo disponível) e faz snapshot method_details; update é só-admin com payload em lista branca + notificação ao formador (aprovado/pago/recusado com motivo); payout_methods geridos pelo dono
+- /api/views: wd_overview (saldo + métodos + histórico numa chamada; instituições do dono numa passada) e withdrawals_admin (todos com nome/e-mail do formador)
+- instructor.tsx: nova página InstructorWithdrawals (cartões disponível/em análise/já sacado, gestor de métodos com badge Auto/Manual e predefinido, diálogo de pedido com mínimo+disponível, histórico com estados e referência); InstructorEarnings reescrito — herói "Disponível para saque" com CTA, líquido por inscrição (bruto esbatido por trás), splits só do próprio formador; NAV += wd.nav (Banknote)
+- trust.tsx: WithdrawalsAdmin — totais (pendentes/pago/todos), filtro por estado, Aprovar/Recusar com motivo/Marcar como pago com referência; ADMIN_NAV += wd.navAdmin
+- app-root.tsx: rotas instructor/withdrawals e admin/withdrawals; types.ts: PayoutMethod, Withdrawal, WithdrawOverview
+- i18n: scripts/add_i18n_v232.py — 68 chaves × 8 (wd.* 66 + FIX c.approve/c.reject usados desde a v2.31 e ausentes); db.repairBtn/db.repairDone → v2.32; i18n-check 0 em falta; deep audit 0 em falta
+- Bump 2.32.0 (bump-version.mjs: package.json, config.xml 23200, desktop, rodapé); CHANGELOG ×2 e ROADMAP ×2
+- Validação: tsc 0 erros; eslint 0 erros (1 warning pré-existente); npm run build OK; pglast 538 OK
+
+Stage Summary:
+- v2.32 fecha o pedido: as comissões (20/25% independente · 10%+10% instituição) são descontadas ANTES do crédito — o formador só vê e levanta o líquido; página de Saques com métodos de pagamento (M-Pesa/e-Mola/mKesh auto · banco/other manual), pedido com saldo validado no servidor e fluxo pendente → aprovado → pago (ou recusado com devolução ao saldo), tudo aprovado pelo admin com notificações
+- ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.32" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria payout_methods/withdrawals e wd_min_amount=50
+- Deploy: commit em main → Vercel; smoke workflow corre após o deploy

@@ -24,7 +24,7 @@ import { ToolsPage } from '@/components/views/tools'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
 import { ShopPage, ShopAdmin } from '@/components/views/shop'
 import { StudentMaterials, InstructorMaterials, MaterialsAdmin } from '@/components/views/materials'
-import { InstructorVerification, VerificationsAdmin, InstructorInstitution, InstitutionsAdmin, CommissionsAdmin } from '@/components/views/trust'
+import { InstructorVerification, VerificationsAdmin, InstructorInstitution, InstitutionsAdmin, CommissionsAdmin, WithdrawalsAdmin } from '@/components/views/trust'
 import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
@@ -38,6 +38,7 @@ import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
   InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
+  InstructorWithdrawals,
 } from '@/components/views/instructor'
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
@@ -165,6 +166,7 @@ function Router() {
       case 'instructor/materials': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMaterials /></AreaShell></RoleGuard>
       case 'instructor/verification': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorVerification /></AreaShell></RoleGuard>
       case 'instructor/institution': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorInstitution /></AreaShell></RoleGuard>
+      case 'instructor/withdrawals': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorWithdrawals /></AreaShell></RoleGuard>
       case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
       case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
@@ -186,6 +188,7 @@ function Router() {
       case 'admin/shop': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ShopAdmin /></AreaShell></RoleGuard>
       case 'admin/materials': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MaterialsAdmin /></AreaShell></RoleGuard>
       case 'admin/commissions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommissionsAdmin /></AreaShell></RoleGuard>
+      case 'admin/withdrawals': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><WithdrawalsAdmin /></AreaShell></RoleGuard>
       case 'admin/verifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><VerificationsAdmin /></AreaShell></RoleGuard>
       case 'admin/institutions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><InstitutionsAdmin /></AreaShell></RoleGuard>
       case 'admin/ads': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdsAdmin /></AreaShell></RoleGuard>

@@ -6,6 +6,7 @@ import {
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
+  Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +27,7 @@ import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSec
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
-import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission } from '@/lib/types'
+import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod } from '@/lib/types'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -313,6 +314,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.students', path: 'instructor/students', icon: Users },
   { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
+  { key: 'wd.nav', path: 'instructor/withdrawals', icon: Banknote },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare },
   { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },
@@ -1118,42 +1120,62 @@ export function InstructorStudents() {
 }
 
 // ─── Ganhos ──────────────────────────────────────────────────
+// v2.32: o formador só VÊ o LÍQUIDO — a comissão da plataforma (20/25% ·
+// 10%+10% instituição) já foi retirada antes do crédito no ledger.
 export function InstructorEarnings() {
   const { t } = useI18n()
-  const { profile } = useApp()
+  const { profile, navigate } = useApp()
   const [pays, setPays] = useState<(Record<string, unknown>)[] | null>(null)
-  const [total, setTotal] = useState(0)
   // v2.31: comissões — ledger com a repartição real (cursos + materiais)
   const [ledger, setLedger] = useState<(Record<string, unknown>)[] | null>(null)
+  // v2.32: saldo para saque (líquido − reservas)
+  const [wd, setWd] = useState<WithdrawOverview | null>(null)
   const verified = Boolean((profile as (Profile & { verified?: boolean }) | null)?.verified)
+  const myId = String(profile?.id || '')
 
   useEffect(() => {
     api.view<Record<string, unknown>[]>('payments_full').then((r) => {
-      const approved = (r.data || []).filter((p) => p.status === 'approved')
-      setPays(approved)
-      setTotal(approved.reduce((s, p) => s + Number(p.amount || 0), 0))
+      setPays((r.data || []).filter((p) => p.status === 'approved'))
     }).catch(() => setPays([]))
     api.view<Record<string, unknown>[]>('earnings_full').then((r) => setLedger((r.data || []) as Record<string, unknown>[])).catch(() => setLedger([]))
+    api.view<WithdrawOverview>('wd_overview').then((r) => setWd(r.data || null)).catch(() => setWd(null))
   }, [profile])
 
-  if (!pays || !ledger) return <Loading />
-  const myNet = ledger.reduce((s, l) => s + Number(l.instructor_amount || 0), 0)
+  if (!pays || !ledger || !wd) return <Loading />
+  // só as linhas em que EU sou o formador (linhas de membros da instituição
+  // que eu gerencio aparecem em Admin → Comissões, não no meu ganho pessoal)
+  const myRows = ledger.filter((l) => String(l.instructor_id) === myId)
+  const myNet = myRows.reduce((s, l) => s + Number(l.instructor_amount || 0), 0)
+  // líquido por pagamento ( lookup no ledger pelo payment_id)
+  const netByPayment = new Map<string, number>()
+  for (const l of myRows) if (l.payment_id) netByPayment.set(String(l.payment_id), Number(l.instructor_amount || 0))
+  const s = wd.summary
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-earnings">
       <h1 className="text-2xl font-bold">{t('n.earnings')}</h1>
-      <div className="grid grid-cols-3 gap-4">
-        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(total)} tone="green" />
+      {/* v2.32: herói = saldo disponível para saque (líquido) */}
+      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5"><CardContent className="p-5 flex flex-wrap items-center gap-4">
+        <div className="w-12 h-12 rounded-full flex items-center justify-center bg-emerald-500/10 shrink-0"><Wallet className="w-6 h-6 text-emerald-500" /></div>
+        <div className="flex-1 min-w-40">
+          <p className="text-xs text-muted-foreground">{t('wd.available')}</p>
+          <p className="text-2xl font-bold text-emerald-600" data-testid="wd-available">{fmtMoney(s.available)}</p>
+          {s.institution_total > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">{t('wd.instCommission')}: {fmtMoney(s.institution_total)}</p>}
+        </div>
+        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('instructor/withdrawals')} data-testid="go-withdrawals"><Banknote className="w-4 h-4 mr-1.5" /> {t('wd.cta')}</Button>
+      </CardContent></Card>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <StatCard icon={Wallet} label={t('wd.netTotal')} value={fmtMoney(myNet)} tone="violet" />
         <StatCard icon={BookOpen} label={t('n.enrollments')} value={pays.length} />
-        {/* v2.31: líquido após comissões (cursos + materiais) */}
-        <StatCard icon={Percent} label={t('cm.myNet')} value={fmtMoney(myNet)} tone="violet" />
+        <StatCard icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
+        <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="green" />
       </div>
       {/* v2.31: regra de comissões pessoal (20/25% independente · 10%+10% instituição) */}
       <Card className="py-0 border-emerald-500/20 bg-emerald-500/5"><CardContent className="p-4">
-        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('cm.rulesTitle')}</p>
-        <p className="text-xs text-muted-foreground mt-1">{verified ? t('cm.rulesVerified') : t('cm.rulesUnverified')}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{t('cm.rulesInstitution')}</p>
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{verified ? t('cm.rulesVerified') : t('cm.rulesUnverified')}</p>
       </CardContent></Card>
-      <p className="text-xs text-muted-foreground">{t('in.earningsNote')}</p>
+      {/* v2.32: tabela de inscrições mostra o LÍQUIDO em destaque (bruto só como referência ténue) */}
       <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
         <table className="w-full text-sm">
           <thead><tr className="border-b bg-muted/50 text-left">
@@ -1161,39 +1183,44 @@ export function InstructorEarnings() {
             <th className="px-4 py-3 font-medium">{t('r.student')}</th>
             <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
             <th className="px-4 py-3 font-medium">{t('st.method')}</th>
-            <th className="px-4 py-3 font-medium text-right">{t('c.amount')}</th>
+            <th className="px-4 py-3 font-medium text-right">{t('wd.netCol')}</th>
           </tr></thead>
           <tbody>
-            {pays.map((p, i) => (
-              <tr key={i} className="border-b last:border-0">
-                <td className="px-4 py-3 text-xs">{fmtDate(String(p.created_at))}</td>
-                <td className="px-4 py-3">{String(p.user_name || '—')}</td>
-                <td className="px-4 py-3">{String(p.course_title || '—')}</td>
-                <td className="px-4 py-3">{String(p.method || '—')}</td>
-                <td className="px-4 py-3 text-right font-semibold">{fmtMoney(Number(p.amount), String(p.currency || 'MZN'))}</td>
-              </tr>
-            ))}
+            {pays.map((p, i) => {
+              const net = netByPayment.get(String(p.id))
+              const gross = Number(p.amount || 0)
+              return (
+                <tr key={i} className="border-b last:border-0">
+                  <td className="px-4 py-3 text-xs">{fmtDate(String(p.created_at))}</td>
+                  <td className="px-4 py-3">{String(p.user_name || '—')}</td>
+                  <td className="px-4 py-3">{String(p.course_title || '—')}</td>
+                  <td className="px-4 py-3">{String(p.method || '—')}</td>
+                  <td className="px-4 py-3 text-right">
+                    <span className="font-semibold text-emerald-600">{fmtMoney(net ?? gross, String(p.currency || 'MZN'))}</span>
+                    {net != null && net !== gross && <span className="ml-1.5 text-[11px] text-muted-foreground line-through">{fmtMoney(gross, String(p.currency || 'MZN'))}</span>}
+                  </td>
+                </tr>
+              )
+            })}
             {pays.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">{t('c.noData')}</td></tr>}
           </tbody>
         </table>
       </CardContent></Card>
-      {/* v2.31: últimas repartições (ledger) */}
-      {ledger.length > 0 && (
+      {/* v2.31: últimas repartições (ledger) — líquido em destaque */}
+      {myRows.length > 0 && (
         <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
           <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('cm.recentSplits')}</div>
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('c.date')}</th>
               <th className="px-4 py-3 font-medium">{t('cm.item')}</th>
-              <th className="px-4 py-3 font-medium">{t('cm.gross')}</th>
-              <th className="px-4 py-3 font-medium text-right">{t('cm.myNet')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('wd.netCol')}</th>
             </tr></thead>
             <tbody>
-              {ledger.slice(0, 15).map((l) => (
+              {myRows.slice(0, 15).map((l) => (
                 <tr key={String(l.id)} className="border-b last:border-0">
                   <td className="px-4 py-3 text-xs">{fmtDate(String(l.created_at))}</td>
                   <td className="px-4 py-3">{String(l.course_title || l.material_title || '—')}</td>
-                  <td className="px-4 py-3">{fmtMoney(Number(l.gross_amount), String(l.currency || 'MZN'))}</td>
                   <td className="px-4 py-3 text-right font-semibold text-emerald-600">{fmtMoney(Number(l.instructor_amount), String(l.currency || 'MZN'))} <span className="text-[10px] font-normal text-muted-foreground">({Number(l.instructor_pct)}%)</span></td>
                 </tr>
               ))}
@@ -1201,6 +1228,244 @@ export function InstructorEarnings() {
           </table>
         </CardContent></Card>
       )}
+    </div>
+  )
+}
+
+// ─── Saques (v2.32) ──────────────────────────────────────────
+// O formador regista métodos de pagamento (auto = carteiras móveis ·
+// manual = banco/outro), pede o levantamento do LÍQUIDO disponível e
+// acompanha o histórico — cada pedido é aprovado pelo administrador.
+const WD_STATUS: Record<string, { cls: string; key: string }> = {
+  pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', key: 'wd.stPending' },
+  approved: { cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400', key: 'wd.stApproved' },
+  paid: { cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', key: 'wd.stPaid' },
+  rejected: { cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400', key: 'wd.stRejected' },
+}
+
+export function InstructorWithdrawals() {
+  const { t } = useI18n()
+  const [ov, setOv] = useState<WithdrawOverview | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [dlgMethod, setDlgMethod] = useState(false)
+  const [dlgReq, setDlgReq] = useState(false)
+  // formulário de método
+  const [mKind, setMKind] = useState('mpesa')
+  const [mLabel, setMLabel] = useState('')
+  const [mHolder, setMHolder] = useState('')
+  const [mAccount, setMAccount] = useState('')
+  // formulário de pedido
+  const [rAmount, setRAmount] = useState('')
+  const [rMethod, setRMethod] = useState('')
+  const [rNote, setRNote] = useState('')
+
+  const load = useCallback(() => {
+    api.view<WithdrawOverview>('wd_overview').then((r) => setOv(r.data || null)).catch(() => setOv(null))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  if (!ov) return <Loading />
+  const s = ov.summary
+  const kindLabel = (k: string) => t(`wd.kind_${k}`)
+
+  const saveMethod = async () => {
+    if (!mHolder.trim() || !mAccount.trim()) return toast.error(t('wd.needMethodData'))
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'payout_methods',
+        payload: { kind: mKind, label: mLabel.trim() || null, holder_name: mHolder.trim(), account: mAccount.trim(), is_default: ov.methods.length === 0 },
+      })
+      toast.success(t('c.saved'))
+      setDlgMethod(false); setMLabel(''); setMHolder(''); setMAccount('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const removeMethod = async (m: PayoutMethod) => {
+    if (!confirm(t('wd.confirmDelMethod').replace('{name}', m.label || kindLabel(m.kind)))) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'delete', table: 'payout_methods', filters: [{ op: 'eq', col: 'id', val: m.id }] })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const makeDefault = async (m: PayoutMethod) => {
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'payout_methods', filters: [{ op: 'eq', col: 'id', val: m.id }], payload: { is_default: true } })
+      for (const o of ov.methods) {
+        if (o.id !== m.id && o.is_default) {
+          await api.data({ op: 'update', table: 'payout_methods', filters: [{ op: 'eq', col: 'id', val: o.id }], payload: { is_default: false } })
+        }
+      }
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const requestWd = async () => {
+    const amount = Number(rAmount)
+    if (!amount || amount <= 0) return toast.error(t('wd.needAmount'))
+    if (!rMethod) return toast.error(t('wd.needMethodPick'))
+    setBusy(true)
+    try {
+      await api.data({
+        op: 'insert', table: 'withdrawals',
+        payload: { amount, method_id: rMethod, note: rNote.trim() || null },
+      })
+      toast.success(t('wd.sent'))
+      setDlgReq(false); setRAmount(''); setRNote(''); setRMethod('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-withdrawals">
+      <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="w-6 h-6 text-emerald-500" /> {t('wd.title')}</h1>
+      <p className="text-sm text-muted-foreground -mt-3">{t('wd.subtitle')}</p>
+
+      <div className="grid grid-cols-3 gap-4">
+        <StatCard icon={Wallet} label={t('wd.available')} value={fmtMoney(s.available)} tone="green" />
+        <StatCard icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
+        <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="violet" />
+      </div>
+
+      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5"><CardContent className="p-4">
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</p>
+      </CardContent></Card>
+
+      {/* métodos de pagamento */}
+      <Card className="py-0"><CardContent className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold">{t('wd.methods')}</h3>
+            <p className="text-xs text-muted-foreground">{t('wd.methodsHint')}</p>
+          </div>
+          <Button size="sm" onClick={() => setDlgMethod(true)} data-testid="wd-add-method"><Plus className="w-4 h-4 mr-1" /> {t('wd.addMethod')}</Button>
+        </div>
+        {ov.methods.length === 0 ? (
+          <p className="text-sm text-muted-foreground mt-4">{t('wd.noMethods')}</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {ov.methods.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5" data-testid="wd-method">
+                <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                  {m.mode === 'auto' ? <Smartphone className="w-4.5 h-4.5 text-emerald-600" /> : <Landmark className="w-4.5 h-4.5 text-violet-600" />}
+                </div>
+                <div className="flex-1 min-w-40">
+                  <p className="text-sm font-medium leading-tight">
+                    {m.label || kindLabel(m.kind)}
+                    <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">{m.mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
+                    {m.is_default && <Badge className="ml-1 h-5 px-1.5 text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t('wd.isDefault')}</Badge>}
+                  </p>
+                  <p className="text-xs text-muted-foreground" dir="ltr">{kindLabel(m.kind)} · {m.holder_name} · {m.account}</p>
+                </div>
+                <div className="flex gap-1">
+                  {!m.is_default && <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => void makeDefault(m)}>{t('wd.setDefault')}</Button>}
+                  <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busy} onClick={() => void removeMethod(m)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent></Card>
+
+      {/* CTA pedir saque */}
+      <Button size="lg" className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={s.available < s.min_amount || ov.methods.length === 0} onClick={() => { setRMethod(ov.methods.find((m) => m.is_default)?.id || ov.methods[0]?.id || ''); setDlgReq(true) }} data-testid="wd-request">
+        <Banknote className="w-5 h-5 mr-2" /> {t('wd.request')} — {fmtMoney(s.available)}
+      </Button>
+
+      {/* histórico */}
+      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('wd.history')}</div>
+        {ov.withdrawals.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t('wd.noWithdrawals')}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium">{t('c.date')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('c.amount')}</th>
+              <th className="px-4 py-3 font-medium">{t('wd.method')}</th>
+              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+              <th className="px-4 py-3 font-medium">{t('wd.reference')}</th>
+            </tr></thead>
+            <tbody>
+              {ov.withdrawals.map((w) => {
+                const st = WD_STATUS[w.status] || WD_STATUS.pending
+                return (
+                  <tr key={w.id} className="border-b last:border-0" data-testid="wd-row">
+                    <td className="px-4 py-3 text-xs">{fmtDate(w.created_at)}</td>
+                    <td className="px-4 py-3 text-right font-semibold">{fmtMoney(w.amount, w.currency)}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant="secondary" className="mr-1.5 h-5 px-1.5 text-[10px]">{w.method_mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
+                      <span className="text-xs">{w.method_details}</span>
+                    </td>
+                    <td className="px-4 py-3"><Badge variant="secondary" className={st.cls}>{t(st.key)}</Badge>
+                      {w.admin_note && <span className="block text-[11px] text-muted-foreground mt-0.5">{w.admin_note}</span>}
+                    </td>
+                    <td className="px-4 py-3 text-xs" dir="ltr">{w.reference || w.note || '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </CardContent></Card>
+
+      {/* diálogo: adicionar método */}
+      <Dialog open={dlgMethod} onOpenChange={setDlgMethod}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('wd.addMethod')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5"><Label>{t('wd.kind')}</Label>
+              <Select value={mKind} onValueChange={setMKind}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="mpesa">{t('wd.kind_mpesa')} ({t('wd.modeAuto')})</SelectItem>
+                  <SelectItem value="emola">{t('wd.kind_emola')} ({t('wd.modeAuto')})</SelectItem>
+                  <SelectItem value="mkesh">{t('wd.kind_mkesh')} ({t('wd.modeAuto')})</SelectItem>
+                  <SelectItem value="bank">{t('wd.kind_bank')} ({t('wd.modeManual')})</SelectItem>
+                  <SelectItem value="other">{t('wd.kind_other')} ({t('wd.modeManual')})</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5"><Label>{t('wd.labelOpt')}</Label><Input value={mLabel} onChange={(e) => setMLabel(e.target.value)} placeholder={t('wd.labelPh')} /></div>
+            <div className="space-y-1.5"><Label>{t('wd.holder')}</Label><Input value={mHolder} onChange={(e) => setMHolder(e.target.value)} placeholder={t('wd.holderPh')} /></div>
+            <div className="space-y-1.5"><Label>{t('wd.account')}</Label><Input value={mAccount} onChange={(e) => setMAccount(e.target.value)} placeholder={t('wd.accountPh')} dir="ltr" /></div>
+            <Button className="w-full" disabled={busy} onClick={() => void saveMethod()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('c.save')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* diálogo: pedir saque */}
+      <Dialog open={dlgReq} onOpenChange={setDlgReq}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('wd.request')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</div>
+            <div className="space-y-1.5"><Label>{t('wd.amount')}</Label>
+              <Input type="number" min={s.min_amount} max={s.available} step="0.01" value={rAmount} onChange={(e) => setRAmount(e.target.value)} placeholder={String(s.min_amount)} dir="ltr" />
+            </div>
+            <div className="space-y-1.5"><Label>{t('wd.payMethod')}</Label>
+              <Select value={rMethod} onValueChange={setRMethod}>
+                <SelectTrigger><SelectValue placeholder={t('wd.payMethod')} /></SelectTrigger>
+                <SelectContent>
+                  {ov.methods.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.label || kindLabel(m.kind)} — {m.holder_name} ({m.mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5"><Label>{t('wd.noteOpt')}</Label><Input value={rNote} onChange={(e) => setRNote(e.target.value)} placeholder={t('wd.notePh')} /></div>
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => void requestWd()} data-testid="wd-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('wd.sendReq')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -5,6 +5,42 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.32 — Kuboresha (njia za malipo + maombi yanayoidhinishwa na msimamizi)
+  'wd.nav': 'Kutoa pesa', 'wd.navAdmin': 'Kutoa pesa',
+  'wd.title': 'Kutoa pesa', 'wd.subtitle': 'Omba mapato yako safi kwa M-Pesa, e-Mola, mKesh au uhamisho wa benki — baada ya idhini ya msimamizi.',
+  'wd.available': 'Inapatikana kutoa', 'wd.pendingSum': 'Inakaguliwa', 'wd.paidSum': 'Imeshatoa', 'wd.netTotal': 'Mapato safi',
+  'wd.cta': 'Omba kutoa pesa', 'wd.request': 'Omba kutoa pesa', 'wd.sendReq': 'Tuma ombi la kutoa pesa',
+  'wd.rulesTitle': 'Mapato yako ni safi tayari',
+  'wd.rulesBody': 'Ada ya jukwaa (20% amethibitishwa · 25% hajathibitishwa · taasisi: 10% taasisi + 10% jukwaa) inakatwa kabla ya kuwekwa — unaona na kutoa sehemu yako tu.',
+  'wd.instCommission': 'Kamisheni za taasisi yako (mmiliki)',
+  'wd.minHint': 'Chini kabisa: {min} MT · Inapatikana: {avail}',
+  'wd.methods': 'Njia za malipo',
+  'wd.methodsHint': 'Njia za kiotomatiki (pochi za simu) huchakatwa haraka; za mwongozo (benki) zinahitaji uhamisho.',
+  'wd.addMethod': 'Ongeza njia', 'wd.kind': 'Aina',
+  'wd.kind_mpesa': 'M-Pesa', 'wd.kind_emola': 'e-Mola', 'wd.kind_mkesh': 'mKesh', 'wd.kind_bank': 'Uhamisho wa benki', 'wd.kind_other': 'Nyingine',
+  'wd.modeAuto': 'Otomatiki', 'wd.modeManual': 'Mwongozo',
+  'wd.labelOpt': 'Lebo (hiari)', 'wd.labelPh': 'Mf.: M-Pesa ya kibinafsi',
+  'wd.holder': 'Mmiliki wa akaunti', 'wd.holderPh': 'Mf.: Ana Macuácua',
+  'wd.account': 'Namba / IBAN', 'wd.accountPh': 'Mf.: 84 123 4567 au NIB ya benki',
+  'wd.setDefault': 'Fanya ya kawaida', 'wd.isDefault': 'Ya kawaida',
+  'wd.confirmDelMethod': 'Ondoa "{name}"?',
+  'wd.noMethods': 'Hauna njia za malipo bado — ongeza moja ili uombe kutoa pesa.',
+  'wd.needMethodData': 'Jaza mmiliki na namba ya akaunti', 'wd.needMethodPick': 'Chagua njia ya malipo', 'wd.needAmount': 'Weka kiasi',
+  'wd.sent': 'Ombi la kutoa pesa limetumwa! Subiri idhini ya msimamizi.',
+  'wd.history': 'Historia ya kutoa pesa', 'wd.noWithdrawals': 'Hujaomba kutoa pesa bado.',
+  'wd.method': 'Njia', 'wd.reference': 'Rejea',
+  'wd.stPending': 'Inasubiri', 'wd.stApproved': 'Imeidhinishwa', 'wd.stPaid': 'Imelipwa', 'wd.stRejected': 'Imekataliwa',
+  'wd.payMethod': 'Njia ya malipo', 'wd.noteOpt': 'Maelezo (hiari)', 'wd.notePh': 'Mf.: Napenda kupokea kabla ya saa 11 jioni', 'wd.amount': 'Kiasi (MT)',
+  'wd.netCol': 'Safi',
+  'wd.adminTitle': 'Kutoa pesa', 'wd.adminSubtitle': 'Idhinisha, chakata na ulipa maombi ya kutoa pesa ya wakurugenzi',
+  'wd.user': 'Mkurugenzi', 'wd.markPaid': 'Weka alama imelipwa',
+  'wd.rejectNotePh': 'Sababu ya kukataa (hiari)', 'wd.paidRefPh': 'Rejea ya malipo (hiari)', 'wd.confirmNoNote': 'Tuma bila kujaza?',
+  'wd.reviewed': 'Uamuzi umehifadhiwa — mkurugenzi amearifiwa.',
+  'wd.pendingCount': 'Maombi yanayosubiri', 'wd.totalPaid': 'Jumla iliyolipwa', 'wd.allTab': 'Zote', 'wd.noRequests': 'Hakuna maombi ya kutoa pesa.',
+  'wd.adminNote': 'Kukataa kunarejesha kiasi kwa salio la mkurugenzi; "Weka alama imelipwa" hufunga ombi kabisa.',
+  // v2.32 — marekebisho: funguo zinazotumiwa na usimamizi tangu v2.31
+  'c.approve': 'Idhinisha', 'c.reject': 'Kataa',
+
   // v2.31 — Vifaa (soko la MT)
   'mt.nav': 'Vifaa', 'mt.navAdmin': 'Vifaa',
   'mt.title': 'Vifaa', 'mt.subtitle': 'Vitabu, mwongozo na vifaa vya kujifunza — malipo kwa Metical (MT)',
@@ -152,7 +188,7 @@ export const SW: Dict = {
   'ad.logsCleared': 'Kumbukumbu {n} zimefutwa', 'ad.clearChat': 'Futa mazungumzo', 'ad.clearChatConfirm': 'Ufute mazungumzo YOTE ya chatbot? Kitendo hiki hakiwezi kurejeshwa.',
   // v2.26 — Rekebisha schema
   'db.repairTitle': 'Rekebisha schema', 'db.repairDesc': 'Inatumia tena supabase/schema.sql — inatatua hitilafu ya “exec_sql haipo” na kuunda majedwali mapya, bila SQL Editor.',
-  'db.repairBtn': 'Tumia schema v2.29', 'db.repairBusy': 'Inatuma…', 'db.repairDone': 'Schema imetumwa kwa mafanikio — kila kitu sasa ni v2.29.',
+  'db.repairBtn': 'Tumia schema v2.32', 'db.repairBusy': 'Inatuma…', 'db.repairDone': 'Schema imetumwa kwa mafanikio — kila kitu sasa ni v2.32.',
   'db.repairNeed': 'Hakuna chanzo cha muunganisho — weka SUPABASE_DB_URL au SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF kwenye vigezo vya Vercel, au weka connection string hapa chini.',
   'db.repairDbUrl': 'Connection string (hiari ikiwa imewekwa kwenye seva)', 'db.repairHint': 'Inaweza kurudiwarishwa: unaweza kuiendesha mara nyingi bila kupoteza data.', 'db.repairGo': '→ Rekebisha schema',
   // v2.26 — Premium kwa mgao + kuponi
@@ -1153,6 +1189,42 @@ export const SW: Dict = {
 // Chinês (simplificado)
 export const ZH: Dict = {
 
+  // v2.32 — 提现（支付方式 + 需管理员审批的申请）
+  'wd.nav': '提现', 'wd.navAdmin': '提现管理',
+  'wd.title': '提现', 'wd.subtitle': '通过 M-Pesa、e-Mola、mKesh 或银行转账申请提取净收益 — 需管理员审批。',
+  'wd.available': '可提现余额', 'wd.pendingSum': '审核中', 'wd.paidSum': '已提现', 'wd.netTotal': '净收益',
+  'wd.cta': '申请提现', 'wd.request': '申请提现', 'wd.sendReq': '发送提现申请',
+  'wd.rulesTitle': '你的收益已是净额',
+  'wd.rulesBody': '平台佣金（已认证 20% · 未认证 25% · 机构成员：机构 10% + 平台 10%）在入账前已扣除 — 你只会看到并提取属于自己的部分。',
+  'wd.instCommission': '你的机构佣金（所有者）',
+  'wd.minHint': '最低 {min} MT · 可用 {avail}',
+  'wd.methods': '支付方式',
+  'wd.methodsHint': '自动方式（电子钱包）处理更快；手动方式（银行）需要转账。',
+  'wd.addMethod': '添加方式', 'wd.kind': '类型',
+  'wd.kind_mpesa': 'M-Pesa', 'wd.kind_emola': 'e-Mola', 'wd.kind_mkesh': 'mKesh', 'wd.kind_bank': '银行转账', 'wd.kind_other': '其他',
+  'wd.modeAuto': '自动', 'wd.modeManual': '手动',
+  'wd.labelOpt': '标签（可选）', 'wd.labelPh': '例如：个人 M-Pesa',
+  'wd.holder': '账户持有人', 'wd.holderPh': '例如：Ana Macuácua',
+  'wd.account': '号码 / IBAN', 'wd.accountPh': '例如：84 123 4567 或银行 NIB',
+  'wd.setDefault': '设为默认', 'wd.isDefault': '默认',
+  'wd.confirmDelMethod': '删除“{name}”？',
+  'wd.noMethods': '还没有支付方式 — 请先添加一个才能申请提现。',
+  'wd.needMethodData': '请填写持有人和账号', 'wd.needMethodPick': '请选择支付方式', 'wd.needAmount': '请输入金额',
+  'wd.sent': '提现申请已发送！请等待管理员审批。',
+  'wd.history': '提现记录', 'wd.noWithdrawals': '还没有申请过提现。',
+  'wd.method': '方式', 'wd.reference': '参考号',
+  'wd.stPending': '待处理', 'wd.stApproved': '已批准', 'wd.stPaid': '已支付', 'wd.stRejected': '已拒绝',
+  'wd.payMethod': '支付方式', 'wd.noteOpt': '备注（可选）', 'wd.notePh': '例如：希望在下午 5 点前收到', 'wd.amount': '金额 (MT)',
+  'wd.netCol': '净额',
+  'wd.adminTitle': '提现管理', 'wd.adminSubtitle': '审批、处理并支付讲师的提现申请',
+  'wd.user': '讲师', 'wd.markPaid': '标记为已支付',
+  'wd.rejectNotePh': '拒绝原因（可选）', 'wd.paidRefPh': '支付参考号（可选）', 'wd.confirmNoNote': '不填写直接发送？',
+  'wd.reviewed': '决定已保存 — 讲师已收到通知。',
+  'wd.pendingCount': '待处理申请', 'wd.totalPaid': '已付总额', 'wd.allTab': '全部', 'wd.noRequests': '没有提现申请。',
+  'wd.adminNote': '拒绝会把金额退回讲师余额；“标记为已支付”将永久关闭申请。',
+  // v2.32 — 修复：v2.31 起审核界面使用的键
+  'c.approve': '批准', 'c.reject': '拒绝',
+
   // v2.31 — 学习资料（MT 市场）
   'mt.nav': '学习资料', 'mt.navAdmin': '学习资料',
   'mt.title': '学习资料', 'mt.subtitle': '图书、手册与学习资料 — 以梅蒂卡尔（MT）支付',
@@ -1300,7 +1372,7 @@ export const ZH: Dict = {
   'ad.logsCleared': '已删除 {n} 条记录', 'ad.clearChat': '清除对话', 'ad.clearChatConfirm': '删除聊天机器人的全部对话？此操作无法撤销。',
   // v2.26 — 修复架构
   'db.repairTitle': '修复架构', 'db.repairDesc': '重新应用 supabase/schema.sql — 解决“exec_sql 函数不存在”的错误并创建新表，无需 SQL 编辑器。',
-  'db.repairBtn': '应用 v2.29 架构', 'db.repairBusy': '正在应用…', 'db.repairDone': '架构应用成功 — 现已全部更新至 v2.29。',
+  'db.repairBtn': '应用 v2.32 架构', 'db.repairBusy': '正在应用…', 'db.repairDone': '架构应用成功 — 现已全部更新至 v2.32。',
   'db.repairNeed': '没有连接来源 — 请在 Vercel 环境变量中设置 SUPABASE_DB_URL 或 SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF，或在下方粘贴连接字符串。',
   'db.repairDbUrl': '连接字符串（若服务器已设置则可选）', 'db.repairHint': '可重复执行：随意运行多次都不会丢失数据。', 'db.repairGo': '→ 修复架构',
   // v2.26 — 按配额 + 优惠码的 Premium

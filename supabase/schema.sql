@@ -2344,5 +2344,69 @@ insert into site_settings (key, value) values
 on conflict (key) do update set value = excluded.value;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.31
+-- v2.32 — Saques (withdrawals) · métodos de pagamento
+--   O formador só VÊ e LEVANTA o LÍQUIDO: a comissão da plataforma
+--   (20% verificado · 25% não verificado · instituição 10%+10%)
+--   já foi retirada no earnings_ledger antes do crédito.
+--   Cada pedido de saque é aprovado pelo administrador.
+-- ============================================================
+
+-- métodos de pagamento para receber saques
+-- mode 'auto'   = carteiras móveis (M-Pesa / e-Mola / mKesh)
+-- mode 'manual' = transferência bancária / outro
+create table if not exists payout_methods (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  kind text not null default 'mpesa' check (kind in ('mpesa','emola','mkesh','bank','other')),
+  mode text not null default 'auto' check (mode in ('auto','manual')),
+  label text not null default '',
+  holder_name text not null default '',
+  account text not null default '',
+  is_default boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_payout_methods_user on payout_methods(user_id);
+
+-- pedidos de saque — o montante fica reservado enquanto pending/approved
+create table if not exists withdrawals (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  amount numeric(10,2) not null check (amount > 0),
+  currency text not null default 'MZN',
+  method_id uuid references payout_methods(id) on delete set null,
+  method_kind text not null default 'mpesa',
+  method_mode text not null default 'auto',
+  method_details text not null default '',
+  status text not null default 'pending' check (status in ('pending','approved','paid','rejected')),
+  note text,
+  admin_note text,
+  reference text,
+  reviewed_by uuid references profiles(id) on delete set null,
+  reviewed_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_withdrawals_user on withdrawals(user_id);
+create index if not exists idx_withdrawals_status on withdrawals(status);
+
+alter table payout_methods enable row level security;
+drop policy if exists "payout_methods_rw" on payout_methods;
+create policy "payout_methods_rw" on payout_methods for all
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+
+alter table withdrawals enable row level security;
+drop policy if exists "withdrawals_read" on withdrawals;
+create policy "withdrawals_read" on withdrawals for select
+  using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "withdrawals_insert" on withdrawals;
+create policy "withdrawals_insert" on withdrawals for insert with check (user_id = auth.uid());
+-- sem política update/delete: apenas o admin (service role) muda o estado
+
+-- montante mínimo de saque em MT (configurável no admin → site_settings)
+insert into site_settings (key, value) values ('wd_min_amount', '50')
+on conflict (key) do update set value = excluded.value;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.32
 -- ============================================================

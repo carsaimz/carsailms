@@ -8,6 +8,7 @@ import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
 import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
+import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -78,6 +79,9 @@ const ALLOWED: Record<string, string[]> = {
   materials: ['id', 'seller_id', 'institution_id', 'title', 'description', 'material_type', 'price', 'currency', 'cover_base64', 'file_base64', 'file_name', 'status', 'review_note', 'reviewed_by'],
   material_purchases: ['id', 'material_id', 'buyer_id', 'amount', 'currency', 'method', 'reference', 'proof_base64', 'status', 'note', 'reviewed_at'],
   earnings_ledger: ['id', 'payment_id', 'purchase_id', 'course_id', 'material_id', 'instructor_id', 'institution_id', 'kind', 'gross_amount', 'currency', 'platform_pct', 'platform_amount', 'institution_pct', 'institution_amount', 'instructor_pct', 'instructor_amount', 'verified_at_split'],
+  // v2.32: saques — métodos de pagamento do formador + pedidos de saque
+  payout_methods: ['id', 'user_id', 'kind', 'mode', 'label', 'holder_name', 'account', 'is_default'],
+  withdrawals: ['id', 'user_id', 'amount', 'currency', 'method_id', 'method_kind', 'method_mode', 'method_details', 'status', 'note', 'admin_note', 'reference', 'reviewed_by', 'reviewed_at', 'paid_at'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret', 'push_fcm_key']
@@ -104,6 +108,8 @@ async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<b
   const { data } = await db().from('courses').select('instructor_id').eq('id', String(courseId)).maybeSingle()
   return !!data && (data as Record<string, unknown>).instructor_id === user.id
 }
+
+// ── v2.32: saques — saldo levantável e mínimo partilhados em src/lib/withdrawals.ts
 
 // ── v2.7: slug garantido para conteúdo público (páginas SSR /c/[slug]) ──
 function slugifyText(s: string): string {
@@ -599,6 +605,102 @@ async function handleData(req: NextRequest) {
     case 'earnings_ledger':
       if (body.op !== 'select') return deny('A repartição é calculada automaticamente pelo servidor')
       break // join/filtro fino em /api/views (earnings_full / my_earnings)
+    // v2.32: métodos de pagamento para saques — o dono gere os seus
+    case 'payout_methods': {
+      if (!uid) return deny('Sessão necessária')
+      if (body.op === 'select') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'insert') {
+        if (role !== 'instructor' && !isAdmin) return deny('Apenas formadores podem registar métodos de saque')
+        if (payload) {
+          payload.user_id = uid
+          const kind = String(payload.kind || 'mpesa')
+          payload.mode = kind === 'bank' || kind === 'other' ? 'manual' : 'auto'
+        }
+        break
+      }
+      // update/delete: dono ou admin (não pode mudar user_id/mode directamente)
+      if (body.op === 'update' || body.op === 'delete') {
+        const pmId = filters.find((f) => f.col === 'id')?.val
+        const { data: pmRow } = await db().from('payout_methods').select('user_id').eq('id', String(pmId)).maybeSingle()
+        const pm = pmRow as Record<string, unknown> | null
+        if (!pm || (pm.user_id !== uid && !isAdmin)) return deny('Sem permissão sobre este método')
+        if (payload) { delete payload.user_id; delete payload.mode }
+      }
+      break
+    }
+    // v2.32: saques — formador pede (validação de saldo no SERVIDOR); admin gere o estado
+    case 'withdrawals': {
+      if (!uid) return deny('Sessão necessária')
+      if (body.op === 'select') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'insert') {
+        if (role !== 'instructor' && !isAdmin) return deny('Apenas formadores podem pedir saques')
+        if (payload) {
+          const amount = round2(Number(payload.amount || 0))
+          const mid = String(payload.method_id || '')
+          const { data: pmRow } = await db().from('payout_methods').select('kind, mode, label, holder_name, account').eq('id', mid).eq('user_id', uid).maybeSingle()
+          const pm = pmRow as Record<string, unknown> | null
+          if (!pm) return deny('Escolhe um método de pagamento teu')
+          if (amount <= 0) return deny('Montante inválido')
+          const minWd = await minWithdrawalAmount()
+          if (amount < minWd) return deny(`Montante mínimo: ${minWd} MT`)
+          const bal = await withdrawableBalanceFor(uid)
+          if (amount > bal.available) return deny(`Saldo insuficiente — disponível: ${bal.available} MT`)
+          payload.user_id = uid
+          payload.amount = amount
+          payload.currency = 'MZN'
+          payload.method_kind = String(pm.kind || 'mpesa')
+          payload.method_mode = String(pm.mode || 'auto')
+          payload.method_details = [payoutKindLabel(String(pm.kind || '')), String(pm.label || ''), String(pm.holder_name || ''), String(pm.account || '')].filter(Boolean).join(' · ')
+          payload.status = 'pending'
+        }
+        await logActivity(uid, user?.full_name || '', 'withdrawal.request', `Pedido de saque de ${payload?.amount} MT (${payload?.method_kind})`)
+        break
+      }
+      if (body.op === 'update') {
+        if (!isAdmin) return deny('Apenas administradores aprovam saques')
+        const wdId = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (payload) {
+          const st = String(payload.status || '')
+          const keep: Record<string, unknown> = {}
+          if (['approved', 'paid', 'rejected'].includes(st)) keep.status = st
+          if (payload.admin_note != null) keep.admin_note = String(payload.admin_note).slice(0, 300)
+          if (payload.reference != null) keep.reference = String(payload.reference).slice(0, 120)
+          keep.reviewed_by = uid
+          keep.reviewed_at = new Date().toISOString()
+          if (st === 'paid') keep.paid_at = new Date().toISOString()
+          for (const k of Object.keys(payload)) delete payload[k]
+          Object.assign(payload, keep)
+          // notificação ao formador sobre a decisão
+          if (st) {
+            try {
+              const cur = await db().from('withdrawals').select('user_id, amount, currency').eq('id', wdId).maybeSingle()
+              const wd = cur.data as Record<string, unknown> | null
+              if (wd) {
+                const titles: Record<string, string> = { approved: 'Saque aprovado', paid: 'Saque pago', rejected: 'Saque recusado' }
+                const msgs: Record<string, string> = {
+                  approved: `O teu saque de ${wd.amount} ${wd.currency} foi aprovado — pagamento em processamento.`,
+                  paid: `O teu saque de ${wd.amount} ${wd.currency} foi pago${payload.reference ? ` (ref. ${payload.reference})` : ''}.`,
+                  rejected: `O teu saque de ${wd.amount} ${wd.currency} foi recusado${payload.admin_note ? `: ${payload.admin_note}` : ''}. O valor voltou para o teu saldo.`,
+                }
+                db().from('notifications').insert({
+                  user_id: wd.user_id, title: titles[st] || 'Saque', message: msgs[st] || '',
+                  type: st === 'rejected' ? 'error' : 'success', link: 'instructor/withdrawals',
+                } as never).then(() => {}, () => {})
+              }
+            } catch { /* notificação não bloqueia */ }
+            await logActivity(uid, user?.full_name || '', 'withdrawal.review', `Saque ${wdId} → ${st}`)
+          }
+        }
+        break
+      }
+      return deny('Sem permissão')
+    }
     // v2.26: benefícios premium — leitura própria; escrita apenas pelo servidor
     case 'prem_grants':
       if (body.op === 'select') {
