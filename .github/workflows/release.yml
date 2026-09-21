@@ -67,7 +67,7 @@ jobs:
           git push origin "v${{ steps.ver.outputs.version }}"
 
       - name: 🚀 GitHub Release (notas bilingues / bilingual notes)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: Carsai LMS v${{ steps.ver.outputs.version }}
