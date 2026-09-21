@@ -20,6 +20,22 @@ updates:
         update-types:
           - minor
           - patch
+    # v2.25: ignorar majors que quebram o código (lucide-react 1.x removeu ícones de
+    # marca; recharts 3 muda a API do chart.tsx; prisma 7 quebra o generate/schema;
+    # react-day-picker 10 muda ClassNames; typescript 7 não é suportado pelo ts-eslint)
+    ignore:
+      - dependency-name: 'lucide-react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'recharts'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'prisma'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/client'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-day-picker'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore
       include: scope
