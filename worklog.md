@@ -855,3 +855,33 @@ Stage Summary:
 - v2.30 fecha os 7 pedidos da ronda: tabelas com limites claros e colunas legíveis, limpeza de conversas/registos funcional, provedor IA funciona com modelos por omissão correctos e erros explicativos, abas mobile quebram em linhas, anúncios texto/HTML com QuillJS, perfil distinto por área (estudante/formador/admin) e chaves dinâmicas traduzidas
 - Sem alterações de schema — sem passos obrigatórios do utilizador
 - Deploy: commit em main → Vercel; smoke workflow corre após o deploy
+
+---
+Task ID: 32
+Agent: Super Z (main)
+Task: v2.31 — lote H: marketplace de materiais (MT), KYC, instituições, comissões, Premium ajustado, filtros da loja, atalhos, tabelas polish
+
+Work Log:
+- Schema v2.31 (idempotente, pglast 524 statements): tabelas institutions, institution_members, kyc_submissions, materials, material_purchases, earnings_ledger; profiles.verified/verified_at/verification_doc; RLS completo; settings premium semeadas (prem_quota_courses=1, prem_coupon_uses=5, prem_coupon_discount=50)
+- types.ts: Institution, InstitutionMember, KycSubmission, Material, MaterialPurchase, EarningEntry; Profile.verified
+- /api/data: 6 tabelas novas com políticas — materiais (preço no servidor, não verificados só grátis, file_base64 nunca sai, instituição resolvida do membro activo), material_purchases (pendente + aprovação admin dispara split), kyc_submissions (insert formador, update admin escreve profiles.verified + notifica), institutions/institution_members (dono gere, self-join pendente), earnings_ledger (só leitura)
+- Comissões (payments-approve.ts): commissionPcts() 20/25% independente · 10(+5)%+10% instituição; splitEarningsForPayment() chamado na aprovação manual (data route) e automática (approveCoursePayment); splitEarningsForMaterialPurchase() incrementa sales_count e notifica o comprador; idempotente por payment_id/purchase_id
+- Premium (grantPremium): 1 curso + cupão 5 usos a 50% (lê prem_coupon_discount); página Premium mostra {d}%; admin Settings ganhou campo "Desconto do cupão" (grid sm:grid-cols-3)
+- Novas views: materials_market, my_materials, my_material_purchases, materials_admin, my_kyc, kyc_admin, institutions_public, my_institution, earnings_full; instructor_public + verified/institution; destruturações anotadas (: Row) para o tsc
+- /api/file (NOVO): descarrego seguro de materiais (comprador aprovado/vendedor/admin) e documentos KYC (dono/admin); api.file() no client; downloadBase64() partilhado
+- materials.tsx (NOVO): StudentMaterials (catálogo+filtros, compra manual com comprovativo, minhas compras), InstructorMaterials (submeter/editar com ficheiro ≤8MB, vendas/receita, aviso não verificado), MaterialsAdmin (abas Materiais/Compras)
+- trust.tsx (NOVO): InstructorVerification (KYC submit + histórico), VerificationsAdmin, InstructorInstitution (criar/join/pedidos/membros/sair), InstitutionsAdmin (verificar/suspender), CommissionsAdmin (ledger com totais)
+- Selo VerifiedBadge em shared.tsx (azul/Neutro "Não verificado") — perfil por área, página pública do formador (+ nome da instituição), detalhe do curso, materiais, comissões
+- Loja: filtros forma/GIF-only/preço mín-máx/novidades + "Limpar filtros"
+- Atalhos (shortcuts.tsx NOVO): ? ajuda, / e Ctrl+K pesquisa, d/c/m/l/n/p por role, ignorados em inputs/diálogos; montado no Router (público e áreas); paleta + Materiais/Verificação
+- Tabelas: th com fundo destacado + zebra + hover (globals.css v2.31, sem sticky para não partir border-collapse)
+- i18n: add_i18n_v231.py (203 chaves × 8) + fix_i18n_v231_dupes.py (shape* já existiam na v2.26); REPL de prem.bCoupon/{d}, set.premQuota/CouponUses/BenefitsHint; i18n-check 1775×8 = 0 em falta; deep audit OK
+- Bump 2.31.0 (bump-version.mjs: package.json, config.xml 23100, desktop, rodapé); CHANGELOG ×2 e ROADMAP ×2 (secções v2.31 + TODOs P2/P5 fechados)
+- Removido src/app/page.tsx solto (não rastreado) que conflituava com [[...slug]] e partia o next build ("same specificity as an optional catch-all")
+- Validação: tsc 0 erros; eslint 0 erros; npm run build OK; pglast 524 statements OK
+- Git: commit 24b0632 → main (push explícito HEAD:main); stray files não rastreados (capacitor.config.ts, build-and-release.yml, demo-*, icones) ficaram fora do commit
+
+Stage Summary:
+- v2.31 fecha o lote H: venda de materiais pagos em MT com aprovação e descarrego seguro, KYC de formadores com selo Verificado e limitações para não verificados, instituições com dono/membros/pedidos e verificação pelo admin, comissões exactas (20/25% indep. · 10%+10% instituição, +5% não verificado) gravadas no ledger com relatório para admin e líquido para o formador, Premium 1 curso + cupão 5×50%, loja com mais filtros e atalhos de teclado
+- ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.31" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; as definições premium passam a 1 curso / 5 usos / 50%
+- Deploy: commit 24b0632 em main → Vercel; smoke workflow corre após o deploy
