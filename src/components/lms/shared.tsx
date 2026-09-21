@@ -33,6 +33,30 @@ export function B64Image({ src, alt, className, seed = 'x' }: { src?: string | n
   )
 }
 
+/**
+ * v2.29 — Capa do cartão de curso: a imagem deixa de ser cortada.
+ * Antes usava object-cover num aspect-video (16:9) — miniaturas mais altas
+ * (4:3, quadradas) perdiam o topo/base. Agora: imagem INTEIRA (object-contain)
+ * sobre um fundo desfocado da própria imagem, mantendo o alinhamento da grelha.
+ */
+export function CourseThumb({ src, alt, seed, className }: { src?: string | null; alt: string; seed: string; className?: string }) {
+  if (!src) {
+    return (
+      <div className={`w-full h-full bg-gradient-to-br ${gradientFor(seed)} flex items-center justify-center`}>
+        <BookOpen className="w-1/4 h-1/4 text-white/70" aria-hidden />
+      </div>
+    )
+  }
+  return (
+    <>
+      {/* fundo: a mesma imagem desfocada preenche as barras */}
+      <img src={src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-45" />
+      {/* frente: imagem completa, sem cortes */}
+      <img src={src} alt={alt} className={cn('relative w-full h-full object-contain', className)} />
+    </>
+  )
+}
+
 /** Cartão de curso */
 export function CourseCard({ course, onOpen }: { course: Course & { instructor_name?: string; instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number }; onOpen: (id: string) => void }) {
   const { t } = useI18n()
@@ -46,9 +70,9 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
       className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0"
       onClick={() => onOpen(course.id)}
     >
-      <div className="relative aspect-video overflow-hidden">
-        <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) */}
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} />
         <div className="absolute top-3 left-3 flex gap-2">
           {course.is_free && <Badge className="bg-emerald-600 text-white">{t('co.free')}</Badge>}
           {hasDiscount && <Badge className="bg-rose-600 text-white">-{Math.round((1 - course.discount_price! / course.price) * 100)}%</Badge>}

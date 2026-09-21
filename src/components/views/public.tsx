@@ -24,7 +24,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, RichContent, Loading, Empty, UserAvatar, TagChip } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -390,8 +390,9 @@ export function CourseDetailPage({ id }: { id: string }) {
     <div className="max-w-7xl mx-auto px-4 py-8" data-testid="course-detail">
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <div className="rounded-2xl overflow-hidden aspect-video">
-            <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id} className="w-full h-full object-cover" />
+          {/* v2.29: imagem inteira sobre fundo desfocado — já não é cortada */}
+          <div className="relative rounded-2xl overflow-hidden aspect-video bg-secondary">
+            <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} />
           </div>
 
           <div>

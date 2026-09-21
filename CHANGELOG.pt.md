@@ -1,3 +1,20 @@
+## [v2.29.0] — 2026-09-21
+
+### Novas funcionalidades
+- feat: **embed nativo do Jitsi nas aulas ao vivo** — cada aula ao vivo ganha uma sala Jitsi própria embutida na plataforma (`src/components/lms/jitsi.tsx`): a página "Ao vivo" do formador ganha o botão **"Abrir sala"**; os estudantes entram pela página **"Ao vivo"** e pela sala da aula com **"Entrar (incorporado)"**; links de `meet.jit.si` também são embutidos, Meet/Zoom/Teams continuam a abrir fora; interface localizada, sem marca d'água, com fallback para janela externa quando o script não carrega. **Sem link externo definido**, é criada automaticamente uma sala privada (`CarsaiLMS-<idDaAula>`) para a aula
+- feat: **modal de detalhes das notificações** — clicar numa notificação abre um modal com o selo de tipo, título, mensagem completa e data de recepção em vez de navegar imediatamente; o botão **"Abrir link anexado"** abre links externos em nova janela e navega internamente nos links da plataforma; notificações não lidas são marcadas como lidas ao abrir
+- feat: **loja em abas com cosméticos únicos + filtros** — o catálogo passa a **abas Tags / Molduras / VIP** (cada uma mostra só os seus itens, com contadores nos títulos) e uma barra de filtros por aba: **pesquisa**, **categoria**, **raridade**, **ordenação** (preço ↑/↓, raridade) e interruptores **só animados**, **só possuídos** e **com pontos suficientes**
+- feat: **página de perfil enriquecida** — o perfil mostra identidade com moldura/tag/VIP equipados + posição no ranking, cartões de estatísticas (pontos, inscrições, concluídos, certificados, cosméticos), secção **"Os meus cosméticos"** com os itens comprados e botões equipar/desequipar, a **lista de cursos inscritos** com barras de progresso e estados em progresso/concluído, e a secção **"Colecções"** (certificados com número de série + verificação, medalhas conquistadas); o formulário de edição passou para um cartão "Editar perfil"
+- feat: **categorias de cosméticos** — novo campo `category` nos itens da loja (editável pelo admin, ex.: "Neon", "Luxo", "Estações") que alimenta o filtro de categoria da loja; os cosméticos semeados receberam categorias por updates idempotentes do schema
+
+### Correcções
+- fix: **as thumbnails dos cursos já não são cortadas** — os cartões usam uma capa mais alta (16:10) e mostram a **imagem inteira** (`object-contain`) sobre um fundo desfocado da própria imagem; o herói da página de curso usa o mesmo tratamento
+
+### Técnica
+- chore: componente partilhado `CourseThumb` (fundo desfocado + imagem completa); usado no cartão de curso e no herói da página de curso
+- chore: schema v2.29 — coluna `shop_items.category` + categorização dos itens semeados (idempotente); lista ALLOWED do `/api/data` actualizada
+- chore: bump 2.29.0; i18n: 37 chaves novas × 8 idiomas (`live.embed*` ×9, `nf.*` ×3, `shop.*` ×14, `pf.*` ×11) — **0 em falta**; textos de reparação do schema actualizados para v2.29
+
 ## [v2.28.0] — 2026-09-21
 
 ### Novas funcionalidades

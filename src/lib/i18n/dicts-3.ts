@@ -5,6 +5,28 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.29 — Jitsi iliyounganishwa (madarasa ya moja kwa moja)
+  'live.embedTitle': 'Chumba cha moja kwa moja', 'live.embedLoading': 'Inaunganisha kwenye chumba…',
+  'live.embedError': 'Haikuweza kupakia chumba kilichounganishwa.', 'live.embedOpenNew': 'Fungua kwenye dirisha jipya',
+  'live.embedJoin': 'Jiunge (uliyounganishwa)', 'live.embedHint': 'Chumba cha somo hili la moja kwa moja.',
+  'live.embedAutoHint': 'Bila kiunganishi cha nje, wanafunzi wanaingia chumba cha Jitsi kilichounganishwa kilichoundwa kiotomatiki kwa somo hili.',
+  'live.embedAutoStudent': 'Chumba cha Jitsi cha kiotomatiki cha somo hili — jiunge kukiunganishwa hapa chini.',
+  'live.openRoom': 'Fungua chumba',
+  // v2.29 — Kidirisha cha maelezo ya arifa
+  'nf.openLink': 'Fungua kiunganishi kilichowekwa', 'nf.receivedAt': 'Imepokelewa tarehe', 'nf.noMessage': 'Hakuna ujumbe wa ziada.',
+  // v2.29 — Duka: vichupo na vichujio
+  'shop.search': 'Tafuta…', 'shop.all': 'Vyote', 'shop.filterCategory': 'Kundi', 'shop.category': 'Kundi',
+  'shop.categoryPh': 'mf.: Neon, Utajiri, Misimu', 'shop.sortBy': 'Panga',
+  'shop.sortPriceAsc': 'Bei: ndogo kwanza', 'shop.sortPriceDesc': 'Bei: kubwa kwanza', 'shop.sortRarity': 'Adhu',
+  'shop.animatedOnly': 'Zilizo hai tu', 'shop.ownedOnly': 'Zilizoninmiwa tu', 'shop.affordableOnly': 'Na pointi za kutosha',
+  'shop.noResults': 'Hakuna kipande kinacholingana na vichujio.', 'shop.count': 'vipande {n}',
+  // v2.29 — Wasifu tajiri
+  'pf.cosmetics': 'Vitu vyangu vya urembo', 'pf.cosmeticsEmpty': 'Bado hauna urembo — badilisha pointi dukani.',
+  'pf.goShop': 'Nenda dukani', 'pf.inProgress': 'Inaendelea', 'pf.collections': 'Makusanyo',
+  'pf.noCollections': 'Maliza kozi kupata vyeti na beji.', 'pf.editProfile': 'Hariri wasifu',
+  'pf.vipUntil': 'VIP hadi {date}', 'pf.rank': 'Nafasi katika daraja', 'pf.vipActive': 'VIP hai',
+  'pf.noCourses': 'Bado hujajiandikisha kwenye kozi yoyote.',
+
   // v2.25 — urambazaji na kurasa mpya za mwalimu
   'n.assessments': 'Tathmini', 'n.live': 'Moja kwa moja',
   'ls.hint': 'Ongeza, hariri na panga upya somo katika kozi zozote zako.', 'ls.chooseCourse': 'Chagua kozi',
@@ -28,7 +50,7 @@ export const SW: Dict = {
   'ad.logsCleared': 'Kumbukumbu {n} zimefutwa', 'ad.clearChat': 'Futa mazungumzo', 'ad.clearChatConfirm': 'Ufute mazungumzo YOTE ya chatbot? Kitendo hiki hakiwezi kurejeshwa.',
   // v2.26 — Rekebisha schema
   'db.repairTitle': 'Rekebisha schema', 'db.repairDesc': 'Inatumia tena supabase/schema.sql — inatatua hitilafu ya “exec_sql haipo” na kuunda majedwali mapya, bila SQL Editor.',
-  'db.repairBtn': 'Tumia schema v2.26', 'db.repairBusy': 'Inatuma…', 'db.repairDone': 'Schema imetumwa kwa mafanikio — kila kitu sasa ni v2.26.',
+  'db.repairBtn': 'Tumia schema v2.29', 'db.repairBusy': 'Inatuma…', 'db.repairDone': 'Schema imetumwa kwa mafanikio — kila kitu sasa ni v2.29.',
   'db.repairNeed': 'Hakuna chanzo cha muunganisho — weka SUPABASE_DB_URL au SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF kwenye vigezo vya Vercel, au weka connection string hapa chini.',
   'db.repairDbUrl': 'Connection string (hiari ikiwa imewekwa kwenye seva)', 'db.repairHint': 'Inaweza kurudiwarishwa: unaweza kuiendesha mara nyingi bila kupoteza data.', 'db.repairGo': '→ Rekebisha schema',
   // v2.26 — Premium kwa mgao + kuponi
@@ -407,7 +429,7 @@ export const SW: Dict = {
   'db.sqlOk': 'Sawa',
   'db.sqlRows': 'safu',
   'db.sqlTruncated': 'matokeo yamepunguzwa hadi',
-  'db.sqlMissingFn': 'Chakata cha exec_sql hakipo bado — tumia kitufe cha “Rekebisha schema” hapo chini au ingiza tena supabase/schema.sql (v2.26).',
+  'db.sqlMissingFn': 'Chakata cha exec_sql hakipo bado — tumia kitufe cha “Rekebisha schema” hapo chini au ingiza tena supabase/schema.sql (v2.29).',
   'db.sqlNoServiceRole': 'Kihariri cha SQL kinahitaji kigezo cha mazingira SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'au endelea na',
   'au.oauthFailed': 'Imeshindikana kuingia kwa mtoa huduma wa nje.',
@@ -1029,6 +1051,28 @@ export const SW: Dict = {
 // Chinês (simplificado)
 export const ZH: Dict = {
 
+  // v2.29 — 内嵌 Jitsi（直播课）
+  'live.embedTitle': '直播教室', 'live.embedLoading': '正在连接教室…',
+  'live.embedError': '无法加载内嵌教室。', 'live.embedOpenNew': '在新窗口打开',
+  'live.embedJoin': '进入（内嵌）', 'live.embedHint': '本节直播课的教室。',
+  'live.embedAutoHint': '未填外部链接时，学生将进入为本课自动创建的内嵌 Jitsi 教室。',
+  'live.embedAutoStudent': '本课的自动 Jitsi 教室——在下方内嵌进入。',
+  'live.openRoom': '打开教室',
+  // v2.29 — 通知详情弹窗
+  'nf.openLink': '打开附带链接', 'nf.receivedAt': '收到于', 'nf.noMessage': '没有更多内容。',
+  // v2.29 — 商店：带筛选的标签页
+  'shop.search': '搜索…', 'shop.all': '全部', 'shop.filterCategory': '分类', 'shop.category': '分类',
+  'shop.categoryPh': '例如：霓虹、奢华、季节', 'shop.sortBy': '排序',
+  'shop.sortPriceAsc': '价格：从低到高', 'shop.sortPriceDesc': '价格：从高到低', 'shop.sortRarity': '稀有度',
+  'shop.animatedOnly': '仅动画', 'shop.ownedOnly': '仅已拥有', 'shop.affordableOnly': '点数足够',
+  'shop.noResults': '没有符合筛选条件的物品。', 'shop.count': '{n} 件',
+  // v2.29 — 丰富的个人资料
+  'pf.cosmetics': '我的装扮', 'pf.cosmeticsEmpty': '还没有装扮——去商店用点数兑换。',
+  'pf.goShop': '前往商店', 'pf.inProgress': '进行中', 'pf.collections': '收藏',
+  'pf.noCollections': '完成课程以获得证书和徽章。', 'pf.editProfile': '编辑资料',
+  'pf.vipUntil': 'VIP 有效期至 {date}', 'pf.rank': '排名位置', 'pf.vipActive': 'VIP 生效中',
+  'pf.noCourses': '你还没有报名任何课程。',
+
   // v2.25 — 讲师导航与新增页面
   'n.assessments': '测评', 'n.live': '直播',
   'ls.hint': '在您的任何课程中添加、编辑和重新排序课时。', 'ls.chooseCourse': '选择课程',
@@ -1052,7 +1096,7 @@ export const ZH: Dict = {
   'ad.logsCleared': '已删除 {n} 条记录', 'ad.clearChat': '清除对话', 'ad.clearChatConfirm': '删除聊天机器人的全部对话？此操作无法撤销。',
   // v2.26 — 修复架构
   'db.repairTitle': '修复架构', 'db.repairDesc': '重新应用 supabase/schema.sql — 解决“exec_sql 函数不存在”的错误并创建新表，无需 SQL 编辑器。',
-  'db.repairBtn': '应用 v2.26 架构', 'db.repairBusy': '正在应用…', 'db.repairDone': '架构应用成功 — 现已全部更新至 v2.26。',
+  'db.repairBtn': '应用 v2.29 架构', 'db.repairBusy': '正在应用…', 'db.repairDone': '架构应用成功 — 现已全部更新至 v2.29。',
   'db.repairNeed': '没有连接来源 — 请在 Vercel 环境变量中设置 SUPABASE_DB_URL 或 SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF，或在下方粘贴连接字符串。',
   'db.repairDbUrl': '连接字符串（若服务器已设置则可选）', 'db.repairHint': '可重复执行：随意运行多次都不会丢失数据。', 'db.repairGo': '→ 修复架构',
   // v2.26 — 按配额 + 优惠码的 Premium
@@ -1431,7 +1475,7 @@ export const ZH: Dict = {
   'db.sqlOk': '成功',
   'db.sqlRows': '行',
   'db.sqlTruncated': '结果限制为',
-  'db.sqlMissingFn': 'exec_sql 函数尚不存在 — 请使用下方“修复架构”按钮，或重新导入 supabase/schema.sql（v2.26）。',
+  'db.sqlMissingFn': 'exec_sql 函数尚不存在 — 请使用下方“修复架构”按钮，或重新导入 supabase/schema.sql（v2.29）。',
   'db.sqlNoServiceRole': 'SQL 编辑器需要环境变量 SUPABASE_SERVICE_ROLE_KEY。',
   'au.orContinue': '或使用以下方式继续',
   'au.oauthFailed': '无法通过外部提供商登录。',

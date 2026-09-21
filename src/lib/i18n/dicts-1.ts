@@ -3,6 +3,28 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.29 — Jitsi embutido (aulas ao vivo)
+  'live.embedTitle': 'Sala ao vivo', 'live.embedLoading': 'A ligar à sala…',
+  'live.embedError': 'Não foi possível carregar a sala embutida.', 'live.embedOpenNew': 'Abrir numa nova janela',
+  'live.embedJoin': 'Entrar (incorporado)', 'live.embedHint': 'Sala desta aula ao vivo.',
+  'live.embedAutoHint': 'Sem link externo, os alunos entram numa sala Jitsi embutida criada automaticamente para esta aula.',
+  'live.embedAutoStudent': 'Sala Jitsi automática desta aula — entra incorporado abaixo.',
+  'live.openRoom': 'Abrir sala',
+  // v2.29 — Modal de detalhes da notificação
+  'nf.openLink': 'Abrir link anexado', 'nf.receivedAt': 'Recebida a', 'nf.noMessage': 'Sem mensagem adicional.',
+  // v2.29 — Loja: abas com filtros
+  'shop.search': 'Procurar…', 'shop.all': 'Tudo', 'shop.filterCategory': 'Categoria', 'shop.category': 'Categoria',
+  'shop.categoryPh': 'ex.: Neon, Luxo, Estações', 'shop.sortBy': 'Ordenar',
+  'shop.sortPriceAsc': 'Preço: mais baixo primeiro', 'shop.sortPriceDesc': 'Preço: mais alto primeiro', 'shop.sortRarity': 'Raridade',
+  'shop.animatedOnly': 'Só animados', 'shop.ownedOnly': 'Só possuídos', 'shop.affordableOnly': 'Com pontos suficientes',
+  'shop.noResults': 'Nenhum item corresponde aos filtros.', 'shop.count': '{n} item(ns)',
+  // v2.29 — Perfil enriquecido
+  'pf.cosmetics': 'Os meus cosméticos', 'pf.cosmeticsEmpty': 'Ainda não tens cosméticos — troca pontos na loja.',
+  'pf.goShop': 'Ir para a loja', 'pf.inProgress': 'Em progresso', 'pf.collections': 'Colecções',
+  'pf.noCollections': 'Conclui cursos para ganhar certificados e medalhas.', 'pf.editProfile': 'Editar perfil',
+  'pf.vipUntil': 'VIP até {date}', 'pf.rank': 'Posição no ranking', 'pf.vipActive': 'VIP activo',
+  'pf.noCourses': 'Ainda não estás inscrito em nenhum curso.',
+
   // v2.25 — navegação e páginas novas do formador
   'n.assessments': 'Avaliações', 'n.live': 'Ao vivo',
   'ls.hint': 'Adiciona, edita e reordena as aulas de qualquer curso teu.', 'ls.chooseCourse': 'Escolhe o curso',
@@ -26,7 +48,7 @@ export const PT: Dict = {
   'ad.logsCleared': '{n} registo(s) apagado(s)', 'ad.clearChat': 'Limpar conversas', 'ad.clearChatConfirm': 'Apagar TODAS as conversas do chatbot? Esta acção não pode ser revertida.',
   // v2.26 — Reparar schema
   'db.repairTitle': 'Reparar schema', 'db.repairDesc': 'Reaplica o supabase/schema.sql — resolve o erro “A função exec_sql ainda não existe” e cria tabelas novas, sem SQL Editor.',
-  'db.repairBtn': 'Aplicar schema v2.26', 'db.repairBusy': 'A aplicar…', 'db.repairDone': 'Schema aplicado com sucesso — tudo actualizado para a v2.26.',
+  'db.repairBtn': 'Aplicar schema v2.29', 'db.repairBusy': 'A aplicar…', 'db.repairDone': 'Schema aplicado com sucesso — tudo actualizado para a v2.29.',
   'db.repairNeed': 'Sem fonte de ligação — define SUPABASE_DB_URL ou SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF nas variáveis da Vercel, ou cola a connection string abaixo.',
   'db.repairDbUrl': 'Connection string (opcional se já definida no servidor)', 'db.repairHint': 'Idempotente: pode correr quantas vezes quiser sem perder dados.', 'db.repairGo': '→ Reparar schema',
   // v2.26 — Premium por quota + cupão
@@ -406,7 +428,7 @@ export const PT: Dict = {
   'db.sqlOk': 'OK',
   'db.sqlRows': 'linhas',
   'db.sqlTruncated': 'resultado limitado a',
-  'db.sqlMissingFn': 'A função exec_sql ainda não existe na base de dados — usa o botão “Reparar schema” abaixo ou re-importa o supabase/schema.sql (v2.26).',
+  'db.sqlMissingFn': 'A função exec_sql ainda não existe na base de dados — usa o botão “Reparar schema” abaixo ou re-importa o supabase/schema.sql (v2.29).',
   'db.sqlNoServiceRole': 'O editor SQL requer a variável de ambiente SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'ou continua com',
   'au.oauthFailed': 'Não foi possível iniciar sessão com o provedor externo.',
@@ -1116,6 +1138,28 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.29 — Embedded Jitsi (live classes)
+  'live.embedTitle': 'Live room', 'live.embedLoading': 'Connecting to the room…',
+  'live.embedError': 'Could not load the embedded room.', 'live.embedOpenNew': 'Open in a new window',
+  'live.embedJoin': 'Join (embedded)', 'live.embedHint': 'Room for this live class.',
+  'live.embedAutoHint': 'With no external link, students join an automatic embedded Jitsi room created for this lesson.',
+  'live.embedAutoStudent': 'Automatic Jitsi room for this lesson — join embedded below.',
+  'live.openRoom': 'Open room',
+  // v2.29 — Notification details modal
+  'nf.openLink': 'Open attached link', 'nf.receivedAt': 'Received on', 'nf.noMessage': 'No additional message.',
+  // v2.29 — Shop: tabs with filters
+  'shop.search': 'Search…', 'shop.all': 'All', 'shop.filterCategory': 'Category', 'shop.category': 'Category',
+  'shop.categoryPh': 'e.g. Neon, Luxury, Seasons', 'shop.sortBy': 'Sort by',
+  'shop.sortPriceAsc': 'Price: low to high', 'shop.sortPriceDesc': 'Price: high to low', 'shop.sortRarity': 'Rarity',
+  'shop.animatedOnly': 'Animated only', 'shop.ownedOnly': 'Owned only', 'shop.affordableOnly': 'I can afford',
+  'shop.noResults': 'No items match the filters.', 'shop.count': '{n} item(s)',
+  // v2.29 — Rich profile
+  'pf.cosmetics': 'My cosmetics', 'pf.cosmeticsEmpty': 'No cosmetics yet — trade points in the shop.',
+  'pf.goShop': 'Go to the shop', 'pf.inProgress': 'In progress', 'pf.collections': 'Collections',
+  'pf.noCollections': 'Complete courses to earn certificates and badges.', 'pf.editProfile': 'Edit profile',
+  'pf.vipUntil': 'VIP until {date}', 'pf.rank': 'Ranking position', 'pf.vipActive': 'VIP active',
+  'pf.noCourses': 'You are not enrolled in any course yet.',
+
   // v2.25 — instructor navigation and new pages
   'n.assessments': 'Assessments', 'n.live': 'Live',
   'ls.hint': 'Add, edit and reorder lessons in any of your courses.', 'ls.chooseCourse': 'Choose the course',
@@ -1139,7 +1183,7 @@ export const EN: Dict = {
   'ad.logsCleared': '{n} record(s) deleted', 'ad.clearChat': 'Clear chats', 'ad.clearChatConfirm': 'Delete ALL chatbot conversations? This action cannot be undone.',
   // v2.26 — Repair schema
   'db.repairTitle': 'Repair schema', 'db.repairDesc': 'Re-applies supabase/schema.sql — fixes the “exec_sql function does not exist” error and creates new tables, no SQL Editor needed.',
-  'db.repairBtn': 'Apply schema v2.26', 'db.repairBusy': 'Applying…', 'db.repairDone': 'Schema applied successfully — everything is now on v2.26.',
+  'db.repairBtn': 'Apply schema v2.29', 'db.repairBusy': 'Applying…', 'db.repairDone': 'Schema applied successfully — everything is now on v2.29.',
   'db.repairNeed': 'No connection source — set SUPABASE_DB_URL or SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF in your Vercel env vars, or paste the connection string below.',
   'db.repairDbUrl': 'Connection string (optional if already set on the server)', 'db.repairHint': 'Idempotent: you can run it as many times as you like without losing data.', 'db.repairGo': '→ Repair schema',
   // v2.26 — Premium by quota + coupon
@@ -1517,7 +1561,7 @@ export const EN: Dict = {
   'db.sqlOk': 'OK',
   'db.sqlRows': 'rows',
   'db.sqlTruncated': 'result limited to',
-  'db.sqlMissingFn': 'The exec_sql function does not exist yet — use the “Repair schema” button below or re-import supabase/schema.sql (v2.26).',
+  'db.sqlMissingFn': 'The exec_sql function does not exist yet — use the “Repair schema” button below or re-import supabase/schema.sql (v2.29).',
   'db.sqlNoServiceRole': 'The SQL editor requires the SUPABASE_SERVICE_ROLE_KEY environment variable.',
   'au.orContinue': 'or continue with',
   'au.oauthFailed': 'Could not sign in with the external provider.',
@@ -2211,6 +2255,28 @@ export const EN: Dict = {
 
 export const ES: Dict = {
 
+  // v2.29 — Jitsi incorporado (clases en vivo)
+  'live.embedTitle': 'Sala en vivo', 'live.embedLoading': 'Conectando a la sala…',
+  'live.embedError': 'No se pudo cargar la sala incorporada.', 'live.embedOpenNew': 'Abrir en una nueva ventana',
+  'live.embedJoin': 'Entrar (incorporado)', 'live.embedHint': 'Sala de esta clase en vivo.',
+  'live.embedAutoHint': 'Sin enlace externo, los alumnos entran en una sala Jitsi incorporada creada automáticamente para esta lección.',
+  'live.embedAutoStudent': 'Sala Jitsi automática de esta lección — entra incorporado abajo.',
+  'live.openRoom': 'Abrir sala',
+  // v2.29 — Modal de detalles de la notificación
+  'nf.openLink': 'Abrir enlace adjunto', 'nf.receivedAt': 'Recibida el', 'nf.noMessage': 'Sin mensaje adicional.',
+  // v2.29 — Tienda: pestañas con filtros
+  'shop.search': 'Buscar…', 'shop.all': 'Todo', 'shop.filterCategory': 'Categoría', 'shop.category': 'Categoría',
+  'shop.categoryPh': 'ej.: Neón, Lujo, Estaciones', 'shop.sortBy': 'Ordenar',
+  'shop.sortPriceAsc': 'Precio: más bajo primero', 'shop.sortPriceDesc': 'Precio: más alto primero', 'shop.sortRarity': 'Rareza',
+  'shop.animatedOnly': 'Sólo animados', 'shop.ownedOnly': 'Sólo adquiridos', 'shop.affordableOnly': 'Con puntos suficientes',
+  'shop.noResults': 'Ningún artículo coincide con los filtros.', 'shop.count': '{n} artículo(s)',
+  // v2.29 — Perfil enriquecido
+  'pf.cosmetics': 'Mis cosméticos', 'pf.cosmeticsEmpty': 'Todavía no tienes cosméticos — canjea puntos en la tienda.',
+  'pf.goShop': 'Ir a la tienda', 'pf.inProgress': 'En progreso', 'pf.collections': 'Colecciones',
+  'pf.noCollections': 'Completa cursos para ganar certificados y medallas.', 'pf.editProfile': 'Editar perfil',
+  'pf.vipUntil': 'VIP hasta {date}', 'pf.rank': 'Posición en el ranking', 'pf.vipActive': 'VIP activo',
+  'pf.noCourses': 'Todavía no estás inscrito en ningún curso.',
+
   // v2.25 — navegación y páginas nuevas del instructor
   'n.assessments': 'Evaluaciones', 'n.live': 'En vivo',
   'ls.hint': 'Añade, edita y reordena las lecciones de cualquier curso tuyo.', 'ls.chooseCourse': 'Elige el curso',
@@ -2234,7 +2300,7 @@ export const ES: Dict = {
   'ad.logsCleared': '{n} registro(s) borrado(s)', 'ad.clearChat': 'Limpiar conversaciones', 'ad.clearChatConfirm': '¿Borrar TODAS las conversaciones del chatbot? Esta acción no se puede deshacer.',
   // v2.26 — Reparar schema
   'db.repairTitle': 'Reparar schema', 'db.repairDesc': 'Vuelve a aplicar supabase/schema.sql — corrige el error “la función exec_sql no existe” y crea tablas nuevas, sin SQL Editor.',
-  'db.repairBtn': 'Aplicar schema v2.26', 'db.repairBusy': 'Aplicando…', 'db.repairDone': 'Schema aplicado con éxito — todo actualizado a la v2.26.',
+  'db.repairBtn': 'Aplicar schema v2.29', 'db.repairBusy': 'Aplicando…', 'db.repairDone': 'Schema aplicado con éxito — todo actualizado a la v2.29.',
   'db.repairNeed': 'Sin fuente de conexión — define SUPABASE_DB_URL o SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF en las variables de Vercel, o pega la connection string abajo.',
   'db.repairDbUrl': 'Connection string (opcional si ya está en el servidor)', 'db.repairHint': 'Idempotente: puedes ejecutarlo todas las veces que quieras sin perder datos.', 'db.repairGo': '→ Reparar schema',
   // v2.26 — Premium por cuota + cupón
@@ -2612,7 +2678,7 @@ export const ES: Dict = {
   'db.sqlOk': 'OK',
   'db.sqlRows': 'filas',
   'db.sqlTruncated': 'resultado limitado a',
-  'db.sqlMissingFn': 'La función exec_sql aún no existe — usa el botón “Reparar schema” de abajo o reimporta supabase/schema.sql (v2.26).',
+  'db.sqlMissingFn': 'La función exec_sql aún no existe — usa el botón “Reparar schema” de abajo o reimporta supabase/schema.sql (v2.29).',
   'db.sqlNoServiceRole': 'El editor SQL requiere la variable de entorno SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'o continúa con',
   'au.oauthFailed': 'No se pudo iniciar sesión con el proveedor externo.',

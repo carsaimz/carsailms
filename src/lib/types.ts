@@ -395,6 +395,8 @@ export interface ShopItem {
   animation?: ShopAnimation | null
   media_url?: string | null
   text_color?: string | null
+  // v2.29: categoria do cosmético (alimenta os filtros por aba da loja)
+  category?: string | null
   created_at?: string
 }
 

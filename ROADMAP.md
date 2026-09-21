@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.29 — Jitsi embed, notification details modal, shop tabs + filters, rich profile, thumbnail fix (2026-09-21)
+- [x] **Native Jitsi embed**: every live lesson has an embedded Jitsi room — instructor "Open room" button, students join embedded from the Live page and the lesson room; automatic private room when no external link is set; Meet/Zoom/Teams keep opening externally
+- [x] **Notification details modal**: click opens a modal (type, title, full message, received date) with an "Open attached link" button (external → new window, internal → navigate); opening marks the notification as read
+- [x] **Shop tabs with unique cosmetics + filters**: Tags / Frames / VIP tabs with per-tab filter bar — search, category, rarity, sort (price ↑/↓, rarity), animated-only, owned-only, affordable-only
+- [x] **Rich profile page**: identity with equipped cosmetics + VIP + rank, stat cards, "My cosmetics" with equip/unequip, enrolled courses with progress and in-progress/completed states, "Collections" (certificates + verify, badges)
+- [x] **Cosmetic categories**: new `category` field on shop items powering the shop filter; seeded items categorised (idempotent)
+- [x] **Course thumbnails no longer cropped**: taller 16:10 cover with the full image (object-contain) over a blurred backdrop of the same image (cards + course detail hero)
+- [x] i18n: 37 new keys × 8 languages — 0 missing; schema v2.29 (shop_items.category)
+
 ### v2.28 — Instructor: Lessons, Assessments & Live pages + student Live page (2026-09-21)
 - [x] **Instructor "Lessons" page**: direct lesson management per course (add/edit/reorder/delete, all types incl. live) without the course editor / dedicated cross-course lessons page
 - [x] **Instructor "Assessments" page**: Quizzes tab (full builder) and Assignments tab (due dates, pending submissions, one-click grading) / instructor assessments hub

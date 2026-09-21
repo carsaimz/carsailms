@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.29 — Jitsi embutido, modal de notificações, loja em abas + filtros, perfil enriquecido, thumbnails (2026-09-21)
+- [x] **Embed nativo do Jitsi**: cada aula ao vivo tem uma sala Jitsi embutida — botão "Abrir sala" no formador, estudantes entram incorporados pela página Ao vivo e pela sala da aula; sala privada automática quando não há link externo; Meet/Zoom/Teams continuam a abrir fora / native Jitsi embed for live classes
+- [x] **Modal de detalhes das notificações**: clicar abre um modal (tipo, título, mensagem completa, data) com o botão "Abrir link anexado" (externo → nova janela, interno → navega); abrir marca como lida / notification details modal
+- [x] **Loja em abas com cosméticos únicos + filtros**: abas Tags / Molduras / VIP com barra de filtros por aba — pesquisa, categoria, raridade, ordenação (preço ↑/↓, raridade), só animados, só possuídos, com pontos suficientes / shop tabs with filters
+- [x] **Perfil enriquecido**: identidade com cosméticos equipados + VIP + ranking, cartões de estatísticas, "Os meus cosméticos" com equipar/desequipar, cursos inscritos com progresso e estados, "Colecções" (certificados + verificação, medalhas) / rich profile page
+- [x] **Categorias de cosméticos**: novo campo `category` nos itens da loja a alimentar o filtro; itens semeados categorizados (idempotente) / cosmetic categories
+- [x] **Thumbnails dos cursos sem cortes**: capa mais alta (16:10) com a imagem inteira (object-contain) sobre fundo desfocado da própria imagem (cartões + herói do curso) / thumbnails no longer cropped
+- [x] i18n: 37 chaves novas × 8 idiomas — 0 em falta; schema v2.29 (shop_items.category)
+
 ### v2.28 — Formador: páginas Aulas, Avaliações e Ao vivo + página Ao vivo do estudante (2026-09-21)
 - [x] **Página "Aulas" do formador**: gestão directa de aulas por curso (adicionar/editar/reordenar/apagar, todos os tipos incl. ao vivo) sem passar pelo editor de curso / dedicated cross-course lessons page
 - [x] **Página "Avaliações" do formador**: separadores Quizzes (builder completo) e Trabalhos (prazos, entregas pendentes, correcção directa) / instructor assessments hub

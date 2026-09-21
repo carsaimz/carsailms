@@ -1,9 +1,11 @@
 // Carsai LMS — v2.18: Loja (tags, molduras de avatar, VIP) — comprada com pontos
-// ShopPage (/student/shop): saldo, catálogo, comprar, equipar/desequipar
+// v2.29: abas por tipo com itens únicos + filtros (pesquisa, categoria, raridade,
+// animados, possuídos, compráveis) e ordenação. ShopAdmin ganhou categoria.
+// ShopPage (/student/shop): saldo, catálogo em abas, comprar, equipar/desequipar
 // ShopAdmin (/admin/shop): CRUD de itens + atribuição manual a utilizadores
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2 } from 'lucide-react'
+import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -27,6 +30,8 @@ const RARITY_STYLES: Record<ShopRarity, string> = {
   epic: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
   legendary: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
 }
+
+const RARITY_ORDER: Record<ShopRarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 }
 
 /** Pré-visualização do item (tag / moldura / VIP) */
 function ItemPreview({ item }: { item: ShopItem }) {
@@ -68,6 +73,15 @@ export function ShopPage() {
   const [points, setPoints] = useState<number | null>(null)
   const [mine, setMine] = useState<MyCosmetics | null>(cosmetics)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // v2.29: abas + filtros (cada aba mostra só o seu tipo — sem duplicações)
+  const [tab, setTab] = useState<ShopKind>('tag')
+  const [q, setQ] = useState('')
+  const [rarity, setRarity] = useState('all')
+  const [category, setCategory] = useState('all')
+  const [sort, setSort] = useState('price_asc')
+  const [animOnly, setAnimOnly] = useState(false)
+  const [ownedOnly, setOwnedOnly] = useState(false)
+  const [affordable, setAffordable] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -115,6 +129,83 @@ export function ShopPage() {
     { kind: 'vip', icon: Crown },
   ]
 
+  // ── v2.29: filtros por aba (tipo → categoria → raridade → pesquisa → toggles → ordenação)
+  const itemsOf = (kind: ShopKind) => items?.filter((i) => i.kind === kind) || []
+  const applyFilters = (kind: ShopKind) => {
+    let list = itemsOf(kind)
+    const cats = [...new Set(list.map((i) => i.category).filter(Boolean) as string[])]
+    if (category !== 'all' && cats.includes(category)) list = list.filter((i) => i.category === category)
+    if (rarity !== 'all') list = list.filter((i) => i.rarity === rarity)
+    if (q.trim()) {
+      const needle = q.trim().toLowerCase()
+      list = list.filter((i) => `${i.name} ${i.description || ''}`.toLowerCase().includes(needle))
+    }
+    if (animOnly) list = list.filter((i) => (i.animation && i.animation !== 'none') || !!i.media_url)
+    if (ownedOnly) list = list.filter((i) => ownedIds.has(i.id))
+    if (affordable) list = list.filter((i) => (points ?? 0) >= i.price_points)
+    list = [...list].sort((a, b) => {
+      if (sort === 'price_desc') return b.price_points - a.price_points
+      if (sort === 'rarity') return (RARITY_ORDER[b.rarity] || 0) - (RARITY_ORDER[a.rarity] || 0) || a.price_points - b.price_points
+      return a.price_points - b.price_points
+    })
+    return { list, cats }
+  }
+
+  const grid = (list: ShopItem[]) => {
+    if (list.length === 0) return <Empty icon={Search} title={t('shop.noResults')} />
+    return (
+      <>
+        <p className="text-xs text-muted-foreground mb-2">{t('shop.count').replace('{n}', String(list.length))}</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {list.map((item) => {
+            const owned = ownedIds.has(item.id)
+            const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : false
+            return (
+              <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
+                <CardContent className="p-4 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{item.icon} {item.name}</p>
+                      {item.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.description}</p>}
+                    </div>
+                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
+                      {t(`shop.rarity_${item.rarity}`)}
+                    </span>
+                  </div>
+                  <ItemPreview item={item} />
+                  <div className="mt-auto space-y-2">
+                    {item.category && <p className="text-center text-[11px] text-muted-foreground"><Gem className="w-3 h-3 inline mr-1 -mt-0.5" />{item.category}</p>}
+                    <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
+                    {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
+                      item.kind === 'vip' ? (
+                        <Button variant="outline" size="sm" className="w-full" disabled>
+                          <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.owned')}
+                        </Button>
+                      ) : equipped ? (
+                        <Button variant="outline" size="sm" className="w-full" onClick={() => void equip(item, false)} disabled={busyId === item.id}>
+                          {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
+                        </Button>
+                      ) : (
+                        <Button size="sm" className="w-full" onClick={() => void equip(item, true)} disabled={busyId === item.id}>
+                          {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
+                        </Button>
+                      )
+                    ) : (
+                      <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points} data-testid={`shop-buy-${item.id}`}>
+                        {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
+                        {(points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      </>
+    )
+  }
+
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="student-shop">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -135,67 +226,80 @@ export function ShopPage() {
       </div>
 
       {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
-        sections.map(({ kind, icon: Icon }) => {
-          const list = items.filter((i) => i.kind === kind)
-          if (list.length === 0) return null
-          return (
-            <div key={kind}>
-              <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Icon className="w-5 h-5 text-primary" /> {t(`shop.kind_${kind}`)}</h2>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {list.map((item) => {
-                  const owned = ownedIds.has(item.id)
-                  const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : false
-                  return (
-                    <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
-                      <CardContent className="p-4 flex-1 flex flex-col">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold truncate">{item.icon} {item.name}</p>
-                            {item.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.description}</p>}
-                          </div>
-                          <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
-                            {t(`shop.rarity_${item.rarity}`)}
-                          </span>
-                        </div>
-                        <ItemPreview item={item} />
-                        <div className="mt-auto space-y-2">
-                          <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
-                          {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
-                            item.kind === 'vip' ? (
-                              <Button variant="outline" size="sm" className="w-full" disabled>
-                                <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.owned')}
-                              </Button>
-                            ) : equipped ? (
-                              <Button variant="outline" size="sm" className="w-full" onClick={() => void equip(item, false)} disabled={busyId === item.id}>
-                                {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
-                              </Button>
-                            ) : (
-                              <Button size="sm" className="w-full" onClick={() => void equip(item, true)} disabled={busyId === item.id}>
-                                {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
-                              </Button>
-                            )
-                          ) : (
-                            <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points} data-testid={`shop-buy-${item.id}`}>
-                              {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
-                              {(points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
-                            </Button>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
+        <>
+          {/* v2.29: filtros — cada aba aplica os seus (categoria/raridade/pesquisa/toggles/ordenação) */}
+          <Card className="py-0" data-testid="shop-filters">
+            <CardContent className="p-4 space-y-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('shop.search')} className="pl-9" data-testid="shop-search" />
+                </div>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger data-testid="shop-filter-category"><SelectValue placeholder={t('shop.filterCategory')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('shop.all')}</SelectItem>
+                    {applyFilters(tab).cats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={rarity} onValueChange={setRarity}>
+                  <SelectTrigger data-testid="shop-filter-rarity"><SelectValue placeholder={t('shop.rarity')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('shop.all')}</SelectItem>
+                    {(['common', 'rare', 'epic', 'legendary'] as ShopRarity[]).map((r) => <SelectItem key={r} value={r}>{t(`shop.rarity_${r}`)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={sort} onValueChange={setSort}>
+                  <SelectTrigger data-testid="shop-sort"><SelectValue placeholder={t('shop.sortBy')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="price_asc">{t('shop.sortPriceAsc')}</SelectItem>
+                    <SelectItem value="price_desc">{t('shop.sortPriceDesc')}</SelectItem>
+                    <SelectItem value="rarity">{t('shop.sortRarity')}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            </div>
-          )
-        })
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch checked={animOnly} onCheckedChange={setAnimOnly} /> <Wand2 className="w-3.5 h-3.5 text-violet-500" /> {t('shop.animatedOnly')}
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch checked={ownedOnly} onCheckedChange={setOwnedOnly} /> <Check className="w-3.5 h-3.5 text-emerald-600" /> {t('shop.ownedOnly')}
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch checked={affordable} onCheckedChange={setAffordable} /> <Coins className="w-3.5 h-3.5 text-amber-500" /> {t('shop.affordableOnly')}
+                </label>
+                <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground ml-auto hidden sm:block" />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* abas por tipo — itens únicos em cada uma */}
+          <Tabs value={tab} onValueChange={(v) => { setTab(v as ShopKind); setCategory('all') }}>
+            <TabsList className="mb-4">
+              {sections.map(({ kind, icon: Icon }) => {
+                const n = itemsOf(kind).length
+                if (n === 0) return null
+                return (
+                  <TabsTrigger key={kind} value={kind} data-testid={`shop-tab-${kind}`}>
+                    <Icon className="w-4 h-4 mr-1.5" /> {t(`shop.kind_${kind}`)} ({n})
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+            {sections.map(({ kind }) => (
+              <TabsContent key={kind} value={kind}>
+                {grid(applyFilters(kind).list)}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </>
       )}
     </div>
   )
 }
 
 // ─── Admin: CRUD de itens + atribuição manual ────────────────
-const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true, shape: 'pill', animation: 'none', media_url: null as string | null, text_color: null as string | null }
+const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true, shape: 'pill', animation: 'none', media_url: null as string | null, text_color: null as string | null, category: '' as string }
 
 const SHAPES_TAG = ['pill', 'rounded', 'square', 'hexagon', 'shield']
 const SHAPES_FRAME = ['ring', 'square', 'hexagon']
@@ -235,7 +339,7 @@ export function ShopAdmin() {
     setBusy(true)
     try {
       const shape = form.kind === 'frame' && form.shape === 'pill' ? 'ring' : form.shape
-      const payload = { ...form, shape, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null, media_url: form.media_url || null, text_color: form.kind === 'tag' ? (form.text_color || null) : null }
+      const payload = { ...form, shape, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null, media_url: form.media_url || null, text_color: form.kind === 'tag' ? (form.text_color || null) : null, category: form.category?.trim() || null }
       if (editId) await api.data({ op: 'update', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'shop_items', payload })
       toast.success(t('c.saved'))
@@ -304,7 +408,7 @@ export function ShopAdmin() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{item.icon} {item.name}</p>
-                    <p className="text-xs text-muted-foreground">{t(`shop.kind_${item.kind}`)} · {item.price_points} pts</p>
+                    <p className="text-xs text-muted-foreground">{t(`shop.kind_${item.kind}`)} · {item.price_points} pts{item.category ? ` · ${item.category}` : ''}</p>
                   </div>
                   <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
                     {t(`shop.rarity_${item.rarity}`)}
@@ -320,7 +424,7 @@ export function ShopAdmin() {
                     {item.media_url && <Badge variant="outline" className="text-[9px] px-1.5">GIF</Badge>}
                   </div>
                   <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
+                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null, category: item.category || '' } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
@@ -369,6 +473,8 @@ export function ShopAdmin() {
               <div><Label>{t('shop.icon')}</Label><Input value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })} className="mt-1.5 text-center" maxLength={4} /></div>
             </div>
             <div><Label>{t('shop.description')}</Label><Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1.5" /></div>
+            {/* v2.29: categoria (ex.: "Natal", "Gaming", "Estações") — alimenta os filtros da loja */}
+            <div><Label>{t('shop.category')}</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="mt-1.5" placeholder={t('shop.categoryPh')} maxLength={30} /></div>
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label>{t('shop.colorFrom')}</Label>

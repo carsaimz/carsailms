@@ -23,6 +23,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
+import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission } from '@/lib/types'
 
@@ -1499,10 +1500,13 @@ type LiveRow = { id: string; course_id: string; course_title: string; title: str
 
 export function InstructorLive() {
   const { t } = useI18n()
+  const { profile } = useApp()
   const [courses, setCourses] = useState<ICourse[] | null>(null)
   const [rows, setRows] = useState<LiveRow[] | null>(null)
   const [dlg, setDlg] = useState<null | { id?: string; course_id: string; title: string; when: string; url: string }>(null)
   const [busy, setBusy] = useState(false)
+  // v2.29: sala Jitsi embutida aberta por este formador
+  const [embed, setEmbed] = useState<{ room: string; title: string } | null>(null)
 
   const load = useCallback(() => {
     Promise.all([api.view<ICourse[]>('instructor_courses'), api.view<LiveRow[]>('instructor_live')])
@@ -1597,6 +1601,15 @@ export function InstructorLive() {
                 </div>
                 <div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {r.scheduled_at ? fmtDateTime(r.scheduled_at) : t('live.unscheduled')}</div>
                 <div className="flex gap-1.5">
+                  {/* v2.29: abrir a sala Jitsi embutida desta aula (link meet.jit.si ou sala automática) */}
+                  {jitsiRoomFor(r.id, r.live_url) && (
+                    <Button size="sm" onClick={() => setEmbed({ room: jitsiRoomFor(r.id, r.live_url) as string, title: r.title })} data-testid={`live-room-${r.id}`}>
+                      <Video className="w-4 h-4 mr-1.5" /> {t('live.openRoom')}
+                    </Button>
+                  )}
+                  {r.live_url && !jitsiRoomFor(r.id, r.live_url) && (
+                    <Button size="icon" variant="ghost" onClick={() => window.open(r.live_url as string, '_blank', 'noopener')} aria-label={t('live.join')} title={t('live.join')}><ExternalLink className="w-4 h-4" /></Button>
+                  )}
                   {r.live_url && (
                     <Button size="icon" variant="ghost" onClick={() => copyLink(r.live_url as string)} aria-label={t('live.copyLink')} title={t('live.copyLink')}><Copy className="w-4 h-4" /></Button>
                   )}
@@ -1646,12 +1659,17 @@ export function InstructorLive() {
                 <Input type="datetime-local" dir="ltr" value={dlg.when} onChange={(e) => setDlg({ ...dlg, when: e.target.value })} className="mt-1.5" data-testid="live-when" /></div>
               <div><Label>{t('live.url')}</Label>
                 <Input value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" data-testid="live-url" />
-                <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p></div>
+                <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p>
+                {/* v2.29: sem link externo os alunos entram numa sala Jitsi embutida automática */}
+                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> {t('live.embedAutoHint')}</p></div>
               <Button className="w-full" onClick={save} disabled={busy} data-testid="live-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      {/* v2.29: sala Jitsi embutida (o formador entra como primeiro participante) */}
+      <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
     </div>
   )
 }

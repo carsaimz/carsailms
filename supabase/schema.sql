@@ -2138,5 +2138,21 @@ where not exists (select 1 from shop_items where name = 'Moldura Retrô');
 -- ─── Fim dos cosméticos v2.27 ───
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.27
+-- v2.29 — Loja: categoria dos cosméticos (filtros por aba)
+-- ============================================================
+-- Cada aba da loja (tags / molduras / VIP) mostra apenas os seus itens e
+-- pode ser filtrada por esta categoria (ex.: "Natal", "Gaming", "Neon"),
+-- raridade, animados, possuídos e pontos disponíveis.
+alter table shop_items add column if not exists category text;
+
+-- categorias dos itens semeados (idempotente — só preenche onde está null)
+update shop_items set category = 'Elementos' where category is null and name in ('Fogo Vivo', 'Água Viva', 'Terra Firma', 'Ar Ligeiro', 'Tóxica', 'Raio Verde');
+update shop_items set category = 'Espaço' where category is null and name in ('Galáxia', 'Pôr do Sol', 'Fénix', 'Foguete');
+update shop_items set category = 'Neon' where category is null and name in ('Neon Cyber', 'Matrix', 'Aurora', 'Trovão');
+update shop_items set category = 'Luxo' where category is null and name in ('VIP Ouro', 'Diamante', 'Ouro Real');
+update shop_items set category = 'Doce' where category is null and name in ('Doce', 'Candy');
+update shop_items set category = 'Retrô' where category is null and name in ('Moldura Retrô');
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.29
 -- ============================================================

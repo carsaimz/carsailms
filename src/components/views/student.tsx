@@ -25,6 +25,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
+import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
@@ -232,6 +233,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const [asgBusy, setAsgBusy] = useState(false)
   // v2.21: aula ao vivo — relógio para estado/countdown (actualiza a cada 30s)
   const [nowTs, setNowTs] = useState<number>(() => Date.now())
+  // v2.29: sala Jitsi embutida desta aula
+  const [embed, setEmbed] = useState<{ room: string; title: string } | null>(null)
   useEffect(() => {
     const iv = setInterval(() => setNowTs(Date.now()), 30000)
     return () => clearInterval(iv)
@@ -623,9 +626,15 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   {liveState === 'ongoing' && (
                     <div className="border rounded-xl p-5 text-center bg-rose-500/5 space-y-3">
                       <p className="text-sm font-semibold text-rose-600 flex items-center justify-center gap-2"><span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse inline-block" /> {t('live.inProgress')}</p>
-                      {lesson.live_url ? (
+                      {lesson.live_url && !jitsiRoomFor(lesson.id, lesson.live_url) && (
                         <Button onClick={() => window.open(lesson.live_url as string, '_blank', 'noopener')} data-testid="join-live">{t('live.join')}</Button>
-                      ) : <p className="text-xs text-muted-foreground">{t('live.noUrl')}</p>}
+                      )}
+                      {/* v2.29: sala Jitsi embutida (link meet.jit.si ou sala automática da aula) */}
+                      {jitsiRoomFor(lesson.id, lesson.live_url) && (
+                        <Button onClick={() => setEmbed({ room: jitsiRoomFor(lesson.id, lesson.live_url) as string, title: lesson.title })} data-testid="join-live-embed">
+                          <Video className="w-4 h-4 mr-1.5" /> {t('live.embedJoin')}
+                        </Button>
+                      )}
                     </div>
                   )}
                   {liveState === 'ended' && <p className="text-sm text-muted-foreground text-center py-4">{t('live.ended')}</p>}
@@ -696,6 +705,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           </Card>
         </div>
       </div>
+
+      {/* v2.29: sala Jitsi embutida desta aula */}
+      <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
     </div>
   )
 }
@@ -1669,10 +1681,12 @@ export function SupportPage() {
 }
 
 // ─── v2.19: Notificações — página partilhada (estudante, formador e caixa de entrada admin) ───
+// v2.29: clicar abre um modal com os detalhes completos + botão do link anexado
 export function NotificationsPage({ testid = 'notifications', showTitle = true }: { testid?: string; showTitle?: boolean }) {
   const { t } = useI18n()
   const { navigate } = useApp()
   const [notifs, setNotifs] = useState<(Record<string, unknown>)[] | null>(null)
+  const [detail, setDetail] = useState<Record<string, unknown> | null>(null)
 
   const load = useCallback(() => {
     api.view<(Record<string, unknown>)[]>('notifications_for_me').then((r) => setNotifs(r.data || [])).catch(() => setNotifs([]))
@@ -1686,12 +1700,26 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
     } catch { /* silencioso */ }
   }
 
-  const open = async (n: Record<string, unknown>) => {
+  const markRead = (id: unknown) => {
+    fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mark_read', id }) }).catch(() => {})
+  }
+
+  /** v2.29: abrir o modal de detalhes (marca como lida sem navegar) */
+  const open = (n: Record<string, unknown>) => {
     if (!n.read_at && n.user_id) {
-      fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mark_read', id: n.id }) }).catch(() => {})
+      markRead(n.id)
+      setNotifs((ns) => (ns || []).map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)))
     }
-    const link = String(n.link || '')
-    if (link) { navigate(link.replace(/^\//, '')) } else { setTimeout(load, 300) }
+    setDetail(n)
+  }
+
+  /** v2.29: botão do link anexado — externo abre em nova janela, interno navega */
+  const openLink = () => {
+    const link = String(detail?.link || '')
+    setDetail(null)
+    if (!link) return
+    if (/^https?:\/\//i.test(link)) window.open(link, '_blank', 'noopener')
+    else navigate(link.replace(/^\//, ''))
   }
 
   const unread = (notifs || []).filter((n) => !n.read_at && n.user_id).length
@@ -1714,7 +1742,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
         const isUnread = !n.read_at && !!n.user_id
         const link = String(n.link || '')
         return (
-          <Card key={String(n.id)} className={`py-0 transition-colors ${link ? 'cursor-pointer hover:shadow-md' : ''} ${isUnread ? 'border-orange-500/40' : ''}`} onClick={() => open(n)}>
+          <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''}`} onClick={() => open(n)}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
@@ -1723,15 +1751,45 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
                     {isUnread && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden />}
                     {String(n.title)}
                   </p>
-                  {n.message ? <p className="text-sm text-muted-foreground mt-0.5">{String(n.message)}</p> : null}
+                  {n.message ? <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{String(n.message)}</p> : null}
                   <p className="text-xs text-muted-foreground mt-1">{fmtDate(String(n.created_at))}</p>
                 </div>
-                {link && <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />}
+                <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
             </CardContent>
           </Card>
         )
       })}
+
+      {/* v2.29: modal de detalhes da notificação */}
+      <Dialog open={!!detail} onOpenChange={(o) => { if (!o) setDetail(null) }}>
+        <DialogContent className="max-w-lg" data-testid="notification-detail">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 pr-6">
+              {detail && <Badge variant="outline" className={`shrink-0 ${typeStyle(String(detail.type || 'info'))}`}>{t(`nf.type.${String(detail.type || 'info')}`)}</Badge>}
+              <span className="line-clamp-2 text-base">{detail ? String(detail.title) : ''}</span>
+            </DialogTitle>
+          </DialogHeader>
+          {detail && (
+            <div className="space-y-4">
+              {detail.message
+                ? <p className="text-sm leading-relaxed whitespace-pre-wrap rounded-xl bg-secondary/40 p-4">{String(detail.message)}</p>
+                : <p className="text-sm text-muted-foreground">{t('nf.noMessage')}</p>}
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> {t('nf.receivedAt')}: {fmtDateTime(String(detail.created_at))}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {!!detail.link && (
+                  <Button onClick={openLink} data-testid="notification-open-link">
+                    <ArrowRight className="w-4 h-4 mr-1.5" /> {t('nf.openLink')}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setDetail(null)}>{t('c.close')}</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -1862,9 +1920,11 @@ type StudentLiveRow = { id: string; course_id: string; course_title: string; tit
 
 export function StudentLive() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, profile } = useApp()
   const [rows, setRows] = useState<StudentLiveRow[] | null>(null)
   const [nowTs, setNowTs] = useState(() => Date.now())
+  // v2.29: sala Jitsi embutida — { room, title } da aula aberta
+  const [embed, setEmbed] = useState<{ room: string; title: string } | null>(null)
 
   useEffect(() => {
     api.view<StudentLiveRow[]>('student_live').then((r) => setRows(r.data)).catch(() => setRows([]))
@@ -1906,10 +1966,16 @@ export function StudentLive() {
             <div className="space-y-2.5">
               <p className="text-sm font-semibold text-rose-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse inline-block" /> {t('live.inProgress')}</p>
               <div className="flex flex-wrap gap-2">
-                {r.live_url && <Button size="sm" onClick={() => window.open(r.live_url as string, '_blank', 'noopener')} data-testid={`join-live-${r.id}`}>{t('live.join')}</Button>}
+                {r.live_url && !jitsiRoomFor(r.id, r.live_url) && <Button size="sm" onClick={() => window.open(r.live_url as string, '_blank', 'noopener')} data-testid={`join-live-${r.id}`}>{t('live.join')}</Button>}
+                {/* v2.29: sala Jitsi embutida (link meet.jit.si ou sala automática da aula) */}
+                {jitsiRoomFor(r.id, r.live_url) && (
+                  <Button size="sm" onClick={() => setEmbed({ room: jitsiRoomFor(r.id, r.live_url) as string, title: r.title })} data-testid={`join-live-embed-${r.id}`}>
+                    <Video className="w-4 h-4 mr-1.5" /> {t('live.embedJoin')}
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => goLesson(r)}>{t('live.goRoom')}</Button>
               </div>
-              {!r.live_url && <p className="text-xs text-muted-foreground">{t('live.noUrl')}</p>}
+              {!r.live_url && <p className="text-xs text-muted-foreground">{t('live.embedAutoStudent')}</p>}
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4">
@@ -1952,6 +2018,9 @@ export function StudentLive() {
           </div>
         </>
       )}
+
+      {/* v2.29: sala Jitsi embutida */}
+      <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
     </div>
   )
 }

@@ -37,7 +37,7 @@ const ALLOWED: Record<string, string[]> = {
   // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
   prem_grants: ['id', 'user_id', 'payment_id', 'plan', 'course_quota', 'courses_used', 'coupon_code', 'coupon_uses_total', 'coupon_uses_left', 'status', 'expires_at', 'created_at'],
   course_wishlist: ['id', 'user_id', 'course_id', 'created_at'],
-  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color'],
+  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category'],
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],

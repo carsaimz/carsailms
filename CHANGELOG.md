@@ -1,3 +1,20 @@
+## [v2.29.0] — 2026-09-21
+
+### Features
+- feat: **native Jitsi embed for live classes** — every live lesson gets its own Jitsi room embedded in the platform (`src/components/lms/jitsi.tsx`): the instructor's "Live" page gains an **"Open room"** button, students join from the **"Ao vivo"** page and from the lesson room with **"Join (embedded)"**; `meet.jit.si` links are embedded too, Meet/Zoom/Teams keep opening externally; localised UI, no watermark, external-window fallback when the script can't load. With **no external link set**, an automatic private room (`CarsaiLMS-<lessonId>`) is created for the lesson
+- feat: **notification details modal** — clicking a notification now opens a modal with the type badge, title, full message and received date instead of navigating instantly; a dedicated **"Open attached link"** button opens external links in a new window and navigates internally for platform links; unread notifications are marked as read when opened
+- feat: **shop tabs with unique cosmetics + filters** — the catalogue is now split into **Tags / Frames / VIP tabs** (each showing only its own items, counts in the tab labels) with a filter bar per tab: **search**, **category**, **rarity**, **sort** (price ↑/↓, rarity) and toggles for **animated only**, **owned only** and **affordable with current points**
+- feat: **rich profile page** — the profile now shows identity with equipped frame/tag/VIP + ranking position, stat cards (points, enrolled, completed, certificates, cosmetics), a **"My cosmetics"** section with purchased items and equip/unequip buttons, the **enrolled courses list** with progress bars and in-progress/completed states, and a **"Collections"** section (certificates with serial + verify link, earned badges); editing form moved to an "Edit profile" card
+- feat: **cosmetic categories** — new `category` field on shop items (admin-editable, e.g. "Neon", "Luxury", "Seasons") that powers the shop category filter; seeded cosmetics got matching categories via idempotent schema updates
+
+### Fixes
+- fix: **course thumbnails are no longer cropped** — cards use a taller 16:10 cover and render the **full image** (`object-contain`) over a blurred backdrop of the same image; the course-detail hero uses the same treatment
+
+### Technical
+- chore: `CourseThumb` shared component (blurred backdrop + contained image); used by the course card and the detail hero
+- chore: schema v2.29 — `shop_items.category` column + category seeding (idempotent); `/api/data` ALLOWED list updated
+- chore: bump 2.29.0; i18n: 37 new keys × 8 languages (`live.embed*` ×9, `nf.*` ×3, `shop.*` ×14, `pf.*` ×11) — **0 missing**; schema-repair strings updated to v2.29
+
 ## [v2.28.0] — 2026-09-21
 
 ### Features

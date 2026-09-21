@@ -808,3 +808,29 @@ Stage Summary:
 - v2.28: o formador tem entradas directas para gerir Aulas, Avaliações e Ao vivo; o estudante tem a página Ao vivo com contagem e entrada directa
 - Sem alterações de schema — sem passos obrigatórios do utilizador
 - Deploy: commit 93b2f65 em main → Vercel; smoke workflow corre após o deploy
+
+---
+Task ID: 30
+Agent: Super Z (main)
+Task: v2.29 — embed nativo do Jitsi (aulas ao vivo), modal de detalhes nas notificações, loja em abas com filtros, perfil enriquecido, thumbnails sem cortes
+
+Work Log:
+- src/components/lms/jitsi.tsx (NOVO): carrega meet.jit.si/external_api.js uma vez por página; jitsiRoomFor(lessonId, liveUrl) extrai sala de links meet.jit.si ou gera sala automática "CarsaiLMS-<idDaAula>" quando não há link; JitsiDialog monta JitsiMeetExternalAPI (locale por idioma, sem marca d'água, prejoin desligado, displayName do utilizador) e limpa ao fechar; fallback "Abrir numa nova janela" quando o script falha
+- InstructorLive: botão "Abrir sala" (Video) por aula futura → sala embutida; links externos não-Jitsi mantêm botão externo; diálogo de agendamento ganhou dica verde live.embedAutoHint (sem link → sala automática)
+- StudentLive: botão "Entrar (incorporado)" nas aulas a decorrer (link meet.jit.si ou sala automática); sem URL mostra live.embedAutoStudent em vez de live.noUrl
+- LearnPage (painel live): botão "Entrar (incorporado)" quando a aula está a decorrer; JitsiDialog no fundo da página (state movido para o topo do componente — rules-of-hooks)
+- NotificationsPage (student/instructor/admin): clicar abre modal de detalhes (selo de tipo, título, mensagem completa com whitespace-pre-wrap, nf.receivedAt) + botão "Abrir link anexado" (http → window.open, interno → navigate) + Fechar; abrir marca como lida (optimista) e o card já não navega directamente; setNotifs optimista para o ponto de não-lida
+- ShopPage rework: abas Tags/Molduras/VIP com contadores (itens únicos por aba); barra de filtros — pesquisa (nome+descrição), categoria (distinta por aba), raridade, ordenação (preço ↑/↓, raridade com RARITY_ORDER), toggles só animados (animation≠none ou media_url), só possuídos, pontos suficientes; contador de resultados; Empty "sem resultados"; categoria mostrada no cartão (Gem); trocar de aba repõe categoria
+- ShopAdmin: campo Categoria no formulário (payload.category, placeholder shop.categoryPh) + categoria mostrada na lista
+- ProfilePage rework (admin.tsx, partilhado): identidade com moldura/tag equipadas (UserAvatar frame + TagChip) + VIP com validade (pf.vipUntil) + posição no ranking (my_gamification); 5 StatCards (pontos, inscrições, concluídos, certificados, cosméticos); secção "Os meus cosméticos" com previews (cosmeticPreview) e equipar/desequipar via api.shop('equip') + loadCosmetics; secção cursos inscritos (student_dashboard view) com thumbnail, progresso e badges em progresso/concluído + continuar; secção "Colecções" com certificados (série mono + botão Verificar → /verify?serial=) e medalhas (my_gamification.badges); formulário de edição em cartão "Editar perfil"; secção cursos oculta para formador/admin (RoleGuard de student/shop respeitado — botão loja só para não-formadores)
+- Thumbnail fix: novo CourseThumb em shared.tsx — imagem inteira (object-contain) sobre fundo desfocado (mesma imagem, blur-xl opacity-45 scale-125) dentro de capa aspect-[16/10]; usado no CourseCard e no herói do CourseDetailPage (public.tsx)
+- Schema v2.29: alter table shop_items add column if not exists category text + updates idempotentes de categorização dos itens semeados (Elementos/Espaço/Neon/Luxo/Doce/Retrô); pglast 475 statements
+- /api/data: ALLOWED shop_items += 'category'; types.ts ShopItem.category
+- i18n: scripts/add_i18n_v229.py — 37 chaves × 8 (live.embed* ×9 + openRoom, nf.openLink/receivedAt/noMessage, shop.search/all/filterCategory/category/categoryPh/sortBy/sortPrice*/sortRarity/animatedOnly/ownedOnly/affordableOnly/noResults/count, pf.cosmetics/cosmeticsEmpty/goShop/inProgress/collections/noCollections/editProfile/vipUntil/rank/vipActive/noCourses); scripts/bump_i18n_v229.py actualizou db.repairBtn/db.repairDone/db.sqlMissingFn para v2.29 (16+substituições); i18n-check 1567×8 = 0 em falta; audit 0 em falta
+- Bump 2.29.0: package.json, config.xml (22900), desktop/package.json, rodapé (bump-version.mjs)
+- Docs: CHANGELOG.md/CHANGELOG.pt.md secção v2.29.0; ROADMAP.md/ROADMAP.pt.md secção v2.29
+- Validação: tsc --noEmit 0 erros (fix: detail.link unknown → {!!detail.link}); eslint 0 erros no código novo (fix rules-of-hooks: useState do embed movido para o topo do LearnPage; disable unused removido do jitsi.tsx); npm run build OK; schema pglast OK
+
+Stage Summary:
+- v2.29 fecha os 5 pedidos da ronda: sala Jitsi embutida para aulas ao vivo (formador e estudante, com sala automática sem link externo), modal de detalhes nas notificações com botão do link anexado, loja em abas com cosméticos únicos e filtros completos, perfil enriquecido (cosméticos comprados/equipar, pontos, cursos, colecções) e thumbnails de curso sem corte
+- ⚠️ PASSO DO UTILIZADOR: para a nova coluna category aparecer (filtros da loja), re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.29" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados

@@ -6,13 +6,14 @@ import {
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
-  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck,
+  BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -23,10 +24,10 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
-import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip } from '@/components/lms/shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder } from '@/components/views/instructor'
-import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion } from '@/lib/types'
+import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion, ShopItem, ShopKind, MyCosmetics, Enrollment } from '@/lib/types'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
@@ -2437,19 +2438,54 @@ export function EmailAdmin() {
 // ─── Perfil partilhado ───────────────────────────────────────
 export function ProfilePage() {
   const { t } = useI18n()
-  const { profile, loadSession } = useApp()
+  const { profile, loadSession, loadCosmetics, navigate } = useApp()
   const [form, setForm] = useState({ full_name: '', phone: '', bio: '' })
   const [avatar, setAvatar] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // v2.29: página de perfil enriquecida — pontos, cosméticos comprados, cursos, colecções
+  const [points, setPoints] = useState<number | null>(null)
+  const [rank, setRank] = useState<number | null>(null)
+  const [badges, setBadges] = useState<{ code: string; name: string; icon: string; awarded_at: string }[]>([])
+  const [mine, setMine] = useState<MyCosmetics | null>(null)
+  const [courses, setCourses] = useState<(Enrollment & { course_title?: string; thumbnail_base64?: string | null })[] | null>(null)
+  const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
+  const [equipping, setEquipping] = useState<string | null>(null)
 
   useEffect(() => {
-    if (profile) {
-      setForm({ full_name: profile.full_name || '', phone: (profile as Profile).phone || '', bio: (profile as Profile).bio || '' })
-      setAvatar(profile.avatar_base64 || null)
+    if (!profile) return
+    setForm({ full_name: profile.full_name || '', phone: (profile as Profile).phone || '', bio: (profile as Profile).bio || '' })
+    setAvatar(profile.avatar_base64 || null)
+    // gamificação: pontos, posição no ranking e medalhas (silencioso)
+    api.view<{ points: number; rank: number; badges: { code: string; name: string; icon: string; awarded_at: string }[] | null }>('my_gamification')
+      .then((r) => { setPoints(r.data?.points ?? 0); setRank(r.data?.rank ?? null); setBadges(r.data?.badges || []) })
+      .catch(() => { setPoints(null); setBadges([]) })
+    // cosméticos comprados
+    api.view<MyCosmetics>('my_cosmetics').then((r) => setMine(r.data || null)).catch(() => setMine(null))
+    // cursos: inscrições do estudante (formador/admin não mostram esta secção)
+    if (profile.role === 'student') {
+      api.view<{ courses: (Enrollment & { course_title?: string; thumbnail_base64?: string | null })[] }>('student_dashboard')
+        .then((r) => setCourses(r.data?.courses || [])).catch(() => setCourses([]))
+    } else {
+      setCourses([])
     }
+    // certificados próprios + título dos cursos (colecções)
+    api.data<Certificate>({ op: 'select', table: 'certificates', filters: [{ op: 'eq', col: 'user_id', val: profile.id }], order: { col: 'issued_at', ascending: false } })
+      .then(async (r) => {
+        const list = (r.data as unknown as Certificate[]) || []
+        const ids = [...new Set(list.map((c) => c.course_id))]
+        if (ids.length > 0) {
+          try {
+            const cr = await api.data<Course>({ op: 'select', table: 'courses', filters: [{ op: 'in', col: 'id', val: ids }] })
+            const byId = new Map(((cr.data as unknown as Course[]) || []).map((c) => [c.id, c.title]))
+            setCerts(list.map((c) => ({ ...c, course_title: byId.get(c.course_id) })))
+          } catch { setCerts(list) }
+        } else setCerts(list)
+      })
+      .catch(() => setCerts([]))
   }, [profile])
 
   if (!profile) return <Loading />
+
   const save = async () => {
     setBusy(true)
     try {
@@ -2459,12 +2495,173 @@ export function ProfilePage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
+  // v2.29: equipar/desequipar cosmético a partir do perfil
+  const equipCosmetic = async (item: ShopItem, on: boolean) => {
+    setEquipping(item.id)
+    try {
+      await api.shop('equip', item.id, on)
+      const r = await api.view<MyCosmetics>('my_cosmetics')
+      setMine(r.data || null)
+      await loadCosmetics()
+      toast.success(on ? t('shop.equipped') : t('shop.unequipped'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEquipping(null) }
+  }
+
+  const isVip = mine?.vip_until ? new Date(mine.vip_until) > new Date() : false
+  const equippedTag = mine?.items.find((i) => i.id === mine?.equipped_tag_id) || null
+  const equippedFrame = mine?.items.find((i) => i.id === mine?.equipped_frame_id) || null
+  const enrolledCount = courses?.length ?? 0
+  const completedCount = courses?.filter((c) => c.is_completed).length ?? 0
+  const collectionsEmpty = !certs?.length && badges.length === 0 && completedCount === 0
+
+  /** mini-pré-visualização do cosmético no perfil */
+  const cosmeticPreview = (item: ShopItem) => {
+    if (item.kind === 'frame') return <UserAvatar name="C" className="w-12 h-12 text-lg" frame={{ color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url }} />
+    if (item.kind === 'tag') return <TagChip tag={{ name: item.name, icon: item.icon, color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url, text_color: item.text_color }} className="text-xs px-3 py-1" />
+    return <span className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center"><Crown className="w-6 h-6 text-black/70" /></span>
+  }
+
   return (
-    <div className="max-w-2xl mx-auto space-y-6" data-testid="profile-page">
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="profile-page">
       <h1 className="text-2xl font-bold">{t('n.profile')}</h1>
+
+      {/* identidade + estatísticas */}
+      <Card className="py-0"><CardContent className="p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <UserAvatar src={avatar} name={profile.full_name} rounded="rounded-2xl" className="w-16 h-16 text-2xl" frame={equippedFrame ? { color_from: equippedFrame.color_from, color_to: equippedFrame.color_to, shape: equippedFrame.shape, animation: equippedFrame.animation, media_url: equippedFrame.media_url } : null} />
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-lg flex items-center gap-2 flex-wrap">
+              <span className="truncate">{profile.full_name}</span>
+              {equippedTag && <TagChip tag={{ name: equippedTag.name, icon: equippedTag.icon, color_from: equippedTag.color_from, color_to: equippedTag.color_to, shape: equippedTag.shape, animation: equippedTag.animation, media_url: equippedTag.media_url, text_color: equippedTag.text_color }} />}
+              {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
+            </p>
+            <p className="text-sm text-muted-foreground truncate">{profile.email} · {t(`r.${profile.role}`)}</p>
+            {isVip && mine?.vip_until && <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('pf.vipUntil').replace('{date}', fmtDate(mine.vip_until))}</p>}
+            {rank !== null && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Trophy className="w-3.5 h-3.5 text-amber-500" /> {t('pf.rank')}: #{rank}</p>}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5" data-testid="profile-stats">
+          <StatCard icon={Star} label={t('gm.myPoints')} value={points ?? '—'} tone="amber" />
+          <StatCard icon={BookOpen} label={t('st.enrolled')} value={enrolledCount} tone="primary" />
+          <StatCard icon={CheckCircle2} label={t('st.completed')} value={completedCount} tone="green" />
+          <StatCard icon={Award} label={t('st.certs')} value={certs?.length ?? 0} tone="violet" />
+          <StatCard icon={ShoppingBag} label={t('pf.cosmetics')} value={mine?.items?.length ?? 0} tone="amber" />
+        </div>
+      </CardContent></Card>
+
+      {/* v2.29: cosméticos comprados — equipar/desequipar aqui mesmo */}
+      <section data-testid="profile-cosmetics">
+        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-500" /> {t('pf.cosmetics')}</h2>
+        {mine && mine.items.length > 0 ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {mine.items.map((item) => {
+              const equipped = item.kind === 'tag' ? mine.equipped_tag_id === item.id : item.kind === 'frame' ? mine.equipped_frame_id === item.id : false
+              return (
+                <Card key={item.id} className="py-0">
+                  <CardContent className="p-4 flex flex-col items-center gap-2 text-center">
+                    {cosmeticPreview(item)}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm truncate">{item.icon} {item.name}</p>
+                      <p className="text-[11px] text-muted-foreground">{t(`shop.kind_${item.kind}`)}{item.category ? ` · ${item.category}` : ''}</p>
+                    </div>
+                    {item.kind === 'vip' ? (
+                      <Badge variant="outline" className="text-amber-600 border-amber-500/40">{t('pf.vipActive')}</Badge>
+                    ) : equipped ? (
+                      <Button variant="outline" size="sm" className="w-full" onClick={() => void equipCosmetic(item, false)} disabled={equipping === item.id} data-testid={`profile-unequip-${item.id}`}>
+                        {equipping === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" className="w-full" onClick={() => void equipCosmetic(item, true)} disabled={equipping === item.id} data-testid={`profile-equip-${item.id}`}>
+                        {equipping === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        ) : (
+          <Empty icon={ShoppingBag} title={t('pf.cosmeticsEmpty')}
+            action={profile.role !== 'instructor' ? <Button onClick={() => navigate('student/shop')}>{t('pf.goShop')}</Button> : undefined} />
+        )}
+      </section>
+
+      {/* v2.29: cursos inscritos (estudante) — em progresso e concluídos */}
+      {profile.role !== 'instructor' && (
+        <section data-testid="profile-courses">
+          <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><BookOpen className="w-5 h-5 text-primary" /> {t('n.myCourses')}</h2>
+          {courses === null ? <Loading /> : courses.length === 0 ? <Empty icon={BookOpen} title={t('pf.noCourses')} action={<Button onClick={() => navigate('courses')}>{t('live.browseCourses')}</Button>} /> : (
+            <div className="space-y-2.5">
+              {courses.map((e) => (
+                <Card key={e.id} className="py-0">
+                  <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                    <div className="w-16 h-11 rounded-lg overflow-hidden bg-secondary shrink-0">
+                      {e.thumbnail_base64 ? <img src={e.thumbnail_base64} alt={e.course_title || ''} className="w-full h-full object-cover" /> : null}
+                    </div>
+                    <div className="flex-1 min-w-40">
+                      <p className="text-sm font-medium line-clamp-1">{e.course_title || '—'}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Progress value={e.progress} className="flex-1 h-1.5" />
+                        <span className="text-xs font-semibold tabular-nums">{e.progress}%</span>
+                      </div>
+                    </div>
+                    {e.is_completed
+                      ? <Badge className="bg-emerald-600 shrink-0"><CheckCircle2 className="w-3 h-3 mr-1" /> {t('st.completed')}</Badge>
+                      : <Badge variant="outline" className="text-orange-600 border-orange-500/40 shrink-0">{t('pf.inProgress')}</Badge>}
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('student/learn', { course: e.course_id })}>
+                      {e.is_completed ? t('co.viewCourse') : t('st.sugContinue')} <PlayCircle className="w-3.5 h-3.5 ml-1" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* v2.29: colecções — certificados, medalhas e cursos concluídos */}
+      <section data-testid="profile-collections">
+        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-500" /> {t('pf.collections')}</h2>
+        {collectionsEmpty ? <Empty icon={Trophy} title={t('pf.noCollections')} /> : (
+          <div className="space-y-4">
+            {(certs?.length ?? 0) > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">{t('n.certificates')} ({certs!.length})</p>
+                {certs!.map((c) => (
+                  <Card key={c.id} className="py-0">
+                    <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                      <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
+                      <div className="flex-1 min-w-40">
+                        <p className="text-sm font-medium line-clamp-1">{c.course_title || '—'}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{t('st.certSerial')}: {c.serial} · {fmtDate(c.issued_at)}</p>
+                      </div>
+                      <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('verify', { serial: c.serial })}>{t('verify.btn')}</Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+            {badges.length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-muted-foreground mb-2">{t('gm.myBadges')} ({badges.length})</p>
+                <div className="flex flex-wrap gap-2">
+                  {badges.map((b) => (
+                    <span key={b.code} className="inline-flex items-center gap-1.5 rounded-full border bg-secondary/40 px-3 py-1.5 text-xs font-medium">
+                      <span aria-hidden>{b.icon}</span> {b.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* editar perfil */}
       <Card className="py-0"><CardContent className="p-6 space-y-4">
+        <h2 className="font-semibold flex items-center gap-2"><Pencil className="w-4 h-4 text-muted-foreground" /> {t('pf.editProfile')}</h2>
         <div className="flex items-center gap-4">
-          <UserAvatar src={avatar} name={profile.full_name} rounded="rounded-2xl" className="w-16 h-16 text-2xl" />
+          <UserAvatar src={avatar} name={form.full_name} rounded="rounded-2xl" className="w-14 h-14 text-xl" />
           <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
             <Upload className="w-4 h-4" /> {t('c.avatar')}
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setAvatar(await fileToBase64(f, 300)) }} />
@@ -2474,7 +2671,7 @@ export function ProfilePage() {
         <div><Label>{t('c.email')}</Label><Input value={profile.email} disabled className="mt-1.5 opacity-60" /></div>
         <div><Label>{t('c.phone')}</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1.5" /></div>
         <div><Label>{t('c.bio')}</Label><Textarea rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1.5" /></div>
-        <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+        <Button onClick={save} disabled={busy} className="w-full"><Save /> {t('c.save')}</Button>
       </CardContent></Card>
     </div>
   )
