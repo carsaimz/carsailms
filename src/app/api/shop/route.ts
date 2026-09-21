@@ -75,7 +75,8 @@ export async function POST(req: NextRequest) {
       const base = cur > new Date() ? cur : new Date()
       const days = Math.max(1, Number(item.duration_days || 30))
       const until = new Date(base.getTime() + days * 86_400_000)
-      await client.from('profiles').update({ vip_until: until.toISOString() } as never).eq('id', profile.id)
+      // v2.26: VIP da loja mantém acesso total aos cursos pagos (vip_source='shop')
+      await client.from('profiles').update({ vip_until: until.toISOString(), vip_source: 'shop' } as never).eq('id', profile.id)
     } else {
       await client.from('user_cosmetics').insert({ user_id: profile.id, item_id: item.id, equipped: false } as never)
     }

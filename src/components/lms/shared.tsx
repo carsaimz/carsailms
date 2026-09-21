@@ -118,10 +118,25 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
   )
 }
 
+/** v2.26: classes CSS de animação dos cosméticos (definidas em globals.css) */
+export const COS_ANIM_CLASSES: Record<string, string> = {
+  shine: 'cos-anim-shine',
+  pulse: 'cos-anim-pulse',
+  rainbow: 'cos-anim-rainbow',
+  bounce: 'cos-anim-bounce',
+  float: 'cos-anim-float',
+  glow: 'cos-anim-glow',
+}
+
+const HEXAGON_CLIP = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)'
+const SHIELD_CLIP = 'polygon(0% 0%, 100% 0%, 100% 60%, 50% 100%, 0% 60%)'
+
 /**
  * v2.15 — Avatar do utilizador: mostra a imagem de perfil (avatar_base64) quando existe,
  * senão a inicial do nome num gradiente. Usado em todas as áreas (sidebars, header, chat).
  * v2.18 — Molduras da loja: `frame` desenha um anel com gradiente à volta do avatar.
+ * v2.26 — Molduras avançadas: forma (ring/quadrada/hexágono), animação e GIF (media_url)
+ *         como camada animada por cima do anel (o centro fica tapado pelo avatar).
  */
 export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbackClass = 'from-orange-500 to-rose-600', rounded = 'rounded-full', frame }: {
   src?: string | null
@@ -129,7 +144,7 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
   className?: string
   fallbackClass?: string
   rounded?: string
-  frame?: { color_from: string; color_to: string } | null
+  frame?: { color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null } | null
 }) {
   const initial = (name || 'U').trim().charAt(0).toUpperCase()
   const inner = src ? (
@@ -140,13 +155,20 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
     </div>
   )
   if (frame?.color_from && frame?.color_to) {
+    // v2.26: a forma da moldura tem prioridade sobre o arredondamento base
+    const shape = frame.shape === 'square' ? 'rounded-xl' : frame.shape === 'hexagon' ? 'rounded-none' : rounded
+    const clip: React.CSSProperties | undefined = frame.shape === 'hexagon' ? { clipPath: HEXAGON_CLIP } : undefined
+    const anim = COS_ANIM_CLASSES[frame.animation || ''] || ''
     return (
       <span
-        className={cn('inline-flex items-center justify-center shrink-0 p-[2.5px]', rounded === 'rounded-full' ? 'rounded-full' : rounded)}
-        style={{ background: `linear-gradient(135deg, ${frame.color_from}, ${frame.color_to})` }}
+        className={cn('relative inline-flex items-center justify-center shrink-0 p-[2.5px]', shape, anim)}
+        style={{ background: `linear-gradient(135deg, ${frame.color_from}, ${frame.color_to})`, ...(clip || {}) }}
         data-testid="avatar-frame"
       >
-        <span className={cn('inline-flex p-[1.5px] bg-background', rounded === 'rounded-full' ? 'rounded-full' : rounded, className)}>
+        {frame.media_url ? (
+          <img src={frame.media_url} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ borderRadius: 'inherit' }} />
+        ) : null}
+        <span className={cn('relative inline-flex p-[1.5px] bg-background', shape, className)} style={clip}>
           {inner}
         </span>
       </span>
@@ -161,16 +183,51 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
   )
 }
 
-/** Chip de tag equipada (loja v2.18) — aparece ao lado do nome. */
-export function TagChip({ tag, className }: { tag: { name: string; icon?: string; color_from: string; color_to: string } | null; className?: string }) {
+/** Chip de tag equipada (loja v2.18) — aparece ao lado do nome.
+ *  v2.26: suporta formas (pill/rounded/square/hexagon/shield), animações
+ *  (shine/pulse/rainbow/bounce/float/glow) e GIFs (media_url). */
+export type TagInfo = {
+  name: string
+  icon?: string
+  color_from: string
+  color_to: string
+  shape?: string | null
+  animation?: string | null
+  media_url?: string | null
+  text_color?: string | null
+}
+
+/** v2.26: estilo de forma para tags (borderRadius/clipPath) */
+function tagShapeStyle(shape?: string | null): React.CSSProperties {
+  switch (shape) {
+    case 'square': return { borderRadius: 6 }
+    case 'rounded': return { borderRadius: 10 }
+    case 'hexagon': return { clipPath: HEXAGON_CLIP }
+    case 'shield': return { clipPath: SHIELD_CLIP }
+    default: return {}
+  }
+}
+
+export function TagChip({ tag, className }: { tag: TagInfo | null; className?: string }) {
   if (!tag) return null
+  const anim = COS_ANIM_CLASSES[tag.animation || ''] || ''
+  const shape = tagShapeStyle(tag.shape)
   return (
     <span
-      className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide shrink-0', className)}
-      style={{ background: `linear-gradient(135deg, ${tag.color_from}, ${tag.color_to})` }}
+      className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shrink-0 relative overflow-hidden', anim, className)}
+      style={{
+        background: `linear-gradient(135deg, ${tag.color_from}, ${tag.color_to})`,
+        color: tag.text_color || '#fff',
+        ...shape,
+      }}
       data-testid="equipped-tag"
     >
-      <span aria-hidden>{tag.icon || '✨'}</span> {tag.name}
+      {tag.media_url ? (
+        <img src={tag.media_url} alt="" aria-hidden className="w-3.5 h-3.5 rounded object-cover shrink-0 relative z-[1]" />
+      ) : (
+        <span aria-hidden className="relative z-[1]">{tag.icon || '✨'}</span>
+      )}
+      <span className="relative z-[1]">{tag.name}</span>
     </span>
   )
 }

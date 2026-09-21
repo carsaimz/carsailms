@@ -5,6 +5,42 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.26 — Kufuta kumbukumbu
+  'ad.clearLogs': 'Futa', 'ad.clearLogsTitle': 'Futa kumbukumbu za shughuli',
+  'ad.clearLogsDesc': 'Hufuta kumbukumbu za shughuli za msimamizi. Ufutaji wenyewe hurekodiwa kama kipengele kipya pekee.',
+  'ad.clearBefore': 'Futa zile kabla ya (hiari)', 'ad.clearBeforeHint': 'Bila tarehe = futa zote.',
+  'ad.logsCleared': 'Kumbukumbu {n} zimefutwa', 'ad.clearChat': 'Futa mazungumzo', 'ad.clearChatConfirm': 'Ufute mazungumzo YOTE ya chatbot? Kitendo hiki hakiwezi kurejeshwa.',
+  // v2.26 — Rekebisha schema
+  'db.repairTitle': 'Rekebisha schema', 'db.repairDesc': 'Inatumia tena supabase/schema.sql — inatatua hitilafu ya “exec_sql haipo” na kuunda majedwali mapya, bila SQL Editor.',
+  'db.repairBtn': 'Tumia schema v2.26', 'db.repairBusy': 'Inatuma…', 'db.repairDone': 'Schema imetumwa kwa mafanikio — kila kitu sasa ni v2.26.',
+  'db.repairNeed': 'Hakuna chanzo cha muunganisho — weka SUPABASE_DB_URL au SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF kwenye vigezo vya Vercel, au weka connection string hapa chini.',
+  'db.repairDbUrl': 'Connection string (hiari ikiwa imewekwa kwenye seva)', 'db.repairHint': 'Inaweza kurudiwarishwa: unaweza kuiendesha mara nyingi bila kupoteza data.', 'db.repairGo': '→ Rekebisha schema',
+  // v2.26 — Premium kwa mgao + kuponi
+  'prem.bQuota': 'Kozi {n} za kuchaguliwa wakati wa usajili', 'prem.bCoupon': 'Kuponi inayozalishwa kiotomatiki na matumizi {n} (punguzo 100%)',
+  'prem.bVipBadge': 'Kiwango cha VIP chenye beji ya kipekee', 'prem.bCosmetics': 'Ufikiaji wa mapema wa kosmetiki mpya za duka', 'prem.bSupport': 'Msaada wa kipaumbele',
+  'prem.quotaTitle': 'Mgao wa kozi', 'prem.quotaLeft': 'kozi unazoweza kufungua bado', 'prem.chooseCourses': 'Chagua kozi',
+  'prem.couponTitle': 'Kuponi yako', 'prem.couponUses': 'matumizi {n} yamebaki', 'prem.copyCode': 'Nakili kodi', 'prem.copied': 'Imenakiliwa!',
+  // v2.26 — Kosmetiki za hali ya juu
+  'shop.shape': 'Umbo', 'shop.animation': 'Mwendo', 'shop.media': 'GIF / picha', 'shop.mediaLoaded': 'Media imepakiwa', 'shop.mediaTooBig': 'Faili likubwa mno (kikomo 600 KB)', 'shop.textColor': 'Rangi ya maandishi',
+  'shop.shape_pill': 'Pilula', 'shop.shape_rounded': 'Yenye miringo', 'shop.shape_square': 'Mraba', 'shop.shape_hexagon': 'Mstatili sita', 'shop.shape_shield': 'Ngao', 'shop.shape_ring': 'Peti',
+  'shop.anim_none': 'Bila mwendo', 'shop.anim_shine': 'Mng\'ao', 'shop.anim_pulse': 'Kupasua', 'shop.anim_rainbow': 'Upinde wa mvua', 'shop.anim_bounce': 'Kuruka', 'shop.anim_float': 'Kuelea', 'shop.anim_glow': 'Kung\'aa',
+  // v2.26 — Vipendwa
+  'st.favorites': 'Vipendwa', 'co.faved': 'Kimeongezwa kwenye vipendwa', 'co.unfaved': 'Kimeondolewa kwenye vipendwa', 'co.viewCourse': 'Ona kozi',
+  // v2.26 — Kozi/mgao
+  'co.vipIncluded': 'Imejumlishwa na VIP', 'co.quotaCovered': 'Imejumlishwa na mgao wako wa Premium ({n} zimebaki)',
+  'st.quotaIncluded': 'Mgao wa Premium unatumika', 'st.quotaIncludedHint': 'Una kozi {n} za mgao — jiandikishe moja kwa moja bila kulipa.',
+  // v2.26 — Daraja la umma
+  'n.ranking': 'Daraja', 'rank.title': 'Daraja la wanafunzi', 'rank.sub': 'Wanafunzi 50 wenye pointi nyingi zaidi kwenye jukwaa',
+  'rank.empty': 'Hakuna pointi bado — shiriki kuonekana hapa!', 'rank.hint': 'Pata pointi kwa kukamilisha masomo, majaribio na kukagua kozi.',
+  // v2.26 — Thibitisha cheti
+  'n.verify': 'Thibitisha cheti', 'verify.title': 'Thibitisha cheti', 'verify.sub': 'Thibitisha uhalali wa cheti kwa namba ya mfululizo.',
+  'verify.placeholder': 'Namba ya mfululizo (mf.: CRS-XXXX-XXXX)', 'verify.btn': 'Thibitisha',
+  'verify.valid': 'Cheti halali', 'verify.notFoundTitle': 'Cheti hakipatikani', 'verify.notFound': 'Hakuna cheti linalolingana na namba hii. Angalia uandishi.',
+  'verify.issuedTo': 'Imetolewa kwa', 'verify.course': 'Kozi', 'verify.date': 'Tarehe ya kutoa',
+  // v2.26 — Mipangilio ya manufaa
+  'set.premQuota': 'Kozi kwa kila usajili (3-5)', 'set.premCouponUses': 'Matumizi ya kuponi iliyozalishwa (3-5)',
+  'set.premBenefitsHint': 'Kila usajili unaoidhinishwa unaunda manufaa yenye mgao huu wa kozi + kuponi ya kiotomatiki yenye matumizi haya (badala ya kufungua kozi zote).',
+
   // v2.25 — Malipo ya usajili
   'ck.title': 'Kamilisha usajili', 'ck.summary': 'Muhtasari wa oda',
   'ck.subtotal': 'Bei ya msingi', 'ck.total': 'Jumla',
@@ -355,7 +391,7 @@ export const SW: Dict = {
   'db.sqlOk': 'Sawa',
   'db.sqlRows': 'safu',
   'db.sqlTruncated': 'matokeo yamepunguzwa hadi',
-  'db.sqlMissingFn': 'Chakata cha exec_sql hakipo bado — ingiza tena supabase/schema.sql iliyosasishwa (v2.20).',
+  'db.sqlMissingFn': 'Chakata cha exec_sql hakipo bado — tumia kitufe cha “Rekebisha schema” hapo chini au ingiza tena supabase/schema.sql (v2.26).',
   'db.sqlNoServiceRole': 'Kihariri cha SQL kinahitaji kigezo cha mazingira SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'au endelea na',
   'au.oauthFailed': 'Imeshindikana kuingia kwa mtoa huduma wa nje.',
@@ -977,6 +1013,42 @@ export const SW: Dict = {
 // Chinês (simplificado)
 export const ZH: Dict = {
 
+  // v2.26 — 清除日志
+  'ad.clearLogs': '清除', 'ad.clearLogsTitle': '清除活动日志',
+  'ad.clearLogsDesc': '删除管理员活动记录。清除操作本身会作为唯一的新记录保留。',
+  'ad.clearBefore': '仅删除此日期之前的记录（可选）', 'ad.clearBeforeHint': '不填日期 = 全部删除。',
+  'ad.logsCleared': '已删除 {n} 条记录', 'ad.clearChat': '清除对话', 'ad.clearChatConfirm': '删除聊天机器人的全部对话？此操作无法撤销。',
+  // v2.26 — 修复架构
+  'db.repairTitle': '修复架构', 'db.repairDesc': '重新应用 supabase/schema.sql — 解决“exec_sql 函数不存在”的错误并创建新表，无需 SQL 编辑器。',
+  'db.repairBtn': '应用 v2.26 架构', 'db.repairBusy': '正在应用…', 'db.repairDone': '架构应用成功 — 现已全部更新至 v2.26。',
+  'db.repairNeed': '没有连接来源 — 请在 Vercel 环境变量中设置 SUPABASE_DB_URL 或 SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF，或在下方粘贴连接字符串。',
+  'db.repairDbUrl': '连接字符串（若服务器已设置则可选）', 'db.repairHint': '可重复执行：随意运行多次都不会丢失数据。', 'db.repairGo': '→ 修复架构',
+  // v2.26 — 按配额 + 优惠码的 Premium
+  'prem.bQuota': '订阅期内任选 {n} 门课程', 'prem.bCoupon': '自动生成优惠码，可用 {n} 次（100% 折扣）',
+  'prem.bVipBadge': 'VIP 身份与专属徽章', 'prem.bCosmetics': '优先体验商店新装扮', 'prem.bSupport': '优先客服支持',
+  'prem.quotaTitle': '课程配额', 'prem.quotaLeft': '门课程仍可解锁', 'prem.chooseCourses': '选择课程',
+  'prem.couponTitle': '你的优惠码', 'prem.couponUses': '剩余 {n} 次使用', 'prem.copyCode': '复制代码', 'prem.copied': '已复制！',
+  // v2.26 — 高级装扮
+  'shop.shape': '形状', 'shop.animation': '动画', 'shop.media': 'GIF / 图片', 'shop.mediaLoaded': '媒体已加载', 'shop.mediaTooBig': '文件过大（最多 600 KB）', 'shop.textColor': '文字颜色',
+  'shop.shape_pill': '胶囊', 'shop.shape_rounded': '圆角', 'shop.shape_square': '方形', 'shop.shape_hexagon': '六边形', 'shop.shape_shield': '盾形', 'shop.shape_ring': '圆环',
+  'shop.anim_none': '无动画', 'shop.anim_shine': '闪光', 'shop.anim_pulse': '脉动', 'shop.anim_rainbow': '彩虹', 'shop.anim_bounce': '弹跳', 'shop.anim_float': '漂浮', 'shop.anim_glow': '发光',
+  // v2.26 — 收藏
+  'st.favorites': '收藏', 'co.faved': '已加入收藏', 'co.unfaved': '已从收藏移除', 'co.viewCourse': '查看课程',
+  // v2.26 — 课程/配额
+  'co.vipIncluded': 'VIP 包含', 'co.quotaCovered': '由 Premium 配额覆盖（剩 {n} 门）',
+  'st.quotaIncluded': 'Premium 配额生效中', 'st.quotaIncludedHint': '你还有 {n} 门配额课程 — 直接报名，无需付费。',
+  // v2.26 — 公开排行榜
+  'n.ranking': '排行榜', 'rank.title': '学员排行榜', 'rank.sub': '平台积分最高的 50 名学员',
+  'rank.empty': '还没有积分记录 — 快来参与，登上榜单！', 'rank.hint': '完成课程、测验和评价课程即可获得积分。',
+  // v2.26 — 验证证书
+  'n.verify': '验证证书', 'verify.title': '验证证书', 'verify.sub': '通过序列号确认证书的真实性。',
+  'verify.placeholder': '序列号（例如：CRS-XXXX-XXXX）', 'verify.btn': '验证',
+  'verify.valid': '证书有效', 'verify.notFoundTitle': '未找到证书', 'verify.notFound': '没有证书与此序列号匹配。请检查输入是否正确。',
+  'verify.issuedTo': '颁发给', 'verify.course': '课程', 'verify.date': '颁发日期',
+  // v2.26 — 权益设置
+  'set.premQuota': '每份订阅的课程数 (3-5)', 'set.premCouponUses': '生成的优惠码可用次数 (3-5)',
+  'set.premBenefitsHint': '每笔获批订阅都会创建一份权益，包含此课程配额 + 相应使用次数的自动优惠码（而不是解锁全部课程）。',
+
   // v2.25 — 报名结账
   'ck.title': '完成报名', 'ck.summary': '订单摘要',
   'ck.subtotal': '基础价格', 'ck.total': '合计',
@@ -1327,7 +1399,7 @@ export const ZH: Dict = {
   'db.sqlOk': '成功',
   'db.sqlRows': '行',
   'db.sqlTruncated': '结果限制为',
-  'db.sqlMissingFn': 'exec_sql 函数尚不存在 — 请重新导入更新后的 supabase/schema.sql（v2.20）。',
+  'db.sqlMissingFn': 'exec_sql 函数尚不存在 — 请使用下方“修复架构”按钮，或重新导入 supabase/schema.sql（v2.26）。',
   'db.sqlNoServiceRole': 'SQL 编辑器需要环境变量 SUPABASE_SERVICE_ROLE_KEY。',
   'au.orContinue': '或使用以下方式继续',
   'au.oauthFailed': '无法通过外部提供商登录。',

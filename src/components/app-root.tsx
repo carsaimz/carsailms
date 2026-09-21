@@ -14,6 +14,7 @@ import {
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
+  RankingPage, VerifyPage,
 } from '@/components/views/public'
 import { InvoicePage } from '@/components/views/invoice'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
@@ -126,6 +127,8 @@ function Router() {
       case 'paths': return <PathsPage />
       case 'path': return <PathDetailPage id={q.id || ''} />
       case 'premium': return <PremiumPage />
+      case 'ranking': return <RankingPage />
+      case 'verify': return <VerifyPage />
       case 'instructor-profile': return <InstructorProfilePage id={q.id || ''} />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
       case 'invoice': return <SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate>

@@ -688,7 +688,7 @@ async function handleViews(req: NextRequest) {
           all('user_points'), all('profiles'), all('user_badges'), all('badges'), all('study_streaks'),
           all('user_cosmetics'), all('shop_items'),
         ])
-        const itemById = new Map((items as unknown as { id: string; kind: string; name: string; icon: string; color_from: string; color_to: string }[]).map((i) => [i.id, i]))
+        const itemById = new Map((items as unknown as { id: string; kind: string; name: string; icon: string; color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null; text_color?: string | null }[]).map((i) => [i.id, i]))
         const data = (up as unknown as { user_id: string; points: number; updated_at?: string }[])
           .map((p) => {
             const pr = (profiles as unknown as Profile[]).find((x) => x.id === p.user_id)
@@ -706,8 +706,8 @@ async function handleViews(req: NextRequest) {
               avatar_base64: pr?.avatar_base64 || null,
               streak: streak?.current_streak || 0,
               is_vip: !!vipUntil && vipUntil > new Date(),
-              tag: tag ? { name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to } : null,
-              frame: frame ? { color_from: frame.color_from, color_to: frame.color_to } : null,
+              tag: tag ? { name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to, shape: tag.shape, animation: tag.animation, media_url: tag.media_url, text_color: tag.text_color } : null,
+              frame: frame ? { color_from: frame.color_from, color_to: frame.color_to, shape: frame.shape, animation: frame.animation, media_url: frame.media_url } : null,
               badges: myBadges.map((b) => {
                 const def = (badges as unknown as { id: string; name: string; icon: string }[]).find((x) => x.id === b.badge_id)
                 return def ? { name: def.name, icon: def.icon } : null
@@ -725,9 +725,9 @@ async function handleViews(req: NextRequest) {
         if (!uid) return NextResponse.json({ data: null }, { status: 401 })
         const [owned, items, profileRow] = await Promise.all([
           all('user_cosmetics'), all('shop_items'),
-          C.from('profiles').select('equipped_tag_id, equipped_frame_id, vip_until').eq('id', uid).maybeSingle(),
+          C.from('profiles').select('equipped_tag_id, equipped_frame_id, vip_until, vip_source').eq('id', uid).maybeSingle(),
         ])
-        const pr = (profileRow.data || null) as unknown as { equipped_tag_id: string | null; equipped_frame_id: string | null; vip_until: string | null } | null
+        const pr = (profileRow.data || null) as unknown as { equipped_tag_id: string | null; equipped_frame_id: string | null; vip_until: string | null; vip_source: string | null } | null
         const itemIds = new Set((owned as unknown as { user_id: string; item_id: string }[]).filter((o) => o.user_id === uid).map((o) => o.item_id))
         const mine = (items as unknown as Row[]).filter((i) => itemIds.has(String(i.id)))
         return NextResponse.json({
@@ -736,6 +736,7 @@ async function handleViews(req: NextRequest) {
             equipped_tag_id: pr?.equipped_tag_id || null,
             equipped_frame_id: pr?.equipped_frame_id || null,
             vip_until: pr?.vip_until || null,
+            vip_source: pr?.vip_source || null,
           },
         })
       }
@@ -1120,6 +1121,63 @@ async function handleViews(req: NextRequest) {
             },
           },
         })
+      }
+
+      // v2.26: benefícios Premium activos do utilizador (quota + cupão)
+      case 'prem_my_grant': {
+        if (!uid) return NextResponse.json({ data: null })
+        try {
+          const g = await C.from('prem_grants')
+            .select('*')
+            .eq('user_id', uid)
+            .eq('status', 'active')
+            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+          return NextResponse.json({ data: g.data || null })
+        } catch { return NextResponse.json({ data: null }) }
+      }
+
+      // v2.26: verificação pública de certificado por número de série
+      case 'verify_certificate': {
+        const serial = String(params.serial || '').trim()
+        if (!serial) return NextResponse.json({ data: null })
+        try {
+          const r = await C.from('certificates')
+            .select('serial, issued_at, user_id, course_id')
+            .eq('serial', serial)
+            .maybeSingle()
+          const cert = (r.data as unknown as { serial: string; issued_at: string; user_id: string; course_id: string } | null) || null
+          if (!cert) return NextResponse.json({ data: null })
+          const [pr, cr] = await Promise.all([
+            C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
+            C.from('courses').select('title, slug').eq('id', cert.course_id).maybeSingle(),
+          ])
+          return NextResponse.json({
+            data: {
+              serial: cert.serial,
+              issued_at: cert.issued_at,
+              student: (pr.data as unknown as { full_name: string } | null)?.full_name || '—',
+              course: (cr.data as unknown as { title: string } | null)?.title || '—',
+              course_slug: (cr.data as unknown as { slug: string } | null)?.slug || null,
+            },
+          })
+        } catch { return NextResponse.json({ data: null }) }
+      }
+
+      // v2.26: favoritos do utilizador (com dados do curso)
+      case 'wishlist_mine': {
+        if (!uid) return NextResponse.json({ data: [] })
+        try {
+          const w = await C.from('course_wishlist').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+          const rows = (w.data || []) as unknown as { id: string; course_id: string; created_at: string }[]
+          if (!rows.length) return NextResponse.json({ data: [] })
+          const ids = rows.map((r) => r.course_id)
+          const crs = await C.from('courses').select('id, title, slug, price, discount_price, currency, is_free, thumbnail_base64, short_description').in('id', ids)
+          const byId = new Map(((crs.data || []) as unknown as Row[]).map((c) => [String(c.id), c]))
+          return NextResponse.json({ data: rows.map((r) => ({ ...r, course: byId.get(r.course_id) || null })) })
+        } catch { return NextResponse.json({ data: [] }) }
       }
 
       default:

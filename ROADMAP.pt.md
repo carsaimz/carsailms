@@ -241,10 +241,20 @@
 
 ---
 
+### v2.26 — Premium por quota/cupão, limpar logs, reparar schema, cosméticos avançados, ranking, verificação de certificados, favoritos (2026-09-21)
+
+- ✅ **Premium reformulado** (pedido do dono): a assinatura deixa de dar acesso a todos os cursos pagos — passa a criar um grant com **quota de cursos à escolha (3-5, configurável)** + **cupão automático gerado (3-5 usos, desconto 100%)** + estado VIP cosmético; VIP da loja mantém o acesso total (`vip_source` distingue)
+- ✅ **Limpar logs**: Admin → Logs (com filtro de data opcional) e Admin → CarsaiBot apagam registos por acção dedicada no servidor (sem depender de `exec_sql`)
+- ✅ **Reparar schema sem SQL Editor**: cartão "Reparar schema" no gestor de BD reaplica o schema.sql (env `SUPABASE_DB_URL`, connection string colada, ou Management API); editor SQL com fallback PostgreSQL directo quando o RPC `exec_sql` não existe
+- ✅ **Cosméticos avançados**: formas (pílula/quadrada/hexágono/escudo/anel), animações CSS (brilho/pulsar/arco-íris/saltar/flutuar/brilhar) e GIFs animados (`media_url`); 12 itens novos com GIFs gerados por `scripts/gen_cosmetic_gifs.py`
+- ✅ **Ranking público** (`/ranking`): top 50 por pontos com pódio e cosméticos visíveis
+- ✅ **Verificar certificado** (`/verify`): consulta pública por número de série; QR dos certificados aponta para a página
+- ✅ **Favoritos**: coração no curso + secção no painel do estudante (`course_wishlist`)
+
 ## 🔜 Próximos itens / Next up (TODO)
 
 ### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.24: knowledge com source `file` + `file_name`, `payments/donations.provider|checkout_ref`, `lessons.subtitles`, tabelas `shop_items`/`shop_purchases`/`user_cosmetics`, `ads`, colunas de perfil `equipped_tag_id/equipped_frame_id/vip_until` — tudo idempotente, seguro re-executar) — **bloqueante para loja, anúncios, legendas, ficheiros RAG e pagamentos automáticos**
+- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.26: `prem_grants`, `course_wishlist`, `vip_source`, colunas de cosméticos `shape/animation/media_url/text_color` + 12 itens novos) — ou usar o novo cartão **"Reparar schema"** no Admin → Base de dados (sem SQL Editor) — **necessário para premium por quota/cupão, favoritos e cosméticos avançados**
 - [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
 - [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
 - [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`

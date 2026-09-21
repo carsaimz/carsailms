@@ -30,8 +30,9 @@ export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
   /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
-  /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql */
-  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup', payload: Record<string, unknown> = {}) =>
+  /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql
+   *  v2.26: + clear_logs (limpar logs) e apply_schema (reparar schema sem SQL Editor) */
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup' | 'clear_logs' | 'apply_schema', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
   /** v2.12: validação de cupom em tempo real */
   couponCheck: (code: string, courseId: string) =>

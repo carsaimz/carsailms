@@ -6,7 +6,7 @@ import {
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
-  ShieldCheck, Landmark, Clock, Lock, LockOpen,
+  ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -41,6 +41,8 @@ export function StudentDashboard() {
   const [points, setPoints] = useState<number | null>(null)
   // v2.24: prazos próximos (trabalhos + aulas ao vivo) para as sugestões
   const [deadlines, setDeadlines] = useState<{ kind: string; title: string; course_title: string; course_id: string; lesson_id: string; at: string }[]>([])
+  // v2.26: favoritos (wishlist)
+  const [favs, setFavs] = useState<{ id: string; course_id: string; course: { id: string; title: string; slug?: string; price: number; discount_price: number | null; currency: string; is_free: boolean; short_description?: string | null } | null }[]>([])
 
   useEffect(() => {
     if (!profile) return
@@ -49,6 +51,8 @@ export function StudentDashboard() {
     api.view<{ points: number }>('my_gamification').then((r) => setPoints(r.data?.points ?? 0)).catch(() => setPoints(null))
     // v2.24: prazos nos próximos 7 dias (silencioso)
     api.view<typeof deadlines>('student_deadlines').then((r) => setDeadlines(r.data || [])).catch(() => setDeadlines([]))
+    // v2.26: favoritos (silencioso)
+    api.view<typeof favs>('wishlist_mine').then((r) => setFavs(r.data || [])).catch(() => setFavs([]))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -74,6 +78,42 @@ export function StudentDashboard() {
         <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
         {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
       </div>
+
+      {/* v2.26: favoritos (wishlist) */}
+      {favs.length > 0 && (
+        <div data-testid="student-favorites">
+          <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Heart className="w-5 h-5 text-rose-600 fill-rose-600" /> {t('st.favorites')}</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {favs.map((f) => f.course ? (
+              <Card key={f.id} className="py-0">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-sm line-clamp-2 flex-1 min-w-0">{f.course.title}</p>
+                    <button
+                      aria-label={t('co.unfaved')}
+                      className="shrink-0 p-1 rounded-full hover:bg-secondary"
+                      onClick={async () => {
+                        try {
+                          await api.data({ op: 'delete', table: 'course_wishlist', filters: [{ op: 'eq', col: 'id', val: f.id }] })
+                          setFavs((fs) => fs.filter((x) => x.id !== f.id))
+                        } catch { /* silencioso */ }
+                      }}
+                    >
+                      <Heart className="w-4 h-4 fill-rose-600 text-rose-600" />
+                    </button>
+                  </div>
+                  <p className="text-sm font-semibold text-primary mt-1.5" dir="ltr">
+                    {f.course.is_free ? t('co.free') : fmtMoney(Number(f.course.discount_price ?? (f.course.price || 0)), f.course.currency || 'MZN')}
+                  </p>
+                  <Button size="sm" variant="outline" className="mt-2.5 w-full" onClick={() => navigate('course', { id: f.course_id })}>
+                    {t('co.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : null)}
+          </div>
+        </div>
+      )}
 
       {/* v2.14: sugestões proactivas com base nos dados reais da conta */}
       {(active || (points !== null && nextMilestone) || data.courses.length === 0 || deadlines.length > 0) && (
@@ -685,8 +725,10 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   const [coupon, setCoupon] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ valid: boolean; discount_percent?: number; final_amount?: number; currency?: string; reason?: string } | null>(null)
   const [checkingCoupon, setCheckingCoupon] = useState(false)
-  // v2.23: VIP/bolsa podem dar inscrição directa
+  // v2.23: VIP/bolsa podem dar inscrição directa; v2.26: quota Premium também
   const [isVip, setIsVip] = useState(false)
+  const [vipSource, setVipSource] = useState<string | null>(null)
+  const [quotaLeft, setQuotaLeft] = useState(0)
   const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [done, setDone] = useState<'pending' | null>(null)
 
@@ -707,18 +749,29 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
 
   useEffect(() => {
     if (!profile || !courseId || course?.enrolled) return
-    api.view<{ vip_until: string | null }>('my_cosmetics', {})
-      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
-      .catch(() => setIsVip(false))
+    api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
+      .then((r) => {
+        const v = r.data?.vip_until
+        setIsVip(!!v && new Date(v).getTime() > Date.now())
+        setVipSource(r.data?.vip_source || null)
+      })
+      .catch(() => { setIsVip(false); setVipSource(null) })
+    api.view<{ course_quota: number; courses_used: number } | null>('prem_my_grant', {})
+      .then((r) => setQuotaLeft(r.data ? Math.max(0, (r.data.course_quota || 0) - (r.data.courses_used || 0)) : 0))
+      .catch(() => setQuotaLeft(0))
     if (course && !course.is_free) {
       api.meritCheck(courseId).then((r) => setMerit(r)).catch(() => setMerit(null))
     }
   }, [profile, courseId, course?.enrolled, course?.is_free])
 
   const meritFree = !!merit?.eligible && merit.kind === 'free'
+  // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa a quota do grant
+  const shopVip = isVip && vipSource !== 'premium'
+  const hasQuota = quotaLeft > 0
+  const freeAccess = !!course && (course.is_free || meritFree || shopVip || hasQuota)
   const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
   const basePrice = Number(course ? (course.discount_price ?? course.price ?? 0) : 0)
-  const finalPrice = meritFree || isVip ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
+  const finalPrice = meritFree || shopVip || hasQuota ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
 
   const enrollFree = async () => {
     if (!profile || !courseId) return
@@ -800,14 +853,14 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
     )
   }
 
-  // gratuito (curso, VIP ou bolsa 100%) → inscrição directa
-  if (course.is_free || meritFree || isVip) {
+  // gratuito (curso, VIP da loja, quota Premium ou bolsa 100%) → inscrição directa
+  if (course.is_free || meritFree || shopVip || hasQuota) {
     return (
       <div className="max-w-lg mx-auto py-14 text-center" data-testid="checkout-free">
         <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
           <GraduationCap className="w-10 h-10" />
         </div>
-        <h1 className="text-2xl font-bold mt-5">{isVip && !course.is_free ? t('co.premiumIncluded') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
+        <h1 className="text-2xl font-bold mt-5">{shopVip && !course.is_free ? t('co.vipIncluded') : hasQuota && !course.is_free ? t('co.quotaCovered') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
         <p className="text-muted-foreground mt-2">{course.title}</p>
         <Button className="mt-6" onClick={enrollFree} disabled={enrolling} data-testid="checkout-enroll-free">
           {enrolling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
@@ -986,9 +1039,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [checkingCoupon, setCheckingCoupon] = useState(false)
   // v2.23: assinatura Premium activa + bolsa por mérito do curso seleccionado
   const [isVip, setIsVip] = useState(false)
+  const [vipSource, setVipSource] = useState<string | null>(null)
+  const [quotaLeft, setQuotaLeft] = useState(0)
   const [meritInfo, setMeritInfo] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [enrolling, setEnrolling] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+  // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa quota do grant
+  const shopVip = isVip && vipSource !== 'premium'
+  const hasQuota = quotaLeft > 0
 
   // v2.18: provedores automáticos activos (segredos nunca chegam ao cliente — só flags)
   const autoMethods = [
@@ -1015,12 +1073,19 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   }, [profile])
   useEffect(() => { load() }, [load])
 
-  // v2.23: estado VIP + elegibilidade de bolsa para o curso seleccionado
+  // v2.23/2.26: estado VIP + quota + elegibilidade de bolsa para o curso seleccionado
   useEffect(() => {
     if (!profile) return
-    api.view<{ vip_until: string | null }>('my_cosmetics', {})
-      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
-      .catch(() => setIsVip(false))
+    api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
+      .then((r) => {
+        const v = r.data?.vip_until
+        setIsVip(!!v && new Date(v).getTime() > Date.now())
+        setVipSource(r.data?.vip_source || null)
+      })
+      .catch(() => { setIsVip(false); setVipSource(null) })
+    api.view<{ course_quota: number; courses_used: number } | null>('prem_my_grant', {})
+      .then((r) => setQuotaLeft(r.data ? Math.max(0, (r.data.course_quota || 0) - (r.data.courses_used || 0)) : 0))
+      .catch(() => setQuotaLeft(0))
   }, [profile])
   useEffect(() => {
     if (!profile || !sel) { setMeritInfo(null); return }
@@ -1146,12 +1211,12 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </p>
         )}
 
-        {/* v2.23: assinatura Premium activa — inscrição directa incluída */}
-        {isVip && sel && (
+        {/* v2.23/2.26: VIP da loja ou quota Premium activa — inscrição directa */}
+        {(shopVip || hasQuota) && sel && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="premium-included-card">
             <div>
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" /> {t('st.premiumIncluded')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{t('st.premiumIncludedHint')}</p>
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" /> {shopVip ? t('st.premiumIncluded') : t('st.quotaIncluded')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{shopVip ? t('st.premiumIncludedHint') : String(t('st.quotaIncludedHint')).replace('{n}', String(quotaLeft))}</p>
             </div>
             <Button size="sm" onClick={enrollIncluded} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
           </div>
@@ -1289,7 +1354,8 @@ export function CertificatesPage() {
       const map: Record<string, string> = {}
       for (const c of certs) {
         try {
-          map[c.serial] = await QRCode.toDataURL(`${origin}/tools?verify=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
+          // v2.26: QR aponta para a nova página pública de verificação
+          map[c.serial] = await QRCode.toDataURL(`${origin}/verify?serial=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
         } catch { /* ignore */ }
       }
       if (alive) setQrMap(map)

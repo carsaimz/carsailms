@@ -5,6 +5,42 @@ import { PT } from './dicts-1'
 // Francês — base completo com override das chaves principais
 export const FR: Dict = {
 
+  // v2.26 — Vider les journaux
+  'ad.clearLogs': 'Vider', 'ad.clearLogsTitle': 'Vider les journaux d’activité',
+  'ad.clearLogsDesc': 'Supprime les entrées d’activité de l’admin. Le vidage lui-même est enregistré comme unique nouvelle entrée.',
+  'ad.clearBefore': 'Supprimer seulement avant (optionnel)', 'ad.clearBeforeHint': 'Sans date = tout supprimer.',
+  'ad.logsCleared': '{n} entrée(s) supprimée(s)', 'ad.clearChat': 'Vider les conversations', 'ad.clearChatConfirm': 'Supprimer TOUTES les conversations du chatbot ? Action irréversible.',
+  // v2.26 — Réparer le schéma
+  'db.repairTitle': 'Réparer le schéma', 'db.repairDesc': 'Réapplique supabase/schema.sql — corrige l’erreur « la fonction exec_sql n’existe pas » et crée les nouvelles tables, sans SQL Editor.',
+  'db.repairBtn': 'Appliquer le schéma v2.26', 'db.repairBusy': 'Application…', 'db.repairDone': 'Schéma appliqué avec succès — tout est passé en v2.26.',
+  'db.repairNeed': 'Aucune source de connexion — définis SUPABASE_DB_URL ou SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF dans les variables Vercel, ou colle la connection string ci-dessous.',
+  'db.repairDbUrl': 'Connection string (optionnelle si déjà définie côté serveur)', 'db.repairHint': 'Idempotent : tu peux l’exécuter autant de fois que nécessaire sans perdre de données.', 'db.repairGo': '→ Réparer le schéma',
+  // v2.26 — Premium par quota + coupon
+  'prem.bQuota': '{n} cours au choix pendant l’abonnement', 'prem.bCoupon': 'Coupon généré automatiquement avec {n} utilisations (100 % de réduction)',
+  'prem.bVipBadge': 'Statut VIP avec badge exclusif', 'prem.bCosmetics': 'Accès anticipé aux nouveaux cosmétiques de la boutique', 'prem.bSupport': 'Support prioritaire',
+  'prem.quotaTitle': 'Quota de cours', 'prem.quotaLeft': 'cours que tu peux encore débloquer', 'prem.chooseCourses': 'Choisir des cours',
+  'prem.couponTitle': 'Ton coupon', 'prem.couponUses': '{n} utilisation(s) restante(s)', 'prem.copyCode': 'Copier le code', 'prem.copied': 'Copié !',
+  // v2.26 — Cosmétiques avancés
+  'shop.shape': 'Forme', 'shop.animation': 'Animation', 'shop.media': 'GIF / image', 'shop.mediaLoaded': 'Média chargé', 'shop.mediaTooBig': 'Fichier trop volumineux (max 600 Ko)', 'shop.textColor': 'Couleur du texte',
+  'shop.shape_pill': 'Pilule', 'shop.shape_rounded': 'Arrondie', 'shop.shape_square': 'Carrée', 'shop.shape_hexagon': 'Hexagone', 'shop.shape_shield': 'Bouclier', 'shop.shape_ring': 'Anneau',
+  'shop.anim_none': 'Sans animation', 'shop.anim_shine': 'Éclat', 'shop.anim_pulse': 'Pulsation', 'shop.anim_rainbow': 'Arc-en-ciel', 'shop.anim_bounce': 'Rebond', 'shop.anim_float': 'Flotter', 'shop.anim_glow': 'Lueur',
+  // v2.26 — Favoris
+  'st.favorites': 'Favoris', 'co.faved': 'Ajouté aux favoris', 'co.unfaved': 'Retiré des favoris', 'co.viewCourse': 'Voir le cours',
+  // v2.26 — Cours/quota
+  'co.vipIncluded': 'Inclus avec le VIP', 'co.quotaCovered': 'Couvert par ton quota Premium ({n} restants)',
+  'st.quotaIncluded': 'Quota Premium actif', 'st.quotaIncludedHint': 'Il te reste {n} cours de quota — inscris-toi directement, sans payer.',
+  // v2.26 — Classement public
+  'n.ranking': 'Classement', 'rank.title': 'Classement des étudiants', 'rank.sub': 'Les 50 étudiants avec le plus de points de la plateforme',
+  'rank.empty': 'Aucun point enregistré — participe pour apparaître ici !', 'rank.hint': 'Gagne des points en terminant des leçons, des quiz et en évaluant des cours.',
+  // v2.26 — Vérifier un certificat
+  'n.verify': 'Vérifier un certificat', 'verify.title': 'Vérifier un certificat', 'verify.sub': 'Confirme l’authenticité d’un certificat via son numéro de série.',
+  'verify.placeholder': 'Numéro de série (ex. : CRS-XXXX-XXXX)', 'verify.btn': 'Vérifier',
+  'verify.valid': 'Certificat valide', 'verify.notFoundTitle': 'Certificat introuvable', 'verify.notFound': 'Aucun certificat ne correspond à ce numéro de série. Vérifie la saisie.',
+  'verify.issuedTo': 'Délivré à', 'verify.course': 'Cours', 'verify.date': 'Date d’émission',
+  // v2.26 — Réglages des avantages
+  'set.premQuota': 'Cours par abonnement (3-5)', 'set.premCouponUses': 'Utilisations du coupon généré (3-5)',
+  'set.premBenefitsHint': 'Chaque abonnement approuvé crée un avantage avec ce quota de cours + un coupon automatique avec ce nombre d’utilisations (au lieu de débloquer tous les cours).',
+
   // v2.25 — Paiement de l'inscription
   'ck.title': 'Finaliser l\'inscription', 'ck.summary': 'Récapitulatif de la commande',
   'ck.subtotal': 'Prix de base', 'ck.total': 'Total',
@@ -355,7 +391,7 @@ export const FR: Dict = {
   'db.sqlOk': 'OK',
   'db.sqlRows': 'lignes',
   'db.sqlTruncated': 'résultat limité à',
-  'db.sqlMissingFn': 'La fonction exec_sql n’existe pas encore — réimporte le supabase/schema.sql mis à jour (v2.20).',
+  'db.sqlMissingFn': 'La fonction exec_sql n’existe pas encore — utilise le bouton « Réparer le schéma » ci-dessous ou réimporte supabase/schema.sql (v2.26).',
   'db.sqlNoServiceRole': 'L’éditeur SQL requiert la variable d’environnement SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'ou continuer avec',
   'au.oauthFailed': 'Connexion avec le fournisseur externe impossible.',
@@ -977,6 +1013,42 @@ export const FR: Dict = {
 // Alemão
 export const DE: Dict = {
 
+  // v2.26 — Protokolle löschen
+  'ad.clearLogs': 'Löschen', 'ad.clearLogsTitle': 'Aktivitätsprotokoll löschen',
+  'ad.clearLogsDesc': 'Löscht die Aktivitätseinträge des Admins. Die Löschung selbst wird als einzige neue Notiz erfasst.',
+  'ad.clearBefore': 'Nur Einträge vor diesem Datum löschen (optional)', 'ad.clearBeforeHint': 'Ohne Datum = alles löschen.',
+  'ad.logsCleared': '{n} Eintrag/Einträge gelöscht', 'ad.clearChat': 'Chats löschen', 'ad.clearChatConfirm': 'Wirklich ALLE Chatbot-Gespräche löschen? Dies kann nicht rückgängig gemacht werden.',
+  // v2.26 — Schema reparieren
+  'db.repairTitle': 'Schema reparieren', 'db.repairDesc': 'Wendet supabase/schema.sql erneut an — behebt den Fehler „Funktion exec_sql existiert nicht“ und erstellt neue Tabellen, ganz ohne SQL Editor.',
+  'db.repairBtn': 'Schema v2.26 anwenden', 'db.repairBusy': 'Wird angewendet…', 'db.repairDone': 'Schema erfolgreich angewendet — alles ist jetzt auf v2.26.',
+  'db.repairNeed': 'Keine Verbindungsquelle — setze SUPABASE_DB_URL oder SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF in den Vercel-Variablen oder füge unten die Connection String ein.',
+  'db.repairDbUrl': 'Connection String (optional, falls serverseitig gesetzt)', 'db.repairHint': 'Idempotent: kannst du beliebig oft ausführen, ohne Daten zu verlieren.', 'db.repairGo': '→ Schema reparieren',
+  // v2.26 — Premium mit Kontingent + Gutschein
+  'prem.bQuota': '{n} freely wählbare Kurse während des Abos', 'prem.bCoupon': 'Automatisch erzeugter Gutschein mit {n} Einlösungen (100 % Rabatt)',
+  'prem.bVipBadge': 'VIP-Status mit exklusivem Abzeichen', 'prem.bCosmetics': 'Früher Zugang zu neuen Shop-Kosmetika', 'prem.bSupport': 'Prioritäts-Support',
+  'prem.quotaTitle': 'Kurskontingent', 'prem.quotaLeft': 'Kurse, die du noch freischalten kannst', 'prem.chooseCourses': 'Kurse auswählen',
+  'prem.couponTitle': 'Dein Gutschein', 'prem.couponUses': '{n} Einlösung(en) übrig', 'prem.copyCode': 'Code kopieren', 'prem.copied': 'Kopiert!',
+  // v2.26 — Erweiterte Kosmetika
+  'shop.shape': 'Form', 'shop.animation': 'Animation', 'shop.media': 'GIF / Bild', 'shop.mediaLoaded': 'Medium geladen', 'shop.mediaTooBig': 'Datei zu groß (max. 600 KB)', 'shop.textColor': 'Textfarbe',
+  'shop.shape_pill': 'Pille', 'shop.shape_rounded': 'Gerundet', 'shop.shape_square': 'Quadratisch', 'shop.shape_hexagon': 'Sechseck', 'shop.shape_shield': 'Schild', 'shop.shape_ring': 'Ring',
+  'shop.anim_none': 'Keine Animation', 'shop.anim_shine': 'Glanz', 'shop.anim_pulse': 'Pulsieren', 'shop.anim_rainbow': 'Regenbogen', 'shop.anim_bounce': 'Hüpfen', 'shop.anim_float': 'Schweben', 'shop.anim_glow': 'Leuchten',
+  // v2.26 — Favoriten
+  'st.favorites': 'Favoriten', 'co.faved': 'Zu Favoriten hinzugefügt', 'co.unfaved': 'Aus Favoriten entfernt', 'co.viewCourse': 'Kurs ansehen',
+  // v2.26 — Kurs/Kontingent
+  'co.vipIncluded': 'Im VIP enthalten', 'co.quotaCovered': 'Durch dein Premium-Kontingent abgedeckt ({n} übrig)',
+  'st.quotaIncluded': 'Premium-Kontingent aktiv', 'st.quotaIncludedHint': 'Du hast {n} Kontingent-Kurs(e) — schreibe dich direkt ein, ohne zu zahlen.',
+  // v2.26 — Öffentliches Ranking
+  'n.ranking': 'Rangliste', 'rank.title': 'Studenten-Rangliste', 'rank.sub': 'Die 50 Studenten mit den meisten Punkten der Plattform',
+  'rank.empty': 'Noch keine Punkte — mach mit, um hier zu erscheinen!', 'rank.hint': 'Sammle Punkte mit Lektionen, Quiz und Kursbewertungen.',
+  // v2.26 — Zertifikat prüfen
+  'n.verify': 'Zertifikat prüfen', 'verify.title': 'Zertifikat prüfen', 'verify.sub': 'Bestätige die Echtheit eines Zertifikats über die Seriennummer.',
+  'verify.placeholder': 'Seriennummer (z. B. CRS-XXXX-XXXX)', 'verify.btn': 'Prüfen',
+  'verify.valid': 'Gültiges Zertifikat', 'verify.notFoundTitle': 'Zertifikat nicht gefunden', 'verify.notFound': 'Kein Zertifikat passt zu dieser Seriennummer. Bitte Schreibweise prüfen.',
+  'verify.issuedTo': 'Ausgestellt an', 'verify.course': 'Kurs', 'verify.date': 'Ausstellungsdatum',
+  // v2.26 — Vorteils-Einstellungen
+  'set.premQuota': 'Kurse pro Abo (3-5)', 'set.premCouponUses': 'Einlösungen des erzeugten Gutscheins (3-5)',
+  'set.premBenefitsHint': 'Jedes genehmigte Abo erzeugt einen Vorteil mit diesem Kurskontingent + einen automatischen Gutschein mit diesen Einlösungen (statt alle Kurse freizuschalten).',
+
   // v2.25 — Kursanmeldung: Checkout
   'ck.title': 'Anmeldung abschliessen', 'ck.summary': 'Bestellübersicht',
   'ck.subtotal': 'Grundpreis', 'ck.total': 'Gesamt',
@@ -1327,7 +1399,7 @@ export const DE: Dict = {
   'db.sqlOk': 'OK',
   'db.sqlRows': 'Zeilen',
   'db.sqlTruncated': 'Ergebnis begrenzt auf',
-  'db.sqlMissingFn': 'Die Funktion exec_sql existiert noch nicht — importiere die aktualisierte supabase/schema.sql erneut (v2.20).',
+  'db.sqlMissingFn': 'Die Funktion exec_sql existiert noch nicht — nutze die Schaltfläche „Schema reparieren“ unten oder importiere supabase/schema.sql erneut (v2.26).',
   'db.sqlNoServiceRole': 'Der SQL-Editor benötigt die Umgebungsvariable SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'oder weiter mit',
   'au.oauthFailed': 'Anmeldung beim externen Anbieter fehlgeschlagen.',
@@ -1949,6 +2021,42 @@ export const DE: Dict = {
 // Árabe (RTL)
 export const AR: Dict = {
 
+  // v2.26 — مسح السجلات
+  'ad.clearLogs': 'مسح', 'ad.clearLogsTitle': 'مسح سجلات النشاط',
+  'ad.clearLogsDesc': 'يحذف سجلات نشاط المشرف. يُسجَّل مسح السجلات نفسه كمُدخل جديد وحيد.',
+  'ad.clearBefore': 'حذف ما قبل تاريخ معين فقط (اختياري)', 'ad.clearBeforeHint': 'بدون تاريخ = حذف الكل.',
+  'ad.logsCleared': 'تم حذف {n} سجل', 'ad.clearChat': 'مسح المحادثات', 'ad.clearChatConfirm': 'حذف كل محادثات روبوت الدردشة؟ لا يمكن التراجع عن هذا الإجراء.',
+  // v2.26 — إصلاح المخطط
+  'db.repairTitle': 'إصلاح المخطط', 'db.repairDesc': 'يعيد تطبيق supabase/schema.sql — يحل خطأ «دالة exec_sql غير موجودة» وينشئ الجداول الجديدة دون SQL Editor.',
+  'db.repairBtn': 'تطبيق المخطط v2.26', 'db.repairBusy': 'جارٍ التطبيق…', 'db.repairDone': 'تم تطبيق المخطط بنجاح — كل شيء الآن على v2.26.',
+  'db.repairNeed': 'لا يوجد مصدر اتصال — عيّن SUPABASE_DB_URL أو SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF في متغيرات Vercel، أو الصق سلسلة الاتصال أدناه.',
+  'db.repairDbUrl': 'سلسلة الاتصال (اختيارية إذا كانت معرّفة على الخادم)', 'db.repairHint': 'آمن للتكرار: يمكنك تشغيله عدة مرات دون فقدان البيانات.', 'db.repairGo': '→ إصلاح المخطط',
+  // v2.26 — Premium بالحصة والقسيمة
+  'prem.bQuota': '{n} دورة من اختيارك خلال الاشتراك', 'prem.bCoupon': 'قسيمة تُنشأ تلقائياً بـ {n} استخدامات (خصم 100%)',
+  'prem.bVipBadge': 'حالة VIP مع شارة حصرية', 'prem.bCosmetics': 'وصول مبكر إلى مستحضرات جديدة في المتجر', 'prem.bSupport': 'دعم ذو أولوية',
+  'prem.quotaTitle': 'حصة الدورات', 'prem.quotaLeft': 'دورات يمكنك فتحها بعد', 'prem.chooseCourses': 'اختر الدورات',
+  'prem.couponTitle': 'قسيمتك', 'prem.couponUses': 'بقيت {n} استخدامات', 'prem.copyCode': 'نسخ الكود', 'prem.copied': 'تم النسخ!',
+  // v2.26 — مستحضرات متقدمة
+  'shop.shape': 'الشكل', 'shop.animation': 'الحركة', 'shop.media': 'GIF / صورة', 'shop.mediaLoaded': 'تم تحميل الوسائط', 'shop.mediaTooBig': 'الملف كبير جداً (بحد أقصى 600 كيلوبايت)', 'shop.textColor': 'لون النص',
+  'shop.shape_pill': 'حبوب', 'shop.shape_rounded': 'مستدير', 'shop.shape_square': 'مربع', 'shop.shape_hexagon': 'سداسي', 'shop.shape_shield': 'درع', 'shop.shape_ring': 'حلقة',
+  'shop.anim_none': 'بدون حركة', 'shop.anim_shine': 'لمعان', 'shop.anim_pulse': 'نبض', 'shop.anim_rainbow': 'قوس قزح', 'shop.anim_bounce': 'قفز', 'shop.anim_float': 'طفو', 'shop.anim_glow': 'توهج',
+  // v2.26 — المفضلة
+  'st.favorites': 'المفضلة', 'co.faved': 'أُضيف إلى المفضلة', 'co.unfaved': 'أُزيل من المفضلة', 'co.viewCourse': 'عرض الدورة',
+  // v2.26 — الدورة/الحصة
+  'co.vipIncluded': 'مشمول مع VIP', 'co.quotaCovered': 'مشمول بحصتك المميزة (بقيت {n})',
+  'st.quotaIncluded': 'الحصة المميزة نشطة', 'st.quotaIncludedHint': 'لديك {n} دورة من الحصة — سجّل مباشرة دون دفع.',
+  // v2.26 — الترتيب العام
+  'n.ranking': 'الترتيب', 'rank.title': 'ترتيب الطلاب', 'rank.sub': 'الطلاب الخمسون الأعلى نقاطاً على المنصة',
+  'rank.empty': 'لا توجد نقاط بعد — شارك لتظهر هنا!', 'rank.hint': 'اكسب النقاط بإكمال الدروس والاختبارات وتقييم الدورات.',
+  // v2.26 — التحقق من الشهادة
+  'n.verify': 'التحقق من الشهادة', 'verify.title': 'التحقق من الشهادة', 'verify.sub': 'أكد صحة شهادة عبر رقمها التسلسلي.',
+  'verify.placeholder': 'الرقم التسلسلي (مثال: CRS-XXXX-XXXX)', 'verify.btn': 'تحقق',
+  'verify.valid': 'شهادة صحيحة', 'verify.notFoundTitle': 'الشهادة غير موجودة', 'verify.notFound': 'لا توجد شهادة مطابقة لهذا الرقم التسلسلي. تحقق من الكتابة.',
+  'verify.issuedTo': 'صادرة إلى', 'verify.course': 'الدورة', 'verify.date': 'تاريخ الإصدار',
+  // v2.26 — إعدادات المزايا
+  'set.premQuota': 'الدورات لكل اشتراك (3-5)', 'set.premCouponUses': 'استخدامات القسيمة المُنشأة (3-5)',
+  'set.premBenefitsHint': 'كل اشتراك معتمد ينشئ ميزة بحصة دورات هذه + قسيمة تلقائية بعدد استخداماتها (بدلاً من فتح كل الدورات).',
+
   // v2.25 — الدفع عند التسجيل
   'ck.title': 'إتمام التسجيل', 'ck.summary': 'ملخص الطلب',
   'ck.subtotal': 'السعر الأساسي', 'ck.total': 'الإجمالي',
@@ -2299,7 +2407,7 @@ export const AR: Dict = {
   'db.sqlOk': 'تم',
   'db.sqlRows': 'صفوف',
   'db.sqlTruncated': 'النتيجة محدودة بـ',
-  'db.sqlMissingFn': 'دالة exec_sql غير موجودة بعد — أعد استيراد supabase/schema.sql المحدث (v2.20).',
+  'db.sqlMissingFn': 'دالة exec_sql غير موجودة بعد — استخدم زر «إصلاح المخطط» أدناه أو أعد استيراد supabase/schema.sql (v2.26).',
   'db.sqlNoServiceRole': 'محرر SQL يتطلب متغير البيئة SUPABASE_SERVICE_ROLE_KEY.',
   'au.orContinue': 'أو تابع باستخدام',
   'au.oauthFailed': 'تعذر تسجيل الدخول عبر المزود الخارجي.',

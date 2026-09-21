@@ -1,6 +1,9 @@
 // Carsai LMS — v2.18: aprovação automática de pagamentos (server-side)
 // Partilhado entre /api/payments/confirm e /api/payments/webhook/[provider].
-// v2.23: pagamentos com prem_plan activam/extendem a assinatura Premium (vip_until).
+// v2.23: pagamentos com prem_plan activam a assinatura Premium.
+// v2.26: Premium já não desbloqueia todos os cursos — cria um prem_grant com
+//        quota de cursos à escolha (3-5) + cupão gerado automaticamente (3-5 usos)
+//        + estado VIP (cosméticos/emblema); vip_source distingue da loja.
 import 'server-only'
 import { db } from '@/lib/server-db'
 import { notifyDataEvent } from '@/lib/mailer'
@@ -9,40 +12,103 @@ type Row = Record<string, unknown>
 
 const PREM_MONTHS: Record<string, number> = { monthly: 1, yearly: 12 }
 
-/** v2.23: estende vip_until do utilizador (assinatura Premium). */
-export async function extendVipForPremium(userId: string, plan: string): Promise<boolean> {
-  const months = PREM_MONTHS[plan] || 0
+function premMonths(plan: string): number {
+  return PREM_MONTHS[plan] || 0
+}
+
+/** código de cupão legível: PREM-AB12-CD34 */
+function genCouponCode(): string {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const pick = (n: number) => Array.from({ length: n }, () => abc[Math.floor(Math.random() * abc.length)]).join('')
+  return `PREM-${pick(4)}-${pick(4)}`
+}
+
+/** v2.26: benefícios da assinatura — quota de cursos + cupão gerado + VIP cosmético.
+ *  Substitui o antigo acesso total aos cursos pagos (pedida pelo dono do projecto). */
+export async function grantPremium(userId: string, plan: string, paymentId?: string | null): Promise<boolean> {
+  const months = premMonths(plan)
   if (!months) return false
   const client = db()
+
+  // configuração dos benefícios (com valores por omissão 4/4 — dentro do intervalo 3-5)
+  let quota = 4
+  let couponUses = 4
+  try {
+    const s = await client.from('site_settings').select('key, value').in('key', ['prem_quota_courses', 'prem_coupon_uses'])
+    for (const row of (s.data || []) as { key: string; value: unknown }[]) {
+      const n = Number(row.value)
+      if (!isNaN(n) && n > 0) {
+        if (row.key === 'prem_quota_courses') quota = Math.round(n)
+        if (row.key === 'prem_coupon_uses') couponUses = Math.round(n)
+      }
+    }
+  } catch { /* usa os padrão */ }
+
+  const until = new Date()
+  until.setMonth(until.getMonth() + months)
+  const validUntil = new Date(until)
+
+  // 1) cupão automático (desconto 100%, usos limitados, válido durante a assinatura)
+  let code: string | null = null
+  try {
+    for (let attempt = 0; attempt < 3 && !code; attempt++) {
+      const candidate = genCouponCode()
+      const dup = await client.from('coupons').select('id').eq('code', candidate).maybeSingle()
+      if (dup.data) continue // colisão improvável — tenta outro
+      const ins = await client.from('coupons').insert({
+        code: candidate, discount_percent: 100, max_uses: couponUses, uses: 0,
+        valid_until: validUntil.toISOString(), status: 1,
+      } as never)
+      if (!ins.error) code = candidate
+    }
+  } catch { code = null }
+
+  // 2) grant com quota + cupão
+  try {
+    await client.from('prem_grants').insert({
+      user_id: userId,
+      payment_id: paymentId || null,
+      plan,
+      course_quota: quota,
+      courses_used: 0,
+      coupon_code: code,
+      coupon_uses_total: code ? couponUses : 0,
+      coupon_uses_left: code ? couponUses : 0,
+      status: 'active',
+      expires_at: until.toISOString(),
+    } as never)
+  } catch { /* grant é o benefício principal — falha não deve parar o VIP */ }
+
+  // 3) estado VIP (cosméticos/emblema) marcado como assinatura — a loja usa 'shop'
   const pr = await client.from('profiles').select('vip_until').eq('id', userId).maybeSingle()
   const cur = (pr.data as unknown as { vip_until?: string | null } | null)?.vip_until
   const base = cur && new Date(cur).getTime() > Date.now() ? new Date(cur) : new Date()
-  const until = new Date(base)
-  until.setMonth(until.getMonth() + months)
-  const upd = await client.from('profiles').update({ vip_until: until.toISOString() } as never).eq('id', userId)
-  if (upd.error) return false
+  const vipUntil = new Date(base)
+  vipUntil.setMonth(vipUntil.getMonth() + months)
+  await client.from('profiles').update({ vip_until: vipUntil.toISOString(), vip_source: 'premium' } as never).eq('id', userId)
+
   // notificação in-app (com e-mail/push quando activos)
   client.from('notifications').insert({
     user_id: userId,
     title: 'Premium activo',
-    message: `A tua assinatura Premium está activa até ${until.toLocaleDateString('pt-PT')}.`,
+    message: `Assinatura Premium activa até ${until.toLocaleDateString('pt-PT')}. Tens ${quota} curso${quota === 1 ? '' : 's'} à escolha${code ? ` e o cupão ${code} (${couponUses} usos)` : ''}.`,
     type: 'success',
     link: 'premium',
   } as never).then(() => {}, () => {})
   return true
 }
 
-/** v2.23: garante que um pagamento premium aprovado estende o VIP (idempotente na coluna prem_plan). */
+/** v2.26: garante que um pagamento premium aprovado cria o grant (idempotente na coluna prem_plan). */
 export async function ensureVipForPayment(paymentId: string): Promise<void> {
   try {
     const pr = await db().from('payments').select('user_id, prem_plan, status').eq('id', paymentId).maybeSingle()
     const pay = pr.data as unknown as { user_id: string; prem_plan: string | null; status: string } | null
-    if (pay?.prem_plan && pay.status === 'approved') await extendVipForPremium(pay.user_id, pay.prem_plan)
+    if (pay?.prem_plan && pay.status === 'approved') await grantPremium(pay.user_id, pay.prem_plan, paymentId)
   } catch { /* silencioso */ }
 }
 
 /** Aprova um pagamento de curso e cria a inscrição (idempotente).
- *  v2.23: se o pagamento for de assinatura (prem_plan), estende o VIP em vez de inscrever. */
+ *  v2.26: se o pagamento for de assinatura (prem_plan), cria o grant Premium em vez de inscrever. */
 export async function approveCoursePayment(paymentId: string): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const client = db()
   const pr = await client.from('payments').select('*').eq('id', paymentId).maybeSingle()
@@ -53,9 +119,9 @@ export async function approveCoursePayment(paymentId: string): Promise<{ ok: boo
   const upd = await client.from('payments').update({ status: 'approved', note: `${String(pay.note || '')} · Confirmado automaticamente`.trim().slice(0, 300) } as never).eq('id', paymentId)
   if (upd.error) return { ok: false, error: 'Falha ao aprovar' }
 
-  // v2.23: assinatura Premium — estende vip_until (sem inscrição em curso)
+  // v2.26: assinatura Premium — grant com quota/cupão + VIP cosmético (sem inscrição em curso)
   if (pay.prem_plan) {
-    await extendVipForPremium(pay.user_id, pay.prem_plan)
+    await grantPremium(pay.user_id, pay.prem_plan, paymentId)
   } else if (pay.course_id) {
     // cria a inscrição se ainda não existir (auto-confirmação do fluxo automático)
     try {

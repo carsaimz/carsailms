@@ -22,7 +22,7 @@ interface DataReq {
 
 // Campos permitidos por tabela (sanitização de payload)
 const ALLOWED: Record<string, string[]> = {
-  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'equipped_tag_id', 'equipped_frame_id'],
+  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url'],
@@ -34,6 +34,10 @@ const ALLOWED: Record<string, string[]> = {
   payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan'],
   // v2.23: bolsas por mérito (leitura pública, escrita admin)
   merit_rules: ['id', 'name', 'description', 'kind', 'percent', 'min_points', 'min_streak', 'min_courses', 'scope', 'course_id', 'status', 'starts_at', 'ends_at', 'created_by'],
+  // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
+  prem_grants: ['id', 'user_id', 'payment_id', 'plan', 'course_quota', 'courses_used', 'coupon_code', 'coupon_uses_total', 'coupon_uses_left', 'status', 'expires_at', 'created_at'],
+  course_wishlist: ['id', 'user_id', 'course_id', 'created_at'],
+  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color'],
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
@@ -63,8 +67,7 @@ const ALLOWED: Record<string, string[]> = {
   learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by', 'sequential'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
   learning_path_enrollments: ['id', 'path_id', 'user_id', 'enrolled_at'],
-  // v2.18: loja, cosméticos e anúncios
-  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active'],
+  // v2.18: loja e cosméticos (campos avançados na linha v2.26)
   shop_purchases: ['id', 'user_id', 'item_id', 'price_paid', 'created_at'],
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
   ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks'],
@@ -224,8 +227,8 @@ async function handleData(req: NextRequest) {
         const targetCourse = String(payload?.course_id || '')
         if (targetCourse && targetStudent) {
           try {
-            // v2.23: curso pago exige pagamento aprovado, assinatura Premium activa
-            // ou bolsa por mérito (inscrição grátis) — o staff/admin não é bloqueado
+            // v2.26: VIP da LOJA (vip_source 'shop' ou antigo null) mantém acesso total;
+            // VIP de ASSINATURA passa a usar a quota de cursos do prem_grant
             const crsRow = !isStaff
               ? await db().from('courses').select('price, discount_price, is_free').eq('id', targetCourse).maybeSingle()
               : null
@@ -233,15 +236,39 @@ async function handleData(req: NextRequest) {
             if (cr && !cr.is_free && Number(cr.discount_price ?? cr.price ?? 0) > 0) {
               const [pay, prof] = await Promise.all([
                 db().from('payments').select('id').eq('course_id', targetCourse).eq('user_id', targetStudent).eq('status', 'approved').limit(1),
-                db().from('profiles').select('vip_until').eq('id', targetStudent).maybeSingle(),
+                db().from('profiles').select('vip_until, vip_source').eq('id', targetStudent).maybeSingle(),
               ])
               const hasPaid = (pay.data as unknown as { id: string }[] | null)?.length
-              const vip = (prof.data as unknown as { vip_until?: string | null } | null)?.vip_until
+              const vip = (prof.data as unknown as { vip_until?: string | null; vip_source?: string | null } | null)?.vip_until
+              const vipSrc = (prof.data as unknown as { vip_source?: string | null } | null)?.vip_source
               const isVip = vip ? new Date(vip).getTime() > Date.now() : false
-              if (!hasPaid && !isVip) {
+              const shopVip = isVip && vipSrc !== 'premium' // null = VIP antigo (pré-v2.26) → loja
+              if (!hasPaid && !shopVip) {
                 const m = await bestMeritFor(db(), targetStudent, targetCourse)
-                if (!(m.eligible && m.kind === 'free')) {
-                  return deny('Este curso é pago — completa o pagamento para te inscreveres')
+                if (m.eligible && m.kind === 'free') {
+                  // bolsa por mérito — inscrição grátis
+                } else {
+                  // v2.26: quota Premium activa com cursos restantes?
+                  let usedQuota = false
+                  try {
+                    const g = await db().from('prem_grants')
+                      .select('id, course_quota, courses_used')
+                      .eq('user_id', targetStudent)
+                      .eq('status', 'active')
+                      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+                      .order('created_at', { ascending: false })
+                      .limit(1)
+                    const grant = (g.data as unknown as { id: string; course_quota: number; courses_used: number }[] | null)?.[0]
+                    if (grant && grant.courses_used < grant.course_quota) {
+                      const upd = await db().from('prem_grants')
+                        .update({ courses_used: grant.courses_used + 1 } as never)
+                        .eq('id', grant.id)
+                      if (!upd.error) usedQuota = true
+                    }
+                  } catch { /* tabela pode não existir ainda */ }
+                  if (!usedQuota) {
+                    return deny('Este curso é pago — completa o pagamento para te inscreveres')
+                  }
                 }
               }
             }
@@ -376,6 +403,26 @@ async function handleData(req: NextRequest) {
         if (!isAdmin) return deny('Apenas administradores')
       }
       break
+    // v2.26: benefícios premium — leitura própria; escrita apenas pelo servidor
+    case 'prem_grants':
+      if (body.op === 'select') {
+        if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      return deny('Os benefícios Premium são atribuídos automaticamente ao aprovar a assinatura')
+    // v2.26: favoritos — cada utilizador gere os seus
+    case 'course_wishlist':
+      if (body.op === 'select') {
+        if (!isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'insert' || body.op === 'delete') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) payload.user_id = uid
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      return deny('Sem permissão')
     case 'certificates':
       if (body.op === 'insert' && !isAdmin) return deny('Apenas administradores')
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })

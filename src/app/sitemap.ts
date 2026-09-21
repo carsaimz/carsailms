@@ -28,6 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: 'partners', freq: 'weekly', prio: 0.6 },
     { path: 'donate', freq: 'weekly', prio: 0.6 },
     { path: 'premium', freq: 'weekly', prio: 0.7 },
+    { path: 'ranking', freq: 'daily', prio: 0.6 },
+    { path: 'verify', freq: 'monthly', prio: 0.4 },
     { path: 'tools', freq: 'monthly', prio: 0.5 },
     { path: 'become-instructor', freq: 'monthly', prio: 0.5 },
     { path: 'terms', freq: 'yearly', prio: 0.3 },

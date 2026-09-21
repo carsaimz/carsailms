@@ -5,6 +5,7 @@ import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark,
+  Copy, Heart, BadgeCheck, ShieldX, Medal,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { BrandMark } from '@/components/layout/header-footer'
@@ -22,7 +23,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, RichContent, Loading, Empty, UserAvatar } from '@/components/lms/shared'
+import { B64Image, CourseCard, RichContent, Loading, Empty, UserAvatar, TagChip } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -290,6 +291,10 @@ export function CourseDetailPage({ id }: { id: string }) {
   // v2.23: bolsa por mérito + assinatura Premium (curso pago)
   const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [isVip, setIsVip] = useState(false)
+  const [vipSource, setVipSource] = useState<string | null>(null)
+  const [quotaLeft, setQuotaLeft] = useState(0)
+  // v2.26: favoritos (wishlist)
+  const [faved, setFaved] = useState(false)
 
   const load = useCallback(() => {
     api.view<CourseFull>('course_detail', { id }).then((r) => setCourse(r.data)).catch(() => setNotFound(true))
@@ -299,12 +304,28 @@ export function CourseDetailPage({ id }: { id: string }) {
   useEffect(() => {
     if (!profile || !course || course.is_free || course.enrolled) { setMerit(null); return }
     api.meritCheck(course.id).then((r) => setMerit(r)).catch(() => setMerit(null))
-    api.view<{ vip_until: string | null }>('my_cosmetics', {})
-      .then((r) => { const v = r.data?.vip_until; setIsVip(!!v && new Date(v).getTime() > Date.now()) })
-      .catch(() => setIsVip(false))
+    api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
+      .then((r) => {
+        const v = r.data?.vip_until
+        setIsVip(!!v && new Date(v).getTime() > Date.now())
+        setVipSource(r.data?.vip_source || null)
+      })
+      .catch(() => { setIsVip(false); setVipSource(null) })
+    api.view<{ course_quota: number; courses_used: number } | null>('prem_my_grant', {})
+      .then((r) => setQuotaLeft(r.data ? Math.max(0, (r.data.course_quota || 0) - (r.data.courses_used || 0)) : 0))
+      .catch(() => setQuotaLeft(0))
+    // v2.26: favorito?
+    api.view<{ id: string; course_id: string }[]>('wishlist_mine', {})
+      .then((r) => setFaved(((r.data || []) as { course_id: string }[]).some((w) => w.course_id === course?.id)))
+      .catch(() => setFaved(false))
   }, [profile, course?.id, course?.is_free, course?.enrolled])
 
   const meritFree = !!merit?.eligible && merit.kind === 'free'
+  // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa a quota do grant
+  const shopVip = isVip && vipSource !== 'premium'
+  const hasQuota = quotaLeft > 0
+  const freeAccess = !!course && (course.is_free || meritFree || shopVip || hasQuota)
+
   const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
   const basePrice = Number(course?.discount_price ?? course?.price ?? 0)
   const finalPrice = meritFree ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
@@ -326,10 +347,29 @@ export function CourseDetailPage({ id }: { id: string }) {
     } finally { setEnrolling(false) }
   }
 
+  // v2.26: alternar favorito
+  const toggleFav = async () => {
+    if (!profile) return navigate('auth', { tab: 'login' })
+    if (!course) return
+    try {
+      if (faved) {
+        const mine = await api.view<{ id: string; course_id: string }[]>('wishlist_mine', {})
+        const row = ((mine.data || []) as { id: string; course_id: string }[]).find((w) => w.course_id === course.id)
+        if (row) await api.data({ op: 'delete', table: 'course_wishlist', filters: [{ op: 'eq', col: 'id', val: row.id }] })
+        setFaved(false)
+        toast.success(t('co.unfaved'))
+      } else {
+        await api.data({ op: 'insert', table: 'course_wishlist', payload: { course_id: course.id } })
+        setFaved(true)
+        toast.success(t('co.faved'))
+      }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
   const goLearn = () => {
     if (!profile) return navigate('auth', { tab: 'login' })
     if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
-    else if (course.is_free || meritFree || isVip) enrollFree()
+    else if (course.is_free || meritFree || shopVip || hasQuota) enrollFree()
     else navigate('student/checkout', { course: course.id }) // v2.25: inscrever → checkout
   }
 
@@ -360,7 +400,18 @@ export function CourseDetailPage({ id }: { id: string }) {
               <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" />{course.rating || '—'} ({course.reviews?.length || 0} {t('co.reviewsCount')})</span>
               <span className="flex items-center gap-1"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
             </div>
-            <h1 className="text-3xl font-bold mt-3">{course.title}</h1>
+            <div className="flex items-start justify-between gap-3 mt-3">
+              <h1 className="text-3xl font-bold">{course.title}</h1>
+              {/* v2.26: favorito (wishlist) */}
+              <button
+                onClick={() => void toggleFav()}
+                aria-label={faved ? t('co.unfaved') : t('co.faved')}
+                className="shrink-0 p-2 rounded-full hover:bg-secondary transition-colors"
+                data-testid="fav-toggle"
+              >
+                <Heart className={`w-5 h-5 transition-colors ${faved ? 'fill-rose-600 text-rose-600' : 'text-muted-foreground'}`} />
+              </button>
+            </div>
             <p className="text-muted-foreground mt-2">{course.short_description}</p>
           </div>
 
@@ -434,9 +485,14 @@ export function CourseDetailPage({ id }: { id: string }) {
           <Card className="sticky top-24 py-0">
             <CardContent className="p-6">
               <div className="text-center">
-                {isVip && !course.is_free && !course.enrolled && (
+                {shopVip && !course.is_free && !course.enrolled && (
                   <Badge className="mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="premium-included">
-                    <Crown className="w-3.5 h-3.5 mr-1" /> {t('co.premiumIncluded')}
+                    <Crown className="w-3.5 h-3.5 mr-1" /> {t('co.vipIncluded')}
+                  </Badge>
+                )}
+                {hasQuota && !shopVip && !course.is_free && !course.enrolled && (
+                  <Badge className="mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="quota-included">
+                    <Crown className="w-3.5 h-3.5 mr-1" /> {String(t('co.quotaCovered')).replace('{n}', String(quotaLeft))}
                   </Badge>
                 )}
                 {meritFree && !course.is_free && !course.enrolled && (
@@ -445,15 +501,15 @@ export function CourseDetailPage({ id }: { id: string }) {
                   </Badge>
                 )}
                 <p className="text-4xl font-extrabold text-primary" data-testid="course-price">
-                  {course.is_free || meritFree || isVip ? t('co.free') : fmtMoney(finalPrice, course.currency)}
+                  {freeAccess ? t('co.free') : fmtMoney(finalPrice, course.currency)}
                 </p>
                 {((course.discount_price && !course.is_free) || meritPct > 0) && (
                   <p className="text-muted-foreground line-through text-sm" dir="ltr">
                     {fmtMoney(course.discount_price || course.price, course.currency)}
-                    {meritPct > 0 && !isVip ? <span className="no-underline text-emerald-600 ml-1.5">−{meritPct}%</span> : null}
+                    {meritPct > 0 && !freeAccess ? <span className="no-underline text-emerald-600 ml-1.5">−{meritPct}%</span> : null}
                   </p>
                 )}
-                {meritPct > 0 && !isVip && !meritFree && (
+                {meritPct > 0 && !freeAccess && !meritFree && (
                   <p className="text-xs text-emerald-600 mt-1" data-testid="merit-badge">{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</p>
                 )}
               </div>
@@ -1319,23 +1375,40 @@ export function ResetPasswordPage({ token }: { token?: string }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// v2.23: Assinatura Premium — acesso ilimitado aos cursos pagos por mensalidade
+// v2.23: Assinatura Premium
+// v2.26: benefícios em vez de acesso total — quota de cursos à escolha (3-5)
+//        + cupão gerado automaticamente (3-5 usos) + estado VIP cosmético
 // ─────────────────────────────────────────────────────────────
+interface PremGrant {
+  id: string
+  plan: string
+  course_quota: number
+  courses_used: number
+  coupon_code: string | null
+  coupon_uses_left: number
+  coupon_uses_total: number
+  expires_at: string | null
+}
+
 export function PremiumPage() {
   const { t } = useI18n()
   const { settings, navigate, profile } = useApp()
   const [vipUntil, setVipUntil] = useState<string | null>(null)
+  const [grant, setGrant] = useState<PremGrant | null>(null)
   const [plan, setPlan] = useState<'monthly' | 'yearly'>('monthly')
   const [method, setMethod] = useState('')
   const [reference, setReference] = useState('')
   const [proof, setProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [autoBusy, setAutoBusy] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const currency = String(settings.currency || 'MZN')
   const enabled = settings.prem_enabled === true
   const pMonthly = Number(settings.prem_price_monthly || 0)
   const pYearly = Number(settings.prem_price_yearly || 0)
+  const quotaCfg = Number(settings.prem_quota_courses ?? 4) || 4
+  const couponCfg = Number(settings.prem_coupon_uses ?? 4) || 4
   const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
   const autoMethods = [
     { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
@@ -1349,9 +1422,22 @@ export function PremiumPage() {
     api.view<{ vip_until: string | null }>('my_cosmetics', {})
       .then((r) => setVipUntil(r.data?.vip_until || null))
       .catch(() => setVipUntil(null))
+    api.view<PremGrant | null>('prem_my_grant', {})
+      .then((r) => setGrant(r.data || null))
+      .catch(() => setGrant(null))
   }, [profile])
 
   const isVip = vipUntil ? new Date(vipUntil).getTime() > Date.now() : false
+  const quotaLeft = grant ? Math.max(0, grant.course_quota - grant.courses_used) : 0
+
+  const copyCoupon = async () => {
+    if (!grant?.coupon_code) return
+    try {
+      await navigator.clipboard.writeText(grant.coupon_code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* clipboard indisponível */ }
+  }
 
   const payAuto = async (provider: string) => {
     setAutoBusy(provider)
@@ -1379,7 +1465,14 @@ export function PremiumPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
-  const benefits = [t('prem.b1'), t('prem.b2'), t('prem.b3'), t('prem.b4'), t('prem.b5')]
+  // benefícios dinâmicos: números reais da configuração
+  const benefits = [
+    String(t('prem.bQuota')).replace('{n}', String(quotaCfg)),
+    String(t('prem.bCoupon')).replace('{n}', String(couponCfg)),
+    t('prem.bVipBadge'),
+    t('prem.bCosmetics'),
+    t('prem.bSupport'),
+  ]
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-12" data-testid="premium-page">
@@ -1389,11 +1482,40 @@ export function PremiumPage() {
         <p className="text-muted-foreground mt-3 leading-relaxed">{t('prem.sub')}</p>
       </div>
 
-      {isVip && (
+      {/* v2.26: estado dos benefícios — quota + cupão gerado */}
+      {(isVip || grant) && (
         <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5" data-testid="premium-active">
-          <CardContent className="p-5 text-center">
-            <p className="font-semibold text-emerald-700 dark:text-emerald-400">{t('prem.activeTitle')}</p>
-            <p className="text-sm text-muted-foreground mt-1">{t('prem.activeUntil')}: {new Date(vipUntil!).toLocaleDateString()}</p>
+          <CardContent className="p-5 space-y-4">
+            <div className="text-center">
+              <p className="font-semibold text-emerald-700 dark:text-emerald-400">{t('prem.activeTitle')}</p>
+              {vipUntil && <p className="text-sm text-muted-foreground mt-1">{t('prem.activeUntil')}: {new Date(vipUntil).toLocaleDateString()}</p>}
+            </div>
+            {grant ? (
+              <div className="grid sm:grid-cols-2 gap-3" data-testid="prem-grant">
+                <div className="rounded-xl border bg-background p-4 text-center">
+                  <p className="text-xs text-muted-foreground">{t('prem.quotaTitle')}</p>
+                  <p className="text-2xl font-bold text-primary mt-1" dir="ltr">{quotaLeft} / {grant.course_quota}</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">{t('prem.quotaLeft')}</p>
+                  <Button size="sm" variant="outline" className="mt-2.5" onClick={() => navigate('courses')}>
+                    {t('prem.chooseCourses')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Button>
+                </div>
+                <div className="rounded-xl border bg-background p-4 text-center">
+                  <p className="text-xs text-muted-foreground">{t('prem.couponTitle')}</p>
+                  {grant.coupon_code ? (
+                    <>
+                      <p className="font-mono text-lg font-bold tracking-wider mt-1" dir="ltr" data-testid="prem-coupon-code">{grant.coupon_code}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{String(t('prem.couponUses')).replace('{n}', String(grant.coupon_uses_left))}</p>
+                      <Button size="sm" variant="outline" className="mt-2.5" onClick={() => void copyCoupon()} data-testid="prem-copy-coupon">
+                        {copied ? <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1" />} {copied ? t('prem.copied') : t('prem.copyCode')}
+                      </Button>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-2">—</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       )}
@@ -1475,6 +1597,186 @@ export function PremiumPage() {
       )}
 
       <p className="text-xs text-muted-foreground text-center mt-8 max-w-xl mx-auto">{t('prem.note')}</p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// v2.26: Ranking público — top 50 alunos por pontos (cosméticos visíveis)
+// ─────────────────────────────────────────────────────────────
+interface RankRow {
+  user_id: string
+  points: number
+  full_name: string
+  avatar_base64: string | null
+  streak: number
+  is_vip: boolean
+  tag: { name: string; icon?: string; color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null; text_color?: string | null } | null
+  frame: { color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null } | null
+  badges: { name: string; icon: string }[] | null
+}
+
+const MEDALS = ['🥇', '🥈', '🥉']
+
+export function RankingPage() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<RankRow[] | null>(null)
+  const { profile } = useApp()
+
+  useEffect(() => {
+    api.view<RankRow[]>('leaderboard', {})
+      .then((r) => setRows(r.data || []))
+      .catch(() => setRows([]))
+  }, [])
+
+  if (!rows) return <Loading label={t('c.loading')} />
+
+  const top3 = rows.slice(0, 3)
+  const rest = rows.slice(3)
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-12" data-testid="ranking-page">
+      <div className="text-center">
+        <Badge variant="secondary" className="gap-1.5"><Trophy className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.ranking')}</Badge>
+        <h1 className="text-3xl font-bold mt-4">{t('rank.title')}</h1>
+        <p className="text-muted-foreground mt-2">{t('rank.sub')}</p>
+      </div>
+
+      {rows.length === 0 ? (
+        <Empty icon={Trophy} title={t('rank.empty')} />
+      ) : (
+        <>
+          {/* pódio */}
+          <div className="grid grid-cols-3 gap-3 mt-8" data-testid="ranking-podium">
+            {top3.map((r, i) => (
+              <div key={r.user_id} className={`rounded-2xl border p-4 text-center ${i === 0 ? 'border-amber-400/60 bg-amber-500/5 sm:order-2' : i === 1 ? 'bg-card sm:order-1' : 'bg-card sm:order-3'}`}>
+                <p className="text-2xl" aria-hidden>{MEDALS[i]}</p>
+                <div className="flex justify-center mt-2">
+                  <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-14 h-14 text-lg" frame={r.frame} />
+                </div>
+                <p className="font-semibold truncate mt-2 text-sm">{r.full_name}</p>
+                {r.tag && <div className="flex justify-center mt-1.5"><TagChip tag={r.tag} /></div>}
+                <p className="text-lg font-bold text-primary mt-1.5" dir="ltr">{r.points}</p>
+                {r.streak > 1 && <p className="text-xs text-orange-600 mt-0.5">🔥 {r.streak}</p>}
+              </div>
+            ))}
+          </div>
+
+          {/* restantes */}
+          <div className="mt-6 rounded-2xl border divide-y overflow-hidden bg-card" data-testid="ranking-list">
+            {rest.map((r, i) => (
+              <div key={r.user_id} className={`flex items-center gap-3 px-4 py-3 ${profile?.id === r.user_id ? 'bg-primary/5' : ''}`}>
+                <span className="w-7 text-center font-bold text-muted-foreground text-sm shrink-0">{i + 4}</span>
+                <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-9 h-9 text-sm" frame={r.frame} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate flex items-center gap-2">
+                    <span className="truncate">{r.full_name}</span>
+                    {r.tag && <TagChip tag={r.tag} />}
+                    {r.is_vip && <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />}
+                  </p>
+                </div>
+                {r.streak > 1 && <span className="text-xs text-orange-600 shrink-0" dir="ltr">🔥 {r.streak}</span>}
+                <span className="font-bold text-primary text-sm shrink-0" dir="ltr">{r.points} pts</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center mt-8">{t('rank.hint')}</p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// v2.26: Verificar certificado — página pública por número de série
+// ─────────────────────────────────────────────────────────────
+interface VerifyResult {
+  serial: string
+  issued_at: string
+  student: string
+  course: string
+  course_slug: string | null
+}
+
+export function VerifyPage() {
+  const { t } = useI18n()
+  const { route } = useApp()
+  const [serial, setSerial] = useState(route.params.serial || '')
+  const [res, setRes] = useState<VerifyResult | null | undefined>(undefined) // undefined = ainda não pesquisou
+  const [busy, setBusy] = useState(false)
+
+  const check = useCallback((s: string) => {
+    const code = s.trim()
+    if (!code) return
+    setBusy(true)
+    api.view<VerifyResult | null>('verify_certificate', { serial: code })
+      .then((r) => setRes(r.data || null))
+      .catch(() => setRes(null))
+      .finally(() => setBusy(false))
+  }, [])
+
+  // v2.26: verificação automática quando chega com ?serial= (deferida fora do efeito)
+  useEffect(() => {
+    const s = route.params.serial
+    if (!s) return
+    const id = setTimeout(() => check(s), 0)
+    return () => clearTimeout(id)
+  }, [])
+
+  return (
+    <div className="max-w-xl mx-auto px-4 py-14" data-testid="verify-page">
+      <div className="text-center">
+        <Badge variant="secondary" className="gap-1.5"><BadgeCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('n.verify')}</Badge>
+        <h1 className="text-3xl font-bold mt-4">{t('verify.title')}</h1>
+        <p className="text-muted-foreground mt-2">{t('verify.sub')}</p>
+      </div>
+
+      <div className="flex gap-2 mt-8">
+        <Input
+          value={serial}
+          onChange={(e) => setSerial(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') check(serial) }}
+          placeholder={t('verify.placeholder')}
+          className="font-mono"
+          dir="ltr"
+          data-testid="verify-input"
+        />
+        <Button onClick={() => check(serial)} disabled={busy || !serial.trim()} data-testid="verify-btn">
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('verify.btn')}
+        </Button>
+      </div>
+
+      {res === null && (
+        <Card className="py-0 mt-6 border-rose-500/40 bg-rose-500/5" data-testid="verify-invalid">
+          <CardContent className="p-5 flex items-start gap-3">
+            <ShieldX className="w-6 h-6 text-rose-600 shrink-0" />
+            <div>
+              <p className="font-semibold text-rose-700 dark:text-rose-400">{t('verify.notFoundTitle')}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('verify.notFound')}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {res && (
+        <Card className="py-0 mt-6 border-emerald-500/40 bg-emerald-500/5" data-testid="verify-valid">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <BadgeCheck className="w-8 h-8 text-emerald-600 shrink-0" />
+              <div>
+                <p className="font-bold text-emerald-700 dark:text-emerald-400">{t('verify.valid')}</p>
+                <p className="text-xs text-muted-foreground font-mono" dir="ltr">{res.serial}</p>
+              </div>
+            </div>
+            <div className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.issuedTo')}</span><span className="font-semibold text-right">{res.student}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.course')}</span><span className="font-semibold text-right">{res.course}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.date')}</span><span className="font-semibold">{new Date(res.issued_at).toLocaleDateString()}</span></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

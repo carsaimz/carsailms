@@ -1690,13 +1690,35 @@ export function LogsAdmin() {
   const { t } = useI18n()
   const [logs, setLogs] = useState<ActivityLog[] | null>(null)
   const [visible, setVisible] = useState(50) // v2.10: paginação incremental
-  useEffect(() => {
+  // v2.26: limpar logs (acção dedicada no servidor — não precisa do RPC exec_sql)
+  const [clearOpen, setClearOpen] = useState(false)
+  const [clearBefore, setClearBefore] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
     api.view<ActivityLog[]>('logs_admin').then((r) => setLogs(r.data)).catch(() => setLogs([]))
   }, [])
+  useEffect(() => { load() }, [load])
+
+  const clearLogs = async () => {
+    setBusy(true)
+    try {
+      const r = await api.adminDb<{ deleted: number }>('clear_logs', { table: 'activity_logs', before: clearBefore || undefined })
+      toast.success(String(t('ad.logsCleared')).replace('{n}', String(r.data?.deleted ?? 0)))
+      setClearOpen(false); setClearBefore('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
   if (!logs) return <Loading />
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-logs">
-      <h1 className="text-2xl font-bold">{t('ad.logs')}</h1>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-2xl font-bold">{t('ad.logs')}</h1>
+        <Button variant="outline" className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/30" onClick={() => setClearOpen(true)} data-testid="logs-clear">
+          <Trash2 className="w-4 h-4 mr-1.5" /> {t('ad.clearLogs')}
+        </Button>
+      </div>
       <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -1725,6 +1747,27 @@ export function LogsAdmin() {
           <Button variant="outline" onClick={() => setVisible((v) => v + 50)}>{t('co.loadMore')} ({logs.length - visible})</Button>
         </div>
       )}
+
+      {/* v2.26: diálogo de limpeza — tudo ou só o que é anterior a uma data */}
+      <Dialog open={clearOpen} onOpenChange={setClearOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('ad.clearLogsTitle')}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{t('ad.clearLogsDesc')}</p>
+            <div>
+              <Label>{t('ad.clearBefore')}</Label>
+              <Input type="date" value={clearBefore} onChange={(e) => setClearBefore(e.target.value)} className="mt-1.5" data-testid="logs-clear-before" />
+              <p className="text-[11px] text-muted-foreground mt-1">{t('ad.clearBeforeHint')}</p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setClearOpen(false)}>{t('c.cancel')}</Button>
+              <Button variant="destructive" onClick={() => void clearLogs()} disabled={busy} data-testid="logs-clear-confirm">
+                {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1.5" />} {t('ad.clearLogs')}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -1745,6 +1788,7 @@ export function ChatbotAdmin() {
   const [data, setData] = useState<ChatAdminData | null>(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<ChatLogRow | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api.view<ChatAdminData>('chat_admin').then((r) => setData(r.data)).catch(() => setData(null))
@@ -1756,9 +1800,29 @@ export function ChatbotAdmin() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-chatbot">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Bot className="w-6 h-6 text-orange-600" /> {t('ad.cbTitle')}</h1>
-        <p className="text-muted-foreground mt-1">{t('ad.cbSub')}</p>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Bot className="w-6 h-6 text-orange-600" /> {t('ad.cbTitle')}</h1>
+          <p className="text-muted-foreground mt-1">{t('ad.cbSub')}</p>
+        </div>
+        {/* v2.26: limpar conversas do chatbot (acção dedicada no servidor) */}
+        <Button
+          variant="outline"
+          className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+          disabled={busy}
+          data-testid="chatbot-clear"
+          onClick={async () => {
+            if (!confirm(t('ad.clearChatConfirm'))) return
+            setBusy(true)
+            try {
+              const r = await api.adminDb<{ deleted: number }>('clear_logs', { table: 'chat_logs' })
+              toast.success(String(t('ad.logsCleared')).replace('{n}', String(r.data?.deleted ?? 0)))
+              api.view<ChatAdminData>('chat_admin').then((rr) => setData(rr.data)).catch(() => setData(null))
+            } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+          }}
+        >
+          {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1.5" />} {t('ad.clearChat')}
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2044,6 +2108,14 @@ export function SettingsAdmin() {
                   <Input type="number" min={0} value={String(form.prem_price_yearly ?? 0)} onChange={(e) => upd('prem_price_yearly', Number(e.target.value))} className="mt-1" dir="ltr" /></div>
               </div>
               <p className="text-xs text-muted-foreground">{t('set.premPricesHint')}</p>
+              {/* v2.26: benefícios — quota de cursos + usos do cupão gerado */}
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <div><Label>{t('set.premQuota')}</Label>
+                  <Input type="number" min={1} max={50} value={String(form.prem_quota_courses ?? 4)} onChange={(e) => upd('prem_quota_courses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-quota" /></div>
+                <div><Label>{t('set.premCouponUses')}</Label>
+                  <Input type="number" min={1} max={100} value={String(form.prem_coupon_uses ?? 4)} onChange={(e) => upd('prem_coupon_uses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-coupon-uses" /></div>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('set.premBenefitsHint')}</p>
             </div>
 
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>

@@ -31,20 +31,24 @@ const RARITY_STYLES: Record<ShopRarity, string> = {
 /** Pré-visualização do item (tag / moldura / VIP) */
 function ItemPreview({ item }: { item: ShopItem }) {
   if (item.kind === 'frame') {
+    // v2.26: pré-visualização com forma/animação/GIF reais
     return (
       <div className="flex items-center justify-center py-4">
-        <span className="inline-flex rounded-full p-[3px]" style={{ background: `linear-gradient(135deg, ${item.color_from}, ${item.color_to})` }}>
-          <span className="inline-flex rounded-full p-[2px] bg-background">
-            <UserAvatar name="C" className="w-14 h-14 text-lg" />
-          </span>
-        </span>
+        <UserAvatar
+          name="C"
+          className="w-14 h-14 text-lg"
+          frame={{ color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url }}
+        />
       </div>
     )
   }
   if (item.kind === 'tag') {
     return (
       <div className="flex items-center justify-center py-5">
-        <TagChip tag={{ name: item.name, icon: item.icon, color_from: item.color_from, color_to: item.color_to }} className="text-xs px-3 py-1" />
+        <TagChip
+          tag={{ name: item.name, icon: item.icon, color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url, text_color: item.text_color }}
+          className="text-xs px-3 py-1"
+        />
       </div>
     )
   }
@@ -191,7 +195,11 @@ export function ShopPage() {
 }
 
 // ─── Admin: CRUD de itens + atribuição manual ────────────────
-const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true }
+const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true, shape: 'pill', animation: 'none', media_url: null as string | null, text_color: null as string | null }
+
+const SHAPES_TAG = ['pill', 'rounded', 'square', 'hexagon', 'shield']
+const SHAPES_FRAME = ['ring', 'square', 'hexagon']
+const ANIMATIONS = ['none', 'shine', 'pulse', 'rainbow', 'bounce', 'float', 'glow']
 
 export function ShopAdmin() {
   const { t } = useI18n()
@@ -226,13 +234,23 @@ export function ShopAdmin() {
     if (!form.name.trim()) return toast.error(t('c.error'))
     setBusy(true)
     try {
-      const payload = { ...form, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null }
+      const shape = form.kind === 'frame' && form.shape === 'pill' ? 'ring' : form.shape
+      const payload = { ...form, shape, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null, media_url: form.media_url || null, text_color: form.kind === 'tag' ? (form.text_color || null) : null }
       if (editId) await api.data({ op: 'update', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'shop_items', payload })
       toast.success(t('c.saved'))
       setOpen(false); setEditId(null); setForm(EMPTY_FORM)
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  /** v2.26: carrega GIF/imagem para media_url (base64) */
+  const onMedia = (file: File | null) => {
+    if (!file) return
+    if (file.size > 600 * 1024) return toast.error(t('shop.mediaTooBig'))
+    const fr = new FileReader()
+    fr.onload = () => setForm((f) => ({ ...f, media_url: String(fr.result || '') || null }))
+    fr.readAsDataURL(file)
   }
 
   const remove = async (id: string) => {
@@ -251,7 +269,7 @@ export function ShopAdmin() {
         const pr = await api.data<{ vip_until?: string }>({ op: 'select', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: userId }], single: true })
         const cur = (pr.data as unknown as { vip_until?: string } | null)?.vip_until
         const base = cur && new Date(cur) > new Date() ? new Date(cur) : new Date()
-        await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: userId }], payload: { vip_until: new Date(base.getTime() + days * 86_400_000).toISOString() } })
+        await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: userId }], payload: { vip_until: new Date(base.getTime() + days * 86_400_000).toISOString(), vip_source: 'shop' } })
       } else {
         await api.data({ op: 'insert', table: 'shop_purchases', payload: { user_id: userId, item_id: grantItem.id, price_paid: 0 } })
         await api.data({ op: 'upsert', table: 'user_cosmetics', payload: { user_id: userId, item_id: grantItem.id, equipped: false } })
@@ -297,8 +315,12 @@ export function ShopAdmin() {
                   <Badge variant={item.is_active ? 'default' : 'secondary'} className={item.is_active ? 'bg-emerald-600' : ''}>
                     {item.is_active ? t('c.active') : t('c.inactive')}
                   </Badge>
+                  <div className="flex items-center gap-1.5">
+                    {item.animation && item.animation !== 'none' && <Badge variant="outline" className="text-[9px] px-1.5">{t(`shop.anim_${item.animation}`)}</Badge>}
+                    {item.media_url && <Badge variant="outline" className="text-[9px] px-1.5">GIF</Badge>}
+                  </div>
                   <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30 } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
+                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
@@ -360,6 +382,54 @@ export function ShopAdmin() {
             </div>
             {form.kind === 'vip' && (
               <div><Label>{t('shop.duration')}</Label><Input type="number" min="1" value={form.duration_days} onChange={(e) => setForm({ ...form, duration_days: Number(e.target.value) })} className="mt-1.5" /></div>
+            )}
+            {form.kind !== 'vip' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>{t('shop.shape')}</Label>
+                  <Select value={form.kind === 'frame' && form.shape === 'pill' ? 'ring' : form.shape} onValueChange={(v) => setForm({ ...form, shape: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {(form.kind === 'tag' ? SHAPES_TAG : SHAPES_FRAME).map((s) => (
+                        <SelectItem key={s} value={s}>{t(`shop.shape_${s}`)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>{t('shop.animation')}</Label>
+                  <Select value={form.animation} onValueChange={(v) => setForm({ ...form, animation: v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {ANIMATIONS.map((a) => (
+                        <SelectItem key={a} value={a}>{t(`shop.anim_${a}`)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+            {form.kind !== 'vip' && (
+              <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
+                <div>
+                  <Label>{t('shop.media')}</Label>
+                  <Input type="file" accept="image/gif,image/png,image/jpeg,image/webp" onChange={(e) => onMedia(e.target.files?.[0] || null)} className="mt-1.5 text-xs" data-testid="shop-media-input" />
+                  {form.media_url ? (
+                    <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-1">
+                      <Check className="w-3 h-3" /> {t('shop.mediaLoaded')}
+                      <button type="button" className="text-rose-600 underline ml-1" onClick={() => setForm({ ...form, media_url: null })}>{t('c.remove')}</button>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground mt-1">GIF até 600 KB</p>
+                  )}
+                </div>
+                {form.kind === 'tag' && (
+                  <div>
+                    <Label>{t('shop.textColor')}</Label>
+                    <input type="color" value={form.text_color || '#ffffff'} onChange={(e) => setForm({ ...form, text_color: e.target.value })} className="mt-1.5 h-9 w-16 rounded-lg border cursor-pointer bg-transparent" />
+                  </div>
+                )}
+              </div>
             )}
             <div className="flex flex-col gap-2">
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /> {t('shop.active')}</label>

@@ -2,7 +2,9 @@
 // Ações: tables (listar + contagens) | browse (registos paginados + pesquisa)
 //        | delete (apagar registo) | export (CSV até 5000 linhas)
 //        | update (v2.16: editar linha) | insert (v2.16: criar linha)
-//        | sql (v2.20: editor SQL — divide o script e executa via RPC exec_sql)
+//        | sql (v2.20: editor SQL — RPC exec_sql com fallback pg directo v2.26)
+//        | clear_logs (v2.26: limpar logs admin/chatbot) | backup (v2.24)
+//        | apply_schema (v2.26: reaplica o schema sem SQL Editor)
 // Usa o cliente service-role (ignora RLS) — acesso restrito a role=admin e
 // limitado às tabelas da whitelist abaixo. Operações são registadas em activity_logs.
 import { NextRequest, NextResponse } from 'next/server'
@@ -54,6 +56,12 @@ const TABLES: Record<string, { pk: string; readonly?: boolean }> = {
   badges: { pk: 'id' },
   user_badges: { pk: 'id' },
   question_bank: { pk: 'id' },
+  // v2.26: benefícios premium (quota/cupão), favoritos e cosméticos
+  prem_grants: { pk: 'id' },
+  course_wishlist: { pk: 'id' },
+  shop_items: { pk: 'id' },
+  shop_purchases: { pk: 'id', readonly: true },
+  user_cosmetics: { pk: 'id' },
 }
 
 const PAGE_SIZE = 25
@@ -85,7 +93,14 @@ async function hasVerifiedMfa(uid: string): Promise<boolean> {
 }
 
 /** Ações que exigem AAL2 quando o utilizador tem MFA activo */
-const MFA_SENSITIVE_ACTIONS = new Set(['sql', 'delete', 'update', 'insert', 'backup'])
+const MFA_SENSITIVE_ACTIONS = new Set(['sql', 'delete', 'update', 'insert', 'backup', 'clear_logs', 'apply_schema'])
+
+/** v2.26: tabelas de logs que o admin pode limpar */
+const CLEARABLE_LOGS: Record<string, string> = {
+  activity_logs: 'logs do admin',
+  chat_logs: 'conversas do chatbot',
+  password_resets: 'pedidos de recuperação de palavra-passe',
+}
 
 /** v2.20: divide um script SQL em instruções, respeitando strings, dollar-quotes
  *  ($$…$$ e $tag$…$tag$), identificadores "quotados" e comentários de linha e de bloco. */
@@ -161,6 +176,44 @@ async function columnsOf(admin: NonNullable<ReturnType<typeof getAdminClient>>, 
   return row ? Object.keys(row) : []
 }
 
+type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
+
+/** v2.26: executa instruções via ligação postgres directa (db_url do pedido ou
+ *  SUPABASE_DB_URL no servidor) — fallback quando o RPC exec_sql ainda não existe
+ *  na base de dados (schema não re-importado). Devolve null sem fonte configurada. */
+async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: SqlResult[] } | null> {
+  const cs = String(dbUrl || process.env.SUPABASE_DB_URL || '').trim()
+  if (!cs) return null
+  try {
+    const pg = await import('pg')
+    const client = new pg.Client({
+      connectionString: cs,
+      ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+    })
+    await client.connect()
+    const results: SqlResult[] = []
+    for (let idx = 0; idx < stmts.length; idx++) {
+      const s = stmts[idx]
+      try {
+        const r = await client.query(s)
+        if (r.command === 'SELECT') {
+          const rows = (r.rows || []) as Row[]
+          results.push({ index: idx, sql: s, kind: 'select', rows: rows.slice(0, 500), count: rows.length, truncated: rows.length > 500 })
+        } else {
+          results.push({ index: idx, sql: s, ok: true, count: r.rowCount ?? undefined })
+        }
+      } catch (e) {
+        results.push({ index: idx, sql: s, error: e instanceof Error ? e.message : 'Erro SQL' })
+        break
+      }
+    }
+    await client.end()
+    return { results }
+  } catch {
+    return null
+  }
+}
+
 export async function POST(req: NextRequest) {
   const limited = await guardGlobal(req, 'admin-db', 90, 60_000)
   if (limited) return limited
@@ -176,7 +229,7 @@ export async function POST(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
-    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row; query?: string
+    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row; query?: string; before?: string; db_url?: string
   }
   const su = await getSessionUser()
   if (!su || su.user.profile?.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
@@ -323,7 +376,6 @@ async function handle(req: NextRequest) {
       if (!stmts.length) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
       const capped = stmts.length > 100
       const list = capped ? stmts.slice(0, 100) : stmts
-      type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
       const results: SqlResult[] = []
       for (let idx = 0; idx < list.length; idx++) {
         const s = list[idx]
@@ -332,6 +384,12 @@ async function handle(req: NextRequest) {
           const code = String((error as { code?: string }).code || '')
           const msg = String(error.message || '')
           if (code === 'PGRST202' || msg.includes('exec_sql')) {
+            // v2.26: exec_sql ainda não existe → tenta a ligação postgres directa
+            const fb = await runSqlViaPg(list, body.db_url)
+            if (fb) {
+              await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões) via pg: ${raw.replace(/\s+/g, ' ').slice(0, 140)}`)
+              return NextResponse.json({ data: { results: fb.results, total: stmts.length, capped, via: 'pg' } })
+            }
             results.push({ index: idx, sql: s, error: 'SQL_MISSING_FN' })
           } else {
             results.push({ index: idx, sql: s, error: msg })
@@ -343,6 +401,64 @@ async function handle(req: NextRequest) {
       }
       await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões): ${raw.replace(/\s+/g, ' ').slice(0, 180)}`)
       return NextResponse.json({ data: { results, total: stmts.length, capped } })
+    }
+
+    // ── v2.26: limpar logs (admin, chatbot, recuperações) ───────
+    case 'clear_logs': {
+      const table = String(body.table || '')
+      if (!CLEARABLE_LOGS[table]) return NextResponse.json({ error: 'Tabela não pode ser limpa por aqui' }, { status: 403 })
+      let del = admin.from(table).delete({ count: 'exact' })
+      const before = String(body.before || '').trim()
+      if (before) {
+        const d = new Date(before)
+        if (isNaN(d.getTime())) return NextResponse.json({ error: 'Data inválida' }, { status: 400 })
+        del = del.lt('created_at', d.toISOString())
+      }
+      const { count, error } = await del
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      // deixa um único registo de auditoria (a própria limpeza)
+      await logActivity(user.id, user.full_name, 'logs.cleared', `${CLEARABLE_LOGS[table]} — ${count ?? 0} registo(s) apagado(s)${before ? ` (antes de ${before.slice(0, 10)})` : ''}`)
+      return NextResponse.json({ data: { ok: true, deleted: count ?? 0 } })
+    }
+
+    // ── v2.26: reaplicar o schema (repara exec_sql em falta sem SQL Editor) ──
+    case 'apply_schema': {
+      const fs = await import('fs')
+      const path = await import('path')
+      const sqlPath = path.join(process.cwd(), 'supabase', 'schema.sql')
+      if (!fs.existsSync(sqlPath)) return NextResponse.json({ error: 'schema.sql não encontrado no servidor' }, { status: 500 })
+      const sql = fs.readFileSync(sqlPath, 'utf8')
+      const viaBody = String(body.db_url || '').trim()
+      const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
+      const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
+      const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+      if (viaBody || viaEnv) {
+        const cs = viaBody || viaEnv
+        const pg = await import('pg')
+        const client = new pg.Client({
+          connectionString: cs,
+          ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+        })
+        await client.connect()
+        await client.query(sql)
+        await client.end()
+        await logActivity(user.id, user.full_name, 'db.schema_applied', `schema v2.26 reaplicado (${viaBody ? 'db_url do pedido' : 'env'})`)
+        return NextResponse.json({ data: { ok: true, via: viaBody ? 'db_url' : 'env' } })
+      }
+      if (viaMgmt && ref) {
+        const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${viaMgmt}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: sql }),
+        })
+        if (!r.ok) {
+          const j = (await r.json().catch(() => ({}))) as { message?: string; error?: string }
+          return NextResponse.json({ error: j.message || j.error || `Management API HTTP ${r.status}` }, { status: 400 })
+        }
+        await logActivity(user.id, user.full_name, 'db.schema_applied', 'schema v2.26 reaplicado (Management API)')
+        return NextResponse.json({ data: { ok: true, via: 'management_api' } })
+      }
+      return NextResponse.json({ error: 'NO_DB_SOURCE' }, { status: 400 })
     }
 
     // ── v2.24: Backup completo em JSON (todas as tabelas geríveis) ──

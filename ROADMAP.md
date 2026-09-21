@@ -52,6 +52,14 @@
 
 ---
 
+### v2.26 — Premium by quota/coupon, log clearing, schema repair, advanced cosmetics, ranking, certificate verification, favourites (2026-09-21)
+
+- ✅ **Premium reworked** (owner request): the subscription no longer unlocks all paid courses — it now creates a grant with a **course quota (3-5, configurable)** + an **auto-generated coupon (3-5 uses, 100% off)** + cosmetic VIP status; shop VIP keeps full access (`vip_source` distinguishes)
+- ✅ **Log clearing**: Admin → Logs (optional date filter) and Admin → CarsaiBot wipe records via a dedicated server action (no `exec_sql` dependency)
+- ✅ **Schema repair without SQL Editor**: "Repair schema" card in the Database manager re-applies schema.sql; SQL editor gained a direct PostgreSQL fallback
+- ✅ **Advanced cosmetics**: shapes, CSS animations and animated GIFs; 12 new seeded items
+- ✅ **Public ranking** (`/ranking`) · **certificate verification** (`/verify`) · **favourites** (wishlist)
+
 ## 🔜 Next up (TODO)
 
 ### P0 — User actions (need your credentials/device)

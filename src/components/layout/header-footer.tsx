@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -89,6 +89,8 @@ export function Header() {
     { key: 'n.courses', path: 'courses' },
     { key: 'n.paths', path: 'paths' },
     { key: 'n.premium', path: 'premium' },
+    { key: 'n.ranking', path: 'ranking' },
+    { key: 'n.verify', path: 'verify' },
     { key: 'n.tools', path: 'tools' },
     { key: 'n.testimonials', path: 'testimonials' },
     { key: 'n.partners', path: 'partners' },
@@ -101,6 +103,8 @@ export function Header() {
     { key: 'n.courses', path: 'courses', Icon: BookOpen },
     { key: 'n.paths', path: 'paths', Icon: Route },
     { key: 'n.premium', path: 'premium', Icon: Crown },
+    { key: 'n.ranking', path: 'ranking', Icon: Trophy },
+    { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
     { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
     { key: 'n.partners', path: 'partners', Icon: Handshake },
@@ -222,7 +226,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.25.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.26.0</p>
       </div>
     </div>
   )
@@ -374,7 +378,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.25.0</span>
+              <span>Carsai LMS v2.26.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

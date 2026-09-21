@@ -373,6 +373,9 @@ export interface StudentStats {
 // ─── v2.18: Loja, cosméticos e anúncios ──────────────────────
 export type ShopKind = 'tag' | 'frame' | 'vip'
 export type ShopRarity = 'common' | 'rare' | 'epic' | 'legendary'
+// v2.26: cosméticos avançados — formas, animações e GIFs
+export type ShopShape = 'pill' | 'rounded' | 'square' | 'hexagon' | 'shield' | 'ring'
+export type ShopAnimation = 'none' | 'shine' | 'pulse' | 'rainbow' | 'bounce' | 'float' | 'glow'
 
 export interface ShopItem {
   id: string
@@ -387,6 +390,11 @@ export interface ShopItem {
   duration_days?: number | null
   vip_only: boolean
   is_active: boolean
+  // v2.26
+  shape?: ShopShape | null
+  animation?: ShopAnimation | null
+  media_url?: string | null
+  text_color?: string | null
   created_at?: string
 }
 

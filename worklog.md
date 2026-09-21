@@ -733,3 +733,27 @@ Stage Summary:
 - Código v2.25.0 completo, validado (tsc/eslint/build/i18n 1430×8) e em main (f5a2c12)
 - PRÓXIMO PASSO DO UTILIZADOR: ver github.com/carsaimz/carsailms/actions (run deploy-vercel do último push) — se "VERCEL_TOKEN ausente", configurar segredos VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID; ou no dashboard da Vercel fazer "Redeploy" do commit f5a2c12 — com o bun.lock removido e os pins alinhados, o build passa e o rodapé passa a v2.25.0
 - Depois: Actions → windows-build / android-build para gerar .exe / APK+AAB da v2.25
+
+---
+Task ID: 27
+Agent: Super Z (main)
+Task: v2.26 — Premium por quota/cupão, limpar logs, reparar schema sem SQL Editor (erro exec_sql), cosméticos avançados (GIFs/formas/animações), ranking público, verificação de certificados, favoritos
+
+Work Log:
+- Premium reformulado (pedido do dono): extendVipForPremium → grantPremium (payments-approve.ts) — cria prem_grants (quota de cursos, omissão 4) + cupão automático PREM-XXXX-XXXX (100%, N usos, omissão 4, válido durante a assinatura na tabela coupons) + vip_until com vip_source='premium'; settings prem_quota_courses/prem_coupon_uses; guard de inscrições em /api/data consome a quota no servidor; VIP da loja mantém acesso total (vip_source='shop' em /api/shop e grant manual do ShopAdmin; null legado = loja)
+- Limpar logs: acção clear_logs em /api/admin-db (activity_logs/chat_logs/password_resets, com filtro de data opcional; MFA-sensível; deixa 1 registo de auditoria "logs.cleared"); LogsAdmin com diálogo de limpeza (data opcional), ChatbotAdmin com botão "Limpar conversas"
+- Erro "exec_sql não existe": acção apply_schema em /api/admin-db (schema.sql via SUPABASE_DB_URL env / connection string colada / Management API) + cartão "Reparar schema" no DatabaseAdmin com atalho a partir do erro SQL_MISSING_FN; editor SQL ganhou fallback PostgreSQL directo (runSqlViaPg) quando o RPC não existe; next.config.ts com outputFileTracingIncludes para supabase/schema.sql; db.sqlMissingFn actualizado (v2.20 → v2.26) nos 8 idiomas
+- Cosméticos avançados: shop_items.shape/animation/media_url/text_color (schema + ALLOWED + tipos); TagChip com clip-paths (hexágono/escudo), cores de texto e GIF; UserAvatar com molduras quadradas/hexagonais, animação e GIF como camada do anel; keyframes CSS (shine/pulse/rainbow/bounce/float/glow) com prefers-reduced-motion; ShopAdmin com selects forma/animação, upload de GIF (≤600 KB → base64) e cor de texto; 12 itens novos semeados com GIFs gerados por scripts/gen_cosmetic_gifs.py (arco-íris, ouro, neon, fogo, estrelas, ondas — ~120 KB total); my_cosmetics/leaderboard devolvem os campos novos
+- Novas páginas: RankingPage (/ranking, top 50 + pódio, usa a vista leaderboard) e VerifyPage (/verify, verificação pública por serial; QR dos certificados apontado para /verify?serial=); rotas + header/sidebar + ⌘K + sitemap
+- Favoritos: tabela course_wishlist (RLS próprio), vista wishlist_mine, coração no CourseDetailPage e secção "Favoritos" no StudentDashboard
+- PremiumPage rework: cartão activo com quota restante (X/Y) + código de cupão copiável + usos restantes; benefícios dinâmicos com os números da configuração
+- Schema v2.26 idempotente: prem_grants, course_wishlist, profiles.vip_source, colunas de cosméticos + seeds; pglast 452 statements (python3.13)
+- i18n: scripts/add_i18n_v226.py — 62 chaves × 8 (ad.clear*, db.repair*, prem.b*/quota/coupon, shop.shape*/anim*/media/textColor, co.fav*/vipIncluded/quotaCovered, st.favorites/quota*, rank.*, verify.*, set.premQuota/premCouponUses/premBenefitsHint, n.ranking, n.verify) = 1505 × 8, 0 em falta; audit 0 em falta
+- Bump 2.26.0: package.json, config.xml (version + android-versionCode 22600), desktop/package.json, rodapé, sidebar, badge do wizard
+- Docs: CHANGELOG.md/CHANGELOG.pt.md com secção v2.26.0; ROADMAP.md/ROADMAP.pt.md com secção v2.26 + P0 do re-import actualizado (menciona o cartão "Reparar schema")
+- Validação: tsc --noEmit 0 erros (fixes: shop_items duplicado no ALLOWED, meritFree restaurado no CourseDetail, ??/|| com parênteses, tipo do itemById no leaderboard, setState deferido no VerifyPage); eslint 0 erros (14 warnings pré-existentes); npm run build OK (após matar dev-server obsoleto que esgotava a memória); i18n-check 1505×8
+
+Stage Summary:
+- v2.26 fecha os 5 pedidos da ronda: limpar logs (admin/chatbot/recuperações), Premium por quota de cursos + cupão automático com benefícios configuráveis, cosméticos com GIFs/formas/animações (12 itens novos), reparação do schema sem SQL Editor (resolve o erro exec_sql do utilizador com um clique) e novas páginas (ranking, verificação de certificados, favoritos)
+- ⚠️ PASSO DO UTILIZADOR: em Admin → Base de dados, clicar "Aplicar schema v2.26" no cartão Reparar schema (ou re-importar o supabase/schema.sql no SQL Editor) — cria prem_grants, course_wishlist, colunas de cosméticos e resolve o erro exec_sql; para a reparação funcionar sem SQL Editor, definir SUPABASE_DB_URL (ou SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF) nas variáveis da Vercel, ou colar a connection string no cartão
+- Para configurar os benefícios: Configurações → Pagamentos → Premium (switch, preços, cursos por assinatura 3-5, usos do cupão 3-5)

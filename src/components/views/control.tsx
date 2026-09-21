@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
-  ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play,
+  ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play, Wrench,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -285,9 +285,13 @@ export function DatabaseAdmin() {
   interface SqlResult { index: number; sql: string; kind?: string; rows?: Record<string, unknown>[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
   const [sqlText, setSqlText] = useState('')
   const [sqlBusy, setSqlBusy] = useState(false)
-  const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean } | null>(null)
+  const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean; via?: string } | null>(null)
   // v2.24: backup completo em JSON
   const [bkBusy, setBkBusy] = useState(false)
+  // v2.26: reparar schema (aplica o schema.sql sem SQL Editor)
+  const [repBusy, setRepBusy] = useState(false)
+  const [repUrl, setRepUrl] = useState('')
+  const [repMsg, setRepMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => { setSqlText(localStorage.getItem('carsai:sql-editor') || '') }, [])
 
@@ -303,6 +307,23 @@ export function DatabaseAdmin() {
       const msg = msg0 === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : msg0
       setSqlRes({ results: [{ index: 0, sql: sqlText.slice(0, 120), error: msg }], total: 1 })
     } finally { setSqlBusy(false) }
+  }
+
+  // v2.26: reaplica o supabase/schema.sql — repara o RPC exec_sql em falta e cria
+  // tabelas novas sem sair da plataforma (usa SUPABASE_DB_URL/Management API do
+  // servidor, ou uma connection string colada pelo admin)
+  const runApplySchema = async () => {
+    if (repBusy) return
+    setRepBusy(true); setRepMsg(null)
+    try {
+      await api.adminDb<{ ok: boolean; via: string }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
+      setRepMsg({ ok: true, text: t('db.repairDone') })
+      setRepUrl('')
+      loadTables()
+    } catch (e) {
+      const m = e instanceof Error ? e.message : t('c.error')
+      setRepMsg({ ok: false, text: m === 'NO_DB_SOURCE' ? t('db.repairNeed') : m })
+    } finally { setRepBusy(false) }
   }
 
   // v2.24: backup completo — descarrega todas as tabelas da whitelist em JSON
@@ -455,6 +476,40 @@ export function DatabaseAdmin() {
         <p className="text-muted-foreground mt-1">{t('db.subtitle')}</p>
       </div>
 
+      {/* v2.26: Reparar schema — aplica o supabase/schema.sql sem SQL Editor
+          (resolve o erro “A função exec_sql ainda não existe na base de dados”) */}
+      <Card className="py-0 border-amber-500/40" data-testid="admin-repair-schema">
+        <CardContent className="p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-amber-600/10 text-amber-600 flex items-center justify-center shrink-0">
+              <Wrench className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-semibold leading-tight">{t('db.repairTitle')}</h3>
+              <p className="text-xs text-muted-foreground">{t('db.repairDesc')}</p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+            <Input
+              type="password"
+              value={repUrl}
+              onChange={(e) => setRepUrl(e.target.value)}
+              placeholder={t('db.repairDbUrl')}
+              className="flex-1 font-mono text-xs"
+              autoComplete="off"
+              dir="ltr"
+            />
+            <Button size="sm" onClick={runApplySchema} disabled={repBusy} className="shrink-0" data-testid="db-repair-run">
+              {repBusy ? t('db.repairBusy') : t('db.repairBtn')} <Wrench className="w-3.5 h-3.5 ml-1" />
+            </Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">{t('db.repairHint')}</p>
+          {repMsg && (
+            <p className={`text-xs font-medium ${repMsg.ok ? 'text-emerald-600' : 'text-rose-600'}`} data-testid="db-repair-result">{repMsg.text}</p>
+          )}
+        </CardContent>
+      </Card>
+
       {/* v2.24: Backup completo — descarrega todas as tabelas em JSON */}
       <Card className="py-0" data-testid="admin-backup">
         <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
@@ -518,6 +573,11 @@ export function DatabaseAdmin() {
                       <span className="text-muted-foreground">{r.count} {t('db.sqlRows')}{r.truncated ? ` · ${t('db.sqlTruncated')} 500` : ''}</span>
                     ) : (
                       <span className="text-emerald-600 font-medium">{t('db.sqlOk')}</span>
+                    )}
+                    {r.error === 'SQL_MISSING_FN' && (
+                      <button type="button" className="text-[11px] font-semibold text-amber-600 underline" onClick={() => document.querySelector('[data-testid="admin-repair-schema"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+                        {t('db.repairGo')}
+                      </button>
                     )}
                     <span className="ml-auto font-mono text-[10px] text-muted-foreground truncate hidden sm:block max-w-72">{r.sql.replace(/\s+/g, ' ').slice(0, 90)}</span>
                   </div>
