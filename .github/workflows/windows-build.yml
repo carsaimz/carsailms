@@ -100,7 +100,7 @@ jobs:
 
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.vars.outputs.version }}
           files: desktop/dist/*.exe
