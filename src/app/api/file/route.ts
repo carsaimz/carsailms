@@ -1,0 +1,62 @@
+// Carsai LMS — v2.31: descarrego seguro de ficheiros (materiais e documentos KYC)
+// O file_base64 nunca sai em listagens — só por aqui, com permissão verificada:
+//  · material → comprador com compra aprovada, vendedor, ou admin
+//  · kyc      → dono da submissão ou admin (revisão)
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
+import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
+import { guard } from '@/lib/rate-limit'
+
+export const dynamic = 'force-dynamic'
+
+async function getSessionUser() {
+  const jar = await cookies()
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session) return null
+  if (session.t) {
+    const su = await verifySupabaseToken(session.t)
+    if (su) return su.profile
+  }
+  return null
+}
+
+export async function POST(req: NextRequest) {
+  const limited = guard(req, 'file', 60, 60_000)
+  if (limited) return limited
+  try {
+    const user = await getSessionUser()
+    if (!user) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const { kind, id } = await req.json().catch(() => ({ kind: '', id: '' }))
+    if (!kind || !id) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    const isAdmin = user.role === 'admin'
+    const uid = user.id
+
+    if (kind === 'material') {
+      const mr = await db().from('materials').select('id, title, file_base64, file_name, seller_id, status').eq('id', String(id)).maybeSingle()
+      const m = mr.data as unknown as { id: string; title: string; file_base64: string | null; file_name: string | null; seller_id: string; status: string } | null
+      if (!m) return NextResponse.json({ error: 'Material não encontrado' }, { status: 404 })
+      let allowed = isAdmin || m.seller_id === uid
+      if (!allowed) {
+        const pr = await db().from('material_purchases').select('id').eq('material_id', m.id).eq('buyer_id', uid).eq('status', 'approved').limit(1)
+        allowed = !!((pr.data as unknown as { id: string }[]) || []).length
+      }
+      if (!allowed) return NextResponse.json({ error: 'Compra o material para descarregar' }, { status: 403 })
+      if (!m.file_base64) return NextResponse.json({ error: 'Este material não tem ficheiro anexado' }, { status: 404 })
+      return NextResponse.json({ file_base64: m.file_base64, file_name: m.file_name || `${m.title}.pdf`, title: m.title })
+    }
+
+    if (kind === 'kyc') {
+      const kr = await db().from('kyc_submissions').select('id, doc_base64, doc_name, user_id').eq('id', String(id)).maybeSingle()
+      const k = kr.data as unknown as { id: string; doc_base64: string; doc_name: string | null; user_id: string } | null
+      if (!k) return NextResponse.json({ error: 'Submissão não encontrada' }, { status: 404 })
+      if (!isAdmin && k.user_id !== uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+      return NextResponse.json({ file_base64: k.doc_base64, file_name: k.doc_name || 'documento.pdf' })
+    }
+
+    return NextResponse.json({ error: 'Tipo desconhecido' }, { status: 400 })
+  } catch (e) {
+    if (e instanceof DbNotConfiguredError) return NextResponse.json({ error: 'Base de dados não configurada' }, { status: 503 })
+    throw e
+  }
+}

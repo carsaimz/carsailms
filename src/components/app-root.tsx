@@ -5,12 +5,13 @@ import { toast } from 'sonner'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
+import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -22,6 +23,8 @@ import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/c
 import { ToolsPage } from '@/components/views/tools'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
 import { ShopPage, ShopAdmin } from '@/components/views/shop'
+import { StudentMaterials, InstructorMaterials, MaterialsAdmin } from '@/components/views/materials'
+import { InstructorVerification, VerificationsAdmin, InstructorInstitution, InstitutionsAdmin, CommissionsAdmin } from '@/components/views/trust'
 import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
@@ -50,6 +53,7 @@ const STUDENT_NAV = [
   { key: 'n.live', path: 'student/live', icon: Radio },
   { key: 'n.paths', path: 'student/paths', icon: Route },
   { key: 'n.shop', path: 'student/shop', icon: ShoppingBag },
+  { key: 'mt.nav', path: 'student/materials', icon: Package },
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
   { key: 'n.certificates', path: 'student/certificates', icon: Award },
   { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
@@ -145,6 +149,7 @@ function Router() {
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
       case 'student/paths': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></AreaShell></RoleGuard>
       case 'student/shop': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ShopPage /></AreaShell></RoleGuard>
+      case 'student/materials': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></AreaShell></RoleGuard>
       case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
       case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
@@ -157,6 +162,9 @@ function Router() {
       case 'instructor/lessons': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLessons /></AreaShell></RoleGuard>
       case 'instructor/assessments': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorAssessments /></AreaShell></RoleGuard>
       case 'instructor/live': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLive /></AreaShell></RoleGuard>
+      case 'instructor/materials': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMaterials /></AreaShell></RoleGuard>
+      case 'instructor/verification': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorVerification /></AreaShell></RoleGuard>
+      case 'instructor/institution': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorInstitution /></AreaShell></RoleGuard>
       case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
       case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
@@ -176,6 +184,10 @@ function Router() {
       case 'admin/quizzes': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QuizzesAdmin /></AreaShell></RoleGuard>
       case 'admin/paths': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PathsAdmin /></AreaShell></RoleGuard>
       case 'admin/shop': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ShopAdmin /></AreaShell></RoleGuard>
+      case 'admin/materials': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MaterialsAdmin /></AreaShell></RoleGuard>
+      case 'admin/commissions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommissionsAdmin /></AreaShell></RoleGuard>
+      case 'admin/verifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><VerificationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/institutions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><InstitutionsAdmin /></AreaShell></RoleGuard>
       case 'admin/ads': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdsAdmin /></AreaShell></RoleGuard>
       case 'admin/reports': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ReportsAdmin /></AreaShell></RoleGuard>
       case 'admin/categories': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
@@ -213,6 +225,7 @@ function Router() {
       <div className="min-h-screen flex flex-col">
         <div className="flex-1 flex flex-col">{content}</div>
         <ChatbotWidget />
+        <GlobalShortcuts />
       </div>
     )
   }
@@ -223,6 +236,7 @@ function Router() {
       <div className="flex-1 flex flex-col">{content}</div>
       <Footer />
       <ChatbotWidget />
+      <GlobalShortcuts />
     </div>
   )
 }

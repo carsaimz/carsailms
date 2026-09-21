@@ -2156,3 +2156,193 @@ update shop_items set category = 'Retrô' where category is null and name in ('M
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.29
 -- ============================================================
+-- ============================================================
+-- v2.31 — Verificação KYC · Instituições · Marketplace de materiais
+--         (em MT/MZN) · Repartição de receitas (comissões)
+-- PT: tabelas novas + colunas de verificação — idempotente
+-- EN: new tables + verification columns — idempotent
+-- ============================================================
+
+-- ─── Perfis: verificação (KYC de formadores) ─────────────────
+alter table profiles add column if not exists verified boolean not null default false;
+alter table profiles add column if not exists verified_at timestamptz;
+alter table profiles add column if not exists verification_doc text;
+
+-- ─── Instituições (formadores independentes vs. de instituição) ───
+create table if not exists institutions (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  slug text not null unique,
+  description text,
+  logo_base64 text,
+  website text,
+  contact_email text,
+  owner_id uuid not null references profiles(id) on delete cascade,
+  verified boolean not null default false,
+  status text not null default 'active' check (status in ('active','suspended')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_institutions_owner on institutions(owner_id);
+
+create table if not exists institution_members (
+  id uuid primary key default uuid_generate_v4(),
+  institution_id uuid not null references institutions(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  member_role text not null default 'instructor' check (member_role in ('owner','instructor')),
+  payout_note text,
+  status text not null default 'pending' check (status in ('pending','active','rejected','left')),
+  joined_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique(institution_id, user_id)
+);
+create index if not exists idx_inst_members_user on institution_members(user_id);
+create index if not exists idx_inst_members_inst on institution_members(institution_id);
+
+-- ─── Verificação KYC (certificados/diplomas dos formadores) ──
+create table if not exists kyc_submissions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  full_name text not null default '',
+  doc_type text not null check (doc_type in ('bi','certificado','licenciatura','mestrado','doutoramento','profissional')),
+  institution_name text,
+  doc_base64 text not null,
+  doc_name text,
+  note text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  review_note text,
+  reviewed_by uuid references profiles(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_kyc_user on kyc_submissions(user_id);
+create index if not exists idx_kyc_status on kyc_submissions(status);
+
+-- ─── Marketplace de materiais (livros, manuais, …) ───────────
+create table if not exists materials (
+  id uuid primary key default uuid_generate_v4(),
+  seller_id uuid not null references profiles(id) on delete cascade,
+  institution_id uuid references institutions(id) on delete set null,
+  title text not null,
+  description text,
+  material_type text not null default 'book' check (material_type in ('book','manual','slides','exercises','other')),
+  price numeric(10,2) not null default 0,
+  currency text not null default 'MZN',
+  cover_base64 text,
+  file_base64 text,
+  file_name text,
+  status text not null default 'pending' check (status in ('draft','pending','published','rejected')),
+  review_note text,
+  reviewed_by uuid references profiles(id) on delete set null,
+  sales_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz default now()
+);
+create index if not exists idx_materials_seller on materials(seller_id);
+create index if not exists idx_materials_status on materials(status);
+
+create table if not exists material_purchases (
+  id uuid primary key default uuid_generate_v4(),
+  material_id uuid not null references materials(id) on delete cascade,
+  buyer_id uuid not null references profiles(id) on delete cascade,
+  amount numeric(10,2) not null default 0,
+  currency text not null default 'MZN',
+  method text not null default 'mpesa',
+  reference text,
+  proof_base64 text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  note text,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  unique(material_id, buyer_id)
+);
+create index if not exists idx_mat_purchases_buyer on material_purchases(buyer_id);
+create index if not exists idx_mat_purchases_status on material_purchases(status);
+
+-- ─── Repartição de receitas (comissões da plataforma) ────────
+-- Independent instructors: platform 20% (verified) / 25% (unverified)
+-- Institution members:     platform 10% (+5% if unverified) · institution 10%
+create table if not exists earnings_ledger (
+  id uuid primary key default uuid_generate_v4(),
+  payment_id uuid references payments(id) on delete cascade,
+  purchase_id uuid references material_purchases(id) on delete cascade,
+  course_id uuid references courses(id) on delete set null,
+  material_id uuid references materials(id) on delete set null,
+  instructor_id uuid not null references profiles(id) on delete cascade,
+  institution_id uuid references institutions(id) on delete set null,
+  kind text not null default 'course' check (kind in ('course','material')),
+  gross_amount numeric(10,2) not null default 0,
+  currency text not null default 'MZN',
+  platform_pct numeric(5,2) not null default 0,
+  platform_amount numeric(10,2) not null default 0,
+  institution_pct numeric(5,2) not null default 0,
+  institution_amount numeric(10,2) not null default 0,
+  instructor_pct numeric(5,2) not null default 0,
+  instructor_amount numeric(10,2) not null default 0,
+  verified_at_split boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_earnings_instructor on earnings_ledger(instructor_id);
+create index if not exists idx_earnings_institution on earnings_ledger(institution_id);
+
+-- ─── RLS das tabelas novas (a app fala com service role; políticas ──
+--     defendem o acesso directo de clientes Supabase) ─────────────
+alter table institutions enable row level security;
+drop policy if exists "institutions_read" on institutions;
+create policy "institutions_read" on institutions for select using (status = 'active' or public.is_admin());
+drop policy if exists "institutions_owner_write" on institutions;
+create policy "institutions_owner_write" on institutions for all
+  using (owner_id = auth.uid() or public.is_admin())
+  with check (owner_id = auth.uid() or public.is_admin());
+
+alter table institution_members enable row level security;
+drop policy if exists "inst_members_read" on institution_members;
+create policy "inst_members_read" on institution_members for select
+  using (user_id = auth.uid() or public.is_admin() or exists (
+    select 1 from institutions i where i.id = institution_members.institution_id and i.owner_id = auth.uid()));
+drop policy if exists "inst_members_write" on institution_members;
+create policy "inst_members_write" on institution_members for all
+  using (public.is_admin() or user_id = auth.uid() or exists (
+    select 1 from institutions i where i.id = institution_members.institution_id and i.owner_id = auth.uid()))
+  with check (public.is_admin() or user_id = auth.uid() or exists (
+    select 1 from institutions i where i.id = institution_members.institution_id and i.owner_id = auth.uid()));
+
+alter table kyc_submissions enable row level security;
+drop policy if exists "kyc_read" on kyc_submissions;
+create policy "kyc_read" on kyc_submissions for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "kyc_insert" on kyc_submissions;
+create policy "kyc_insert" on kyc_submissions for insert with check (user_id = auth.uid());
+
+alter table materials enable row level security;
+drop policy if exists "materials_read" on materials;
+create policy "materials_read" on materials for select
+  using (status = 'published' or seller_id = auth.uid() or public.is_admin());
+drop policy if exists "materials_owner_write" on materials;
+create policy "materials_owner_write" on materials for all
+  using (seller_id = auth.uid() or public.is_admin())
+  with check (seller_id = auth.uid() or public.is_admin());
+
+alter table material_purchases enable row level security;
+drop policy if exists "mat_purchases_read" on material_purchases;
+create policy "mat_purchases_read" on material_purchases for select
+  using (buyer_id = auth.uid() or public.is_admin() or exists (
+    select 1 from materials m where m.id = material_purchases.material_id and m.seller_id = auth.uid()));
+drop policy if exists "mat_purchases_buyer" on material_purchases;
+create policy "mat_purchases_buyer" on material_purchases for insert with check (buyer_id = auth.uid());
+
+alter table earnings_ledger enable row level security;
+drop policy if exists "earnings_read" on earnings_ledger;
+create policy "earnings_read" on earnings_ledger for select using (
+  public.is_admin() or instructor_id = auth.uid() or exists (
+    select 1 from institutions i where i.id = earnings_ledger.institution_id and i.owner_id = auth.uid()));
+
+-- ─── Benefícios Premium (ajuste do dono): 1 curso + cupão com ──
+--     5 usos a 50% de desconto — sobrepõe os valores antigos ────
+insert into site_settings (key, value) values
+  ('prem_quota_courses', '1'),
+  ('prem_coupon_uses', '5'),
+  ('prem_coupon_discount', '50')
+on conflict (key) do update set value = excluded.value;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.31
+-- ============================================================

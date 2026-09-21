@@ -2,8 +2,11 @@
 // Partilhado entre /api/payments/confirm e /api/payments/webhook/[provider].
 // v2.23: pagamentos com prem_plan activam a assinatura Premium.
 // v2.26: Premium já não desbloqueia todos os cursos — cria um prem_grant com
-//        quota de cursos à escolha (3-5) + cupão gerado automaticamente (3-5 usos)
-//        + estado VIP (cosméticos/emblema); vip_source distingue da loja.
+//        quota de cursos à escolha + cupão gerado automaticamente + estado VIP.
+// v2.31: benefícios ajustados pelo dono — 1 curso à escolha + cupão com 5 usos
+//        a 50% de desconto; repartição de receitas (comissões) no earnings_ledger:
+//        independentes 20% (verificado) / 25% (não verificado); membros de
+//        instituição: plataforma 10% (+5% se não verificado) · instituição 10%.
 import 'server-only'
 import { db } from '@/lib/server-db'
 import { notifyDataEvent } from '@/lib/mailer'
@@ -16,6 +19,10 @@ function premMonths(plan: string): number {
   return PREM_MONTHS[plan] || 0
 }
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100
+}
+
 /** código de cupão legível: PREM-AB12-CD34 */
 function genCouponCode(): string {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -23,23 +30,27 @@ function genCouponCode(): string {
   return `PREM-${pick(4)}-${pick(4)}`
 }
 
-/** v2.26: benefícios da assinatura — quota de cursos + cupão gerado + VIP cosmético.
- *  Substitui o antigo acesso total aos cursos pagos (pedida pelo dono do projecto). */
+/** v2.26 (ajustado em v2.31): benefícios da assinatura — 1 curso à escolha +
+ *  cupão com 5 usos a 50% de desconto (configurável) + VIP cosmético.
+ *  Valores lidos de site_settings: prem_quota_courses / prem_coupon_uses /
+ *  prem_coupon_discount (padrão 1 / 5 / 50 — pedido do dono). */
 export async function grantPremium(userId: string, plan: string, paymentId?: string | null): Promise<boolean> {
   const months = premMonths(plan)
   if (!months) return false
   const client = db()
 
-  // configuração dos benefícios (com valores por omissão 4/4 — dentro do intervalo 3-5)
-  let quota = 4
-  let couponUses = 4
+  // configuração dos benefícios (padrão do dono: 1 curso · cupão 5 usos · 50%)
+  let quota = 1
+  let couponUses = 5
+  let discountPct = 50
   try {
-    const s = await client.from('site_settings').select('key, value').in('key', ['prem_quota_courses', 'prem_coupon_uses'])
+    const s = await client.from('site_settings').select('key, value').in('key', ['prem_quota_courses', 'prem_coupon_uses', 'prem_coupon_discount'])
     for (const row of (s.data || []) as { key: string; value: unknown }[]) {
       const n = Number(row.value)
       if (!isNaN(n) && n > 0) {
         if (row.key === 'prem_quota_courses') quota = Math.round(n)
         if (row.key === 'prem_coupon_uses') couponUses = Math.round(n)
+        if (row.key === 'prem_coupon_discount') discountPct = Math.min(100, Math.round(n))
       }
     }
   } catch { /* usa os padrão */ }
@@ -48,7 +59,7 @@ export async function grantPremium(userId: string, plan: string, paymentId?: str
   until.setMonth(until.getMonth() + months)
   const validUntil = new Date(until)
 
-  // 1) cupão automático (desconto 100%, usos limitados, válido durante a assinatura)
+  // 1) cupão automático (50% por omissão, usos limitados, válido durante a assinatura)
   let code: string | null = null
   try {
     for (let attempt = 0; attempt < 3 && !code; attempt++) {
@@ -56,7 +67,7 @@ export async function grantPremium(userId: string, plan: string, paymentId?: str
       const dup = await client.from('coupons').select('id').eq('code', candidate).maybeSingle()
       if (dup.data) continue // colisão improvável — tenta outro
       const ins = await client.from('coupons').insert({
-        code: candidate, discount_percent: 100, max_uses: couponUses, uses: 0,
+        code: candidate, discount_percent: discountPct, max_uses: couponUses, uses: 0,
         valid_until: validUntil.toISOString(), status: 1,
       } as never)
       if (!ins.error) code = candidate
@@ -91,7 +102,7 @@ export async function grantPremium(userId: string, plan: string, paymentId?: str
   client.from('notifications').insert({
     user_id: userId,
     title: 'Premium activo',
-    message: `Assinatura Premium activa até ${until.toLocaleDateString('pt-PT')}. Tens ${quota} curso${quota === 1 ? '' : 's'} à escolha${code ? ` e o cupão ${code} (${couponUses} usos)` : ''}.`,
+    message: `Assinatura Premium activa até ${until.toLocaleDateString('pt-PT')}. Tens ${quota} curso${quota === 1 ? '' : 's'} à escolha${code ? ` e o cupão ${code} (${couponUses} usos, -${discountPct}%)` : ''}.`,
     type: 'success',
     link: 'premium',
   } as never).then(() => {}, () => {})
@@ -130,6 +141,8 @@ export async function approveCoursePayment(paymentId: string): Promise<{ ok: boo
         await client.from('enrollments').insert({ course_id: pay.course_id, student_id: pay.user_id, progress: 0, is_completed: false, status: 'active' } as never)
       }
     } catch { /* inscrição não bloqueia aprovação */ }
+    // v2.31: repartição de receitas do curso (comissões plataforma/instituição/formador)
+    await splitEarningsForPayment(paymentId)
   }
 
   // v2.22: emite a factura (idempotente — falha não bloqueia a aprovação)
@@ -170,5 +183,128 @@ export async function ensureInvoiceForPayment(paymentId: string): Promise<void> 
 export async function ensureInvoiceForDonation(donationId: string): Promise<void> {
   try {
     await db().rpc('issue_invoice', { p_payment_id: null, p_donation_id: donationId })
+  } catch { /* silencioso */ }
+}
+
+// ══════════════════════════════════════════════════════════════
+// v2.31 — Repartição de receitas (comissões da plataforma)
+//
+// Regras pedidas pelo dono:
+//  · Formador INDEPENDENTE: plataforma fica com 20% (verificado) ou
+//    25% (não verificado); o formador ganha o resto por inscrição.
+//  · Formador DE INSTITUIÇÃO: é pago pela instituição — a plataforma
+//    fica com 10% (+5% se o formador não for verificado) e a
+//    instituição com 10%; o restante (80%/75%) é gerido pela própria
+//    instituição, que paga o formador directamente.
+// Aplica-se a inscrições em cursos pagos e a vendas de materiais.
+// ══════════════════════════════════════════════════════════════
+
+/** Contexto de comissões do formador: verificação (KYC) + instituição activa. */
+async function splitContextFor(instructorId: string): Promise<{ verified: boolean; institutionId: string | null }> {
+  let verified = false
+  let institutionId: string | null = null
+  try {
+    const pr = await db().from('profiles').select('verified').eq('id', instructorId).maybeSingle()
+    verified = Boolean((pr.data as Record<string, unknown> | null)?.verified)
+  } catch { /* coluna em falta — assume não verificado */ }
+  try {
+    const mem = await db().from('institution_members').select('institution_id').eq('user_id', instructorId).eq('status', 'active').limit(1)
+    institutionId = ((mem.data as unknown as { institution_id: string }[]) || [])[0]?.institution_id || null
+  } catch { /* sem instituição */ }
+  return { verified, institutionId }
+}
+
+/** Percentagens por tipo de formador — fonte única da verdade (v2.31). */
+export function commissionPcts(verified: boolean, hasInstitution: boolean): { platform: number; institution: number; instructor: number } {
+  const platform = hasInstitution ? (verified ? 10 : 15) : (verified ? 20 : 25)
+  const institution = hasInstitution ? 10 : 0
+  const instructor = Math.max(0, 100 - platform - institution)
+  return { platform, institution, instructor }
+}
+
+/** Insere uma linha idempotente no earnings_ledger. */
+async function recordSplit(opts: {
+  kind: 'course' | 'material'
+  paymentId?: string | null
+  purchaseId?: string | null
+  courseId?: string | null
+  materialId?: string | null
+  instructorId: string
+  institutionId: string | null
+  gross: number
+  currency: string
+  verified: boolean
+}): Promise<void> {
+  const pcts = commissionPcts(opts.verified, !!opts.institutionId)
+  const gross = round2(Number(opts.gross || 0))
+  await db().from('earnings_ledger').insert({
+    payment_id: opts.paymentId || null,
+    purchase_id: opts.purchaseId || null,
+    course_id: opts.courseId || null,
+    material_id: opts.materialId || null,
+    instructor_id: opts.instructorId,
+    institution_id: opts.institutionId,
+    kind: opts.kind,
+    gross_amount: gross,
+    currency: opts.currency || 'MZN',
+    platform_pct: pcts.platform,
+    platform_amount: round2((gross * pcts.platform) / 100),
+    institution_pct: pcts.institution,
+    institution_amount: round2((gross * pcts.institution) / 100),
+    instructor_pct: pcts.instructor,
+    instructor_amount: round2((gross * pcts.instructor) / 100),
+    verified_at_split: opts.verified,
+  } as never)
+}
+
+/** v2.31: repartição de uma inscrição paga (chamada na aprovação do pagamento). */
+export async function splitEarningsForPayment(paymentId: string): Promise<void> {
+  try {
+    const client = db()
+    const pr = await client.from('payments').select('id, course_id, amount, currency, status, prem_plan').eq('id', paymentId).maybeSingle()
+    const pay = pr.data as unknown as (Row & { course_id: string | null; amount: number; currency: string; status: string; prem_plan?: string | null }) | null
+    if (!pay || pay.status !== 'approved' || pay.prem_plan || !pay.course_id) return
+    const ex = await client.from('earnings_ledger').select('id').eq('payment_id', paymentId).maybeSingle()
+    if (ex.data) return // idempotente
+    const cr = await client.from('courses').select('id, instructor_id').eq('id', String(pay.course_id)).maybeSingle()
+    const course = cr.data as unknown as { id: string; instructor_id: string } | null
+    if (!course) return
+    const { verified, institutionId } = await splitContextFor(course.instructor_id)
+    await recordSplit({
+      kind: 'course', paymentId, courseId: course.id, instructorId: course.instructor_id,
+      institutionId, gross: Number(pay.amount || 0), currency: String(pay.currency || 'MZN'), verified,
+    })
+  } catch { /* ledger nunca bloqueia a aprovação */ }
+}
+
+/** v2.31: repartição da compra de um material aprovada + aviso ao comprador. */
+export async function splitEarningsForMaterialPurchase(purchaseId: string): Promise<void> {
+  try {
+    const client = db()
+    const pr = await client.from('material_purchases').select('id, material_id, buyer_id, amount, currency, status').eq('id', purchaseId).maybeSingle()
+    const pur = pr.data as unknown as (Row & { material_id: string; buyer_id: string; amount: number; currency: string; status: string }) | null
+    if (!pur || pur.status !== 'approved') return
+    const ex = await client.from('earnings_ledger').select('id').eq('purchase_id', purchaseId).maybeSingle()
+    if (ex.data) return // idempotente
+    const mr = await client.from('materials').select('id, seller_id, institution_id, title').eq('id', String(pur.material_id)).maybeSingle()
+    const mat = mr.data as unknown as { id: string; seller_id: string; institution_id: string | null; title: string } | null
+    if (!mat) return
+    const { verified, institutionId } = await splitContextFor(mat.seller_id)
+    await recordSplit({
+      kind: 'material', purchaseId, materialId: mat.id, instructorId: mat.seller_id,
+      institutionId: institutionId || mat.institution_id || null,
+      gross: Number(pur.amount || 0), currency: String(pur.currency || 'MZN'), verified,
+    })
+    // contador de vendas + notificação ao comprador (descarregamento desbloqueado)
+    const cur = await client.from('materials').select('sales_count').eq('id', mat.id).maybeSingle()
+    const n = Number((cur.data as Record<string, unknown> | null)?.sales_count || 0)
+    await client.from('materials').update({ sales_count: n + 1 } as never).eq('id', mat.id)
+    await client.from('notifications').insert({
+      user_id: pur.buyer_id,
+      title: 'Material aprovado',
+      message: `O teu pedido do material "${mat.title}" foi aprovado — já podes descarregar na página de materiais.`,
+      type: 'success',
+      link: 'student/materials',
+    } as never).then(() => {}, () => {})
   } catch { /* silencioso */ }
 }

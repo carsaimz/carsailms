@@ -7,6 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
+  Package, Percent, BadgeCheck, Building2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -45,6 +46,10 @@ export const ADMIN_NAV = [
   { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2 },
   { key: 'n.categories', path: 'admin/categories', icon: Tag },
   { key: 'n.payments', path: 'admin/payments', icon: Wallet },
+  { key: 'mt.navAdmin', path: 'admin/materials', icon: Package },
+  { key: 'cm.nav', path: 'admin/commissions', icon: Percent },
+  { key: 'ky.navAdmin', path: 'admin/verifications', icon: BadgeCheck },
+  { key: 'ins.navAdmin', path: 'admin/institutions', icon: Building2 },
   { key: 'n.merit', path: 'admin/merit', icon: GraduationCap },
   { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
@@ -2110,12 +2115,14 @@ export function SettingsAdmin() {
                   <Input type="number" min={0} value={String(form.prem_price_yearly ?? 0)} onChange={(e) => upd('prem_price_yearly', Number(e.target.value))} className="mt-1" dir="ltr" /></div>
               </div>
               <p className="text-xs text-muted-foreground">{t('set.premPricesHint')}</p>
-              {/* v2.26: benefícios — quota de cursos + usos do cupão gerado */}
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              {/* v2.26: benefícios — quota de cursos + usos/desconto do cupão gerado (v2.31) */}
+              <div className="grid sm:grid-cols-3 gap-2.5">
                 <div><Label>{t('set.premQuota')}</Label>
-                  <Input type="number" min={1} max={50} value={String(form.prem_quota_courses ?? 4)} onChange={(e) => upd('prem_quota_courses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-quota" /></div>
+                  <Input type="number" min={1} max={50} value={String(form.prem_quota_courses ?? 1)} onChange={(e) => upd('prem_quota_courses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-quota" /></div>
                 <div><Label>{t('set.premCouponUses')}</Label>
-                  <Input type="number" min={1} max={100} value={String(form.prem_coupon_uses ?? 4)} onChange={(e) => upd('prem_coupon_uses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-coupon-uses" /></div>
+                  <Input type="number" min={1} max={100} value={String(form.prem_coupon_uses ?? 5)} onChange={(e) => upd('prem_coupon_uses', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-coupon-uses" /></div>
+                <div><Label>{t('set.premCouponDiscount')}</Label>
+                  <Input type="number" min={1} max={100} value={String(form.prem_coupon_discount ?? 50)} onChange={(e) => upd('prem_coupon_discount', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-coupon-discount" /></div>
               </div>
               <p className="text-xs text-muted-foreground">{t('set.premBenefitsHint')}</p>
             </div>

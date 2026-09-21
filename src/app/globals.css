@@ -286,6 +286,18 @@ th:first-child, td:first-child {
 th, td {
   border: 1px solid var(--border);
 }
+/* v2.31 — polish adicional das tabelas: cabeçalho destacado + linhas zebra
+   suaves (limites claros mantidos da v2.30) */
+th {
+  background: color-mix(in oklab, var(--secondary) 55%, transparent);
+  font-weight: 600;
+}
+tbody tr:nth-child(even) td {
+  background: color-mix(in oklab, var(--secondary) 22%, transparent);
+}
+tbody tr:hover td {
+  background: color-mix(in oklab, var(--secondary) 45%, transparent);
+}
 /* conteúdo rico (Quill/HTML das aulas, blog, descrições) — imagens e iframes
    embedados nunca ultrapassam o card */
 .rich-content img, .rich-content video, .rich-content iframe,

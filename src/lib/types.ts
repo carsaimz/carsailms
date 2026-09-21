@@ -20,6 +20,10 @@ export interface Profile {
   equipped_tag_id?: string | null
   equipped_frame_id?: string | null
   vip_until?: string | null
+  // v2.31: formador verificado (KYC)
+  verified?: boolean
+  verified_at?: string | null
+  verification_doc?: string | null
   created_at: string
 }
 
@@ -421,4 +425,133 @@ export interface MyCosmetics {
   equipped_tag_id: string | null
   equipped_frame_id: string | null
   vip_until: string | null
+}
+
+// ─── v2.31: Verificação KYC · Instituições · Materiais · Comissões ──
+
+// verificação do formador (KYC — certificados/diplomas)
+export type KycDocType = 'bi' | 'certificado' | 'licenciatura' | 'mestrado' | 'doutoramento' | 'profissional'
+export interface KycSubmission {
+  id: string
+  user_id: string
+  full_name: string
+  doc_type: KycDocType
+  institution_name?: string | null
+  doc_name?: string | null
+  note?: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  review_note?: string | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
+  created_at: string
+  // agregados
+  user_email?: string
+  user_role?: string
+}
+
+// instituições — formadores podem ser independentes ou pertencer a uma
+export interface Institution {
+  id: string
+  name: string
+  slug: string
+  description?: string | null
+  logo_base64?: string | null
+  website?: string | null
+  contact_email?: string | null
+  owner_id: string
+  verified: boolean
+  status: 'active' | 'suspended'
+  created_at: string
+  // agregados
+  members_count?: number
+  owner_name?: string
+}
+
+export interface InstitutionMember {
+  id: string
+  institution_id: string
+  user_id: string
+  member_role: 'owner' | 'instructor'
+  payout_note?: string | null
+  status: 'pending' | 'active' | 'rejected' | 'left'
+  joined_at?: string | null
+  created_at: string
+  // agregados
+  user_name?: string
+  user_email?: string
+  user_verified?: boolean
+  institution_name?: string
+}
+
+// marketplace de materiais (livros, manuais, …) — preço em MT (MZN)
+export type MaterialType = 'book' | 'manual' | 'slides' | 'exercises' | 'other'
+export interface Material {
+  id: string
+  seller_id: string
+  institution_id?: string | null
+  title: string
+  description?: string | null
+  material_type: MaterialType
+  price: number
+  currency: string
+  cover_base64?: string | null
+  file_name?: string | null
+  status: 'draft' | 'pending' | 'published' | 'rejected'
+  review_note?: string | null
+  sales_count: number
+  created_at: string
+  updated_at?: string | null
+  // agregados
+  seller_name?: string
+  seller_verified?: boolean
+  institution_name?: string | null
+  my_purchase_id?: string | null
+  my_purchase_status?: 'pending' | 'approved' | 'rejected' | null
+}
+
+export interface MaterialPurchase {
+  id: string
+  material_id: string
+  buyer_id: string
+  amount: number
+  currency: string
+  method: string
+  reference?: string | null
+  proof_base64?: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  note?: string | null
+  created_at: string
+  reviewed_at?: string | null
+  // agregados
+  material_title?: string
+  buyer_name?: string
+  buyer_email?: string
+  seller_name?: string
+}
+
+// repartição de receitas — plataforma 20/25% (independente) · 10(+5)%+10% instituição
+export interface EarningEntry {
+  id: string
+  payment_id?: string | null
+  purchase_id?: string | null
+  course_id?: string | null
+  material_id?: string | null
+  instructor_id: string
+  institution_id?: string | null
+  kind: 'course' | 'material'
+  gross_amount: number
+  currency: string
+  platform_pct: number
+  platform_amount: number
+  institution_pct: number
+  institution_amount: number
+  instructor_pct: number
+  instructor_amount: number
+  verified_at_split: boolean
+  created_at: string
+  // agregados
+  course_title?: string
+  material_title?: string
+  instructor_name?: string
+  institution_name?: string | null
 }

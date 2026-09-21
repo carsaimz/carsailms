@@ -82,6 +82,11 @@ export function ShopPage() {
   const [animOnly, setAnimOnly] = useState(false)
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [affordable, setAffordable] = useState(false)
+  // v2.31: mais filtros — forma, GIF, intervalo de preço, novidades
+  const [shapeF, setShapeF] = useState('all')
+  const [gifOnly, setGifOnly] = useState(false)
+  const [priceMin, setPriceMin] = useState('')
+  const [priceMax, setPriceMax] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -130,25 +135,34 @@ export function ShopPage() {
   ]
 
   // ── v2.29: filtros por aba (tipo → categoria → raridade → pesquisa → toggles → ordenação)
+  // v2.31: + forma, GIF, intervalo de preço, novidades
+  const isGif = (i: ShopItem) => !!i.media_url && /gif/i.test(i.media_url)
   const itemsOf = (kind: ShopKind) => items?.filter((i) => i.kind === kind) || []
   const applyFilters = (kind: ShopKind) => {
     let list = itemsOf(kind)
     const cats = [...new Set(list.map((i) => i.category).filter(Boolean) as string[])]
+    const shapes = [...new Set(list.map((i) => i.shape).filter(Boolean) as string[])]
     if (category !== 'all' && cats.includes(category)) list = list.filter((i) => i.category === category)
     if (rarity !== 'all') list = list.filter((i) => i.rarity === rarity)
+    if (shapeF !== 'all' && shapes.includes(shapeF)) list = list.filter((i) => i.shape === shapeF)
     if (q.trim()) {
       const needle = q.trim().toLowerCase()
       list = list.filter((i) => `${i.name} ${i.description || ''}`.toLowerCase().includes(needle))
     }
     if (animOnly) list = list.filter((i) => (i.animation && i.animation !== 'none') || !!i.media_url)
+    if (gifOnly) list = list.filter(isGif)
+    const min = Number(priceMin), max = Number(priceMax)
+    if (priceMin.trim() && !isNaN(min)) list = list.filter((i) => i.price_points >= min)
+    if (priceMax.trim() && !isNaN(max)) list = list.filter((i) => i.price_points <= max)
     if (ownedOnly) list = list.filter((i) => ownedIds.has(i.id))
     if (affordable) list = list.filter((i) => (points ?? 0) >= i.price_points)
     list = [...list].sort((a, b) => {
       if (sort === 'price_desc') return b.price_points - a.price_points
       if (sort === 'rarity') return (RARITY_ORDER[b.rarity] || 0) - (RARITY_ORDER[a.rarity] || 0) || a.price_points - b.price_points
+      if (sort === 'newest') return String(b.created_at || '').localeCompare(String(a.created_at || ''))
       return a.price_points - b.price_points
     })
-    return { list, cats }
+    return { list, cats, shapes }
   }
 
   const grid = (list: ShopItem[]) => {
@@ -255,8 +269,22 @@ export function ShopPage() {
                     <SelectItem value="price_asc">{t('shop.sortPriceAsc')}</SelectItem>
                     <SelectItem value="price_desc">{t('shop.sortPriceDesc')}</SelectItem>
                     <SelectItem value="rarity">{t('shop.sortRarity')}</SelectItem>
+                    <SelectItem value="newest">{t('shop.sortNewest')}</SelectItem>
                   </SelectContent>
                 </Select>
+                {/* v2.31: forma (tags/molduras) + intervalo de preço */}
+                <Select value={shapeF} onValueChange={setShapeF} disabled={tab === 'vip'}>
+                  <SelectTrigger data-testid="shop-filter-shape"><SelectValue placeholder={t('shop.shape')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('shop.all')}</SelectItem>
+                    {applyFilters(tab).shapes.map((s) => <SelectItem key={s} value={s}>{t(`shop.shape_${s}`)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <div className="flex items-center gap-1" dir="ltr">
+                  <Input value={priceMin} onChange={(e) => setPriceMin(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMin')} className="h-9 w-20 text-xs" inputMode="numeric" />
+                  <span className="text-xs text-muted-foreground">–</span>
+                  <Input value={priceMax} onChange={(e) => setPriceMax(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMax')} className="h-9 w-20 text-xs" inputMode="numeric" />
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -268,6 +296,18 @@ export function ShopPage() {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Switch checked={affordable} onCheckedChange={setAffordable} /> <Coins className="w-3.5 h-3.5 text-amber-500" /> {t('shop.affordableOnly')}
                 </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch checked={gifOnly} onCheckedChange={setGifOnly} /> <Sparkles className="w-3.5 h-3.5 text-fuchsia-500" /> {t('shop.gifOnly')}
+                </label>
+                {/* limpar filtros (v2.31) */}
+                {(q || category !== 'all' || rarity !== 'all' || shapeF !== 'all' || priceMin || priceMax || animOnly || gifOnly || ownedOnly || affordable) && (
+                  <button
+                    onClick={() => { setQ(''); setCategory('all'); setRarity('all'); setShapeF('all'); setPriceMin(''); setPriceMax(''); setAnimOnly(false); setGifOnly(false); setOwnedOnly(false); setAffordable(false) }}
+                    className="text-xs text-muted-foreground underline hover:text-foreground ml-auto"
+                  >
+                    {t('shop.clearFilters')}
+                  </button>
+                )}
                 <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground ml-auto hidden sm:block" />
               </div>
             </CardContent>

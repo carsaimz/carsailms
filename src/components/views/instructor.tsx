@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
-  Radio, Copy, Megaphone, ListVideo, ShoppingBag,
+  Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -307,6 +307,9 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.lessons', path: 'instructor/lessons', icon: ListVideo },
   { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck },
   { key: 'n.live', path: 'instructor/live', icon: Radio },
+  { key: 'mt.nav', path: 'instructor/materials', icon: Package },
+  { key: 'ky.nav', path: 'instructor/verification', icon: BadgeCheck },
+  { key: 'ins.nav', path: 'instructor/institution', icon: Building2 },
   { key: 'n.students', path: 'instructor/students', icon: Users },
   { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
@@ -1120,6 +1123,9 @@ export function InstructorEarnings() {
   const { profile } = useApp()
   const [pays, setPays] = useState<(Record<string, unknown>)[] | null>(null)
   const [total, setTotal] = useState(0)
+  // v2.31: comissões — ledger com a repartição real (cursos + materiais)
+  const [ledger, setLedger] = useState<(Record<string, unknown>)[] | null>(null)
+  const verified = Boolean((profile as (Profile & { verified?: boolean }) | null)?.verified)
 
   useEffect(() => {
     api.view<Record<string, unknown>[]>('payments_full').then((r) => {
@@ -1127,16 +1133,26 @@ export function InstructorEarnings() {
       setPays(approved)
       setTotal(approved.reduce((s, p) => s + Number(p.amount || 0), 0))
     }).catch(() => setPays([]))
+    api.view<Record<string, unknown>[]>('earnings_full').then((r) => setLedger((r.data || []) as Record<string, unknown>[])).catch(() => setLedger([]))
   }, [profile])
 
-  if (!pays) return <Loading />
+  if (!pays || !ledger) return <Loading />
+  const myNet = ledger.reduce((s, l) => s + Number(l.instructor_amount || 0), 0)
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-earnings">
       <h1 className="text-2xl font-bold">{t('n.earnings')}</h1>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(total)} tone="green" />
         <StatCard icon={BookOpen} label={t('n.enrollments')} value={pays.length} />
+        {/* v2.31: líquido após comissões (cursos + materiais) */}
+        <StatCard icon={Percent} label={t('cm.myNet')} value={fmtMoney(myNet)} tone="violet" />
       </div>
+      {/* v2.31: regra de comissões pessoal (20/25% independente · 10%+10% instituição) */}
+      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5"><CardContent className="p-4">
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('cm.rulesTitle')}</p>
+        <p className="text-xs text-muted-foreground mt-1">{verified ? t('cm.rulesVerified') : t('cm.rulesUnverified')}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{t('cm.rulesInstitution')}</p>
+      </CardContent></Card>
       <p className="text-xs text-muted-foreground">{t('in.earningsNote')}</p>
       <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
         <table className="w-full text-sm">
@@ -1161,6 +1177,30 @@ export function InstructorEarnings() {
           </tbody>
         </table>
       </CardContent></Card>
+      {/* v2.31: últimas repartições (ledger) */}
+      {ledger.length > 0 && (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('cm.recentSplits')}</div>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium">{t('c.date')}</th>
+              <th className="px-4 py-3 font-medium">{t('cm.item')}</th>
+              <th className="px-4 py-3 font-medium">{t('cm.gross')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('cm.myNet')}</th>
+            </tr></thead>
+            <tbody>
+              {ledger.slice(0, 15).map((l) => (
+                <tr key={String(l.id)} className="border-b last:border-0">
+                  <td className="px-4 py-3 text-xs">{fmtDate(String(l.created_at))}</td>
+                  <td className="px-4 py-3">{String(l.course_title || l.material_title || '—')}</td>
+                  <td className="px-4 py-3">{fmtMoney(Number(l.gross_amount), String(l.currency || 'MZN'))}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-emerald-600">{fmtMoney(Number(l.instructor_amount), String(l.currency || 'MZN'))} <span className="text-[10px] font-normal text-muted-foreground">({Number(l.instructor_pct)}%)</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      )}
     </div>
   )
 }

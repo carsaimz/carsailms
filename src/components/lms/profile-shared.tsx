@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64, fmtDate, type ProfileLite } from '@/lib/client'
 import { useApp } from '@/store/app'
-import { Empty, TagChip, UserAvatar } from '@/components/lms/shared'
+import { Empty, TagChip, UserAvatar, VerifiedBadge } from '@/components/lms/shared'
 import type { MyCosmetics, ShopItem, Certificate } from '@/lib/types'
 
 export interface ProfileBadgeRow { code: string; name: string; icon: string; awarded_at: string }
@@ -129,6 +129,8 @@ export function ProfileIdentityCard({ core, stats }: { core: ProfileCore; stats?
             <span className="truncate">{core.profile.full_name}</span>
             {tag && <TagChip tag={{ name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to, shape: tag.shape, animation: tag.animation, media_url: tag.media_url, text_color: tag.text_color }} />}
             {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
+            {/* v2.31: selo de verificação KYC (formadores) */}
+            {core.profile.role === 'instructor' && <VerifiedBadge verified={core.profile.verified} unverified />}
           </p>
           <p className="text-sm text-muted-foreground truncate">{core.profile.email} · {t(`r.${core.profile.role}`)}</p>
           {isVip && core.mine?.vip_until && <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('pf.vipUntil').replace('{date}', fmtDate(core.mine.vip_until))}</p>}

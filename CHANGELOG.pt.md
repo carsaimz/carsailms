@@ -1,4 +1,29 @@
-## [v2.30.0] — 2026-09-21
+## [v2.31.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **marketplace de materiais (materiais pagos em MT)** — instituições e formadores podem submeter materiais pagos (livros, manuais, slides, exercícios, outros) à venda em **Meticais (MZN)**: catálogo em `/student/materials` com pesquisa e filtro por tipo, checkout manual (M-Pesa/e-Mola/transferência) com comprovativo, aprovação do admin e **descarrego seguro** desbloqueado após aprovação (endpoint `/api/file` — os bytes nunca saem nas listagens); o formador gere os seus materiais em `/instructor/materials` (vendas, pedidos pendentes, receita); o admin modera tudo em `/admin/materials` (abas Materiais + Compras)
+- feat: **verificação de formadores (KYC)** — o formador submete BI, certificado ou diploma (licenciatura/mestrado/doutoramento/profissional) em `/instructor/verification`; o admin revê em `/admin/verifications` e a **aprovação marca o perfil como verificado** (selo + notificação); o **selo azul "Verificado"** aparece junto ao nome do formador nas páginas de curso, perfis públicos de formador (com instituição), perfil e painéis
+- feat: **limitações de formadores não verificados** — comissão de plataforma de **25%** em vez de 20% (ver comissões), **só materiais gratuitos** no marketplace (imposto no servidor) e estado "Não verificado" visível até o KYC ser aprovado
+- feat: **instituições** — formadores podem **criar uma instituição** (tornando-se donos) ou **pedir entrada** numa existente (`/instructor/institution`); o dono aprova pedidos e gere membros; instituições podem ser **verificadas/suspensas pelo admin** (`/admin/institutions`); o perfil público do formador mostra o nome da instituição
+- feat: **repartição de receitas (comissões)** — cada inscrição paga aprovada *e* cada venda de material aprovada grava uma entrada no **livro de comissões** (tabela `earnings_ledger`, idempotente) com a repartição exacta:
+  - **formador independente**: plataforma fica com **20%** (verificado) / **25%** (não verificado) — o formador fica com o resto
+  - **formador de instituição**: plataforma **10%** (+5% se não verificado) e a **instituição 10%** — os restantes 80%/75% são recebidos pela instituição, que paga o formador
+  - a página de Ganhos do formador mostra o **líquido** após comissões + cartão com a taxa pessoal; o admin tem o relatório completo em **Comissões** (`/admin/commissions`)
+- feat: **mais filtros na loja** — novo filtro de **forma** (pílula/arredondada/quadrada/hexágono/escudo/anel), botão **só GIF**, **intervalo de preço** (mín–máx pontos), ordenação por **novidades** e atalho **"Limpar filtros"** sempre que houver filtros activos
+- feat: **atalhos de teclado** — premir **?** abre o diálogo de atalhos; teclas únicas navegam: **d** (painel da tua área), **c** (cursos), **m** (materiais), **l** (ao vivo), **n** (notificações), **p** (perfil), **/** ou **Ctrl+K** (pesquisa); as teclas são ignoradas enquanto se escreve ou com um diálogo aberto; a paleta de comandos ganhou entradas de Materiais/Verificação
+
+### Alterações
+- chore: **benefícios Premium actualizados (pedido do dono)** — cada assinatura passa a atribuir **1 curso à escolha** + um cupão gerado automaticamente com **5 usos a 50% de desconto** (antes: 3–5 cursos + 3–5 usos a 100%); os valores ficam semeados no schema e continuam configuráveis nas Configurações (novo campo "Desconto do cupão")
+- chore: **polish das tabelas** — cabeçalhos com fundo destacado, **linhas zebra** suaves e destaque ao passar o rato (por cima das células com largura mínima e bordas claras da v2.30)
+
+### Técnico
+- chore: schema v2.31 (idempotente) — tabelas novas `institutions`, `institution_members`, `kyc_submissions`, `materials`, `material_purchases`, `earnings_ledger`; `profiles.verified/verified_at/verification_doc`; políticas RLS para todas; definições premium semeadas (`prem_quota_courses=1`, `prem_coupon_uses=5`, `prem_coupon_discount=50`)
+- chore: políticas em `/api/data` para as seis tabelas novas (materiais impõem preço no servidor, vendedor não verificado, estado pendente e nunca devolvem `file_base64`; a aprovação do KYC escreve a verificação no perfil e notifica o formador); endpoint `/api/file` de descarrego seguro (comprador aprovado/vendedor/admin nos materiais; dono/admin nos documentos KYC)
+- chore: vistas novas — `materials_market`, `my_materials`, `my_material_purchases`, `materials_admin`, `my_kyc`, `kyc_admin`, `institutions_public`, `my_institution`, `earnings_full`; `instructor_public` devolve agora `verified` + `institution`
+- chore: chaves i18n novas ×8 idiomas — `mt.*` (75), `ky.*` (42), `ins.*` (41), `cm.*` (20), `shop.shape*/gifOnly/priceMin/priceMax/sortNewest/clearFilters` (6), `sc.*` (11), `set.premCouponDiscount`; textos premium actualizados (`prem.bCoupon` com `{d}%`); **1775 chaves, 0 em falta**
+- chore: bump 2.31.0 (`android-versionCode` 23100); removido um `src/app/page.tsx` solto (não rastreado) que conflituava com a rota catch-all opcional e partia o `next build`
+
+## [v2.30.0] — 2026-09-21## [v2.30.0] — 2026-09-21
 
 ### Correcções
 - fix: **as tabelas voltam a parecer tabelas** — uma regra global `overflow-wrap: anywhere` nas células deixava as colunas encolherem até o texto quebrar **a cada 1-2 letras** (texto vertical nas tabelas de Aulas/Alunos); as células passam a ter **largura mínima** (5,5rem; 7,5rem na 1.ª coluna), só quebram palavras maiores que a coluna e as tabelas largas fazem scroll horizontal dentro do cartão; **limites claros** com borda em todas as células (linhas *e* colunas)

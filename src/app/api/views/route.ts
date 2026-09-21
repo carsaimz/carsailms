@@ -120,10 +120,23 @@ async function handleViews(req: NextRequest) {
         ])
         const prof = (profiles as unknown as Row[]).find((p) => p.id === params.id)
         if (!prof) return NextResponse.json({ error: 'Formador não encontrado' }, { status: 404 })
-        // apenas campos públicos do perfil
+        // apenas campos públicos do perfil (v2.31: verificação + instituição)
+        const profVerified = Boolean(prof.verified)
+        let institutionInfo: { name: string; verified: boolean } | null = null
+        try {
+          const mem = await C.from('institution_members').select('institution_id').eq('user_id', String(prof.id)).eq('status', 'active').limit(1)
+          const instId = ((mem.data || []) as unknown as { institution_id: string }[])[0]?.institution_id
+          if (instId) {
+            const ir = await C.from('institutions').select('name, verified, status').eq('id', instId).maybeSingle()
+            const inst = ir.data as unknown as { name: string; verified: boolean; status: string } | null
+            if (inst && inst.status === 'active') institutionInfo = { name: inst.name, verified: Boolean(inst.verified) }
+          }
+        } catch { /* tabelas v2.31 podem não existir ainda */ }
         const instructor = {
           id: prof.id, full_name: prof.full_name, bio: prof.bio || '',
           avatar_base64: prof.avatar_base64 || null, role: prof.role,
+          verified: profVerified, verification_doc: profVerified ? String(prof.verification_doc || '') : '',
+          institution: institutionInfo,
           created_at: prof.created_at,
         }
         const mine = (courses as unknown as Course[])
@@ -1238,6 +1251,193 @@ async function handleViews(req: NextRequest) {
           const byId = new Map(((crs.data || []) as unknown as Row[]).map((c) => [String(c.id), c]))
           return NextResponse.json({ data: rows.map((r) => ({ ...r, course: byId.get(r.course_id) || null })) })
         } catch { return NextResponse.json({ data: [] }) }
+      }
+
+      // ─── v2.31: Marketplace de materiais · KYC · Instituições · Comissões ───
+
+      // catálogo de materiais publicados (com estado da compra do utilizador)
+      case 'materials_market': {
+        const [mats, profiles, insts, purchases] = await Promise.all([
+          all('materials'), all('profiles'), all('institutions'), all('material_purchases'),
+        ])
+        const pub = (mats as unknown as Row[]).filter((m) => m.status === 'published')
+        const data = pub.map((m): Row => {
+          const seller = profiles.find((p) => p.id === m.seller_id) as Row | undefined
+          const inst = insts.find((i) => i.id === m.institution_id) as Row | undefined
+          const buy = uid ? (purchases as unknown as Row[]).find((p) => p.material_id === m.id && p.buyer_id === uid) : null
+          const { file_base64: _file, ...rest } = m
+          return {
+            ...rest,
+            seller_name: String(seller?.full_name || ''),
+            seller_verified: Boolean(seller?.verified),
+            institution_name: inst ? String(inst.name) : null,
+            my_purchase_id: buy ? String(buy.id) : null,
+            my_purchase_status: buy ? String(buy.status) : null,
+          }
+        }).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // materiais do formador (todos os estados) + resumo de vendas
+      case 'my_materials': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [mats, purchases, insts] = await Promise.all([all('materials'), all('material_purchases'), all('institutions')])
+        const mine = (mats as unknown as Row[]).filter((m) => m.seller_id === uid)
+        const data = mine.map((m): Row => {
+          const { file_base64: _file, ...rest } = m
+          const buys = (purchases as unknown as Row[]).filter((p) => p.material_id === m.id)
+          return {
+            ...rest,
+            institution_name: String((insts.find((i) => i.id === m.institution_id) as Row | undefined)?.name || '') || null,
+            purchases_pending: buys.filter((b) => b.status === 'pending').length,
+            purchases_approved: buys.filter((b) => b.status === 'approved').length,
+            revenue: buys.filter((b) => b.status === 'approved').reduce((s, b) => s + Number(b.amount || 0), 0),
+          }
+        }).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // compras do estudante (descarregáveis quando aprovadas)
+      case 'my_material_purchases': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [purchases, mats] = await Promise.all([all('material_purchases'), all('materials')])
+        const mine = (purchases as unknown as Row[]).filter((p) => p.buyer_id === uid)
+        const data = mine.map((p): Row => {
+          const m = mats.find((mm) => mm.id === p.material_id) as Row | undefined
+          const { proof_base64: _proof, ...rest } = p
+          return {
+            ...rest,
+            material_title: String(m?.title || '—'),
+            material_type: m?.material_type || 'other',
+            material_cover: m?.cover_base64 || null,
+            file_name: m?.file_name || null,
+            has_file: Boolean(m?.file_base64),
+          }
+        }).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // moderação: materiais pendentes + pedidos de compra (admin)
+      case 'materials_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [mats, profiles, purchases, insts] = await Promise.all([all('materials'), all('profiles'), all('material_purchases'), all('institutions')])
+        const strip = (m: Row) => { const { file_base64: _f, ...rest } = m; return rest }
+        const data = {
+          materials: (mats as unknown as Row[]).map((m): Row => {
+            const seller = profiles.find((p) => p.id === m.seller_id) as Row | undefined
+            return {
+              ...strip(m),
+              seller_name: String(seller?.full_name || ''),
+              seller_verified: Boolean(seller?.verified),
+              institution_name: String((insts.find((i) => i.id === m.institution_id) as Row | undefined)?.name || '') || null,
+            }
+          }).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1)),
+          purchases: (purchases as unknown as Row[]).map((p): Row => {
+            const { proof_base64: _p, ...rest } = p
+            const m = mats.find((mm) => mm.id === p.material_id) as Row | undefined
+            const buyer = profiles.find((pr) => pr.id === p.buyer_id) as Row | undefined
+            return {
+              ...rest,
+              material_title: String(m?.title || '—'),
+              buyer_name: String(buyer?.full_name || ''),
+              buyer_email: String(buyer?.email || ''),
+              has_proof: Boolean(p.proof_base64),
+            }
+          }).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1)),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // verificação KYC — minhas submissões (formador)
+      case 'my_kyc': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const subs = await all('kyc_submissions')
+        const data = (subs as unknown as Row[]).filter((s) => s.user_id === uid)
+          .map((s): Row => { const { doc_base64: _d, ...rest } = s; return { ...rest, has_doc: true } })
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // verificação KYC — fila de revisão (admin)
+      case 'kyc_admin': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [subs, profiles] = await Promise.all([all('kyc_submissions'), all('profiles')])
+        const data = (subs as unknown as Row[])
+          .map((s): Row => {
+            const { doc_base64: _d, ...rest } = s
+            const u = profiles.find((p) => p.id === s.user_id) as Row | undefined
+            return { ...rest, has_doc: Boolean(s.doc_base64), user_email: String(u?.email || ''), user_role: String(u?.role || ''), user_verified: Boolean(u?.verified) }
+          })
+          .sort((a, b) => {
+            const rank = (s: Row) => (s.status === 'pending' ? 0 : 1)
+            return rank(a) - rank(b) || (String(a.created_at) < String(b.created_at) ? 1 : -1)
+          })
+        return NextResponse.json({ data })
+      }
+
+      // instituições públicas (para pedir entrada) + contagem de membros
+      case 'institutions_public': {
+        const [insts, members] = await Promise.all([all('institutions'), all('institution_members')])
+        const data = (insts as unknown as Row[])
+          .filter((i) => i.status === 'active')
+          .map((i): Row => {
+            const { logo_base64: _logo, ...rest } = i
+            const mem = (members as unknown as Row[]).filter((m) => m.institution_id === i.id && m.status === 'active')
+            return { ...rest, members_count: mem.length, my_membership: uid ? (members as unknown as Row[]).find((m) => m.institution_id === i.id && m.user_id === uid) || null : null }
+          })
+          .sort((a, b) => Number(b.verified) - Number(a.verified) || Number(b.members_count) - Number(a.members_count))
+        return NextResponse.json({ data })
+      }
+
+      // a minha instituição — dono vê pedidos; membro vê a instituição e colegas
+      case 'my_institution': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [members, insts, profiles] = await Promise.all([all('institution_members'), all('institutions'), all('profiles')])
+        const my = (members as unknown as Row[]).find((m) => m.user_id === uid && (m.status === 'active' || m.status === 'pending'))
+        if (!my) return NextResponse.json({ data: null })
+        const inst = insts.find((i) => i.id === my.institution_id) as Row | undefined
+        if (!inst) return NextResponse.json({ data: null })
+        const stripLogo = (i: Row) => { const { logo_base64: _l, ...rest } = i; return rest }
+        const mems = (members as unknown as Row[]).filter((m) => m.institution_id === inst.id)
+        const data = {
+          institution: { ...stripLogo(inst), members_count: mems.filter((m) => m.status === 'active').length },
+          me: my,
+          isOwner: inst.owner_id === uid || isAdmin,
+          members: mems
+            .filter((m) => m.status === 'active')
+            .map((m) => {
+              const u = profiles.find((p) => p.id === m.user_id) as Row | undefined
+              return { ...m, user_name: String(u?.full_name || ''), user_email: String(u?.email || ''), user_verified: Boolean(u?.verified) }
+            }),
+          requests: mems
+            .filter((m) => m.status === 'pending')
+            .map((m) => {
+              const u = profiles.find((p) => p.id === m.user_id) as Row | undefined
+              return { ...m, user_name: String(u?.full_name || ''), user_email: String(u?.email || ''), user_verified: Boolean(u?.verified) }
+            }),
+          members_total: mems.filter((m) => m.status === 'active').length,
+        }
+        return NextResponse.json({ data })
+      }
+
+      // comissões — formador: próprias + da instituição (dono); admin: tudo
+      case 'earnings_full': {
+        const led = await all('earnings_ledger')
+        const [courses, mats, insts, profiles] = await Promise.all([all('courses'), all('materials'), all('institutions'), all('profiles')])
+        let list = led as unknown as Row[]
+        if (!isAdmin) {
+          const ownInst = (await Promise.resolve(all('institution_members'))).filter((m) => m.user_id === uid && m.status === 'active') as unknown as Row[]
+          const instIds = new Set(ownInst.map((m) => String(m.institution_id)))
+          list = list.filter((l) => l.instructor_id === uid || (l.institution_id && instIds.has(String(l.institution_id))))
+        }
+        const data = list.map((l): Row => ({
+          ...l,
+          course_title: l.course_id ? String((courses.find((c) => c.id === l.course_id) as Row | undefined)?.title || '—') : null,
+          material_title: l.material_id ? String((mats.find((m) => m.id === l.material_id) as Row | undefined)?.title || '—') : null,
+          instructor_name: String((profiles.find((p) => p.id === l.instructor_id) as Row | undefined)?.full_name || ''),
+          institution_name: l.institution_id ? String((insts.find((i) => i.id === l.institution_id) as Row | undefined)?.name || '') : null,
+        })).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
       }
 
       default:

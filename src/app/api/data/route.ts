@@ -7,7 +7,7 @@ import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
-import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment } from '@/lib/payments-approve'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,7 @@ interface DataReq {
 
 // Campos permitidos por tabela (sanitização de payload)
 const ALLOWED: Record<string, string[]> = {
-  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id'],
+  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id', 'verified', 'verified_at', 'verification_doc'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url'],
@@ -71,6 +71,13 @@ const ALLOWED: Record<string, string[]> = {
   shop_purchases: ['id', 'user_id', 'item_id', 'price_paid', 'created_at'],
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
   ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks'],
+  // v2.31: verificação KYC · instituições · materiais · comissões
+  kyc_submissions: ['id', 'user_id', 'full_name', 'doc_type', 'institution_name', 'doc_base64', 'doc_name', 'note', 'status', 'review_note', 'reviewed_by', 'reviewed_at'],
+  institutions: ['id', 'name', 'slug', 'description', 'logo_base64', 'website', 'contact_email', 'owner_id', 'verified', 'status'],
+  institution_members: ['id', 'institution_id', 'user_id', 'member_role', 'payout_note', 'status', 'joined_at'],
+  materials: ['id', 'seller_id', 'institution_id', 'title', 'description', 'material_type', 'price', 'currency', 'cover_base64', 'file_base64', 'file_name', 'status', 'review_note', 'reviewed_by'],
+  material_purchases: ['id', 'material_id', 'buyer_id', 'amount', 'currency', 'method', 'reference', 'proof_base64', 'status', 'note', 'reviewed_at'],
+  earnings_ledger: ['id', 'payment_id', 'purchase_id', 'course_id', 'material_id', 'instructor_id', 'institution_id', 'kind', 'gross_amount', 'currency', 'platform_pct', 'platform_amount', 'institution_pct', 'institution_amount', 'instructor_pct', 'instructor_amount', 'verified_at_split'],
 }
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret', 'push_fcm_key']
@@ -108,7 +115,7 @@ const SLUG_TABLES = new Set(['courses', 'posts', 'categories', 'learning_paths']
 
 /** Gera/normaliza slug e garante unicidade (sufixo -2, -3, …). */
 async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string, excludeId: string | null): Promise<string> {
-  const prefix = T === 'courses' ? 'curso' : T === 'posts' ? 'post' : T === 'learning_paths' ? 'trilha' : 'cat'
+  const prefix = T === 'courses' ? 'curso' : T === 'posts' ? 'post' : T === 'learning_paths' ? 'trilha' : T === 'institutions' ? 'instituicao' : 'cat'
   let slug = slugifyText(desired || sourceTitle)
   if (!slug) slug = `${prefix}-${Date.now().toString(36)}`
   let candidate = slug
@@ -397,7 +404,7 @@ async function handleData(req: NextRequest) {
         await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
         // v2.22: emite a factura do pagamento aprovado manualmente (idempotente)
         const invPid = String(filters.find((f) => f.col === 'id')?.val || '')
-        if (invPid) { void ensureInvoiceForPayment(invPid); void ensureVipForPayment(invPid) }
+        if (invPid) { void ensureInvoiceForPayment(invPid); void ensureVipForPayment(invPid); void splitEarningsForPayment(invPid) }
         // v2.12: aprovação de pagamento com cupom consome 1 uso (só na transição pending→approved)
         const pid = String(filters.find((f) => f.col === 'id')?.val || '')
         if (pid) {
@@ -421,6 +428,177 @@ async function handleData(req: NextRequest) {
         if (!isAdmin) return deny('Apenas administradores')
       }
       break
+    // v2.31: verificação KYC — formador submete (pend.), admin revê; ninguém edita o próprio estado
+    case 'kyc_submissions':
+      if (body.op === 'select') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'insert') {
+        if (!uid || role !== 'instructor') return deny('Apenas formadores podem submeter verificação')
+        if (payload) {
+          payload.user_id = uid
+          payload.full_name = user?.full_name || ''
+          payload.status = 'pending'
+        }
+        break
+      }
+      if (body.op === 'update') {
+        if (!isAdmin) return deny('Apenas administradores revêm verificações')
+        // v2.31: aprovar/rejeitar actualiza o estado de verificação do perfil
+        const kid = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (kid && (payload?.status === 'approved' || payload?.status === 'rejected')) {
+          const { data: kRow } = await db().from('kyc_submissions').select('user_id, doc_type, status').eq('id', kid).maybeSingle()
+          const k = kRow as Record<string, unknown> | null
+          if (k && k.status === 'pending') {
+            if (payload.status === 'approved') {
+              await db().from('profiles').update({
+                verified: true, verified_at: new Date().toISOString(), verification_doc: String(k.doc_type || ''),
+              } as never).eq('id', String(k.user_id))
+              await db().from('notifications').insert({
+                user_id: k.user_id, title: 'Conta verificada',
+                message: 'A tua verificação foi aprovada — tens o selo de formador verificado, comissão reduzida (20%) e podes vender materiais pagos.',
+                type: 'success', link: 'instructor/verification',
+              } as never).then(() => {}, () => {})
+            } else if (payload.status === 'rejected') {
+              await db().from('notifications').insert({
+                user_id: k.user_id, title: 'Verificação recusada',
+                message: `A tua submissão de verificação foi recusada.${payload.review_note ? ` Motivo: ${String(payload.review_note).slice(0, 300)}` : ''} Podes corrigir e voltar a submeter.`,
+                type: 'warning', link: 'instructor/verification',
+              } as never).then(() => {}, () => {})
+            }
+          }
+        }
+        if (payload) { payload.reviewed_by = uid; if (!payload.reviewed_at) payload.reviewed_at = new Date().toISOString() }
+        break
+      }
+      return deny('Sem permissão')
+    // v2.31: instituições — leitura pública; criação/edição pelo dono ou admin
+    case 'institutions':
+      if (body.op === 'insert') {
+        if (!isStaff) return deny('Apenas formadores podem criar instituições')
+        if (payload) {
+          payload.owner_id = uid
+          if (!payload.slug && payload.name) payload.slug = await ensureUniqueSlug('institutions', String(payload.name), String(payload.name), null).catch(() => `inst-${Date.now().toString(36)}`)
+        }
+        break
+      }
+      if (body.op === 'update' || body.op === 'delete') {
+        const instId = filters.find((f) => f.col === 'id')?.val
+        if (!isAdmin) {
+          const { data: inst } = await db().from('institutions').select('owner_id').eq('id', String(instId)).maybeSingle()
+          if (!inst || (inst as Record<string, unknown>).owner_id !== uid) return deny('Apenas o dono ou administradores')
+        }
+        if (body.op === 'update' && payload) delete payload.owner_id
+      }
+      break
+    // v2.31: membros de instituição — dono gere pedidos; formador pede entrada/sai
+    case 'institution_members':
+      if (body.op === 'select') {
+        if (!uid) return deny('Sessão necessária')
+        break // join em /api/views filtra por permissão
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        const instForJoin = String(payload?.institution_id || '')
+        const { data: instRow } = await db().from('institutions').select('owner_id').eq('id', instForJoin).maybeSingle()
+        const owner = (instRow as Record<string, unknown> | null)?.owner_id
+        const isOwner = owner === uid || isAdmin
+        if (payload) {
+          payload.user_id = uid
+          payload.status = isOwner ? 'active' : 'pending'
+          if (isOwner && payload.member_role !== 'instructor') payload.member_role = 'owner'
+          if (!isOwner) payload.member_role = 'instructor'
+          if (isOwner) payload.joined_at = new Date().toISOString()
+        }
+        break
+      }
+      if (body.op === 'update' || body.op === 'delete') {
+        if (!uid) return deny('Sessão necessária')
+        const mid = filters.find((f) => f.col === 'id')?.val
+        const { data: mRow } = await db().from('institution_members').select('institution_id, user_id').eq('id', String(mid)).maybeSingle()
+        const m = mRow as Record<string, unknown> | null
+        if (!m) return deny('Membro não encontrado')
+        const { data: instRow2 } = await db().from('institutions').select('owner_id').eq('id', String(m.institution_id)).maybeSingle()
+        const isOwner2 = (instRow2 as Record<string, unknown> | null)?.owner_id === uid || isAdmin
+        const isSelf = m.user_id === uid
+        if (!isOwner2 && !(isSelf && body.op === 'update' && payload?.status === 'left')) return deny('Sem permissão')
+        if (isSelf && !isOwner2 && payload) { for (const k of Object.keys(payload)) if (k !== 'status') delete payload[k] }
+      }
+      break
+    // v2.31: materiais — leitura de publicados; venda/edição pelo vendedor (verificado)
+    case 'materials':
+      if (body.op === 'select') {
+        // file_base64 nunca sai por aqui — descarrega via /api/file
+        if (payload) delete payload.file_base64
+        break
+      }
+      if (body.op === 'insert') {
+        if (role !== 'instructor' && !isAdmin) return deny('Apenas formadores e instituições podem submeter materiais')
+        if (payload) {
+          payload.seller_id = uid
+          if (!isAdmin) {
+            // limitação de não verificados: só podem publicar materiais gratuitos
+            const me = await db().from('profiles').select('verified').eq('id', uid as string).maybeSingle()
+            const verified = Boolean((me.data as Record<string, unknown> | null)?.verified)
+            if (!verified && Number(payload.price || 0) > 0) return deny('Formadores não verificados só podem publicar materiais gratuitos — submete a verificação')
+            payload.status = 'pending' // não verificado ou envio normal → aprovação do admin
+          }
+          // instituição do formador (se pertencer a uma activa)
+          try {
+            const mem = await db().from('institution_members').select('institution_id').eq('user_id', uid as string).eq('status', 'active').limit(1)
+            const instId = ((mem.data as unknown as { institution_id: string }[]) || [])[0]?.institution_id
+            if (instId) payload.institution_id = instId
+          } catch { /* tabela pode não existir */ }
+        }
+        break
+      }
+      if (body.op === 'update' || body.op === 'delete') {
+        const matId = filters.find((f) => f.col === 'id')?.val
+        if (!isAdmin) {
+          const { data: mRow } = await db().from('materials').select('seller_id, status').eq('id', String(matId)).maybeSingle()
+          const mRow2 = mRow as Record<string, unknown> | null
+          if (!mRow2 || mRow2.seller_id !== uid) return deny('Sem permissão sobre este material')
+          if (payload) { delete payload.status; delete payload.review_note; delete payload.reviewed_by; delete payload.sales_count }
+        }
+      }
+      break
+    // v2.31: compras de materiais — como pagamentos: cria pendente, admin aprova
+    case 'material_purchases':
+      if (body.op === 'select') {
+        if (!isStaff) filters.push({ op: 'eq', col: 'buyer_id', val: uid })
+        break
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        const matId = String(payload?.material_id || '')
+        const { data: matRow } = await db().from('materials').select('price, currency, status, seller_id, title').eq('id', matId).maybeSingle()
+        const mat = matRow as Record<string, unknown> | null
+        if (!mat || mat.status !== 'published') return deny('Material não disponível')
+        if (mat.seller_id === uid) return deny('Não podes comprar o teu próprio material')
+        if (payload) {
+          payload.buyer_id = uid
+          payload.amount = Number(mat.price || 0) // preço definido no SERVIDOR
+          payload.currency = String(mat.currency || 'MZN')
+          payload.status = 'pending'
+        }
+        await logActivity(uid, user?.full_name || '', 'material.purchase', `Comprovativo de material enviado (${payload?.method})`)
+        break
+      }
+      if (body.op === 'update') {
+        if (!isAdmin) return deny('Apenas administradores')
+        if (payload?.status === 'approved') {
+          const pid = String(filters.find((f) => f.col === 'id')?.val || '')
+          if (pid) void splitEarningsForMaterialPurchase(pid)
+          await logActivity(uid, user?.full_name || '', 'material.approved', `Compra de material ${pid} aprovada`)
+        }
+        break
+      }
+      return deny('Sem permissão')
+    // v2.31: comissões — leitura própria (formador/dono de instituição) ou admin; escrita só servidor
+    case 'earnings_ledger':
+      if (body.op !== 'select') return deny('A repartição é calculada automaticamente pelo servidor')
+      break // join/filtro fino em /api/views (earnings_full / my_earnings)
     // v2.26: benefícios premium — leitura própria; escrita apenas pelo servidor
     case 'prem_grants':
       if (body.op === 'select') {

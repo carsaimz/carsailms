@@ -3,7 +3,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
-  BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search, Route,
+  BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search, Route, BookMarked,
   LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight, Sparkles, Crown, Trophy, BadgeCheck,
 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
@@ -156,6 +156,20 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
                 </CommandItem>
                 <CommandItem value={t('n.certificates')} onSelect={() => go('student/certificates')} className="gap-2">
                   <Award className="w-4 h-4 text-muted-foreground" /> {t('n.certificates')}
+                </CommandItem>
+                {/* v2.31: materiais */}
+                <CommandItem value={t('mt.title')} onSelect={() => go('student/materials')} className="gap-2">
+                  <BookMarked className="w-4 h-4 text-muted-foreground" /> {t('mt.title')}
+                </CommandItem>
+              </>
+            )}
+            {profile?.role === 'instructor' && (
+              <>
+                <CommandItem value={t('mt.title')} onSelect={() => go('instructor/materials')} className="gap-2">
+                  <BookMarked className="w-4 h-4 text-muted-foreground" /> {t('mt.title')}
+                </CommandItem>
+                <CommandItem value={t('ky.title')} onSelect={() => go('instructor/verification')} className="gap-2">
+                  <BadgeCheck className="w-4 h-4 text-muted-foreground" /> {t('ky.title')}
                 </CommandItem>
               </>
             )}

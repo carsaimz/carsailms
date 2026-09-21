@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
-  Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark,
+  Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -24,7 +24,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -546,7 +546,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                   onClick={() => { if (course.instructor) navigate('instructor-profile', { id: course.instructor.id }) }}>
                   <UserAvatar src={course.instructor.avatar_base64} name={course.instructor.full_name} className="w-12 h-12 text-lg" />
                   <div className="min-w-0">
-                    <p className="font-medium group-hover:text-primary transition-colors truncate">{course.instructor.full_name}</p>
+                    <p className="font-medium group-hover:text-primary transition-colors truncate flex items-center gap-1.5">{course.instructor.full_name} {course.instructor.verified && <BadgeCheck className="w-4 h-4 text-sky-500 shrink-0" />}</p>
                     <p className="text-xs text-muted-foreground">{t('r.instructor')}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 ml-auto shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -568,7 +568,7 @@ export function InstructorProfilePage({ id }: { id: string }) {
   const { t } = useI18n()
   const { navigate } = useApp()
   const [data, setData] = useState<{
-    instructor: { id: string; full_name: string; bio: string; avatar_base64: string | null; role: string; created_at: string }
+    instructor: { id: string; full_name: string; bio: string; avatar_base64: string | null; role: string; verified?: boolean; verification_doc?: string; institution?: { name: string; verified: boolean } | null; created_at: string }
     courses: (Course & { instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number })[]
     total_courses: number; total_students: number; total_lessons: number; rating: number
   } | null>(null)
@@ -595,6 +595,11 @@ export function InstructorProfilePage({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold" data-testid="instructor-name">{ins.full_name}</h1>
                 <Badge variant="secondary" className="gap-1"><GraduationCap className="w-3.5 h-3.5" /> {t('r.instructor')}</Badge>
+                {/* v2.31: selo de verificação + instituição */}
+                <VerifiedBadge verified={ins.verified} />
+                {ins.institution && (
+                  <Badge variant="secondary" className="gap-1 max-w-56"><Building2 className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{ins.institution.name}</span>{ins.institution.verified && <BadgeCheck className="w-3.5 h-3.5 text-sky-500 shrink-0" />}</Badge>
+                )}
               </div>
               {ins.created_at && <p className="text-xs text-muted-foreground mt-0.5">{t('ip.joinedOn')} {fmtDate(ins.created_at)}</p>}
             </div>
@@ -1448,8 +1453,10 @@ export function PremiumPage() {
   const enabled = settings.prem_enabled === true
   const pMonthly = Number(settings.prem_price_monthly || 0)
   const pYearly = Number(settings.prem_price_yearly || 0)
-  const quotaCfg = Number(settings.prem_quota_courses ?? 4) || 4
-  const couponCfg = Number(settings.prem_coupon_uses ?? 4) || 4
+  // v2.31: padrões do dono — 1 curso à escolha · cupão 5 usos · 50% de desconto
+  const quotaCfg = Number(settings.prem_quota_courses ?? 1) || 1
+  const couponCfg = Number(settings.prem_coupon_uses ?? 5) || 5
+  const couponDiscount = Number(settings.prem_coupon_discount ?? 50) || 50
   const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
   const autoMethods = [
     { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
@@ -1506,10 +1513,10 @@ export function PremiumPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
-  // benefícios dinâmicos: números reais da configuração
+  // benefícios dinâmicos: números reais da configuração (v2.31: cupão com desconto configurável)
   const benefits = [
     String(t('prem.bQuota')).replace('{n}', String(quotaCfg)),
-    String(t('prem.bCoupon')).replace('{n}', String(couponCfg)),
+    String(t('prem.bCoupon')).replace('{n}', String(couponCfg)).replace('{d}', String(couponDiscount)),
     t('prem.bVipBadge'),
     t('prem.bCosmetics'),
     t('prem.bSupport'),

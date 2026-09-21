@@ -168,6 +168,9 @@ export const api = {
   /** v2.18: loja — comprar/equipar itens com pontos */
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),
+  /** v2.31: descarrego seguro de ficheiros (material comprado / documento KYC) */
+  file: (kind: 'material' | 'kyc', id: string) =>
+    post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id }),
   /** v2.22: matrícula em lote (admin/formador) */
   enrollBulk: (courseId: string, emailsText: string, sendInvite: boolean) =>
     post<{
@@ -202,6 +205,7 @@ export interface ProfileLite {
   bio?: string | null
   phone?: string | null
   status?: string
+  verified?: boolean
   preferences?: Record<string, unknown>
 }
 
@@ -264,6 +268,16 @@ export function fileToBase64(file: File, maxW = 800): Promise<string> {
     }
     reader.onerror = reject
     reader.readAsDataURL(file)
+  })
+}
+
+/** v2.31: ficheiro qualquer (pdf/docx/epub/zip…) → base64 sem compressão */
+export function rawFileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result as string)
+    r.onerror = reject
+    r.readAsDataURL(file)
   })
 }
 

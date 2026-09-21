@@ -1,4 +1,29 @@
-## [v2.30.0] — 2026-09-21
+## [v2.31.0] — 2026-09-22
+
+### Features
+- feat: **materials marketplace (paid materials in MT)** — institutions and instructors can submit paid materials (books, manuals, slides, exercises, other) for sale in **Meticais (MZN)**: `/student/materials` catalog with search/type filters, manual checkout (M-Pesa/e-Mola/transfer) with proof upload, admin approval, and **secure download** unlocked after approval (`/api/file` endpoint — file bytes never ship in listings); instructors manage their materials in `/instructor/materials` (sales, pending purchases, revenue); admins moderate everything in `/admin/materials` (materials + purchases tabs)
+- feat: **instructor verification (KYC)** — instructors submit an ID, certificate or degree (bachelor/master/PhD/professional) in `/instructor/verification`; admins review in `/admin/verifications` and **approval stamps the profile as verified** (badge + notification); the blue **Verified badge** shows next to the instructor's name on course pages, public instructor profiles (with institution), profiles and dashboards
+- feat: **unverified-instructor limitations** — platform fee of **25%** instead of 20% (see commissions), **free materials only** on the marketplace (server-enforced), and a visible "Unverified" state until KYC is approved
+- feat: **institutions** — instructors can **create an institution** (becoming its owner) or **request to join** an existing one (`/instructor/institution`); the owner approves join requests and manages members; institutions can be **verified/suspended by the admin** (`/admin/institutions`); the public instructor profile shows the institution's name
+- feat: **revenue split (commissions)** — every approved paid enrollment *and* approved material sale now records an **earnings ledger** entry (`earnings_ledger` table, idempotent) with the exact split:
+  - **independent instructor**: platform **20%** (verified) / **25%** (unverified) — instructor keeps the rest
+  - **institution instructor**: platform **10%** (+5% if unverified) and the **institution 10%** — the remaining 80%/75% is received by the institution, which pays the instructor
+  - the instructor's Earnings page shows **net earnings** after commissions + personal rate card; admins get a full **Commissions** report (`/admin/commissions`)
+- feat: **more shop filters** — new **shape** filter (pill/rounded/square/hexagon/shield/ring), **GIF-only** toggle, **price range** (min–max points), **newest** sort and a **"Clear filters"** shortcut whenever any filter is active
+- feat: **keyboard shortcuts** — press **?** for the shortcuts help dialog; single keys navigate: **d** (your area dashboard), **c** (courses), **m** (materials), **l** (live), **n** (notifications), **p** (profile), **/** or **Ctrl+K** (search); keys are ignored while typing or with a dialog open; the command palette gains Materials/Verification entries
+
+### Changes
+- chore: **Premium benefits updated (owner request)** — each subscription now grants **1 course of choice** + an automatically generated coupon with **5 uses at 50% off** (previously 3–5 courses + 3–5 uses at 100%); defaults are seeded in the schema and remain configurable in Settings (new "Coupon discount" field)
+- chore: **table polish** — table headers now have a highlighted background with soft **zebra rows** and hover highlight (on top of v2.30's min-width cells and clear borders)
+
+### Technical
+- chore: schema v2.31 (idempotent) — new tables `institutions`, `institution_members`, `kyc_submissions`, `materials`, `material_purchases`, `earnings_ledger`; `profiles.verified/verified_at/verification_doc`; RLS policies for all of them; premium settings upserted (`prem_quota_courses=1`, `prem_coupon_uses=5`, `prem_coupon_discount=50`)
+- chore: `/api/data` policies for the six new tables (materials enforce server-side price, unverified sellers, pending status and never return `file_base64`; KYC approval writes the verification onto the profile and notifies the instructor); `/api/file` secure download endpoint (buyer-with-approved-purchase / seller / admin for materials; owner/admin for KYC docs)
+- chore: new views — `materials_market`, `my_materials`, `my_material_purchases`, `materials_admin`, `my_kyc`, `kyc_admin`, `institutions_public`, `my_institution`, `earnings_full`; `instructor_public` now returns `verified` + `institution`
+- chore: new i18n keys ×8 languages — `mt.*` (75), `ky.*` (42), `ins.*` (41), `cm.*` (20), `shop.shape*/gifOnly/priceMin/priceMax/sortNewest/clearFilters` (6), `sc.*` (11), `set.premCouponDiscount`; premium strings updated (`prem.bCoupon` with `{d}%`); **1775 keys, 0 missing**
+- chore: bump 2.31.0 (`android-versionCode` 23100); removed a stray untracked `src/app/page.tsx` that conflicted with the optional catch-all route and broke `next build`
+
+## [v2.30.0] — 2026-09-21## [v2.30.0] — 2026-09-21
 
 ### Fixes
 - fix: **tables render as proper tables again** — a global `overflow-wrap: anywhere` on cells allowed table columns to shrink until text wrapped **every 1–2 letters** (vertical text in the Lessons/Students tables); cells now have a **minimum width** (5.5rem, 7.5rem for the first column), break only words longer than the column, and wide tables scroll horizontally inside their card; **clear borders** on every cell (rows *and* columns) for a proper grid look

@@ -1,7 +1,7 @@
 // Carsai LMS — Componentes partilhados
 'use client'
 import React from 'react'
-import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2 } from 'lucide-react'
+import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
@@ -10,6 +10,29 @@ import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
 import type { Course } from '@/lib/types'
+
+/** v2.31: selo de formador verificado (KYC) — azul junto ao nome.
+ *  `unverified` mostra a variante neutra "não verificado" (quando faz sentido mostrar). */
+export function VerifiedBadge({ verified, unverified = false, className }: { verified?: boolean | null; unverified?: boolean; className?: string }) {
+  const { t } = useI18n()
+  if (verified) {
+    return (
+      <span className={cn('inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400', className)} title={t('ky.badgeVerified')}>
+        <BadgeCheck className="w-3.5 h-3.5" />
+        {t('ky.badgeVerified')}
+      </span>
+    )
+  }
+  if (unverified) {
+    return (
+      <span className={cn('inline-flex items-center gap-1 rounded-full bg-stone-500/10 px-1.5 py-0.5 text-[10px] font-medium text-stone-500 dark:text-stone-400', className)} title={t('ky.badgeUnverified')}>
+        <ShieldAlert className="w-3 h-3" />
+        {t('ky.badgeUnverified')}
+      </span>
+    )
+  }
+  return null
+}
 
 const GRADIENTS = [
   'from-orange-500 to-rose-600', 'from-amber-500 to-orange-600', 'from-teal-500 to-emerald-600',

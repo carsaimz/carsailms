@@ -12,6 +12,17 @@
 
 ## ✅ Concluído / Completed
 
+### v2.31 — marketplace de materiais (MT), verificação KYC, instituições, comissões, filtros da loja, atalhos, Premium (2026-09-22)
+- [x] **Marketplace de materiais em Meticais (MT)**: instituições e formadores submetem livros/manuais/slides/exercícios à venda (MZN); estudantes compram com comprovativo M-Pesa/e-Mola/transferência; admin aprova; descarrego seguro (`/api/file`) desbloqueado após aprovação / materials marketplace with manual payment in MZN
+- [x] **Verificação de formadores (KYC)**: submeter BI/certificado/diploma → revisão do admin → **selo Verificado** em toda a UI + notificação; limitações de não verificados: comissão 25%, só materiais gratuitos / KYC verification with badge and unverified limitations
+- [x] **Instituições**: criar (dono) ou pedir para entrar; o dono aprova membros; admin verifica/suspende instituições; o perfil público mostra a instituição / institutions with owner, join requests and admin verification
+- [x] **Repartição de receitas (comissões)**: livro `earnings_ledger` em cada pagamento/venda aprovada — independentes 20%/25% (verificado/não verificado); formadores de instituição: plataforma 10% (+5% se não verificado) + instituição 10%, que paga o formador; líquido do formador + relatório de Comissões do admin / revenue split with report
+- [x] **Mais filtros na loja**: forma (pílula/arredondada/quadrada/hexágono/escudo/anel), só GIF, intervalo de preço, novidades, limpar filtros / shop shape/GIF/price-range/newest filters
+- [x] **Atalhos de teclado**: ? abre a ajuda; d/c/m/l/n/p navegam; / ou Ctrl+K pesquisa — sem interferir com a escrita / global keyboard shortcuts
+- [x] **Premium actualizado (pedido do dono)**: 1 curso à escolha + cupão com 5 usos a 50% de desconto (configurável) / Premium benefits: 1 course + 5-use 50% coupon
+- [x] **Polish das tabelas**: cabeçalho destacado, zebra, hover / table header + zebra polish
+- [x] i18n: 203 chaves novas × 8 idiomas (materiais/KYC/instituições/comissões/atalhos/filtros) — 1775 chaves, 0 em falta
+
 ### v2.30 — tabelas a sério, limpeza de registos, diagnóstico IA, abas mobile, QuillJS nos anúncios, perfil por área, i18n (2026-09-21)
 - [x] **Tabelas a sério**: células com largura mínima (fim do texto quebrado a cada 1-2 letras), scroll horizontal nos cartões e bordas claras em todas as células (linhas e colunas) / proper tables with min-width cells and clear borders
 - [x] **"Limpar conversas"/"Limpar registos" corrigido**: o DELETE passa a levar sempre um WHERE — acabou o erro "DELETE requires a WHERE clause" / log clearing always sends a WHERE filter

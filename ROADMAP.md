@@ -17,6 +17,17 @@
 
 ## ✅ Completed
 
+### v2.31 — materials marketplace (MT), KYC verification, institutions, commissions, shop filters, shortcuts, Premium update (2026-09-22)
+- [x] **Materials marketplace in Meticais (MT)**: institutions and instructors submit books/manuals/slides/exercises for sale (MZN); students buy with M-Pesa/e-Mola/transfer proof; admin approves; secure downloads (`/api/file`) unlock after approval / marketplace de materiais com pagamento manual em Meticais
+- [x] **Instructor verification (KYC)**: submit ID/certificate/degree → admin review → **Verified badge** everywhere + notification; unverified limitations: 25% fee, free materials only / verificação de formadores com selo e limitações para não verificados
+- [x] **Institutions**: create (owner) or request to join; owner approves members; admin verifies/suspends institutions; public instructor profile shows the institution / instituições com dono, pedidos de entrada, verificação pelo admin
+- [x] **Revenue split (commissions)**: earnings ledger on every approved payment/material sale — independent 20%/25% (verified/unverified); institution instructors: platform 10% (+5% if unverified) + institution 10%, which pays the instructor; instructor net earnings + admin Commissions report / repartição de receitas no earnings_ledger com relatório
+- [x] **More shop filters**: shape (pill/rounded/square/hexagon/shield/ring), GIF-only, price range, newest sort, clear-filters / mais filtros na loja
+- [x] **Keyboard shortcuts**: ? opens the help dialog; d/c/m/l/n/p navigate; / or Ctrl+K searches — typing-safe / atalhos de teclado globais
+- [x] **Premium updated (owner request)**: 1 course of choice + coupon with 5 uses at 50% off (configurable) / benefícios Premium: 1 curso + cupão 5 usos a 50%
+- [x] **Table polish**: highlighted header, zebra rows, hover / cabeçalho destacado + zebra
+- [x] i18n: 203 new keys × 8 languages (materials/KYC/institutions/commissions/shortcuts/filters) — 1775 keys, 0 missing
+
 ### v2.30 — proper tables, log-clearing fix, AI provider diagnosis, mobile tabs, QuillJS ads, profile per area, i18n gaps (2026-09-21)
 - [x] **Tables render as proper tables**: cells have a minimum width (no more text wrapped every 1–2 letters), wide tables scroll horizontally in their card and every cell has a clear border (rows and columns)
 - [x] **"Clear conversations"/"Clear activity logs" fixed**: the clear action always sends a WHERE filter — PostgREST's "DELETE requires a WHERE clause" is gone
@@ -104,7 +115,7 @@
 - [ ] e-Mola/M-Pesa production credentials entered in Settings → Payments (checkout appears automatically when a provider is active)
 
 ### P2 — Learning
-- [ ] Institutional accounts proper (sub-accounts/roles for schools) — bulk enrollment shipped in v2.22
+- [x] Institutional accounts proper (institutions with owners/members, join requests, admin verification) — **done (v2.31)**; bulk enrollment shipped in v2.22
 - [ ] Learning paths: certificates per path (path-level completion certificate)
 
 ### P3 — AI (CarsaiBot)
@@ -119,7 +130,7 @@
 
 ### P5 — Growth
 - [ ] iOS app (Cordova) when there is an Apple Developer account
-- [ ] External monetisation (paid templates) alongside the points shop
+- [x] External monetisation — **materials marketplace in MT (books/manuals/slides)** — **done (v2.31)**; alongside the points shop
 - [x] Advanced SEO, hreflang ×8, referral program, points shop, premium, bulk enrollment — **done (v2.8–2.23)**
 
 ---
