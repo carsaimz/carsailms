@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
-import { getEmbedding, cosineSim } from '@/lib/ai-provider'
+import { getEmbedding, cosineSim, defaultModelFor } from '@/lib/ai-provider'
 import { localBrainReply, type BrainInput } from '@/lib/carsai-brain'
 import type { Profile, Course } from '@/lib/types'
 
@@ -314,7 +314,8 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
       const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
       if (base) {
         try {
-          for await (const d of streamOpenAICompat(base, apiKey, model || 'gpt-4o-mini', messages)) { emitted = true; yield d }
+          // v2.30: modelo por omissão por provedor (Groq/OpenRouter não têm gpt-4o-mini)
+          for await (const d of streamOpenAICompat(base, apiKey, model || defaultModelFor(provider), messages)) { emitted = true; yield d }
         } catch (e) { console.error(`[chat] ${provider} falhou:`, e instanceof Error ? e.message : e) }
       } else {
         console.error(`[chat] provider ${provider} sem base URL configurada`)
@@ -402,7 +403,7 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], quest
     if (!base) return localFallbackReply(question, dbContext, ragText, brain)
     url = `${base}/chat/completions`
     headers['Authorization'] = `Bearer ${apiKey}`
-    body = { model: model || 'gpt-4o-mini', messages, max_tokens: 1024, temperature: 0.7 }
+    body = { model: model || defaultModelFor(provider), messages, max_tokens: 1024, temperature: 0.7 }
   }
 
   try {

@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.30 — proper tables, log-clearing fix, AI provider diagnosis, mobile tabs, QuillJS ads, profile per area, i18n gaps (2026-09-21)
+- [x] **Tables render as proper tables**: cells have a minimum width (no more text wrapped every 1–2 letters), wide tables scroll horizontally in their card and every cell has a clear border (rows and columns)
+- [x] **"Clear conversations"/"Clear activity logs" fixed**: the clear action always sends a WHERE filter — PostgREST's "DELETE requires a WHERE clause" is gone
+- [x] **AI provider fix + diagnosis**: per-provider default models (Groq → `llama-3.3-70b-versatile`, OpenRouter → `openai/gpt-4o-mini`, …) — "no provider configured" even with a provider set is fixed; quiz-generation errors now state the real reason (HTTP status); panel key tried on Z.ai public API as fallback
+- [x] **Tabs wrap on mobile**: tab strips break into rows instead of overflowing the screen
+- [x] **QuillJS for ads**: Text and HTML announcement kinds use the rich editor; preview and public slot render formatted content; legacy plain-text ads still work
+- [x] **Profile per area**: student (courses/progress/cosmetics/collections), instructor (teaching stats, own courses, recent enrollments) and admin (platform stats, 9 admin shortcuts, security card) — shared blocks in `profile-shared.tsx`
+- [x] **i18n gaps closed**: `nf.type.shop/referral/gamification`, `ads.kind_html/kind_js` translated ×8; coloured badges per notification type
+
 ### v2.29 — Jitsi embed, notification details modal, shop tabs + filters, rich profile, thumbnail fix (2026-09-21)
 - [x] **Native Jitsi embed**: every live lesson has an embedded Jitsi room — instructor "Open room" button, students join embedded from the Live page and the lesson room; automatic private room when no external link is set; Meet/Zoom/Teams keep opening externally
 - [x] **Notification details modal**: click opens a modal (type, title, full message, received date) with an "Open attached link" button (external → new window, internal → navigate); opening marks the notification as read

@@ -5,6 +5,15 @@ import { PT } from './dicts-1'
 // Francês — base completo com override das chaves principais
 export const FR: Dict = {
 
+  // v2.30 — Profil par espace
+  'pf.adminStats': 'La plateforme en chiffres', 'pf.adminTools': "Outils d'administration",
+  'pf.teaching': 'Enseignement', 'pf.recentEnroll': 'Inscriptions récentes',
+  'pf.security': 'Sécurité', 'pf.mfaHint': "Pour plus de sécurité, activez l'authentification à deux facteurs dans Paramètres → Sécurité.",
+  'pf.avgRating': 'Note moyenne',
+  // v2.30 — Types de notification et d'annonce manquants
+  'nf.type.shop': 'Boutique', 'nf.type.referral': 'Parrainage', 'nf.type.gamification': 'Gamification',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
+
   // v2.29 — Jitsi intégré (cours en direct)
   'live.embedTitle': 'Salle en direct', 'live.embedLoading': 'Connexion à la salle…',
   'live.embedError': 'Impossible de charger la salle intégrée.', 'live.embedOpenNew': 'Ouvrir dans une nouvelle fenêtre',
@@ -1051,6 +1060,15 @@ export const FR: Dict = {
 // Alemão
 export const DE: Dict = {
 
+  // v2.30 — Profil pro Bereich
+  'pf.adminStats': 'Die Plattform in Zahlen', 'pf.adminTools': 'Verwaltungswerkzeuge',
+  'pf.teaching': 'Lehrtätigkeit', 'pf.recentEnroll': 'Neue Einschreibungen',
+  'pf.security': 'Sicherheit', 'pf.mfaHint': 'Für mehr Sicherheit: Zwei-Faktor-Authentifizierung unter Einstellungen → Sicherheit aktivieren.',
+  'pf.avgRating': 'Durchschnittsbewertung',
+  // v2.30 — Fehlende Benachrichtigungs-/Anzeigentypen
+  'nf.type.shop': 'Shop', 'nf.type.referral': 'Empfehlung', 'nf.type.gamification': 'Gamification',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
+
   // v2.29 — Eingebettetes Jitsi (Live-Stunden)
   'live.embedTitle': 'Live-Raum', 'live.embedLoading': 'Verbindung zum Raum…',
   'live.embedError': 'Der eingebettete Raum konnte nicht geladen werden.', 'live.embedOpenNew': 'In neuem Fenster öffnen',
@@ -2096,6 +2114,15 @@ export const DE: Dict = {
 
 // Árabe (RTL)
 export const AR: Dict = {
+
+  // v2.30 — الملف الشخصي حسب المجال
+  'pf.adminStats': 'المنصة بالأرقام', 'pf.adminTools': 'أدوات الإدارة',
+  'pf.teaching': 'التدريس', 'pf.recentEnroll': 'التسجيلات الأخيرة',
+  'pf.security': 'الأمان', 'pf.mfaHint': 'لمزيد من الأمان، فعّل المصادقة الثنائية في الإعدادات ← الأمان.',
+  'pf.avgRating': 'متوسط التقييم',
+  // v2.30 — أنواع الإشعارات والإعلانات الناقصة
+  'nf.type.shop': 'المتجر', 'nf.type.referral': 'دعوة', 'nf.type.gamification': 'التعزيز اللعبي',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
 
   // v2.29 — Jitsi مدمج (الحصص المباشرة)
   'live.embedTitle': 'غرفة مباشرة', 'live.embedLoading': 'جارٍ الاتصال بالغرفة…',

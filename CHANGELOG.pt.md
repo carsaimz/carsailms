@@ -1,3 +1,24 @@
+## [v2.30.0] — 2026-09-21
+
+### Correcções
+- fix: **as tabelas voltam a parecer tabelas** — uma regra global `overflow-wrap: anywhere` nas células deixava as colunas encolherem até o texto quebrar **a cada 1-2 letras** (texto vertical nas tabelas de Aulas/Alunos); as células passam a ter **largura mínima** (5,5rem; 7,5rem na 1.ª coluna), só quebram palavras maiores que a coluna e as tabelas largas fazem scroll horizontal dentro do cartão; **limites claros** com borda em todas as células (linhas *e* colunas)
+- fix: **"Limpar conversas" / "Limpar registos" já falham com `DELETE requires a WHERE clause`** — a acção de limpeza envia sempre um filtro WHERE (exclusão do UUID zero quando não há data); afecta conversas do chatbot e registos de actividades
+- fix: **geração de perguntas dizia "nenhum provedor configurado" mesmo com provedor definido** — causa: a cadeia de IA usava `gpt-4o-mini` como modelo por omissão para **todos** os provedores, mas esse modelo **não existe na Groq nem no OpenRouter**; o pedido falhava em silêncio (HTTP 404) e a plataforma dizia "nenhum provedor"; cada provedor passa a ter o **seu modelo por omissão** (Groq → `llama-3.3-70b-versatile`, OpenRouter → `openai/gpt-4o-mini`, …) aplicado ao chat, ao gerador de perguntas, ao teste do chatbot e à geração de conteúdo; casos de chave/URL em falta são detectados de antemão e o erro agora **indica o motivo real** (ex.: `groq: HTTP 401 — invalid API key`); a chave do painel também é tentada na API pública da Z.ai como último recurso
+- fix: **as abas já não quebram a página no mobile** — as barras de abas agora **quebram em várias linhas** (poucas por linha) em vez de ultrapassarem o ecrã
+- fix: **chaves dinâmicas sem tradução** — `nf.type.shop` (e `referral`, `gamification`) apareciam cru nos selos das notificações; `ads.kind_html`/`ads.kind_js` apareciam crus na lista de anúncios; tudo traduzido em 8 idiomas + selos coloridos para os tipos loja/gamificação/convite
+
+### Novas funcionalidades
+- feat: **editor de texto enriquecido nos anúncios** — ao escolher **Texto** ou **HTML** no gestor de anúncios abre-se o editor **QuillJS** (títulos, cores, listas, links, imagens, alinhamento) em vez da área de texto simples; a pré-visualização e o anúncio público renderizam o resultado formatado, e anúncios antigos em texto simples continuam a funcionar
+- feat: **a página de perfil passa a ser diferente por área** — mesma rota, três experiências distintas:
+  - **Estudante**: pontos, cursos inscritos com progresso (botão continuar), certificados, cosméticos com equipar/desequipar, colecções (certificados + medalhas), edição
+  - **Formador**: estatísticas de docência (cursos, alunos, ganhos totais, avaliação média), lista **"Docência"** com os próprios cursos (alunos/aulas/avaliação/estado + gerir), feed de **inscrições recentes**, colecções, cosméticos, edição
+  - **Admin**: a plataforma em números (utilizadores, cursos publicados, receita, tickets abertos) além dos pontos pessoais, grelha de **9 atalhos de administração** (utilizadores, cursos, pagamentos, cupons, notificações, chatbot, base de dados, registos, configurações), cartão de **segurança** com atalho para MFA, além de cosméticos e edição
+  - os blocos partilhados vivem em `src/components/lms/profile-shared.tsx` (cartão de identidade com moldura/tag/VIP e ranking, secção de cosméticos, colecções, edição, hook `useProfileCore()`)
+
+### Técnico
+- chore: chaves i18n novas ×8 idiomas — `pf.adminStats/adminTools/teaching/recentEnroll/security/mfaHint/avgRating`, `nf.type.shop/referral/gamification`, `ads.kind_html/kind_js` — **0 em falta**; auditoria de chaves dinâmicas adicionada (todas as expansões `t(\`…${…}\`)` verificadas contra os dicionários)
+- chore: bump 2.30.0 (`android-versionCode` 23000)
+
 ## [v2.29.0] — 2026-09-21
 
 ### Novas funcionalidades

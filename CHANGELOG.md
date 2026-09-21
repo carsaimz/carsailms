@@ -1,3 +1,24 @@
+## [v2.30.0] — 2026-09-21
+
+### Fixes
+- fix: **tables render as proper tables again** — a global `overflow-wrap: anywhere` on cells allowed table columns to shrink until text wrapped **every 1–2 letters** (vertical text in the Lessons/Students tables); cells now have a **minimum width** (5.5rem, 7.5rem for the first column), break only words longer than the column, and wide tables scroll horizontally inside their card; **clear borders** on every cell (rows *and* columns) for a proper grid look
+- fix: **"Limpar conversas" / "Limpar registos" no longer fail with `DELETE requires a WHERE clause`** — the clear action always sends a WHERE filter now (zero-UUID exclusion when no date is chosen); affects chatbot conversations and activity logs
+- fix: **AI question generation says "no provider configured" even with a provider set** — root cause: the shared AI chain used `gpt-4o-mini` as default model for **every** provider, but that model does not exist on **Groq or OpenRouter**, so the request failed silently with HTTP 404 and the app reported "no provider"; each provider now has its **own default model** (Groq → `llama-3.3-70b-versatile`, OpenRouter → `openai/gpt-4o-mini`, …) applied to the chat, the quiz generator, the chatbot test and content generation; missing-key/missing-URL cases are detected up front and the error now **states the real reason** (e.g. `groq: HTTP 401 — invalid API key`) in the quiz generator; the panel API key is also tried against Z.ai's public API as a last step
+- fix: **tabs no longer break the page on mobile** — tab strips now **wrap into rows** (a few per line) instead of growing past the screen edge
+- fix: **missing translations for dynamic keys** — `nf.type.shop` (and `referral`, `gamification`) showed the raw key in notification badges; `ads.kind_html`/`ads.kind_js` showed raw keys in the ads list; all now translated in 8 languages + coloured badges for shop/gamification/referral types
+
+### Features
+- feat: **rich-text editor for announcements** — choosing **Text** or **HTML** in the ads manager now opens the **QuillJS** editor (headings, colours, lists, links, images, alignment) instead of a plain textarea; the preview and the public ad slot render the formatted result, and legacy plain-text ads keep working
+- feat: **profile pages are now different per area** — same route, three distinct experiences:
+  - **Student**: points, enrolled courses with progress (continue button), certificates, cosmetics with equip/unequip, collections (certificates + badges), edit form
+  - **Instructor**: teaching stats (courses, students, total earnings, average rating), **"Teaching"** list with the instructor's own courses (students/lessons/rating/status + manage), **recent enrollments** feed, collections, cosmetics, edit form
+  - **Admin**: platform-at-a-glance stats (users, published courses, revenue, open tickets) on top of personal points, a **9-shortcut administration grid** (users, courses, payments, coupons, notifications, chatbot, database, logs, settings), a **security card** pointing to MFA, plus cosmetics and edit form
+  - shared building blocks live in `src/components/lms/profile-shared.tsx` (identity card with equipped frame/tag/VIP and rank, cosmetics section, collections, edit card, `useProfileCore()` data hook)
+
+### Technical
+- chore: new i18n keys ×8 languages — `pf.adminStats/adminTools/teaching/recentEnroll/security/mfaHint/avgRating`, `nf.type.shop/referral/gamification`, `ads.kind_html/kind_js` — **0 missing**; dynamic-key audit added (all `t(\`…${…}\`)` expansions verified against the dictionaries)
+- chore: bump 2.30.0 (`android-versionCode` 23000)
+
 ## [v2.29.0] — 2026-09-21
 
 ### Features

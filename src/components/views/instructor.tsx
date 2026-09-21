@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
-  Radio, Copy, Megaphone, ListVideo,
+  Radio, Copy, Megaphone, ListVideo, ShoppingBag,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
@@ -1670,6 +1671,92 @@ export function InstructorLive() {
 
       {/* v2.29: sala Jitsi embutida (o formador entra como primeiro participante) */}
       <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
+    </div>
+  )
+}
+
+// ─── v2.30: Perfil do formador (diferente do estudante/admin) ──
+// Pedido: "As páginas deveriam ser diferentes, com funcionalidades
+// diferentes, dependendo de cada área." Estatísticas de docência,
+// os meus cursos, inscrições recentes + blocos comuns do perfil.
+export function InstructorProfile() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const core = useProfileCore()
+  const [stats, setStats] = useState<{
+    total_courses: number; total_students: number; total_earnings: number; avg_rating: number
+    recent: { id: string; student_name?: string; course_title?: string; created_at: string; progress?: number }[]
+  } | null>(null)
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+
+  useEffect(() => {
+    api.view<typeof stats>('instructor_dashboard').then((r) => setStats((r.data as typeof stats) ?? null)).catch(() => setStats(null))
+    api.view<ICourse[]>('instructor_courses').then((r) => setCourses(r.data || [])).catch(() => setCourses([]))
+  }, [])
+
+  if (!core) return <Loading />
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="profile-page">
+      <h1 className="text-2xl font-bold">{t('n.profile')}</h1>
+
+      <ProfileIdentityCard core={core} stats={<>
+        <StatCard icon={BookOpen} label={t('n.courses')} value={stats?.total_courses ?? '—'} tone="primary" />
+        <StatCard icon={Users} label={t('n.students')} value={stats?.total_students ?? '—'} />
+        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={stats ? fmtMoney(stats.total_earnings) : '—'} tone="green" />
+        <StatCard icon={Star} label={t('pf.avgRating')} value={stats?.avg_rating != null ? stats.avg_rating : '—'} tone="amber" />
+        <StatCard icon={ShoppingBag} label={t('pf.cosmetics')} value={core.mine?.items?.length ?? 0} tone="amber" />
+      </>} />
+
+      {/* docência — os meus cursos com alunos/avaliação/aulas */}
+      <section data-testid="profile-teaching">
+        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><BookOpen className="w-5 h-5 text-primary" /> {t('pf.teaching')}</h2>
+        {courses === null ? <Loading /> : courses.length === 0 ? (
+          <Empty icon={BookOpen} title={t('in.noCourses')} action={<Button onClick={() => navigate('instructor/courses')}><Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}</Button>} />
+        ) : (
+          <div className="space-y-2.5">
+            {courses.slice(0, 6).map((c) => (
+              <Card key={c.id} className="py-0">
+                <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <div className="flex-1 min-w-40">
+                    <p className="text-sm font-medium line-clamp-1">{c.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {c.total_students ?? 0} {t('n.students').toLowerCase()} · {(c.total_lessons ?? 0)} {t('n.lessons').toLowerCase()} · ★ {c.rating ?? 0}
+                    </p>
+                  </div>
+                  <Badge variant={c.status === 'published' ? 'default' : 'secondary'} className={c.status === 'published' ? 'bg-emerald-600 shrink-0' : 'shrink-0'}>{t(`s.${c.status || 'draft'}`)}</Badge>
+                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('instructor/courses')}>{t('ad.manageCourses')}</Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* inscrições recentes nos meus cursos */}
+      <section data-testid="profile-recent-enroll">
+        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-primary" /> {t('pf.recentEnroll')}</h2>
+        {!stats?.recent?.length ? <Empty icon={Users} title={t('c.noData')} /> : (
+          <div className="space-y-2.5">
+            {stats.recent.slice(0, 5).map((e) => (
+              <Card key={e.id} className="py-0">
+                <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <div className="flex-1 min-w-40">
+                    <p className="text-sm font-medium truncate">{e.student_name || '—'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{e.course_title || '—'}</p>
+                  </div>
+                  <span className="text-xs text-muted-foreground shrink-0">{fmtDate(e.created_at)}</span>
+                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('instructor/students')}>{t('n.students')}</Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <MyCosmeticsSection core={core} />
+      <CollectionsSection certs={core.certs} badges={core.badges} />
+      <ProfileEditCard core={core} />
     </div>
   )
 }

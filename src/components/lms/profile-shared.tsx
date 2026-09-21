@@ -1,0 +1,264 @@
+// Carsai LMS — v2.30: blocos partilhados das páginas de perfil POR ÁREA
+// (pedido: "A página de perfil é igual em todas as áreas — deveriam ser
+// diferentes, com funcionalidades diferentes"). Este ficheiro concentra:
+//   • useProfileCore()      — dados comuns (identidade, pontos, cosméticos, colecções, edição)
+//   • ProfileIdentityCard   — cartão de identidade (avatar com moldura, tag, VIP, ranking)
+//   • MyCosmeticsSection    — cosméticos comprados com equipar/desequipar
+//   • CollectionsSection    — certificados + medalhas
+//   • ProfileEditCard       — edição de nome/telefone/bio/avatar
+// Cada área (student.tsx / instructor.tsx / admin.tsx) compõe a SUA página
+// com as secções e estatísticas específicas do papel.
+'use client'
+import React, { useEffect, useState } from 'react'
+import { Award, Check, Crown, Loader2, Pencil, ShoppingBag, Trophy, Upload } from 'lucide-react'
+import { toast } from 'sonner'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { useI18n } from '@/lib/i18n'
+import { api, fileToBase64, fmtDate, type ProfileLite } from '@/lib/client'
+import { useApp } from '@/store/app'
+import { Empty, TagChip, UserAvatar } from '@/components/lms/shared'
+import type { MyCosmetics, ShopItem, Certificate } from '@/lib/types'
+
+export interface ProfileBadgeRow { code: string; name: string; icon: string; awarded_at: string }
+
+/** Estado + acções comuns a TODAS as páginas de perfil. */
+export interface ProfileCore {
+  profile: ProfileLite
+  form: { full_name: string; phone: string; bio: string }
+  setForm: React.Dispatch<React.SetStateAction<{ full_name: string; phone: string; bio: string }>>
+  avatar: string | null
+  setAvatar: (a: string | null) => void
+  busy: boolean
+  save: () => Promise<void>
+  points: number | null
+  rank: number | null
+  badges: ProfileBadgeRow[]
+  mine: MyCosmetics | null
+  certs: (Certificate & { course_title?: string })[] | null
+  equipCosmetic: (item: ShopItem, on: boolean) => Promise<void>
+  equipping: string | null
+}
+
+export function useProfileCore(): ProfileCore | null {
+  const { profile, loadSession, loadCosmetics } = useApp()
+  const { t } = useI18n()
+  const [form, setForm] = useState({ full_name: '', phone: '', bio: '' })
+  const [avatar, setAvatar] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [points, setPoints] = useState<number | null>(null)
+  const [rank, setRank] = useState<number | null>(null)
+  const [badges, setBadges] = useState<ProfileBadgeRow[]>([])
+  const [mine, setMine] = useState<MyCosmetics | null>(null)
+  const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
+  const [equipping, setEquipping] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!profile) return
+    setForm({ full_name: profile.full_name || '', phone: profile.phone || '', bio: profile.bio || '' })
+    setAvatar(profile.avatar_base64 || null)
+    // gamificação: pontos, posição no ranking e medalhas (silencioso)
+    api.view<{ points: number; rank: number; badges: ProfileBadgeRow[] | null }>('my_gamification')
+      .then((r) => { setPoints(r.data?.points ?? 0); setRank(r.data?.rank ?? null); setBadges(r.data?.badges || []) })
+      .catch(() => { setPoints(null); setBadges([]) })
+    // cosméticos comprados (todas as áreas podem ter)
+    api.view<MyCosmetics>('my_cosmetics').then((r) => setMine(r.data || null)).catch(() => setMine(null))
+    // certificados próprios + título dos cursos (colecções)
+    api.data<Certificate>({ op: 'select', table: 'certificates', filters: [{ op: 'eq', col: 'user_id', val: profile.id }], order: { col: 'issued_at', ascending: false } })
+      .then(async (r) => {
+        const list = (r.data as unknown as Certificate[]) || []
+        const ids = [...new Set(list.map((c) => c.course_id))]
+        if (ids.length > 0) {
+          try {
+            const cr = await api.data<{ id: string; title: string }>({ op: 'select', table: 'courses', filters: [{ op: 'in', col: 'id', val: ids }] })
+            const byId = new Map(((cr.data as unknown as { id: string; title: string }[]) || []).map((c) => [c.id, c.title]))
+            setCerts(list.map((c) => ({ ...c, course_title: byId.get(c.course_id) })))
+          } catch { setCerts(list) }
+        } else setCerts(list)
+      })
+      .catch(() => setCerts([]))
+  }, [profile])
+
+  const save = async () => {
+    if (!profile) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: profile.id }], payload: { ...form, avatar_base64: avatar } })
+      await loadSession()
+      toast.success(t('c.saved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const equipCosmetic = async (item: ShopItem, on: boolean) => {
+    setEquipping(item.id)
+    try {
+      await api.shop('equip', item.id, on)
+      const r = await api.view<MyCosmetics>('my_cosmetics')
+      setMine(r.data || null)
+      await loadCosmetics()
+      toast.success(on ? t('shop.equipped') : t('shop.unequipped'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEquipping(null) }
+  }
+
+  if (!profile) return null
+  return { profile, form, setForm, avatar, setAvatar, busy, save, points, rank, badges, mine, certs, equipCosmetic, equipping }
+}
+
+/** Moldura/tag equipadas (para o avatar e para o nome). */
+export function equippedOf(mine: MyCosmetics | null): { frame: ShopItem | null; tag: ShopItem | null; isVip: boolean } {
+  const frame = mine?.items.find((i) => i.id === mine?.equipped_frame_id) || null
+  const tag = mine?.items.find((i) => i.id === mine?.equipped_tag_id) || null
+  const isVip = mine?.vip_until ? new Date(mine.vip_until) > new Date() : false
+  return { frame, tag, isVip }
+}
+
+/** Cartão de identidade comum + slot para as estatísticas da área. */
+export function ProfileIdentityCard({ core, stats }: { core: ProfileCore; stats?: React.ReactNode }) {
+  const { t } = useI18n()
+  const { frame, tag, isVip } = equippedOf(core.mine)
+  return (
+    <Card className="py-0"><CardContent className="p-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <UserAvatar src={core.avatar} name={core.profile.full_name} rounded="rounded-2xl" className="w-16 h-16 text-2xl" frame={frame ? { color_from: frame.color_from, color_to: frame.color_to, shape: frame.shape, animation: frame.animation, media_url: frame.media_url } : null} />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-lg flex items-center gap-2 flex-wrap">
+            <span className="truncate">{core.profile.full_name}</span>
+            {tag && <TagChip tag={{ name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to, shape: tag.shape, animation: tag.animation, media_url: tag.media_url, text_color: tag.text_color }} />}
+            {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
+          </p>
+          <p className="text-sm text-muted-foreground truncate">{core.profile.email} · {t(`r.${core.profile.role}`)}</p>
+          {isVip && core.mine?.vip_until && <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('pf.vipUntil').replace('{date}', fmtDate(core.mine.vip_until))}</p>}
+          {core.rank !== null && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Trophy className="w-3.5 h-3.5 text-amber-500" /> {t('pf.rank')}: #{core.rank}</p>}
+        </div>
+      </div>
+      {stats && <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5" data-testid="profile-stats">{stats}</div>}
+    </CardContent></Card>
+  )
+}
+
+/** pré-visualização de um cosmético (moldura/tag/VIP). */
+export function cosmeticPreview(item: ShopItem): React.ReactNode {
+  if (item.kind === 'frame') return <UserAvatar name="C" className="w-12 h-12 text-lg" frame={{ color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url }} />
+  if (item.kind === 'tag') return <TagChip tag={{ name: item.name, icon: item.icon, color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url, text_color: item.text_color }} className="text-xs px-3 py-1" />
+  return <span className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center"><Crown className="w-6 h-6 text-black/70" /></span>
+}
+
+/** Secção "Os meus cosméticos" com equipar/desequipar. */
+export function MyCosmeticsSection({ core, shopHref }: { core: ProfileCore; shopHref?: string }) {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const mine = core.mine
+  return (
+    <section data-testid="profile-cosmetics">
+      <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-500" /> {t('pf.cosmetics')}</h2>
+      {mine && mine.items.length > 0 ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {mine.items.map((item) => {
+            const equipped = item.kind === 'tag' ? mine.equipped_tag_id === item.id : item.kind === 'frame' ? mine.equipped_frame_id === item.id : false
+            return (
+              <Card key={item.id} className="py-0">
+                <CardContent className="p-4 flex flex-col items-center gap-2 text-center">
+                  {cosmeticPreview(item)}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm truncate">{item.icon} {item.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{t(`shop.kind_${item.kind}`)}{item.category ? ` · ${item.category}` : ''}</p>
+                  </div>
+                  {item.kind === 'vip' ? (
+                    <Badge variant="outline" className="text-amber-600 border-amber-500/40">{t('pf.vipActive')}</Badge>
+                  ) : equipped ? (
+                    <Button variant="outline" size="sm" className="w-full" onClick={() => void core.equipCosmetic(item, false)} disabled={core.equipping === item.id} data-testid={`profile-unequip-${item.id}`}>
+                      {core.equipping === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
+                    </Button>
+                  ) : (
+                    <Button size="sm" className="w-full" onClick={() => void core.equipCosmetic(item, true)} disabled={core.equipping === item.id} data-testid={`profile-equip-${item.id}`}>
+                      {core.equipping === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      ) : (
+        <Empty icon={ShoppingBag} title={t('pf.cosmeticsEmpty')}
+          action={shopHref ? <Button onClick={() => navigate(shopHref)}>{t('pf.goShop')}</Button> : undefined} />
+      )}
+    </section>
+  )
+}
+
+/** Secção "Colecções" — certificados próprios + medalhas. */
+export function CollectionsSection({ certs, badges, empty, verifyRoute = 'verify' }: {
+  certs: (Certificate & { course_title?: string })[] | null
+  badges: ProfileBadgeRow[]
+  empty?: boolean
+  verifyRoute?: string
+}) {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const isEmpty = empty ?? (!(certs?.length) && badges.length === 0)
+  return (
+    <section data-testid="profile-collections">
+      <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-500" /> {t('pf.collections')}</h2>
+      {isEmpty ? <Empty icon={Trophy} title={t('pf.noCollections')} /> : (
+        <div className="space-y-4">
+          {(certs?.length ?? 0) > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">{t('n.certificates')} ({certs!.length})</p>
+              {certs!.map((c) => (
+                <Card key={c.id} className="py-0">
+                  <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                    <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
+                    <div className="flex-1 min-w-40">
+                      <p className="text-sm font-medium line-clamp-1">{c.course_title || '—'}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{t('st.certSerial')}: {c.serial} · {fmtDate(c.issued_at)}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(verifyRoute, { serial: c.serial })}>{t('verify.btn')}</Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          {badges.length > 0 && (
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-2">{t('gm.myBadges')} ({badges.length})</p>
+              <div className="flex flex-wrap gap-2">
+                {badges.map((b) => (
+                  <span key={b.code} className="inline-flex items-center gap-1.5 rounded-full border bg-secondary/40 px-3 py-1.5 text-xs font-medium">
+                    <span aria-hidden>{b.icon}</span> {b.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Cartão "Editar perfil" (comum a todas as áreas). */
+export function ProfileEditCard({ core }: { core: ProfileCore }) {
+  const { t } = useI18n()
+  return (
+    <Card className="py-0"><CardContent className="p-6 space-y-4">
+      <h2 className="font-semibold flex items-center gap-2"><Pencil className="w-4 h-4 text-muted-foreground" /> {t('pf.editProfile')}</h2>
+      <div className="flex items-center gap-4">
+        <UserAvatar src={core.avatar} name={core.form.full_name} rounded="rounded-2xl" className="w-14 h-14 text-xl" />
+        <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
+          <Upload className="w-4 h-4" /> {t('c.avatar')}
+          <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) core.setAvatar(await fileToBase64(f, 300)) }} />
+        </label>
+      </div>
+      <div><Label>{t('c.name')}</Label><Input value={core.form.full_name} onChange={(e) => core.setForm((f) => ({ ...f, full_name: e.target.value }))} className="mt-1.5" /></div>
+      <div><Label>{t('c.email')}</Label><Input value={core.profile.email} disabled className="mt-1.5 opacity-60" /></div>
+      <div><Label>{t('c.phone')}</Label><Input value={core.form.phone} onChange={(e) => core.setForm((f) => ({ ...f, phone: e.target.value }))} className="mt-1.5" /></div>
+      <div><Label>{t('c.bio')}</Label><Textarea rows={3} value={core.form.bio} onChange={(e) => core.setForm((f) => ({ ...f, bio: e.target.value }))} className="mt-1.5" /></div>
+      <Button onClick={() => void core.save()} disabled={core.busy} className="w-full"><Check className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+    </CardContent></Card>
+  )
+}

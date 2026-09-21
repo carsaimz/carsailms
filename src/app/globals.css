@@ -258,16 +258,33 @@
    overflow-wrap: anywhere só actua quando uma palavra não cabe —
    não muda o aspecto normal do texto.
    ═════════════════════════════════════════════════════════════ */
-p, h1, h2, h3, h4, h5, h6, span, a, li, td, th, label, button, code, small, strong, em {
+p, h1, h2, h3, h4, h5, h6, span, a, li, label, button, code, small, strong, em {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-/* tabelas: nunca estouram o contentor — quebram ou fazem scroll horizontal */
+/* ═════════════════════════════════════════════════════════════
+   v2.30 — Tabelas legíveis (pedido: "o texto dá wrap a cada 1-2 letras")
+   Causa: overflow-wrap:anywhere nas células permitia ao layout auto das
+   tabelas encolher colunas até 1-2 caracteres. Agora:
+   • células têm largura MÍNIMA (cabem umas palavras antes de wrap);
+   • quando a tabela excede o cartão, o cartão faz scroll horizontal
+     (todos os cartões de tabela já usam overflow-x-auto);
+   • limites claros: borda em TODAS as células (linhas e colunas).
+   ═════════════════════════════════════════════════════════════ */
 table {
   max-width: 100%;
+  border-collapse: collapse;
 }
-td, th {
-  overflow-wrap: anywhere;
+th, td {
+  overflow-wrap: break-word; /* só quebra palavras maiores que a coluna */
+  text-align: start;
+  min-width: 5.5rem;         /* ≈ 4-6 palavras antes de quebrar linha */
+}
+th:first-child, td:first-child {
+  min-width: 7.5rem;         /* 1.ª coluna (nome/título) tem mais espaço */
+}
+th, td {
+  border: 1px solid var(--border);
 }
 /* conteúdo rico (Quill/HTML das aulas, blog, descrições) — imagens e iframes
    embedados nunca ultrapassam o card */

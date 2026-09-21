@@ -7,6 +7,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
+import { defaultModelFor } from '@/lib/ai-provider'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -134,8 +135,10 @@ export async function POST(req: NextRequest) {
   } else {
     const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
     const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
+    // v2.30: mesmo modelo por omissão do callProvider (Groq/OpenRouter não têm gpt-4o-mini)
+    const effModel = model || defaultModelFor(provider)
     if (base) {
-      attempts.push(await tryOpenAICompat(`${provider}${provider === 'custom' ? ' (base_url)' : ''}`, base, apiKey, model || 'gpt-4o-mini'))
+      attempts.push(await tryOpenAICompat(`${provider}${provider === 'custom' ? ' (base_url)' : ''}`, base, apiKey, effModel))
     } else {
       attempts.push({ target: provider, ok: false, ms: 0, error: 'sem base URL' })
     }

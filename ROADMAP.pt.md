@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.30 — tabelas a sério, limpeza de registos, diagnóstico IA, abas mobile, QuillJS nos anúncios, perfil por área, i18n (2026-09-21)
+- [x] **Tabelas a sério**: células com largura mínima (fim do texto quebrado a cada 1-2 letras), scroll horizontal nos cartões e bordas claras em todas as células (linhas e colunas) / proper tables with min-width cells and clear borders
+- [x] **"Limpar conversas"/"Limpar registos" corrigido**: o DELETE passa a levar sempre um WHERE — acabou o erro "DELETE requires a WHERE clause" / log clearing always sends a WHERE filter
+- [x] **IA com diagnóstico**: modelo por omissão de cada provedor (Groq → `llama-3.3-70b-versatile`, OpenRouter → `openai/gpt-4o-mini`, …) — corrigido o "nenhum provedor configurado" mesmo com provedor definido; o erro da geração de perguntas indica o motivo real (HTTP); chave do painel tentada na API pública da Z.ai / per-provider default models + real error reasons
+- [x] **Abas quebram em linhas no mobile** em vez de estourarem o ecrã / tabs wrap into rows on mobile
+- [x] **QuillJS nos anúncios**: tipos Texto e HTML usam o editor enriquecido; pré-visualização e slot público renderizam formatado; anúncios antigos continuam a funcionar / rich-text editor for text/HTML ads
+- [x] **Perfil por área**: estudante (cursos/progresso/cosméticos/colecções), formador (estatísticas de docência, próprios cursos, inscrições recentes) e admin (números da plataforma, 9 atalhos de administração, cartão de segurança) — blocos partilhados em `profile-shared.tsx` / distinct profile pages per role
+- [x] **Buracos de i18n fechados**: `nf.type.shop/referral/gamification`, `ads.kind_html/kind_js` traduzidos ×8; selos coloridos por tipo de notificação / dynamic-key translations
+
 ### v2.29 — Jitsi embutido, modal de notificações, loja em abas + filtros, perfil enriquecido, thumbnails (2026-09-21)
 - [x] **Embed nativo do Jitsi**: cada aula ao vivo tem uma sala Jitsi embutida — botão "Abrir sala" no formador, estudantes entram incorporados pela página Ao vivo e pela sala da aula; sala privada automática quando não há link externo; Meet/Zoom/Teams continuam a abrir fora / native Jitsi embed for live classes
 - [x] **Modal de detalhes das notificações**: clicar abre um modal (tipo, título, mensagem completa, data) com o botão "Abrir link anexado" (externo → nova janela, interno → navega); abrir marca como lida / notification details modal

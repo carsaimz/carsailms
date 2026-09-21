@@ -834,3 +834,24 @@ Work Log:
 Stage Summary:
 - v2.29 fecha os 5 pedidos da ronda: sala Jitsi embutida para aulas ao vivo (formador e estudante, com sala automática sem link externo), modal de detalhes nas notificações com botão do link anexado, loja em abas com cosméticos únicos e filtros completos, perfil enriquecido (cosméticos comprados/equipar, pontos, cursos, colecções) e thumbnails de curso sem corte
 - ⚠️ PASSO DO UTILIZADOR: para a nova coluna category aparecer (filtros da loja), re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.29" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados
+
+---
+Task ID: 31
+Agent: Super Z (main)
+Task: v2.30 — tabelas legíveis, fix "DELETE requires a WHERE clause", diagnóstico do provedor IA, abas mobile, QuillJS nos anúncios, perfil POR ÁREA, i18n dinâmico
+
+Work Log:
+- Tabelas (pedido: "texto dá wrap a cada 1-2 letras, tabelas devem ser como tabelas deveriam ser"): causa raiz era `overflow-wrap: anywhere` global em td/th (deixa as colunas encolherem até 1-2 caracteres) — removido e trocado por `break-word`; células com min-width 5,5rem (7,5rem na 1.ª coluna), `border: 1px solid var(--border)` em TODAS as células (limites claros) e scroll horizontal nos cartões (globals.css v2.30)
+- Limpar logs (pedido: "DELETE requires a WHERE clause" em Limpar conversas e Registos de actividades): clear_logs em /api/admin-db passou a aplicar sempre um filtro — sem data, `neq('id','00000000-0000-0000-0000-000000000000')` satisfaz o PostgREST e apaga tudo
+- Provedor IA (pedido: "diz que nenhum provedor foi configurado, sendo que já configurei um. Mesmo testando"): causa raiz — `callProvider` enviava `gpt-4o-mini` como modelo por omissão a TODOS os provedores; Groq/OpenRouter não têm esse modelo → HTTP 404 silencioso → "nenhum provedor". Novo DEFAULT_MODELS por provedor (groq → llama-3.3-70b-versatile, openrouter → openai/gpt-4o-mini, …) aplicado em /api/chat (streaming + não-streaming), /api/quiz-gen, /api/chat-test; nova callProviderDetailed com motivo real da falha (HTTP status + corpo), quiz-gen mostra o motivo no erro; provider zai tenta a API pública api.z.ai quando há chatbot_api_key
+- Abas no mobile (pedido: "dropdown ou limitar poucas por linha/coluna"): TabsList (ui/tabs.tsx) passou de `inline-flex h-9 w-fit` (uma linha que estoura) para `h-auto min-h-9 max-w-full flex-wrap` — as abas quebram em várias linhas; trigger com h-8 fixo
+- Anúncios com QuillJS (pedido: "ao escolher texto ou HTML, deve usar QuillJs"): marketing.tsx usa QuillEditor (variant full) para kind text/html; troca de tipo limpa base64 pendente; AdPreview e AdSlot (ad-slot.tsx) renderizam HTML sanitizado com fallback para texto simples legado (heurística looksHtml)
+- Perfil POR ÁREA (pedido: "páginas deveriam ser diferentes, com funcionalidades diferentes, dependendo de cada área"): novo src/components/lms/profile-shared.tsx com useProfileCore() (identidade, pontos/ranking/medalhas, cosméticos + equipar, certificados, edição) + ProfileIdentityCard/MyCosmeticsSection/CollectionsSection/ProfileEditCard; ProfilePage (admin.tsx) virou router por role — StudentProfile (cursos inscritos com progresso, cosméticos, colecções), AdminProfile (plataforma em números, grelha de 9 atalhos de administração, cartão de segurança MFA), InstructorProfile (instructor.tsx: estatísticas de docência, Os meus cursos com alunos/aulas/avaliação/estado, inscrições recentes)
+- i18n (pedido: "chaves sem traduções como nf.type.shop"): auditoria de TODAS as expansões dinâmicas t(`…${…}`) contra os dicionários — faltavam nf.type.shop/referral/gamification e ads.kind_html/kind_js; scripts/add_i18n_v230.py inseriu 12 chaves × 8 idiomas; typeStyle das notificações ganhou cores para shop (violeta), gamification (âmbar) e referral (azul-céu)
+- Bump 2.30.0 (package.json, config.xml 23000, desktop, rodapé via bump-version.mjs); secções v2.30 em CHANGELOG.md/CHANGELOG.pt.md e ROADMAP.md/ROADMAP.pt.md
+- Validação: tsc --noEmit 0 erros (fixes: ProfileLite vem de @/lib/client, MyCosmetics de @/lib/types); eslint 0 erros (removeu um eslint-disable não usado); npm run build OK (Proxy detectado); i18n-check 1579 × 8 = 0 em falta; audit de uso 0 em falta
+
+Stage Summary:
+- v2.30 fecha os 7 pedidos da ronda: tabelas com limites claros e colunas legíveis, limpeza de conversas/registos funcional, provedor IA funciona com modelos por omissão correctos e erros explicativos, abas mobile quebram em linhas, anúncios texto/HTML com QuillJS, perfil distinto por área (estudante/formador/admin) e chaves dinâmicas traduzidas
+- Sem alterações de schema — sem passos obrigatórios do utilizador
+- Deploy: commit em main → Vercel; smoke workflow corre após o deploy

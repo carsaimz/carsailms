@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { getChatbotConfig, callProvider, type ChatMsg } from '@/lib/ai-provider'
+import { getChatbotConfig, callProviderDetailed, type ChatMsg } from '@/lib/ai-provider'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -62,9 +62,11 @@ export async function POST(req: NextRequest) {
       `Regras: escolha múltipla tem 4 opções (ids a,b,c,d) e correct_answer é a letra da opção correcta; resposta curta tem options:null e correct_answer é a resposta esperada (curta); points entre 5 e 25.`,
   }
   const user: ChatMsg = { role: 'user', content: `Tema: ${topic}` }
-  const raw = await callProvider(cfg, [system, user])
+  // v2.30: diagnóstico — a mensagem de erro indica o MOTIVO (HTTP 401/404,
+  // chave em falta, modelo inválido…) em vez de "nenhum provedor" às cegas
+  const { text: raw, error: provErr } = await callProviderDetailed(cfg, [system, user])
   if (!raw) {
-    return NextResponse.json({ error: 'Nenhum provedor IA disponível. Configure um provedor em Configurações → Chatbot (ou ZAI_* na Vercel).' }, { status: 503 })
+    return NextResponse.json({ error: `Nenhum provedor IA disponível${provErr ? ` (${provErr})` : ''}. Configure o provedor em Configurações → Chatbot (ou ZAI_* na Vercel).` }, { status: 503 })
   }
 
   // extrai o array JSON da resposta (tolerante a ```json fences e texto à volta)

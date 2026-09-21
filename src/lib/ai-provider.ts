@@ -32,11 +32,29 @@ async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
   } catch { return null }
 }
 
-/** Devolve o texto da IA ou null se nenhum provedor responder. */
-export async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Promise<string | null> {
+// v2.30: modelo por omissão de cada provedor — antes usava sempre
+// 'gpt-4o-mini', que NÃO existe na Groq/OpenRouter → HTTP 404 silencioso e
+// "nenhum provedor disponível" mesmo com a chave configurada
+export const DEFAULT_MODELS: Record<string, string> = {
+  zai: 'glm-4.5-flash',
+  openai: 'gpt-4o-mini',
+  groq: 'llama-3.3-70b-versatile',
+  openrouter: 'openai/gpt-4o-mini',
+  gemini: 'gemini-2.0-flash',
+  custom: 'gpt-4o-mini',
+}
+
+export function defaultModelFor(provider: string): string {
+  return DEFAULT_MODELS[provider] || 'gpt-4o-mini'
+}
+
+/** Igual ao callProvider mas devolve também o MOTIVO da falha de cada tentativa
+ *  (v2.30 — diagnóstico: "porque é que diz que não há provedor?"). */
+export async function callProviderDetailed(cfg: Record<string, any>, messages: ChatMsg[]): Promise<{ text: string | null; error: string | null }> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
-  const model = String(cfg.chatbot_model || '')
+  const model = String(cfg.chatbot_model || '') || defaultModelFor(provider)
+  const reasons: string[] = []
 
   if (provider === 'zai') {
     try {
@@ -47,36 +65,90 @@ export async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]
         ...(model && model !== 'glm-4.5-flash' ? { model } : {}),
       })
       const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content
-      if (content) return content
-    } catch { /* tenta env */ }
-    return await callZaiViaEnv(messages)
+      if (content) return { text: content, error: null }
+      reasons.push('Z.ai SDK: resposta vazia')
+    } catch (e) {
+      reasons.push(`Z.ai SDK: ${e instanceof Error ? e.message.slice(0, 90) : 'indisponível'}`)
+    }
+    const env = await callZaiViaEnv(messages)
+    if (env) return { text: env, error: null }
+    reasons.push(process.env.ZAI_BASE_URL ? 'Z.ai env: falhou' : 'Z.ai env: ZAI_BASE_URL não definido')
+    // v2.30: chave do painel também serve para a API pública da Z.ai
+    if (apiKey) {
+      const r = await tryOpenAICompat(`${'https://api.z.ai/api/paas/v4'}`, apiKey, model, messages)
+      if (r.text) return r
+      if (r.error) reasons.push(`Z.ai API: ${r.error}`)
+    }
+    return { text: null, error: reasons.join(' · ') }
   }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   let url = ''
   let body: unknown
   if (provider === 'gemini') {
-    if (!apiKey) return null
-    url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:generateContent?key=${apiKey}`
+    if (!apiKey) return { text: null, error: 'Gemini: falta a chatbot_api_key' }
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
     body = {
       contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
     }
-  } else {
-    const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
-    const base = provider === 'custom' ? String(cfg.chatbot_base_url || '').replace(/\/$/, '') : bases[provider]
-    if (!base) return null
-    url = `${base}/chat/completions`
-    headers['Authorization'] = `Bearer ${apiKey}`
-    body = { model: model || 'gpt-4o-mini', messages, max_tokens: 2000, temperature: 0.7 }
+    const g = await tryGeminiDirect(url, body)
+    if (g.text) return g
+    return { text: null, error: `gemini: ${g.error || 'resposta vazia'}` }
   }
+  const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
+  const base = provider === 'custom' ? String(cfg.chatbot_base_url || '').replace(/\/$/, '') : bases[provider]
+  if (!base) return { text: null, error: `${provider}: falta o chatbot_base_url` }
+  if (!apiKey && provider !== 'custom') return { text: null, error: `${provider}: falta a chatbot_api_key` }
+  url = `${base}/chat/completions`
+  headers['Authorization'] = `Bearer ${apiKey}`
+  body = { model, messages, max_tokens: 2000, temperature: 0.7 }
+  const r = await tryOpenAICompat(url, apiKey, model, messages, body, headers)
+  if (r.text) return r
+  return { text: null, error: r.error ? `${provider}: ${r.error}` : `${provider}: resposta vazia` }
+}
+
+/** POST Gemini (formato próprio de resposta: candidates[].content.parts[].text). */
+async function tryGeminiDirect(url: string, body: unknown): Promise<{ text: string | null; error: string | null }> {
   try {
-    const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
-    if (!resp.ok) return null
+    const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '')
+      let detail = txt.slice(0, 140)
+      try { detail = String(JSON.parse(txt)?.error?.message || detail) } catch { /* corpo bruto */ }
+      return { text: null, error: `HTTP ${resp.status}${detail ? ` — ${detail.trim()}` : ''}` }
+    }
     const json = await resp.json()
-    if (provider === 'gemini') return json?.candidates?.[0]?.content?.parts?.[0]?.text || null
-    return json?.choices?.[0]?.message?.content || null
-  } catch { return null }
+    return { text: json?.candidates?.[0]?.content?.parts?.[0]?.text || null, error: null }
+  } catch (e) {
+    return { text: null, error: e instanceof Error ? e.message.slice(0, 120) : 'erro de rede' }
+  }
+}
+
+/** POST OpenAI-compatível com diagnóstico do erro HTTP (v2.30). */
+async function tryOpenAICompat(url: string, _key: string, _model: string, messages: ChatMsg[], body?: unknown, headers?: Record<string, string>): Promise<{ text: string | null; error: string | null }> {
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: headers || { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || { messages, max_tokens: 2000, temperature: 0.7 }),
+    })
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '')
+      let detail = txt.slice(0, 140)
+      try { detail = String(JSON.parse(txt)?.error?.message || detail) } catch { /* corpo bruto */ }
+      return { text: null, error: `HTTP ${resp.status}${detail ? ` — ${detail.trim()}` : ''}` }
+    }
+    const json = await resp.json()
+    return { text: json?.choices?.[0]?.message?.content || null, error: json?.choices?.[0]?.message?.content ? null : 'resposta vazia' }
+  } catch (e) {
+    return { text: null, error: e instanceof Error ? e.message.slice(0, 120) : 'erro de rede' }
+  }
+}
+
+/** Devolve o texto da IA ou null se nenhum provedor responder. */
+export async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Promise<string | null> {
+  return (await callProviderDetailed(cfg, messages)).text
 }
 
 // ─── v2.13: embeddings para a base de conhecimento (RAG) ───────────

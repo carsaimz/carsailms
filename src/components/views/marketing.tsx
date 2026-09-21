@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
+import { QuillEditor } from '@/components/lms/quill-editor'
 import type { Ad } from '@/lib/types'
 
 export const AD_PLACEMENTS = [
@@ -31,6 +32,11 @@ export const AD_PLACEMENTS = [
 
 const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '' }
 
+/** conteúdo em HTML (Quill) ou texto simples legado? */
+function looksHtml(s: string): boolean {
+  return /<(p|div|span|br|h[1-6]|ul|ol|li|strong|em|b|i|u|a|img|blockquote|section)[\s>/]/i.test(s)
+}
+
 /** Pré-visualização do conteúdo do anúncio */
 function AdPreview({ kind, content }: { kind: Ad['kind']; content: string }) {
   if (!content) return <p className="text-xs text-muted-foreground text-center py-6">—</p>
@@ -42,7 +48,12 @@ function AdPreview({ kind, content }: { kind: Ad['kind']; content: string }) {
     const src = content.startsWith('data:') ? content : `data:video/mp4;base64,${content}`
     return <video src={src} controls className="max-h-40 mx-auto rounded-lg" />
   }
-  if (kind === 'text') return <p className="text-sm whitespace-pre-wrap">{content}</p>
+  // v2.30: texto vem do Quill (HTML rico); texto simples legado continua a funcionar
+  if (kind === 'text') {
+    if (!looksHtml(content)) return <p className="text-sm whitespace-pre-wrap">{content}</p>
+    const clean = content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
+    return <div className="rich-content text-sm max-h-40 overflow-y-auto" dangerouslySetInnerHTML={{ __html: clean }} />
+  }
   const clean = kind === 'html' ? content.replace(/<script[\s\S]*?<\/script>/gi, '') : content
   return <div className="text-xs font-mono max-h-40 overflow-y-auto whitespace-pre-wrap">{clean.slice(0, 600)}</div>
 }
@@ -150,7 +161,15 @@ export function AdsAdmin() {
               </div>
               <div>
                 <Label>{t('ads.kind')}</Label>
-                <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v as Ad['kind'] })}>
+                <Select value={form.kind} onValueChange={(v) => {
+                  const kind = v as Ad['kind']
+                  setForm((f) => ({
+                    ...f,
+                    kind,
+                    // v2.30: ao trocar de/para texto rico, não arrastar base64 de mídia
+                    content: (kind === 'text' || kind === 'html') && /^data:/.test(f.content) ? '' : f.content,
+                  }))
+                }}>
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="html">HTML</SelectItem>
@@ -172,8 +191,19 @@ export function AdsAdmin() {
                   </label>
                 )}
               </div>
-              <Textarea rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="mt-1.5 font-mono text-xs"
-                placeholder={form.kind === 'js' ? '// código JavaScript…' : form.kind === 'text' ? t('ads.textPh') : '<a href="…">banner</a> ou base64'} />
+              {/* v2.30 (pedido): texto e HTML passam a usar o editor QuillJS */}
+              {(form.kind === 'text' || form.kind === 'html') ? (
+                <QuillEditor
+                  value={form.content}
+                  onChange={(html) => setForm((f) => ({ ...f, content: html }))}
+                  minHeight={150}
+                  variant="full"
+                  placeholder={form.kind === 'text' ? t('ads.textPh') : '<a href="…">banner</a>, <b>negrito</b>, imagens…'}
+                />
+              ) : (
+                <Textarea rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="mt-1.5 font-mono text-xs"
+                  placeholder={form.kind === 'js' ? '// código JavaScript…' : '<a href="…">banner</a> ou base64'} />
+              )}
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div><Label>{t('ads.linkUrl')}</Label><Input value={form.link_url} onChange={(e) => setForm({ ...form, link_url: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>

@@ -5,6 +5,15 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.30 — Wasifu kwa eneo
+  'pf.adminStats': 'Jukwaa kwa namba', 'pf.adminTools': 'Zana za utawala',
+  'pf.teaching': 'Ufundishaji', 'pf.recentEnroll': 'Usajili wa hivi karibuni',
+  'pf.security': 'Usalama', 'pf.mfaHint': 'Kwa usalama zaidi, wasa uthibitisho wa hatua mbili kwenye Mipangilio → Usalama.',
+  'pf.avgRating': 'Wastani wa tathmini',
+  // v2.30 — Aina za arifa na tangazo zilizokosekana
+  'nf.type.shop': 'Duka', 'nf.type.referral': 'Mwaliko', 'nf.type.gamification': 'Gamification',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
+
   // v2.29 — Jitsi iliyounganishwa (madarasa ya moja kwa moja)
   'live.embedTitle': 'Chumba cha moja kwa moja', 'live.embedLoading': 'Inaunganisha kwenye chumba…',
   'live.embedError': 'Haikuweza kupakia chumba kilichounganishwa.', 'live.embedOpenNew': 'Fungua kwenye dirisha jipya',
@@ -1050,6 +1059,15 @@ export const SW: Dict = {
 
 // Chinês (simplificado)
 export const ZH: Dict = {
+
+  // v2.30 — 分区个人资料
+  'pf.adminStats': '平台数据一览', 'pf.adminTools': '管理工具',
+  'pf.teaching': '教学', 'pf.recentEnroll': '最近报名',
+  'pf.security': '安全', 'pf.mfaHint': '如需更高安全性，请在“设置 → 安全”中启用两步验证。',
+  'pf.avgRating': '平均评分',
+  // v2.30 — 缺失的通知/广告类型
+  'nf.type.shop': '商店', 'nf.type.referral': '推荐', 'nf.type.gamification': '游戏化',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
 
   // v2.29 — 内嵌 Jitsi（直播课）
   'live.embedTitle': '直播教室', 'live.embedLoading': '正在连接教室…',

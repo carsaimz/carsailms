@@ -28,6 +28,13 @@ function AdBody({ ad }: { ad: Ad }) {
     return <video src={src} controls playsInline preload="metadata" className="w-full" />
   }
   if (ad.kind === 'text') {
+    // v2.30: texto criado no Quill (HTML rico) — renderiza formatado; texto
+    // simples legado mantém o comportamento anterior
+    if (/<(p|div|span|br|h[1-6]|ul|ol|li|strong|em|b|i|u|a|img|blockquote|section)[\s>/]/i.test(ad.content)) {
+      const clean = ad.content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
+      const rich = <div className="rich-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: clean }} />
+      return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="hover:underline block">{rich}</a> : rich
+    }
     const body = <p className="text-sm leading-relaxed whitespace-pre-wrap">{ad.content}</p>
     return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="hover:underline block">{body}</a> : body
   }

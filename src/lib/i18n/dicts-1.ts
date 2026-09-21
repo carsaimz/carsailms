@@ -3,6 +3,15 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.30 — Perfil por área
+  'pf.adminStats': 'A plataforma em números', 'pf.adminTools': 'Ferramentas de administração',
+  'pf.teaching': 'Docência', 'pf.recentEnroll': 'Inscrições recentes',
+  'pf.security': 'Segurança', 'pf.mfaHint': 'Para mais segurança, activa a autenticação em dois factores em Configurações → Segurança.',
+  'pf.avgRating': 'Avaliação média',
+  // v2.30 — Tipos de notificação e de anúncio que faltavam
+  'nf.type.shop': 'Loja', 'nf.type.referral': 'Convite', 'nf.type.gamification': 'Gamificação',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
+
   // v2.29 — Jitsi embutido (aulas ao vivo)
   'live.embedTitle': 'Sala ao vivo', 'live.embedLoading': 'A ligar à sala…',
   'live.embedError': 'Não foi possível carregar a sala embutida.', 'live.embedOpenNew': 'Abrir numa nova janela',
@@ -1138,6 +1147,15 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.30 — Profile per area
+  'pf.adminStats': 'The platform at a glance', 'pf.adminTools': 'Administration tools',
+  'pf.teaching': 'Teaching', 'pf.recentEnroll': 'Recent enrollments',
+  'pf.security': 'Security', 'pf.mfaHint': 'For extra safety, enable two-factor authentication in Settings → Security.',
+  'pf.avgRating': 'Average rating',
+  // v2.30 — Missing notification/ad types
+  'nf.type.shop': 'Shop', 'nf.type.referral': 'Referral', 'nf.type.gamification': 'Gamification',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
+
   // v2.29 — Embedded Jitsi (live classes)
   'live.embedTitle': 'Live room', 'live.embedLoading': 'Connecting to the room…',
   'live.embedError': 'Could not load the embedded room.', 'live.embedOpenNew': 'Open in a new window',
@@ -2254,6 +2272,15 @@ export const EN: Dict = {
 }
 
 export const ES: Dict = {
+
+  // v2.30 — Perfil por área
+  'pf.adminStats': 'La plataforma en números', 'pf.adminTools': 'Herramientas de administración',
+  'pf.teaching': 'Docencia', 'pf.recentEnroll': 'Inscripciones recientes',
+  'pf.security': 'Seguridad', 'pf.mfaHint': 'Para más seguridad, activa la autenticación en dos pasos en Configuración → Seguridad.',
+  'pf.avgRating': 'Valoración media',
+  // v2.30 — Tipos de notificación y anuncio que faltaban
+  'nf.type.shop': 'Tienda', 'nf.type.referral': 'Referido', 'nf.type.gamification': 'Gamificación',
+  'ads.kind_html': 'HTML', 'ads.kind_js': 'JavaScript',
 
   // v2.29 — Jitsi incorporado (clases en vivo)
   'live.embedTitle': 'Sala en vivo', 'live.embedLoading': 'Conectando a la sala…',

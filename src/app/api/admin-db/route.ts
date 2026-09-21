@@ -413,6 +413,10 @@ async function handle(req: NextRequest) {
         const d = new Date(before)
         if (isNaN(d.getTime())) return NextResponse.json({ error: 'Data inválida' }, { status: 400 })
         del = del.lt('created_at', d.toISOString())
+      } else {
+        // v2.30: o PostgREST exige sempre uma cláusula WHERE no DELETE —
+        // sem filtro de data, exclui apenas o UUID zero (apaga tudo menos isto)
+        del = del.neq('id', '00000000-0000-0000-0000-000000000000')
       }
       const { count, error } = await del
       if (error) return NextResponse.json({ error: error.message }, { status: 400 })
