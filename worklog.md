@@ -1120,3 +1120,22 @@ Work Log:
 Stage Summary:
 - v2.39.2 desbloqueia a re-aplicação do schema (v2.38+ voltava a falhar sempre no bloco Discord); o utilizador deve re-aplicar AGORA: Admin → Base de dados → "Aplicar schema" (usa o ficheiro deployed já corrigido) ou colar o schema.sql actualizado no SQL Editor do Supabase
 - scripts/validate_schema_json.py fica como guarda permanente contra literais JSON inválidos em colunas jsonb
+
+---
+Task ID: 42
+Agent: Super Z (main)
+Task: v2.39.3 — MFA_FAILED na aba de segurança (causa real escondida), molduras de avatar em todos os locais, logos de colaboradores redondos
+
+Work Log:
+- MFA_FAILED: os erros do GoTrue eram achatados para 'MFA_FAILED' quando a resposta não tinha msg/message/error_description/code (corpo não-JSON, rede, etc.) — novo mfaErrFrom(res) extrai estado HTTP + mensagem real com tolerância a corpos não-JSON; códigos estáveis: MFA_NETWORK, MFA_DISABLED (regex disab/not enabled), MFA_INVALID_CODE, MFA_HTTP_<status>: <detalhe>
+- mfa_enroll/mfa_verify/mfa_login_verify reescritos com o novo caminho de erro + validação de resposta 200 sem QR/id; mapeamento no cliente (MfaSection do admin + diálogo de login no public.tsx): MFA_DISABLED → 'mfa.notEnabled' (activa TOTP no Supabase: Authentication → Factors), MFA_NETWORK → 'mfa.network', HTTP 401/403 → 'mfa.sessionOld'; i18n: 3 chaves × 8 (scripts/i18n_v2393.py), i18n-check 0 em falta
+- Molduras em todos os locais (pedido): tipo partilhado AvatarFrame em shared.tsx; helper equippedFrameMap() no /api/views (user_cosmetics × shop_items, fallback silencioso); servidor devolve frame em conversations_full (other_frame), chat_contacts, messages_full (sender_frame), my_friends, friend_requests, users_lookup, public_profile, group_detail (membros), group_messages, group_candidates, course_detail (instructor), instructor_public, trainer_public e assignment_submissions_list; clientes passam frame= em student (conversas+contactos), admin (DMs), social (7 locais), public (curso+instructor_public), chatbot-widget e area-shell (moldura própria da loja)
+- Logos redondos (pedido): logo-marquee.tsx — logos em círculo perfeito h-12 w-12 rounded-full p-1.5 com object-contain; nomes sem imagem em pílula rounded-full
+- Validação: tsc 0 erros; eslint 0 erros (3 warnings pré-existentes em public.tsx); npm run build OK; i18n-check 0 em falta
+- Bump 2.39.3 (package.json, config.xml 23903, desktop, rodapé ×2, health); CHANGELOG ×2
+- Git: commit da8832f em main → push (2abebf0..da8832f) → tag v2.39.3 (android-build + windows-build)
+- Produção: /api/health = {"version":"2.39.3","db":{"ok":true}}
+
+Stage Summary:
+- v2.39.3 fecha os 3 pedidos: o erro de MFA agora diz a causa real (a causa mais provável — TOTP não activado no Supabase — tem mensagem própria com o passo a seguir: Authentication → Factors), a moldura equipada da loja segue o avatar em TODOS os locais da plataforma, e os logos de colaboradores/patrocinadores ficaram redondos como os avatares
+- Se o utilizador tentar activar 2FA outra vez e ver a nova mensagem MFA_DISABLED, o passo é: Supabase → Authentication → Factors → activar TOTP (não é código da plataforma)
