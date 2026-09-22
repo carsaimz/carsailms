@@ -3,6 +3,25 @@ import type { Dict } from './dicts-types'
 
 export const PT: Dict = {
 
+  // v2.33 — Certificado pago (250 MT) + conversão MZN→USD + últimos posts
+  'cert.available': 'Certificado disponível', 'cert.get': 'Obter certificado',
+  'cert.feeHint': 'Taxa única para emitir o certificado deste curso',
+  'cert.dialogTitle': 'Obter certificado', 'cert.feeLabel': 'Taxa do certificado',
+  'cert.sent': 'Pedido enviado — o certificado é emitido após a aprovação do pagamento.',
+  'cert.pendingInfo': 'Assim que o pagamento for aprovado, o certificado aparece no teu perfil (secção Certificados).',
+  'cert.completedHint': 'Pede o teu certificado no topo da página.',
+  'cert.issued': 'Certificado emitido — disponível no teu perfil',
+  'cert.viewProfile': 'Ver no perfil',
+  'ck.usdEquiv': 'Equivalente em USD',
+  'ck.usdAuto': 'Stripe/PayPal cobram em USD — ≈ {usd} (taxa {rate} MT/USD, definida pela plataforma).',
+  'ck.usdManual': 'Este método cobra em USD — transfere ≈ {usd} (taxa {rate} MT/USD).',
+  'h.posts': 'Últimos posts', 'h.postsSub': 'Novidades, dicas e histórias da comunidade Carsai',
+  'set.certWdTitle': 'Certificados, saques e moeda',
+  'set.certWdHint': 'Taxa do certificado, conversão MZN→USD e mínimos de saque por estado de verificação.',
+  'set.certFee': 'Taxa do certificado (MT)', 'set.certFeeHint': '0 = certificados grátis',
+  'set.usdRate': '1 USD em MT', 'set.usdRateHint': 'Converte no checkout (Stripe/PayPal e métodos USD)',
+  'set.wdMinVerified': 'Mínimo de saque (verificado)', 'set.wdMinUnverified': 'Mínimo de saque (não verificado)',
+
   // v2.32 — Saques (métodos de pagamento + pedidos com aprovação do admin)
   'wd.nav': 'Saques', 'wd.navAdmin': 'Saques',
   'wd.title': 'Saques', 'wd.subtitle': 'Pede o levantamento dos teus ganhos líquidos por M-Pesa, e-Mola, mKesh ou transferência bancária — após aprovação do administrador.',
@@ -1276,6 +1295,25 @@ export const PT: Dict = {
 
 export const EN: Dict = {
 
+  // v2.33 — Paid certificate (250 MT) + MZN→USD conversion + latest posts
+  'cert.available': 'Certificate available', 'cert.get': 'Get certificate',
+  'cert.feeHint': 'One-off fee to issue this course certificate',
+  'cert.dialogTitle': 'Get certificate', 'cert.feeLabel': 'Certificate fee',
+  'cert.sent': 'Request sent — the certificate is issued once the payment is approved.',
+  'cert.pendingInfo': 'As soon as the payment is approved, the certificate appears in your profile (Certificates section).',
+  'cert.completedHint': 'Request your certificate at the top of the page.',
+  'cert.issued': 'Certificate issued — available in your profile',
+  'cert.viewProfile': 'View in profile',
+  'ck.usdEquiv': 'USD equivalent',
+  'ck.usdAuto': 'Stripe/PayPal charge in USD — ≈ {usd} (rate {rate} MT/USD, set by the platform).',
+  'ck.usdManual': 'This method charges in USD — transfer ≈ {usd} (rate {rate} MT/USD).',
+  'h.posts': 'Latest posts', 'h.postsSub': 'News, tips and stories from the Carsai community',
+  'set.certWdTitle': 'Certificates, withdrawals & currency',
+  'set.certWdHint': 'Certificate fee, MZN→USD rate and withdrawal minimums per verification status.',
+  'set.certFee': 'Certificate fee (MT)', 'set.certFeeHint': '0 = free certificates',
+  'set.usdRate': '1 USD in MT', 'set.usdRateHint': 'Converts at checkout (Stripe/PayPal and USD methods)',
+  'set.wdMinVerified': 'Withdrawal minimum (verified)', 'set.wdMinUnverified': 'Withdrawal minimum (unverified)',
+
   // v2.32 — Withdrawals (payment methods + admin-approved requests)
   'wd.nav': 'Withdrawals', 'wd.navAdmin': 'Withdrawals',
   'wd.title': 'Withdrawals', 'wd.subtitle': 'Request your net earnings by M-Pesa, e-Mola, mKesh or bank transfer — after admin approval.',
@@ -2530,6 +2568,25 @@ export const EN: Dict = {
 }
 
 export const ES: Dict = {
+
+  // v2.33 — Certificado de pago (250 MT) + conversión MZN→USD + últimas publicaciones
+  'cert.available': 'Certificado disponible', 'cert.get': 'Obtener certificado',
+  'cert.feeHint': 'Tarifa única para emitir el certificado de este curso',
+  'cert.dialogTitle': 'Obtener certificado', 'cert.feeLabel': 'Tarifa del certificado',
+  'cert.sent': 'Solicitud enviada — el certificado se emite tras la aprobación del pago.',
+  'cert.pendingInfo': 'Cuando el pago se apruebe, el certificado aparecerá en tu perfil (sección Certificados).',
+  'cert.completedHint': 'Solicita tu certificado en la parte superior de la página.',
+  'cert.issued': 'Certificado emitido — disponible en tu perfil',
+  'cert.viewProfile': 'Ver en el perfil',
+  'ck.usdEquiv': 'Equivalente en USD',
+  'ck.usdAuto': 'Stripe/PayPal cobran en USD — ≈ {usd} (tasa {rate} MT/USD, definida por la plataforma).',
+  'ck.usdManual': 'Este método cobra en USD — transfiere ≈ {usd} (tasa {rate} MT/USD).',
+  'h.posts': 'Últimas publicaciones', 'h.postsSub': 'Noticias, consejos e historias de la comunidad Carsai',
+  'set.certWdTitle': 'Certificados, retiros y moneda',
+  'set.certWdHint': 'Tarifa del certificado, tasa MZN→USD y mínimos de retiro según verificación.',
+  'set.certFee': 'Tarifa del certificado (MT)', 'set.certFeeHint': '0 = certificados gratis',
+  'set.usdRate': '1 USD en MT', 'set.usdRateHint': 'Convierte en el checkout (Stripe/PayPal y métodos USD)',
+  'set.wdMinVerified': 'Mínimo de retiro (verificado)', 'set.wdMinUnverified': 'Mínimo de retiro (no verificado)',
 
   // v2.32 — Retiros (métodos de pago + solicitudes con aprobación del admin)
   'wd.nav': 'Retiros', 'wd.navAdmin': 'Retiros',

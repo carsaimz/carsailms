@@ -57,13 +57,32 @@ export async function withdrawableBalanceFor(userId: string): Promise<{
   }
 }
 
-/** Montante mínimo de saque (MT) — site_settings wd_min_amount, padrão 50. */
-export async function minWithdrawalAmount(): Promise<number> {
+/** Montante mínimo de saque (MT) — v2.33: depende da verificação (KYC):
+ *  2.500 MT para formadores verificados, 5.000 MT para os não verificados.
+ *  Fallback: wd_min_amount antigo → 2.500/5.000. */
+export async function minWithdrawalAmount(userId?: string): Promise<number> {
+  let verified = false
+  if (userId) {
+    try {
+      const pr = await db().from('profiles').select('verified').eq('id', userId).maybeSingle()
+      verified = Boolean((pr.data as Record<string, unknown> | null)?.verified)
+    } catch { /* coluna em falta — assume não verificado */ }
+  }
   try {
-    const r = await db().from('site_settings').select('value').eq('key', 'wd_min_amount').maybeSingle()
-    const n = Number((r.data as Record<string, unknown> | null)?.value)
-    return !isNaN(n) && n > 0 ? n : 50
-  } catch { return 50 }
+    const keys = userId ? ['wd_min_verified', 'wd_min_unverified', 'wd_min_amount'] : ['wd_min_amount']
+    const r = await db().from('site_settings').select('key, value').in('key', keys)
+    const map: Record<string, number> = {}
+    for (const row of ((r.data || []) as unknown as { key: string; value: unknown }[])) {
+      const n = Number(row.value)
+      if (!isNaN(n) && n > 0) map[row.key] = n
+    }
+    if (userId) {
+      const v = map.wd_min_verified ?? (map.wd_min_amount ?? 2500)
+      const u = map.wd_min_unverified ?? (map.wd_min_amount ?? 5000)
+      return verified ? v : u
+    }
+    return map.wd_min_amount ?? 2500
+  } catch { return verified ? 2500 : 5000 }
 }
 
 /** Etiqueta legível do método (partilhada com a snapshot method_details). */

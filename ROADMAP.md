@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.33 — paid certificates, withdrawal minimums by verification, USD conversion, hero logo, latest posts (2026-09-22)
+- [x] **Paid certificates (250 MT)**: completing a course shows a "Certificate available" card (fee configurable, 0 = free); request via auto providers or manual methods; **issued server-side on payment approval** + notification — also fixed the silent RLS bug that prevented all client-side certificate issuance / certificado pago com emissão no servidor
+- [x] **Withdrawal minimum by verification**: **2 500 MT (verified) / 5 000 MT (unverified)** — enforced on the server and shown on the withdrawals page / mínimo de saque 2 500/5 000 MT por verificação
+- [x] **MZN→USD automatic conversion**: per-method currency (MZN/USD/ZAR/EUR), USD equivalent shown at checkout and in Premium, admin-configurable rate (`usd_mzn_rate`); Stripe/PayPal amounts now converted **server-side** (fixed raw-USD charging bug) / conversão MZN→USD no checkout
+- [x] **Premium page responsiveness**: Select triggers capped + items wrap long names (name + account number) + popup never exceeds screen width / página Premium deixa de esticar lateralmente
+- [x] **Hero logo (black/red)**: brand mark with red glow on the landing hero / logótipo no herói (preto/vermelho)
+- [x] **"Latest posts" section**: 3 newest blog posts below the featured courses / últimos posts abaixo dos cursos em destaque
+- [x] i18n: 23 new keys × 8 languages — 1866 keys, 0 missing
+
 ### v2.32 — withdrawals (payouts) with admin approval, net-only earnings view (2026-09-22)
 - [x] **Withdrawals page (`/instructor/withdrawals`)**: available/in-review/withdrawn balance cards, **payment methods manager** (M-Pesa/e-Mola/mKesh = auto wallets; bank/other = manual), default method, request dialog with minimum + available guard, full history with statuses / página de saques com métodos de pagamento e histórico
 - [x] **Admin withdrawal management (`/admin/withdrawals`)**: pending queue with totals, status filter tabs, Approve / Reject with reason (amount returns to balance) / Mark as paid with reference — the instructor is notified on every decision / gestão de saques pelo admin com notificações

@@ -7,7 +7,7 @@ import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
-import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
 import type { Profile } from '@/lib/types'
 
@@ -32,7 +32,7 @@ const ALLOWED: Record<string, string[]> = {
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
   lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
-  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan'],
+  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan', 'pay_kind'],
   // v2.23: bolsas por mérito (leitura pública, escrita admin)
   merit_rules: ['id', 'name', 'description', 'kind', 'percent', 'min_points', 'min_streak', 'min_courses', 'scope', 'course_id', 'status', 'starts_at', 'ends_at', 'created_by'],
   // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
@@ -362,11 +362,13 @@ async function handleData(req: NextRequest) {
         if (!uid) return deny('Sessão necessária')
         if (payload) {
           payload.user_id = uid; payload.status = 'pending'
+          const payKind = String(payload.pay_kind || 'course')
           // v2.23: assinatura Premium (manual) — o preço é definido no SERVIDOR
           const plan = String(payload.prem_plan || '')
           if (plan === 'monthly' || plan === 'yearly') {
             payload.prem_plan = plan
             payload.course_id = null
+            payload.pay_kind = 'course'
             delete payload.coupon_code
             const s = await db().from('site_settings').select('key, value').in('key', ['prem_price_monthly', 'prem_price_yearly', 'prem_enabled'])
             const sMap: Record<string, number | boolean> = {}
@@ -377,8 +379,32 @@ async function handleData(req: NextRequest) {
             if (sMap.prem_enabled === false) return deny('A assinatura Premium não está activa')
             payload.amount = Number(plan === 'monthly' ? sMap.prem_price_monthly : sMap.prem_price_yearly) || 0
             payload.note = `Premium (${plan === 'monthly' ? 'Mensal' : 'Anual'})${payload.note ? ` | ${String(payload.note).slice(0, 200)}` : ''}`
+          } else if (payKind === 'certificate') {
+            // v2.33: taxa de certificado — preço/validação no SERVIDOR:
+            // curso concluído a 100%, certificado ainda não emitido, taxa > 0
+            delete payload.prem_plan
+            delete payload.coupon_code
+            const courseId = String(payload.course_id || '')
+            if (!courseId) return deny('Curso em falta para o certificado')
+            const [cr, en] = await Promise.all([
+              db().from('courses').select('id, title, currency').eq('id', courseId).maybeSingle(),
+              db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle(),
+            ])
+            const course = cr.data as Record<string, unknown> | null
+            const enr = en.data as Record<string, unknown> | null
+            if (!course) return deny('Curso não encontrado')
+            if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) return deny('Completa o curso a 100% para pedir o certificado')
+            const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
+            if (ex.data) return deny('O certificado deste curso já foi emitido')
+            const fee = await certFeeAmount()
+            if (fee <= 0) return deny('O certificado deste curso é grátis — pede-o directamente na aula')
+            payload.pay_kind = 'certificate'
+            payload.amount = fee
+            payload.currency = String(course.currency || 'MZN')
+            payload.note = `Taxa de certificado — ${String(course.title || '').slice(0, 120)}`
           } else {
             delete payload.prem_plan
+            payload.pay_kind = 'course'
             // v2.12: normaliza o cupom e valida contra o curso ANTES de aceitar o pagamento
             const code = String(payload.coupon_code || '').trim().toUpperCase().slice(0, 40)
             if (code) {
@@ -410,7 +436,7 @@ async function handleData(req: NextRequest) {
         await logActivity(uid, user?.full_name || '', 'payment.approved', `Pagamento ${filters.find((f) => f.col === 'id')?.val || ''} aprovado`)
         // v2.22: emite a factura do pagamento aprovado manualmente (idempotente)
         const invPid = String(filters.find((f) => f.col === 'id')?.val || '')
-        if (invPid) { void ensureInvoiceForPayment(invPid); void ensureVipForPayment(invPid); void splitEarningsForPayment(invPid) }
+        if (invPid) { void ensureInvoiceForPayment(invPid); void ensureVipForPayment(invPid); void splitEarningsForPayment(invPid); void ensureCertificateForPayment(invPid) }
         // v2.12: aprovação de pagamento com cupom consome 1 uso (só na transição pending→approved)
         const pid = String(filters.find((f) => f.col === 'id')?.val || '')
         if (pid) {
@@ -647,7 +673,7 @@ async function handleData(req: NextRequest) {
           const pm = pmRow as Record<string, unknown> | null
           if (!pm) return deny('Escolhe um método de pagamento teu')
           if (amount <= 0) return deny('Montante inválido')
-          const minWd = await minWithdrawalAmount()
+          const minWd = await minWithdrawalAmount(uid)
           if (amount < minWd) return deny(`Montante mínimo: ${minWd} MT`)
           const bal = await withdrawableBalanceFor(uid)
           if (amount > bal.available) return deny(`Saldo insuficiente — disponível: ${bal.available} MT`)
@@ -722,7 +748,29 @@ async function handleData(req: NextRequest) {
       }
       return deny('Sem permissão')
     case 'certificates':
-      if (body.op === 'insert' && !isAdmin) return deny('Apenas administradores')
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        // v2.33: certificados GRÁTIS (cert_fee = 0) — emissão validada no servidor
+        // (a política RLS "cert_admin" bloqueava o INSERT do cliente, por isso os
+        // certificados automáticos antigos nunca chegaram a ser criados)
+        if (!isAdmin) {
+          const courseId = String(payload?.course_id || '')
+          if (!courseId) return deny('Curso em falta')
+          const fee = await certFeeAmount()
+          if (fee > 0) return deny('O certificado tem taxa — usa “Obter certificado” no curso')
+          const en = await db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle()
+          const enr = en.data as Record<string, unknown> | null
+          if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) return deny('Completa o curso a 100% para receber o certificado')
+          const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
+          if (ex.data) return deny('Certificado já emitido')
+          if (payload) {
+            payload.user_id = uid
+            payload.pay_kind = undefined
+            await issueCertificate(uid, courseId) // serial + notificação no servidor
+            return NextResponse.json({ data: { ok: true } })
+          }
+        }
+      }
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
       break
     case 'reviews':

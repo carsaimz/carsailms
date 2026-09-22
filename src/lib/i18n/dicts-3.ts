@@ -5,6 +5,25 @@ import { PT } from './dicts-1'
 // Suaíli (Kiswahili)
 export const SW: Dict = {
 
+  // v2.33 — Cheti cha malipo (250 MT) + ubadilishaji MZN→USD + machapisho mapya
+  'cert.available': 'Cheti kinapatikana', 'cert.get': 'Pata cheti',
+  'cert.feeHint': 'Ada ya mara moja kutoa cheti cha kozi hii',
+  'cert.dialogTitle': 'Pata cheti', 'cert.feeLabel': 'Ada ya cheti',
+  'cert.sent': 'Ombi limetumwa — cheti kinatolewa baada ya malipo kuidhinishwa.',
+  'cert.pendingInfo': 'Malipo yakidhinishwa, cheti kinaonekana kwenye wasifu wako (sehemu ya Cheti).',
+  'cert.completedHint': 'Omba cheti chako juu ya ukurasa.',
+  'cert.issued': 'Cheti kimetolewa — kinapatikana kwenye wasifu wako',
+  'cert.viewProfile': 'Ona kwenye wasifu',
+  'ck.usdEquiv': 'Sawa na USD',
+  'ck.usdAuto': 'Stripe/PayPal hutoa ada kwa USD — ≈ {usd} (kiwango {rate} MT/USD, kinachoainishwa na jukwaa).',
+  'ck.usdManual': 'Njia hii inatoa ada kwa USD — tuma ≈ {usd} (kiwango {rate} MT/USD).',
+  'h.posts': 'Machapisho mapya', 'h.postsSub': 'Habari, vidokezo na hadithi kutoka kwa jamii ya Carsai',
+  'set.certWdTitle': 'Vyeti, kutoa pesa na sarafu',
+  'set.certWdHint': 'Ada ya cheti, kiwango cha MZN→USD na viwango vidogo vya kutoa kwa hali ya uthibitisho.',
+  'set.certFee': 'Ada ya cheti (MT)', 'set.certFeeHint': '0 = vyeti bure',
+  'set.usdRate': '1 USD kwa MT', 'set.usdRateHint': 'Hubadilisha kwenye malipo (Stripe/PayPal na njia za USD)',
+  'set.wdMinVerified': 'Kiwango cha chini cha kutoa (amethibitishwa)', 'set.wdMinUnverified': 'Kiwango cha chini cha kutoa (hajathibitishwa)',
+
   // v2.32 — Kuboresha (njia za malipo + maombi yanayoidhinishwa na msimamizi)
   'wd.nav': 'Kutoa pesa', 'wd.navAdmin': 'Kutoa pesa',
   'wd.title': 'Kutoa pesa', 'wd.subtitle': 'Omba mapato yako safi kwa M-Pesa, e-Mola, mKesh au uhamisho wa benki — baada ya idhini ya msimamizi.',
@@ -1188,6 +1207,25 @@ export const SW: Dict = {
 
 // Chinês (simplificado)
 export const ZH: Dict = {
+
+  // v2.33 — 付费证书（250 MT）+ MZN→USD 换算 + 最新文章
+  'cert.available': '证书已可领取', 'cert.get': '获取证书',
+  'cert.feeHint': '签发本课程证书的一次性费用',
+  'cert.dialogTitle': '获取证书', 'cert.feeLabel': '证书费用',
+  'cert.sent': '申请已提交 — 付款批准后即签发证书。',
+  'cert.pendingInfo': '付款获批后，证书会出现在你的个人资料中（“证书”栏目）。',
+  'cert.completedHint': '请在页面顶部领取你的证书。',
+  'cert.issued': '证书已签发 — 可在个人资料中查看',
+  'cert.viewProfile': '在个人资料中查看',
+  'ck.usdEquiv': '美元等值',
+  'ck.usdAuto': 'Stripe/PayPal 以美元收费 — ≈ {usd}（汇率 {rate} MT/USD，由平台设定）。',
+  'ck.usdManual': '此方式以美元收费 — 请转账 ≈ {usd}（汇率 {rate} MT/USD）。',
+  'h.posts': '最新文章', 'h.postsSub': 'Carsai 社区的新闻、技巧与故事',
+  'set.certWdTitle': '证书、提现与货币',
+  'set.certWdHint': '证书费用、MZN→USD 汇率以及按认证状态区分的提现最低额度。',
+  'set.certFee': '证书费用（MT）', 'set.certFeeHint': '0 = 免费证书',
+  'set.usdRate': '1 美元兑 MT', 'set.usdRateHint': '结账时自动换算（Stripe/PayPal 及美元方式）',
+  'set.wdMinVerified': '提现最低额度（已认证）', 'set.wdMinUnverified': '提现最低额度（未认证）',
 
   // v2.32 — 提现（支付方式 + 需管理员审批的申请）
   'wd.nav': '提现', 'wd.navAdmin': '提现管理',

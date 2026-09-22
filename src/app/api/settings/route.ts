@@ -30,7 +30,10 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   bill_tax_name: 'IVA', bill_tax_rate: 0,
   // v2.23: assinatura Premium (v2.26: benefícios — quota de cursos + cupão automático)
   prem_enabled: false, prem_price_monthly: 500, prem_price_yearly: 4500,
-  prem_quota_courses: 4, prem_coupon_uses: 4,
+  prem_quota_courses: 4, prem_coupon_uses: 4, prem_coupon_discount: 50,
+  // v2.33: certificado pago (250 MT — 0 = grátis) e conversão MZN→USD
+  cert_fee: 250, usd_mzn_rate: 64,
+  wd_min_verified: 2500, wd_min_unverified: 5000,
 }
 
 async function isAdminUser() {

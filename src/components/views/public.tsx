@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
-import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -41,11 +41,16 @@ export function HomePage() {
   const { t } = useI18n()
   const { navigate, profile } = useApp()
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
+  // v2.33: últimos posts do blog abaixo dos cursos em destaque
+  const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
   // v2.20: com sessão iniciada, CTA de conta passa a "Ir para a área do …" (sem botões de login/registo)
   const dashKey = profile?.role === 'admin' ? 'h.goDashAdmin' : profile?.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent'
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
+    api.view<(Post & { author_name?: string; comments_count?: number })[]>('blog_list')
+      .then((r) => setPosts((r.data || []).slice(0, 3)))
+      .catch(() => setPosts([]))
   }, [])
 
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
@@ -57,8 +62,19 @@ export function HomePage() {
       <section className="relative overflow-hidden bg-stone-950 text-white">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+        {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
+        <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
           <div className="max-w-2xl">
+            {/* v2.33: logótipo da marca no herói (preto/vermelho) */}
+            <div className="flex items-center gap-3 mb-7" data-testid="hero-logo">
+              <div className="relative">
+                <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-rose-600/50 via-rose-700/20 to-transparent blur-md" aria-hidden />
+                <img src="/logo.svg" alt="Carsai LMS" width={56} height={56}
+                  className="relative w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 shadow-lg" />
+              </div>
+              <div className="h-9 w-px bg-gradient-to-b from-rose-500/70 to-transparent" aria-hidden />
+            </div>
             <Badge className="mb-5 bg-orange-500/15 text-orange-300 border-orange-500/30 hover:bg-orange-500/15">
               🇲🇿 {t('h.badge')}
             </Badge>
@@ -137,6 +153,36 @@ export function HomePage() {
           </div>
         )}
       </section>
+
+      {/* v2.33: Últimos posts — logo abaixo dos cursos em destaque */}
+      {posts && posts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 pb-16" data-testid="home-posts">
+          <div className="flex items-end justify-between mb-8">
+            <div>
+              <h2 className="text-3xl font-bold">{t('h.posts')}</h2>
+              <p className="text-muted-foreground mt-1">{t('h.postsSub')}</p>
+            </div>
+            <Button variant="ghost" onClick={() => navigate('blog')} className="gap-1.5 hidden sm:flex">
+              {t('c.viewAll')} <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {posts.map((p) => (
+              <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
+                onClick={() => navigate('post', { id: p.slug || p.id })} data-testid="home-post-card">
+                <div className="aspect-video overflow-hidden">
+                  <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                </div>
+                <CardContent className="p-5">
+                  <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)}</p>
+                  <h3 className="font-semibold mt-1.5 line-clamp-2">{p.title}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{p.excerpt}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Porquê */}
       <section className="bg-muted/40 border-y">
@@ -1457,7 +1503,10 @@ export function PremiumPage() {
   const quotaCfg = Number(settings.prem_quota_courses ?? 1) || 1
   const couponCfg = Number(settings.prem_coupon_uses ?? 5) || 5
   const couponDiscount = Number(settings.prem_coupon_discount ?? 50) || 50
-  const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
+  const methods = (settings.payment_methods as { name: string; details?: string; currency?: string }[]) || []
+  // v2.33: conversão MZN→USD para métodos/provedores que cobram em USD
+  const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
+  const selMethod = methods.find((m) => m.name === (method || methods[0]?.name))
   const autoMethods = [
     { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
     { id: 'paypal', name: 'PayPal', on: settings.pm_paypal_enabled === true },
@@ -1590,6 +1639,10 @@ export function PremiumPage() {
               <p className="font-semibold">{pl === 'monthly' ? t('prem.planMonthly') : t('prem.planYearly')}</p>
               <p className="text-3xl font-extrabold text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>
               <p className="text-xs text-muted-foreground mt-1">{pl === 'monthly' ? t('prem.perMonth') : t('prem.perYear')}</p>
+              {/* v2.33: equivalente em USD quando existem provedores internacionais activos */}
+              {(settings.pm_stripe_enabled === true || settings.pm_paypal_enabled === true) && (
+                <p className="text-[11px] text-muted-foreground mt-0.5" dir="ltr">≈ {fmtUsd(toUsd(price, usdRate))} USD ({usdRate} MT/USD)</p>
+              )}
             </button>
           )
         })}
@@ -1617,14 +1670,26 @@ export function PremiumPage() {
             <p className="font-semibold flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('prem.payManual')}</p>
             <p className="text-xs text-muted-foreground">{t('prem.manualHint')}</p>
             {methods.length > 0 && (
-              <div>
+              <div className="min-w-0">
                 <Label>{t('prem.method')}</Label>
                 <Select value={method || methods[0]?.name} onValueChange={setMethod}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1.5 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {methods.map((m, i) => <SelectItem key={i} value={m.name}>{m.name}{m.details ? ` — ${m.details}` : ''}</SelectItem>)}
+                    {/* v2.33: só o NOME no item — detalhes/nº de conta vão para a dica
+                        abaixo (nomes longos não esticam mais a página lateralmente) */}
+                    {methods.map((m, i) => <SelectItem key={i} value={m.name} className="max-w-full">{m.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                {selMethod?.details && (
+                  <p className="mt-2 text-xs bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words whitespace-normal" data-testid="prem-method-details">
+                    💡 {selMethod.details}
+                  </p>
+                )}
+                {selMethod?.currency === 'USD' && (
+                  <p className="mt-2 text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2">
+                    {t('ck.usdManual').replace('{usd}', fmtUsd(toUsd(plan === 'monthly' ? pMonthly : pYearly, usdRate))).replace('{rate}', String(usdRate))}
+                  </p>
+                )}
               </div>
             )}
             <div>

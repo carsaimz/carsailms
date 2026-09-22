@@ -1,3 +1,24 @@
+## [v2.33.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **certificados pagos (250 MT)** — concluir um curso deixa de emitir certificado automaticamente: aparece um cartão dourado **"Certificado disponível"** na sala de aula com a taxa da plataforma (**`cert_fee` = 250 MT**, configurável, `0` = grátis); o diálogo de pedido suporta **provedores automáticos** (Stripe/PayPal com equivalente em USD, M-Pesa/e-Mola push) e **métodos manuais** (método + referência + comprovativo); o certificado é emitido **no servidor quando o pagamento é aprovado** e o estudante é notificado
+- feat: **corrigido o bug silencioso dos certificados** — a emissão automática antiga era feita no cliente e bloqueada pela política RLS `cert_admin` (os estudantes nunca conseguiram inserir certificados — o erro era engolido); a emissão passa a ser no servidor (aprovação do pagamento para os pagos, inserção validada para os grátis)
+- feat: **mínimo de saque por verificação (pedido do dono)** — **2 500 MT para formadores verificados** e **5 000 MT para não verificados** (substitui a definição única de 50 MT); imposto no servidor no pedido e mostrado na página de saques
+- feat: **conversão automática MZN→USD** — cada método manual pode declarar a sua **moeda** (MZN/USD/ZAR/EUR); ao escolher um método que cobra em USD, o checkout mostra o **equivalente em USD** (`usd_mzn_rate`, configurável no admin, padrão 64); os montantes de Stripe/PayPal passam a ser **convertidos no servidor** (antes o preço em MT era cobrado como USD directo — corrigido também no Premium)
+- feat: **logótipo da marca no herói (preto/vermelho)** — o herói da página inicial mostra agora a marca Carsai num azulejo preto com **brilho vermelho**, além de uma luz ambiente vermelha suave no fundo
+- feat: **secção "Últimos posts" na página inicial** — os 3 posts mais recentes do blog aparecem **abaixo dos cursos em destaque** (capa, título, resumo, autor/data) com atalho "Ver todos" para o blog
+
+### Alterações
+- chore: **responsividade da página Premium** — corrigida a causa raiz do esticamento lateral: o `SelectTrigger` fica limitado a `max-w-full` com valor truncado, os itens do dropdown **quebram** texto longo (nome + nº de conta), o popup nunca ultrapassa a largura do ecrã e a página Premium passa a mostrar só o **nome** do método no select, com os detalhes da conta numa dica abaixo com quebra de linha
+- chore: as Definições do admin ganham o bloco **"Certificados, saques e moeda"** (taxa do certificado, taxa USD, mínimos de saque por verificação) e cada método de pagamento tem agora um **selector de moeda**
+
+### Técnico
+- chore: schema v2.33 (idempotente) — `payments.pay_kind` (`course`/`premium`/`certificate`) + definições semeadas `wd_min_verified=2500`, `wd_min_unverified=5000`, `cert_fee=250`, `usd_mzn_rate=64`
+- chore: `/api/payments/checkout` — novo `kind: 'certificate'` (valida conclusão a 100%, sem certificado duplicado, taxa no servidor + conversão USD para Stripe/PayPal); o checkout de cursos/Premium converte com a taxa do admin no servidor
+- chore: `/api/data` — pagamentos de certificado validam conclusão/duplicado/taxa na inserção (o cliente não define o montante); os ganchos de aprovação emitem o certificado e notificam; certificados grátis (`cert_fee=0`) emitidos por inserção validada no servidor
+- chore: chaves i18n novas ×8 idiomas — `cert.*` (10), `ck.usd*` (3), `h.posts*` (2), `set.certWd*/certFee*/usdRate*/wdMin*` (8); **1866 chaves, 0 em falta**
+- chore: bump 2.33.0 (`android-versionCode` 23300)
+
 ## [v2.32.0] — 2026-09-22
 
 ### Novas funcionalidades

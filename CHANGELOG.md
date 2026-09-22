@@ -1,3 +1,24 @@
+## [v2.33.0] — 2026-09-22
+
+### Features
+- feat: **paid certificates (250 MT)** — completing a course no longer auto-issues a certificate: a golden **"Certificate available"** card appears on the classroom page with the platform fee (**`cert_fee` = 250 MT**, configurable, `0` = free); the request dialog supports **auto providers** (Stripe/PayPal with USD equivalent, M-Pesa/e-Mola push) and **manual methods** (method + reference + proof); the certificate is issued **server-side when the payment is approved** and the student is notified
+- feat: **fixed silent certificate bug** — the old client-side auto-issue was blocked by the RLS policy `cert_admin` (students could never insert certificates, failures were swallowed); issuance now happens on the server (payment approval for paid, validated insert for free)
+- feat: **withdrawal minimum by verification (owner request)** — **2 500 MT for verified** instructors and **5 000 MT for unverified** (replaces the single 50 MT setting); enforced server-side on the request and shown on the withdrawals page
+- feat: **MZN→USD automatic conversion** — each manual payment method can now declare its **currency** (MZN/USD/ZAR/EUR); when a USD-charging method is selected the checkout shows the **USD equivalent** (`usd_mzn_rate`, admin-configurable, default 64); Stripe/PayPal amounts are now **converted server-side** (previously the MZN price was charged as raw USD — also fixed for Premium)
+- feat: **brand logo in the hero (black/red)** — the landing hero now shows the Carsai mark on a black tile with a **red glow**, plus a soft red ambient light in the background
+- feat: **"Latest posts" section on the home page** — the 3 most recent blog posts appear **below the featured courses** (cover, title, excerpt, author/date) with a "View all" shortcut to the blog
+
+### Changes
+- chore: **Premium page responsiveness** — fixed the root cause of horizontal page stretch: `SelectTrigger` now caps at `max-w-full` with truncating value, dropdown items **wrap** long text (name + account number), the popup never exceeds the available screen width, and the Premium page shows the method **name only** in the select with the account details in a wrapping hint below
+- chore: admin Settings gains a **"Certificates, withdrawals & currency"** block (certificate fee, USD rate, withdrawal minimums per verification) and each payment method row now has a **currency selector**
+
+### Technical
+- chore: schema v2.33 (idempotent) — `payments.pay_kind` (`course`/`premium`/`certificate`) + settings seeds `wd_min_verified=2500`, `wd_min_unverified=5000`, `cert_fee=250`, `usd_mzn_rate=64`
+- chore: `/api/payments/checkout` — new `kind: 'certificate'` (validates 100% completion, no duplicate certificate, server-side fee + USD conversion for Stripe/PayPal); course/premium checkout converts with the admin rate server-side
+- chore: `/api/data` — certificate payments validate completion/duplicate/fee on insert (client cannot set the amount); approval hooks issue the certificate and notify; free certificates (`cert_fee=0`) are issued through a validated server-side insert
+- chore: new i18n keys ×8 languages — `cert.*` (10), `ck.usd*` (3), `h.posts*` (2), `set.certWd*/certFee*/usdRate*/wdMin*` (8); **1866 keys, 0 missing**
+- chore: bump 2.33.0 (`android-versionCode` 23300)
+
 ## [v2.32.0] — 2026-09-22
 
 ### Features

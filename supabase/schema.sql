@@ -2408,5 +2408,38 @@ insert into site_settings (key, value) values ('wd_min_amount', '50')
 on conflict (key) do update set value = excluded.value;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.32
+-- v2.33 — Mínimo de saque por verificação · Certificado pago (250 MT)
+--         · Conversão MZN→USD
+--   · Saque: mínimo 2.500 MT (formador verificado) / 5.000 MT
+--     (não verificado) — substitui o wd_min_amount único.
+--   · Certificado: taxa de 250 MT para o estudante (cert_fee;
+--     0 = grátis) — emissão passa a ser SERVIDOR-side: a política
+--     RLS "cert_admin" bloqueava o INSERT client-side, por isso os
+--     certificados automáticos nunca chegaram a ser criados.
+--   · Moeda: cada método manual pode cobrar noutra moeda (USD) —
+--     usd_mzn_rate converte automaticamente no checkout.
+-- ============================================================
+
+-- tipo de pagamento: curso | assinatura Premium | certificado
+alter table payments add column if not exists pay_kind text
+  not null default 'course';
+create index if not exists idx_payments_kind on payments(pay_kind) where pay_kind <> 'course';
+
+-- mínimos de saque por estado de verificação (KYC)
+insert into site_settings (key, value) values
+  ('wd_min_verified', '2500'),
+  ('wd_min_unverified', '5000')
+on conflict (key) do update set value = excluded.value;
+
+-- taxa do certificado (MT) para estudantes — 0 = certificados grátis
+insert into site_settings (key, value) values ('cert_fee', '250')
+on conflict (key) do update set value = excluded.value;
+
+-- taxa de conversão MZN→USD (1 USD = X MT) — usada no checkout
+-- automático (Stripe/PayPal) e nos métodos manuais que cobram em USD
+insert into site_settings (key, value) values ('usd_mzn_rate', '64')
+on conflict (key) do update set value = excluded.value;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.33
 -- ============================================================

@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.33 — certificados pagos, mínimos de saque por verificação, conversão USD, logo no herói, últimos posts (2026-09-22)
+- [x] **Certificados pagos (250 MT)**: concluir um curso mostra o cartão "Certificado disponível" (taxa configurável, 0 = grátis); pedido por provedores automáticos ou métodos manuais; **emitido no servidor quando o pagamento é aprovado** + notificação — corrigido também o bug silencioso de RLS que impedia qualquer emissão client-side / certificado pago com emissão no servidor
+- [x] **Mínimo de saque por verificação**: **2 500 MT (verificado) / 5 000 MT (não verificado)** — imposto no servidor e mostrado na página de saques / mínimos por estado de verificação (pedido do dono)
+- [x] **Conversão automática MZN→USD**: moeda por método (MZN/USD/ZAR/EUR), equivalente em USD mostrado no checkout e no Premium, taxa configurável pelo admin (`usd_mzn_rate`); montantes de Stripe/PayPal convertidos **no servidor** (corrigido o bug de cobrar MT como USD directo)
+- [x] **Responsividade da página Premium**: triggers limitados + itens quebram nomes longos (nome + nº de conta) + popup nunca ultrapassa o ecrã / deixa de esticar a página lateralmente
+- [x] **Logo no herói (preto/vermelho)**: marca Carsai com brilho vermelho no herói da página inicial
+- [x] **Secção "Últimos posts"**: os 3 posts mais recentes abaixo dos cursos em destaque
+- [x] i18n: 23 chaves novas × 8 idiomas — 1866 chaves, 0 em falta
+
 ### v2.32 — saques (payouts) com aprovação do admin, ganhos só no líquido (2026-09-22)
 - [x] **Página de Saques (`/instructor/withdrawals`)**: cartões de saldo (disponível/em análise/já sacado), **gestor de métodos de pagamento** (M-Pesa/e-Mola/mKesh = carteiras auto; banco/outro = manual), método predefinido, pedido com mínimo + saldo guardado no servidor, histórico com estados / withdrawals page with payment methods and history
 - [x] **Gestão de saques pelo admin (`/admin/withdrawals`)**: fila de pendentes com totais, filtro por estado, Aprovar / Recusar com motivo (o valor volta ao saldo) / Marcar como pago com referência — o formador é notificado em cada decisão / admin withdrawal management with notifications

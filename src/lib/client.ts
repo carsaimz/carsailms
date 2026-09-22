@@ -231,6 +231,19 @@ export function fmtMoney(n: number, currency = 'MZN') {
   return new Intl.NumberFormat('pt-PT', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n || 0)
 }
 
+/** v2.33: conversão MZN→USD — a taxa usd_mzn_rate (1 USD = X MT) é definida
+ *  pelo admin; o valor cobrado por Stripe/PayPal é sempre convertido no
+ *  servidor, esta função serve só para MOSTRAR o equivalente ao utilizador. */
+export function toUsd(mzn: number, rate: number): number {
+  if (!rate || rate <= 0) return 0
+  return Math.round((mzn / rate) * 100) / 100
+}
+
+/** Formata USD: $12.34 */
+export function fmtUsd(usd: number): string {
+  return `$${(usd || 0).toFixed(2)}`
+}
+
 export function fmtDate(d?: string | null) {
   if (!d) return '—'
   return new Date(d).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })

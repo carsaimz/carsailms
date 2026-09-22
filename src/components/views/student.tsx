@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
-import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
@@ -220,7 +220,7 @@ export function StudentDashboard() {
 // ─── Sala de aula (player) ───────────────────────────────────
 export function LearnPage({ courseId, initialLessonId }: { courseId?: string; initialLessonId?: string }) {
   const { t } = useI18n()
-  const { navigate, profile } = useApp()
+  const { navigate, profile, settings } = useApp()
   const [data, setData] = useState<{ course: Course; lessons: Lesson[]; completed: string[]; enrollment: Enrollment | null } | null>(null)
   const [currentId, setCurrentId] = useState<string | null>(initialLessonId || null)
   const [quiz, setQuiz] = useState<{ quiz: Quiz; questions: QuizQuestion[] } | null>(null)
@@ -235,6 +235,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const [nowTs, setNowTs] = useState<number>(() => Date.now())
   // v2.29: sala Jitsi embutida desta aula
   const [embed, setEmbed] = useState<{ room: string; title: string } | null>(null)
+  // v2.33: certificado — taxa (250 MT por omissão), estado de emissão e diálogo de pedido
+  const certFee = Math.max(0, Number(settings.cert_fee ?? 250) || 0)
+  const [hasCert, setHasCert] = useState(false)
+  const [certOpen, setCertOpen] = useState(false)
   useEffect(() => {
     const iv = setInterval(() => setNowTs(Date.now()), 30000)
     return () => clearInterval(iv)
@@ -252,6 +256,16 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [profile, courseId])
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
+
+  // v2.33: curso concluído a 100% → verifica se o certificado já foi emitido
+  const enrollPct = data?.enrollment ? Math.round(data.enrollment.progress || 0) : 0
+  const enrollDone = !!data?.enrollment && (enrollPct >= 100 || !!data.enrollment.is_completed)
+  useEffect(() => {
+    if (!profile || !enrollDone || !data?.course?.id) return
+    api.view<(Certificate & { course_title?: string })[]>('my_certificates', {})
+      .then((r) => setHasCert(!!(r.data || []).find((c) => c.course_id === data.course.id)))
+      .catch(() => setHasCert(false))
+  }, [profile, enrollDone, data?.course?.id])
 
   // v2.10: controlo de velocidade do vídeo (YouTube IFrame API via postMessage)
   const ytFrameRef = useRef<HTMLIFrameElement | null>(null)
@@ -353,12 +367,18 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
         })
       }
       if (pct >= 100) {
-        // emitir certificado se ainda não existir
-        try {
-          const serial = `CARS-${data.course.id.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${Date.now().toString(36).toUpperCase()}`
-          await api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: data.course.id, serial } })
-          toast.success('🎓 ' + t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
-        } catch { /* pode já existir */ }
+        // v2.33: certificado — grátis (cert_fee = 0) emite logo no SERVIDOR;
+        // com taxa, mostra o cartão de pedido (o cliente NÃO pode inserir —
+        // a política RLS antiga bloqueava o INSERT e o certificado nunca nascia)
+        if (certFee <= 0) {
+          try {
+            await api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: data.course.id } })
+            setHasCert(true)
+            toast.success('🎓 ' + t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
+          } catch { /* pode já existir */ }
+        } else {
+          toast.success('🎓 ' + t('st.completed') + ' 100%! ' + t('cert.completedHint'))
+        }
       } else toast.success(t('st.completedLesson'))
       const r = await api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId })
       setData(r.data)
@@ -452,6 +472,26 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           </div>
         </div>
       </div>
+
+      {/* v2.33: certificado — curso concluído a 100% */}
+      {enrollDone && hasCert && (
+        <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-issued">
+          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2"><Award className="w-4 h-4" /> {t('cert.issued')}</p>
+          <Button size="sm" variant="outline" onClick={() => navigate('profile')}>{t('cert.viewProfile')}</Button>
+        </div>
+      )}
+      {enrollDone && !hasCert && certFee > 0 && (
+        <div className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-cta">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm">{t('cert.available')} — {fmtMoney(certFee, 'MZN')}</p>
+              <p className="text-xs text-muted-foreground">{t('cert.feeHint')}</p>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setCertOpen(true)} data-testid="cert-open">{t('cert.get')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-4 gap-6">
         {/* player */}
@@ -708,7 +748,128 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 
       {/* v2.29: sala Jitsi embutida desta aula */}
       <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
+
+      {/* v2.33: pedido de certificado (taxa) */}
+      <CertificateDialog open={certOpen} onClose={() => setCertOpen(false)} courseId={courseId || ''} fee={certFee} title={data.course.title} />
     </div>
+  )
+}
+
+// ─── v2.33: pedido de certificado — taxa 250 MT (auto + manual) ──
+export function CertificateDialog({ open, onClose, courseId, fee, title }: {
+  open: boolean; onClose: () => void; courseId: string; fee: number; title?: string
+}) {
+  const { t } = useI18n()
+  const { settings, profile } = useApp()
+  const [done, setDone] = useState<'pending' | null>(null)
+  const [method, setMethod] = useState('')
+  const [reference, setReference] = useState('')
+  const [proof, setProof] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [autoBusy, setAutoBusy] = useState<string | null>(null)
+
+  const methods = (settings.payment_methods as { name: string; details: string; currency?: string }[]) || []
+  const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
+  const autoMethods = [
+    { id: 'stripe', name: 'Stripe', on: settings.pm_stripe_enabled === true },
+    { id: 'paypal', name: 'PayPal', on: settings.pm_paypal_enabled === true },
+    { id: 'mpesa', name: 'M-Pesa', on: settings.pm_mpesa_enabled === true },
+    { id: 'emola', name: 'e-Mola', on: settings.pm_emola_enabled === true },
+  ].filter((m) => m.on)
+  const selMethod = methods.find((m) => m.name === method)
+
+  // reset ao reabrir
+  useEffect(() => {
+    if (open) { setDone(null); setMethod(''); setReference(''); setProof(null) }
+  }, [open])
+
+  const payAuto = async (provider: string) => {
+    if (!profile) return
+    setAutoBusy(provider)
+    try {
+      const r = await api.paymentsCheckout({ provider, kind: 'certificate', course_id: courseId, phone: '' })
+      if (r.redirect_url) { window.location.href = r.redirect_url; return }
+      if (r.instruction) { toast.success(r.instruction); setDone('pending') }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
+  }
+
+  const submitManual = async () => {
+    if (!profile || !method || !proof) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      // o preço é definido no SERVIDOR (pay_kind certificate → cert_fee)
+      await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', course_id: courseId, method, reference, proof_base64: proof } })
+      toast.success(t('cert.sent'))
+      setDone('pending')
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" data-testid="cert-dialog">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Award className="w-5 h-5 text-amber-500" /> {t('cert.dialogTitle')}</DialogTitle>
+        </DialogHeader>
+        {done === 'pending' ? (
+          <div className="py-6 text-center space-y-3">
+            <Clock className="w-10 h-10 text-amber-500 mx-auto" />
+            <p className="font-semibold">{t('pay.pending')}</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">{t('cert.pendingInfo')}</p>
+            <Button variant="outline" onClick={onClose}>{t('c.close')}</Button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {title && <p className="text-sm text-muted-foreground -mt-1 truncate">{title}</p>}
+            <div className="rounded-xl border bg-muted/40 p-3 text-center">
+              <p className="text-xs text-muted-foreground">{t('cert.feeLabel')}</p>
+              <p className="text-2xl font-bold text-primary" dir="ltr">{fmtMoney(fee, 'MZN')}</p>
+              {autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal') && (
+                <p className="text-xs text-muted-foreground mt-1" dir="ltr">≈ {fmtUsd(toUsd(fee, usdRate))} USD ({usdRate} MT/USD)</p>
+              )}
+            </div>
+            {autoMethods.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('pay.autoTitle')}</p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {autoMethods.map((m) => (
+                    <Button key={m.id} variant="outline" size="sm" disabled={!!autoBusy} onClick={() => void payAuto(m.id)} data-testid={`cert-auto-${m.id}`}>
+                      {autoBusy === m.id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5 mr-1.5" />} {m.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {methods.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('pay.manualTitle')}</p>
+                <Select value={method} onValueChange={setMethod}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
+                  <SelectContent>{methods.map((m) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}</SelectContent>
+                </Select>
+                {selMethod?.details && (
+                  <p className="text-xs bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words">💡 {selMethod.details}</p>
+                )}
+                {selMethod?.currency === 'USD' && (
+                  <p className="text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2">
+                    {t('ck.usdManual').replace('{usd}', fmtUsd(toUsd(fee, usdRate))).replace('{rate}', String(usdRate))}
+                  </p>
+                )}
+                <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`${t('st.reference')} (${t('c.optional')})`} />
+                <label className="flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                  <Upload className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{proof ? '✓ ' + t('asg.fileReady') : t('st.proofHint')}</span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+                    onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
+                </label>
+                <Button className="w-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="cert-submit">
+                  {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} {t('ck.sendPending')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -744,7 +905,11 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [done, setDone] = useState<'pending' | null>(null)
 
-  const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+  const methods = (settings.payment_methods as { name: string; details: string; currency?: string }[]) || []
+  // v2.33: taxa de conversão MZN→USD (1 USD = X MT) — mostrada ao utilizador;
+  // a conversão COBRADA pelos provedores em USD é feita sempre no servidor
+  const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
+  const methodCurrency = (name: string): string => methods.find((m) => m.name === name)?.currency || 'MZN'
   const autoMethods = [
     { id: 'stripe', name: 'Stripe', desc: t('pay.stripeDesc'), on: settings.pm_stripe_enabled === true },
     { id: 'paypal', name: 'PayPal', desc: t('pay.paypalDesc'), on: settings.pm_paypal_enabled === true },
@@ -784,6 +949,11 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
   const basePrice = Number(course ? (course.discount_price ?? course.price ?? 0) : 0)
   const finalPrice = meritFree || shopVip || hasQuota ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
+  // v2.33: total a pagar + equivalente em USD (métodos que cobram em USD)
+  const payableTotal = couponInfo?.valid ? (couponInfo.final_amount ?? finalPrice) : finalPrice
+  const showUsd = tab === 'manual'
+    ? !!method && methodCurrency(method) === 'USD'
+    : autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal')
 
   const enrollFree = async () => {
     if (!profile || !courseId) return
@@ -923,7 +1093,13 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
             <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('ck.subtotal')}</span><span className="line-through text-muted-foreground">{fmtMoney(basePrice, course.currency)}</span></div>
             {meritPct > 0 && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</span><span>−{meritPct}%</span></div>}
             {couponInfo?.valid && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('st.coupon')} {coupon.trim().toUpperCase()}</span><span>−{couponInfo.discount_percent}%</span></div>}
-            <div className="flex justify-between gap-2 font-bold text-base"><span>{t('ck.total')}</span><span data-testid="checkout-total">{fmtMoney(couponInfo?.valid ? (couponInfo.final_amount ?? finalPrice) : finalPrice, course.currency)}</span></div>
+            <div className="flex justify-between gap-2 font-bold text-base"><span>{t('ck.total')}</span><span data-testid="checkout-total">{fmtMoney(payableTotal, course.currency)}</span></div>
+            {showUsd && (
+              <div className="flex justify-between gap-2 text-muted-foreground" data-testid="checkout-usd">
+                <span>{t('ck.usdEquiv')}</span>
+                <span dir="ltr" className="font-semibold text-foreground">{fmtUsd(toUsd(payableTotal, usdRate))} <span className="text-xs font-normal">({usdRate} MT/USD)</span></span>
+              </div>
+            )}
           </div>
           <div className="border-t mt-4 pt-4">
             <Label>{t('st.coupon')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
@@ -956,6 +1132,11 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
 
           {tab === 'auto' && autoMethods.length > 0 && (
             <div className="space-y-3" data-testid="checkout-auto">
+              {autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal') && (
+                <p className="text-xs text-muted-foreground bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2" data-testid="checkout-usd-auto">
+                  {t('ck.usdAuto').replace('{usd}', fmtUsd(toUsd(payableTotal, usdRate))).replace('{rate}', String(usdRate))}
+                </p>
+              )}
               <div className="grid sm:grid-cols-2 gap-2">
                 {autoMethods.map((m) => (
                   <Button key={m.id} variant="outline" className="justify-start"
@@ -993,8 +1174,13 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
                 </Select>
               </div>
               {method && methods.find((m) => m.name === method)?.details && (
-                <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2">
+                <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words">
                   💡 {methods.find((m) => m.name === method)?.details}
+                </p>
+              )}
+              {method && methodCurrency(method) === 'USD' && (
+                <p className="text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2" data-testid="checkout-manual-usd">
+                  {t('ck.usdManual').replace('{usd}', fmtUsd(toUsd(payableTotal, usdRate))).replace('{rate}', String(usdRate))}
                 </p>
               )}
               <div className="grid sm:grid-cols-2 gap-4">
@@ -1055,10 +1241,13 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [quotaLeft, setQuotaLeft] = useState(0)
   const [meritInfo, setMeritInfo] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [enrolling, setEnrolling] = useState(false)
-  const methods = (settings.payment_methods as { name: string; details: string }[]) || []
+  const methods = (settings.payment_methods as { name: string; details: string; currency?: string }[]) || []
   // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa quota do grant
   const shopVip = isVip && vipSource !== 'premium'
   const hasQuota = quotaLeft > 0
+  // v2.33: conversão MZN→USD mostrada para métodos/provedores que cobram em USD
+  const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
+  const methodCurrency = (name: string): string => methods.find((m) => m.name === name)?.currency || 'MZN'
 
   // v2.18: provedores automáticos activos (segredos nunca chegam ao cliente — só flags)
   const autoMethods = [
@@ -1179,6 +1368,8 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
 
   if (!profile) return <Empty title="Sessão necessária" />
 
+  const selCourse = courses.find((c) => c.id === sel)
+
   const checkCoupon = async () => {
     if (!coupon.trim() || !sel) return
     setCheckingCoupon(true)
@@ -1218,8 +1409,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </div>
         </div>
         {method && methods.find((m) => m.name === method)?.details && (
-          <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3">
+          <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3 break-words">
             💡 {methods.find((m) => m.name === method)?.details}
+          </p>
+        )}
+        {/* v2.33: método que cobra em USD — mostra o equivalente do curso escolhido */}
+        {method && methodCurrency(method) === 'USD' && selCourse && (
+          <p className="text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2 mt-3" data-testid="payments-manual-usd">
+            {t('ck.usdManual').replace('{usd}', fmtUsd(toUsd(Number(selCourse.discount_price || selCourse.price || 0), usdRate))).replace('{rate}', String(usdRate))}
           </p>
         )}
 

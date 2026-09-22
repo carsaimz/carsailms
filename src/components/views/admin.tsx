@@ -1918,7 +1918,7 @@ export function SettingsAdmin() {
   }
 
   const upd = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
-  const methods = (form.payment_methods as { name: string; details: string; icon?: string }[]) || []
+  const methods = (form.payment_methods as { name: string; details: string; icon?: string; currency?: string }[]) || []
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-10" data-testid="admin-settings">
@@ -2063,7 +2063,7 @@ export function SettingsAdmin() {
             <div className="border-t pt-4" />
             <p className="text-sm font-semibold">{t('pay.manualTitle')} ({t('pay.manualHint')})</p>
             {methods.map((m, i) => (
-              <div key={i} className="grid sm:grid-cols-[auto_1fr_1fr_auto] gap-2 items-center">
+              <div key={i} className="grid sm:grid-cols-[auto_1fr_1fr_7rem_auto] gap-2 items-center">
                 <Select value={m.icon || 'Smartphone'} onValueChange={(v) => { const arr = [...methods]; arr[i] = { ...m, icon: v }; upd('payment_methods', arr) }}>
                   <SelectTrigger className="w-16"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -2075,10 +2075,20 @@ export function SettingsAdmin() {
                 </Select>
                 <Input value={m.name} onChange={(e) => { const arr = [...methods]; arr[i] = { ...m, name: e.target.value }; upd('payment_methods', arr) }} placeholder="M-Pesa" />
                 <Input value={m.details} onChange={(e) => { const arr = [...methods]; arr[i] = { ...m, details: e.target.value }; upd('payment_methods', arr) }} placeholder={t('ad.payDetails')} />
+                {/* v2.33: moeda do método — USD mostra o equivalente convertido no checkout */}
+                <Select value={m.currency || 'MZN'} onValueChange={(v) => { const arr = [...methods]; arr[i] = { ...m, currency: v }; upd('payment_methods', arr) }}>
+                  <SelectTrigger className="w-[7rem]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MZN">MZN</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="ZAR">ZAR</SelectItem>
+                    <SelectItem value="EUR">EUR</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => upd('payment_methods', methods.filter((_, x) => x !== i))}><Trash2 className="w-4 h-4" /></Button>
               </div>
             ))}
-            <Button variant="outline" onClick={() => upd('payment_methods', [...methods, { name: '', details: '', icon: 'Smartphone' }])}>
+            <Button variant="outline" onClick={() => upd('payment_methods', [...methods, { name: '', details: '', icon: 'Smartphone', currency: 'MZN' }])}>
               <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
             </Button>
 
@@ -2126,6 +2136,24 @@ export function SettingsAdmin() {
                   <Input type="number" min={1} max={100} value={String(form.prem_coupon_discount ?? 50)} onChange={(e) => upd('prem_coupon_discount', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-prem-coupon-discount" /></div>
               </div>
               <p className="text-xs text-muted-foreground">{t('set.premBenefitsHint')}</p>
+            </div>
+
+            {/* v2.33: certificado · mínimos de saque · conversão de moeda */}
+            <div className="border-t pt-4 space-y-3" data-testid="cert-wd-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-amber-500" /> {t('set.certWdTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.certWdHint')}</p>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div><Label>{t('set.certFee')}</Label>
+                  <Input type="number" min={0} value={String(form.cert_fee ?? 250)} onChange={(e) => upd('cert_fee', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-cert-fee" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('set.certFeeHint')}</p></div>
+                <div><Label>{t('set.usdRate')}</Label>
+                  <Input type="number" min={0.01} step={0.01} value={String(form.usd_mzn_rate ?? 64)} onChange={(e) => upd('usd_mzn_rate', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-usd-rate" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('set.usdRateHint')}</p></div>
+                <div><Label>{t('set.wdMinVerified')}</Label>
+                  <Input type="number" min={0} value={String(form.wd_min_verified ?? 2500)} onChange={(e) => upd('wd_min_verified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-verified" /></div>
+                <div><Label>{t('set.wdMinUnverified')}</Label>
+                  <Input type="number" min={0} value={String(form.wd_min_unverified ?? 5000)} onChange={(e) => upd('wd_min_unverified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-unverified" /></div>
+              </div>
             </div>
 
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>

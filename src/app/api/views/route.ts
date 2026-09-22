@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
+import { minWithdrawalAmount } from '@/lib/withdrawals'
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -1451,12 +1452,8 @@ async function handleViews(req: NextRequest) {
           if (w.status === 'paid') paidTotal += Number(w.amount || 0)
           else reserved += Number(w.amount || 0)
         }
-        let minAmount = 50
-        try {
-          const s = await C.from('site_settings').select('value').eq('key', 'wd_min_amount').maybeSingle()
-          const n = Number((s.data as Record<string, unknown> | null)?.value)
-          if (!isNaN(n) && n > 0) minAmount = n
-        } catch { /* padrão */ }
+        // v2.33: mínimo de saque por verificação — 2.500 MT verificado · 5.000 MT não verificado
+        const minAmount = await minWithdrawalAmount(uid)
         const netTotal = instructorTotal + institutionTotal
         const data = {
           summary: {

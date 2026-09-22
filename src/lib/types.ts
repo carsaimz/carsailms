@@ -160,6 +160,10 @@ export interface Payment {
   // v2.18: provedor automático + referência de checkout
   provider?: string | null
   checkout_ref?: string | null
+  // v2.23/2.33: assinatura (prem_plan) e tipo de pagamento (curso/certificado)
+  prem_plan?: 'monthly' | 'yearly' | null
+  pay_kind?: 'course' | 'premium' | 'certificate' | string | null
+  coupon_code?: string | null
   created_at: string
   // agregados
   user_name?: string

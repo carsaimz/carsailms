@@ -118,12 +118,70 @@ export async function ensureVipForPayment(paymentId: string): Promise<void> {
   } catch { /* silencioso */ }
 }
 
+// ══════════════════════════════════════════════════════════════
+// v2.33 — Certificados com taxa (250 MT por omissão)
+//   A emissão passa a SERVIDOR-side: a política RLS "cert_admin"
+//   bloqueava o INSERT client-side (os certificados automáticos
+//   antigos nunca chegaram a ser criados). O certificado é emitido
+//   quando o pagamento da taxa é aprovado — ou logo que o curso é
+//   concluído, quando cert_fee = 0.
+// ══════════════════════════════════════════════════════════════
+
+/** Taxa do certificado em MT (site_settings cert_fee — 0 = grátis). */
+export async function certFeeAmount(): Promise<number> {
+  try {
+    const r = await db().from('site_settings').select('value').eq('key', 'cert_fee').maybeSingle()
+    const n = Number((r.data as Record<string, unknown> | null)?.value)
+    return !isNaN(n) && n >= 0 ? n : 250
+  } catch { return 250 }
+}
+
+/** Serial legível: CARS-XXXXXX-2026-XXXXXX (idêntico ao formato antigo). */
+function genCertSerial(courseId: string): string {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const pick = (n: number) => Array.from({ length: n }, () => abc[Math.floor(Math.random() * abc.length)]).join('')
+  return `CARS-${courseId.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${pick(6)}`
+}
+
+/** Emite o certificado de um estudante num curso concluído (idempotente). */
+export async function issueCertificate(userId: string, courseId: string): Promise<{ ok: boolean; already?: boolean; serial?: string; error?: string }> {
+  const client = db()
+  try {
+    const ex = await client.from('certificates').select('serial').eq('user_id', userId).eq('course_id', courseId).maybeSingle()
+    const existing = ex.data as unknown as { serial: string } | null
+    if (existing) return { ok: true, already: true, serial: existing.serial }
+  } catch { /* continua — tabela pode estar em falta */ }
+  const serial = genCertSerial(courseId)
+  const ins = await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial } as never)
+  if (ins.error) return { ok: false, error: 'Falha ao emitir certificado' }
+  // notificação in-app + e-mail/push quando activos
+  client.from('notifications').insert({
+    user_id: userId,
+    title: 'Certificado emitido',
+    message: 'O teu certificado já está disponível no perfil — secção Certificados.',
+    type: 'success',
+    link: 'profile',
+  } as never).then(() => {}, () => {})
+  return { ok: true, serial }
+}
+
+/** v2.33: garante a emissão do certificado quando o pagamento da taxa fica aprovado. */
+export async function ensureCertificateForPayment(paymentId: string): Promise<void> {
+  try {
+    const pr = await db().from('payments').select('user_id, course_id, pay_kind, status').eq('id', paymentId).maybeSingle()
+    const pay = pr.data as unknown as { user_id: string; course_id: string | null; pay_kind: string | null; status: string } | null
+    if (pay?.status === 'approved' && pay.pay_kind === 'certificate' && pay.course_id) {
+      await issueCertificate(pay.user_id, pay.course_id)
+    }
+  } catch { /* silencioso */ }
+}
+
 /** Aprova um pagamento de curso e cria a inscrição (idempotente).
  *  v2.26: se o pagamento for de assinatura (prem_plan), cria o grant Premium em vez de inscrever. */
 export async function approveCoursePayment(paymentId: string): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const client = db()
   const pr = await client.from('payments').select('*').eq('id', paymentId).maybeSingle()
-  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; status: string; prem_plan?: string | null }) | null
+  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; status: string; prem_plan?: string | null; pay_kind?: string | null }) | null
   if (!pay) return { ok: false, error: 'Pagamento não encontrado' }
   if (pay.status === 'approved') return { ok: true, already: true }
 
@@ -133,6 +191,9 @@ export async function approveCoursePayment(paymentId: string): Promise<{ ok: boo
   // v2.26: assinatura Premium — grant com quota/cupão + VIP cosmético (sem inscrição em curso)
   if (pay.prem_plan) {
     await grantPremium(pay.user_id, pay.prem_plan, paymentId)
+  } else if (pay.pay_kind === 'certificate') {
+    // v2.33: taxa de certificado — emite o certificado (sem inscrição/comissões)
+    if (pay.course_id) await issueCertificate(pay.user_id, pay.course_id)
   } else if (pay.course_id) {
     // cria a inscrição se ainda não existir (auto-confirmação do fluxo automático)
     try {

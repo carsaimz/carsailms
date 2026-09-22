@@ -1,7 +1,9 @@
 // Carsai LMS — v2.18: checkout automático (Stripe/PayPal/M-Pesa/e-Mola)
-// POST { provider, kind: 'course'|'donation'|'premium', course_id?, plan?, donation?: {...}, phone?, amount?, email?, donor_name? }
+// POST { provider, kind: 'course'|'donation'|'premium'|'certificate', course_id?, plan?, donation?: {...}, phone?, amount?, email?, donor_name? }
 // Cria a linha pendente (payments|donations), chama o provedor e devolve
 // redirect (stripe/paypal) ou instrução (mpesa/emola push).
+// v2.33: métodos em USD — o montante MZN é convertido no SERVIDOR com a taxa
+// usd_mzn_rate (1 USD = X MT) para Stripe/PayPal; certificado com taxa 250 MT.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -21,12 +23,12 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
 
   const provider = String(body.provider || '') as ProviderId
-  const kind = body.kind === 'donation' ? 'donation' : body.kind === 'premium' ? 'premium' : 'course'
+  const kind = body.kind === 'donation' ? 'donation' : body.kind === 'premium' ? 'premium' : body.kind === 'certificate' ? 'certificate' : 'course'
   if (!['stripe', 'paypal', 'mpesa', 'emola'].includes(provider)) {
     return NextResponse.json({ error: 'Método de pagamento desconhecido' }, { status: 400 })
   }
 
-  // doações anónimas não exigem sessão; pagamento de curso/premium exige
+  // doações anónimas não exigem sessão; pagamento de curso/premium/certificado exige
   if (kind !== 'donation' && !su?.profile) {
     return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
   }
@@ -36,6 +38,12 @@ export async function POST(req: NextRequest) {
   if (!status?.enabled || !status.configured) {
     return NextResponse.json({ error: `${status?.name || provider} não está activo — configura-o no painel admin` }, { status: 400 })
   }
+
+  // v2.33: taxa de conversão MZN→USD (1 USD = X MT) — configurable no admin
+  const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
+  const inUsd = provider === 'stripe' || provider === 'paypal'
+  const toProviderAmount = (mzn: number): number =>
+    inUsd ? Math.max(0.5, Math.round((mzn / usdRate) * 100) / 100) : Math.round(mzn)
 
   const origin = req.headers.get('origin') || new URL(req.url).origin
 
@@ -52,11 +60,12 @@ export async function POST(req: NextRequest) {
       if (sMap.prem_enabled === false) {
         return NextResponse.json({ error: 'A assinatura Premium não está activa' }, { status: 400 })
       }
-      const amount = Number(plan === 'monthly' ? sMap.prem_price_monthly : sMap.prem_price_yearly) || 0
-      if (amount <= 0) {
+      const amountMzn = Number(plan === 'monthly' ? sMap.prem_price_monthly : sMap.prem_price_yearly) || 0
+      const amount = toProviderAmount(amountMzn)
+      if (amountMzn <= 0) {
         return NextResponse.json({ error: 'Assinatura sem preço definido — configura no painel admin' }, { status: 400 })
       }
-      const currency = provider === 'stripe' || provider === 'paypal' ? status.currency : 'MZN'
+      const currency = inUsd ? status.currency : 'MZN'
       const planLabel = plan === 'monthly' ? 'Mensal' : 'Anual'
 
       const ins = await db().from('payments').insert({
@@ -80,6 +89,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, payment_id: paymentId, redirect_url: r.redirectUrl || null, instruction: r.instruction || null })
     }
 
+    // ── v2.33: taxa de certificado (250 MT por omissão) ──
+    if (kind === 'certificate') {
+      const courseId = String(body.course_id || '')
+      if (!courseId) return NextResponse.json({ error: 'Curso em falta' }, { status: 400 })
+      const uid = su!.profile!.id
+      const [cr, en] = await Promise.all([
+        db().from('courses').select('id, title, currency').eq('id', courseId).maybeSingle(),
+        db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle(),
+      ])
+      const course = cr.data as unknown as { id: string; title: string; currency: string } | null
+      const enr = en.data as unknown as { progress: number; is_completed: boolean } | null
+      if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+      if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) {
+        return NextResponse.json({ error: 'Completa o curso a 100% para pedir o certificado' }, { status: 400 })
+      }
+      const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
+      if (ex.data) return NextResponse.json({ error: 'O certificado deste curso já foi emitido' }, { status: 400 })
+      const feeRow = await db().from('site_settings').select('value').eq('key', 'cert_fee').maybeSingle()
+      const feeMzn = Number((feeRow.data as Record<string, unknown> | null)?.value)
+      const fee = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
+      const amount = toProviderAmount(fee)
+      const currency = inUsd ? status.currency : 'MZN'
+
+      const ins = await db().from('payments').insert({
+        user_id: uid, course_id: course.id, method: status.name, provider, pay_kind: 'certificate',
+        amount, currency, status: 'pending', reference: null,
+        note: `Taxa de certificado — ${course.title.slice(0, 120)}`,
+      } as never).select('id').single()
+      if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
+      const paymentId = (ins.data as unknown as { id: string }).id
+
+      const r = await createCheckout({
+        provider, amount, currency, description: `Carsai LMS — Certificado: ${course.title}`.slice(0, 120),
+        kind: 'course', refId: paymentId, origin,
+      }, { phone: String(body.phone || '') })
+
+      if (!r.ok) {
+        await db().from('payments').delete().eq('id', paymentId)
+        return NextResponse.json({ error: r.error || 'Falha no checkout' }, { status: 502 })
+      }
+      if (r.providerRef) await db().from('payments').update({ checkout_ref: r.providerRef } as never).eq('id', paymentId)
+      return NextResponse.json({ ok: true, payment_id: paymentId, redirect_url: r.redirectUrl || null, instruction: r.instruction || null, amount, currency, usd_rate: usdRate })
+    }
+
     if (kind === 'course') {
       const courseId = String(body.course_id || '')
       const pr = await db().from('courses').select('id, title, price, discount_price, currency, is_free').eq('id', courseId).maybeSingle()
@@ -87,11 +140,11 @@ export async function POST(req: NextRequest) {
       if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
       if (course.is_free) return NextResponse.json({ error: 'Curso gratuito — inscreve-te directamente' }, { status: 400 })
 
+      // v2.33: conversão MZN→USD no SERVIDOR (a taxa usd_mzn_rate é do admin —
+      // o cliente nunca define o montante cobrado pelos provedores)
       const amountMzn = Number(course.discount_price || course.price || 0)
-      const amount = provider === 'stripe' || provider === 'paypal'
-        ? Number(body.amount || amountMzn) // conversão cambial definida pelo admin nas definições
-        : amountMzn
-      const currency = provider === 'stripe' || provider === 'paypal' ? status.currency : 'MZN'
+      const amount = toProviderAmount(amountMzn)
+      const currency = inUsd ? status.currency : 'MZN'
 
       const ins = await db().from('payments').insert({
         user_id: su!.profile!.id, course_id: course.id, method: status.name,
@@ -111,7 +164,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: r.error || 'Falha no checkout' }, { status: 502 })
       }
       if (r.providerRef) await db().from('payments').update({ checkout_ref: r.providerRef } as never).eq('id', paymentId)
-      return NextResponse.json({ ok: true, payment_id: paymentId, redirect_url: r.redirectUrl || null, instruction: r.instruction || null })
+      return NextResponse.json({ ok: true, payment_id: paymentId, redirect_url: r.redirectUrl || null, instruction: r.instruction || null, amount, currency, usd_rate: usdRate })
     }
 
     // ── doação ──
@@ -126,9 +179,11 @@ export async function POST(req: NextRequest) {
     } as never).select('id').single()
     if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar doação' }, { status: 500 })
     const donationId = (ins.data as unknown as { id: string }).id
+    const donAmount = Math.max(1, Math.round(Number(body.amount || 0)))
+    const donCurrency = inUsd ? status.currency : 'MZN'
 
     const r = await createCheckout({
-      provider, amount, currency: provider === 'stripe' || provider === 'paypal' ? status.currency : 'MZN',
+      provider, amount: inUsd ? toProviderAmount(donAmount) : donAmount, currency: donCurrency,
       description: 'Carsai LMS — doação', kind, refId: donationId, origin,
     }, { phone: String(body.phone || '') })
 
