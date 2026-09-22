@@ -1,3 +1,10 @@
+## [v2.39.1] — 2026-09-23
+
+### Correcções
+- fix: **o config.xml era XML inválido — a causa real dos builds Android falhados** — o comentário do cabeçalho continha `--` (ilegal dentro de comentários XML; "Parsing config.xml failed") e o config-file da v2.36 usava o prefixo `android:` **sem declarar `xmlns:android`** ("unbound prefix"); ambos corrigidos — o `cordova platform add android@14` agora analisa o ficheiro sem erros (o erro era invisível porque o cordova-cli 12 no Node 22 rebentava antes de o mostrar)
+- fix: **workflow legado Capacitor removido** — o build-and-release.yml (era pré-v2.25) duplicava o android-build com o fluxo obsoleto do Capacitor e falhava nas permissões de release ("Resource not accessible by integration"); removido — o android-build.yml é a pipeline mantida
+- fix: **workflow smoke** — filtro `branches` corrompido corrigido para `[main]` e retries da verificação de versão duplicados para 16×30 s (8 min), para deploys da Vercel mais lentos não derrubarem o teste
+
 ## [v2.39.0] — 2026-09-23
 
 ### Novas funcionalidades

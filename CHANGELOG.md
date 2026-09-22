@@ -1,3 +1,10 @@
+## [v2.39.1] — 2026-09-23
+
+### Fixes
+- fix: **config.xml was invalid XML — the real cause of the failed Android builds** — the header comment contained `--` (illegal inside XML comments; "Parsing config.xml failed") and the v2.36 `config-file` used the `android:` prefix **without declaring `xmlns:android`** ("unbound prefix"); both fixed — `cordova platform add android@14` parses cleanly now (the error had been invisible because cordova-cli 12 on Node 22 crashed before printing it)
+- fix: **legacy Capacitor workflow retired** — `build-and-release.yml` (pre-v2.25 era) duplicated android-build with the obsolete Capacitor flow and failed on release permissions ("Resource not accessible by integration"); removed — android-build.yml is the maintained pipeline
+- fix: **smoke workflow** — corrupted `branches` filter fixed to `[main]` and version-check retries doubled to 16×30 s (8 min) so slower Vercel deploys don't fail the check
+
 ## [v2.39.0] — 2026-09-23
 
 ### New features

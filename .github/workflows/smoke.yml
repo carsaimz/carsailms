@@ -34,6 +34,6 @@ jobs:
       - name: Smoke tests (versão + páginas + APIs)
         env:
           BASE_URL: https://carsailms.vercel.app
-          SMOKE_RETRIES: '8'
+          SMOKE_RETRIES: '16'
           SMOKE_WAIT_SECS: '30'
         run: node scripts/smoke.mjs

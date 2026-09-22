@@ -1068,3 +1068,20 @@ Stage Summary:
 - Bónus de CI: os dois workflows que falharam na v2.38.0 ficam reparados — Windows (repository+author+publish never) e Android (cordova 13 do projecto, fim do TypeError do Node 22)
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.39" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria @username (com backfill), amizades e os 4 grupos de tabelas
 - Deploy: commit em main → Vercel; tag v2.39.0 → dispara android-build + windows-build + build-and-release
+
+---
+Task ID: 40-b
+Agent: Super Z (main)
+Task: v2.39.1 — causa raiz do build Android (config.xml inválido), workflow legado removido, smoke reforçado
+
+Work Log:
+- Monitorização CI v2.39.0: windows-build SUCCESS (repository+author resolveram); android-build FALHOU em "Preparar plataforma Android" — com o cordova 13 do projecto o ERRO REAL finalmente apareceu: "Parsing config.xml failed"
+- Causa raiz (oculta desde a v2.27!): o comentário do cabeçalho do config.xml continha "--" (ilegal em comentários XML — o texto do comando "cordova build android --release" quebrou o parser); segunda quebra: o config-file da v2.36 (permissões RECORD_AUDIO) usava o prefixo "android:" sem declarar xmlns:android → "unbound prefix". Ambos corrigidos; config.xml valida em parser estrito (ElementTree)
+- NOTA: as builds tag-gated só começaram na v2.38 — por isso estas quebras nunca tinham sido detectadas
+- Workflow legado build-and-release.yml (era Capacitor pré-v2.25) removido: duplicava o android-build, falhava nas permissões de release ("Resource not accessible by integration") e corria com bun/deps obsoletos; android-build.yml é a pipeline mantida
+- smoke.yml: filtro branches corrigido para [main] e SMOKE_RETRIES 8→16 (a falha v2.39.0 do smoke foi corrida de timing — correu com o deploy anterior ainda a propagar; produção confirmada com rodapé v2.39.0 logo após)
+- Bump 2.39.1; CHANGELOG ×2 com secção v2.39.1
+
+Stage Summary:
+- v2.39.1 desenterra e corrige a causa real dos builds Android falhados (XML inválido escondido pelo bug de exit code do cordova 12/Node 22) — o android-build volta a ter via livre até ao Gradle
+- Tag v2.39.1 aciona android-build + windows-build de novo
