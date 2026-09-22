@@ -907,3 +907,27 @@ Stage Summary:
 - v2.32 fecha o pedido: as comissões (20/25% independente · 10%+10% instituição) são descontadas ANTES do crédito — o formador só vê e levanta o líquido; página de Saques com métodos de pagamento (M-Pesa/e-Mola/mKesh auto · banco/other manual), pedido com saldo validado no servidor e fluxo pendente → aprovado → pago (ou recusado com devolução ao saldo), tudo aprovado pelo admin com notificações
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.32" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria payout_methods/withdrawals e wd_min_amount=50
 - Deploy: commit em main → Vercel; smoke workflow corre após o deploy
+
+---
+Task ID: 34
+Agent: Super Z (main)
+Task: v2.33 — certificados pagos (250 MT), mínimo de saque por verificação (2500/5000 MT), conversão MZN→USD, Premium responsivo, logo no herói, últimos posts
+
+Work Log:
+- Schema v2.33 (idempotente, pglast 543 statements): payments.pay_kind (course/premium/certificate) + seeds wd_min_verified=2500, wd_min_unverified=5000, cert_fee=250, usd_mzn_rate=64
+- Certificado pago (pedido: "taxa de certificado é 250 MT"): descoberto bug silencioso — a emissão automática client-side era bloqueada pela RLS cert_admin (o insert do estudante falhava e o catch engolia); agora a emissão é SERVIDOR-side: certFeeAmount/issueCertificate/ensureCertificateForPayment em payments-approve.ts; CheckoutPage → cartão dourado no LearnPage quando 100% concluído + CertificateDialog (auto: kind='certificate' no /api/payments/checkout com validação de conclusão/duplicado/taxa; manual: insert payments pay_kind='certificate' com preço no servidor); aprovação (admin manual + approveCoursePayment automático) emite o certificado e notifica; cert_fee=0 → emissão grátis validada no servidor no insert de certificates
+- Mínimo de saque por verificação (pedido: "entre 5000, para não verificados, a 2500, para verificados"): minWithdrawalAmount(userId) lê profiles.verified → wd_min_verified/wd_min_unverified (fallback wd_min_amount → 2500/5000); aplicado no insert de withdrawals (/api/data) e no wd_overview (/api/views); a página de saques mostra o mínimo correcto automaticamente
+- Conversão MZN→USD (pedido: "cálculo automático para USD"): settings payment_methods ganham currency (MZN/USD/ZAR/EUR — editor admin); usd_mzn_rate no admin (padrão 64); /api/payments/checkout converte no SERVIDOR para Stripe/PayPal (corrigido bug: preço MT era cobrado como USD directo no curso E no Premium); cliente mostra equivalente: checkout (total + dica auto + dica manual USD), Premium (preços dos planos + dica no método), CertificateDialog; helpers toUsd/fmtUsd em client.ts
+- Premium responsivo (pedido: "nomes longos esticam a página lateralmente"): causa raiz no ui/select.tsx — SelectTrigger w-fit sem limite (whitespace-nowrap) + itens que não quebravam; fix: trigger max-w-full + min-w-0 + valor truncado (flex-1/overflow-hidden), SelectContent max-w-(--radix-select-content-available-width), SelectItem whitespace-normal break-words; PremiumPage mostra só o NOME no select e os detalhes/nº de conta numa dica abaixo com break-words
+- Hero com logo (pedido: "adicione logo no hero (preto/vermelho)"): logo.svg em azulejo preto com anel branco + glow gradiente rose-600 + luz ambiente vermelha no fundo do herói (data-testid=hero-logo)
+- Últimos posts (pedido: "secção de últimos posts abaixo de cursos em destaque"): HomePage carrega blog_list e mostra os 3 posts mais recentes (capa/título/resumo/autor/data) em secção própria com "Ver todos" → blog (data-testid=home-posts)
+- Admin: novo bloco "Certificados, saques e moeda" (cert_fee + usd_mzn_rate + wd_min_verified + wd_min_unverified) e selector de moeda por método de pagamento; settings/route.ts PUBLIC_DEFAULTS += cert_fee/usd_mzn_rate/wd_min_*/prem_coupon_discount
+- i18n: scripts/add_i18n_v233.py — 23 chaves × 8 (cert.* 10, ck.usd* 3, h.posts* 2, set.* 8); i18n-check 1866 × 8 = 0 em falta
+- Bump 2.33.0 (bump-version.mjs: package.json, config.xml 23300, desktop, rodapé); CHANGELOG ×2 e ROADMAP ×2
+- Validação: tsc 0 erros; eslint 0 erros (3 warnings pré-existentes); npm run build OK; pglast 543 OK
+- Git: commit 11d4eb7 → main; Vercel deploy confirmado (rodapé v2.33.0 em produção); /api/settings 200 com defaults novos
+
+Stage Summary:
+- v2.33 fecha os 5 pedidos da ronda: certificado de estudante passa a custar 250 MT (com emissão no servidor após aprovação — e agora funciona, pois a RLS bloqueava tudo antes), mínimo de saque 2 500 MT verificado / 5 000 MT não verificado, conversão automática MZN→USD no checkout (moeda por método + taxa configurável + conversão server-side para Stripe/PayPal), página Premium sem esticamento lateral e herói com logo preto/vermelho + últimos posts
+- Sem passos obrigatórios do utilizador — os defaults novos funcionam sem re-aplicar o schema; para tornar os valores editáveis na BD (Admin → Definições → Certificados/saques/moeda), re-aplicar o schema v2.33 (idempotente)
+- Deploy: commit 11d4eb7 em main → Vercel (verificado em produção)
