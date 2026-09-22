@@ -2060,7 +2060,7 @@ export function InstructorProfile() {
       </section>
 
       <MyCosmeticsSection core={core} />
-      <CollectionsSection certs={core.certs} badges={core.badges} />
+      <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} />
       <ProfileEditCard core={core} />
     </div>
   )

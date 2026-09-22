@@ -756,8 +756,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 }
 
 // ─── v2.33: pedido de certificado — taxa 250 MT (auto + manual) ──
-export function CertificateDialog({ open, onClose, courseId, fee, title }: {
-  open: boolean; onClose: () => void; courseId: string; fee: number; title?: string
+// ─── v2.35: também certificado de TRILHA (pathId) — title recebe o nome da trilha ──
+export function CertificateDialog({ open, onClose, courseId, fee, title, pathId }: {
+  open: boolean; onClose: () => void; courseId?: string; fee: number; title?: string; pathId?: string
 }) {
   const { t } = useI18n()
   const { settings, profile } = useApp()
@@ -787,7 +788,7 @@ export function CertificateDialog({ open, onClose, courseId, fee, title }: {
     if (!profile) return
     setAutoBusy(provider)
     try {
-      const r = await api.paymentsCheckout({ provider, kind: 'certificate', course_id: courseId, phone: '' })
+      const r = await api.paymentsCheckout({ provider, kind: 'certificate', ...(pathId ? { path_id: pathId } : { course_id: courseId }), phone: '' })
       if (r.redirect_url) { window.location.href = r.redirect_url; return }
       if (r.instruction) { toast.success(r.instruction); setDone('pending') }
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
@@ -797,8 +798,12 @@ export function CertificateDialog({ open, onClose, courseId, fee, title }: {
     if (!profile || !method || !proof) return toast.error(t('c.error'))
     setBusy(true)
     try {
-      // o preço é definido no SERVIDOR (pay_kind certificate → cert_fee)
-      await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', course_id: courseId, method, reference, proof_base64: proof } })
+      // o preço é definido no SERVIDOR (pay_kind certificate → cert_fee / path_cert_fee)
+      if (pathId) {
+        await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', path_id: pathId, method, reference, proof_base64: proof } })
+      } else {
+        await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', course_id: courseId, method, reference, proof_base64: proof } })
+      }
       toast.success(t('cert.sent'))
       setDone('pending')
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }

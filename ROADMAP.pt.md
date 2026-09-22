@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.35 — certificados de trilha, push real (Web Push/VAPID), monitorização (2026-09-22)
+- [x] **Certificados de trilha**: concluir todos os cursos publicados de uma trilha → cartão dourado em *As minhas trilhas* → pedido pago (auto + manual, taxa `path_cert_fee` 250 MT, 0 = grátis) emitido **no servidor na aprovação**; seriais `CARSP-…` verificáveis em `/verify` com o **tipo** (curso/trilha) / path certificates with public verification
+- [x] **Push real (Web Push/VAPID)**: permissão, service worker `/sw.js`, subscrições guardadas no servidor, subs expiradas limpas (404/410); admin gera as chaves com um botão (sem terminal); FCM legado mantido para apps nativas / real browser push with VAPID
+- [x] **Cartão "Ativar push"** nos cinco perfis por área / push opt-in card on all area profiles
+- [x] **Monitorização de erros do cliente**: gancho global `onerror`/`unhandledrejection` → `/api/errors` (com limite, silencioso) → painel **Admin → Erros** (filtros, pilha, marcar resolvido, eliminar) / client error monitoring
+- [x] **Monitorização de uptime**: `uptime.yml` faz ping ao `/api/health` a cada 15 min, abre/actualiza issue 🚨 em falha e fecha automaticamente na recuperação; `/api/health` reporta versão + latência da BD / uptime monitoring with auto-issues
+- [x] i18n: 49 chaves novas × 8 idiomas — 2107 chaves, 0 em falta
+
 ### v2.34 — ferramentas, KYC completo, taxas 25–30% + materiais 15%, áreas /organisation e /partner, perfil por área (2026-09-22)
 - [x] **Ferramentas com catálogo**: nome, descrição e ícone por ferramenta + 3 novas — **Conversor MZN↔USD** (taxa da plataforma), **Calculadora de notas** (média ponderada + nota no exame) e **Checklist de estudos** (prazos e progresso)
 - [x] **KYC completo**: BI/Passaporte/Carta de condução (frente + verso), certificado + instituição, **CV**, **foto tipo passe**, nacionalidade — tudo base64 / complete KYC with every document in base64
@@ -343,7 +351,7 @@
 - [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
 - [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; rubricas por critérios ficam para iteração futura**
-- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor)**
+- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor); v2.35: certificado de trilha ao concluir todos os cursos (taxa editável, emissão no servidor, verificação pública)**
 - [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; v2.28: páginas "Ao vivo" dedicadas no formador (agendamento rápido + avisar alunos) e no estudante (próximas/a decorrer com entrada directa); embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
 - [x] Medalhas por avaliação de formadores — **v2.24: medalha automática "Crítico Construtivo" (first_review) na primeira avaliação; +15 pontos por avaliação já existiam (v2.8)**
@@ -365,13 +373,14 @@
 - [ ] Verificar o fluxo completo de recuperação de palavra-passe com SMTP real (pedir link → abrir e-mail → definir nova palavra-passe)
 
 ### P4 — Plataforma e infra
-- [ ] Notificações push reais (Firebase FCM) configuradas no admin + na app
+- [x] Notificações push reais — **v2.35: Web Push/VAPID activo na web+PWA (chaves geradas no admin); push na app nativa via plugin FCM permanece opcional**
+- [x] Monitorização — **v2.35: `/api/health` + workflow de uptime com issues automáticas + painel de relatórios de erro (Admin → Erros); Sentry externo permanece opcional**
 - [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
 - [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); cache adicional continua em aberto**
 - [x] MFA para admins (Supabase Auth factors) — **v2.24: aba Segurança com activação TOTP (QR + chave manual), 2.º passo no login e AAL2 exigido no editor SQL e operações destrutivas do gestor de BD**
 - [x] Rate limiting global distribuído (Upstash/Supabase) — **v2.24: RPC atómica `rate_limit_hit` no Postgres partilhada por todas as instâncias, aplicada em auth/checkout/chat/loja/SQL com fallback em memória**
 - [x] Backup automático do Supabase (schedule) + runbook de restauro — **v2.24: backup JSON completo no gestor de BD (1000 reg/tabela) + runbook docs/BACKUP-RESTAURO.md; backups agendados do Supabase (plano Pro) continuam recomendados**
-- [ ] Monitorização: Sentry (front) + alertas de uptime
+- [x] Monitorização: `/api/health` + alertas de uptime (workflow) + relatórios de erro do cliente — **v2.35**; Sentry externo (precisa de conta) fica opcional
 - [x] Testes no pipeline para fluxos críticos — **v2.24: smoke tests de produção no workflow `smoke` (GitHub Actions, pós-deploy + diário): versão no rodapé, páginas públicas, APIs de sessão e definições; fluxos E2E com Playwright (inscrição/pagamento com dados de teste) continuam em aberto**
 - [x] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
 - [x] Notificação in-app quando conquista medalha — **v2.12: check_badges cria notificação tipo 'badge' com ligação para a gamificação**

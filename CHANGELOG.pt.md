@@ -1,3 +1,26 @@
+## [v2.35.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **certificados de TRILHA** — quando o estudante conclui **todos os cursos publicados** de uma trilha, aparece um cartão dourado **"Certificado de trilha disponível"** em *As minhas trilhas*; o pedido suporta **provedores automáticos** (Stripe/PayPal com equivalente em USD, M-Pesa/e-Mola) e **métodos manuais**; o certificado é emitido **no servidor quando o pagamento é aprovado** (taxa `path_cert_fee` = 250 MT, editável no admin, `0` = grátis com emissão imediata validada)
+- feat: **certificados de trilha verificáveis publicamente** — os seriais começam por `CARSP-…` e a página `/verify` consulta as duas tabelas e mostra o **tipo** (curso ou trilha)
+- feat: **notificações push reais (Web Push / VAPID)** — o navegador pede permissão, registra o service worker `/sw.js` e guarda a subscrição no servidor; o envio de notificações com "push" activado passa a chegar como **notificação real do sistema** (subscrições expiradas com 404/410 são removidas automaticamente); o caminho FCM legado continua a funcionar para as apps nativas
+- feat: **cartão "Ativar push" em todos os perfis** — os perfis de estudante, formador, admin, instituição e parceiro ganham um cartão de opt-in push (estado, aviso de navegador não suportado, opção de desativar)
+- feat: **monitorização de erros do cliente** — um gancho global reporta `window.onerror` / `unhandledrejection` (com limite, silencioso) para `/api/errors`; o admin ganha a página **Admin → Erros** com filtros por estado, pré-visualização da pilha, "marcar como resolvido" e eliminar
+- feat: **monitorização de uptime no CI** — novo workflow `uptime.yml` faz ping ao `/api/health` a cada 15 minutos (3 tentativas); em falha abre/actualiza uma issue 🚨 e **fecha-a automaticamente na recuperação** — sem credenciais externas
+- feat: **`/api/health`** — endpoint público de saúde com versão, latência da BD e estado (usado pelo monitor de uptime e por qualquer verificador externo)
+
+### Alterações
+- chore: as Definições do admin ganham o bloco **"Notificações push"** — chaves VAPID pública/privada com botão **"Gerar chaves VAPID"** (sem terminal), chave de servidor FCM opcional, e o campo da **taxa do certificado de trilha** no bloco de certificados
+- chore: as colecções nos perfis passam a mostrar **certificados de trilha** numa secção própria com atalho de verificação
+
+### Técnico
+- chore: schema v2.35 (idempotente) — tabela `path_certificates` + RLS, `payments.path_id`, `push_tokens.keys` (jsonb), tabela `error_reports` + RLS (insert só via service role), seed `path_cert_fee` = 250
+- chore: `/api/data` — validação do certificado de trilha no insert de pagamentos (inscrição + conclusão a 100% de todos os cursos publicados), política de emissão grátis para `path_certificates`, `error_reports` só-admin
+- chore: `/api/views` — `paths_student` devolve `path_cert_serial`/`path_cert_issued_at`; `verify_certificate` passa a consultar também os certificados de trilha
+- chore: dependência `web-push` + `@types/web-push`; `register_push` aceita subscrições Web Push (`endpoint` + `keys`); o fan-out de notificações envia por **Web Push e FCM**
+- chore: **49 chaves i18n novas × 8 idiomas** (pc.*, push.*, er.*, set.push*, set.pathCertFee*, verify.kind*) — **2107 chaves, 0 em falta**
+- chore: bump 2.35.0 (`android-versionCode` 23500); o script de bump actualiza também a versão reportada pelo `/api/health`
+
 ## [v2.34.0] — 2026-09-22
 
 ### Novas funcionalidades

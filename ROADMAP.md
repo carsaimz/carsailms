@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.35 — path certificates, real push (Web Push/VAPID), monitoring (2026-09-22)
+- [x] **Path certificates**: complete every published course of a path → golden card on *My paths* → paid request (auto + manual, fee `path_cert_fee` 250 MT, 0 = free) issued **server-side on approval**; serials `CARSP-…` verifiable at `/verify` with the **kind** (course/path) shown
+- [x] **Real push notifications**: Web Push with VAPID — permission, `/sw.js` service worker, server-stored subscriptions, expired subs cleaned (404/410); admin generates keys with one button (no terminal); legacy FCM kept for native apps
+- [x] **"Enable push" card** on all five per-area profiles
+- [x] **Client error monitoring**: global `onerror`/`unhandledrejection` hook → `/api/errors` (rate-limited, silent) → **Admin → Errors** panel (filters, stack, mark fixed, delete)
+- [x] **Uptime monitoring**: `uptime.yml` pings `/api/health` every 15 min, opens/updates a 🚨 issue on failure and auto-closes on recovery; `/api/health` reports version + DB latency
+- [x] i18n: 49 new keys × 8 languages — 2107 keys, 0 missing
+
 ### v2.34 — tools, complete KYC, fees 25–30% + materials 15%, /organisation and /partner areas, per-area profile (2026-09-22)
 - [x] **Tool catalog**: name, description and icon per tool + 3 new — **MZN↔USD converter** (platform rate), **Grade calculator** (weighted average + final grade) and **Study checklist** (deadlines & progress)
 - [x] **Complete KYC**: national ID/Passport/Driver's License (front + back), certificate + institution, **CV**, **passport photo**, nationality — everything base64
@@ -142,15 +150,15 @@
 
 ### P2 — Learning
 - [x] Institutional accounts proper (institutions with owners/members, join requests, admin verification) — **done (v2.31)**; bulk enrollment shipped in v2.22
-- [ ] Learning paths: certificates per path (path-level completion certificate)
+- [x] Learning paths: certificates per path (path-level completion certificate) — **done (v2.35)**
 
 ### P3 — AI (CarsaiBot)
 - [ ] Voice: speak to and hear the CarsaiBot in the Android app (web/PWA done in v2.13; APK test pending)
 - [x] Proactive suggestions, quiz generation, admin chat panel, gamification context — **done (v2.10–2.14, v2.24)**
 
 ### P4 — Platform & infrastructure
-- [ ] Real push notifications (Firebase FCM) configured in admin + app (schema/abstraction ready)
-- [ ] Monitoring: Sentry (front) + uptime alerts
+- [x] Real push notifications — **done (v2.35)**: Web Push/VAPID live on web+PWA (keys generated in admin); native-app push via FCM plugin remains optional
+- [x] Monitoring — **done (v2.35)**: `/api/health` + uptime workflow with auto-issues + client error reports panel (Admin → Errors); external Sentry remains optional
 - [ ] Caching for large listings (partially done: guest views + load-more)
 - [x] PDF reports, MFA, distributed rate limiting, backups + runbook, CI smoke tests — **done (v2.18, v2.24)**
 

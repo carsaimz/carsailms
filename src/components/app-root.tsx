@@ -45,7 +45,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin,
+  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
 import {
@@ -318,6 +318,7 @@ function Router() {
       case 'admin/partners': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
       case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
       case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
+      case 'admin/errors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ErrorsAdmin /></AreaShell></RoleGuard>
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona
       case 'student/profile': return <SessionGate><AreaShell area="student" items={STUDENT_NAV}><ProfilePage /></AreaShell></SessionGate>
@@ -440,10 +441,47 @@ function RootWithRouter() {
   return <Router />
 }
 
+/** v2.35: repórter global de erros do cliente — envia window.onerror e
+ *  unhandledrejection para /api/errors (com dedupe de 30 s, silencioso).
+ *  O admin vê os relatórios em Admin → Erros. */
+function installErrorReporter() {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as { __carsaiErrHook?: boolean }
+  if (w.__carsaiErrHook) return
+  w.__carsaiErrHook = true
+  let lastSent = 0
+  const report = (message: string, stack: string) => {
+    const now = Date.now()
+    if (now - lastSent < 30_000) return // máx. 1 relatório / 30 s
+    lastSent = now
+    try {
+      const hash = window.location.hash.replace(/^#\//, '')
+      void fetch('/api/errors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, stack, path: hash || window.location.pathname }),
+      }).catch(() => {})
+    } catch { /* silencioso */ }
+  }
+  window.addEventListener('error', (e) => {
+    if (e.message) report(e.message.slice(0, 500), `${e.message}\n${e.filename || ''}:${e.lineno || 0}`)
+  })
+  window.addEventListener('unhandledrejection', (e) => {
+    const reason = e.reason
+    const msg = reason instanceof Error ? reason.message : String(reason || 'unhandled rejection')
+    if (msg && msg !== 'unhandled rejection') report(msg.slice(0, 500), reason instanceof Error ? String(reason.stack || '') : '')
+  })
+}
+
+function RouterWithErrorReporter() {
+  useEffect(() => { installErrorReporter() }, [])
+  return <Router />
+}
+
 export default function AppRoot() {
   return (
     <I18nProvider>
-      <RootWithRouter />
+      <RouterWithErrorReporter />
     </I18nProvider>
   )
 }

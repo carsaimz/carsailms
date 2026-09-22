@@ -1,10 +1,11 @@
 // Carsai LMS — v2.19: Centro de notificações
-// POST { action: 'send' }          — staff: fan-out in-app + e-mail (SMTP) + push (FCM-ready)
+// POST { action: 'send' }          — staff: fan-out in-app + e-mail (SMTP) + push (Web Push VAPID + FCM legado)
 // POST { action: 'mark_read' }     — marca uma notificação própria como lida
 // POST { action: 'mark_all_read' } — marca todas as próprias como lidas
-// POST { action: 'register_push' } — regista token FCM do dispositivo actual
+// POST { action: 'register_push' } — regista token FCM OU subscrição Web Push (endpoint + chaves)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import webpush from 'web-push'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
@@ -46,9 +47,9 @@ async function resolveRecipients(client: ReturnType<typeof db>, target: string, 
     })
 }
 
-/** Envio push via FCM (HTTP legacy — trocar por HTTP v1 quando Firebase for ligado). */
-async function sendPush(client: ReturnType<typeof db>, serverKey: string, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number }> {
-  const { data } = await client.from('push_tokens').select('token').in('user_id', userIds)
+/** Envio push via FCM (HTTP legacy — mantido para tokens de apps nativas). */
+async function sendPushFcm(client: ReturnType<typeof db>, serverKey: string, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number }> {
+  const { data } = await client.from('push_tokens').select('token').in('user_id', userIds).eq('provider', 'fcm')
   const tokens = ((data || []) as Record<string, unknown>[]).map((r) => String(r.token))
   let sent = 0, failed = 0
   for (const token of tokens) {
@@ -64,6 +65,44 @@ async function sendPush(client: ReturnType<typeof db>, serverKey: string, userId
   return { sent, failed }
 }
 
+/** v2.35: envio Web Push real (VAPID) para as subscrições registadas —
+ *  chaves lidas de site_settings (push_vapid_*) ou env PUSH_VAPID_*;
+ *  subs expiradas/inválidas (410/404) são removidas. */
+async function sendPushWeb(client: ReturnType<typeof db>, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
+  let pub = '', priv = ''
+  try {
+    const s = await client.from('site_settings').select('key, value').in('key', ['push_vapid_public', 'push_vapid_private'])
+    for (const row of ((s.data || []) as Record<string, unknown>[])) {
+      if (row.key === 'push_vapid_public') pub = String(row.value ?? '')
+      if (row.key === 'push_vapid_private') priv = String(row.value ?? '')
+    }
+  } catch { /* segue para env */ }
+  pub = pub || process.env.PUSH_VAPID_PUBLIC_KEY || ''
+  priv = priv || process.env.PUSH_VAPID_PRIVATE_KEY || ''
+  if (!pub || !priv) return { sent: 0, failed: 0, status: 'vapid_not_configured' }
+
+  const { data } = await client.from('push_tokens').select('id, token, keys').in('user_id', userIds).eq('provider', 'webpush')
+  const subs = ((data || []) as unknown as { id: string; token: string; keys: { p256dh?: string; auth?: string } | null }[])
+  let sent = 0, failed = 0
+  const dead: string[] = []
+  for (const sub of subs) {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.token, keys: { p256dh: String(sub.keys?.p256dh || ''), auth: String(sub.keys?.auth || '') } },
+        JSON.stringify({ title, body, link }),
+        { vapidDetails: { subject: 'mailto:carsaimozambique@gmail.com', publicKey: pub, privateKey: priv } },
+      )
+      sent++
+    } catch (e) {
+      failed++
+      const st = (e as { statusCode?: number }).statusCode
+      if (st === 404 || st === 410) dead.push(sub.id) // subscrição expirada — remove
+    }
+  }
+  if (dead.length) await client.from('push_tokens').delete().in('id', dead)
+  return { sent, failed, status: 'sent' }
+}
+
 export async function POST(req: NextRequest) {
   const limited = guard(req, 'notifications', 30, 60_000)
   if (limited) return limited
@@ -75,16 +114,31 @@ export async function POST(req: NextRequest) {
   const client = db()
 
   // ── registar token push (qualquer utilizador autenticado) ──
+  // v2.35: Web Push (endpoint + keys p256dh/auth) OU token FCM legado
   if (action === 'register_push') {
+    const platform = ['web', 'android', 'ios'].includes(String(body.platform)) ? String(body.platform) : 'web'
+    const endpoint = String(body.endpoint || '').trim()
+    if (endpoint && body.keys && typeof body.keys === 'object') {
+      // subscrição Web Push (PushManager.subscribe) — provider 'webpush'
+      const keys = body.keys as Record<string, unknown>
+      const p256dh = String(keys.p256dh || '')
+      const auth = String(keys.auth || '')
+      if (!p256dh || !auth) return NextResponse.json({ error: 'chaves da subscrição em falta' }, { status: 400 })
+      const { error } = await client.from('push_tokens').upsert(
+        { user_id: profile.id, token: endpoint.slice(0, 1000), platform, provider: 'webpush', keys: { p256dh, auth } } as never,
+        { onConflict: 'token' },
+      )
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      return NextResponse.json({ ok: true, provider: 'webpush' })
+    }
     const token = String(body.token || '').trim()
     if (!token) return NextResponse.json({ error: 'token em falta' }, { status: 400 })
-    const platform = ['web', 'android', 'ios'].includes(String(body.platform)) ? String(body.platform) : 'web'
     const { error } = await client.from('push_tokens').upsert(
       { user_id: profile.id, token, platform, provider: 'fcm' } as never,
       { onConflict: 'token' },
     )
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, provider: 'fcm' })
   }
 
   // ── marcar como lida (apenas as próprias) ──
@@ -163,18 +217,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3) push — FCM quando a server key estiver configurada; caso contrário fica "pronto"
+    // 3) push — v2.35: Web Push real (VAPID) + FCM legado (apps nativas)
     let push = { sent: 0, failed: 0, status: 'disabled' }
     if (wantPush) {
+      const ids = capped.map((c) => rowByUser.get(c.id)).filter(Boolean) as string[]
+      const web = await sendPushWeb(client, capped.map((c) => c.id), title, message, link || '')
       const key = settings.push_fcm_key || process.env.FCM_SERVER_KEY || ''
-      if (!key) push.status = 'fcm_not_configured'
-      else {
-        const r = await sendPush(client, key, capped.map((c) => c.id), title, message, link || '')
-        push = { sent: r.sent, failed: r.failed, status: 'sent' }
-        if (r.sent > 0) {
-          const ids = capped.map((c) => rowByUser.get(c.id)).filter(Boolean) as string[]
-          await client.from('notifications').update({ pushed_at: now } as never).in('id', ids)
-        }
+      let fcm = { sent: 0, failed: 0 }
+      let fcmStatus = 'fcm_not_configured'
+      if (key) {
+        fcm = await sendPushFcm(client, key, capped.map((c) => c.id), title, message, link || '')
+        fcmStatus = 'sent'
+      }
+      push = {
+        sent: web.sent + fcm.sent,
+        failed: web.failed + fcm.failed,
+        status: web.status === 'sent' || fcmStatus === 'sent' ? 'sent'
+          : web.status === 'vapid_not_configured' && fcmStatus === 'fcm_not_configured' ? 'not_configured' : 'disabled',
+      }
+      if (push.sent > 0) {
+        await client.from('notifications').update({ pushed_at: now } as never).in('id', ids)
       }
     }
 

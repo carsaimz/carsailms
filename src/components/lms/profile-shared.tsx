@@ -10,7 +10,7 @@
 // com as secções e estatísticas específicas do papel.
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Award, Check, Crown, Loader2, Pencil, ShoppingBag, Trophy, Upload } from 'lucide-react'
+import { Award, Bell, BellOff, Check, Crown, Loader2, Pencil, ShoppingBag, Trophy, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -22,7 +22,7 @@ import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64, fmtDate, type ProfileLite } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { Empty, TagChip, UserAvatar, VerifiedBadge } from '@/components/lms/shared'
-import type { MyCosmetics, ShopItem, Certificate } from '@/lib/types'
+import type { MyCosmetics, ShopItem, Certificate, PathCertificate } from '@/lib/types'
 
 export interface ProfileBadgeRow { code: string; name: string; icon: string; awarded_at: string }
 
@@ -40,6 +40,7 @@ export interface ProfileCore {
   badges: ProfileBadgeRow[]
   mine: MyCosmetics | null
   certs: (Certificate & { course_title?: string })[] | null
+  pathCerts: (PathCertificate & { path_title?: string })[] | null
   equipCosmetic: (item: ShopItem, on: boolean) => Promise<void>
   equipping: string | null
 }
@@ -55,6 +56,7 @@ export function useProfileCore(): ProfileCore | null {
   const [badges, setBadges] = useState<ProfileBadgeRow[]>([])
   const [mine, setMine] = useState<MyCosmetics | null>(null)
   const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
+  const [pathCerts, setPathCerts] = useState<(PathCertificate & { path_title?: string })[] | null>(null)
   const [equipping, setEquipping] = useState<string | null>(null)
 
   useEffect(() => {
@@ -81,6 +83,20 @@ export function useProfileCore(): ProfileCore | null {
         } else setCerts(list)
       })
       .catch(() => setCerts([]))
+    // v2.35: certificados de TRILHA próprios + títulos (colecções)
+    api.data<PathCertificate>({ op: 'select', table: 'path_certificates', filters: [{ op: 'eq', col: 'user_id', val: profile.id }], order: { col: 'issued_at', ascending: false } })
+      .then(async (r) => {
+        const list = (r.data as unknown as PathCertificate[]) || []
+        const ids = [...new Set(list.map((c) => c.path_id))]
+        if (ids.length > 0) {
+          try {
+            const pr = await api.data<{ id: string; title: string }>({ op: 'select', table: 'learning_paths', filters: [{ op: 'in', col: 'id', val: ids }] })
+            const byId = new Map(((pr.data as unknown as { id: string; title: string }[]) || []).map((p) => [p.id, p.title]))
+            setPathCerts(list.map((c) => ({ ...c, path_title: byId.get(c.path_id) })))
+          } catch { setPathCerts(list) }
+        } else setPathCerts(list)
+      })
+      .catch(() => setPathCerts([]))
   }, [profile])
 
   const save = async () => {
@@ -105,7 +121,7 @@ export function useProfileCore(): ProfileCore | null {
   }
 
   if (!profile) return null
-  return { profile, form, setForm, avatar, setAvatar, busy, save, points, rank, badges, mine, certs, equipCosmetic, equipping }
+  return { profile, form, setForm, avatar, setAvatar, busy, save, points, rank, badges, mine, certs, pathCerts, equipCosmetic, equipping }
 }
 
 /** Moldura/tag equipadas (para o avatar e para o nome). */
@@ -193,22 +209,25 @@ export function MyCosmeticsSection({ core, shopHref }: { core: ProfileCore; shop
   )
 }
 
-/** Secção "Colecções" — certificados próprios + medalhas. */
-export function CollectionsSection({ certs, badges, empty, verifyRoute = 'verify' }: {
+/** Secção "Colecções" — certificados (cursos + trilhas) + medalhas. */
+export function CollectionsSection({ certs, pathCerts, badges, empty, verifyRoute = 'verify' }: {
   certs: (Certificate & { course_title?: string })[] | null
+  pathCerts?: (PathCertificate & { path_title?: string })[] | null
   badges: ProfileBadgeRow[]
   empty?: boolean
   verifyRoute?: string
 }) {
   const { t } = useI18n()
   const { navigate } = useApp()
-  const isEmpty = empty ?? (!(certs?.length) && badges.length === 0)
+  const hasCerts = (certs?.length ?? 0) > 0
+  const hasPathCerts = (pathCerts?.length ?? 0) > 0
+  const isEmpty = empty ?? (!hasCerts && !hasPathCerts && badges.length === 0)
   return (
     <section data-testid="profile-collections">
       <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-500" /> {t('pf.collections')}</h2>
       {isEmpty ? <Empty icon={Trophy} title={t('pf.noCollections')} /> : (
         <div className="space-y-4">
-          {(certs?.length ?? 0) > 0 && (
+          {hasCerts && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">{t('n.certificates')} ({certs!.length})</p>
               {certs!.map((c) => (
@@ -217,6 +236,23 @@ export function CollectionsSection({ certs, badges, empty, verifyRoute = 'verify
                     <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
                     <div className="flex-1 min-w-40">
                       <p className="text-sm font-medium line-clamp-1">{c.course_title || '—'}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{t('st.certSerial')}: {c.serial} · {fmtDate(c.issued_at)}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(verifyRoute, { serial: c.serial })}>{t('verify.btn')}</Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          {hasPathCerts && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">{t('pf.pathCerts')} ({pathCerts!.length})</p>
+              {pathCerts!.map((c) => (
+                <Card key={c.id} className="py-0">
+                  <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><Trophy className="w-5 h-5" /></span>
+                    <div className="flex-1 min-w-40">
+                      <p className="text-sm font-medium line-clamp-1">{c.path_title || '—'}</p>
                       <p className="text-xs text-muted-foreground font-mono">{t('st.certSerial')}: {c.serial} · {fmtDate(c.issued_at)}</p>
                     </div>
                     <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(verifyRoute, { serial: c.serial })}>{t('verify.btn')}</Button>
@@ -243,10 +279,108 @@ export function CollectionsSection({ certs, badges, empty, verifyRoute = 'verify
   )
 }
 
-/** Cartão "Editar perfil" (comum a todas as áreas). */
+/** util: chave VAPID base64url → Uint8Array (applicationServerKey). */
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = atob(base64)
+  const output = new Uint8Array(new ArrayBuffer(raw.length))
+  for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i)
+  return output
+}
+
+/** v2.35: cartão de notificações push (Web Push/VAPID) — visível em todas as áreas.
+ *  Registra o service worker (/sw.js), subscreve e envia a subscrição ao servidor. */
+export function PushCard() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const [state, setState] = useState<'checking' | 'unsupported' | 'off' | 'on' | 'busy'>('checking')
+  const [vapidMissing, setVapidMissing] = useState(false)
+
+  useEffect(() => {
+    const check = async () => {
+      try {
+        if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+          setState('unsupported'); return
+        }
+        const reg = await navigator.serviceWorker.getRegistration('/sw.js')
+        const sub = reg ? await reg.pushManager.getSubscription() : null
+        setState(sub ? 'on' : 'off')
+      } catch { setState('off') }
+    }
+    void check()
+  }, [])
+
+  const enable = async () => {
+    setState('busy')
+    try {
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') { setState('off'); toast.error(t('push.denied')); return }
+      const pub = String(settings.push_vapid_public || '')
+      if (!pub) { setVapidMissing(true); setState('off'); toast.error(t('push.needVapid')); return }
+      const reg = await navigator.serviceWorker.register('/sw.js')
+      await navigator.serviceWorker.ready
+      let sub = await reg.pushManager.getSubscription()
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(pub) })
+      }
+      const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
+      const platform = /android/i.test(navigator.userAgent) ? 'android' : 'web'
+      await api.notifications('register_push', { endpoint: j.endpoint, keys: j.keys, platform })
+      setState('on')
+      toast.success(t('push.enabled'))
+    } catch (e) {
+      setState('off')
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    }
+  }
+
+  const disable = async () => {
+    setState('busy')
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js')
+      const sub = reg ? await reg.pushManager.getSubscription() : null
+      if (sub) await sub.unsubscribe()
+      setState('off')
+      toast.success(t('push.disabled'))
+    } catch { setState('off') }
+  }
+
+  const isBusy = state === 'busy'
+  return (
+    <Card className="py-0" data-testid="profile-push"><CardContent className="p-6 space-y-3">
+      <h2 className="font-semibold flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> {t('push.title')}</h2>
+      <p className="text-sm text-muted-foreground">{t('push.hint')}</p>
+      {state === 'checking' ? (
+        <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t('c.loading')}</p>
+      ) : state === 'unsupported' ? (
+        <p className="text-sm text-muted-foreground flex items-center gap-2"><BellOff className="w-4 h-4" /> {t('push.unsupported')}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {state === 'on' ? (
+            <>
+              <Badge className="bg-emerald-600 text-white border-0">{t('push.on')}</Badge>
+              <Button variant="outline" size="sm" onClick={() => void disable()} disabled={isBusy}>{t('push.disable')}</Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" onClick={() => void enable()} disabled={isBusy} data-testid="push-enable">
+                {isBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Bell className="w-4 h-4 mr-2" />} {t('push.enable')}
+              </Button>
+              {vapidMissing && <p className="text-xs text-muted-foreground">{t('push.needVapidHint')}</p>}
+            </>
+          )}
+        </div>
+      )}
+    </CardContent></Card>
+  )
+}
+
+/** Cartão "Editar perfil" (comum a todas as áreas) + cartão de push (v2.35). */
 export function ProfileEditCard({ core }: { core: ProfileCore }) {
   const { t } = useI18n()
   return (
+    <div className="space-y-5">
     <Card className="py-0"><CardContent className="p-6 space-y-4">
       <h2 className="font-semibold flex items-center gap-2"><Pencil className="w-4 h-4 text-muted-foreground" /> {t('pf.editProfile')}</h2>
       <div className="flex items-center gap-4">
@@ -262,5 +396,8 @@ export function ProfileEditCard({ core }: { core: ProfileCore }) {
       <div><Label>{t('c.bio')}</Label><Textarea rows={3} value={core.form.bio} onChange={(e) => core.setForm((f) => ({ ...f, bio: e.target.value }))} className="mt-1.5" /></div>
       <Button onClick={() => void core.save()} disabled={core.busy} className="w-full"><Check className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
     </CardContent></Card>
+    {/* v2.35: notificações push (Web Push/VAPID) — comum a todas as áreas */}
+    <PushCard />
+    </div>
   )
 }

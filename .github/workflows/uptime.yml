@@ -1,0 +1,71 @@
+# Carsai LMS — Monitor de uptime (v2.35)
+# PT: Corre a cada 15 min: faz ping ao /api/health em produção. Em falha abre/actualiza
+#     uma issue 🚨; na recuperação fecha-a com comentário. Não requer credenciais externas.
+# EN: Runs every 15 min: pings production /api/health. On failure opens/updates a 🚨
+#     issue; on recovery closes it with a comment. No external credentials needed.
+name: uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health (3 tentativas)
+        id: ping
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            echo "Tentativa $i…"
+            if curl -fsS --max-time 20 "https://carsailms.vercel.app/api/health" -o /tmp/health.json; then
+              if grep -q '"ok": *true' /tmp/health.json || grep -q '"ok":true' /tmp/health.json; then
+                ok=1
+                cat /tmp/health.json
+                break
+              fi
+            fi
+            sleep 20
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Falha — abrir/actualizar issue 🚨
+        if: steps.ping.outputs.ok == '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '🚨 Health check falhou (produção)';
+            const stamp = new Date().toISOString();
+            const body = `Health check falhou às **${stamp}** (UTC).\n\nEndpoint: https://carsailms.vercel.app/api/health\nRun: ${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const opts = { owner: context.repo.owner, repo: context.repo.repo, state: 'open' };
+            const issues = await github.rest.issues.listForRepo({ ...opts, labels: 'uptime' });
+            const existing = issues.data.find((i) => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ['uptime'] });
+            }
+
+      - name: Recuperado — fechar issue ✅
+        if: steps.ping.outputs.ok == '1'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '🚨 Health check falhou (produção)';
+            const issues = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'uptime' });
+            const existing = issues.data.find((i) => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body: `✅ Recuperado às ${new Date().toISOString()} (UTC) — issue fechada automaticamente.` });
+              await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, state: 'closed' });
+            }

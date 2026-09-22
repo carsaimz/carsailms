@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -68,6 +68,7 @@ export const ADMIN_NAV = [
   { key: 'em.title', path: 'admin/email', icon: Mail },
   { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
+  { key: 'er.nav', path: 'admin/errors', icon: Bug },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
   { key: 'n.profile', path: 'admin/profile', icon: User },
   { key: 'n.wizard', path: 'wizard', icon: Globe },
@@ -1781,6 +1782,130 @@ export function LogsAdmin() {
   )
 }
 
+// ─── v2.35: Relatórios de erro do cliente (monitorização) ────
+interface ErrorReportRow {
+  id: string
+  user_id?: string | null
+  path?: string | null
+  message: string
+  stack?: string | null
+  user_agent?: string | null
+  status: string
+  created_at: string
+}
+
+export function ErrorsAdmin() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<ErrorReportRow[] | null>(null)
+  const [filter, setFilter] = useState<'all' | 'new' | 'fixed'>('all')
+  const [visible, setVisible] = useState(30)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    api.data<ErrorReportRow[]>({ op: 'select', table: 'error_reports', order: { col: 'created_at', ascending: false }, limit: 300 })
+      .then((r) => setRows(r.data || []))
+      .catch(() => setRows([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const setStatus = async (id: string, status: 'reviewing' | 'fixed') => {
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'error_reports', filters: [{ op: 'eq', col: 'id', val: id }], payload: { status } })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const removeOne = async (id: string) => {
+    setBusy(true)
+    try {
+      await api.data({ op: 'delete', table: 'error_reports', filters: [{ op: 'eq', col: 'id', val: id }] })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (!rows) return <Loading />
+  const filtered = rows.filter((r) => filter === 'all' || (filter === 'new' ? r.status !== 'fixed' : r.status === 'fixed'))
+  const nNew = rows.filter((r) => r.status !== 'fixed').length
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-errors">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('er.title')}</h1>
+          <p className="text-xs text-muted-foreground mt-1">{t('er.hint')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge className={nNew > 0 ? 'bg-rose-600 text-white border-0' : ''}>{nNew} {t('er.pending')}</Badge>
+          <div className="flex rounded-lg border overflow-hidden">
+            {(['all', 'new', 'fixed'] as const).map((f) => (
+              <button key={f} onClick={() => setFilter(f)}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors ${filter === f ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>
+                {t(`er.f_${f}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
+        <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-background"><tr className="border-b bg-muted/50 text-left">
+            <th className="px-4 py-3 font-medium">{t('c.date')}</th>
+            <th className="px-4 py-3 font-medium">{t('er.path')}</th>
+            <th className="px-4 py-3 font-medium">{t('er.message')}</th>
+            <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+            <th className="px-4 py-3 font-medium">{t('c.actions')}</th>
+          </tr></thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">{t('er.empty')}</td></tr>
+            ) : filtered.slice(0, visible).map((r) => (
+              <tr key={r.id} className="border-b last:border-0 align-top">
+                <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtDateTime(r.created_at)}</td>
+                <td className="px-4 py-2.5 text-xs font-mono max-w-40 truncate" title={r.path || ''}>{r.path || '—'}</td>
+                <td className="px-4 py-2.5">
+                  <button className="text-left text-xs line-clamp-2 hover:underline" onClick={() => setExpanded(expanded === r.id ? null : r.id)} title={t('er.toggleStack')}>
+                    {r.message}
+                  </button>
+                  {expanded === r.id && (
+                    <pre className="mt-2 max-w-md max-h-48 overflow-auto rounded-md bg-muted/60 p-2 text-[10px] leading-snug whitespace-pre-wrap break-all" dir="ltr">{r.stack || t('er.noStack')}</pre>
+                  )}
+                </td>
+                <td className="px-4 py-2.5">
+                  <Badge variant={r.status === 'fixed' ? 'secondary' : 'outline'} className={r.status === 'fixed' ? '' : 'text-amber-600 border-amber-500/40'}>
+                    {t(`er.st_${r.status || 'new'}`)}
+                  </Badge>
+                </td>
+                <td className="px-4 py-2.5">
+                  <div className="flex items-center gap-1">
+                    {r.status !== 'fixed' && (
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-600" disabled={busy} onClick={() => void setStatus(r.id, 'fixed')} aria-label={t('er.markFixed')} title={t('er.markFixed')}>
+                        <CheckCircle2 className="w-4 h-4" />
+                      </Button>
+                    )}
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" disabled={busy} onClick={() => void removeOne(r.id)} aria-label={t('c.delete')} title={t('c.delete')}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      </CardContent></Card>
+      {visible < filtered.length && (
+        <div className="text-center">
+          <Button variant="outline" onClick={() => setVisible((v) => v + 30)}>{t('co.loadMore')} ({filtered.length - visible})</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── v2.10: Painel de conversas do CarsaiBot ────────────────
 interface ChatLogRow {
   id: string; question: string; reply: string | null; provider: string | null
@@ -1919,6 +2044,20 @@ export function SettingsAdmin() {
   }
 
   const upd = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
+  // v2.35: push Web (VAPID) — gerar par de chaves sem terminal
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushStatus, setPushStatus] = useState('')
+  const generateVapid = async () => {
+    setPushBusy(true); setPushStatus('')
+    try {
+      const r = await api.push('generate_vapid')
+      if (r.public_key) {
+        setForm((f) => ({ ...f, push_vapid_public: r.public_key }))
+        setPushStatus(t('set.pushGenerated'))
+        toast.success(t('set.pushGenerated'))
+      }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setPushBusy(false) }
+  }
   const methods = (form.payment_methods as { name: string; details: string; icon?: string; currency?: string }[]) || []
 
   return (
@@ -2147,6 +2286,9 @@ export function SettingsAdmin() {
                 <div><Label>{t('set.certFee')}</Label>
                   <Input type="number" min={0} value={String(form.cert_fee ?? 250)} onChange={(e) => upd('cert_fee', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-cert-fee" />
                   <p className="text-xs text-muted-foreground mt-1">{t('set.certFeeHint')}</p></div>
+                <div><Label>{t('set.pathCertFee')}</Label>
+                  <Input type="number" min={0} value={String(form.path_cert_fee ?? 250)} onChange={(e) => upd('path_cert_fee', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-path-cert-fee" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('set.pathCertFeeHint')}</p></div>
                 <div><Label>{t('set.usdRate')}</Label>
                   <Input type="number" min={0.01} step={0.01} value={String(form.usd_mzn_rate ?? 64)} onChange={(e) => upd('usd_mzn_rate', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-usd-rate" />
                   <p className="text-xs text-muted-foreground mt-1">{t('set.usdRateHint')}</p></div>
@@ -2154,6 +2296,27 @@ export function SettingsAdmin() {
                   <Input type="number" min={0} value={String(form.wd_min_verified ?? 2500)} onChange={(e) => upd('wd_min_verified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-verified" /></div>
                 <div><Label>{t('set.wdMinUnverified')}</Label>
                   <Input type="number" min={0} value={String(form.wd_min_unverified ?? 5000)} onChange={(e) => upd('wd_min_unverified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-unverified" /></div>
+              </div>
+            </div>
+
+            {/* v2.35: push Web (VAPID) + FCM — chaves geradas sem terminal */}
+            <div className="border-t pt-4 space-y-3" data-testid="push-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-orange-500" /> {t('set.pushTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.pushHint')}</p>
+              <div><Label>{t('set.pushVapidPublic')}</Label>
+                <Input value={String(form.push_vapid_public || '')} onChange={(e) => upd('push_vapid_public', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="BEl62iLYg…" data-testid="set-push-vapid-public" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPublicHint')}</p></div>
+              <div><Label>{t('set.pushVapidPrivate')}</Label>
+                <Input type="password" value={String(form.push_vapid_private || '')} onChange={(e) => upd('push_vapid_private', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-vapid-private" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPrivateHint')}</p></div>
+              <div><Label>{t('set.pushFcmKey')}</Label>
+                <Input type="password" value={String(form.push_fcm_key || '')} onChange={(e) => upd('push_fcm_key', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-fcm" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushFcmHint')}</p></div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" size="sm" disabled={pushBusy} onClick={() => void generateVapid()} data-testid="set-push-generate">
+                  {pushBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <KeyRound className="w-4 h-4 mr-1.5" />} {t('set.pushGenerate')}
+                </Button>
+                {pushStatus && <span className="text-xs text-muted-foreground">{pushStatus}</span>}
               </div>
             </div>
 
@@ -2566,7 +2729,7 @@ function StudentProfile() {
       </section>
 
       <MyCosmeticsSection core={core} shopHref="student/shop" />
-      <CollectionsSection certs={core.certs} badges={core.badges} empty={!(core.certs?.length) && core.badges.length === 0 && completedCount === 0} />
+      <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} empty={!(core.certs?.length) && !(core.pathCerts?.length) && core.badges.length === 0 && completedCount === 0} />
       <ProfileEditCard core={core} />
     </div>
   )
@@ -2633,7 +2796,7 @@ function AdminProfile() {
       </section>
 
       <MyCosmeticsSection core={core} shopHref="student/shop" />
-      <CollectionsSection certs={core.certs} badges={core.badges} />
+      <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} />
       <ProfileEditCard core={core} />
     </div>
   )

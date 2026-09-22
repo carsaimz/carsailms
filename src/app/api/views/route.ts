@@ -1112,6 +1112,12 @@ async function handleViews(req: NextRequest) {
           all('learning_paths'), all('learning_path_items'), all('courses'), all('enrollments'),
           all('learning_path_enrollments'),
         ])
+        // v2.35: certificados de trilha próprios (serial quando já emitido)
+        let myPathCerts: Row[] = []
+        try {
+          const pc = await C.from('path_certificates').select('path_id, serial, issued_at').eq('user_id', uid)
+          myPathCerts = (pc.data as unknown as Row[]) || []
+        } catch { /* tabela em falta (schema antigo) — segue sem certificados */ }
         const myEnr = (enrollments as Row[]).filter((e) => e.student_id === uid)
         const data = (lpe as Row[])
           .filter((e) => e.user_id === uid)
@@ -1149,6 +1155,9 @@ async function handleViews(req: NextRequest) {
               completed,
               progress: n ? Math.round((completed / n) * 100) : 0,
               next_course: next ? { id: next.id, title: next.title } : null,
+              // v2.35: certificado da trilha (serial quando emitido)
+              path_cert_serial: myPathCerts.find((pc) => pc.path_id === p.id)?.serial || null,
+              path_cert_issued_at: myPathCerts.find((pc) => pc.path_id === p.id)?.issued_at || null,
               courses: coursesWithLock,
             }
           })
@@ -1234,7 +1243,31 @@ async function handleViews(req: NextRequest) {
             .eq('serial', serial)
             .maybeSingle()
           const cert = (r.data as unknown as { serial: string; issued_at: string; user_id: string; course_id: string } | null) || null
-          if (!cert) return NextResponse.json({ data: null })
+          if (!cert) {
+            // v2.35: certificados de TRILHA (serial CARSP-…) — mesma verificação pública
+            try {
+              const pr = await C.from('path_certificates')
+                .select('serial, issued_at, user_id, path_id')
+                .eq('serial', serial)
+                .maybeSingle()
+              const pcert = (pr.data as unknown as { serial: string; issued_at: string; user_id: string; path_id: string } | null) || null
+              if (!pcert) return NextResponse.json({ data: null })
+              const [prr, ptr] = await Promise.all([
+                C.from('profiles').select('full_name, avatar_base64').eq('id', pcert.user_id).maybeSingle(),
+                C.from('learning_paths').select('title, slug').eq('id', pcert.path_id).maybeSingle(),
+              ])
+              return NextResponse.json({
+                data: {
+                  serial: pcert.serial,
+                  issued_at: pcert.issued_at,
+                  student: (prr.data as unknown as { full_name: string } | null)?.full_name || '—',
+                  course: (ptr.data as unknown as { title: string } | null)?.title || '—',
+                  course_slug: (ptr.data as unknown as { slug: string } | null)?.slug || null,
+                  kind: 'path',
+                },
+              })
+            } catch { return NextResponse.json({ data: null }) }
+          }
           const [pr, cr] = await Promise.all([
             C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
             C.from('courses').select('title, slug').eq('id', cert.course_id).maybeSingle(),
@@ -1246,6 +1279,7 @@ async function handleViews(req: NextRequest) {
               student: (pr.data as unknown as { full_name: string } | null)?.full_name || '—',
               course: (cr.data as unknown as { title: string } | null)?.title || '—',
               course_slug: (cr.data as unknown as { slug: string } | null)?.slug || null,
+              kind: 'course',
             },
           })
         } catch { return NextResponse.json({ data: null }) }

@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic'
 const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
   // v2.19: chave de servidor FCM nunca sai do servidor
   'push_fcm_key',
+  // v2.35: chave privada VAPID (Web Push) nunca sai do servidor
+  'push_vapid_private',
   // v2.18: segredos dos provedores de pagamento nunca saem do servidor
   'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
@@ -38,6 +40,9 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   fee_course_verified: 25, fee_course_unverified: 30,
   fee_inst_platform_verified: 15, fee_inst_platform_unverified: 20,
   fee_institution: 10, fee_materials: 15,
+  // v2.35: taxa do certificado de trilha + chave pública VAPID (Web Push — pública por natureza)
+  path_cert_fee: 250,
+  push_vapid_public: '',
 }
 
 async function isAdminUser() {

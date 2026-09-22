@@ -953,3 +953,23 @@ Stage Summary:
 - v2.34 fecha o lote J: ferramentas com catálogo e 3 novas ferramentas, KYC completo com revisão inline de TODOS os documentos (BI frente/verso, certificado, CV, foto, nacionalidade — base64, sem zip), taxas renomeadas e ajustadas (25–30% cursos, 15% materiais, editáveis no admin), área completa da instituição (/organisation/*) com comunicação e auditoria, área do parceiro (/partner/*) com planos de anúncios e blog, e perfil próprio em cada área
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.34" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria as colunas KYC novas, settings fee_* e os campos de parceiros/anúncios
 - Deploy: commit em main → Vercel; smoke workflow corre após o deploy
+
+---
+Task ID: 36
+Agent: Super Z (main)
+Task: v2.35 — lote K: certificados de trilha, push real (Web Push/VAPID), monitorização (health + uptime + erros do cliente)
+
+Work Log:
+- Schema v2.35 (idempotente, pglast 590 statements): tabela path_certificates + RLS (serial CARSP-…), payments.path_id + índice, push_tokens.keys (jsonb), tabela error_reports + RLS (insert só via service role), seed path_cert_fee=250
+- Certificado de trilha (P2 do roadmap): issuePathCertificate()/pathCertFeeAmount() em payments-approve.ts com validação de conclusão (todos os cursos publicados a 100%) e emissão idempotente na aprovação (approveCoursePayment + ensureCertificateForPayment + data route para manual grátis); checkout automático aceita path_id (valida inscrição na trilha + conclusão); paths_student devolve path_cert_serial/issued_at; cartão dourado em "As minhas trilhas" (pedido pago reutiliza CertificateDialog com pathId; grátis insere em path_certificates com emissão no servidor); /verify consulta as duas tabelas e mostra o tipo (curso/trilha)
+- Push real (P4): dependência web-push + @types/web-push; register_push aceita subscrições Web Push (endpoint + keys p256dh/auth) além de tokens FCM legados; sendPushWeb com VAPID (settings push_vapid_* ou env PUSH_VAPID_*) remove subs expiradas (404/410); fan-out de notificações envia por Web Push + FCM; /api/push (admin) gera par VAPID e grava nas settings sem terminal; public/sw.js com push + notificationclick; PushCard nos perfis (via ProfileEditCard — aparece nas 5 áreas) registra SW, subscreve e envia ao servidor; admin Settings ganhou bloco "Notificações push" (chaves + gerar + FCM opcional); push_vapid_public é pública por natureza (PUBLIC_DEFAULTS), push_vapid_private em SENSITIVE
+- Monitorização (P4): /api/health público (versão + latência da BD, 503 sem BD); /api/errors grava relatórios do cliente com rate limit (guard 6/min) e truncagem; gancho global window.onerror/unhandledrejection no app-root (dedupe 30 s, silencioso); ErrorsAdmin em Admin → Erros (filtros all/new/fixed, pilha expansível, marcar resolvido, eliminar) + rota admin/errors + nav; workflow .github/workflows/uptime.yml — ping ao /api/health a cada 15 min (3 tentativas), abre/actualiza issue 🚨 em falha e fecha na recuperação (github-script, sem credenciais externas)
+- i18n: scripts/add_i18n_v235.py — 49 chaves × 8 (pc.*, push.*, er.*, set.push*, set.pathCertFee*, verify.kind*); i18n-check 2107×8 = 0 em falta
+- bump-version.mjs passa a actualizar também APP_VERSION em /api/health; bump 2.35.0 (package.json, config.xml 23500, desktop, rodapé, health)
+- Validação: tsc 0 erros; eslint 0 erros (4 warnings pré-existentes); npm run build OK; smoke local — /, /tools, /student/paths, /admin/errors, /verify, /api/settings = 200; /api/health = 503 sem BD (correcto, versão 2.35.0); /api/errors POST = ok; /api/push sem sessão = 403; sw.js = 200
+- Docs: CHANGELOG ×2 (secção v2.35), ROADMAP ×2 (v2.35 concluído; P2/P4 actualizados — push e monitorização fechados)
+
+Stage Summary:
+- v2.35 fecha três TODOs do roadmap: certificados por trilha (P2) com emissão server-side e verificação pública, push real Web Push/VAPID (P4) com geração de chaves sem terminal e card de opt-in em todos os perfis, e monitorização (P4) com /api/health + uptime no CI com issues automáticas + relatórios de erro do cliente no painel admin
+- ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.35" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria path_certificates, payments.path_id, push_tokens.keys, error_reports e o seed path_cert_fee=250; depois clicar "Gerar chaves VAPID" em Admin → Definições → Push para activar o push real
+- Deploy: commit em main → Vercel; smoke workflow corre após o deploy; uptime passa a vigiar a produção a cada 15 min

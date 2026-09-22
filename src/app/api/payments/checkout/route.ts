@@ -90,10 +90,63 @@ export async function POST(req: NextRequest) {
     }
 
     // ── v2.33: taxa de certificado (250 MT por omissão) ──
+    // ── v2.35: também certificado de TRILHA (path_id, path_cert_fee) ──
     if (kind === 'certificate') {
       const courseId = String(body.course_id || '')
-      if (!courseId) return NextResponse.json({ error: 'Curso em falta' }, { status: 400 })
+      const pathId = String(body.path_id || '')
+      if (!courseId && !pathId) return NextResponse.json({ error: 'Curso ou trilha em falta' }, { status: 400 })
       const uid = su!.profile!.id
+      let amount: number
+      let currency: string
+      let description: string
+      let note: string
+
+      if (pathId && !courseId) {
+        const [pr, pe] = await Promise.all([
+          db().from('learning_paths').select('id, title, status').eq('id', pathId).maybeSingle(),
+          db().from('learning_path_enrollments').select('id').eq('path_id', pathId).eq('user_id', uid).maybeSingle(),
+        ])
+        const path = pr.data as unknown as { id: string; title: string; status: string } | null
+        if (!path) return NextResponse.json({ error: 'Trilha não encontrada' }, { status: 404 })
+        if (!pe.data) return NextResponse.json({ error: 'Inscreve-te na trilha primeiro' }, { status: 400 })
+        const ex = await db().from('path_certificates').select('id').eq('user_id', uid).eq('path_id', pathId).maybeSingle()
+        if (ex.data) return NextResponse.json({ error: 'O certificado desta trilha já foi emitido' }, { status: 400 })
+        // todos os cursos publicados concluídos a 100%
+        const items = await db().from('learning_path_items').select('course_id').eq('path_id', pathId)
+        const courseIds = ((items.data as unknown as { course_id: string }[]) || []).map((i) => i.course_id)
+        const cs = courseIds.length ? await db().from('courses').select('id').in('id', courseIds).eq('status', 'published') : { data: [] }
+        const published = ((cs.data as unknown as { id: string }[]) || []).map((c) => c.id)
+        if (!published.length) return NextResponse.json({ error: 'A trilha não tem cursos publicados' }, { status: 400 })
+        const enr = await db().from('enrollments').select('course_id, progress, is_completed').eq('student_id', uid).in('course_id', published)
+        const rows = (enr.data as unknown as { course_id: string; progress: number; is_completed: boolean }[]) || []
+        const pending = published.filter((cid) => {
+          const e = rows.find((r) => r.course_id === cid)
+          return !e || (Number(e.progress || 0) < 100 && !e.is_completed)
+        })
+        if (pending.length) return NextResponse.json({ error: 'Completa todos os cursos da trilha para pedir o certificado' }, { status: 400 })
+        const feeRow = await db().from('site_settings').select('value').eq('key', 'path_cert_fee').maybeSingle()
+        const feeMzn = Number((feeRow.data as Record<string, unknown> | null)?.value)
+        const fee = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
+        amount = toProviderAmount(fee)
+        currency = inUsd ? status.currency : 'MZN'
+        description = `Carsai LMS — Certificado de trilha: ${path.title}`.slice(0, 120)
+        note = `Taxa de certificado de trilha — ${path.title.slice(0, 120)}`
+
+        const ins = await db().from('payments').insert({
+          user_id: uid, path_id: path.id, course_id: null, method: status.name, provider, pay_kind: 'certificate',
+          amount, currency, status: 'pending', reference: null, note,
+        } as never).select('id').single()
+        if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
+        const paymentId = (ins.data as unknown as { id: string }).id
+        const r = await createCheckout({ provider, amount, currency, description, kind: 'course', refId: paymentId, origin }, { phone: String(body.phone || '') })
+        if (!r.ok) {
+          await db().from('payments').delete().eq('id', paymentId)
+          return NextResponse.json({ error: r.error || 'Falha no checkout' }, { status: 502 })
+        }
+        if (r.providerRef) await db().from('payments').update({ checkout_ref: r.providerRef } as never).eq('id', paymentId)
+        return NextResponse.json({ ok: true, payment_id: paymentId, redirect_url: r.redirectUrl || null, instruction: r.instruction || null, amount, currency, usd_rate: usdRate })
+      }
+
       const [cr, en] = await Promise.all([
         db().from('courses').select('id, title, currency').eq('id', courseId).maybeSingle(),
         db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle(),
@@ -109,19 +162,20 @@ export async function POST(req: NextRequest) {
       const feeRow = await db().from('site_settings').select('value').eq('key', 'cert_fee').maybeSingle()
       const feeMzn = Number((feeRow.data as Record<string, unknown> | null)?.value)
       const fee = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
-      const amount = toProviderAmount(fee)
-      const currency = inUsd ? status.currency : 'MZN'
+      amount = toProviderAmount(fee)
+      currency = inUsd ? status.currency : 'MZN'
+      description = `Carsai LMS — Certificado: ${course.title}`.slice(0, 120)
+      note = `Taxa de certificado — ${course.title.slice(0, 120)}`
 
       const ins = await db().from('payments').insert({
         user_id: uid, course_id: course.id, method: status.name, provider, pay_kind: 'certificate',
-        amount, currency, status: 'pending', reference: null,
-        note: `Taxa de certificado — ${course.title.slice(0, 120)}`,
+        amount, currency, status: 'pending', reference: null, note,
       } as never).select('id').single()
       if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
       const paymentId = (ins.data as unknown as { id: string }).id
 
       const r = await createCheckout({
-        provider, amount, currency, description: `Carsai LMS — Certificado: ${course.title}`.slice(0, 120),
+        provider, amount, currency, description,
         kind: 'course', refId: paymentId, origin,
       }, { phone: String(body.phone || '') })
 

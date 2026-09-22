@@ -52,5 +52,14 @@ if (existsSync(hfPath)) {
   touched.push('footer')
 }
 
+// v2.35: /api/health — versão reportada ao monitor de uptime
+const healthPath = 'src/app/api/health/route.ts'
+if (existsSync(healthPath)) {
+  const h = readFileSync(healthPath, 'utf8')
+  const hUpdated = h.replace(/const APP_VERSION = '[0-9.]+'/g, `const APP_VERSION = '${ver}'`)
+  writeFileSync(healthPath, hUpdated)
+  touched.push('health')
+}
+
 // sidebar pública (versão no fundo da offcanvas) — usa o mesmo literal do rodapé
 console.log(`✅ Versão atualizada / Version updated: ${ver} (${touched.join(' + ')})`)

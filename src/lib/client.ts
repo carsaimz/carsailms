@@ -171,6 +171,12 @@ export const api = {
   /** v2.31: descarrego seguro de ficheiros (material comprado / documento KYC) */
   file: (kind: 'material' | 'kyc', id: string, field?: 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo') =>
     post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id, field }),
+  /** v2.35: push Web (VAPID) — gerar chaves / estado (admin) */
+  push: (action: 'generate_vapid' | 'status') =>
+    post<{ ok: boolean; public_key?: string; vapid?: boolean; fcm?: boolean; subscriptions?: number; error?: string }>('/api/push', { action }),
+  /** v2.35: centro de notificações (registo push, leitura) — com sessão */
+  notifications: <T = { ok: boolean }>(action: string, payload: Record<string, unknown> = {}) =>
+    post<T>('/api/notifications', { action, ...payload }),
   /** v2.22: matrícula em lote (admin/formador) */
   enrollBulk: (courseId: string, emailsText: string, sendInvite: boolean) =>
     post<{

@@ -7,7 +7,7 @@ import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
-import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, issuePathCertificate, pathCertFeeAmount, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
 import type { Profile } from '@/lib/types'
 
@@ -32,7 +32,7 @@ const ALLOWED: Record<string, string[]> = {
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
   lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
-  payments: ['id', 'user_id', 'course_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan', 'pay_kind'],
+  payments: ['id', 'user_id', 'course_id', 'path_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan', 'pay_kind'],
   // v2.23: bolsas por mérito (leitura pública, escrita admin)
   merit_rules: ['id', 'name', 'description', 'kind', 'percent', 'min_points', 'min_streak', 'min_courses', 'scope', 'course_id', 'status', 'starts_at', 'ends_at', 'created_by'],
   // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
@@ -41,6 +41,9 @@ const ALLOWED: Record<string, string[]> = {
   shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category'],
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
+  // v2.35: certificados de trilha + relatórios de erro (leitura/gestão admin)
+  path_certificates: ['id', 'user_id', 'path_id', 'serial', 'issued_at'],
+  error_reports: ['id', 'user_id', 'path', 'message', 'stack', 'user_agent', 'status', 'created_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
   posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status'],
   comments: ['id', 'post_id', 'user_id', 'body'],
@@ -442,26 +445,46 @@ async function handleData(req: NextRequest) {
           } else if (payKind === 'certificate') {
             // v2.33: taxa de certificado — preço/validação no SERVIDOR:
             // curso concluído a 100%, certificado ainda não emitido, taxa > 0
+            // v2.35: certificado de TRILHA quando vem path_id (todos os cursos concluídos)
             delete payload.prem_plan
             delete payload.coupon_code
+            const pathId = String(payload.path_id || '')
             const courseId = String(payload.course_id || '')
-            if (!courseId) return deny('Curso em falta para o certificado')
-            const [cr, en] = await Promise.all([
-              db().from('courses').select('id, title, currency').eq('id', courseId).maybeSingle(),
-              db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle(),
-            ])
-            const course = cr.data as Record<string, unknown> | null
-            const enr = en.data as Record<string, unknown> | null
-            if (!course) return deny('Curso não encontrado')
-            if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) return deny('Completa o curso a 100% para pedir o certificado')
-            const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
-            if (ex.data) return deny('O certificado deste curso já foi emitido')
-            const fee = await certFeeAmount()
-            if (fee <= 0) return deny('O certificado deste curso é grátis — pede-o directamente na aula')
-            payload.pay_kind = 'certificate'
-            payload.amount = fee
-            payload.currency = String(course.currency || 'MZN')
-            payload.note = `Taxa de certificado — ${String(course.title || '').slice(0, 120)}`
+            if (!courseId && !pathId) return deny('Curso ou trilha em falta para o certificado')
+            if (pathId && !courseId) {
+              const [pr, pe] = await Promise.all([
+                db().from('learning_paths').select('id, title, status').eq('id', pathId).maybeSingle(),
+                db().from('learning_path_enrollments').select('id').eq('path_id', pathId).eq('user_id', uid).maybeSingle(),
+              ])
+              const path = pr.data as Record<string, unknown> | null
+              if (!path) return deny('Trilha não encontrada')
+              if (!pe.data) return deny('Inscreve-te na trilha primeiro')
+              const ex = await db().from('path_certificates').select('id').eq('user_id', uid).eq('path_id', pathId).maybeSingle()
+              if (ex.data) return deny('O certificado desta trilha já foi emitido')
+              const fee = await pathCertFeeAmount()
+              if (fee <= 0) return deny('O certificado desta trilha é grátis — pede-o na página da trilha')
+              payload.pay_kind = 'certificate'
+              payload.amount = fee
+              payload.currency = 'MZN'
+              payload.note = `Taxa de certificado de trilha — ${String(path.title || '').slice(0, 120)}`
+            } else {
+              const [cr, en] = await Promise.all([
+                db().from('courses').select('id, title, currency').eq('id', courseId).maybeSingle(),
+                db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle(),
+              ])
+              const course = cr.data as Record<string, unknown> | null
+              const enr = en.data as Record<string, unknown> | null
+              if (!course) return deny('Curso não encontrado')
+              if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) return deny('Completa o curso a 100% para pedir o certificado')
+              const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
+              if (ex.data) return deny('O certificado deste curso já foi emitido')
+              const fee = await certFeeAmount()
+              if (fee <= 0) return deny('O certificado deste curso é grátis — pede-o directamente na aula')
+              payload.pay_kind = 'certificate'
+              payload.amount = fee
+              payload.currency = String(course.currency || 'MZN')
+              payload.note = `Taxa de certificado — ${String(course.title || '').slice(0, 120)}`
+            }
           } else {
             delete payload.prem_plan
             payload.pay_kind = 'course'
@@ -837,6 +860,30 @@ async function handleData(req: NextRequest) {
         }
       }
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      break
+    // v2.35: certificados de trilha — emissão grátis (path_cert_fee = 0) via servidor;
+    // leitura: próprios + admin
+    case 'path_certificates':
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (!isAdmin) {
+          const pathId = String(payload?.path_id || '')
+          if (!pathId) return deny('Trilha em falta')
+          const fee = await pathCertFeeAmount()
+          if (fee > 0) return deny('O certificado da trilha tem taxa — usa “Obter certificado” na trilha')
+          const r = await issuePathCertificate(uid, pathId)
+          if (!r.ok) return deny(r.error || 'Não foi possível emitir o certificado')
+          return NextResponse.json({ data: { ok: true, serial: r.serial } })
+        }
+      }
+      if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      if (body.op === 'update' || body.op === 'delete') { if (!isAdmin) return deny('Apenas administradores') }
+      break
+    // v2.35: relatórios de erro — o cliente não insere (só /api/errors);
+    // o admin lê, marca como resolvido e limpa
+    case 'error_reports':
+      if (body.op === 'insert') return deny('Os relatórios de erro são registados apenas pela API')
+      if (!isAdmin) return deny('Apenas administradores')
       break
     case 'reviews':
       if (body.op === 'insert') {

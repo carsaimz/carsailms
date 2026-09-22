@@ -2,11 +2,12 @@
 // Público: /paths (catálogo) e /path?id=… (detalhe com passos ordenados)
 // Estudante: /student/paths (as minhas trilhas com progresso)
 // Admin: /admin/paths (CRUD + ordenar cursos da trilha)
+// v2.35: certificado de trilha — pedido com taxa (path_cert_fee) na página "As minhas trilhas"
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
-  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock,
+  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fileToBase64 } from '@/lib/client'
 import { B64Image, Loading, Empty, RichEditor, RichContent } from '@/components/lms/shared'
+import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
 
 // ─── Tipos ───────────────────────────────────────────────────
@@ -43,6 +45,7 @@ export interface LearningPath {
   from_price?: number; all_free?: boolean
   next_course?: { id: string; title: string } | null
   completed?: number; progress?: number
+  path_cert_serial?: string | null; path_cert_issued_at?: string | null
   courses?: PathCourse[]
 }
 
@@ -287,12 +290,27 @@ export function PathDetailPage({ id }: { id: string }) {
 // ─── Estudante: as minhas trilhas (/student/paths) ───────────
 export function MyPathsPage() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, settings } = useApp()
   const [paths, setPaths] = useState<LearningPath[] | null>(null)
+  // v2.35: certificado de trilha (taxa path_cert_fee — 0 = grátis)
+  const pathFee = Number(settings.path_cert_fee ?? 250)
+  const [certFor, setCertFor] = useState<LearningPath | null>(null)
+  const [certBusyId, setCertBusyId] = useState<string | null>(null)
 
   useEffect(() => {
     api.view<LearningPath[]>('paths_student').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
   }, [])
+
+  // v2.35: emissão GRÁTIS (path_cert_fee = 0) — o servidor valida e emite
+  const claimFreeCert = async (p: LearningPath) => {
+    setCertBusyId(p.id)
+    try {
+      await api.data({ op: 'insert', table: 'path_certificates', payload: { path_id: p.id } })
+      toast.success(t('pc.freeOk'))
+      const r = await api.view<LearningPath[]>('paths_student')
+      setPaths(r.data || [])
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setCertBusyId(null) }
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="student-paths">
@@ -314,7 +332,10 @@ export function MyPathsPage() {
         </CardContent></Card>
       ) : (
         <div className="space-y-4">
-          {paths.map((p) => (
+          {paths.map((p) => {
+            const done = (p.progress || 0) >= 100 && (p.n_courses || 0) > 0
+            const issued = !!p.path_cert_serial
+            return (
             <Card key={p.id} className="py-0" data-testid="my-path-card">
               <CardContent className="p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -348,11 +369,49 @@ export function MyPathsPage() {
                     )
                   })}
                 </div>
+                {/* v2.35: certificado da trilha — disponível quando TODOS os cursos estão concluídos */}
+                {done && (
+                  issued ? (
+                    <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 flex flex-wrap items-center gap-3" data-testid="path-cert-issued">
+                      <span className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('pc.issued')}</p>
+                        <p className="text-xs text-muted-foreground font-mono" dir="ltr">{p.path_cert_serial}</p>
+                      </div>
+                      <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('verify', { serial: p.path_cert_serial! })}>{t('verify.btn')}</Button>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center gap-3" data-testid="path-cert-available">
+                      <span className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">{t('pc.available')}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {pathFee > 0
+                            ? `${t('pc.feeLabel')} ${fmtMoney(pathFee, 'MZN')}`
+                            : t('pc.freeLabel')}
+                        </p>
+                      </div>
+                      {pathFee > 0 ? (
+                        <Button size="sm" className="shrink-0" onClick={() => setCertFor(p)} data-testid="path-cert-request">
+                          <Award className="w-4 h-4 mr-1.5" /> {t('pc.request')}
+                        </Button>
+                      ) : (
+                        <Button size="sm" className="shrink-0" disabled={certBusyId === p.id} onClick={() => void claimFreeCert(p)} data-testid="path-cert-claim">
+                          {certBusyId === p.id ? <Circle className="w-4 h-4 mr-1.5 animate-spin" /> : <Award className="w-4 h-4 mr-1.5" />} {t('pc.request')}
+                        </Button>
+                      )}
+                    </div>
+                  )
+                )}
               </CardContent>
             </Card>
-          ))}
+            )
+          })}
         </div>
       )}
+
+      {/* v2.35: pedido do certificado de trilha (taxa — auto + manual) */}
+      <CertificateDialog open={!!certFor} onClose={() => setCertFor(null)} pathId={certFor?.id || ''} title={certFor?.title} fee={pathFee} />
     </div>
   )
 }

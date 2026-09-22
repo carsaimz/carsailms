@@ -1,3 +1,26 @@
+## [v2.35.0] — 2026-09-22
+
+### New features
+- feat: **Learning path certificates** — when a student completes **every published course** of a path, a golden **"Path certificate available"** card appears on *My paths*; the request supports **auto providers** (Stripe/PayPal with USD equivalent, M-Pesa/e-Mola) and **manual methods**, the certificate is issued **server-side when the payment is approved** (fee `path_cert_fee` = 250 MT, admin-editable, `0` = free with validated instant issue)
+- feat: **path certificates are publicly verifiable** — serials start with `CARSP-…` and the `/verify` page now checks both tables and shows the **kind** (course or path)
+- feat: **real push notifications (Web Push / VAPID)** — the browser asks permission, registers the `/sw.js` service worker and stores the subscription server-side; staff sending notifications with "push" enabled now reach **real system notifications** (expired subscriptions with 404/410 are cleaned automatically); the legacy FCM path keeps working for native apps
+- feat: **"Enable push" card on every profile** — student, instructor, admin, organisation and partner profiles now include a push opt-in card (state, unsupported browser hint, disable option)
+- feat: **client error monitoring** — a global hook reports `window.onerror` / `unhandledrejection` (rate-limited, silent) to `/api/errors`; the admin gets a new **Admin → Errors** page with status filters, stack preview, "mark as fixed" and delete
+- feat: **uptime monitoring in CI** — new `uptime.yml` workflow pings `/api/health` every 15 minutes (3 attempts); on failure it opens/updates a 🚨 issue and **closes it automatically on recovery** — no external credentials needed
+- feat: **`/api/health`** — public health endpoint returning version, DB latency and status (used by the uptime monitor and any external checker)
+
+### Changes
+- chore: admin Settings gains a **"Push notifications"** block — VAPID public/private keys with a **"Generate VAPID keys"** button (no terminal needed), optional FCM server key, plus the **path certificate fee** field in the certificates block
+- chore: collections on profile pages now show **path certificates** in a separate section with verify shortcut
+
+### Technical
+- chore: schema v2.35 (idempotent) — `path_certificates` table + RLS, `payments.path_id`, `push_tokens.keys` (jsonb), `error_reports` table + RLS (insert only via service role), seeded `path_cert_fee` = 250
+- chore: `/api/data` — path certificate validation on payment insert (enrollment + 100% completion of every published course), free-issue policy for `path_certificates`, admin-only `error_reports`
+- chore: `/api/views` — `paths_student` now returns `path_cert_serial`/`path_cert_issued_at`; `verify_certificate` falls back to path certificates
+- chore: `web-push` dependency + `@types/web-push`; `register_push` accepts Web Push subscriptions (`endpoint` + `keys`); notifications fan-out sends via **Web Push and FCM**
+- chore: **49 new i18n keys × 8 languages** (pc.*, push.*, er.*, set.push*, set.pathCertFee*, verify.kind*) — **2107 keys, 0 missing**
+- chore: bump 2.35.0 (`android-versionCode` 23500); bump script now also updates the version reported by `/api/health`
+
 ## [v2.34.0] — 2026-09-22
 
 ### New features

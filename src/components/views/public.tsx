@@ -1810,6 +1810,7 @@ interface VerifyResult {
   student: string
   course: string
   course_slug: string | null
+  kind?: 'course' | 'path'
 }
 
 export function VerifyPage() {
@@ -1885,6 +1886,7 @@ export function VerifyPage() {
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.issuedTo')}</span><span className="font-semibold text-right">{res.student}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.course')}</span><span className="font-semibold text-right">{res.course}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.kind')}</span><span className="font-semibold">{res.kind === 'path' ? t('verify.kindPath') : t('verify.kindCourse')}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.date')}</span><span className="font-semibold">{new Date(res.issued_at).toLocaleDateString()}</span></div>
             </div>
           </CardContent>

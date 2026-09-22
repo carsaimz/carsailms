@@ -168,12 +168,83 @@ export async function issueCertificate(userId: string, courseId: string): Promis
 /** v2.33: garante a emissão do certificado quando o pagamento da taxa fica aprovado. */
 export async function ensureCertificateForPayment(paymentId: string): Promise<void> {
   try {
-    const pr = await db().from('payments').select('user_id, course_id, pay_kind, status').eq('id', paymentId).maybeSingle()
-    const pay = pr.data as unknown as { user_id: string; course_id: string | null; pay_kind: string | null; status: string } | null
-    if (pay?.status === 'approved' && pay.pay_kind === 'certificate' && pay.course_id) {
-      await issueCertificate(pay.user_id, pay.course_id)
+    const pr = await db().from('payments').select('user_id, course_id, path_id, pay_kind, status').eq('id', paymentId).maybeSingle()
+    const pay = pr.data as unknown as { user_id: string; course_id: string | null; path_id: string | null; pay_kind: string | null; status: string } | null
+    if (pay?.status === 'approved' && pay.pay_kind === 'certificate') {
+      if (pay.course_id) await issueCertificate(pay.user_id, pay.course_id)
+      else if (pay.path_id) await issuePathCertificate(pay.user_id, pay.path_id)
     }
   } catch { /* silencioso */ }
+}
+
+// ══════════════════════════════════════════════════════════════
+// v2.35 — Certificados de TRILHA (learning path certificates)
+//   Ao concluir TODOS os cursos publicados de uma trilha, o
+//   estudante pode pedir o certificado da trilha (taxa
+//   path_cert_fee em site_settings — 0 = grátis). A emissão é
+//   server-side e idempotente, com serial verificação em /verify.
+// ══════════════════════════════════════════════════════════════
+
+/** Taxa do certificado de trilha em MT (site_settings path_cert_fee — 0 = grátis). */
+export async function pathCertFeeAmount(): Promise<number> {
+  try {
+    const r = await db().from('site_settings').select('value').eq('key', 'path_cert_fee').maybeSingle()
+    const n = Number((r.data as Record<string, unknown> | null)?.value)
+    return !isNaN(n) && n >= 0 ? n : 250
+  } catch { return 250 }
+}
+
+/** Verifica se o estudante concluiu todos os cursos publicados da trilha. */
+async function pathCompletionFor(userId: string, pathId: string): Promise<{ ok: boolean; error?: string }> {
+  const client = db()
+  const pr = await client.from('learning_paths').select('id, status').eq('id', pathId).maybeSingle()
+  const path = pr.data as unknown as { id: string; status: string } | null
+  if (!path) return { ok: false, error: 'Trilha não encontrada' }
+  const items = await client.from('learning_path_items').select('course_id').eq('path_id', pathId).order('position')
+  const courseIds = ((items.data as unknown as { course_id: string }[]) || []).map((i) => i.course_id)
+  if (!courseIds.length) return { ok: false, error: 'A trilha não tem cursos' }
+  const cs = await client.from('courses').select('id').in('id', courseIds).eq('status', 'published')
+  const published = ((cs.data as unknown as { id: string }[]) || []).map((c) => c.id)
+  if (!published.length) return { ok: false, error: 'A trilha não tem cursos publicados' }
+  const enr = await client.from('enrollments').select('course_id, progress, is_completed').eq('student_id', userId).in('course_id', published)
+  const rows = (enr.data as unknown as { course_id: string; progress: number; is_completed: boolean }[]) || []
+  const missing = published.filter((cid) => {
+    const e = rows.find((r) => r.course_id === cid)
+    return !e || (Number(e.progress || 0) < 100 && !e.is_completed)
+  })
+  if (missing.length) return { ok: false, error: 'Completa todos os cursos da trilha para pedir o certificado' }
+  return { ok: true }
+}
+
+/** Emite o certificado de trilha (idempotente — um por utilizador/trilha). */
+export async function issuePathCertificate(userId: string, pathId: string): Promise<{ ok: boolean; already?: boolean; serial?: string; error?: string }> {
+  const client = db()
+  try {
+    const ex = await client.from('path_certificates').select('serial').eq('user_id', userId).eq('path_id', pathId).maybeSingle()
+    const existing = ex.data as unknown as { serial: string } | null
+    if (existing) return { ok: true, already: true, serial: existing.serial }
+  } catch { /* tabela pode estar em falta — continua */ }
+  const check = await pathCompletionFor(userId, pathId).catch(() => ({ ok: false, error: 'Trilha indisponível' }))
+  if (!check.ok) return { ok: false, error: check.error }
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const pick = (n: number) => Array.from({ length: n }, () => abc[Math.floor(Math.random() * abc.length)]).join('')
+  const serial = `CARSP-${pathId.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${pick(6)}`
+  const ins = await client.from('path_certificates').insert({ user_id: userId, path_id: pathId, serial } as never)
+  if (ins.error) return { ok: false, error: 'Falha ao emitir certificado da trilha' }
+  // título da trilha para a notificação
+  let title = ''
+  try {
+    const pr = await client.from('learning_paths').select('title').eq('id', pathId).maybeSingle()
+    title = String((pr.data as unknown as { title?: string } | null)?.title || '')
+  } catch { /* sem título */ }
+  client.from('notifications').insert({
+    user_id: userId,
+    title: 'Certificado de trilha emitido',
+    message: `Concluíste a trilha${title ? ` "${title}"` : ''} — o certificado já está no perfil, secção Certificados.`,
+    type: 'success',
+    link: 'student/paths',
+  } as never).then(() => {}, () => {})
+  return { ok: true, serial }
 }
 
 /** Aprova um pagamento de curso e cria a inscrição (idempotente).
@@ -181,7 +252,7 @@ export async function ensureCertificateForPayment(paymentId: string): Promise<vo
 export async function approveCoursePayment(paymentId: string): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const client = db()
   const pr = await client.from('payments').select('*').eq('id', paymentId).maybeSingle()
-  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; status: string; prem_plan?: string | null; pay_kind?: string | null }) | null
+  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; path_id?: string | null; status: string; prem_plan?: string | null; pay_kind?: string | null }) | null
   if (!pay) return { ok: false, error: 'Pagamento não encontrado' }
   if (pay.status === 'approved') return { ok: true, already: true }
 
@@ -193,7 +264,9 @@ export async function approveCoursePayment(paymentId: string): Promise<{ ok: boo
     await grantPremium(pay.user_id, pay.prem_plan, paymentId)
   } else if (pay.pay_kind === 'certificate') {
     // v2.33: taxa de certificado — emite o certificado (sem inscrição/comissões)
+    // v2.35: certificado de TRILHA quando o pagamento traz path_id
     if (pay.course_id) await issueCertificate(pay.user_id, pay.course_id)
+    else if (pay.path_id) await issuePathCertificate(pay.user_id, pay.path_id)
   } else if (pay.course_id) {
     // cria a inscrição se ainda não existir (auto-confirmação do fluxo automático)
     try {

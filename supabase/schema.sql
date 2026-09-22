@@ -2501,5 +2501,72 @@ alter table ads drop constraint if exists ads_status_check;
 alter table ads add constraint ads_status_check check (status in ('approved','pending','rejected'));
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.34
+-- v2.35 — lote K: certificados de trilha, push Web (VAPID) e
+--         monitorização (relatórios de erro)
+--   · path_certificates: certificado ao concluir TODOS os cursos
+--     de uma trilha (taxa path_cert_fee, 0 = grátis) — emissão
+--     server-side na aprovação do pagamento, serial verificável
+--     em /verify (igual ao certificado de curso).
+--   · payments.path_id: pagamento da taxa do certificado de
+--     trilha (pay_kind='certificate' com path_id em vez de course_id).
+--   · push_tokens.keys: subscrições Web Push (endpoint + chaves
+--     p256dh/auth) além dos tokens FCM legados.
+--   · error_reports: relatórios de erro do cliente (JS) para o
+--     admin rever — inseridos só pela API (service role).
+-- ============================================================
+
+-- ─── Certificados de trilha (v2.35) ───────────────────────────
+create table if not exists path_certificates (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  path_id uuid not null references learning_paths(id) on delete cascade,
+  serial text not null unique,
+  issued_at timestamptz not null default now()
+);
+create index if not exists idx_path_certs_user on path_certificates(user_id);
+create index if not exists idx_path_certs_path on path_certificates(path_id);
+alter table path_certificates enable row level security;
+drop policy if exists "pc_read" on path_certificates;
+create policy "pc_read" on path_certificates for select
+  using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "pc_admin" on path_certificates;
+create policy "pc_admin" on path_certificates for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- ─── Pagamentos: certificado de trilha (v2.35) ────────────────
+alter table payments add column if not exists path_id uuid references learning_paths(id) on delete set null;
+create index if not exists idx_payments_path on payments(path_id);
+
+-- ─── Push Web (VAPID): chaves da subscrição (v2.35) ───────────
+alter table push_tokens add column if not exists keys jsonb;
+
+-- ─── Monitorização: relatórios de erro (v2.35) ────────────────
+create table if not exists error_reports (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references profiles(id) on delete set null,
+  path text,
+  message text,
+  stack text,
+  user_agent text,
+  status text not null default 'new' check (status in ('new','reviewing','fixed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_error_reports_created on error_reports(created_at desc);
+alter table error_reports enable row level security;
+drop policy if exists "er_admin_read" on error_reports;
+create policy "er_admin_read" on error_reports for select
+  using (public.is_admin());
+drop policy if exists "er_admin_update" on error_reports;
+create policy "er_admin_update" on error_reports for update
+  using (public.is_admin()) with check (public.is_admin());
+-- INSERT sem política: o cliente não insere directamente — só a API
+-- (/api/errors, service role) grava relatórios, com rate limit.
+
+-- ─── Taxa do certificado de trilha (v2.35 — editável no admin) ─
+insert into site_settings (key, value) values
+  ('path_cert_fee', '250')
+on conflict (key) do nothing;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.35
 -- ============================================================

@@ -195,6 +195,16 @@ export interface Certificate {
   course_title?: string
 }
 
+// v2.35: certificado de trilha (learning path certificate)
+export interface PathCertificate {
+  id: string
+  user_id: string
+  path_id: string
+  serial: string
+  issued_at: string
+  path_title?: string
+}
+
 export interface Review {
   id: string
   course_id: string
