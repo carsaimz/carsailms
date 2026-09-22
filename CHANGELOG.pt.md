@@ -1,3 +1,24 @@
+## [v2.39.0] — 2026-09-23
+
+### Novas funcionalidades
+- feat: **perfis públicos com @username (pedido do dono)** — cada conta passa a ter um **@username público** (`/u/<username>`): cartão com avatar, bio, emblemas (coroa VIP, selo verificado), data de membro e contagem de amigos; a página mostra os **cursos inscritos com progresso — visíveis para amigos aceites** (ou o próprio/admin), com aviso de privacidade para os restantes; usernames existentes foram gerados automaticamente (derivados do nome, sem duplicados) e são editáveis em **Perfil → @username** (3–24 caracteres, únicos, validados no servidor)
+- feat: **amizades (pedido do dono)** — adicionar amigo por **@username ou pesquisa de nome** (`Estudante → Amigos`), com **aceitar/recusar** do outro lado; amigos **vêem os cursos inscritos uns dos outros**, **conversam directamente** (a lista de contactos das mensagens passa a incluir amigos — antes só formadores dos cursos inscritos) e **mencionam-se em grupos**; pedidos recusados podem ser reenviados e pedido mútuo aceita-se automaticamente
+- feat: **grupos de estudo com auditoria completa (pedido do dono)** — novas páginas `student/groups` e `instructor/groups`: **formadores criam grupos e adicionam os seus estudantes** (inscritos nos seus cursos — validado no servidor) **e amigos**; **estudantes só criam grupo com VIP** e só podem **adicionar amigos**; admins podem tudo; cada mutação (criação, edição, entrada/remoção de membro, saída, apagar mensagem) fica em **`group_audit`, visível ao dono e ao admin** (autor, alvo, data, detalhes)
+- feat: **menções @username (pedido do dono)** — escrever `@username` nas **conversas de grupo e directas** destaca a menção e **envia notificação à pessoa mencionada** (só usernames reais resolvem; em grupos só notifica membros); mensagens de grupo e DMs renderizam menções destacadas
+- feat: **voz do chatbot 100% nativa (pedido do dono)** — o TTS/STT do servidor (falhava sem provedor de IA e gastava tokens) foi removido: **ler respostas usa `window.speechSynthesis`** (vozes do sistema, offline, zero tokens, voz ajustada ao idioma) e **o microfone usa a Web Speech API** (`SpeechRecognition` no Chrome/Edge/Safari) **ou o plugin nativo na APK**; os botões escondem-se quando não há suporte
+
+### Correcções
+- fix: **quebra de texto nos cartões pequenos no telemóvel (pedido do dono)** — cartões pequenos com ícones (pontos, estatísticas) quebravam o texto **letra a letra** ou cortavam com "…": o `StatCard` (usado em 6 dashboards) passa a **empilhar o ícone acima do texto no mobile** e quebra por palavras (`break-words`) — sem wraps rigorosos nem truncagem
+- fix: **workflow do Windows** — o electron-builder não detectava o repositório ("Cannot detect repository by .git/config"): `desktop/package.json` agora tem `repository` + `author` e o workflow compila com `--publish never` (os artefactos são anexados pelo passo de release)
+- fix: **workflow do Android** — o cordova CLI 12 instalado no runner **rebentava com Node 22** (`The "code" argument must be of type number … ERR_UNHANDLED_ERROR`, escondendo o erro real): o workflow usa agora **o cordova 13 do próprio projecto** (devDependency mantida pelo dependabot), que corrige o bug do exit code string e mostra os erros reais do build
+
+### Técnico
+- chore: schema v2.39 (idempotente) — `profiles.username` (+ índice único case-insensitive + backfill dos utilizadores existentes + trigger de signup com fallback único), `friendships` (pending/accepted/declined, par único nas duas direcções, RLS), `study_groups` / `group_members` / `group_messages` / `group_audit` com RLS
+- chore: novo endpoint **`/api/social`** — `username.set`, `friend.request/respond/remove`, `group.create/update/delete/add_member/remove_member/leave/message/delete_message` com **todas as regras de negócio validadas no servidor**; inserts de DM via `/api/data` passam a gerar **notificações de menção**; `/api/views` ganha 9 vistas sociais (`my_friends`, `friend_requests`, `users_lookup`, `public_profile`, `my_groups`, `group_detail`, `group_messages`, `group_audit`, `group_candidates`); `chat_contacts` inclui amigos aceites
+- chore: SEO — `/u/<username>` tem título próprio com `noindex` (dados pessoais)
+- chore: **70 chaves i18n novas × 8 idiomas** (`fr.*`, `u.*`, `gr.*`, `pr.username*`, `n.friends`, `n.groups`) — 0 em falta
+- chore: bump 2.39.0 (`android-versionCode` 23900)
+
 ## [v2.38.0] — 2026-09-23
 
 ### Novas funcionalidades

@@ -16,6 +16,8 @@ export interface Profile {
   status: 'active' | 'suspended'
   fcm_token?: string | null
   preferences?: Record<string, unknown>
+  // v2.39: @username público + VIP
+  username?: string | null
   // v2.18: cosméticos equipados + VIP (loja)
   equipped_tag_id?: string | null
   equipped_frame_id?: string | null

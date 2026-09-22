@@ -2629,3 +2629,185 @@ on conflict (key) do nothing;
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.38
 -- ============================================================
+
+-- ============================================================
+-- v2.39 — lote O: perfis públicos com @username, amizades,
+--         grupos de estudo com auditoria completa
+-- ============================================================
+
+-- ─── @username (v2.39) ────────────────────────────────────────
+-- Usado nos URLs de perfil público (/u/<username>) e em menções (@username)
+-- em mensagens directas e nos grupos.
+alter table profiles add column if not exists username text;
+create unique index if not exists profiles_username_unique on profiles(lower(username)) where username is not null;
+create index if not exists idx_profiles_username on profiles(username);
+
+-- Backfill: quem ainda não tem @username recebe um derivado do nome
+-- (sem acentos, minúsculas); duplicados recebem sufixo do próprio id.
+-- Idempotente: só preenche quem tem username null.
+with base as (
+  select p.id,
+    nullif(regexp_replace(
+      regexp_replace(translate(lower(coalesce(nullif(p.full_name, ''), split_part(p.email, '@', 1))),
+        'áàâãäéèêëíìîïóòôõöúùûüçñśźż', 'aaaaaeeeeiiiiooooouuuucnszz'),
+        '[^a-z0-9]+', '-', 'g'), '^-+|-+$', '', 'g'), '') as slug
+  from profiles p
+  where p.username is null
+), ranked as (
+  select b.*, count(*) over (partition by b.slug) as cnt,
+         row_number() over (partition by b.slug order by p2.created_at) as rn
+  from base b join profiles p2 on p2.id = b.id
+)
+update profiles pr
+set username = case
+  when r.slug is null then 'user-' || left(pr.id::text, 8)
+  when r.cnt > 1 and r.rn > 1 then left(r.slug, 20) || '-' || left(pr.id::text, 4)
+  else left(r.slug, 24) end
+from ranked r
+where pr.id = r.id and pr.username is null;
+
+-- Novos registos: @username único garantido a partir do id (o utilizador
+-- pode personalizar depois em Perfil → @username).
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, full_name, email, role, username)
+  values (new.id,
+          coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email,'@',1)),
+          new.email, 'student', 'user-' || left(new.id::text, 8))
+  on conflict (id) do nothing;
+  return new;
+end; $$;
+
+-- ─── Amizades (v2.39) ─────────────────────────────────────────
+-- requester envia pedido → addressee aceita/recusa. Aceite = amigos podem ver
+-- cursos inscritos um do outro, conversar e mencionar em grupos.
+create table if not exists friendships (
+  id uuid primary key default uuid_generate_v4(),
+  requester_id uuid not null references profiles(id) on delete cascade,
+  addressee_id uuid not null references profiles(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','declined')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check (requester_id <> addressee_id)
+);
+-- par único nas duas direcções (greatest/least normaliza a ordem)
+create unique index if not exists friendships_pair_unique
+  on friendships(greatest(requester_id, addressee_id), least(requester_id, addressee_id));
+create index if not exists idx_friendships_requester on friendships(requester_id, status);
+create index if not exists idx_friendships_addressee on friendships(addressee_id, status);
+alter table friendships enable row level security;
+drop policy if exists "friendships_read_own" on friendships;
+create policy "friendships_read_own" on friendships for select
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+drop policy if exists "friendships_insert_requester" on friendships;
+create policy "friendships_insert_requester" on friendships for insert
+  with check (auth.uid() = requester_id);
+drop policy if exists "friendships_respond_addressee" on friendships;
+create policy "friendships_respond_addressee" on friendships for update
+  using (auth.uid() = addressee_id or auth.uid() = requester_id);
+drop policy if exists "friendships_delete_either" on friendships;
+create policy "friendships_delete_either" on friendships for delete
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+-- ─── Grupos de estudo (v2.39) ─────────────────────────────────
+-- Formadores criam grupos e adicionam os seus estudantes; estudantes comuns
+-- só criam grupo se forem VIP e só podem adicionar amigos. Auditoria completa
+-- em group_audit (criação, entradas/saídas, edições, mensagens apagadas).
+create table if not exists study_groups (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  description text,
+  course_id uuid references courses(id) on delete set null,
+  owner_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_study_groups_owner on study_groups(owner_id);
+
+create table if not exists group_members (
+  id uuid primary key default uuid_generate_v4(),
+  group_id uuid not null references study_groups(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  role text not null default 'member' check (role in ('owner','admin','member')),
+  added_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (group_id, user_id)
+);
+create index if not exists idx_group_members_user on group_members(user_id);
+
+create table if not exists group_messages (
+  id uuid primary key default uuid_generate_v4(),
+  group_id uuid not null references study_groups(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_group_messages_group on group_messages(group_id, created_at desc);
+
+create table if not exists group_audit (
+  id uuid primary key default uuid_generate_v4(),
+  group_id uuid not null references study_groups(id) on delete cascade,
+  actor_id uuid references profiles(id) on delete set null,
+  action text not null,
+  target_user_id uuid references profiles(id) on delete set null,
+  details text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_group_audit_group on group_audit(group_id, created_at desc);
+
+alter table study_groups enable row level security;
+alter table group_members enable row level security;
+alter table group_messages enable row level security;
+alter table group_audit enable row level security;
+
+drop policy if exists "groups_read_member" on study_groups;
+create policy "groups_read_member" on study_groups for select
+  using (
+    owner_id = auth.uid()
+    or exists (select 1 from group_members gm where gm.group_id = study_groups.id and gm.user_id = auth.uid())
+  );
+drop policy if exists "groups_manage_owner" on study_groups;
+create policy "groups_manage_owner" on study_groups for all
+  using (owner_id = auth.uid() or public.is_admin()) with check (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists "group_members_read_member" on group_members;
+create policy "group_members_read_member" on group_members for select
+  using (
+    user_id = auth.uid()
+    or exists (select 1 from group_members gm where gm.group_id = group_members.group_id and gm.user_id = auth.uid())
+  );
+drop policy if exists "group_members_write_owner" on group_members;
+create policy "group_members_write_owner" on group_members for all
+  using (
+    exists (select 1 from study_groups sg where sg.id = group_members.group_id and (sg.owner_id = auth.uid() or public.is_admin()))
+    or user_id = auth.uid() -- sair do grupo
+  ) with check (true);
+
+drop policy if exists "group_messages_read_member" on group_messages;
+create policy "group_messages_read_member" on group_messages for select
+  using (
+    exists (select 1 from group_members gm where gm.group_id = group_messages.group_id and gm.user_id = auth.uid())
+  );
+drop policy if exists "group_messages_insert_member" on group_messages;
+create policy "group_messages_insert_member" on group_messages for insert
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from group_members gm where gm.group_id = group_messages.group_id and gm.user_id = auth.uid())
+  );
+drop policy if exists "group_messages_delete_author_owner" on group_messages;
+create policy "group_messages_delete_author_owner" on group_messages for delete
+  using (
+    user_id = auth.uid()
+    or exists (select 1 from study_groups sg where sg.id = group_messages.group_id and (sg.owner_id = auth.uid() or public.is_admin()))
+  );
+
+drop policy if exists "group_audit_read_owner" on group_audit;
+create policy "group_audit_read_owner" on group_audit for select
+  using (
+    exists (select 1 from study_groups sg where sg.id = group_audit.group_id and (sg.owner_id = auth.uid() or public.is_admin()))
+  );
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.39
+-- ============================================================

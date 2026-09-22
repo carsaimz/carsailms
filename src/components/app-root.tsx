@@ -13,7 +13,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package,
-  Building2, Handshake,
+  Building2, Handshake, Users, UsersRound,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -53,6 +53,7 @@ import {
   OrganisationLessons, OrganisationAudits, OrganisationCommunication, OrganisationEarnings, OrganisationSettings,
 } from '@/components/views/organisation'
 import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog } from '@/components/views/partner'
+import { FriendsPage, PublicProfilePage, GroupsPage } from '@/components/views/social'
 import { WizardPage } from '@/components/views/wizard'
 
 const STUDENT_NAV = [
@@ -68,6 +69,8 @@ const STUDENT_NAV = [
   { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
   { key: 'n.referrals', path: 'student/referrals', icon: Gift },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
+  { key: 'n.friends', path: 'student/friends', icon: Users },
+  { key: 'n.groups', path: 'student/groups', icon: UsersRound },
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
   { key: 'n.profile', path: 'student/profile', icon: User },
 ]
@@ -210,6 +213,7 @@ function Router() {
   // v2.37: rotas com SLUG em vez de id — /course/<slug>, /post/<slug>, /path/<slug>.
   // As vistas course_detail/post_detail já aceitam slug OU id; /course?id=… continua
   // a funcionar (compatibilidade com links antigos e QR codes).
+  // v2.39: /u/<username> — perfil público por @username
   const slugFor = (prefix: string): string => {
     const raw = p.slice(prefix.length)
     try { return decodeURIComponent(raw) } catch { return raw }
@@ -220,6 +224,7 @@ function Router() {
     if (p.startsWith('course/') && p.length > 'course/'.length) return <CourseDetailPage id={slugFor('course/')} />
     if (p.startsWith('post/') && p.length > 'post/'.length) return <PostDetailPage id={slugFor('post/')} />
     if (p.startsWith('path/') && p.length > 'path/'.length) return <PathDetailPage id={slugFor('path/')} />
+    if (p.startsWith('u/') && p.length > 'u/'.length) return <PublicProfilePage username={slugFor('u/')} />
     switch (p) {
       // público
       case 'home': return <HomePage />
@@ -258,6 +263,8 @@ function Router() {
       case 'student/materials': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></AreaShell></RoleGuard>
       case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
       case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'student/friends': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><FriendsPage /></AreaShell></RoleGuard>
+      case 'student/groups': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
       case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
@@ -277,6 +284,7 @@ function Router() {
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'instructor/groups': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
       case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
       // ─── v2.34: área da INSTITUIÇÃO (/organisation/*) ───

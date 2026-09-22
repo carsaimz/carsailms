@@ -92,12 +92,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           BT="${{ github.event.inputs.build_type || 'both' }}"
+          # --publish never: os artefactos são anexados à release pelo passo abaixo
+          # (softprops/action-gh-release); o electron-builder só gera os .exe
           if [ "$BT" = "installer" ]; then
-            npx electron-builder --win nsis
+            npx electron-builder --win nsis --publish never
           elif [ "$BT" = "portable" ]; then
-            npx electron-builder --win portable
+            npx electron-builder --win portable --publish never
           else
-            npx electron-builder --win nsis portable
+            npx electron-builder --win nsis portable --publish never
           fi
 
       - name: 📤 Upload artefactos / Upload artifacts

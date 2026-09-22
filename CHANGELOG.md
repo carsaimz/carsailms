@@ -1,3 +1,24 @@
+## [v2.39.0] — 2026-09-23
+
+### New features
+- feat: **public profiles with @username (owner request)** — every account now has a **public @username** (`/u/<username>`): profile card with avatar, bio, badges (VIP crown, verified badge), member-since date and friend count; the profile page shows **enrolled courses with progress — visible to accepted friends** (or the owner/admin), with a clear lock note for everyone else; usernames are auto-generated for existing accounts (name-derived, deduplicated) and editable in **Profile → @username** (3–24 chars, unique, validated on the server)
+- feat: **friendships (owner request)** — add a friend by **@username or name search** (`Student → Friends`), the other side **accepts/declines**; friends can **see each other's enrolled courses**, **chat directly** (the DM contact list now includes friends — previously only instructors of enrolled courses) and **mention each other in groups**; requests can be re-sent after a decline and a mutual request auto-accepts
+- feat: **study groups with full audit (owner request)** — new `student/groups` and `instructor/groups` pages: **instructors create groups and add their students** (enrolled in their courses — enforced on the server) **and friends**; **students can only create groups with VIP** and can **only add friends**; admins can do everything; every mutation (create, update, add/remove member, leave, message deletion) is written to a **`group_audit` trail visible to the group owner and admins** (actor, target, timestamp, details)
+- feat: **@mentions (owner request)** — typing `@username` in **group chats and direct messages** highlights the mention and **sends the mentioned person a notification** (only real usernames resolve; group mentions only notify actual members); group chat messages and DMs render mentions highlighted
+- feat: **chatbot voice is now 100% native (owner request)** — the server TTS/STT (which failed without an AI provider and burned tokens) was removed: **reading answers aloud uses `window.speechSynthesis`** (system voices, offline, zero tokens, voice matched to the widget language) and **the microphone uses the Web Speech API** (`SpeechRecognition` in Chrome/Edge/Safari) **or the native plugin in the APK**; buttons are hidden when the browser offers no support
+
+### Fixes
+- fix: **mobile card text wrapping (owner request)** — small icon cards (points, stats) squeezed text **letter-by-letter or cut it with "…"** on phones: `StatCard` (used on 6 dashboards) now **stacks the icon above the text on mobile** and wraps by words (`break-words`) — no more per-character wrapping or truncation
+- fix: **Windows build workflow** — electron-builder could not detect the repository ("Cannot detect repository by .git/config"): `desktop/package.json` now carries `repository` + `author`, and the workflow builds with `--publish never` (artifacts are attached by the release step)
+- fix: **Android build workflow** — the runner-installed **cordova CLI 12 crashed on Node 22** (`The "code" argument must be of type number … ERR_UNHANDLED_ERROR`, masking the real error): the workflow now uses **the project's own cordova 13** (dependabot-managed devDependency), which fixes the string exit-code bug and surfaces real build errors
+
+### Technical
+- chore: schema v2.39 (idempotent) — `profiles.username` (+ unique case-insensitive index + backfill for existing users + signup trigger sets a unique fallback), `friendships` (pending/accepted/declined, unique pair in both directions, RLS), `study_groups` / `group_members` / `group_messages` / `group_audit` with RLS
+- chore: new **`/api/social`** endpoint — `username.set`, `friend.request/respond/remove`, `group.create/update/delete/add_member/remove_member/leave/message/delete_message` with **all business rules validated server-side**; DM inserts via `/api/data` now trigger **@mention notifications**; `/api/views` gains 9 social views (`my_friends`, `friend_requests`, `users_lookup`, `public_profile`, `my_groups`, `group_detail`, `group_messages`, `group_audit`, `group_candidates`); `chat_contacts` includes accepted friends
+- chore: SEO — `/u/<username>` pages get a proper title with `noindex` (personal data)
+- chore: **70 new i18n keys × 8 languages** (`fr.*`, `u.*`, `gr.*`, `pr.username*`, `n.friends`, `n.groups`) — 0 missing
+- chore: bump 2.39.0 (`android-versionCode` 23900)
+
 ## [v2.38.0] — 2026-09-23
 
 ### New features

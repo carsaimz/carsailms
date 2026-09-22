@@ -12,6 +12,17 @@
 
 ## ✅ Concluído / Completed
 
+### v2.39 — perfis públicos/@username, amizades, grupos de estudo com auditoria, voz nativa do chatbot, correcção de cartões no mobile (2026-09-23)
+- [x] **Perfis públicos `/u/<username>`**: avatar, bio, emblemas, data de membro, contagem de amigos; cursos inscritos visíveis para **amigos aceites** (com aviso de privacidade para os restantes); @username editável no Perfil (validado no servidor, gerado automaticamente para contas existentes)
+- [x] **Amizades**: adicionar por @username/nome, aceitar/recusar, reenviar após recusa, pedido mútuo aceita-se sozinho; amigos conversam directamente (contactos das DMs incluem amigos) e mencionam-se em grupos
+- [x] **Grupos de estudo com auditoria completa**: grupos de formadores (adicionam os seus estudantes + amigos, validado no servidor), estudantes precisam de **VIP** para criar e só adicionam **amigos**; chat com polling, gestão de membros e trilha `group_audit` para dono/admin (criação/edição/entrada/remoção/saída/apagar mensagem)
+- [x] **Menções @username**: `@username` em grupos e DMs destaca e notifica a pessoa mencionada (associação verificada no servidor)
+- [x] **Voz do chatbot 100% nativa**: TTS por `speechSynthesis` (vozes do sistema, sem tokens), STT por Web Speech API / plugin cordova; rotas `/api/tts` + `/api/stt` removidas
+- [x] **Correcção de cartões no mobile**: ícone empilha acima do texto, quebra por palavras em vez de letra a letra/reticências (StatCard em 6 dashboards)
+- [x] **Correcções de CI**: build Windows — repository+author no desktop/package.json + `--publish never`; build Android — cordova 13 do próprio projecto (fix do exit code no Node 22)
+
+
+
 ### v2.38 — preview lessons, collaborator/sponsor sliders, recipient checklist, notification management, Discord, i18n language fixes (2026-09-23)
 - [x] **Preview lesson per course**: one lesson marked as free preview, watchable by any visitor in a dialog (single-preview enforced in the editors)
 - [x] **Collaborator slider in the hero** (beside the divider) + **sponsor slider before the footer** on Home/About — logos managed as base64 in Admin → Collaboration

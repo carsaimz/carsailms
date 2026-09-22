@@ -66,8 +66,13 @@ jobs:
 
       - name: Instalar dependências + Cordova / Install deps + Cordova
         run: |
+          # v2.39: usa o Cordova do PRÓPRIO projecto (devDependency, mantida pelo
+          # dependabot) em vez de instalar uma versão fixa no runner.
+          # cordova-cli 13 corrige o bug de exit code com strings (ERR_UNHANDLED_ERROR)
+          # que, com Node 22, escondia o erro real do build ("The \"code\" argument
+          # must be of type number").
           npm install --no-audit --no-fund
-          npm install --no-audit --no-fund --global cordova@12
+          npx cordova --version
 
       - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
         run: node scripts/build-app-export.mjs www
@@ -75,8 +80,8 @@ jobs:
       - name: Preparar plataforma Android / Prepare Android platform
         run: |
           # plataformas/plugins vêm do config.xml (cordova prepare instala tudo)
-          cordova platform add android@14
-          cordova prepare android
+          npx cordova platform add android@14
+          npx cordova prepare android
 
       - name: Injectar versão no config.xml / Inject version into config.xml
         run: |
@@ -111,7 +116,7 @@ jobs:
           fi
 
       - name: 🔨 Build APK Debug (Cordova)
-        run: cordova build android --debug --no-telemetry
+        run: npx cordova build android --debug --no-telemetry
 
       - name: Renomear APK debug / Rename debug APK
         run: |
@@ -121,13 +126,13 @@ jobs:
       - name: 🔨 Build APK Release assinado / signed (Cordova)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
-          cordova build android --release --no-telemetry --buildConfig=build.json
+          npx cordova build android --release --no-telemetry --buildConfig=build.json
           cp platforms/android/app/build/outputs/apk/release/app-release.apk output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
 
       - name: 🔨 Build AAB (Play Store) assinado / signed (Cordova)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
-          cordova build android --release --no-telemetry --buildConfig=build.json -- --packageType=bundle
+          npx cordova build android --release --no-telemetry --buildConfig=build.json -- --packageType=bundle
           cp platforms/android/app/build/outputs/bundle/release/app-release.aab output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
 
       - name: Aviso keystore ausente / Missing keystore warning

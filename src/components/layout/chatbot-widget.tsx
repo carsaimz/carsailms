@@ -2,6 +2,11 @@
 // v2.13: voz — ouvir as respostas (TTS) e falar com o microfone (STT)
 // v2.37: IA 100% nos provedores — o modelo local/on-device foi REMOVIDO (nunca
 //        chegava a 100% e não era usado); o CarsaiBrain é apenas contexto da IA.
+// v2.39: voz 100% NATIVA (pedido: "não use IA, use qualquer meio nativo"):
+//   • TTS — window.speechSynthesis (navegador/WebView usa as vozes do sistema,
+//     zero tokens, funciona offline nas vozes instaladas)
+//   • STT — Web Speech API (SpeechRecognition) no browser + plugin nativo
+//     (cordova-plugin-speechrecognition) na APK; o roundtrip /api/stt foi removido
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Send, Trash2, Sparkles, Volume2, Square, Mic } from 'lucide-react'
@@ -44,20 +49,8 @@ function collectPageContext() {
   return { route: route.path, params: route.params, title, excerpt }
 }
 
-/** base64 em blocos (evita estouro de pilha com áudio longo) */
-function bufferToBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf)
-  const chunks: string[] = []
-  const step = 0x8000
-  for (let i = 0; i < bytes.length; i += step) {
-    chunks.push(String.fromCharCode(...bytes.subarray(i, i + step)))
-  }
-  return btoa(chunks.join(''))
-}
-
-// ── v2.36: voz na app nativa (APK) — STT nativo via cordova-plugin-speechrecognition.
-// O MediaRecorder/getUserMedia do WebView é instável; o plugin usa o reconhecimento
-// do sistema (Google) e devolve texto final — sem roundtrip /api/stt.
+// ── v2.36/2.39: STT nativo na APK — cordova-plugin-speechrecognition usa o
+// reconhecimento do sistema (Google) e devolve texto final — sem roundtrip /api/stt.
 interface NativeSpeech {
   isRecognitionAvailable: (cb: (avail: boolean) => void) => void
   startListening: (onMatch: (matches: string[]) => void, onErr: (e: unknown) => void, opts?: { language?: string; matches?: number; prompt?: string; showPartial?: boolean }) => void
@@ -72,6 +65,44 @@ function nativeSpeech(): NativeSpeech | null {
 }
 const SPEECH_LANG: Record<string, string> = { pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', ar: 'ar-SA', sw: 'sw-KE', zh: 'zh-CN' }
 
+// ── v2.39: voz NATIVA — sem IA, sem servidor ───────────────
+// TTS: speechSynthesis está disponível em todos os browsers modernos e na
+// WebView Android (vozes do sistema). STT: SpeechRecognition (Chrome/Edge/
+// Safari) OU plugin cordova na APK.
+interface SpeechRecognitionLike {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  maxAlternatives: number
+  start: () => void
+  stop: () => void
+  abort: () => void
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
+  onerror: ((e: unknown) => void) | null
+  onend: (() => void) | null
+}
+function getSpeechRecognition(): (new () => SpeechRecognitionLike) | null {
+  if (typeof window === 'undefined') return null
+  const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike }
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null
+}
+const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+/** Converte Markdown em texto plano para o sintetizador de voz */
+function mdToSpeech(md: string): string {
+  return String(md || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_~>|]/g, ' ')
+    .replace(/^[-+]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 1200)
+}
+
 export function ChatbotWidget() {
   const { t, lang } = useI18n()
   const { settings, profile, route } = useApp()
@@ -79,20 +110,17 @@ export function ChatbotWidget() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  // v2.13: voz
+  // v2.13: voz — v2.39: 100% nativa (speechSynthesis + SpeechRecognition)
   const [speaking, setSpeaking] = useState<number | null>(null) // índice da mensagem a ser lida
   const [recording, setRecording] = useState(false)
-  const [transcribing, setTranscribing] = useState(false)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const chunksRef = useRef<Blob[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
+  const recogRef = useRef<SpeechRecognitionLike | null>(null)
   // v2.37: motor da última resposta (rodapé) — já sem IA on-device
   const [lastEngine, setLastEngine] = useState<string>('')
 
   const enabled = settings.chatbot_enabled !== false
-  // v2.36: micro suportado — via WebView (web/PWA) OU via plugin nativo (APK)
-  const webMic = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined'
+  // v2.36: micro via plugin nativo (APK) — v2.39: ou Web Speech API (browser) ou plugin
+  const webSTT = !!getSpeechRecognition()
   const [natSTT, setNatSTT] = useState<boolean>(() => isCordova() && !!nativeSpeech())
   useEffect(() => {
     if (!isCordova() || natSTT) return
@@ -101,11 +129,11 @@ export function ChatbotWidget() {
     check()
     return () => document.removeEventListener('deviceready', check)
   }, [natSTT])
-  const micSupported = webMic || natSTT
+  const micSupported = webSTT || natSTT
 
-  const stopAudio = () => {
-    try { audioRef.current?.pause() } catch { /* ignore */ }
-    audioRef.current = null
+  // v2.39: parar a leitura (speechSynthesis) — botão e desmontagem
+  const stopSpeaking = () => {
+    try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
     setSpeaking(null)
   }
 
@@ -115,7 +143,10 @@ export function ChatbotWidget() {
       const parsed = saved ? (JSON.parse(saved) as { msgs: Msg[]; at: number }) : null
       if (parsed && Date.now() - parsed.at < 3600_000) setMsgs(parsed.msgs)
     } catch { /* ignore */ }
-    return () => { try { audioRef.current?.pause() } catch { /* ignore */ } }
+    return () => {
+      try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
+      try { recogRef.current?.abort() } catch { /* ignore */ }
+    }
   }, [])
 
   useEffect(() => {
@@ -130,7 +161,7 @@ export function ChatbotWidget() {
   const send = async (override?: string) => {
     const text = (typeof override === 'string' ? override : input).trim()
     if (!text || busy) return
-    stopAudio()
+    stopSpeaking()
     const next: Msg[] = [...msgs, { role: 'user', content: text }]
     persist(next)
     setInput('')
@@ -155,29 +186,37 @@ export function ChatbotWidget() {
     }
   }
 
-  // v2.13: ouvir a resposta do bot (TTS)
-  const speak = async (idx: number, content: string) => {
-    if (speaking === idx) { stopAudio(); return }
-    stopAudio()
-    setSpeaking(idx)
+  // v2.39: ouvir a resposta do bot — speechSynthesis NATIVO (vozes do sistema,
+  // zero tokens/IA). Substitui o TTS do servidor, que falhava sem provedor.
+  const speak = (idx: number, content: string) => {
+    if (speaking === idx) { stopSpeaking(); return }
+    stopSpeaking()
     try {
-      const blob = await api.tts(content)
-      const audio = new Audio(URL.createObjectURL(blob))
-      audioRef.current = audio
-      audio.onended = () => setSpeaking(null)
-      audio.onerror = () => setSpeaking(null)
-      await audio.play()
-    } catch {
-      setSpeaking(null)
-    }
+      const synth = window.speechSynthesis
+      if (!synth) return
+      const utter = new SpeechSynthesisUtterance(mdToSpeech(content))
+      const langTag = SPEECH_LANG[lang] || 'en-US'
+      utter.lang = langTag
+      utter.rate = 1
+      // voz do sistema mais adequada ao idioma (pt-PT → voz pt…)
+      const voices = synth.getVoices()
+      const base = langTag.split('-')[0]
+      const v = voices.find((x) => x.lang === langTag) || voices.find((x) => x.lang?.startsWith(base))
+      if (v) utter.voice = v
+      utter.onend = () => setSpeaking(null)
+      utter.onerror = () => setSpeaking(null)
+      setSpeaking(idx)
+      synth.speak(utter)
+    } catch { setSpeaking(null) }
   }
 
-  // v2.13: falar com o bot (STT via MediaRecorder)
-  // v2.36: na app Android usa o reconhecimento nativo (cordovaplugin-speechrecognition)
-  const toggleMic = async () => {
+  // v2.39: falar com o bot — Web Speech API nativa (browser) ou plugin da APK.
+  // O MediaRecorder + /api/stt (IA no servidor) foi REMOVIDO — falhava sem
+  // provedor e gastava tokens.
+  const toggleMic = () => {
     const sr = isCordova() ? nativeSpeech() : null
     if (sr) {
-      // caminho nativo — reconhecimento do sistema devolve o texto final
+      // caminho nativo (APK) — reconhecimento do sistema devolve o texto final
       if (recording) { try { sr.stopListening() } catch { /* ignore */ } setRecording(false); return }
       if (busy) return
       setRecording(true)
@@ -188,34 +227,44 @@ export function ChatbotWidget() {
       }, () => setRecording(false), { language: SPEECH_LANG[lang] || 'en-US', matches: 1, showPartial: false })
       return
     }
+    // caminho browser — SpeechRecognition (Chrome/Edge/Safari)
+    const SR = getSpeechRecognition()
+    if (!SR) return
     if (recording) {
-      try { recorderRef.current?.stop() } catch { /* ignore */ }
+      try { recogRef.current?.stop() } catch { /* ignore */ }
       setRecording(false)
       return
     }
-    if (transcribing || busy) return
+    if (busy) return
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const rec = new MediaRecorder(stream)
-      chunksRef.current = []
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data) }
-      rec.onstop = async () => {
-        stream.getTracks().forEach((tr) => tr.stop())
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' })
-        if (blob.size < 2000) return // gravação demasiado curta — ignora
-        setTranscribing(true)
-        try {
-          const b64 = bufferToBase64(await blob.arrayBuffer())
-          const { text } = await api.stt(b64)
-          if (text && text.trim()) await send(text.trim())
-        } catch { /* falha silenciosa — o utilizador pode escrever */ } finally {
-          setTranscribing(false)
+      const rec = new SR()
+      recogRef.current = rec
+      rec.lang = SPEECH_LANG[lang] || 'en-US'
+      rec.continuous = false
+      rec.interimResults = true
+      rec.maxAlternatives = 1
+      let finalText = ''
+      rec.onresult = (e) => {
+        finalText = ''
+        for (let i = 0; i < e.results.length; i++) {
+          const r = e.results[i]
+          if (r.isFinal) finalText += (r[0]?.transcript || '')
+        }
+        // sem final ainda — usa o parcial mais recente como fallback
+        if (!finalText && e.results.length) {
+          const last = e.results[e.results.length - 1]
+          finalText = (last[0]?.transcript || '').trim()
         }
       }
-      recorderRef.current = rec
+      rec.onerror = () => setRecording(false)
+      rec.onend = () => {
+        setRecording(false)
+        const text = finalText.trim()
+        if (text) void send(text)
+      }
       rec.start()
       setRecording(true)
-    } catch { /* permissão negada ou erro — ignora */ }
+    } catch { setRecording(false) }
   }
 
   // v2.9: abre o widget por pedido externo (Command Palette ⌘K)
@@ -262,7 +311,7 @@ export function ChatbotWidget() {
               </p>
             </div>
             {/* v2.37: painel de IA no dispositivo removido — os motores são os provedores configurados */}
-            <button onClick={() => { stopAudio(); persist([]) }} className="text-white/80 hover:text-white shrink-0" aria-label={t('cb.clear')}>
+            <button onClick={() => { stopSpeaking(); persist([]) }} className="text-white/80 hover:text-white shrink-0" aria-label={t('cb.clear')}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
@@ -301,7 +350,7 @@ export function ChatbotWidget() {
                 {m.role === 'assistant' ? (
                   <div className="rounded-xl rounded-tl-sm px-3.5 py-2.5 text-sm max-w-[85%] bg-secondary group relative">
                     <Markdown>{m.content}</Markdown>
-                    {m.content && (
+                    {m.content && ttsSupported && (
                       <button
                         onClick={() => speak(i, m.content)}
                         aria-label={speaking === i ? t('cb.stopVoice') : t('cb.speak')}
@@ -338,7 +387,7 @@ export function ChatbotWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && send()}
-              placeholder={recording ? t('cb.listening') : transcribing ? t('cb.transcribe') : t('cb.placeholder')}
+              placeholder={recording ? t('cb.listening') : t('cb.placeholder')}
               data-testid="chatbot-input"
               className="flex-1 text-sm rounded-xl border bg-transparent px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-orange-500/40"
             />
@@ -346,8 +395,8 @@ export function ChatbotWidget() {
               <Button
                 size="icon"
                 variant={recording ? 'destructive' : 'outline'}
-                onClick={() => void toggleMic()}
-                disabled={busy || transcribing}
+                onClick={() => toggleMic()}
+                disabled={busy}
                 data-testid="chatbot-mic"
                 aria-label={recording ? t('cb.stopVoice') : t('cb.mic')}
                 title={recording ? t('cb.stopVoice') : t('cb.mic')}

@@ -23,7 +23,7 @@ interface DataReq {
 
 // Campos permitidos por tabela (sanitização de payload)
 const ALLOWED: Record<string, string[]> = {
-  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id', 'verified', 'verified_at', 'verification_doc'],
+  profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id', 'verified', 'verified_at', 'verification_doc', 'username'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url'],
@@ -141,6 +141,33 @@ async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string,
     if (!data) return candidate
     candidate = `${slug}-${i + 1}`
   }
+}
+
+// ── v2.39: menções @username em mensagens directas ────────────
+// Analisa o corpo da mensagem, resolve usernames e notifica os mencionados
+// que sejam participantes da conversa (best-effort — nunca falha o insert).
+async function dmMentionNotify(conversationId: string, bodyText: string, senderId: string, senderName: string) {
+  try {
+    const names = [...new Set(
+      [...bodyText.matchAll(/@([a-z0-9_-]{3,24})/gi)].map((m) => m[1].toLowerCase()),
+    )]
+    if (!names.length) return
+    const { data: conv } = await db().from('conversations').select('participant1, participant2').eq('id', conversationId).maybeSingle()
+    const c = conv as Record<string, unknown> | null
+    if (!c) return
+    const participants = [String(c.participant1), String(c.participant2)]
+    const { data: ment } = await db().from('profiles').select('id, username').in('username', names)
+    for (const m of ((ment || []) as Record<string, unknown>[])) {
+      const mid = String(m.id)
+      if (mid === senderId || !participants.includes(mid)) continue
+      await db().from('notifications').insert({
+        user_id: mid, title: 'Menção numa conversa',
+        message: `${senderName} mencionou-te numa mensagem directa.`,
+        link: `/student/messages?c=${conversationId}`, type: 'mention', created_by: senderId,
+        created_at: new Date().toISOString(),
+      } as never)
+    }
+  } catch { /* best-effort */ }
 }
 
 export async function POST(req: NextRequest) {
@@ -994,22 +1021,33 @@ async function handleData(req: NextRequest) {
         if (!other || (payload?.participant1 !== uid && payload?.participant2 !== uid)) return deny('Sem permissão')
         if (payload) { payload.participant1 = uid; payload.participant2 = other; payload.updated_at = new Date().toISOString() }
         if (role === 'student') {
-          // formadores dos cursos em que o estudante está inscrito
-          const { data: enr } = await db().from('enrollments').select('course_id').eq('student_id', uid as string)
-          const courseIds = ((enr || []) as Record<string, unknown>[]).map((e) => String(e.course_id))
-          if (!courseIds.length) return deny('Inscreve-te num curso para conversares com o formador')
-          const { data: crs } = await db().from('courses').select('instructor_id').in('id', courseIds)
-          const instructorIds = new Set(((crs || []) as Record<string, unknown>[]).map((c) => String(c.instructor_id)))
-          const { data: otherP } = await db().from('profiles').select('role').eq('id', String(other)).maybeSingle()
-          const otherRole = String((otherP as Record<string, unknown> | null)?.role || '')
-          if (otherRole === 'student' || !instructorIds.has(String(other))) return deny('Só podes conversar com formadores dos cursos em que estás inscrito')
+          // v2.39: AMIGOS aceites podem conversar directamente
+          const { data: fr } = await db().from('friendships').select('status, requester_id, addressee_id')
+            .or(`and(requester_id.eq.${uid},addressee_id.eq.${String(other)}),and(requester_id.eq.${String(other)},addressee_id.eq.${uid})`)
+          const isFriend = !!(fr || []).find((f) => (f as Record<string, unknown>).status === 'accepted')
+          if (!isFriend) {
+            // formadores dos cursos em que o estudante está inscrito
+            const { data: enr } = await db().from('enrollments').select('course_id').eq('student_id', uid as string)
+            const courseIds = ((enr || []) as Record<string, unknown>[]).map((e) => String(e.course_id))
+            if (!courseIds.length) return deny('Inscreve-te num curso, adiciona o formador como amigo, ou ele a ti, para conversarem')
+            const { data: crs } = await db().from('courses').select('instructor_id').in('id', courseIds)
+            const instructorIds = new Set(((crs || []) as Record<string, unknown>[]).map((c) => String(c.instructor_id)))
+            const { data: otherP } = await db().from('profiles').select('role').eq('id', String(other)).maybeSingle()
+            const otherRole = String((otherP as Record<string, unknown> | null)?.role || '')
+            if (otherRole === 'student' || !instructorIds.has(String(other))) return deny('Só podes conversar com formadores dos teus cursos ou com amigos')
+          }
         } else if (role === 'instructor') {
-          // alunos inscritos nos cursos do formador
-          const { data: crs } = await db().from('courses').select('id').eq('instructor_id', uid as string)
-          const courseIds = ((crs || []) as Record<string, unknown>[]).map((c) => String(c.id))
-          if (!courseIds.length) return deny('Cria um curso primeiro')
-          const { data: enr } = await db().from('enrollments').select('student_id').in('course_id', courseIds).eq('student_id', String(other))
-          if (!enr || enr.length === 0) return deny('Só podes conversar com alunos inscritos nos teus cursos')
+          // v2.39: amigos também; caso contrário, apenas alunos inscritos nos cursos do formador
+          const { data: fr } = await db().from('friendships').select('status, requester_id, addressee_id')
+            .or(`and(requester_id.eq.${uid},addressee_id.eq.${String(other)}),and(requester_id.eq.${String(other)},addressee_id.eq.${uid})`)
+          const isFriend = !!(fr || []).find((f) => (f as Record<string, unknown>).status === 'accepted')
+          if (!isFriend) {
+            const { data: crs } = await db().from('courses').select('id').eq('instructor_id', uid as string)
+            const courseIds = ((crs || []) as Record<string, unknown>[]).map((c) => String(c.id))
+            if (!courseIds.length) return deny('Cria um curso primeiro — ou adiciona amigos para conversares')
+            const { data: enr } = await db().from('enrollments').select('student_id').in('course_id', courseIds).eq('student_id', String(other))
+            if (!enr || enr.length === 0) return deny('Só podes conversar com alunos dos teus cursos ou com amigos')
+          }
         } else {
           return deny('Sem permissão')
         }
@@ -1253,6 +1291,11 @@ async function handleData(req: NextRequest) {
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       // notificações automáticas (pagamentos, certificados, tickets, doações, …) — nunca falha
       await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null)
+      // v2.39: menções @username em mensagens directas → notificações
+      if (T === 'messages' && res.data) {
+        const row = res.data as Record<string, unknown>
+        void dmMentionNotify(String(row.conversation_id || ''), String(row.body || ''), uid || '', user?.full_name || '')
+      }
       // v2.8: gamificação — pontos por lição/quiz/inscrição/certificado/review
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       return NextResponse.json({ data: res.data })

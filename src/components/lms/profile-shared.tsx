@@ -29,8 +29,8 @@ export interface ProfileBadgeRow { code: string; name: string; icon: string; awa
 /** Estado + acções comuns a TODAS as páginas de perfil. */
 export interface ProfileCore {
   profile: ProfileLite
-  form: { full_name: string; phone: string; bio: string }
-  setForm: React.Dispatch<React.SetStateAction<{ full_name: string; phone: string; bio: string }>>
+  form: { full_name: string; phone: string; bio: string; username: string }
+  setForm: React.Dispatch<React.SetStateAction<{ full_name: string; phone: string; bio: string; username: string }>>
   avatar: string | null
   setAvatar: (a: string | null) => void
   busy: boolean
@@ -48,7 +48,7 @@ export interface ProfileCore {
 export function useProfileCore(): ProfileCore | null {
   const { profile, loadSession, loadCosmetics } = useApp()
   const { t } = useI18n()
-  const [form, setForm] = useState({ full_name: '', phone: '', bio: '' })
+  const [form, setForm] = useState({ full_name: '', phone: '', bio: '', username: '' })
   const [avatar, setAvatar] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [points, setPoints] = useState<number | null>(null)
@@ -61,7 +61,7 @@ export function useProfileCore(): ProfileCore | null {
 
   useEffect(() => {
     if (!profile) return
-    setForm({ full_name: profile.full_name || '', phone: profile.phone || '', bio: profile.bio || '' })
+    setForm({ full_name: profile.full_name || '', phone: profile.phone || '', bio: profile.bio || '', username: profile.username || '' })
     setAvatar(profile.avatar_base64 || null)
     // gamificação: pontos, posição no ranking e medalhas (silencioso)
     api.view<{ points: number; rank: number; badges: ProfileBadgeRow[] | null }>('my_gamification')
@@ -103,10 +103,20 @@ export function useProfileCore(): ProfileCore | null {
     if (!profile) return
     setBusy(true)
     try {
-      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: profile.id }], payload: { ...form, avatar_base64: avatar } })
+      // v2.39: @username — validado no servidor (formato + unicidade)
+      const desired = form.username.trim().toLowerCase()
+      if (desired && desired !== (profile.username || '').toLowerCase()) {
+        await api.social('username.set', { username: desired })
+      }
+      const { username: _u, ...rest } = form
+      void _u
+      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: profile.id }], payload: { ...rest, avatar_base64: avatar } })
       await loadSession()
       toast.success(t('c.saved'))
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      toast.error(msg.includes('taken') ? t('pr.usernameTaken') : msg.includes('invalid') ? t('pr.usernameInvalid') : e instanceof Error ? e.message : t('c.error'))
+    } finally { setBusy(false) }
   }
 
   const equipCosmetic = async (item: ShopItem, on: boolean) => {
@@ -148,7 +158,10 @@ export function ProfileIdentityCard({ core, stats }: { core: ProfileCore; stats?
             {/* v2.31: selo de verificação KYC (formadores) */}
             {core.profile.role === 'instructor' && <VerifiedBadge verified={core.profile.verified} unverified />}
           </p>
-          <p className="text-sm text-muted-foreground truncate">{core.profile.email} · {t(`r.${core.profile.role}`)}</p>
+          <p className="text-sm text-muted-foreground truncate">
+            {core.profile.username && <button className="text-orange-600 hover:underline font-medium" onClick={() => useApp.getState().navigate(`u/${core.profile.username}`)}>{`@${core.profile.username}`}</button>}
+            {' · '}{core.profile.email} · {t(`r.${core.profile.role}`)}
+          </p>
           {isVip && core.mine?.vip_until && <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">{t('pf.vipUntil').replace('{date}', fmtDate(core.mine.vip_until))}</p>}
           {core.rank !== null && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Trophy className="w-3.5 h-3.5 text-amber-500" /> {t('pf.rank')}: #{core.rank}</p>}
         </div>
@@ -391,6 +404,12 @@ export function ProfileEditCard({ core }: { core: ProfileCore }) {
         </label>
       </div>
       <div><Label>{t('c.name')}</Label><Input value={core.form.full_name} onChange={(e) => core.setForm((f) => ({ ...f, full_name: e.target.value }))} className="mt-1.5" /></div>
+      {/* v2.39: @username público — usado em /u/<username>, menções e amizades */}
+      <div>
+        <Label>{t('pr.username')}</Label>
+        <Input value={core.form.username} onChange={(e) => core.setForm((f) => ({ ...f, username: e.target.value.toLowerCase() }))} placeholder={t('pr.usernamePh')} className="mt-1.5" data-testid="profile-username" maxLength={24} />
+        <p className="text-xs text-muted-foreground mt-1">{t('pr.usernameHint')}</p>
+      </div>
       <div><Label>{t('c.email')}</Label><Input value={core.profile.email} disabled className="mt-1.5 opacity-60" /></div>
       <div><Label>{t('c.phone')}</Label><Input value={core.form.phone} onChange={(e) => core.setForm((f) => ({ ...f, phone: e.target.value }))} className="mt-1.5" /></div>
       <div><Label>{t('c.bio')}</Label><Textarea rows={3} value={core.form.bio} onChange={(e) => core.setForm((f) => ({ ...f, bio: e.target.value }))} className="mt-1.5" /></div>

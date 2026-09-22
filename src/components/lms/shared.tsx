@@ -151,14 +151,17 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
   }
   return (
     <Card className="py-0">
-      <CardContent className="p-5 flex items-center gap-4">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
-          <Icon className="w-6 h-6" />
+      {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
+          com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
+          com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}
+      <CardContent className="p-4 sm:p-5 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
+          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </div>
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground truncate">{label}</p>
-          <p className="text-2xl font-bold leading-tight">{value}</p>
-          {sub && <p className="text-xs text-muted-foreground truncate">{sub}</p>}
+        <div className="min-w-0 w-full">
+          <p className="text-xs sm:text-sm text-muted-foreground break-words">{label}</p>
+          <p className="text-xl sm:text-2xl font-bold leading-tight break-words">{value}</p>
+          {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
         </div>
       </CardContent>
     </Card>

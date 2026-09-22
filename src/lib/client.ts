@@ -36,6 +36,9 @@ export interface DataReq {
 
 export const api = {
   data: <T = unknown>(req: DataReq) => post<{ data: T; count?: number | null }>('/api/data', req),
+  /** v2.39: API social — @username, amizades e grupos (regras validadas no servidor) */
+  social: <T = unknown>(action: string, payload: Record<string, unknown> = {}) =>
+    post<{ data: T }>('/api/social', { action, ...payload }),
   /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql
@@ -51,18 +54,9 @@ export const api = {
   /** v2.12: geração assistida de perguntas por IA (formador/admin) */
   quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number }) =>
     post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),
-  /** v2.13: voz — texto → áudio wav (CarsaiBot fala) */
-  tts: async (text: string, voice?: string): Promise<Blob> => {
-    const r = await fetch(apiUrl('/api/tts'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ text, voice }) })
-    if (!r.ok) {
-      const j = await r.json().catch(() => ({ error: 'Voz indisponível' }))
-      throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
-    }
-    return r.blob()
-  },
-  /** v2.13: voz — áudio base64 → texto (CarsaiBot ouve) */
-  stt: (audio: string) =>
-    post<{ text: string }>('/api/stt', { audio }),
+  // v2.39: voz TTS/STT passou a ser 100% NATIVA no widget (speechSynthesis +
+  // SpeechRecognition + plugin cordova) — os métodos tts/stt do servidor foram
+  // removidos (falhavam sem provedor de IA e gastavam tokens).
   /** v2.13: geração de descrições de curso por IA (formador/admin) */
   contentGen: (payload: { kind: 'short' | 'full'; topic: string; lang?: string }) =>
     post<{ text: string }>('/api/content-gen', payload),
@@ -213,6 +207,9 @@ export interface ProfileLite {
   status?: string
   verified?: boolean
   preferences?: Record<string, unknown>
+  // v2.39: @username público (perfis /u/<username>, menções, amizades)
+  username?: string | null
+  vip_until?: string | null
 }
 
 /** Resposta da API de autenticação (inclui o 2.º passo MFA da v2.24) */

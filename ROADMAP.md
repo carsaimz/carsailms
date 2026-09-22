@@ -17,6 +17,16 @@
 
 ## ✅ Completed
 
+### v2.39 — public profiles/@username, friendships, study groups with audit, native chatbot voice, mobile card fix (2026-09-23)
+- [x] **Public profiles `/u/<username>`**: avatar, bio, badges, member-since, friends count; enrolled courses visible to **accepted friends** (privacy lock note otherwise); @username editable in Profile (server-validated, auto-generated for existing accounts)
+- [x] **Friendships**: add by @username/name search, accept/decline, re-request after decline, mutual auto-accept; friends chat directly (DM contacts now include friends) and can mention each other in groups
+- [x] **Study groups with full audit**: instructor groups (adds own students + friends, server-enforced), students need **VIP** to create and can add **friends only**; chat with polling, member management, and a `group_audit` trail for owner/admin (create/update/add/remove/leave/message-delete)
+- [x] **@mentions**: `@username` in group chats and DMs highlights + notifies the mentioned person (membership-checked on the server)
+- [x] **Chatbot voice 100% native**: TTS via `speechSynthesis` (system voices, no tokens), STT via Web Speech API / cordova plugin; server `/api/tts` + `/api/stt` removed
+- [x] **Mobile stat-card fix**: icon stacks above the text, word wrapping instead of letter-by-letter/ellipsis (StatCard across 6 dashboards)
+- [x] **CI fixes**: Windows build — repository+author in desktop/package.json + `--publish never`; Android build — project-local cordova 13 (Node 22 exit-code fix)
+
+
 ### v2.38 — preview lessons, collaborator/sponsor sliders, recipient checklist, notification management, Discord, i18n language fixes (2026-09-23)
 - [x] **Preview lesson per course**: one lesson marked as free preview, watchable by any visitor in a dialog (single-preview enforced in the editors)
 - [x] **Collaborator slider in the hero** (beside the divider) + **sponsor slider before the footer** on Home/About — logos managed as base64 in Admin → Collaboration

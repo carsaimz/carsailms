@@ -152,6 +152,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
     // áreas autenticadas: sem indexação
     return { title: 'A minha área — Carsai LMS', robots: { index: false, follow: false } }
   }
+  // v2.39: perfil público por @username — título real do banco, sem indexação de dados pessoais
+  if (path.startsWith('u/') && path.length > 'u/'.length) {
+    const uname = decodeURIComponent(path.slice('u/'.length)).replace(/^@/, '')
+    return { title: `@${uname} — Carsai LMS`, robots: { index: false, follow: true } }
+  }
 
   const meta = STATIC_META[path] || STATIC_META['']
   const url = path ? `${BASE}/${path}` : BASE

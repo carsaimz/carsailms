@@ -425,10 +425,302 @@ async function handleViews(req: NextRequest) {
           const myCourses = courses.filter((c) => String(c.instructor_id) === uid).map((c) => String(c.id))
           ids = [...new Set(enrollments.filter((e) => myCourses.includes(String(e.course_id))).map((e) => String(e.student_id)))]
         }
+        // v2.39: AMIGOS aceites também são contactos de conversa directa
+        try {
+          const fr = await all('friendships')
+          const friendIds = fr
+            .filter((f) => f.status === 'accepted' && (f.requester_id === uid || f.addressee_id === uid))
+            .map((f) => String(f.requester_id === uid ? f.addressee_id : f.requester_id))
+          ids = [...new Set([...ids, ...friendIds])]
+        } catch { /* tabela v2.39 pode não existir ainda */ }
         const data = profiles
           .filter((p) => ids.includes(String(p.id)))
           .map((p) => ({ id: p.id, full_name: p.full_name, avatar_base64: p.avatar_base64, role: p.role }))
           .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
+        return NextResponse.json({ data })
+      }
+
+      // ─── v2.39: social — amizades, @username e grupos ─────────
+      case 'my_friends': {
+        if (!uid) return NextResponse.json({ data: [] })
+        let fr: Row[] = []
+        try { fr = await all('friendships') } catch { return NextResponse.json({ data: [] }) }
+        const mine = fr.filter((f) => f.status === 'accepted' && (f.requester_id === uid || f.addressee_id === uid))
+        const profiles = await all('profiles')
+        const data = mine.map((f) => {
+          const fid = String(f.requester_id === uid ? f.addressee_id : f.requester_id)
+          const p = profiles.find((x) => x.id === fid) as Row | undefined
+          return {
+            fid: f.id,
+            id: fid,
+            full_name: p?.full_name || '',
+            username: p?.username || null,
+            avatar_base64: p?.avatar_base64 || null,
+            bio: p?.bio || '',
+            role: p?.role || 'student',
+            vip: !!p?.vip_until && new Date(String(p.vip_until)).getTime() > Date.now(),
+          }
+        }).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
+        return NextResponse.json({ data })
+      }
+
+      case 'friend_requests': {
+        if (!uid) return NextResponse.json({ data: { in: [], out: [] } })
+        let fr: Row[] = []
+        try { fr = await all('friendships') } catch { return NextResponse.json({ data: { in: [], out: [] } }) }
+        const profiles = await all('profiles')
+        const slim = (f: Row, otherId: string) => {
+          const p = profiles.find((x) => x.id === otherId) as Row | undefined
+          return {
+            fid: f.id, id: otherId,
+            full_name: p?.full_name || '', username: p?.username || null,
+            avatar_base64: p?.avatar_base64 || null, role: p?.role || 'student',
+            created_at: f.created_at,
+          }
+        }
+        const data = {
+          in: fr.filter((f) => f.status === 'pending' && f.addressee_id === uid).map((f) => slim(f, String(f.requester_id))),
+          out: fr.filter((f) => f.status === 'pending' && f.requester_id === uid).map((f) => slim(f, String(f.addressee_id))),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'users_lookup': {
+        // procura por @username ou nome — usada em amizades e menções
+        if (!uid) return NextResponse.json({ data: [] })
+        const q = String(params.q || '').trim().replace(/^@/, '').toLowerCase()
+        if (q.length < 2) return NextResponse.json({ data: [] })
+        const profiles = await all('profiles')
+        const data = profiles
+          .filter((p) => p.id !== uid && p.status !== 'suspended')
+          .filter((p) => {
+            const un = String(p.username || '').toLowerCase()
+            const fn = String(p.full_name || '').toLowerCase()
+            return un.includes(q) || fn.includes(q)
+          })
+          .slice(0, 20)
+          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role }))
+        return NextResponse.json({ data })
+      }
+
+      case 'public_profile': {
+        // perfil público por @username (ou id) — /u/<username>
+        const profiles = await all('profiles')
+        const key = String(params.u || '').trim().toLowerCase()
+        const prof = profiles.find((p) => (p.username && String(p.username).toLowerCase() === key) || p.id === params.u) as Row | undefined
+        if (!prof) return NextResponse.json({ error: 'Perfil não encontrado' }, { status: 404 })
+        let friendships: Row[] = []
+        try { friendships = await all('friendships') } catch { /* tabela nova */ }
+        const pair = friendships.find((f) =>
+          (f.requester_id === prof.id && f.addressee_id === uid) || (f.requester_id === uid && f.addressee_id === prof.id))
+        let friendState: string = 'none'
+        if (uid && uid === prof.id) friendState = 'self'
+        else if (pair && pair.status === 'accepted') friendState = 'friends'
+        else if (pair && pair.status === 'pending') friendState = pair.requester_id === uid ? 'pending_out' : 'pending_in'
+        // cursos inscritos: visíveis a si próprio, a amigos aceites e ao admin
+        const canSeeCourses = friendState === 'self' || friendState === 'friends' || isAdmin
+        let courses: unknown = null
+        if (canSeeCourses) {
+          const [enrollments, coursesT] = await Promise.all([all('enrollments'), all('courses')])
+          courses = enrollments
+            .filter((e) => e.student_id === prof.id)
+            .map((e) => {
+              const c = coursesT.find((x) => x.id === e.course_id) as Row | undefined
+              return {
+                course_id: e.course_id,
+                slug: c?.slug || null,
+                title: c?.title || '',
+                thumbnail_base64: c?.thumbnail_base64 || null,
+                progress: e.progress ?? 0,
+                is_completed: !!e.is_completed,
+              }
+            })
+            .sort((a, b) => Number(b.progress) - Number(a.progress))
+        }
+        // emblemas (loja/mérito)
+        let badges: unknown = []
+        try {
+          const [ub, bt] = await Promise.all([all('user_badges'), all('badges')])
+          badges = ub.filter((x) => x.user_id === prof.id).map((x) => {
+            const b = bt.find((y) => y.id === x.badge_id) as Row | undefined
+            return { name: b?.name || '', icon: b?.icon || 'Award', awarded_at: x.awarded_at }
+          })
+        } catch { /* sem emblemas */ }
+        const friendsCount = friendships.filter((f) => f.status === 'accepted' && (f.requester_id === prof.id || f.addressee_id === prof.id)).length
+        const data = {
+          id: prof.id,
+          full_name: prof.full_name,
+          username: prof.username || null,
+          bio: prof.bio || '',
+          avatar_base64: prof.avatar_base64 || null,
+          role: prof.role,
+          verified: !!prof.verified,
+          vip: !!prof.vip_until && new Date(String(prof.vip_until)).getTime() > Date.now(),
+          created_at: prof.created_at,
+          badges, friends_count: friendsCount,
+          friend_state: friendState,
+          courses_visible: canSeeCourses,
+          courses,
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'my_groups': {
+        if (!uid) return NextResponse.json({ data: [] })
+        let members: Row[] = []
+        let groups: Row[] = []
+        let msgs: Row[] = []
+        try {
+          [members, groups, msgs] = await Promise.all([all('group_members'), all('study_groups'), all('group_messages')])
+        } catch { return NextResponse.json({ data: [] }) }
+        const profiles = await all('profiles')
+        const mine = members.filter((m) => m.user_id === uid)
+        const data = mine.map((m) => {
+          const g = groups.find((x) => x.id === m.group_id) as Row | undefined
+          if (!g) return null
+          const gm = members.filter((x) => x.group_id === g.id)
+          const gmsgs = msgs.filter((x) => x.group_id === g.id).sort((a, b) => String(a.created_at) < String(b.created_at) ? 1 : -1)
+          const last = gmsgs[0] as Row | undefined
+          const owner = profiles.find((p) => p.id === g.owner_id) as Row | undefined
+          return {
+            id: g.id, name: g.name, description: g.description || '',
+            course_id: g.course_id || null,
+            owner_id: g.owner_id,
+            owner_name: owner?.full_name || '',
+            my_role: m.role || 'member',
+            members_count: gm.length,
+            last_message: last ? { body: String(last.body).slice(0, 140), created_at: last.created_at, user_id: last.user_id } : null,
+            created_at: g.created_at,
+          }
+        }).filter(Boolean)
+          .sort((a, b) => {
+            const la = (a as Record<string, unknown>).last_message as Record<string, unknown> | null
+            const lb = (b as Record<string, unknown>).last_message as Record<string, unknown> | null
+            return String(lb?.created_at || '') < String(la?.created_at || '') ? -1 : 1
+          })
+        return NextResponse.json({ data })
+      }
+
+      case 'group_detail': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        let members: Row[] = []
+        let groups: Row[] = []
+        try { [members, groups] = await Promise.all([all('group_members'), all('study_groups')]) } catch { return NextResponse.json({ error: 'Sem permissão' }, { status: 403 }) }
+        const g = groups.find((x) => x.id === params.group_id) as Row | undefined
+        if (!g) return NextResponse.json({ error: 'Grupo não encontrado' }, { status: 404 })
+        const mine = members.find((m) => m.group_id === g.id && m.user_id === uid) as Row | undefined
+        if (!mine && !isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const profiles = await all('profiles')
+        const data = {
+          id: g.id, name: g.name, description: g.description || '', course_id: g.course_id || null,
+          owner_id: g.owner_id, created_at: g.created_at,
+          my_role: mine?.role || (isAdmin ? 'admin' : null),
+          members: members.filter((m) => m.group_id === g.id).map((m) => {
+            const p = profiles.find((x) => x.id === m.user_id) as Row | undefined
+            return {
+              id: m.user_id, group_role: m.role || 'member', added_by: m.added_by || null, joined_at: m.created_at,
+              full_name: p?.full_name || '', username: p?.username || null,
+              avatar_base64: p?.avatar_base64 || null, role: p?.role || 'student',
+            }
+          }),
+        }
+        return NextResponse.json({ data })
+      }
+
+      case 'group_messages': {
+        if (!uid) return NextResponse.json({ data: [] })
+        let members: Row[] = []
+        try { members = await all('group_members') } catch { return NextResponse.json({ data: [] }) }
+        if (!isAdmin && !members.some((m) => m.group_id === params.group_id && m.user_id === uid)) {
+          return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        }
+        let msgs: Row[] = []
+        try { msgs = await all('group_messages') } catch { return NextResponse.json({ data: [] }) }
+        const profiles = await all('profiles')
+        const data = msgs
+          .filter((m) => m.group_id === params.group_id)
+          .sort((a, b) => String(a.created_at) < String(b.created_at) ? -1 : 1)
+          .slice(-150)
+          .map((m) => {
+            const p = profiles.find((x) => x.id === m.user_id) as Row | undefined
+            return {
+              id: m.id, body: m.body, user_id: m.user_id, created_at: m.created_at,
+              user_name: p?.full_name || '', username: p?.username || null, avatar_base64: p?.avatar_base64 || null,
+            }
+          })
+        return NextResponse.json({ data })
+      }
+
+      case 'group_audit': {
+        // auditoria completa — dono do grupo ou admin
+        if (!uid) return NextResponse.json({ data: [] })
+        let groups: Row[] = []
+        try { groups = await all('study_groups') } catch { return NextResponse.json({ data: [] }) }
+        const g = groups.find((x) => x.id === params.group_id) as Row | undefined
+        if (!g || (g.owner_id !== uid && !isAdmin)) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        let rows: Row[] = []
+        try { rows = await all('group_audit') } catch { return NextResponse.json({ data: [] }) }
+        const profiles = await all('profiles')
+        const data = rows
+          .filter((r) => r.group_id === params.group_id)
+          .sort((a, b) => String(a.created_at) > String(b.created_at) ? -1 : 1)
+          .slice(0, 120)
+          .map((r) => {
+            const a = profiles.find((x) => x.id === r.actor_id) as Row | undefined
+            const t = profiles.find((x) => x.id === r.target_user_id) as Row | undefined
+            return {
+              id: r.id, action: r.action, details: r.details || '', created_at: r.created_at,
+              actor_name: a?.full_name || '', actor_username: a?.username || null,
+              target_name: t?.full_name || '',
+            }
+          })
+        return NextResponse.json({ data })
+      }
+
+      case 'group_candidates': {
+        // quem o dono pode adicionar: formador → seus estudantes (+ amigos);
+        // estudante VIP → amigos; admin → todos
+        if (!uid) return NextResponse.json({ data: [] })
+        let groups: Row[] = []
+        let members: Row[] = []
+        try { [groups, members] = await Promise.all([all('study_groups'), all('group_members')]) } catch { return NextResponse.json({ data: [] }) }
+        const g = groups.find((x) => x.id === params.group_id) as Row | undefined
+        if (!g) return NextResponse.json({ error: 'Grupo não encontrado' }, { status: 404 })
+        const mine = members.find((m) => m.group_id === g.id && m.user_id === uid) as Row | undefined
+        if (!mine || (mine.role !== 'owner' && mine.role !== 'admin' && !isAdmin)) {
+          return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        }
+        const ownerId = String(g.owner_id)
+        const profiles = await all('profiles')
+        let friendships: Row[] = []
+        try { friendships = await all('friendships') } catch { /* tabela v2.39 */ }
+        const existingIds = new Set(members.filter((m) => m.group_id === g.id).map((m) => String(m.user_id)))
+        const friendsOf = (who: string) => new Set(friendships
+          .filter((f) => f.status === 'accepted' && (f.requester_id === who || f.addressee_id === who))
+          .map((f) => String(f.requester_id === who ? f.addressee_id : f.requester_id)))
+        let pool: Row[] = []
+        if (isAdmin) {
+          pool = profiles.filter((p) => p.id !== uid && p.status !== 'suspended')
+        } else {
+          const friendSet = friendsOf(uid)
+          const ownerProfile = profiles.find((p) => p.id === ownerId) as Row | undefined
+          const ownerIsInstructor = ownerProfile?.role === 'instructor'
+          const base = profiles.filter((p) => p.status !== 'suspended')
+          if (ownerIsInstructor) {
+            const [enrollments, courses] = await Promise.all([all('enrollments'), all('courses')])
+            const myCourses = courses.filter((c) => String(c.instructor_id) === ownerId).map((c) => String(c.id))
+            const studentIds = new Set(enrollments.filter((e) => myCourses.includes(String(e.course_id))).map((e) => String(e.student_id)))
+            pool = base.filter((p) => studentIds.has(String(p.id)) || friendSet.has(String(p.id)))
+          } else {
+            pool = base.filter((p) => friendSet.has(String(p.id)))
+          }
+        }
+        const q = String(params.q || '').trim().toLowerCase()
+        const data = pool
+          .filter((p) => !existingIds.has(String(p.id)) && p.id !== ownerId)
+          .filter((p) => !q || String(p.full_name).toLowerCase().includes(q) || String(p.username || '').toLowerCase().includes(q))
+          .slice(0, 50)
+          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role }))
         return NextResponse.json({ data })
       }
 

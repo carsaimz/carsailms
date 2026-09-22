@@ -1,10 +1,18 @@
 {
   "name": "carsai-lms-desktop",
   "productName": "Carsai LMS",
-  "version": "2.38.0",
+  "version": "2.39.0",
   "description": "Carsai LMS — Desktop app (Windows) — UI completa embutida — projecto independente Carsai Mozambique",
   "main": "main.js",
   "private": true,
+  "author": {
+    "name": "Carsai Mozambique",
+    "email": "geral@carsai.co.mz"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/carsaimz/carsailms.git"
+  },
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis portable",

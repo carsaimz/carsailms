@@ -25,6 +25,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
+import { MentionText } from '@/components/views/social'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
 
@@ -1705,7 +1706,7 @@ export function CertificatesPage() {
 // ─── Mensagens (chat interno) ────────────────────────────────
 export function MessagesPage() {
   const { t } = useI18n()
-  const { profile } = useApp()
+  const { profile, route } = useApp()
   const [convs, setConvs] = useState<(Record<string, unknown> & { other_name?: string; other_id?: string; last_message?: string })[]>([])
   const [sel, setSel] = useState<string | null>(null)
   const [msgs, setMsgs] = useState<(Record<string, unknown>)[]>([])
@@ -1726,6 +1727,14 @@ export function MessagesPage() {
 
   useEffect(() => { loadConvs() }, [loadConvs])
   useEffect(() => { loadMsgs() }, [loadMsgs])
+  // v2.39: abrir conversa por ?c=<id> (ligação das notificações de menção/amizade)
+  // padrão "ajustar estado durante o render" — evita setState em efeito
+  const wantConv = String(route.params.c || '')
+  const [lastConv, setLastConv] = useState('')
+  if (wantConv && wantConv !== lastConv && profile) {
+    setLastConv(wantConv)
+    setSel(wantConv)
+  }
   useEffect(() => {
     const iv = setInterval(loadMsgs, 4000)
     return () => clearInterval(iv)
@@ -1800,7 +1809,7 @@ export function MessagesPage() {
                     <div key={String(m.id)} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'bg-orange-600 text-white rounded-br-sm' : 'bg-secondary rounded-bl-sm'}`}>
                         {!mine && <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name || '')}</p>}
-                        {String(m.body)}
+                        <MentionText body={String(m.body)} className={mine ? '[&_span]:text-amber-200 [&_span]:font-semibold' : ''} />
                       </div>
                     </div>
                   )
