@@ -363,3 +363,12 @@ pre {
   .cos-anim-shine::after, .cos-anim-pulse, .cos-anim-rainbow,
   .cos-anim-bounce, .cos-anim-float, .cos-anim-glow { animation: none !important; }
 }
+
+/* v2.38 — slider (marquee) de logotipos: colaboradores no herói e patrocinadores antes do rodapé */
+@keyframes carsai-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="carsai-marquee"] { animation: none !important; flex-wrap: wrap; }
+}

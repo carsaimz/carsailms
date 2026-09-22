@@ -45,7 +45,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin,
+  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
 import {
@@ -331,6 +331,7 @@ function Router() {
       case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
       case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
       case 'admin/errors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ErrorsAdmin /></AreaShell></RoleGuard>
+      case 'admin/collaboration': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BrandLogosAdmin /></AreaShell></RoleGuard>
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona
       case 'student/profile': return <SessionGate><AreaShell area="student" items={STUDENT_NAV}><ProfilePage /></AreaShell></SessionGate>

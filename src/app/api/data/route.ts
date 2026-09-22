@@ -78,6 +78,8 @@ const ALLOWED: Record<string, string[]> = {
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
   // v2.34: ads com autor e moderação (parceiros submetem, admin aprova)
   ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'created_by', 'status'],
+  // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
+  brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
   // v2.34: KYC completo — identidade (frente/verso), certificado, CV, foto de passe
   kyc_submissions: ['id', 'user_id', 'full_name', 'doc_type', 'institution_name', 'doc_base64', 'doc_name', 'note', 'status', 'review_note', 'reviewed_by', 'reviewed_at', 'id_type', 'id_number', 'nationality', 'birth_date', 'profession', 'id_front_base64', 'id_front_name', 'id_back_base64', 'id_back_name', 'cert_base64', 'cert_name', 'cv_base64', 'cv_name', 'photo_base64', 'photo_name'],

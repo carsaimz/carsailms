@@ -1989,6 +1989,16 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
     fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'mark_read', id }) }).catch(() => {})
   }
 
+  // v2.38: apagar uma notificação própria / apagar todas as já lidas
+  const del = (id: unknown) => {
+    setNotifs((ns) => (ns || []).filter((x) => x.id !== id))
+    fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', id }) }).catch(() => {})
+  }
+  const delRead = () => {
+    setNotifs((ns) => (ns || []).filter((x) => !x.read_at && x.user_id))
+    fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete_read' }) }).catch(() => {})
+  }
+
   /** v2.29: abrir o modal de detalhes (marca como lida sem navegar) */
   const open = (n: Record<string, unknown>) => {
     if (!n.read_at && n.user_id) {
@@ -2021,11 +2031,19 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
       <div className="flex items-center justify-between gap-3">
         {showTitle && <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>}
         {!showTitle && <h2 className="text-lg font-semibold">{t('n.notifications')}</h2>}
-        {unread > 0 && (
-          <Button variant="outline" size="sm" onClick={markAll} data-testid={`${testid}-mark-all`}>
-            <CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('nf.markAllRead')} ({unread})
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {/* v2.38: apagar todas as notificações já lidas */}
+          {notifs && notifs.some((n) => n.read_at && n.user_id) && (
+            <Button variant="ghost" size="sm" onClick={delRead} data-testid={`${testid}-delete-read`}>
+              <Trash2 className="w-4 h-4 mr-1.5" /> {t('nf.deleteRead')}
+            </Button>
+          )}
+          {unread > 0 && (
+            <Button variant="outline" size="sm" onClick={markAll} data-testid={`${testid}-mark-all`}>
+              <CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('nf.markAllRead')} ({unread})
+            </Button>
+          )}
+        </div>
       </div>
       {!notifs ? <Loading /> : notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('nf.emptyInbox')} /> : notifs.map((n) => {
         const isUnread = !n.read_at && !!n.user_id
@@ -2042,6 +2060,21 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
                   </p>
                   {n.message ? <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{String(n.message)}</p> : null}
                   <p className="text-xs text-muted-foreground mt-1">{fmtDate(String(n.created_at))}</p>
+                </div>
+                {/* v2.38: marcar como lida + apagar — sem abrir o modal */}
+                <div className="flex items-center gap-0.5 shrink-0 mt-0.5" onClick={(e) => e.stopPropagation()}>
+                  {isUnread && (
+                    <button aria-label={t('nf.markOneRead')} title={t('nf.markOneRead')} data-testid={`${testid}-mark-one`}
+                      className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-emerald-600 transition-colors"
+                      onClick={() => { markRead(n.id); setNotifs((ns) => (ns || []).map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x))) }}>
+                      <CheckCircle2 className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button aria-label={t('nf.delete')} title={t('nf.delete')} data-testid={`${testid}-delete-one`}
+                    className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-rose-600 transition-colors"
+                    onClick={() => del(n.id)}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
                 <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>

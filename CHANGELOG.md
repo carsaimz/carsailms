@@ -1,3 +1,25 @@
+## [v2.38.0] — 2026-09-23
+
+### New features
+- feat: **preview lesson per course (owner request)** — every course can mark **one lesson as a preview** ("Aula prévia"): on the course page the preview row is highlighted and **any visitor — even without an account — can watch it in a dialog** (YouTube/Vimeo embed, direct video, or rich text) with an "Enrol now" call to action; the instructor and admin lesson editors get a dedicated **"Preview lesson"** switch and **enforce a single preview per course** (marking one automatically unmarks the others)
+- feat: **collaborator logo slider in the hero (owner request)** — new **brand_logos** table + admin page **Admin → Collaboration** where logos are uploaded **as base64** (name, link, order, active); the home hero keeps the **divider line** and now shows a **CSS marquee** of collaborator logos right beside it (pauses on hover, falls back to names when there is no image)
+- feat: **sponsor slider before the footer (owner request)** — the same Collaboration page manages **sponsors**; an elegant marquee strip appears **before the footer on Home and About** (only when there are active sponsors)
+- feat: **recipient picker with checkboxes (owner request)** — custom recipients in **notifications** and **email** are no longer typed by hand: a **searchable checklist of users** (name, email, role, select all/none, live counter) is now the picker; notifications get a new `custom` target (server resolves up to 500 users) and the email composer keeps an optional free-email field for external addresses
+- feat: **users can manage their notifications (owner request)** — every notification card now has **"mark as read"** and **"delete"** buttons (no modal needed), plus a **"Delete read"** bulk action; the API gains `delete` and `delete_read` actions scoped to the owner
+- feat: **Discord integration (owner request)** — new `src/lib/discord.ts` mirrors platform events to the community server via **webhook**: approved payments, enrollments, certificates, published posts, approved donations and staff announcements (each toggleable); **Admin → Settings → Discord** holds the **public invite link** (shows a Discord icon in the footer when set), the webhook (stored server-side only) and a **"Send test"** button (`/api/discord`)
+- feat: **Discord bot (owner request)** — `scripts/carsai-discord-bot.mjs` (discord.js, standalone) answers `!carsai ajuda/stats/cursos/top/cert` with **public platform data** (stats, course search, leaderboard, certificate verification)
+- feat: **release tags (owner request)** — `scripts/tag-release.mjs` tags the current version (`v2.38.0`) and pushes it **after every deploy**, automatically triggering `android-build` and `build-and-release` workflows
+
+### Fixes
+- fix: **cross-language i18n contamination (owner request)** — a full audit found and fixed **text in the wrong language**: **pt had 11 fee texts in Spanish** (exactly the reported "taxa → tasa": cm.*, ky.*, ins.*, wd.*), **sw had 15 texts in Chinese**, **fr had 14 in Arabic**, **de 1 in Arabic**; the **15 fee texts were rewritten in all 8 languages** with the current scheme (25/30% · institution 15/20+10 · materials 15%) — en/es/de also carried **stale 20/25% rates** and are now consistent
+
+### Technical
+- chore: schema v2.38 (idempotent) — `brand_logos` table (kind collab/sponsor, base64, order, active) with public read + admin write RLS, and `discord_*` settings seeds
+- chore: `/api/views` — new public `brand_logos_public` view (guest-cache included); `/api/data` whitelist gains `brand_logos`
+- chore: `/api/notifications` — `custom` target (`user_ids[]`), `delete`/`delete_read` actions; `notifyDataEvent` mirrors events to Discord **before** the SMTP gate (works without SMTP)
+- chore: **52 new i18n keys × 8 languages** (col.*, dis.*, nf.*, h.collabs/h.sponsors, co.previewSwitch, em.extraEmails) + **15 fee keys rewritten × 8** — 2164 keys, 0 missing
+- chore: bump 2.38.0 (`android-versionCode` 23800)
+
 ## [v2.37.0] — 2026-09-22
 
 ### Critical fixes

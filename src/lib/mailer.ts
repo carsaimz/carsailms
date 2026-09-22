@@ -7,6 +7,7 @@
 import nodemailer from 'nodemailer'
 import type { Transporter } from 'nodemailer'
 import { getAdminClient } from '@/lib/server-db'
+import { discordFromDataEvent } from '@/lib/discord'
 import { MAIL, mailFill, normalizeMailLang, type MailLang, type MailStrings } from '@/lib/mail-strings'
 
 export interface SmtpConfig {
@@ -164,6 +165,8 @@ const btn = (href: string, label: string) => `<a href="${href}" style="display:i
 export async function notifyDataEvent(table: string, op: string, row: Record<string, unknown> | null): Promise<void> {
   try {
     if (!row || (op !== 'insert' && op !== 'update')) return
+    // v2.38: espelhar eventos no Discord — independente do SMTP (não bloqueia o e-mail)
+    void discordFromDataEvent(table, op, row).catch(() => {})
     const cfg = await getSmtpConfig()
     if (!isSmtpConfigured(cfg)) return
     const client = getAdminClient()

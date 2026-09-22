@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -69,6 +70,7 @@ export const ADMIN_NAV = [
   { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'er.nav', path: 'admin/errors', icon: Bug },
+  { key: 'col.title', path: 'admin/collaboration', icon: Images },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
   { key: 'n.profile', path: 'admin/profile', icon: User },
   { key: 'n.wizard', path: 'wizard', icon: Globe },
@@ -677,6 +679,14 @@ export function LessonsAdmin() {
       }
       if (dialog.id) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: dialog.id }], payload })
       else await api.data({ op: 'insert', table: 'lessons', payload })
+      // v2.38: uma aula prévia por curso — ao marcar esta, desmarcar as outras
+      if (dialog.is_free) {
+        try {
+          const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: dialog.course_id }, { op: 'eq', col: 'is_free', val: true }], limit: 100 })
+          const stale = (((others.data as unknown as { id: string }[]) || [])).filter((l) => l.id !== dialog.id).map((l) => l.id)
+          for (const id of stale) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }], payload: { is_free: false } })
+        } catch { /* melhor esforço */ }
+      }
       toast.success(t('c.saved')); setDialog(null); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
@@ -785,7 +795,7 @@ export function LessonsAdmin() {
                       <SelectItem value="0">{t('s.draft')}</SelectItem>
                     </SelectContent>
                   </Select></div>
-                <div className="flex items-end pb-1"><label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_free} onCheckedChange={(v) => setDialog({ ...dialog, is_free: v })} /> {t('co.free')}</label></div>
+                <div className="flex items-end pb-1"><label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_free} onCheckedChange={(v) => setDialog({ ...dialog, is_free: v })} /> {t('co.previewSwitch')}</label></div>
               </div>
               {dialog.lesson_type === 'video' && (
                 <div><Label>{t('in.videoUrl')}</Label>
@@ -1348,6 +1358,60 @@ export function CommentsAdmin() {
   )
 }
 
+// ─── v2.38: lista de utilizadores com checkboxes (destinatários personalizados) ───
+// Pedido: "a seleção personalizada deve ser de lista com radio ou check para
+// seleção de destinatários" — substitui a textarea de e-mails manuais.
+export function UserPickList({ users, selected, onChange, heightClass = 'h-56' }: {
+  users: Profile[]
+  selected: Set<string>
+  onChange: (next: Set<string>) => void
+  heightClass?: string
+}) {
+  const { t } = useI18n()
+  const [q, setQ] = useState('')
+  const filtered = users.filter((u) => !q
+    || (u.full_name || '').toLowerCase().includes(q.toLowerCase())
+    || (u.email || '').toLowerCase().includes(q.toLowerCase()))
+  const allPicked = filtered.length > 0 && filtered.every((u) => selected.has(u.id))
+  const toggle = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id); else next.add(id)
+    onChange(next)
+  }
+  const toggleAll = () => {
+    const next = new Set(selected)
+    for (const u of filtered) { if (allPicked) next.delete(u.id); else next.add(u.id) }
+    onChange(next)
+  }
+  return (
+    <div className="rounded-xl border overflow-hidden" data-testid="user-pick-list">
+      <div className="flex items-center gap-2 p-2 border-b bg-muted/40">
+        <div className="relative flex-1">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8 text-sm" placeholder={t('col.searchPh')} />
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={toggleAll} className="h-8 shrink-0">
+          {allPicked ? t('col.none') : t('col.all')}
+        </Button>
+      </div>
+      <div className={`overflow-y-auto divide-y ${heightClass}`}>
+        {filtered.map((u) => (
+          <label key={u.id} className="flex items-center gap-2.5 px-3 py-2 hover:bg-secondary/60 cursor-pointer text-sm">
+            <Checkbox checked={selected.has(u.id)} onCheckedChange={() => toggle(u.id)} className="shrink-0" />
+            <span className="truncate flex-1">{u.full_name || u.email}</span>
+            <span className="text-[11px] text-muted-foreground truncate max-w-44 hidden sm:block" dir="ltr">{u.email}</span>
+            <Badge variant="outline" className="text-[9px] shrink-0">{t(`r.${u.role === 'instructor' ? 'instructor' : u.role || 'student'}`)}</Badge>
+          </label>
+        ))}
+        {filtered.length === 0 && <p className="text-xs text-muted-foreground p-4 text-center">{t('col.noUsers')}</p>}
+      </div>
+      <div className="border-t px-3 py-1.5 text-xs text-muted-foreground" data-testid="user-pick-count">
+        {String(t('col.selected')).replace('{n}', String(selected.size))}
+      </div>
+    </div>
+  )
+}
+
 // ─── v2.19: Notificações (admin) — Recebidas | Enviadas | Enviar (e-mail + push) ──
 export function NotificationsAdmin() {
   const { t } = useI18n()
@@ -1355,6 +1419,8 @@ export function NotificationsAdmin() {
   const [tab, setTab] = useState('inbox')
   const [form, setForm] = useState({ title: '', message: '', link: '', type: 'info', target: 'all', role: 'student', userId: '', send_email: true, send_push: false })
   const [users, setUsers] = useState<Profile[]>([])
+  // v2.38: destinatários personalizados (lista com checkboxes)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sent, setSent] = useState<(Record<string, unknown>)[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [cfg, setCfg] = useState<{ smtp: boolean; pushKey: boolean; emailEnabled: boolean }>({ smtp: false, pushKey: false, emailEnabled: true })
@@ -1379,6 +1445,7 @@ export function NotificationsAdmin() {
 
   const send = async () => {
     if (!form.title) return toast.error(t('c.error'))
+    if (form.target === 'custom' && selected.size === 0) return toast.error(t('nf.pickRecipients'))
     setBusy(true)
     try {
       const res = await fetch('/api/notifications', {
@@ -1386,6 +1453,7 @@ export function NotificationsAdmin() {
         body: JSON.stringify({
           action: 'send', title: form.title, message: form.message, link: form.link, type: form.type,
           target: form.target, role: form.role, user_id: form.userId,
+          user_ids: form.target === 'custom' ? [...selected] : undefined,
           send_email: form.send_email, send_push: form.send_push,
         }),
       })
@@ -1472,6 +1540,8 @@ export function NotificationsAdmin() {
                     <SelectItem value="all">{t('ad.sendToAll')}</SelectItem>
                     <SelectItem value="role">{t('nf.byRole')}</SelectItem>
                     <SelectItem value="user">{t('ad.sendToUser')}</SelectItem>
+                    {/* v2.38: lista personalizada com checkboxes */}
+                    <SelectItem value="custom">{t('nf.customList')}</SelectItem>
                   </SelectContent>
                 </Select></div>
               {form.target === 'role' && (
@@ -1495,6 +1565,10 @@ export function NotificationsAdmin() {
                   </Select></div>
               )}
             </div>
+            {/* v2.38: destinatários personalizados — lista com checkboxes */}
+            {form.target === 'custom' && (
+              <UserPickList users={users} selected={selected} onChange={setSelected} />
+            )}
             <div className="rounded-xl border p-4 space-y-3">
               <label className="flex items-start gap-3 text-sm cursor-pointer" data-testid="notif-email-switch">
                 <Switch checked={form.send_email} onCheckedChange={(v) => setForm({ ...form, send_email: v })} className="mt-0.5" />
@@ -2070,6 +2144,7 @@ export function SettingsAdmin() {
           <TabsTrigger value="payments">{t('ad.paymentMethods')}</TabsTrigger>
           <TabsTrigger value="email"><Mail className="w-3.5 h-3.5 mr-1" />{t('em.title')}</TabsTrigger>
           <TabsTrigger value="chatbot"><Bot className="w-3.5 h-3.5 mr-1" />{t('ad.chatbot')}</TabsTrigger>
+          <TabsTrigger value="discord">{t('dis.title')}</TabsTrigger>
           <TabsTrigger value="security"><ShieldCheck className="w-3.5 h-3.5 mr-1" />{t('mfa.tab')}</TabsTrigger>
         </TabsList>
 
@@ -2415,6 +2490,45 @@ export function SettingsAdmin() {
           </CardContent></Card>
         </TabsContent>
 
+        {/* v2.38: integração com Discord — webhook, convite público, eventos e bot */}
+        <TabsContent value="discord" className="mt-4">
+          <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="discord-settings">
+            <p className="text-sm text-muted-foreground">{t('dis.sub')}</p>
+            <div><Label>{t('dis.invite')}</Label>
+              <Input value={String(form.discord_invite_url || '')} onChange={(e) => upd('discord_invite_url', e.target.value)} className="mt-1.5" placeholder="https://discord.gg/…" dir="ltr" />
+              <p className="text-xs text-muted-foreground mt-1">{t('dis.inviteHint')}</p></div>
+            <div><Label>{t('dis.webhook')}</Label>
+              <Input value={String(form.discord_webhook_url || '')} onChange={(e) => upd('discord_webhook_url', e.target.value)} className="mt-1.5" placeholder="https://discord.com/api/webhooks/…" dir="ltr" />
+              <p className="text-xs text-muted-foreground mt-1">{t('dis.webhookHint')}</p></div>
+            <div>
+              <Label>{t('dis.events')}</Label>
+              <div className="grid sm:grid-cols-2 gap-2 mt-2">
+                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements'] as const).map((ev) => {
+                  const list = String(form.discord_events || 'payments,enrollments,certificates,posts,donations').split(',').map((s) => s.trim()).filter(Boolean)
+                  const on = list.includes(ev)
+                  return (
+                    <label key={ev} className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border px-3 py-2">
+                      <Checkbox checked={on} onCheckedChange={(v) => {
+                        const next = v ? [...new Set([...list, ev])] : list.filter((x) => x !== ev)
+                        upd('discord_events', next.length ? next.join(',') : '')
+                      }} />
+                      {t(`dis.ev.${ev}`)}
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+            <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+            <DiscordTestBox webhook={String(form.discord_webhook_url || '')} />
+            <div className="rounded-xl border bg-muted/30 p-4 space-y-1.5">
+              <p className="text-sm font-semibold flex items-center gap-1.5"><Bot className="w-4 h-4" /> {t('dis.botTitle')}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{t('dis.botHint')}</p>
+              <code className="block text-[11px] bg-secondary rounded-lg px-3 py-2 overflow-x-auto" dir="ltr">node scripts/carsai-discord-bot.mjs</code>
+              <p className="text-xs text-muted-foreground">!carsai ajuda · !carsai stats · !carsai cursos · !carsai top · !carsai cert &lt;serial&gt;</p>
+            </div>
+          </CardContent></Card>
+        </TabsContent>
+
         <TabsContent value="security" className="mt-4">
           <MfaSection />
         </TabsContent>
@@ -2567,27 +2681,61 @@ function SmtpTestBox() {
   )
 }
 
+// v2.38: teste do webhook do Discord (mensagem de verificação no canal)
+function DiscordTestBox({ webhook }: { webhook: string }) {
+  const { t } = useI18n()
+  const [busy, setBusy] = useState(false)
+  const test = async () => {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/discord', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test', webhook }),
+      })
+      const r = await res.json() as { ok?: boolean; error?: string }
+      if (res.ok && r.ok) toast.success(t('dis.testOk'))
+      else toast.error(r.error === 'invalid_url' ? t('dis.invalidUrl') : t('dis.testFail'))
+    } catch { toast.error(t('c.error')) } finally { setBusy(false) }
+  }
+  return (
+    <div className="border-t pt-4">
+      <Button variant="outline" onClick={test} disabled={busy} data-testid="discord-test"><Send className="w-4 h-4 mr-1.5" /> {t('dis.test')}</Button>
+    </div>
+  )
+}
+
 export function EmailAdmin() {
   const { t } = useI18n()
   const { settings } = useApp()
   const [selType, setSelType] = useState<'all' | 'role' | 'list'>('role')
   const [role, setRole] = useState('student')
-  const [list, setList] = useState('')
+  // v2.38: destinatários por lista com checkboxes (em vez de textarea manual)
+  const [users, setUsers] = useState<Profile[]>([])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [extra, setExtra] = useState('')
   const [subject, setSubject] = useState('')
   const [html, setHtml] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => setUsers([]))
+  }, [])
 
   const smtpReady = Boolean(settings.smtp_host && settings.smtp_user) || Boolean(settings.smtp_host)
 
   const send = async () => {
     if (!subject.trim() || !html.trim()) { toast.error(t('em.needFields')); return }
+    const chosen = users.filter((u) => selected.has(u.id)).map((u) => String(u.email || '')).filter(Boolean)
+    const manual = extra.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean)
+    const value = [...new Set([...chosen, ...manual])].join(',')
+    if (selType === 'list' && !value) { toast.error(t('nf.pickRecipients')); return }
     setBusy(true)
     try {
       const res = await fetch('/api/email/send', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'send',
-          to: selType === 'list' ? { type: 'list', value: list } : selType === 'role' ? { type: 'role', value: role } : { type: 'all' },
+          to: selType === 'list' ? { type: 'list', value } : selType === 'role' ? { type: 'role', value: role } : { type: 'all' },
           subject, html,
         }),
       })
@@ -2637,9 +2785,14 @@ export function EmailAdmin() {
           )}
         </div>
         {selType === 'list' && (
-          <div>
+          <div className="space-y-2">
             <Label>{t('em.customList')}</Label>
-            <Textarea rows={3} value={list} onChange={(e) => setList(e.target.value)} className="mt-1.5" placeholder={t('em.customPh')} />
+            {/* v2.38: seleção por lista de utilizadores com checkboxes */}
+            <UserPickList users={users} selected={selected} onChange={setSelected} heightClass="h-64" />
+            <div>
+              <Label className="text-xs text-muted-foreground">{t('em.extraEmails')}</Label>
+              <Input value={extra} onChange={(e) => setExtra(e.target.value)} className="mt-1" placeholder="externo@gmail.com, outro@empresa.co.mz" dir="ltr" />
+            </div>
           </div>
         )}
         <div><Label>{t('em.subject')}</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1.5" /></div>
@@ -2652,6 +2805,122 @@ export function EmailAdmin() {
           <Send className="w-4 h-4 mr-1.5" /> {busy ? t('em.sending') : t('em.send')}
         </Button>
       </CardContent></Card>
+    </div>
+  )
+}
+
+// ─── v2.38: Colaboração — logotipos base64 (colaboradores no herói, patrocinadores no rodapé) ───
+interface BrandLogoRow {
+  id?: string; kind: string; name: string; logo_base64: string | null
+  link_url: string; sort_order: number; is_active: boolean
+}
+export function BrandLogosAdmin() {
+  const { t } = useI18n()
+  const [kind, setKind] = useState<'collab' | 'sponsor'>('collab')
+  const [items, setItems] = useState<(BrandLogoRow & { id: string })[] | null>(null)
+  const [edit, setEdit] = useState<BrandLogoRow | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    api.data<BrandLogoRow & { id: string }>({ op: 'select', table: 'brand_logos', order: { col: 'sort_order', ascending: true }, limit: 200 })
+      .then((r) => setItems((r.data as unknown as (BrandLogoRow & { id: string })[]) || []))
+      .catch(() => setItems([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!edit || !edit.name.trim()) { toast.error(t('c.error')); return }
+    setBusy(true)
+    try {
+      const payload = { kind: edit.kind, name: edit.name.trim(), logo_base64: edit.logo_base64, link_url: edit.link_url.trim() || null, sort_order: Number(edit.sort_order) || 0, is_active: !!edit.is_active }
+      if (edit.id) await api.data({ op: 'update', table: 'brand_logos', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload })
+      else await api.data({ op: 'insert', table: 'brand_logos', payload })
+      toast.success(t('c.saved')); setEdit(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const del = async (id: string) => {
+    if (!confirm(t('c.confirmDelete'))) return
+    try { await api.data({ op: 'delete', table: 'brand_logos', filters: [{ op: 'eq', col: 'id', val: id }] }); load() }
+    catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const list = (items || []).filter((i) => i.kind === kind)
+  return (
+    <div className="max-w-3xl mx-auto space-y-5 pb-10" data-testid="admin-collaboration">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Images className="w-6 h-6 text-red-600" /> {t('col.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('col.sub')}</p>
+      </div>
+
+      <Tabs value={kind} onValueChange={(v) => setKind(v as 'collab' | 'sponsor')}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="collab">{t('col.collabs')}</TabsTrigger>
+          <TabsTrigger value="sponsor">{t('col.sponsors')}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <div className="rounded-xl border p-4 text-sm text-muted-foreground">{kind === 'collab' ? t('col.collabHint') : t('col.sponsorHint')}</div>
+
+      <div className="flex justify-end">
+        <Button onClick={() => setEdit({ kind, name: '', logo_base64: null, link_url: '', sort_order: (list.length + 1) * 10, is_active: true })} data-testid="brand-logo-add">
+          <Plus className="w-4 h-4 mr-1.5" /> {t('col.add')}
+        </Button>
+      </div>
+
+      {!items ? <Loading /> : list.length === 0 ? <Empty icon={Images} title={t('col.empty')} /> : (
+        <div className="space-y-2">
+          {list.map((it) => (
+            <Card key={it.id} className="py-0"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+              {it.logo_base64
+                ? <img src={it.logo_base64} alt={it.name} className="h-10 w-20 object-contain rounded-lg border bg-card shrink-0" />
+                : <div className="h-10 w-20 rounded-lg border bg-secondary flex items-center justify-center text-xs text-muted-foreground shrink-0">{t('col.noLogo')}</div>}
+              <div className="flex-1 min-w-40">
+                <p className="text-sm font-medium truncate">{it.name}</p>
+                {it.link_url && <p className="text-xs text-muted-foreground truncate" dir="ltr">{it.link_url}</p>}
+              </div>
+              <span className="text-xs text-muted-foreground">#{it.sort_order}</span>
+              <Badge variant="outline" className={`text-[10px] shrink-0 ${it.is_active ? 'text-emerald-600 border-emerald-500/30' : 'text-muted-foreground'}`}>
+                {it.is_active ? t('s.published') : t('s.draft')}
+              </Badge>
+              <Button size="icon" variant="ghost" onClick={() => setEdit({ ...it })} aria-label="edit"><Pencil className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(it.id)} aria-label="delete"><Trash2 className="w-4 h-4" /></Button>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+
+      {/* diálogo editar/adicionar */}
+      <Dialog open={!!edit} onOpenChange={(o) => { if (!o) setEdit(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{edit?.id ? t('col.edit') : t('col.add')}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3.5">
+              <div><Label>{t('col.name')} *</Label>
+                <Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="mt-1.5" placeholder={t('col.namePh')} data-testid="brand-logo-name" /></div>
+              <div className="flex items-center gap-3">
+                {edit.logo_base64
+                  ? <img src={edit.logo_base64} alt="logo" className="h-12 w-24 object-contain rounded-lg border bg-card" />
+                  : <div className="h-12 w-24 rounded-lg border bg-secondary flex items-center justify-center text-xs text-muted-foreground">—</div>}
+                <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
+                  <Upload className="w-4 h-4" /> {t('col.upload')}
+                  <input type="file" accept="image/*" className="hidden" data-testid="brand-logo-file"
+                    onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEdit({ ...edit, logo_base64: await fileToBase64(f, 300) }) }} />
+                </label>
+                {edit.logo_base64 && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setEdit({ ...edit, logo_base64: null })}>{t('c.remove')}</Button>}
+              </div>
+              <p className="text-xs text-muted-foreground">{t('col.uploadHint')}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>{t('col.link')}</Label>
+                  <Input value={edit.link_url} onChange={(e) => setEdit({ ...edit, link_url: e.target.value })} className="mt-1.5" placeholder="https://…" dir="ltr" /></div>
+                <div><Label>{t('col.order')}</Label>
+                  <Input type="number" value={String(edit.sort_order)} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) || 0 })} className="mt-1.5" /></div>
+              </div>
+              <label className="flex items-center gap-2 text-sm"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /> {t('col.active')}</label>
+              <Button className="w-full" onClick={save} disabled={busy} data-testid="brand-logo-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

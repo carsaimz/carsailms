@@ -2,6 +2,8 @@
 // POST { action: 'send' }          — staff: fan-out in-app + e-mail (SMTP) + push (Web Push VAPID + FCM legado)
 // POST { action: 'mark_read' }     — marca uma notificação própria como lida
 // POST { action: 'mark_all_read' } — marca todas as próprias como lidas
+// POST { action: 'delete' }        — v2.38: apaga uma notificação própria
+// POST { action: 'delete_read' }   — v2.38: apaga todas as próprias já lidas
 // POST { action: 'register_push' } — regista token FCM OU subscrição Web Push (endpoint + chaves)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
@@ -9,6 +11,7 @@ import webpush from 'web-push'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
+import { discordAnnouncement } from '@/lib/discord'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { MAIL, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
@@ -33,11 +36,17 @@ async function getSettings(client: ReturnType<typeof db>, keys: string[]): Promi
   return out
 }
 
-/** Resolve destinatários (all | role | user) — sempre a partir de profiles. */
-async function resolveRecipients(client: ReturnType<typeof db>, target: string, role: string, userId: string): Promise<Recipient[]> {
+/** Resolve destinatários (all | role | user | custom) — sempre a partir de profiles. */
+async function resolveRecipients(client: ReturnType<typeof db>, target: string, role: string, userId: string, customIds: string[]): Promise<Recipient[]> {
   let q = client.from('profiles').select('id, email, full_name, preferences')
   if (target === 'user') q = q.eq('id', userId)
   else if (target === 'role') q = q.eq('role', role)
+  // v2.38: lista personalizada — múltiplos destinatários escolhidos com checkboxes
+  else if (target === 'custom') {
+    const ids = [...new Set(customIds)].slice(0, 500)
+    if (!ids.length) return []
+    q = q.in('id', ids)
+  }
   const { data } = await q
   return ((data || []) as Record<string, unknown>[])
     .filter((p) => p.email)
@@ -155,6 +164,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true })
   }
 
+  // ── v2.38: apagar notificações próprias (uma, ou todas as já lidas) ──
+  if (action === 'delete') {
+    const id = String(body.id || '')
+    if (!id) return NextResponse.json({ error: 'id em falta' }, { status: 400 })
+    await client.from('notifications').delete().eq('id', id).eq('user_id', profile.id)
+    return NextResponse.json({ ok: true })
+  }
+  if (action === 'delete_read') {
+    await client.from('notifications').delete().eq('user_id', profile.id).not('read_at', 'is', null)
+    return NextResponse.json({ ok: true })
+  }
+
   // ── envio (staff apenas) ──
   if (action === 'send') {
     if (profile.role !== 'admin' && profile.role !== 'instructor') {
@@ -164,12 +185,14 @@ export async function POST(req: NextRequest) {
     const message = String(body.message || '').trim().slice(0, 2000)
     const link = String(body.link || '').trim().slice(0, 300) || null
     const type = ['info', 'success', 'warning'].includes(String(body.type)) ? String(body.type) : 'info'
-    const target = ['all', 'role', 'user'].includes(String(body.target)) ? String(body.target) : 'all'
+    // v2.38: 'custom' — destinatários escolhidos numa lista com checkboxes
+    const target = ['all', 'role', 'user', 'custom'].includes(String(body.target)) ? String(body.target) : 'all'
     const wantEmail = body.send_email === true
     const wantPush = body.send_push === true
     if (!title) return NextResponse.json({ error: 'Título obrigatório' }, { status: 400 })
 
-    const recipients = await resolveRecipients(client, target, String(body.role || 'student'), String(body.user_id || ''))
+    const customIds = Array.isArray(body.user_ids) ? (body.user_ids as unknown[]).map((x) => String(x)).filter(Boolean) : []
+    const recipients = await resolveRecipients(client, target, String(body.role || 'student'), String(body.user_id || ''), customIds)
     if (recipients.length === 0) return NextResponse.json({ error: 'Nenhum destinatário encontrado' }, { status: 400 })
 
     // limite defensivo por envio (serverless)
@@ -239,6 +262,9 @@ export async function POST(req: NextRequest) {
         await client.from('notifications').update({ pushed_at: now } as never).in('id', ids)
       }
     }
+
+    // 4) v2.38: espelhar o anúncio no Discord (se o webhook estiver configurado)
+    void discordAnnouncement(title, message, link).catch(() => {})
 
     return NextResponse.json({
       ok: true,

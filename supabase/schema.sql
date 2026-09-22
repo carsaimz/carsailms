@@ -2590,3 +2590,42 @@ create index if not exists idx_enrollments_student on enrollments(student_id);
 -- ============================================================
 -- Fim do schema — Carsai LMS v2.36
 -- ============================================================
+
+-- ============================================================
+-- v2.38 — lote N: aula prévia por curso (reutiliza lessons.is_free),
+--         logotipos de colaboradores/patrocinadores, integração Discord
+-- ============================================================
+
+-- ─── Logotipos de colaboração (v2.38) ─────────────────────────
+-- kind = 'collab'  → slider no herói (ao lado da linha divisória)
+-- kind = 'sponsor' → slider de patrocinadores antes do rodapé (home/about)
+-- Os logotipos são convertidos em base64 no admin (Colaboração).
+create table if not exists brand_logos (
+  id uuid primary key default uuid_generate_v4(),
+  kind text not null default 'collab' check (kind in ('collab','sponsor')),
+  name text not null default '',
+  logo_base64 text,
+  link_url text,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_brand_logos_kind on brand_logos(kind, sort_order);
+alter table brand_logos enable row level security;
+drop policy if exists "brand_logos_read" on brand_logos;
+create policy "brand_logos_read" on brand_logos for select using (true);
+drop policy if exists "brand_logos_write" on brand_logos;
+create policy "brand_logos_write" on brand_logos for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- ─── Discord (v2.38) ──────────────────────────────────────────
+-- invite é público (rodapé/comunidade); webhook e eventos ficam no servidor
+insert into site_settings (key, value) values
+  ('discord_invite_url', ''),
+  ('discord_webhook_url', ''),
+  ('discord_events', 'payments,enrollments,certificates,posts,donations')
+on conflict (key) do nothing;
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.38
+-- ============================================================

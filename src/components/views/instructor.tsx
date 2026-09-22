@@ -93,6 +93,16 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
     lessonId = (r.data as unknown as Lesson)?.id || undefined
   }
+  // v2.38: uma aula prévia por curso — ao marcar esta, desmarcar as outras
+  if (dlg.is_free) {
+    try {
+      const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: courseId }, { op: 'eq', col: 'is_free', val: true }], limit: 100 })
+      const stale = (((others.data as unknown as { id: string }[]) || [])).filter((l) => l.id !== lessonId).map((l) => l.id)
+      for (const id of stale) {
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }, { op: 'eq', col: 'course_id', val: courseId }], payload: { is_free: false } })
+      }
+    } catch { /* melhor esforço — não bloqueia a gravação */ }
+  }
   // aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções/rubrica)
   if (lessonId && dlg.lesson_type === 'assignment') {
     const due = dtFromInput(dlg.due_input, null)
@@ -219,7 +229,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                   <SelectContent>{quizzes.map((q) => <SelectItem key={q.id} value={q.id}>{q.title}</SelectItem>)}</SelectContent>
                 </Select></div>
             )}
-            <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_free} onCheckedChange={(v) => setState({ ...state, is_free: v })} /> {t('co.free')} (preview)</label>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_free} onCheckedChange={(v) => setState({ ...state, is_free: v })} /> {t('co.previewSwitch')}</label>
             <Button className="w-full" onClick={onSave} data-testid="lesson-save"><Save className="w-4 h-4 mr-2" /> {t('in.saveLesson')}</Button>
           </div>
         )}

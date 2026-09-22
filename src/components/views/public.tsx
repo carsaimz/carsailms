@@ -8,7 +8,9 @@ import {
   Copy, Heart, BadgeCheck, ShieldX, Medal,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
+import { LogoMarquee, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
 import { APP_BUNDLE, API_BASE, setAppSession } from '@/lib/app-shell' // v2.27: app nativa
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,7 +24,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
-import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -45,12 +47,15 @@ export function HomePage() {
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
   // v2.20: com sessão iniciada, CTA de conta passa a "Ir para a área do …" (sem botões de login/registo)
   const dashKey = profile?.role === 'admin' ? 'h.goDashAdmin' : profile?.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent'
+  // v2.38: logotipos de colaboradores no herói (slider ao lado da linha divisória)
+  const [collabs, setCollabs] = useState<BrandLogo[]>([])
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
     api.view<(Post & { author_name?: string; comments_count?: number })[]>('blog_list')
       .then((r) => setPosts((r.data || []).slice(0, 3)))
       .catch(() => setPosts([]))
+    fetchBrandLogos('collab').then(setCollabs).catch(() => setCollabs([]))
   }, [])
 
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
@@ -68,13 +73,20 @@ export function HomePage() {
           <div className="max-w-2xl">
             {/* v2.33: logótipo da marca no herói (preto/vermelho) — v2.37: usa o
                 logo real da plataforma (marca CARSAI LMS) em vez do logo.svg */}
+            {/* v2.38: slider de colaboradores ao lado da linha divisória (sem a remover) */}
             <div className="flex items-center gap-3 mb-7" data-testid="hero-logo">
-              <div className="relative">
+              <div className="relative shrink-0">
                 <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-rose-600/50 via-rose-700/20 to-transparent blur-md" aria-hidden />
                 <img src="/logo.png" alt="Carsai LMS" width={56} height={56}
                   className="relative w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 shadow-lg object-contain" />
               </div>
-              <div className="h-9 w-px bg-gradient-to-b from-rose-500/70 to-transparent" aria-hidden />
+              <div className="h-9 w-px bg-gradient-to-b from-rose-500/70 to-transparent shrink-0" aria-hidden />
+              {collabs.length > 0 && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">{t('h.collabs')}</p>
+                  <LogoMarquee items={collabs} dark speedSec={30} testid="hero-collabs" />
+                </div>
+              )}
             </div>
             <Badge className="mb-5 bg-orange-500/15 text-orange-300 border-orange-500/30 hover:bg-orange-500/15">
               🇲🇿 {t('h.badge')}
@@ -225,7 +237,26 @@ export function HomePage() {
       </section>
       {/* v2.18: anúncio no fundo da home (quando existir) */}
       <div className="max-w-7xl mx-auto px-4 pb-10"><AdSlot placement="home_bottom" /></div>
+      {/* v2.38: slider de patrocinadores antes do rodapé */}
+      <SponsorsStrip />
     </div>
+  )
+}
+
+// v2.38: faixa de patrocinadores (slider) — usada no fundo da home e do "Sobre";
+// só aparece quando o admin adicionou patrocinadores activos em Colaboração.
+export function SponsorsStrip() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<BrandLogo[] | null>(null)
+  useEffect(() => { fetchBrandLogos('sponsor').then(setItems).catch(() => setItems([])) }, [])
+  if (items === null || items.length === 0) return null
+  return (
+    <section className="border-t bg-muted/30 py-8" data-testid="sponsors-strip">
+      <div className="max-w-7xl mx-auto px-4">
+        <p className="text-[11px] uppercase tracking-widest text-muted-foreground text-center mb-4">{t('h.sponsors')}</p>
+        <LogoMarquee items={items} speedSec={38} />
+      </div>
+    </section>
   )
 }
 
@@ -359,6 +390,8 @@ export function CourseDetailPage({ id }: { id: string }) {
   const [quotaLeft, setQuotaLeft] = useState(0)
   // v2.26: favoritos (wishlist)
   const [faved, setFaved] = useState(false)
+  // v2.38: aula prévia — qualquer visitante pode assistir antes de se inscrever
+  const [preview, setPreview] = useState<Lesson | null>(null)
 
   const load = useCallback(() => {
     api.view<CourseFull>('course_detail', { id }).then((r) => setCourse(r.data)).catch(() => setNotFound(true))
@@ -449,6 +482,10 @@ export function CourseDetailPage({ id }: { id: string }) {
 
   const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
+  // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
+  const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
+  const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8" data-testid="course-detail">
       <div className="grid lg:grid-cols-3 gap-8">
@@ -484,15 +521,23 @@ export function CourseDetailPage({ id }: { id: string }) {
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
               <div className="space-y-1.5" data-testid="course-curriculum">
-                {(course.lessons || []).map((l, i) => (
-                  <div key={l.id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm">
-                    <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold">{i + 1}</span>
-                    <span className="text-primary">{lessonIcon(l)}</span>
-                    <span className="flex-1">{l.title}</span>
-                    {(l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px]">{t('c.view')}</Badge>}
-                    {l.duration && <span className="text-xs text-muted-foreground">{l.duration} min</span>}
-                  </div>
-                ))}
+                {(course.lessons || []).map((l, i) => {
+                  // v2.38: aula prévia (is_free) — visitantes e convidados podem assistir
+                  const canPreview = !!l.is_free && !course.enrolled && !isOwner
+                  return (
+                    <div key={l.id} onClick={canPreview ? () => setPreview(l) : undefined}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm ${canPreview ? 'cursor-pointer' : ''}`}
+                      data-testid={canPreview ? 'preview-lesson-row' : undefined}>
+                      <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold">{i + 1}</span>
+                      <span className="text-primary">{lessonIcon(l)}</span>
+                      <span className="flex-1 min-w-0 truncate">{l.title}</span>
+                      {canPreview
+                        ? <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30 shrink-0">{t('ls.freePreview')}</Badge>
+                        : (l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
+                      {l.duration && <span className="text-xs text-muted-foreground shrink-0">{l.duration} min</span>}
+                    </div>
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
@@ -620,6 +665,49 @@ export function CourseDetailPage({ id }: { id: string }) {
           )}
         </div>
       </div>
+
+      {/* v2.38: diálogo da aula prévia — aberto a visitantes, sem inscrição */}
+      <Dialog open={!!preview} onOpenChange={(o) => { if (!o) setPreview(null) }}>
+        <DialogContent className="max-w-2xl" data-testid="preview-lesson-dialog">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">
+              <span>{preview?.title}</span>
+              <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {preview?.duration ? `${preview.duration} min · ` : ''}{course.title}
+            </DialogDescription>
+          </DialogHeader>
+          {preview && (
+            <div className="space-y-4">
+              {preview.lesson_type === 'video' && preview.video_url && (
+                previewIsFile ? (
+                  <video src={preview.video_url} controls playsInline className="w-full rounded-xl bg-black aspect-video" data-testid="preview-video" />
+                ) : (
+                  <div className="w-full rounded-xl overflow-hidden aspect-video bg-black">
+                    <iframe src={previewEmbed} title={preview.title} className="w-full h-full" allowFullScreen
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                  </div>
+                )
+              )}
+              {preview.lesson_type === 'text' && preview.content && <RichContent html={preview.content} />}
+              {preview.lesson_type === 'pdf' && (
+                <p className="text-sm text-muted-foreground flex items-center gap-2"><FileText className="w-4 h-4" /> {t('co.pdfInCourse')}</p>
+              )}
+              {preview.lesson_type === 'quiz' && (
+                <p className="text-sm text-muted-foreground flex items-center gap-2"><HelpCircle className="w-4 h-4" /> {t('co.quizInCourse')}</p>
+              )}
+              {preview.description && <p className="text-sm text-muted-foreground">{preview.description}</p>}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button className="flex-1" onClick={() => { setPreview(null); goLearn() }} data-testid="preview-enroll">
+                  {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')} <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+                {!profile && <Button variant="outline" className="flex-1" onClick={() => { setPreview(null); navigate('auth', { tab: 'register' }) }}>{t('h.cta2')}</Button>}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -870,6 +958,8 @@ export function AboutPage() {
           <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
         </div>
       </div>
+      {/* v2.38: slider de patrocinadores no fundo da página */}
+      <SponsorsStrip />
     </div>
   )
 }

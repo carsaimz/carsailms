@@ -1,3 +1,25 @@
+## [v2.38.0] — 2026-09-23
+
+### Novas funcionalidades
+- feat: **aula prévia por curso (pedido do dono)** — cada curso pode marcar **uma aula como prévia** ("Aula prévia"): na página do curso a linha fica destacada e **qualquer visitante — mesmo sem conta — pode assisti-la num diálogo** (embed YouTube/Vimeo, vídeo directo ou texto rico) com botão "Inscrever-te"; o editor de aulas do formador e do admin ganha um switch próprio **"Aula prévia"** e **garante uma única prévia por curso** (marcar uma desmarca as outras automaticamente)
+- feat: **slider de colaboradores no herói (pedido do dono)** — nova tabela **brand_logos** + página **Admin → Colaboração** onde os logotipos são carregados **em base64** (nome, link, ordem, activo); o herói da home mantém a **linha divisória** e passa a mostrar ao lado um **marquee CSS** com os logotipos dos colaboradores (pausa ao pairar; sem imagem mostra o nome)
+- feat: **slider de patrocinadores antes do rodapé (pedido do dono)** — a mesma página gere os **patrocinadores**; uma faixa elegante aparece **antes do rodapé na home e no Sobre** (só quando há patrocinadores activos)
+- feat: **selecção de destinatários com checkboxes (pedido do dono)** — o envio personalizado de **notificações** e **e-mails** deixa de ser escrito à mão: uma **lista de utilizadores com pesquisa** (nome, e-mail, papel, todos/ninguém, contador) é agora o selector; as notificações ganham o alvo `custom` (o servidor resolve até 500 utilizadores) e o e-mail mantém um campo opcional para endereços externos
+- feat: **utilizador gere as próprias notificações (pedido do dono)** — cada cartão tem agora **"marcar como lida"** e **"apagar"** (sem abrir o modal), além de **"Apagar lidas"**; a API ganha as acções `delete` e `delete_read` limitadas ao dono
+- feat: **integração com Discord (pedido do dono)** — novo `src/lib/discord.ts` espelha eventos da plataforma no servidor da comunidade por **webhook**: pagamentos aprovados, inscrições, certificados, posts publicados, doações aprovadas e anúncios do staff (cada um activável); **Admin → Definições → Discord** guarda o **link de convite público** (mostra o ícone Discord no rodapé quando definido), o webhook (só no servidor) e o botão **"Enviar teste"** (`/api/discord`)
+- feat: **bot do Discord (pedido do dono)** — `scripts/carsai-discord-bot.mjs` (discord.js, autónomo) responde a `!carsai ajuda/stats/cursos/top/cert` com **dados públicos da plataforma** (estatísticas, pesquisa de cursos, ranking, verificação de certificados)
+- feat: **tags de versão (pedido do dono)** — `scripts/tag-release.mjs` marca a tag da versão actual (`v2.38.0`) e envia-a **após cada deploy**, acionando automaticamente os workflows `android-build` e `build-and-release`
+
+### Correcções
+- fix: **contaminação de idiomas no i18n (pedido do dono)** — auditoria completa encontrou e corrigiu **textos na língua errada**: o **pt tinha 11 textos de taxas em espanhol** (exactamente o "taxa → tasa" reportado: cm.*, ky.*, ins.*, wd.*), o **sw tinha 15 textos em chinês**, o **fr 14 em árabe** e o **de 1 em árabe**; os **15 textos de taxas foram reescritos nas 8 línguas** com o esquema actual (25/30% · instituição 15/20+10 · materiais 15%) — en/es/de tinham **percentagens antigas (20/25)** e ficaram coerentes
+
+### Técnico
+- chore: schema v2.38 (idempotente) — tabela `brand_logos` (kind collab/sponsor, base64, ordem, activo) com leitura pública e escrita admin (RLS) e seeds `discord_*`
+- chore: `/api/views` — nova vista pública `brand_logos_public` (com cache de convidados); whitelist do `/api/data` ganha `brand_logos`
+- chore: `/api/notifications` — alvo `custom` (`user_ids[]`), acções `delete`/`delete_read`; `notifyDataEvent` espelha no Discord **antes** do gate de SMTP (funciona sem SMTP)
+- chore: **52 chaves i18n novas × 8 idiomas** (col.*, dis.*, nf.*, h.collabs/h.sponsors, co.previewSwitch, em.extraEmails) + **15 chaves de taxas reescritas × 8** — 2164 chaves, 0 em falta
+- chore: bump 2.38.0 (`android-versionCode` 23800)
+
 ## [v2.37.0] — 2026-09-22
 
 ### Correcções críticas

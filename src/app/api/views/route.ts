@@ -14,7 +14,7 @@ type Row = Record<string, unknown>
 // v2.36: alargada a mais vistas pesadas (detalhe do curso, perfis públicos, blog, stats, ranking)
 // — apenas respostas de convidados (sem sessão), nunca dados pessoais
 const gCache = new Map<string, { t: number; data: unknown }>()
-const GUEST_CACHE_VIEWS = new Set(['courses_public', 'paths_public', 'course_detail', 'instructor_public', 'trainer_public', 'blog_list', 'public_stats', 'leaderboard'])
+const GUEST_CACHE_VIEWS = new Set(['courses_public', 'paths_public', 'course_detail', 'instructor_public', 'trainer_public', 'blog_list', 'public_stats', 'leaderboard', 'brand_logos_public'])
 function gKey(view: string, params: Record<string, unknown>) {
   const p = params && Object.keys(params).length ? JSON.stringify(params) : ''
   return p ? `${view}:${p}` : view
@@ -85,6 +85,18 @@ async function handleViews(req: NextRequest) {
     }
     switch (view) {
       // ─── Catálogo público ─────────────────────────────────────
+      // v2.38: logotipos activos de colaboradores (kind=collab → herói)
+      // e patrocinadores (kind=sponsor → antes do rodapé)
+      case 'brand_logos_public': {
+        const rows = await all('brand_logos')
+        const data = rows
+          .filter((r) => r.is_active)
+          .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
+          .map((r) => ({ id: r.id, kind: r.kind, name: r.name, logo_base64: r.logo_base64, link_url: r.link_url }))
+        gCacheStore('brand_logos_public', uid, params, data)
+        return NextResponse.json({ data })
+      }
+
       case 'courses_public': {
         const [courses, profiles, cats, enrollments, lessons, reviews] = await Promise.all([
           all('courses'), all('profiles'), all('categories'), all('enrollments'), all('lessons'), all('reviews'),

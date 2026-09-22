@@ -13,7 +13,9 @@ const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret'
   // v2.35: chave privada VAPID (Web Push) nunca sai do servidor
   'push_vapid_private',
   // v2.18: segredos dos provedores de pagamento nunca saem do servidor
-  'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key']
+  'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key',
+  // v2.38: webhook do Discord nunca sai do servidor (o convite é público)
+  'discord_webhook_url']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
   site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
   contact_email: 'carsaimozambique@gmail.com', support_email: 'carimosaidempinda@gmail.com', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
@@ -43,6 +45,8 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   // v2.35: taxa do certificado de trilha + chave pública VAPID (Web Push — pública por natureza)
   path_cert_fee: 250,
   push_vapid_public: '',
+  // v2.38: convite da comunidade Discord (público — rodapé e página da comunidade)
+  discord_invite_url: '',
 }
 
 async function isAdminUser() {

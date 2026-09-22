@@ -12,6 +12,16 @@
 
 ## ✅ Concluído / Completed
 
+### v2.38 — preview lessons, collaborator/sponsor sliders, recipient checklist, notification management, Discord, i18n language fixes (2026-09-23)
+- [x] **Preview lesson per course**: one lesson marked as free preview, watchable by any visitor in a dialog (single-preview enforced in the editors)
+- [x] **Collaborator slider in the hero** (beside the divider) + **sponsor slider before the footer** on Home/About — logos managed as base64 in Admin → Collaboration
+- [x] **Recipient checklist** for notifications and email (searchable user list, select all/none) replacing manual typing
+- [x] **Users delete / mark-read notifications** (per item + "delete read")
+- [x] **Discord integration**: event mirror via webhook (payments, enrollments, certificates, posts, donations, announcements), public invite in the footer, test button and a standalone bot (`!carsai` commands)
+- [x] **Release tags**: `tag-release.mjs` tags & pushes `v*` after deploys to trigger the build workflows
+- [x] **i18n language fixes**: pt Spanish leftovers, sw Chinese leftovers, fr/de Arabic leftovers + stale 20/25% rates rewritten in all 8 languages (2164 keys, 0 missing)
+
+
 ### v2.37 — navegação restaurada, logo da marca, IA sem fallback local, slugs nos URLs, SEO por página (2026-09-22)
 - [x] **FIX crítico de navegação**: desde a v2.35 todas as páginas ficavam presas no home (o URL mudava, a vista não) — o `initRouter` + sessão/definições foram restaurados no componente certo / critical routing fix (router init lost in v2.35)
 - [x] **Logo do herói corrigido**: `/logo.svg` era o logótipo z.ai — o herói usa a marca oficial CARSAI LMS (`/logo.png`) e o SVG passa a ser marca vetorial própria (C + capa) / real platform logo in the hero
