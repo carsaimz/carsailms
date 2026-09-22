@@ -118,6 +118,8 @@ export function Header() {
   ]
 
   const dashPath = profile?.role === 'admin' ? 'admin/dashboard' : profile?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard'
+  // v2.34: perfil por área
+  const profilePath = profile?.role === 'admin' ? 'admin/profile' : profile?.role === 'instructor' ? 'instructor/profile' : 'student/profile'
   const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
 
   // ── bloco de conta (dentro da sidebar) ──
@@ -142,7 +144,7 @@ export function Header() {
           <Bell className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.notifications')}</span>
           {notifCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold">{notifCount > 9 ? '9+' : notifCount}</span>}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => go('profile')} className="justify-start">
+        <Button size="sm" variant="outline" onClick={() => go(profilePath)} className="justify-start">
           <User className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.profile')}</span>
         </Button>
         <Button size="sm" variant="outline" onClick={() => { setOpen(false); logout() }} className="justify-start text-rose-600 hover:text-rose-600">
@@ -226,7 +228,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.33.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.34.0</p>
       </div>
     </div>
   )
@@ -378,7 +380,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.33.0</span>
+              <span>Carsai LMS v2.34.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

@@ -318,7 +318,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
   { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare },
   { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },
-  { key: 'n.profile', path: 'profile', icon: Users },
+  { key: 'n.profile', path: 'instructor/profile', icon: Users },
 ]
 
 type ICourse = Course & { category_name?: string; total_lessons?: number; total_students?: number; rating?: number }

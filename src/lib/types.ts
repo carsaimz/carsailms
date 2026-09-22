@@ -435,6 +435,7 @@ export interface MyCosmetics {
 
 // verificação do formador (KYC — certificados/diplomas)
 export type KycDocType = 'bi' | 'certificado' | 'licenciatura' | 'mestrado' | 'doutoramento' | 'profissional'
+export type KycIdType = 'bi' | 'passaporte' | 'carta_conducao' | 'outro'
 export interface KycSubmission {
   id: string
   user_id: string
@@ -448,6 +449,19 @@ export interface KycSubmission {
   reviewed_by?: string | null
   reviewed_at?: string | null
   created_at: string
+  // v2.34: KYC completo
+  id_type?: KycIdType | string | null
+  id_number?: string | null
+  nationality?: string | null
+  birth_date?: string | null
+  profession?: string | null
+  // agregados (bandeiras — os base64 nunca saem nas listagens)
+  has_doc?: boolean
+  has_id_front?: boolean
+  has_id_back?: boolean
+  has_cert?: boolean
+  has_cv?: boolean
+  has_photo?: boolean
   // agregados
   user_email?: string
   user_role?: string

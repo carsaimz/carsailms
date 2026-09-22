@@ -2441,5 +2441,65 @@ insert into site_settings (key, value) values ('usd_mzn_rate', '64')
 on conflict (key) do update set value = excluded.value;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.33
+-- v2.34 — KYC completo · Taxas 25–30% (materiais 15%) · Área da
+--         instituição · Área do parceiro · Ferramentas
+--   · KYC: documento de identidade (BI/Passaporte/Carta) frente +
+--     verso, certificado, instituição, CV, foto tipo passe e
+--     nacionalidade — tudo base64, revisto inline pelo admin.
+--   · Taxas (antes "comissões"): cursos 25% verificado / 30% não
+--     verificado (independente) · instituição: 15/20% plataforma +
+--     10% instituição (total 25/30%) · materiais: 15% fixo.
+--   · Parceiros: conta associada (partners.user_id) + planos
+--     free/basic/premium com limites de anúncios activos; anúncios
+--     de parceiros entram em moderação (ads.status).
+-- ============================================================
+
+-- ─── KYC completo (v2.34) ─────────────────────────────────────
+alter table kyc_submissions add column if not exists id_type text default 'bi';
+alter table kyc_submissions add column if not exists id_number text;
+alter table kyc_submissions add column if not exists nationality text;
+alter table kyc_submissions add column if not exists birth_date date;
+alter table kyc_submissions add column if not exists profession text;
+alter table kyc_submissions add column if not exists id_front_base64 text;
+alter table kyc_submissions add column if not exists id_front_name text;
+alter table kyc_submissions add column if not exists id_back_base64 text;
+alter table kyc_submissions add column if not exists id_back_name text;
+alter table kyc_submissions add column if not exists cert_base64 text;
+alter table kyc_submissions add column if not exists cert_name text;
+alter table kyc_submissions add column if not exists cv_base64 text;
+alter table kyc_submissions add column if not exists cv_name text;
+alter table kyc_submissions add column if not exists photo_base64 text;
+alter table kyc_submissions add column if not exists photo_name text;
+-- doc_type legado passa a aceitar mais valores (categoria das habilitações)
+alter table kyc_submissions drop constraint if exists kyc_submissions_doc_type_check;
+
+-- ─── Taxas editáveis (v2.34 — "taxas", não comissões) ─────────
+insert into site_settings (key, value) values
+  ('fee_course_verified', '25'),
+  ('fee_course_unverified', '30'),
+  ('fee_inst_platform_verified', '15'),
+  ('fee_inst_platform_unverified', '20'),
+  ('fee_institution', '10'),
+  ('fee_materials', '15')
+on conflict (key) do update set value = excluded.value;
+
+-- ─── Parceiros com conta + plano (v2.34) ──────────────────────
+alter table partners add column if not exists user_id uuid references profiles(id) on delete set null;
+alter table partners add column if not exists plan text not null default 'free';
+alter table partners add column if not exists contact_email text;
+create index if not exists idx_partners_user on partners(user_id);
+-- planos válidos (sem check para não bloquear valores legados)
+alter table partners drop constraint if exists partners_plan_check;
+alter table partners add constraint partners_plan_check check (plan in ('free','basic','premium'));
+
+-- ─── Anúncios com autor + moderação (v2.34) ───────────────────
+alter table ads add column if not exists created_by uuid references profiles(id) on delete set null;
+alter table ads add column if not exists status text not null default 'approved';
+create index if not exists idx_ads_created_by on ads(created_by);
+-- linhas existentes ficam approved; parceiros submetem pending (via API)
+alter table ads drop constraint if exists ads_status_check;
+alter table ads add constraint ads_status_check check (status in ('approved','pending','rejected'));
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.34
 -- ============================================================

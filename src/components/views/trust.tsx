@@ -8,8 +8,8 @@
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
-  BadgeCheck, Building2, Check, Download, Eye, Landmark, Loader2, Percent, Plus,
-  ShieldAlert, Wallet, X, LogOut, UserPlus, Banknote, Clock, CheckCircle2,
+  BadgeCheck, Building2, Check, Download, Eye, FileText, GraduationCap, IdCard, Landmark, Loader2, Percent, Plus,
+  ShieldAlert, Wallet, X, LogOut, UserPlus, Banknote, Clock, CheckCircle2, RotateCcw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -33,18 +33,59 @@ const KYC_STATUS: Record<string, { cls: string; key: string }> = {
   rejected: { cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400', key: 'ky.stRejected' },
 }
 
-// ─── Formador: verificação (KYC) ─────────────────────────────
+// ─── Formador: verificação (KYC COMPLETO — v2.34) ────────────
+// Documento de identidade (BI/Passaporte/Carta de condução) frente + verso,
+// certificado/diploma + instituição, CV e foto tipo passe, nacionalidade.
+// Tudo é convertido em base64 e o admin revê inline, sem zip.
+export const KYC_FILE_FIELDS = [
+  { key: 'id_front', flag: 'has_id_front', labelKey: 'ky.idFront' },
+  { key: 'id_back', flag: 'has_id_back', labelKey: 'ky.idBack' },
+  { key: 'cert', flag: 'has_cert', labelKey: 'ky.docCert' },
+  { key: 'cv', flag: 'has_cv', labelKey: 'ky.cv' },
+  { key: 'photo', flag: 'has_photo', labelKey: 'ky.photo' },
+  { key: 'doc', flag: 'has_doc', labelKey: 'ky.docLegacy' },
+] as const
+
+const ID_TYPES: { v: string; key: string }[] = [
+  { v: 'bi', key: 'ky.idBi' },
+  { v: 'passaporte', key: 'ky.idPassport' },
+  { v: 'carta_conducao', key: 'ky.idDriving' },
+  { v: 'outro', key: 'ky.idOther' },
+]
+
+/** Limite por ficheiro (base64 ~4 MB) */
+const KYC_FILE_MAX = 4 * 1024 * 1024
+
+async function kycPick(e: React.ChangeEvent<HTMLInputElement>): Promise<{ b64: string; name: string } | null> {
+  const f = e.target.files?.[0]
+  e.target.value = '' // permite voltar a escolher o mesmo ficheiro
+  if (!f) return null
+  if (f.size > KYC_FILE_MAX) throw new Error('FILE_TOO_BIG')
+  return { b64: await fileToBase64(f), name: f.name }
+}
+
 export function InstructorVerification() {
   const { t } = useI18n()
   const { profile } = useApp()
   const [subs, setSubs] = useState<KycSubmission[] | null>(null)
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
+  // identidade
+  const [idType, setIdType] = useState('bi')
+  const [idNumber, setIdNumber] = useState('')
+  const [nationality, setNationality] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+  const [profession, setProfession] = useState('')
+  // ficheiros (base64)
+  const [idFront, setIdFront] = useState<{ b64: string; name: string } | null>(null)
+  const [idBack, setIdBack] = useState<{ b64: string; name: string } | null>(null)
+  const [cert, setCert] = useState<{ b64: string; name: string } | null>(null)
+  const [cv, setCv] = useState<{ b64: string; name: string } | null>(null)
+  const [photo, setPhoto] = useState<{ b64: string; name: string } | null>(null)
+  // resto
   const [docType, setDocType] = useState('certificado')
   const [instName, setInstName] = useState('')
   const [note, setNote] = useState('')
-  const [doc, setDoc] = useState<string | null>(null)
-  const [docName, setDocName] = useState<string | null>(null)
   const verified = Boolean((profile as (Profile & { verified?: boolean }) | null)?.verified)
 
   const load = useCallback(() => {
@@ -54,19 +95,56 @@ export function InstructorVerification() {
 
   if (!subs) return <Loading />
 
+  const reset = () => {
+    setIdType('bi'); setIdNumber(''); setNationality(''); setBirthDate(''); setProfession('')
+    setIdFront(null); setIdBack(null); setCert(null); setCv(null); setPhoto(null)
+    setDocType('certificado'); setInstName(''); setNote('')
+  }
+
   const submit = async () => {
-    if (!doc) return toast.error(t('ky.needDoc'))
+    if (!idFront) return toast.error(t('ky.needIdFront'))
+    if (!photo) return toast.error(t('ky.needPhoto'))
+    if (!idNumber.trim()) return toast.error(t('ky.needIdNumber'))
     setBusy(true)
     try {
       await api.data({
         op: 'insert', table: 'kyc_submissions',
-        payload: { doc_type: docType, institution_name: instName.trim() || null, note: note.trim() || null, doc_base64: doc, doc_name: docName, status: 'pending' },
+        payload: {
+          doc_type: docType, institution_name: instName.trim() || null, note: note.trim() || null,
+          id_type: idType, id_number: idNumber.trim() || null,
+          nationality: nationality.trim() || null, birth_date: birthDate || null, profession: profession.trim() || null,
+          id_front_base64: idFront.b64, id_front_name: idFront.name,
+          id_back_base64: idBack?.b64 || null, id_back_name: idBack?.name || null,
+          cert_base64: cert?.b64 || null, cert_name: cert?.name || null,
+          cv_base64: cv?.b64 || null, cv_name: cv?.name || null,
+          photo_base64: photo.b64, photo_name: photo.name,
+          status: 'pending',
+        },
       })
       toast.success(t('ky.sent'))
-      setDlg(false); setDoc(null); setDocName(null); setNote('')
+      setDlg(false); reset()
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
+
+  /** linha de upload reutilizável do formulário */
+  const FileRow = ({ label, hint, file, onPick, onClear, testid }: {
+    label: string; hint?: string
+    file: { b64: string; name: string } | null
+    onPick: (f: { b64: string; name: string } | null) => void
+    onClear: () => void
+    testid: string
+  }) => (
+    <div>
+      <Label>{label}</Label>
+      <Input type="file" accept="image/*,application/pdf" className="mt-1"
+        onChange={async (e) => { try { onPick(await kycPick(e)) } catch { toast.error(t('mt.fileTooBig')) } }} data-testid={testid} />
+      {file
+        ? <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-1.5"><Check className="w-3 h-3 shrink-0" /><span className="truncate">{file.name}</span>
+            <button type="button" className="text-rose-500 ml-1 shrink-0" onClick={onClear} aria-label={t('c.delete')}><X className="w-3 h-3" /></button></p>
+        : hint ? <p className="text-[11px] text-muted-foreground mt-1">{hint}</p> : null}
+    </div>
+  )
 
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="instructor-verification">
@@ -106,8 +184,9 @@ export function InstructorVerification() {
           <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
-                <th className="px-4 py-2.5 font-medium">{t('ky.docType')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('ky.identity')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('mt.status')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('ky.documents')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('mt.date')}</th>
                 <th className="px-4 py-2.5 font-medium text-right">{t('mt.actions')}</th>
               </tr></thead>
@@ -116,16 +195,32 @@ export function InstructorVerification() {
                   const st = KYC_STATUS[s.status]
                   return (
                     <tr key={s.id} className="border-b last:border-0">
-                      <td className="px-4 py-2.5 font-medium">{t(`ky.doc_${s.doc_type}`)}{s.doc_name && <span className="block text-[11px] text-muted-foreground">{s.doc_name}</span>}</td>
+                      <td className="px-4 py-2.5 font-medium">
+                        {t((ID_TYPES.find((x) => x.v === s.id_type) || ID_TYPES[0]).key)}
+                        {s.id_number && <span className="block text-[11px] text-muted-foreground font-mono" dir="ltr">{s.id_number}</span>}
+                        {s.nationality && <span className="block text-[11px] text-muted-foreground">{s.nationality}</span>}
+                      </td>
                       <td className="px-4 py-2.5">
                         {st ? <Badge className={`text-[10px] ${st.cls}`}>{t(st.key)}</Badge> : s.status}
                         {s.review_note && <span className="block text-[11px] text-muted-foreground">{s.review_note}</span>}
                       </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap gap-1">
+                          {KYC_FILE_FIELDS.filter((f) => s[f.flag]).map((f) => (
+                            <Badge key={f.key} variant="secondary" className="text-[10px]">{t(f.labelKey)}</Badge>
+                          ))}
+                        </div>
+                      </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{fmtDate(s.created_at)}</td>
                       <td className="px-4 py-2.5 text-right">
-                        <Button size="sm" variant="ghost" className="h-8" onClick={async () => {
-                          try { const r = await api.file('kyc', s.id); downloadBase64(r.file_base64, r.file_name) } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-                        }}><Download className="w-3.5 h-3.5" /></Button>
+                        <div className="inline-flex flex-wrap gap-1 justify-end">
+                          {KYC_FILE_FIELDS.filter((f) => s[f.flag]).map((f) => (
+                            <Button key={f.key} size="sm" variant="ghost" className="h-8 text-[11px] px-2" title={t(f.labelKey)}
+                              onClick={async () => {
+                                try { const r = await api.file('kyc', s.id, f.key); downloadBase64(r.file_base64, r.file_name) } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+                              }}><Download className="w-3.5 h-3.5" /></Button>
+                          ))}
+                        </div>
                       </td>
                     </tr>
                   )
@@ -136,39 +231,80 @@ export function InstructorVerification() {
         )}
       </section>
 
-      {/* diálogo de submissão */}
+      {/* diálogo de submissão — KYC completo */}
       <Dialog open={dlg} onOpenChange={setDlg}>
-        <DialogContent className="max-w-md" data-testid="kyc-dialog">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="kyc-dialog">
           <DialogHeader><DialogTitle>{t('ky.formTitle')}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div><Label>{t('ky.docType')} *</Label>
-              <Select value={docType} onValueChange={setDocType}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="bi">{t('ky.doc_bi')}</SelectItem>
-                  <SelectItem value="certificado">{t('ky.doc_certificado')}</SelectItem>
-                  <SelectItem value="licenciatura">{t('ky.doc_licenciatura')}</SelectItem>
-                  <SelectItem value="mestrado">{t('ky.doc_mestrado')}</SelectItem>
-                  <SelectItem value="doutoramento">{t('ky.doc_doutoramento')}</SelectItem>
-                  <SelectItem value="profissional">{t('ky.doc_profissional')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>{t('ky.instName')}</Label>
-              <Input value={instName} onChange={(e) => setInstName(e.target.value)} placeholder={t('ky.instNamePh')} className="mt-1" /></div>
-            <div><Label>{t('ky.fFile')} *</Label>
-              <Input type="file" accept="image/*,application/pdf" onChange={async (e) => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                if (f.size > 4 * 1024 * 1024) return toast.error(t('mt.fileTooBig'))
-                const b64 = await fileToBase64(f)
-                setDoc(b64); setDocName(f.name)
-              }} className="mt-1" />
-              {doc && <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-1"><Check className="w-3 h-3" /> {docName}</p>}
-              <p className="text-[11px] text-muted-foreground mt-1">{t('ky.fileHint')}</p>
-            </div>
+          <div className="space-y-5">
+            {/* 1. identidade */}
+            <section className="space-y-3">
+              <h3 className="text-sm font-bold flex items-center gap-1.5 text-sky-600"><IdCard className="w-4 h-4" /> {t('ky.secIdentity')}</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><Label>{t('ky.idType')} *</Label>
+                  <Select value={idType} onValueChange={setIdType}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {ID_TYPES.map((x) => <SelectItem key={x.v} value={x.v}>{t(x.key)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>{t('ky.idNumber')} *</Label>
+                  <Input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} className="mt-1" dir="ltr" placeholder="000000000000B" data-testid="kyc-id-number" /></div>
+                <div><Label>{t('ky.nationality')}</Label>
+                  <Input value={nationality} onChange={(e) => setNationality(e.target.value)} className="mt-1" placeholder="Moçambicana" /></div>
+                <div><Label>{t('ky.birthDate')}</Label>
+                  <Input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className="mt-1" /></div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FileRow label={`${t('ky.idFront')} *`} file={idFront} onPick={setIdFront} onClear={() => setIdFront(null)} testid="kyc-id-front" hint={t('ky.fileHint')} />
+                <FileRow label={t('ky.idBack')} file={idBack} onPick={setIdBack} onClear={() => setIdBack(null)} testid="kyc-id-back" />
+              </div>
+            </section>
+
+            <hr />
+
+            {/* 2. foto tipo passe */}
+            <section>
+              <h3 className="text-sm font-bold flex items-center gap-1.5 text-violet-600 mb-3"><IdCard className="w-4 h-4" /> {t('ky.secPhoto')}</h3>
+              <FileRow label={`${t('ky.photo')} *`} file={photo} onPick={setPhoto} onClear={() => setPhoto(null)} testid="kyc-photo" hint={t('ky.photoHint')} />
+            </section>
+
+            <hr />
+
+            {/* 3. habilitações */}
+            <section className="space-y-3">
+              <h3 className="text-sm font-bold flex items-center gap-1.5 text-emerald-600"><GraduationCap className="w-4 h-4" /> {t('ky.secAcademic')}</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><Label>{t('ky.highestQual')}</Label>
+                  <Select value={docType} onValueChange={setDocType}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="certificado">{t('ky.doc_certificado')}</SelectItem>
+                      <SelectItem value="licenciatura">{t('ky.doc_licenciatura')}</SelectItem>
+                      <SelectItem value="mestrado">{t('ky.doc_mestrado')}</SelectItem>
+                      <SelectItem value="doutoramento">{t('ky.doc_doutoramento')}</SelectItem>
+                      <SelectItem value="profissional">{t('ky.doc_profissional')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>{t('ky.instName')}</Label>
+                  <Input value={instName} onChange={(e) => setInstName(e.target.value)} placeholder={t('ky.instNamePh')} className="mt-1" /></div>
+              </div>
+              <FileRow label={t('ky.docCert')} file={cert} onPick={setCert} onClear={() => setCert(null)} testid="kyc-cert" />
+            </section>
+
+            <hr />
+
+            {/* 4. currículo */}
+            <section>
+              <h3 className="text-sm font-bold flex items-center gap-1.5 text-amber-600 mb-3"><FileText className="w-4 h-4" /> {t('ky.secCv')}</h3>
+              <FileRow label={t('ky.cv')} file={cv} onPick={setCv} onClear={() => setCv(null)} testid="kyc-cv" hint={t('ky.cvHint')} />
+            </section>
+
             <div><Label>{t('ky.note')}</Label>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="mt-1" placeholder={t('ky.notePh')} /></div>
+
+            <p className="text-[11px] text-muted-foreground">{t('ky.privacyNote')}</p>
             <Button className="w-full" onClick={() => void submit()} disabled={busy} data-testid="kyc-submit-send">
               {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <BadgeCheck className="w-4 h-4 mr-1.5" />} {t('ky.send')}
             </Button>
@@ -179,11 +315,69 @@ export function InstructorVerification() {
   )
 }
 
-// ─── Admin: fila de verificação ──────────────────────────────
+// ─── Admin: fila de verificação (revisão com TODOS os documentos inline) ──
+type KycField = 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo'
+
+/** Visualizador inline de um documento KYC (imagem ou PDF) — sem descarregamento forçado. */
+function KycDocViewer({ id, field, labelKey }: { id: string; field: KycField; labelKey: string }) {
+  const { t } = useI18n()
+  const [data, setData] = useState<{ b64: string; name: string } | null>(null)
+  const [err, setErr] = useState('')
+  const open = async () => {
+    setErr(''); setData(null)
+    try {
+      const r = await api.file('kyc', id, field)
+      setData({ b64: r.file_base64, name: r.file_name || 'documento' })
+    } catch (e) { setErr(e instanceof Error ? e.message : t('c.error')) }
+  }
+  // carga no efeito — setState só após await (sem renderizações em cascata)
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const r = await api.file('kyc', id, field)
+        if (!alive) return
+        setData({ b64: r.file_base64, name: r.file_name || 'documento' })
+      } catch (e) {
+        if (!alive) return
+        setData(null)
+        setErr(e instanceof Error ? e.message : t('c.error'))
+      }
+    })()
+    return () => { alive = false }
+  }, [id, field])
+
+  const isPdf = (data?.name || '').toLowerCase().endsWith('.pdf') || (data?.b64 || '').startsWith('data:application/pdf')
+  const src = data?.b64?.startsWith('data:') ? data.b64 : data ? `data:application/octet-stream;base64,${data.b64}` : ''
+
+  return (
+    <div className="rounded-xl border overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 bg-secondary/40">
+        <span className="text-xs font-semibold">{t(labelKey)}</span>
+        <div className="flex gap-1">
+          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void open()} title={t('c.loading')}><RotateCcw className="w-3 h-3" /></Button>
+          {data && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => downloadBase64(data.b64, data.name)} title={t('mt.download')}><Download className="w-3 h-3" /></Button>}
+        </div>
+      </div>
+      <div className="p-2 bg-muted/30 flex items-center justify-center min-h-40 max-h-96">
+        {err ? <p className="text-xs text-rose-600 px-2 py-4">{err}</p>
+          : !data ? <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          : isPdf ? (
+            <iframe src={src} title={t(labelKey)} className="w-full h-80 rounded-lg bg-white" data-testid={`kyc-view-${field}`} />
+          ) : (
+            <img src={src} alt={t(labelKey)} className="max-h-80 w-auto rounded-lg object-contain" data-testid={`kyc-view-${field}`} />
+          )}
+      </div>
+      {data && <p className="px-3 py-1.5 text-[10px] text-muted-foreground truncate" dir="ltr">{data.name}</p>}
+    </div>
+  )
+}
+
 export function VerificationsAdmin() {
   const { t } = useI18n()
   const [subs, setSubs] = useState<KycSubmission[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [review, setReview] = useState<KycSubmission | null>(null)
 
   const load = useCallback(() => {
     api.view<KycSubmission[]>('kyc_admin').then((r) => setSubs(r.data || [])).catch(() => setSubs([]))
@@ -193,12 +387,12 @@ export function VerificationsAdmin() {
   if (!subs) return <Loading />
   const pending = subs.filter((s) => s.status === 'pending')
 
-  const review = async (s: KycSubmission, status: 'approved' | 'rejected') => {
+  const doReview = async (s: KycSubmission, status: 'approved' | 'rejected') => {
     setBusyId(s.id)
     try {
       const review_note = status === 'rejected' ? (prompt(t('ky.rejectNotePh')) || '') : ''
       await api.data({ op: 'update', table: 'kyc_submissions', filters: [{ op: 'eq', col: 'id', val: s.id }], payload: { status, review_note: review_note || null } })
-      toast.success(t('c.saved')); load()
+      toast.success(t('c.saved')); setReview(null); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
   }
 
@@ -214,30 +408,40 @@ export function VerificationsAdmin() {
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-36">{t('ky.submittedBy')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('ky.docType')}</th>
+              <th className="px-4 py-2.5 font-medium">{t('ky.identity')}</th>
+              <th className="px-4 py-2.5 font-medium">{t('ky.documents')}</th>
               <th className="px-4 py-2.5 font-medium">{t('mt.status')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('mt.date')}</th>
               <th className="px-4 py-2.5 font-medium text-right">{t('mt.actions')}</th>
             </tr></thead>
             <tbody>
               {subs.map((s) => {
                 const st = KYC_STATUS[s.status]
+                const docs = KYC_FILE_FIELDS.filter((f) => s[f.flag])
                 return (
                   <tr key={s.id} className={`border-b last:border-0 ${s.status === 'pending' ? 'bg-amber-500/5' : ''}`}>
                     <td className="px-4 py-2.5 font-medium">{s.full_name}<span className="block text-[11px] text-muted-foreground">{s.user_email}</span></td>
-                    <td className="px-4 py-2.5">{t(`ky.doc_${s.doc_type}`)}{s.institution_name && <span className="block text-[11px] text-muted-foreground">{s.institution_name}</span>}</td>
+                    <td className="px-4 py-2.5">
+                      {t((ID_TYPES.find((x) => x.v === s.id_type) || ID_TYPES[0]).key)}
+                      {s.id_number && <span className="block text-[11px] text-muted-foreground font-mono" dir="ltr">{s.id_number}</span>}
+                      {s.nationality && <span className="block text-[11px] text-muted-foreground">{s.nationality}</span>}
+                      {s.profession && <span className="block text-[11px] text-muted-foreground">{s.profession}</span>}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        {docs.map((f) => <Badge key={f.key} variant="secondary" className="text-[10px]">{t(f.labelKey)}</Badge>)}
+                      </div>
+                    </td>
                     <td className="px-4 py-2.5">{st ? <Badge className={`text-[10px] ${st.cls}`}>{t(st.key)}</Badge> : s.status}
                       {s.review_note && <span className="block text-[11px] text-muted-foreground">{s.review_note}</span>}</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{fmtDate(s.created_at)}</td>
                     <td className="px-4 py-2.5 text-right">
                       <div className="inline-flex gap-1">
-                        <Button size="sm" variant="ghost" className="h-8" onClick={async () => {
-                          try { const r = await api.file('kyc', s.id); downloadBase64(r.file_base64, r.file_name) } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-                        }}><Eye className="w-3.5 h-3.5" /></Button>
+                        <Button size="sm" variant="outline" className="h-8" onClick={() => setReview(s)} data-testid={`kyc-review-${s.id}`}>
+                          <Eye className="w-3.5 h-3.5 mr-1" />{t('ky.reviewDocs')}
+                        </Button>
                         {s.status === 'pending' && (
                           <>
-                            <Button size="sm" variant="outline" className="h-8 text-emerald-600" disabled={busyId === s.id} onClick={() => void review(s, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('c.approve')}</Button>
-                            <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === s.id} onClick={() => void review(s, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>
+                            <Button size="sm" variant="outline" className="h-8 text-emerald-600" disabled={busyId === s.id} onClick={() => void doReview(s, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('c.approve')}</Button>
+                            <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === s.id} onClick={() => void doReview(s, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>
                           </>
                         )}
                       </div>
@@ -250,6 +454,39 @@ export function VerificationsAdmin() {
         </CardContent></Card>
       )}
       {pending.length === 0 && subs.length > 0 && <p className="text-xs text-muted-foreground text-center">{t('ky.allReviewed')}</p>}
+
+      {/* diálogo de revisão — TODOS os documentos renderizados inline (base64, sem zip) */}
+      <Dialog open={!!review} onOpenChange={(o) => !o && setReview(null)}>
+        <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto" data-testid="kyc-review-dialog">
+          <DialogHeader>
+            <DialogTitle>{review?.full_name}</DialogTitle>
+          </DialogHeader>
+          {review && (
+            <div className="space-y-4">
+              <div className="grid gap-2 text-sm sm:grid-cols-2 rounded-xl border p-3">
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.idType')}</span><b>{t((ID_TYPES.find((x) => x.v === review.id_type) || ID_TYPES[0]).key)}</b></div>
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.idNumber')}</span><b className="font-mono" dir="ltr">{review.id_number || '—'}</b></div>
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.nationality')}</span><b>{review.nationality || '—'}</b></div>
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.birthDate')}</span><b>{review.birth_date ? fmtDate(review.birth_date) : '—'}</b></div>
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.profession')}</span><b>{review.profession || '—'}</b></div>
+                <div><span className="block text-[11px] text-muted-foreground">{t('ky.instName')}</span><b>{review.institution_name || '—'}</b></div>
+                {review.note && <div className="sm:col-span-2"><span className="block text-[11px] text-muted-foreground">{t('ky.note')}</span><span className="whitespace-pre-wrap">{review.note}</span></div>}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {KYC_FILE_FIELDS.filter((f) => review[f.flag]).map((f) => (
+                  <KycDocViewer key={f.key} id={review.id} field={f.key} labelKey={f.labelKey} />
+                ))}
+              </div>
+              {review.status === 'pending' && (
+                <div className="flex gap-2 justify-end">
+                  <Button variant="outline" className="text-emerald-600" disabled={busyId === review.id} onClick={() => void doReview(review, 'approved')}><Check className="w-4 h-4 mr-1.5" />{t('c.approve')}</Button>
+                  <Button variant="outline" className="text-rose-500" disabled={busyId === review.id} onClick={() => void doReview(review, 'rejected')}><X className="w-4 h-4 mr-1.5" />{t('c.reject')}</Button>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -281,8 +518,18 @@ export function InstructorInstitution() {
     if (!form.name.trim()) return toast.error(t('ins.needName'))
     setBusy(true)
     try {
-      await api.data({ op: 'insert', table: 'institutions', payload: { ...form, verified: false, status: 'active' } })
-      // tornar-se membro activo (dono)
+      const r = await api.data<{ id: string }>({
+        op: 'insert', table: 'institutions', payload: { ...form, verified: false, status: 'active' },
+      })
+      // v2.34 FIX: tornar-se membro activo (dono) — antes o criador não tinha
+      // linha em institution_members e a própria instituição não lhe aparecia
+      const instId = (r.data as { id?: string } | null)?.id
+      if (instId) {
+        await api.data({
+          op: 'insert', table: 'institution_members',
+          payload: { institution_id: instId, member_role: 'owner' },
+        }).catch(() => {})
+      }
       toast.success(t('ins.created'))
       setDlg(false)
       load()

@@ -34,6 +34,10 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   // v2.33: certificado pago (250 MT — 0 = grátis) e conversão MZN→USD
   cert_fee: 250, usd_mzn_rate: 64,
   wd_min_verified: 2500, wd_min_unverified: 5000,
+  // v2.34: taxas da plataforma (cursos 25–30% · materiais 15%)
+  fee_course_verified: 25, fee_course_unverified: 30,
+  fee_inst_platform_verified: 15, fee_inst_platform_unverified: 20,
+  fee_institution: 10, fee_materials: 15,
 }
 
 async function isAdminUser() {

@@ -477,7 +477,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       {enrollDone && hasCert && (
         <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-issued">
           <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2"><Award className="w-4 h-4" /> {t('cert.issued')}</p>
-          <Button size="sm" variant="outline" onClick={() => navigate('profile')}>{t('cert.viewProfile')}</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate('student/profile')}>{t('cert.viewProfile')}</Button>
         </div>
       )}
       {enrollDone && !hasCert && certFee > 0 && (

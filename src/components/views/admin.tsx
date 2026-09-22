@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote,
+  Package, Percent, BadgeCheck, Building2, Banknote, User,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -69,6 +69,7 @@ export const ADMIN_NAV = [
   { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
+  { key: 'n.profile', path: 'admin/profile', icon: User },
   { key: 'n.wizard', path: 'wizard', icon: Globe },
 ]
 
@@ -2156,6 +2157,26 @@ export function SettingsAdmin() {
               </div>
             </div>
 
+            {/* v2.34: taxas da plataforma (antes "comissões") */}
+            <div className="border-t pt-4 space-y-3" data-testid="fee-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><Percent className="w-4 h-4 text-emerald-500" /> {t('set.feeTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.feeHint')}</p>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <div><Label>{t('set.feeCourseVerified')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_course_verified ?? 25)} onChange={(e) => upd('fee_course_verified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-course-verified" /></div>
+                <div><Label>{t('set.feeCourseUnverified')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_course_unverified ?? 30)} onChange={(e) => upd('fee_course_unverified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-course-unverified" /></div>
+                <div><Label>{t('set.feeMaterials')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_materials ?? 15)} onChange={(e) => upd('fee_materials', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-materials" /></div>
+                <div><Label>{t('set.feeInstPlatformVerified')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_inst_platform_verified ?? 15)} onChange={(e) => upd('fee_inst_platform_verified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-inst-verified" /></div>
+                <div><Label>{t('set.feeInstPlatformUnverified')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_inst_platform_unverified ?? 20)} onChange={(e) => upd('fee_inst_platform_unverified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-inst-unverified" /></div>
+                <div><Label>{t('set.feeInstitution')}</Label>
+                  <Input type="number" min={0} max={100} value={String(form.fee_institution ?? 10)} onChange={(e) => upd('fee_institution', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-fee-institution" /></div>
+              </div>
+            </div>
+
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>
@@ -2697,6 +2718,8 @@ interface PartnerRow {
   id: string; name: string; kind: 'partner' | 'supporter' | 'funder'
   logo_base64?: string | null; website?: string | null; description?: string | null
   sort_order?: number; status: string; created_at?: string
+  // v2.34: conta associada + plano (área /partner/*)
+  user_id?: string | null; plan?: string; contact_email?: string | null
 }
 interface ApplicationRow {
   id: string; org_name: string; contact_name?: string | null; email?: string | null
@@ -2707,6 +2730,7 @@ export function PartnersAdmin() {
   const { t } = useI18n()
   const [items, setItems] = useState<PartnerRow[] | null>(null)
   const [apps, setApps] = useState<ApplicationRow[] | null>(null)
+  const [usersLite, setUsersLite] = useState<{ id: string; full_name: string; email: string; role: string }[]>([])
   const [editing, setEditing] = useState<Partial<PartnerRow> | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -2715,6 +2739,8 @@ export function PartnersAdmin() {
       .then((r) => setItems(r.data || [])).catch(() => setItems([]))
     api.data<ApplicationRow[]>({ op: 'select', table: 'partner_applications', order: { col: 'created_at', ascending: false } })
       .then((r) => setApps(r.data || [])).catch(() => setApps([]))
+    api.view<{ id: string; full_name: string; email: string; role: string }[]>('users_lite')
+      .then((r) => setUsersLite(r.data || [])).catch(() => setUsersLite([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -2730,6 +2756,9 @@ export function PartnersAdmin() {
           logo_base64: editing.logo_base64 || null, website: editing.website || null,
           description: editing.description || null, sort_order: Number(editing.sort_order) || 0,
           status: editing.status || 'active',
+          // v2.34: associação da conta + plano
+          user_id: editing.user_id || null, plan: editing.plan || 'free',
+          contact_email: editing.contact_email || null,
         },
       })
       toast.success(t('c.saved')); setEditing(null); load()
@@ -2780,6 +2809,7 @@ export function PartnersAdmin() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm truncate">{p.name}</p>
                   <p className="text-xs text-muted-foreground">{kindLabel(p.kind)} · {p.status === 'active' ? t('s.active') : t('s.suspended')}</p>
+                  {p.user_id && <p className="text-[11px] text-emerald-600">· {t('pt.hasAccount')} ({t(p.plan === 'premium' ? 'pt.planPremium' : p.plan === 'basic' ? 'pt.planBasic' : 'pt.planFree')})</p>}
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(p)}><Trash2 className="w-4 h-4" /></Button>
@@ -2820,6 +2850,35 @@ export function PartnersAdmin() {
               <div><Label>{t('ad.website')}</Label><Input value={editing.website || ''} onChange={(e) => setEditing({ ...editing, website: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
               <div><Label>{t('ad.description')}</Label><Textarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('ad.sortOrder')}</Label><Input type="number" value={editing.sort_order ?? 0} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
+              {/* v2.34: conta associada + plano — dá acesso à área /partner/* */}
+              <div className="rounded-xl border p-3 space-y-3 bg-secondary/30">
+                <p className="text-xs font-semibold text-muted-foreground">{t('pt.adminLinkTitle')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>{t('pt.plan')}</Label>
+                    <Select value={editing.plan || 'free'} onValueChange={(v) => setEditing({ ...editing, plan: v })}>
+                      <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="free">{t('pt.planFree')}</SelectItem>
+                        <SelectItem value="basic">{t('pt.planBasic')}</SelectItem>
+                        <SelectItem value="premium">{t('pt.planPremium')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div><Label>{t('pt.contactEmail')}</Label><Input value={editing.contact_email || ''} onChange={(e) => setEditing({ ...editing, contact_email: e.target.value })} className="mt-1.5" dir="ltr" /></div>
+                </div>
+                <div><Label>{t('pt.linkedUser')}</Label>
+                  <Select value={editing.user_id || '__none__'} onValueChange={(v) => setEditing({ ...editing, user_id: v === '__none__' ? null : v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent className="max-h-64">
+                      <SelectItem value="__none__">{t('pt.noLinkedUser')}</SelectItem>
+                      {(usersLite || []).map((u) => (
+                        <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email}) · {u.role}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground mt-1">{t('pt.linkedUserHint')}</p>
+                </div>
+              </div>
               <div>
                 <Label>{t('ad.logo')}</Label>
                 <div className="flex items-center gap-2 mt-1.5">

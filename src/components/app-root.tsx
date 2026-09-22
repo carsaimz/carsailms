@@ -1,7 +1,8 @@
 // Carsai LMS — Raiz da aplicação (router History API + layouts)
 'use client'
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
@@ -12,6 +13,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package,
+  Building2, Handshake,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -45,6 +47,12 @@ import {
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
   TicketsAdmin, LogsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin,
 } from '@/components/views/admin'
+// v2.34: áreas da instituição e do parceiro
+import {
+  ORGANISATION_NAV, OrganisationDashboard, OrganisationMembers, OrganisationCourses,
+  OrganisationLessons, OrganisationAudits, OrganisationCommunication, OrganisationEarnings, OrganisationSettings,
+} from '@/components/views/organisation'
+import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog } from '@/components/views/partner'
 import { WizardPage } from '@/components/views/wizard'
 
 const STUDENT_NAV = [
@@ -61,7 +69,7 @@ const STUDENT_NAV = [
   { key: 'n.referrals', path: 'student/referrals', icon: Gift },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
-  { key: 'n.profile', path: 'profile', icon: User },
+  { key: 'n.profile', path: 'student/profile', icon: User },
 ]
 
 function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student'; children: React.ReactNode }) {
@@ -99,20 +107,105 @@ function SessionGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-/** Perfil com o shell da área da própria conta (admin → nav admin, etc.) */
-function ProfileShell() {
+/** Perfil com o shell da área da própria conta (v2.34: cada área tem o SEU /profile) */
+function ProfileArea({ area }: { area: AreaKey }) {
   const { profile } = useApp()
   if (!profile) return null
-  const area: AreaKey = profile.role === 'admin' ? 'admin' : profile.role === 'instructor' ? 'instructor' : 'student'
-  const items = area === 'admin' ? ADMIN_NAV : area === 'instructor' ? INSTRUCTOR_NAV : STUDENT_NAV
+  const items = area === 'admin' ? ADMIN_NAV : area === 'instructor' ? INSTRUCTOR_NAV
+    : area === 'organisation' ? ORGANISATION_NAV : area === 'partner' ? PARTNER_NAV : STUDENT_NAV
   return <AreaShell area={area} items={items}><ProfilePage /></AreaShell>
+}
+
+/** v2.34: /profile legado — redirecciona para o perfil da área da conta */
+function ProfileRedirect() {
+  const { profile, navigate } = useApp()
+  useEffect(() => {
+    if (profile) navigate(`${profile.role === 'admin' ? 'admin' : profile.role === 'instructor' ? 'instructor' : 'student'}/profile`, {}, { replace: true })
+  }, [profile, navigate])
+  return null
+}
+
+/** v2.34: guarda da área da INSTITUIÇÃO — dono activo (ou admin). Membros
+ *  normais mantêm o acesso às funcionalidades da área do formador. */
+function OrgGuard({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
+  const { profile, sessionLoaded, navigate, route } = useApp()
+  const [fetched, setFetched] = useState<'loading' | 'ok' | 'no'>('loading')
+  // admin tem acesso garantido — resolvido no render, sem setState no efeito
+  const status = profile?.role === 'admin' ? 'ok' : fetched
+  useEffect(() => {
+    if (!sessionLoaded) return
+    if (!profile) {
+      const here = route.path === 'auth' || route.path === 'home' ? '' : route.path
+      navigate('auth', { tab: 'login', ...(here ? { redirect: here } : {}) }, { replace: true })
+      return
+    }
+    if (profile.role === 'admin') return
+    let alive = true
+    api.view<{ me?: unknown } | null>('org_overview')
+      .then((r) => { if (alive) setFetched(r.data ? 'ok' : 'no') })
+      .catch(() => { if (alive) setFetched('no') })
+    return () => { alive = false }
+  }, [sessionLoaded, profile, navigate, route.path])
+  if (!sessionLoaded || status === 'loading') return <Loading />
+  if (!profile) return null
+  if (status === 'no') {
+    return (
+      <AreaShell area="instructor" items={INSTRUCTOR_NAV}>
+        <div className="max-w-2xl mx-auto py-16 text-center space-y-4" data-testid="org-no-access">
+          <Building2 className="w-14 h-14 mx-auto text-muted-foreground/40" />
+          <h1 className="text-xl font-bold">{t('org.noArea')}</h1>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">{t('org.noAreaHint')}</p>
+          <Button onClick={() => navigate('instructor/institution')}>{t('org.openInstitution')}</Button>
+        </div>
+      </AreaShell>
+    )
+  }
+  return <>{children}</>
+}
+
+/** v2.34: guarda da área do PARCEIRO — admin ou conta associada a parceiro activo */
+function PartnerGuard({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
+  const { profile, sessionLoaded, navigate, route } = useApp()
+  const [fetched, setFetched] = useState<'loading' | 'ok' | 'no'>('loading')
+  const status = profile?.role === 'admin' ? 'ok' : fetched
+  useEffect(() => {
+    if (!sessionLoaded) return
+    if (!profile) {
+      const here = route.path === 'auth' || route.path === 'home' ? '' : route.path
+      navigate('auth', { tab: 'login', ...(here ? { redirect: here } : {}) }, { replace: true })
+      return
+    }
+    if (profile.role === 'admin') return
+    let alive = true
+    api.view<{ partner?: unknown } | null>('partner_overview')
+      .then((r) => { if (alive) setFetched(r.data ? 'ok' : 'no') })
+      .catch(() => { if (alive) setFetched('no') })
+    return () => { alive = false }
+  }, [sessionLoaded, profile, navigate, route.path])
+  if (!sessionLoaded || status === 'loading') return <Loading />
+  if (!profile) return null
+  if (status === 'no') {
+    return (
+      <AreaShell area="student" items={STUDENT_NAV}>
+        <div className="max-w-2xl mx-auto py-16 text-center space-y-4" data-testid="partner-no-access">
+          <Handshake className="w-14 h-14 mx-auto text-muted-foreground/40" />
+          <h1 className="text-xl font-bold">{t('pt.noArea')}</h1>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">{t('pt.noAreaHint')}</p>
+        </div>
+      </AreaShell>
+    )
+  }
+  return <>{children}</>
 }
 
 function Router() {
   const { route } = useApp()
   const [p, q] = [route.path, route.params]
 
-  const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/') || p === 'profile'
+  const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/')
+    || p.startsWith('organisation/') || p.startsWith('partner/') || p === 'profile'
 
   const content = (() => {
     switch (p) {
@@ -174,6 +267,21 @@ function Router() {
       case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
       case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
+      // ─── v2.34: área da INSTITUIÇÃO (/organisation/*) ───
+      case 'organisation/dashboard': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationDashboard /></AreaShell></OrgGuard>
+      case 'organisation/members': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationMembers /></AreaShell></OrgGuard>
+      case 'organisation/courses': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCourses /></AreaShell></OrgGuard>
+      case 'organisation/lessons': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationLessons /></AreaShell></OrgGuard>
+      case 'organisation/audits': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationAudits /></AreaShell></OrgGuard>
+      case 'organisation/communication': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCommunication /></AreaShell></OrgGuard>
+      case 'organisation/earnings': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationEarnings /></AreaShell></OrgGuard>
+      case 'organisation/settings': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationSettings /></AreaShell></OrgGuard>
+      case 'organisation/profile': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><ProfilePage /></AreaShell></OrgGuard>
+      // ─── v2.34: área do PARCEIRO (/partner/*) ───
+      case 'partner/dashboard': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerDashboard /></AreaShell></PartnerGuard>
+      case 'partner/ads': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerAds /></AreaShell></PartnerGuard>
+      case 'partner/blog': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerBlog /></AreaShell></PartnerGuard>
+      case 'partner/profile': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><ProfilePage /></AreaShell></PartnerGuard>
       // admin
       case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MessagesAdmin /></AreaShell></RoleGuard>
       case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
@@ -211,8 +319,11 @@ function Router() {
       case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
       case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
-      // partilhado
-      case 'profile': return <SessionGate><ProfileShell /></SessionGate>
+      // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona
+      case 'student/profile': return <SessionGate><AreaShell area="student" items={STUDENT_NAV}><ProfilePage /></AreaShell></SessionGate>
+      case 'instructor/profile': return <SessionGate><AreaShell area="instructor" items={INSTRUCTOR_NAV}><ProfilePage /></AreaShell></SessionGate>
+      case 'admin/profile': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ProfilePage /></AreaShell></RoleGuard>
+      case 'profile': return <SessionGate><ProfileRedirect /></SessionGate>
       default:
         return <HomePage />
     }

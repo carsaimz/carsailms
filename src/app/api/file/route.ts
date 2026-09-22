@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
     if (!user) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-    const { kind, id } = await req.json().catch(() => ({ kind: '', id: '' }))
+    const { kind, id, field: rawField } = await req.json().catch(() => ({ kind: '', id: '' }))
     if (!kind || !id) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
     const isAdmin = user.role === 'admin'
     const uid = user.id
@@ -47,11 +47,22 @@ export async function POST(req: NextRequest) {
     }
 
     if (kind === 'kyc') {
-      const kr = await db().from('kyc_submissions').select('id, doc_base64, doc_name, user_id').eq('id', String(id)).maybeSingle()
-      const k = kr.data as unknown as { id: string; doc_base64: string; doc_name: string | null; user_id: string } | null
+      const field = String(rawField || 'doc').replace(/[^a-z_]/g, '')
+      // v2.34: todos os documentos do KYC ficam em colunas base64 próprias —
+      // o admin revê TUDO inline (BI frente/verso, certificado, CV, foto), sem zip.
+      const FIELDS: Record<string, string> = {
+        doc: 'doc_base64', id_front: 'id_front_base64', id_back: 'id_back_base64',
+        cert: 'cert_base64', cv: 'cv_base64', photo: 'photo_base64',
+      }
+      const col = FIELDS[field] || 'doc_base64'
+      const nameCol = col.replace('_base64', '_name')
+      const kr = await db().from('kyc_submissions').select(`id, ${col}, ${nameCol}, user_id`).eq('id', String(id)).maybeSingle()
+      const k = kr.data as unknown as Record<string, string | null> | null
       if (!k) return NextResponse.json({ error: 'Submissão não encontrada' }, { status: 404 })
       if (!isAdmin && k.user_id !== uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
-      return NextResponse.json({ file_base64: k.doc_base64, file_name: k.doc_name || 'documento.pdf' })
+      const b64 = k[col] as string | null
+      if (!b64) return NextResponse.json({ error: 'Este documento não foi anexado' }, { status: 404 })
+      return NextResponse.json({ file_base64: b64, file_name: (k[nameCol] as string) || 'documento.pdf' })
     }
 
     return NextResponse.json({ error: 'Tipo desconhecido' }, { status: 400 })

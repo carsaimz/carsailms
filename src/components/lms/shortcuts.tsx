@@ -42,7 +42,7 @@ export function GlobalShortcuts() {
         case 'm': if (role === 'student') go('student/materials'); else if (role === 'instructor') go('instructor/materials'); break
         case 'l': if (role === 'student') go('student/live'); else if (role === 'instructor') go('instructor/live'); break
         case 'n': if (role) go(role === 'admin' ? 'admin/notifications' : `${role}/notifications`); break
-        case 'p': if (role) go('profile'); break
+        case 'p': if (role) go(role === 'admin' ? 'admin/profile' : `${role}/profile`); break
       }
     }
     const openByEvent = () => setOpen(true)

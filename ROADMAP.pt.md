@@ -12,6 +12,16 @@
 
 ## ✅ Concluído / Completed
 
+### v2.34 — ferramentas, KYC completo, taxas 25–30% + materiais 15%, áreas /organisation e /partner, perfil por área (2026-09-22)
+- [x] **Ferramentas com catálogo**: nome, descrição e ícone por ferramenta + 3 novas — **Conversor MZN↔USD** (taxa da plataforma), **Calculadora de notas** (média ponderada + nota no exame) e **Checklist de estudos** (prazos e progresso)
+- [x] **KYC completo**: BI/Passaporte/Carta de condução (frente + verso), certificado + instituição, **CV**, **foto tipo passe**, nacionalidade — tudo base64 / complete KYC with every document in base64
+- [x] **Revisão KYC inline**: o admin vê TODOS os documentos renderizados (imagens + PDFs, CV incluído), sem zip
+- [x] **Área `/organisation/*`**: dashboard, membros, cursos, aulas, auditoria, comunicação/notificações, receitas, definições e perfil — shell teal próprio
+- [x] **Área `/partner/*`**: anúncios com planos Grátis/Básico/Premium (1/5/15 activos, aplicados no servidor) + moderação, blog em rascunho, estatísticas; admin associa conta + plano
+- [x] **Perfil por área**: `student/profile`, `instructor/profile`, `admin/profile`, `organisation/profile`, `partner/profile` (`/profile` redirecciona)
+- [x] **Taxas (antes "comissões")**: cursos **25% verificado / 30% não verificado** (instituição: 15/20% + 10%, total 25/30%) · **materiais 15%** — editáveis no admin
+- [x] i18n: 192 chaves novas + 15 actualizações × 8 idiomas — 2058 chaves, 0 em falta
+
 ### v2.33 — certificados pagos, mínimos de saque por verificação, conversão USD, logo no herói, últimos posts (2026-09-22)
 - [x] **Certificados pagos (250 MT)**: concluir um curso mostra o cartão "Certificado disponível" (taxa configurável, 0 = grátis); pedido por provedores automáticos ou métodos manuais; **emitido no servidor quando o pagamento é aprovado** + notificação — corrigido também o bug silencioso de RLS que impedia qualquer emissão client-side / certificado pago com emissão no servidor
 - [x] **Mínimo de saque por verificação**: **2 500 MT (verificado) / 5 000 MT (não verificado)** — imposto no servidor e mostrado na página de saques / mínimos por estado de verificação (pedido do dono)

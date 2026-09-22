@@ -169,8 +169,8 @@ export const api = {
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),
   /** v2.31: descarrego seguro de ficheiros (material comprado / documento KYC) */
-  file: (kind: 'material' | 'kyc', id: string) =>
-    post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id }),
+  file: (kind: 'material' | 'kyc', id: string, field?: 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo') =>
+    post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id, field }),
   /** v2.22: matrícula em lote (admin/formador) */
   enrollBulk: (courseId: string, emailsText: string, sendInvite: boolean) =>
     post<{
@@ -229,6 +229,14 @@ export interface AuthResponse {
 
 export function fmtMoney(n: number, currency = 'MZN') {
   return new Intl.NumberFormat('pt-PT', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n || 0)
+}
+
+/** v2.34: número legível (1,2 mil · 3,4 M) para impressões/cliques */
+export function fmtNum(n: number): string {
+  const v = Number(n || 0)
+  if (v >= 1_000_000) return `${(v / 1_000_000).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M`
+  if (v >= 1_000) return `${(v / 1_000).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} mil`
+  return v.toLocaleString('pt-PT')
 }
 
 /** v2.33: conversão MZN→USD — a taxa usd_mzn_rate (1 USD = X MT) é definida

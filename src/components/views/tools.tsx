@@ -1,10 +1,15 @@
-// Carsai LMS — Ferramentas de estudo (público): Pomodoro, Flashcards, Notas e Verificação de Certificados
-// Notas e flashcards ficam no dispositivo (localStorage); a verificação lê o banco real.
+// Carsai LMS — v2.34: Ferramentas de estudo (público) com CATÁLOGO
+// Cada ferramenta tem nome, descrição e ícone — clicar abre a ferramenta.
+//  · Pomodoro, Flashcards, Notas e Verificação de certificados (v2.4)
+//  · v2.34: Conversor MZN↔USD (taxa da plataforma), Calculadora de notas
+//    (média ponderada + nota necessária no exame) e Checklist de estudos
+// Notas, flashcards e checklist ficam no dispositivo (localStorage).
 'use client'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Timer, Layers, StickyNote, BadgeCheck, Play, Pause, RotateCcw, Plus, Trash2,
   Shuffle, FlipHorizontal2, ChevronLeft, ChevronRight, Search, CheckCircle2, XCircle,
+  ArrowLeftRight, GraduationCap, ListChecks, Wrench, Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Progress } from '@/components/ui/progress'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { SectionTitle, Empty } from '@/components/lms/shared'
@@ -93,7 +98,6 @@ function FlashcardsTool() {
       const saved = JSON.parse(localStorage.getItem('carsai_flashcards') || '[]') as Flashcard[]
       // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
       setCards(saved)
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
       setOrder(saved.map((_, i) => i))
     } catch { /* ignore */ }
   }, [])
@@ -239,7 +243,6 @@ function VerifyTool() {
   // QR / deep-link: verifica automaticamente quando vem ?verify=SERIAL
   useEffect(() => {
     if (initial) verify()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial])
 
   return (
@@ -276,26 +279,244 @@ function VerifyTool() {
   )
 }
 
+// ─── v2.34: Conversor MZN↔USD (taxa da plataforma) ──────────────
+function CurrencyTool() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const rate = Number(settings?.usd_mzn_rate) > 0 ? Number(settings.usd_mzn_rate) : 64
+  const [amount, setAmount] = useState('1000')
+  const [dir, setDir] = useState<'mzn2usd' | 'usd2mzn'>('mzn2usd')
+
+  const n = Number(String(amount).replace(',', '.')) || 0
+  const out = dir === 'mzn2usd' ? n / rate : n * rate
+  const fmt = (v: number, cur: string) => `${v.toLocaleString('pt-PT', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} ${cur}`
+
+  return (
+    <div className="space-y-4" data-testid="tool-currency">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <div><Label className="text-xs">{t('tl.curAmount')}</Label>
+          <Input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1" data-testid="currency-amount" /></div>
+        <div className="flex items-end"><Button variant={dir === 'mzn2usd' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('mzn2usd')}>MZN → USD</Button></div>
+        <div className="flex items-end"><Button variant={dir === 'usd2mzn' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('usd2mzn')}>USD → MZN</Button></div>
+      </div>
+      <Card className="py-0 border-primary/30 bg-primary/5"><CardContent className="p-5 text-center">
+        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{t('tl.curResult')}</p>
+        <p className="text-3xl font-bold mt-1 tabular-nums" data-testid="currency-result">{dir === 'mzn2usd' ? fmt(out, 'USD') : fmt(out, 'MZN')}</p>
+        <p className="text-xs text-muted-foreground mt-2">1 USD = {rate.toLocaleString('pt-PT', { maximumFractionDigits: 4 })} MZN · {t('tl.curRateNote')}</p>
+      </CardContent></Card>
+      <p className="text-[11px] text-muted-foreground">{t('tl.curHint')}</p>
+    </div>
+  )
+}
+
+// ─── v2.34: Calculadora de notas (média ponderada) ───────────────
+interface GradeRow { id: string; name: string; weight: number; grade: number }
+
+function GradeTool() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<GradeRow[]>([
+    { id: 'a', name: '', weight: 30, grade: 0 },
+    { id: 'b', name: '', weight: 20, grade: 0 },
+  ])
+  const [target, setTarget] = useState(10)
+
+  const totalWeight = rows.reduce((s, r) => s + (Number(r.weight) || 0), 0)
+  const done = rows.filter((r) => Number(r.grade) > 0)
+  const doneWeight = done.reduce((s, r) => s + (Number(r.weight) || 0), 0)
+  const weighted = done.reduce((s, r) => s + (Number(r.grade) || 0) * (Number(r.weight) || 0), 0)
+  const avg = doneWeight > 0 ? weighted / doneWeight : 0
+  const restWeight = Math.max(0, totalWeight - doneWeight)
+  // nota necessária nos itens restantes para atingir a média alvo (0-20)
+  const needed = restWeight > 0 ? (target * (totalWeight / 100) - weighted) / (restWeight / 100) : null
+  const pass = avg >= target
+
+  const upd = (id: string, patch: Partial<GradeRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+
+  return (
+    <div className="space-y-4" data-testid="tool-grades">
+      <div className="space-y-2">
+        {rows.map((r, i) => (
+          <div key={r.id} className="grid grid-cols-[1fr_5rem_5rem_auto] gap-2 items-end">
+            <div>{i === 0 && <Label className="text-xs">{t('tl.gradeName')}</Label>}
+              <Input value={r.name} onChange={(e) => upd(r.id, { name: e.target.value })} placeholder={t('tl.gradeNamePh')} className={i ? '' : 'mt-1'} /></div>
+            <div>{i === 0 && <Label className="text-xs">{t('tl.gradeWeight')} %</Label>}
+              <Input type="number" min={0} max={100} value={r.weight} onChange={(e) => upd(r.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} className={i ? '' : 'mt-1'} /></div>
+            <div>{i === 0 && <Label className="text-xs">{t('tl.gradeValue')} (0–20)</Label>}
+              <Input type="number" min={0} max={20} step="0.5" value={r.grade || ''} onChange={(e) => upd(r.id, { grade: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })} className={i ? '' : 'mt-1'} /></div>
+            <Button size="icon" variant="ghost" className="w-9 h-9 text-rose-500" aria-label={t('c.delete')} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}><Trash2 className="w-4 h-4" /></Button>
+          </div>
+        ))}
+        <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), name: '', weight: 0, grade: 0 }])}>
+          <Plus className="w-4 h-4 mr-1" />{t('tl.gradeAdd')}
+        </Button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card className="py-0"><CardContent className="p-4 text-center">
+          <p className="text-[11px] text-muted-foreground">{t('tl.gradeDone')}</p>
+          <p className="text-2xl font-bold tabular-nums">{avg.toFixed(1)}</p>
+          <p className="text-[11px] text-muted-foreground">{doneWeight}% · {totalWeight}%</p>
+        </CardContent></Card>
+        <Card className="py-0"><CardContent className="p-4 text-center">
+          <p className="text-[11px] text-muted-foreground">{t('tl.gradeTarget')}</p>
+          <Input type="number" min={0} max={20} step="0.5" value={target} onChange={(e) => setTarget(Math.max(0, Math.min(20, Number(e.target.value) || 10)))} className="mt-1 text-center font-bold" /></CardContent></Card>
+        <Card className={cn('py-0', pass ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5')}><CardContent className="p-4 text-center">
+          <p className="text-[11px] text-muted-foreground">{t('tl.gradeNeeded')}</p>
+          <p className="text-2xl font-bold tabular-nums" data-testid="grade-needed">{needed === null ? '—' : (Math.max(0, Math.min(20, needed))).toFixed(1)}</p>
+          <p className="text-[11px] text-muted-foreground">{restWeight}%</p>
+        </CardContent></Card>
+      </div>
+      {needed !== null && needed > 20 && <p className="text-xs text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{t('tl.gradeImpossible')}</p>}
+      {needed !== null && needed <= 0 && <p className="text-xs text-emerald-600 bg-emerald-500/10 rounded-lg px-3 py-2">{t('tl.gradeAlready')}</p>}
+      <p className="text-[11px] text-muted-foreground">{t('tl.gradeNote')}</p>
+    </div>
+  )
+}
+
+// ─── v2.34: Checklist de estudos (planeador com prazos) ─────────
+interface Task { id: string; body: string; due: string; done: boolean }
+
+function ChecklistTool() {
+  const { t } = useI18n()
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [draft, setDraft] = useState('')
+  const [due, setDue] = useState('')
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
+    try { setTasks(JSON.parse(localStorage.getItem('carsai_checklist') || '[]') as Task[]) } catch { /* ignore */ }
+  }, [])
+
+  const persist = (next: Task[]) => { setTasks(next); localStorage.setItem('carsai_checklist', JSON.stringify(next)) }
+  const add = () => {
+    if (!draft.trim()) return
+    persist([{ id: crypto.randomUUID(), body: draft.trim(), due: due || '', done: false }, ...tasks])
+    setDraft(''); setDue('')
+  }
+  const toggle = (id: string) => persist(tasks.map((x) => (x.id === id ? { ...x, done: !x.done } : x)))
+  const remove = (id: string) => persist(tasks.filter((x) => x.id !== id))
+
+  const stats = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    const done = tasks.filter((x) => x.done).length
+    const overdue = tasks.filter((x) => !x.done && x.due && x.due < today).length
+    return { done, total: tasks.length, overdue, pct: tasks.length ? Math.round((done / tasks.length) * 100) : 0 }
+  }, [tasks])
+
+  return (
+    <div className="space-y-4" data-testid="tool-checklist">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+        <div><Input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder={t('tl.checkTaskPh')} data-testid="check-input" /></div>
+        <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="sm:w-40" aria-label={t('tl.checkDue')} />
+        <Button onClick={add}><Plus className="w-4 h-4 mr-1" />{t('tl.checkAdd')}</Button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="py-0"><CardContent className="p-3 text-center"><p className="text-xl font-bold">{stats.total - stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkPending')}</p></CardContent></Card>
+        <Card className="py-0"><CardContent className="p-3 text-center"><p className="text-xl font-bold text-emerald-600">{stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkDone')}</p></CardContent></Card>
+        <Card className="py-0"><CardContent className="p-3 text-center"><p className={cn('text-xl font-bold', stats.overdue ? 'text-rose-600' : '')}>{stats.overdue}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkOverdue')}</p></CardContent></Card>
+      </div>
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{t('tl.checkProgress')}</span><span>{stats.pct}%</span></div>
+        <Progress value={stats.pct} data-testid="check-progress" />
+      </div>
+
+      {tasks.length ? (
+        <div className="space-y-1.5">
+          {tasks.map((x) => {
+            const overdue = !x.done && x.due && x.due < new Date().toISOString().slice(0, 10)
+            return (
+              <div key={x.id} className={cn('flex items-center gap-2.5 rounded-lg border px-3 py-2', x.done && 'opacity-55')}>
+                <button onClick={() => toggle(x.id)} aria-label={t('tl.checkDone')}
+                  className={cn('w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+                    x.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-muted-foreground/40 hover:border-emerald-500')}>
+                  {x.done && <Check className="w-3.5 h-3.5" />}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <p className={cn('text-sm truncate', x.done && 'line-through')}>{x.body}</p>
+                  {x.due && <p className={cn('text-[11px]', overdue ? 'text-rose-600 font-medium' : 'text-muted-foreground')}>{t('tl.checkDue')}: {fmtDate(x.due)}</p>}
+                </div>
+                <button onClick={() => remove(x.id)} className="text-rose-600 hover:text-rose-700" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <Empty icon={ListChecks} title={t('tl.checkNoTasks')} />
+      )}
+    </div>
+  )
+}
+
+// ─── Catálogo de ferramentas ─────────────────────────────────────
+type ToolId = 'pomodoro' | 'flashcards' | 'notes' | 'verify' | 'currency' | 'grades' | 'checklist'
+
+const CATALOG: { id: ToolId; icon: React.ComponentType<{ className?: string }>; nameKey: string; descKey: string; accent: string }[] = [
+  { id: 'pomodoro', icon: Timer, nameKey: 'tl.pomodoro', descKey: 'tl.pomodoroDesc', accent: 'text-rose-600 bg-rose-500/10' },
+  { id: 'flashcards', icon: Layers, nameKey: 'tl.flash', descKey: 'tl.flashDesc', accent: 'text-violet-600 bg-violet-500/10' },
+  { id: 'notes', icon: StickyNote, nameKey: 'tl.notes', descKey: 'tl.notesDesc', accent: 'text-amber-600 bg-amber-500/10' },
+  { id: 'verify', icon: BadgeCheck, nameKey: 'tl.verify', descKey: 'tl.verifyDesc', accent: 'text-sky-600 bg-sky-500/10' },
+  { id: 'currency', icon: ArrowLeftRight, nameKey: 'tl.currency', descKey: 'tl.currencyDesc', accent: 'text-emerald-600 bg-emerald-500/10' },
+  { id: 'grades', icon: GraduationCap, nameKey: 'tl.grades', descKey: 'tl.gradesDesc', accent: 'text-indigo-600 bg-indigo-500/10' },
+  { id: 'checklist', icon: ListChecks, nameKey: 'tl.checklist', descKey: 'tl.checklistDesc', accent: 'text-teal-600 bg-teal-500/10' },
+]
+
+const TOOL_VIEWS: Record<ToolId, React.ComponentType> = {
+  pomodoro: PomodoroTool,
+  flashcards: FlashcardsTool,
+  notes: NotesTool,
+  verify: VerifyTool,
+  currency: CurrencyTool,
+  grades: GradeTool,
+  checklist: ChecklistTool,
+}
+
 // ─── Página ──────────────────────────────────────────────────────
 export function ToolsPage() {
   const { t } = useI18n()
   const { route } = useApp()
+  const [open, setOpen] = useState<ToolId | null>(route.params.verify ? 'verify' : null)
+
+  if (open) {
+    const tool = CATALOG.find((x) => x.id === open)
+    const View = TOOL_VIEWS[open]
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-10" data-testid="tools-page">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => setOpen(null)} data-testid="tools-back">
+          <ChevronLeft className="w-4 h-4 mr-1" /> {t('tl.allTools')}
+        </Button>
+        {tool && (
+          <div className="flex items-center gap-3 mb-5">
+            <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center shrink-0', tool.accent)}>
+              <tool.icon className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold">{t(tool.nameKey)}</h1>
+              <p className="text-sm text-muted-foreground">{t(tool.descKey)}</p>
+            </div>
+          </div>
+        )}
+        <Card className="py-0"><CardContent className="p-5 sm:p-6"><View /></CardContent></Card>
+      </div>
+    )
+  }
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="tools-page">
-      <SectionTitle icon={BadgeCheck} title={t('tl.title')} />
+    <div className="max-w-4xl mx-auto px-4 py-10" data-testid="tools-page">
+      <SectionTitle icon={Wrench} title={t('tl.title')} />
       <p className="text-sm text-muted-foreground -mt-4 mb-6">{t('tl.sub')}</p>
-      <Tabs defaultValue={route.params.verify ? 'verify' : 'pomodoro'}>
-        <TabsList className="grid w-full grid-cols-4 mb-6">
-          <TabsTrigger value="pomodoro" className="gap-1.5 text-xs sm:text-sm"><Timer className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.pomodoro')}</span></TabsTrigger>
-          <TabsTrigger value="flashcards" className="gap-1.5 text-xs sm:text-sm"><Layers className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.flash')}</span></TabsTrigger>
-          <TabsTrigger value="notes" className="gap-1.5 text-xs sm:text-sm"><StickyNote className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.notes')}</span></TabsTrigger>
-          <TabsTrigger value="verify" className="gap-1.5 text-xs sm:text-sm"><BadgeCheck className="w-4 h-4" /><span className="hidden sm:inline">{t('tl.verify')}</span></TabsTrigger>
-        </TabsList>
-        <TabsContent value="pomodoro"><Card className="py-0"><CardContent className="p-5 sm:p-6"><PomodoroTool /></CardContent></Card></TabsContent>
-        <TabsContent value="flashcards"><Card className="py-0"><CardContent className="p-5 sm:p-6"><FlashcardsTool /></CardContent></Card></TabsContent>
-        <TabsContent value="notes"><Card className="py-0"><CardContent className="p-5 sm:p-6"><NotesTool /></CardContent></Card></TabsContent>
-        <TabsContent value="verify"><Card className="py-0"><CardContent className="p-5 sm:p-6"><VerifyTool /></CardContent></Card></TabsContent>
-      </Tabs>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="tools-catalog">
+        {CATALOG.map((tool) => (
+          <button key={tool.id} onClick={() => setOpen(tool.id)} data-testid={`tool-card-${tool.id}`}
+            className="group text-left rounded-2xl border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-md">
+            <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center mb-3', tool.accent)}>
+              <tool.icon className="w-6 h-6" />
+            </div>
+            <p className="font-semibold group-hover:text-primary transition-colors">{t(tool.nameKey)}</p>
+            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(tool.descKey)}</p>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

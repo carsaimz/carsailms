@@ -250,17 +250,20 @@ export async function ensureInvoiceForDonation(donationId: string): Promise<void
 // ══════════════════════════════════════════════════════════════
 // v2.31 — Repartição de receitas (comissões da plataforma)
 //
-// Regras pedidas pelo dono:
-//  · Formador INDEPENDENTE: plataforma fica com 20% (verificado) ou
-//    25% (não verificado); o formador ganha o resto por inscrição.
-//  · Formador DE INSTITUIÇÃO: é pago pela instituição — a plataforma
-//    fica com 10% (+5% se o formador não for verificado) e a
-//    instituição com 10%; o restante (80%/75%) é gerido pela própria
-//    instituição, que paga o formador directamente.
-// Aplica-se a inscrições em cursos pagos e a vendas de materiais.
+// Regras pedidas pelo dono (v2.34 — "taxas", não comissões):
+//  · Cursos · formador INDEPENDENTE: a plataforma fica com 25% (verificado)
+//    ou 30% (não verificado); o formador ganha o resto por inscrição.
+//  · Cursos · formador DE INSTITUIÇÃO: taxa total também de 25/30% —
+//    plataforma 15% (verificado) / 20% (não verificado) + instituição 10%;
+//    o restante (75%/70%) é gerido pela própria instituição, que paga o
+//    formador directamente.
+//  · MATERIAIS: taxa fixa de 15% para a plataforma — o vendedor fica
+//    com 85% (independente ou instituição).
+//  · Tudo editável em site_settings (fee_*) pelo admin — os valores abaixo
+//    são o fallback quando as chaves não existem.
 // ══════════════════════════════════════════════════════════════
 
-/** Contexto de comissões do formador: verificação (KYC) + instituição activa. */
+/** Contexto de taxas do formador: verificação (KYC) + instituição activa. */
 async function splitContextFor(instructorId: string): Promise<{ verified: boolean; institutionId: string | null }> {
   let verified = false
   let institutionId: string | null = null
@@ -275,9 +278,48 @@ async function splitContextFor(instructorId: string): Promise<{ verified: boolea
   return { verified, institutionId }
 }
 
-/** Percentagens por tipo de formador — fonte única da verdade (v2.31). */
+/** Fallbacks das taxas (v2.34) — admin pode alterar em Definições. */
+export const FEE_DEFAULTS = {
+  fee_course_verified: 25,          // curso · independente verificado
+  fee_course_unverified: 30,        // curso · independente não verificado
+  fee_inst_platform_verified: 15,   // curso · instituição (plataforma, verificado)
+  fee_inst_platform_unverified: 20, // curso · instituição (plataforma, não verificado)
+  fee_institution: 10,              // curso · quota da instituição
+  fee_materials: 15,                // materiais · taxa fixa da plataforma
+}
+
+/** Lê as taxas de site_settings (fallback FEE_DEFAULTS). */
+export async function feeSettings(): Promise<Record<keyof typeof FEE_DEFAULTS, number>> {
+  const out = { ...FEE_DEFAULTS } as Record<keyof typeof FEE_DEFAULTS, number>
+  try {
+    const r = await db().from('site_settings').select('key, value').in('key', Object.keys(FEE_DEFAULTS))
+    for (const row of (r.data || []) as { key: string; value: unknown }[]) {
+      const n = Number(row.value)
+      if (!isNaN(n) && n >= 0 && n <= 100 && row.key in out) out[row.key as keyof typeof FEE_DEFAULTS] = n
+    }
+  } catch { /* usa os padrão */ }
+  return out
+}
+
+/** Percentagens de taxa por tipo de formador e origem — fonte única da verdade (v2.34).
+ *  kind 'course' → 25–30% (plataforma + instituição); kind 'material' → 15% fixo. */
+export async function feePcts(kind: 'course' | 'material', verified: boolean, hasInstitution: boolean): Promise<{ platform: number; institution: number; instructor: number }> {
+  const f = await feeSettings()
+  if (kind === 'material') {
+    const platform = Math.min(100, Math.round(f.fee_materials))
+    return { platform, institution: 0, instructor: Math.max(0, 100 - platform) }
+  }
+  const platform = hasInstitution
+    ? Math.round(verified ? f.fee_inst_platform_verified : f.fee_inst_platform_unverified)
+    : Math.round(verified ? f.fee_course_verified : f.fee_course_unverified)
+  const institution = hasInstitution ? Math.round(f.fee_institution) : 0
+  const instructor = Math.max(0, 100 - platform - institution)
+  return { platform, institution, instructor }
+}
+
+/** Compat v2.31–v2.33 (síncrona, sem settings): usada só em testes/defaults. */
 export function commissionPcts(verified: boolean, hasInstitution: boolean): { platform: number; institution: number; instructor: number } {
-  const platform = hasInstitution ? (verified ? 10 : 15) : (verified ? 20 : 25)
+  const platform = hasInstitution ? (verified ? 15 : 20) : (verified ? 25 : 30)
   const institution = hasInstitution ? 10 : 0
   const instructor = Math.max(0, 100 - platform - institution)
   return { platform, institution, instructor }
@@ -296,7 +338,8 @@ async function recordSplit(opts: {
   currency: string
   verified: boolean
 }): Promise<void> {
-  const pcts = commissionPcts(opts.verified, !!opts.institutionId)
+  // v2.34: taxa de cursos 25–30% (plataforma + instituição) · materiais 15% fixo
+  const pcts = await feePcts(opts.kind, opts.verified, opts.kind === 'course' && !!opts.institutionId)
   const gross = round2(Number(opts.gross || 0))
   await db().from('earnings_ledger').insert({
     payment_id: opts.paymentId || null,

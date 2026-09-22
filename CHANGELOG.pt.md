@@ -1,3 +1,29 @@
+## [v2.34.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **página de Ferramentas redesenhada com catálogo** — cada ferramenta passa a ter **nome, descrição e ícone** num cartão do catálogo; para além de Pomodoro, Flashcards, Notas e Verificação de certificados, chegam **3 ferramentas novas**: **Conversor MZN↔USD** (usa a taxa oficial da plataforma), **Calculadora de notas** (média ponderada + nota necessária no exame final) e **Checklist de estudos** (tarefas com prazos e progresso)
+- feat: **KYC completo (pedido do dono)** — a verificação de formadores passa a pedir: **documento de identificação** (BI, Passaporte, Carta de condução ou outro) com **frente e verso**, **certificado/diploma + instituição**, **CV**, **foto tipo passe** e **nacionalidade** (número, data de nascimento e profissão incluídos); tudo convertido em base64
+- feat: **revisão de KYC sem zip** — o admin vê **todos os documentos renderizados inline** num diálogo de revisão (imagens e PDFs, incluindo o CV), com descarregamento opcional por documento; a tabela mostra identidade, documentos anexados e estado
+- feat: **área da instituição `/organisation/*`** — área administrativa completa para o dono: **Dashboard** (membros, cursos, estudantes, receita, pedidos de entrada, inscrições recentes), **Membros** (aprovar/remover), **Cursos dos membros** (com filtros), **Aulas** (auditoria curricular), **Auditoria** (actividade dos membros), **Comunicação** (notificações para membros e estudantes dos cursos da instituição), **Receitas** (quota da instituição) e **Definições** (nome, descrição, contactos, logótipo) — tudo com o shell próprio em tom teal
+- feat: **área do parceiro `/partner/*`** — contas associadas a parceiros ganham autoridade própria: **Dashboard** com plano e estatísticas (impressões, cliques), **Anúncios** com **planos Grátis (1) / Básico (5) / Premium (15)** aplicados no servidor, **moderação** (o anúncio entra pendente e o admin aprova/activa), pausa/activação dos aprovados, e **Blog** (artigos como rascunho que o admin publica); o admin associa a conta e escolhe o plano em **Admin → Parceiros**
+- feat: **perfil POR ÁREA (pedido do dono)** — cada área tem o seu `/profile`: **`/student/profile`, `/instructor/profile`, `/admin/profile`, `/organisation/profile` e `/partner/profile`**; o `/profile` antigo redirecciona para o da conta
+
+### Alterações
+- chore: **"comissão" passa a "taxa"** em toda a plataforma (página de taxas, ganhos, saques, verificação, instituições) — evita confusão
+- chore: **taxas de curso ajustadas para 25–30%** (pedido do dono): **25% verificado / 30% não verificado** para formadores independentes; formadores de instituição mantêm a taxa total em **25/30%** (15/20% plataforma + 10% instituição)
+- chore: **taxa de materiais = 15%** — o vendedor recebe **85%** de cada venda aprovada (independente ou instituição)
+- chore: as taxas passam a ser **editáveis no admin** (Definições → Taxas) e lidas do banco na repartição (`fee_*` com fallback aos valores acima)
+- chore: fix — criar uma instituição **não criava a linha de dono** em `institution_members`; a partir da v2.34 o criador fica dono activo (com fallback por `owner_id` para instituições antigas)
+
+### Técnico
+- chore: schema v2.34 (idempotente) — 15 colunas novas em `kyc_submissions` (id_type, id_number, nationality, birth_date, profession, id_front/back, cert, cv, photo — base64 + nome), constraint de `doc_type` relaxada, settings `fee_*` semeadas, `partners.user_id/plan/contact_email`, `ads.created_by/status` (default `approved` para as linhas existentes)
+- chore: `/api/file` passa a servir **todos os documentos do KYC** por campo (`doc`, `id_front`, `id_back`, `cert`, `cv`, `photo`) com permissão dono/admin
+- chore: `/api/data` — políticas novas: anúncios de parceiros com limite de plano e moderação, posts de parceiros (rascunho), donos de instituição podem **notificar membros e estudantes dos cursos dos membros**; whitelist de colunas actualizada (kyc, ads, partners)
+- chore: `/api/views` novas — `org_overview`, `org_courses`, `org_lessons`, `org_activity`, `org_earnings`, `org_people`, `partner_overview`, `users_lite`; as vistas org resolvem a instituição por membro activo **ou** por `owner_id` (legado)
+- chore: motor de taxas (`feePcts`) com settings no servidor — `recordSplit` passa a usar `kind` (curso vs material) para aplicar os 25–30% ou os 15% fixos
+- chore: chaves i18n novas **192 × 8 idiomas** (tl.*, ky.*, org.*, pt.*, ins.*, set.fee*, n.*) + **15 actualizações de terminologia × 8**; **2058 chaves, 0 em falta**
+- chore: bump 2.34.0 (`android-versionCode` 23400)
+
 ## [v2.33.0] — 2026-09-22
 
 ### Novas funcionalidades

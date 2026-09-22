@@ -5,6 +5,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
+  Building2, Handshake,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -21,7 +22,7 @@ import { BrandMark } from '@/components/layout/header-footer'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
 import type { ShopItem } from '@/lib/types'
 
-export type AreaKey = 'admin' | 'instructor' | 'student'
+export type AreaKey = 'admin' | 'instructor' | 'student' | 'organisation' | 'partner'
 
 export interface AreaNavItem {
   key: string
@@ -66,6 +67,26 @@ const THEMES: Record<AreaKey, AreaTheme> = {
     activeDot: 'bg-orange-500',
     avatar: 'from-orange-500 to-rose-600',
     glow: 'from-orange-500 via-rose-500 to-rose-600',
+  },
+  // v2.34: área da instituição (/organisation/*)
+  organisation: {
+    titleKey: 'n.orgArea',
+    AreaIcon: Building2,
+    chip: 'bg-teal-500/10 text-teal-600 border-teal-500/20',
+    active: 'bg-teal-500/10 text-teal-600',
+    activeDot: 'bg-teal-500',
+    avatar: 'from-teal-500 to-cyan-600',
+    glow: 'from-teal-500 via-cyan-500 to-sky-500',
+  },
+  // v2.34: área do parceiro (/partner/*)
+  partner: {
+    titleKey: 'n.partnerArea',
+    AreaIcon: Handshake,
+    chip: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+    active: 'bg-emerald-500/10 text-emerald-600',
+    activeDot: 'bg-emerald-500',
+    avatar: 'from-emerald-500 to-green-600',
+    glow: 'from-emerald-500 via-green-500 to-lime-500',
   },
 }
 
@@ -116,6 +137,9 @@ export function AreaShell({ area, items, children }: {
   const notifPath = profile?.role === 'student' ? 'student/notifications'
     : profile?.role === 'instructor' ? 'instructor/notifications'
     : 'admin/notifications'
+
+  // v2.34: perfil POR ÁREA — /student/profile, /instructor/profile, …
+  const profilePath = `${area}/profile`
 
   const sidebar = (
     <>
@@ -243,7 +267,7 @@ export function AreaShell({ area, items, children }: {
                       <p className="text-xs text-muted-foreground font-normal truncate">{profile.email}</p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => go('profile')}>
+                    <DropdownMenuItem onClick={() => go(profilePath)}>
                       {t('n.profile')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => go('home')}>

@@ -58,6 +58,17 @@ async function handleViews(req: NextRequest) {
     } catch { return [] }
   }
 
+  // v2.34: instituição da sessão — via membro activo OU via instituições de que
+  // sou dono (fallback para criadores sem linha em institution_members)
+  const resolveMyInstId = async (membersPreloaded?: Row[]): Promise<string | null> => {
+    const members = membersPreloaded || await all('institution_members')
+    const mine = (members as unknown as Row[]).find((m) => m.user_id === uid && m.status === 'active')
+    if (mine) return String(mine.institution_id)
+    const insts = await all('institutions')
+    const owned = (insts as unknown as Row[]).find((i) => i.owner_id === uid)
+    return owned ? String(owned.id) : null
+  }
+
   try {
     // v2.22: cache TTL curta para vistas públicas de convidados (catálogo/trilhas)
     // — apenas quando NÃO há sessão, para nunca servir dados pessoais obsoletos
@@ -1354,7 +1365,15 @@ async function handleViews(req: NextRequest) {
         if (!uid) return NextResponse.json({ data: [] })
         const subs = await all('kyc_submissions')
         const data = (subs as unknown as Row[]).filter((s) => s.user_id === uid)
-          .map((s): Row => { const { doc_base64: _d, ...rest } = s; return { ...rest, has_doc: true } })
+          .map((s): Row => {
+            const { doc_base64: _d, id_front_base64: _if, id_back_base64: _ib, cert_base64: _c, cv_base64: _cv, photo_base64: _ph, ...rest } = s
+            return {
+              ...rest, has_doc: true,
+              has_id_front: Boolean(s.id_front_base64 || s.doc_base64), has_id_back: Boolean(s.id_back_base64),
+              has_cert: Boolean(s.cert_base64 || (s.doc_type && s.doc_type !== 'bi' && s.doc_base64)),
+              has_cv: Boolean(s.cv_base64), has_photo: Boolean(s.photo_base64),
+            }
+          })
           .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -1365,9 +1384,15 @@ async function handleViews(req: NextRequest) {
         const [subs, profiles] = await Promise.all([all('kyc_submissions'), all('profiles')])
         const data = (subs as unknown as Row[])
           .map((s): Row => {
-            const { doc_base64: _d, ...rest } = s
+            const { doc_base64: _d, id_front_base64: _if, id_back_base64: _ib, cert_base64: _c, cv_base64: _cv, photo_base64: _ph, ...rest } = s
             const u = profiles.find((p) => p.id === s.user_id) as Row | undefined
-            return { ...rest, has_doc: Boolean(s.doc_base64), user_email: String(u?.email || ''), user_role: String(u?.role || ''), user_verified: Boolean(u?.verified) }
+            return {
+              ...rest, has_doc: Boolean(s.doc_base64),
+              has_id_front: Boolean(s.id_front_base64 || s.doc_base64), has_id_back: Boolean(s.id_back_base64),
+              has_cert: Boolean(s.cert_base64 || (s.doc_type && s.doc_type !== 'bi' && s.doc_base64)),
+              has_cv: Boolean(s.cv_base64), has_photo: Boolean(s.photo_base64),
+              user_email: String(u?.email || ''), user_role: String(u?.role || ''), user_verified: Boolean(u?.verified),
+            }
           })
           .sort((a, b) => {
             const rank = (s: Row) => (s.status === 'pending' ? 0 : 1)
@@ -1502,6 +1527,212 @@ async function handleViews(req: NextRequest) {
           instructor_name: String((profiles.find((p) => p.id === l.instructor_id) as Row | undefined)?.full_name || ''),
           institution_name: l.institution_id ? String((insts.find((i) => i.id === l.institution_id) as Row | undefined)?.name || '') : null,
         })).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // ─── v2.34: ÁREA DA INSTITUIÇÃO (/organisation/*) ───
+      // Painel da instituição — estatísticas + pedidos + actividade recente
+      case 'org_overview': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [members, insts, profiles, courses, enrollments, led] = await Promise.all([
+          all('institution_members'), all('institutions'), all('profiles'), all('courses'), all('enrollments'), all('earnings_ledger'),
+        ])
+        // v2.34: instituição da sessão — membro activo OU dono sem linha de membros (legado)
+        const myInstId = await resolveMyInstId(members)
+        const inst = myInstId ? insts.find((i) => i.id === myInstId) as Row | undefined : undefined
+        if (!inst) return NextResponse.json({ data: null })
+        const isOwner = inst.owner_id === uid || isAdmin
+        const mems = (members as unknown as Row[]).filter((m) => m.institution_id === inst.id)
+        const active = mems.filter((m) => m.status === 'active')
+        const requests = mems.filter((m) => m.status === 'pending')
+        const memberIds = new Set(active.map((m) => String(m.user_id)))
+        const instCourses = (courses as unknown as Row[]).filter((c) => memberIds.has(String(c.instructor_id)))
+        const courseIds = new Set(instCourses.map((c) => String(c.id)))
+        const instEnrollments = (enrollments as unknown as Row[]).filter((e) => courseIds.has(String(e.course_id)))
+        const instLedger = (led as unknown as Row[]).filter((l) => String(l.institution_id) === String(inst.id))
+        const meRow = (members as unknown as Row[]).find((m) => m.user_id === uid) || null
+        const data = {
+          institution: { id: inst.id, name: inst.name, description: inst.description, website: inst.website, contact_email: inst.contact_email, verified: inst.verified, status: inst.status, logo_base64: inst.logo_base64 },
+          me: meRow,
+          isOwner,
+          stats: {
+            members: active.length,
+            requests: requests.length,
+            courses: instCourses.length,
+            published: instCourses.filter((c) => c.status === 'published').length,
+            students: new Set(instEnrollments.map((e) => String(e.student_id))).size,
+            enrollments: instEnrollments.length,
+            completed: instEnrollments.filter((e) => e.is_completed).length,
+            gross: instLedger.reduce((s, l) => s + Number(l.gross_amount || 0), 0),
+            institution_amount: instLedger.reduce((s, l) => s + Number(l.institution_amount || 0), 0),
+          },
+          requests_list: requests.map((m) => {
+            const u = profiles.find((p) => p.id === m.user_id) as Row | undefined
+            return { ...m, user_name: String(u?.full_name || ''), user_email: String(u?.email || ''), user_verified: Boolean(u?.verified) }
+          }),
+          recent_enrollments: instEnrollments
+            .sort((a, b) => (String(a.enrolled_at || a.created_at || '') < String(b.enrolled_at || b.created_at || '') ? 1 : -1))
+            .slice(0, 8)
+            .map((e) => {
+              const c = courses.find((x) => x.id === e.course_id) as Row | undefined
+              const u = profiles.find((p) => p.id === e.student_id) as Row | undefined
+              return { id: e.id, course_title: String(c?.title || '—'), student_name: String(u?.full_name || ''), enrolled_at: e.enrolled_at || e.created_at }
+            }),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // cursos dos formadores membros (com contagem de aulas/alunos)
+      case 'org_courses': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [members, courses, enrollments, lessons, profiles] = await Promise.all([
+          all('institution_members'), all('courses'), all('enrollments'), all('lessons'), all('profiles'),
+        ])
+        // v2.34: instituição da sessão — membro activo OU dono sem linha de membros (legado)
+        const myInst = await resolveMyInstId(members)
+        if (!myInst) return NextResponse.json({ data: [] })
+        const active = (members as unknown as Row[]).filter((m) => m.institution_id === myInst && m.status === 'active')
+        const memberIds = new Set(active.map((m) => String(m.user_id)))
+        const data = (courses as unknown as Row[])
+          .filter((c) => memberIds.has(String(c.instructor_id)))
+          .map((c): Row => {
+            const u = profiles.find((p) => p.id === c.instructor_id) as Row | undefined
+            const cid = String(c.id)
+            return {
+              id: cid, title: c.title, status: c.status, price: c.price, currency: c.currency, level: c.level, thumbnail_base64: c.thumbnail_base64,
+              instructor_id: c.instructor_id, instructor_name: String(u?.full_name || ''), instructor_verified: Boolean(u?.verified),
+              students: (enrollments as unknown as Row[]).filter((e) => String(e.course_id) === cid).length,
+              lessons: (lessons as unknown as Row[]).filter((l) => String(l.course_id) === cid).length,
+              created_at: c.created_at,
+            }
+          })
+          .sort((a, b) => Number(b.students) - Number(a.students))
+        return NextResponse.json({ data })
+      }
+
+      // aulas dos cursos dos membros (auditoria curricular)
+      case 'org_lessons': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [members, courses, lessons] = await Promise.all([all('institution_members'), all('courses'), all('lessons')])
+        // v2.34: instituição da sessão — membro activo OU dono sem linha de membros (legado)
+        const myInst = await resolveMyInstId(members)
+        if (!myInst) return NextResponse.json({ data: [] })
+        const active = (members as unknown as Row[]).filter((m) => m.institution_id === myInst && m.status === 'active')
+        const memberIds = new Set(active.map((m) => String(m.user_id)))
+        const memberCourses = new Set((courses as unknown as Row[]).filter((c) => memberIds.has(String(c.instructor_id))).map((c) => String(c.id)))
+        const courseTitle = new Map((courses as unknown as Row[]).map((c) => [String(c.id), String(c.title)]))
+        const data = (lessons as unknown as Row[])
+          .filter((l) => memberCourses.has(String(l.course_id)))
+          .map((l) => ({ id: l.id, title: l.title, course_id: l.course_id, course_title: courseTitle.get(String(l.course_id)) || '—', kind: l.kind, status: l.status, is_free_preview: l.is_free_preview, created_at: l.created_at }))
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+          .slice(0, 200)
+        return NextResponse.json({ data })
+      }
+
+      // auditoria — actividade dos membros (activity_logs filtrado)
+      case 'org_activity': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [members, logs] = await Promise.all([all('institution_members'), all('activity_logs')])
+        // v2.34: instituição da sessão — membro activo OU dono sem linha de membros (legado)
+        const myInst = await resolveMyInstId(members)
+        if (!myInst) return NextResponse.json({ data: [] })
+        const active = (members as unknown as Row[]).filter((m) => m.institution_id === myInst && m.status === 'active')
+        const memberIds = new Set(active.map((m) => String(m.user_id)))
+        const data = (logs as unknown as Row[])
+          .filter((l) => memberIds.has(String(l.user_id)))
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+          .slice(0, 150)
+        return NextResponse.json({ data })
+      }
+
+      // repartição de receitas da instituição (quota da instituição)
+      case 'org_earnings': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const members = await all('institution_members')
+        const myInst = await resolveMyInstId(members)
+        if (!myInst) return NextResponse.json({ data: [] })
+        const [led, courses, mats, profiles] = await Promise.all([all('earnings_ledger'), all('courses'), all('materials'), all('profiles')])
+        const data = (led as unknown as Row[])
+          .filter((l) => String(l.institution_id) === String(myInst))
+          .map((l): Row => ({
+            ...l,
+            course_title: l.course_id ? String((courses.find((c) => c.id === l.course_id) as Row | undefined)?.title || '—') : null,
+            material_title: l.material_id ? String((mats.find((m) => m.id === l.material_id) as Row | undefined)?.title || '—') : null,
+            instructor_name: String((profiles.find((p) => p.id === l.instructor_id) as Row | undefined)?.full_name || ''),
+          }))
+          .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // ─── v2.34: ÁREA DO PARCEIRO (/partner/*) ───
+      // painel do parceiro — plano, anúncios, posts, estatísticas
+      case 'partner_overview': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [partners, ads, posts] = await Promise.all([all('partners'), all('ads'), all('posts')])
+        const partner = (partners as unknown as Row[]).find((p) => p.user_id === uid && p.status === 'active')
+        if (!partner) return NextResponse.json({ data: null })
+        const myAds = (ads as unknown as Row[]).filter((a) => a.created_by === uid).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        const myPosts = (posts as unknown as Row[]).filter((p) => p.author_id === uid).sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
+        const plan = String(partner.plan || 'free')
+        const limit = plan === 'premium' ? 15 : plan === 'basic' ? 5 : 1
+        const data = {
+          partner: { id: partner.id, name: partner.name, kind: partner.kind, website: partner.website, description: partner.description, logo_base64: partner.logo_base64, plan },
+          plan_limit: limit,
+          stats: {
+            ads_total: myAds.length,
+            ads_active: myAds.filter((a) => a.is_active && a.status === 'approved').length,
+            ads_pending: myAds.filter((a) => a.status === 'pending').length,
+            impressions: myAds.reduce((s, a) => s + Number(a.impressions || 0), 0),
+            clicks: myAds.reduce((s, a) => s + Number(a.clicks || 0), 0),
+            posts_total: myPosts.length,
+            posts_published: myPosts.filter((p) => p.status === 'published').length,
+          },
+          ads: myAds,
+          posts: myPosts,
+        }
+        return NextResponse.json({ data })
+      }
+
+      // pessoas da instituição — membros + alunos dos cursos dos membros (comunicação)
+      case 'org_people': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [members, courses, enrollments, profiles] = await Promise.all([
+          all('institution_members'), all('courses'), all('enrollments'), all('profiles'),
+        ])
+        const myInst = await resolveMyInstId(members)
+        if (!myInst) return NextResponse.json({ data: null })
+        const active = (members as unknown as Row[]).filter((m) => m.institution_id === myInst && m.status === 'active')
+        const memberIds = active.map((m) => String(m.user_id))
+        const memberCourses = (courses as unknown as Row[]).filter((c) => memberIds.includes(String(c.instructor_id)))
+        const courseIds = memberCourses.map((c) => String(c.id))
+        const students = new Map<string, { id: string; name: string; email: string; courses: number }>()
+        if (courseIds.length) {
+          for (const e of enrollments as unknown as Row[]) {
+            if (!courseIds.includes(String(e.course_id))) continue
+            const sid = String(e.student_id)
+            const u = (profiles as unknown as Row[]).find((p) => p.id === sid)
+            const prev = students.get(sid)
+            students.set(sid, { id: sid, name: String(u?.full_name || ''), email: String(u?.email || ''), courses: (prev?.courses || 0) + 1 })
+          }
+        }
+        const data = {
+          members: active.map((m) => {
+            const u = (profiles as unknown as Row[]).find((p) => p.id === m.user_id)
+            return { id: String(m.user_id), name: String(u?.full_name || ''), email: String(u?.email || ''), member_role: m.member_role }
+          }),
+          students: [...students.values()],
+          courses: memberCourses.map((c) => ({ id: String(c.id), title: String(c.title) })),
+        }
+        return NextResponse.json({ data })
+      }
+
+      // lista leve de perfis (admin associa contas aos parceiros)
+      case 'users_lite': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const profiles = await all('profiles')
+        const data = (profiles as unknown as Row[])
+          .map((p) => ({ id: p.id, full_name: p.full_name, email: p.email, role: p.role }))
+          .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
         return NextResponse.json({ data })
       }
 

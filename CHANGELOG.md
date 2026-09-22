@@ -1,3 +1,29 @@
+## [v2.34.0] — 2026-09-22
+
+### New features
+- feat: **Tools page redesigned as a catalog** — every tool now has a **name, description and icon** card; besides Pomodoro, Flashcards, Notes and Certificate verification, **3 new tools** arrive: **MZN↔USD converter** (uses the platform's official rate), **Grade calculator** (weighted average + grade needed on the final) and **Study checklist** (tasks with deadlines and progress)
+- feat: **Complete KYC (owner request)** — instructor verification now collects: **ID document** (national ID, Passport, Driver's License or other) with **front and back**, **certificate/diploma + institution**, **CV**, **passport-type photo** and **nationality** (number, birth date and profession included); everything converted to base64
+- feat: **Zip-free KYC review** — the admin sees **all documents rendered inline** in a review dialog (images and PDFs, CV included), with optional per-document download; the table shows identity, attached documents and status
+- feat: **Institution area `/organisation/*`** — a full administrative area for the owner: **Dashboard** (members, courses, students, revenue, join requests, recent enrollments), **Members** (approve/remove), **Member courses** (with filters), **Lessons** (curriculum audit), **Audit** (member activity), **Communication** (notifications to members and to students of institution courses), **Earnings** (institution share) and **Settings** (name, description, contacts, logo) — all with its own teal shell
+- feat: **Partner area `/partner/*`** — accounts linked to partners get their own authority: **Dashboard** with plan and stats (impressions, clicks), **Ads** with **Free (1) / Basic (5) / Premium (15)** plans enforced server-side, **moderation** (ads start pending, admin approves/activates), pause/reactivation of approved ads, and **Blog** (posts as drafts published by the admin); the admin links the account and picks the plan under **Admin → Partners**
+- feat: **Per-area profile (owner request)** — every area now owns its `/profile`: **`/student/profile`, `/instructor/profile`, `/admin/profile`, `/organisation/profile` and `/partner/profile`**; the legacy `/profile` redirects to the account's area
+
+### Changes
+- chore: **"commission" renamed to "fee"** across the platform (fees page, earnings, withdrawals, verification, institutions) — avoids confusion
+- chore: **course fees adjusted to 25–30%** (owner request): **25% verified / 30% unverified** for independent instructors; institution instructors keep the total at **25/30%** (15/20% platform + 10% institution)
+- chore: **materials fee = 15%** — the seller receives **85%** of each approved sale (independent or institution)
+- chore: fees become **admin-editable** (Settings → Fees) and are read from the database by the split engine (`fee_*` with the values above as fallback)
+- chore: fix — creating an institution **did not create the owner row** in `institution_members`; from v2.34 the creator becomes an active owner (with an `owner_id` fallback for legacy institutions)
+
+### Technical
+- chore: schema v2.34 (idempotent) — 15 new columns on `kyc_submissions` (id_type, id_number, nationality, birth_date, profession, id_front/back, cert, cv, photo — base64 + name), relaxed `doc_type` constraint, seeded `fee_*` settings, `partners.user_id/plan/contact_email`, `ads.created_by/status` (default `approved` for existing rows)
+- chore: `/api/file` now serves **every KYC document** by field (`doc`, `id_front`, `id_back`, `cert`, `cv`, `photo`) with owner/admin permission
+- chore: `/api/data` — new policies: partner ads with plan limits and moderation, partner posts (drafts), institution owners can **notify members and students of member courses**; column whitelists updated (kyc, ads, partners)
+- chore: new `/api/views` — `org_overview`, `org_courses`, `org_lessons`, `org_activity`, `org_earnings`, `org_people`, `partner_overview`, `users_lite`; org views resolve the institution via active membership **or** `owner_id` (legacy)
+- chore: fee engine (`feePcts`) with server-side settings — `recordSplit` now takes `kind` (course vs material) to apply the 25–30% or the flat 15%
+- chore: **192 new i18n keys × 8 languages** (tl.*, ky.*, org.*, pt.*, ins.*, set.fee*, n.*) + **15 terminology updates × 8**; **2058 keys, 0 missing**
+- chore: bump 2.34.0 (`android-versionCode` 23400)
+
 ## [v2.33.0] — 2026-09-22
 
 ### Features

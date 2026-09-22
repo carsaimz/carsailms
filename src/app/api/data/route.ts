@@ -55,7 +55,8 @@ const ALLOWED: Record<string, string[]> = {
   invoices: ['id', 'user_id', 'payment_id', 'donation_id', 'kind', 'number', 'seq', 'amount', 'currency', 'status', 'invoice_meta'],
   site_settings: ['key', 'value'],
   testimonials: ['id', 'user_id', 'name', 'role', 'avatar_base64', 'rating', 'content', 'course_id', 'status'],
-  partners: ['id', 'name', 'kind', 'logo_base64', 'website', 'description', 'sort_order', 'status'],
+  // v2.34: parceiros com conta associada + plano (admin associa no PartnersAdmin)
+  partners: ['id', 'name', 'kind', 'logo_base64', 'website', 'description', 'sort_order', 'status', 'user_id', 'plan', 'contact_email'],
   donations: ['id', 'donor_name', 'email', 'amount', 'currency', 'method', 'reference', 'proof_base64', 'message', 'anonymous', 'status'],
   partner_applications: ['id', 'org_name', 'contact_name', 'email', 'phone', 'kind', 'message', 'status'],
   badges: ['id', 'code', 'name', 'description', 'icon', 'points_required', 'auto_award'],
@@ -71,9 +72,11 @@ const ALLOWED: Record<string, string[]> = {
   // v2.18: loja e cosméticos (campos avançados na linha v2.26)
   shop_purchases: ['id', 'user_id', 'item_id', 'price_paid', 'created_at'],
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
-  ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks'],
+  // v2.34: ads com autor e moderação (parceiros submetem, admin aprova)
+  ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'created_by', 'status'],
   // v2.31: verificação KYC · instituições · materiais · comissões
-  kyc_submissions: ['id', 'user_id', 'full_name', 'doc_type', 'institution_name', 'doc_base64', 'doc_name', 'note', 'status', 'review_note', 'reviewed_by', 'reviewed_at'],
+  // v2.34: KYC completo — identidade (frente/verso), certificado, CV, foto de passe
+  kyc_submissions: ['id', 'user_id', 'full_name', 'doc_type', 'institution_name', 'doc_base64', 'doc_name', 'note', 'status', 'review_note', 'reviewed_by', 'reviewed_at', 'id_type', 'id_number', 'nationality', 'birth_date', 'profession', 'id_front_base64', 'id_front_name', 'id_back_base64', 'id_back_name', 'cert_base64', 'cert_name', 'cv_base64', 'cv_name', 'photo_base64', 'photo_name'],
   institutions: ['id', 'name', 'slug', 'description', 'logo_base64', 'website', 'contact_email', 'owner_id', 'verified', 'status'],
   institution_members: ['id', 'institution_id', 'user_id', 'member_role', 'payout_note', 'status', 'joined_at'],
   materials: ['id', 'seller_id', 'institution_id', 'title', 'description', 'material_type', 'price', 'currency', 'cover_base64', 'file_base64', 'file_name', 'status', 'review_note', 'reviewed_by'],
@@ -168,6 +171,23 @@ async function handleData(req: NextRequest) {
   // ── Políticas por tabela ──────────────────────────────────────
   const deny = (msg: string) => NextResponse.json({ error: msg }, { status: 403 })
 
+  // v2.34: autoridade de PARCEIRO — linha em partners associada à conta (status active)
+  const partnerRowFor = async (): Promise<Record<string, unknown> | null> => {
+    if (!uid) return null
+    try {
+      const r = await db().from('partners').select('id, plan, name, status').eq('user_id', uid).eq('status', 'active').maybeSingle()
+      return (r.data as Record<string, unknown> | null) || null
+    } catch { return null }
+  }
+  // v2.34: autoridade de INSTITUIÇÃO — dono activo de uma instituição
+  const ownedInstitutionFor = async (): Promise<string | null> => {
+    if (!uid) return null
+    try {
+      const r = await db().from('institution_members').select('institution_id').eq('user_id', uid).eq('member_role', 'owner').eq('status', 'active').limit(1)
+      return ((r.data as unknown as { institution_id: string }[]) || [])[0]?.institution_id || null
+    } catch { return null }
+  }
+
   switch (T) {
     case 'categories':
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
@@ -201,9 +221,49 @@ async function handleData(req: NextRequest) {
     case 'user_cosmetics':
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores — equipar passa pela Loja')
       break
-    case 'ads':
-      if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
+    case 'ads': {
+      // v2.34: parceiros gerem os PRÓPRIOS anúncios (com moderação do admin) —
+      // submissão fica pending; admin aprova (status approved + is_active)
+      if (body.op === 'select') break
+      if (isAdmin) break
+      if (!uid) return deny('Sessão necessária')
+      const partner = await partnerRowFor()
+      if (!partner) return deny('Apenas administradores e parceiros')
+      if (body.op === 'insert') {
+        if (payload) {
+          payload.created_by = uid
+          payload.status = 'pending'
+          payload.is_active = false
+        }
+        // limite do plano (anúncios activos) — free 1 · basic 5 · premium 15
+        const plan = String(partner.plan || 'free')
+        const limit = plan === 'premium' ? 15 : plan === 'basic' ? 5 : 1
+        const mine = await db().from('ads').select('id, is_active, status').eq('created_by', uid)
+        const active = ((mine.data as unknown as Record<string, unknown>[]) || []).filter((a) => a.is_active && a.status === 'approved').length
+        if (active >= limit) return deny(`O teu plano (${plan}) permite ${limit} anúncio(s) activo(s) — desactiva um anúncio ou melhora o plano`)
+        break
+      }
+      const adId = String(filters.find((f) => f.col === 'id')?.val || '')
+      const adRow = adId ? await db().from('ads').select('created_by, status, is_active').eq('id', adId).maybeSingle() : null
+      if (!adRow?.data || (adRow.data as Record<string, unknown>).created_by !== uid) return deny('Sem permissão sobre este anúncio')
+      if (body.op === 'update' && payload) {
+        // o parceiro controla apenas is_active nos próprios anúncios aprovados;
+        // moderação (status/activação inicial), impressões e cliques são do admin
+        for (const k of ['status', 'created_by', 'impressions', 'clicks']) delete payload[k]
+        if ('is_active' in payload) {
+          const row = adRow.data as Record<string, unknown>
+          if (payload.is_active === true) {
+            if (row.status !== 'approved') return deny('O anúncio ainda não foi aprovado pelo administrador')
+            const plan = String(partner.plan || 'free')
+            const limit = plan === 'premium' ? 15 : plan === 'basic' ? 5 : 1
+            const mine = await db().from('ads').select('id').eq('created_by', uid).eq('is_active', true).eq('status', 'approved')
+            const active = ((mine.data as unknown as { id: string }[]) || []).length
+            if (active >= limit) return deny(`O teu plano (${plan}) permite ${limit} anúncio(s) activo(s)`)
+          }
+        }
+      }
       break
+    }
     case 'courses':
       if (body.op === 'insert') {
         if (!isStaff) return deny('Apenas instrutores e administradores')
@@ -472,6 +532,11 @@ async function handleData(req: NextRequest) {
           payload.user_id = uid
           payload.full_name = user?.full_name || ''
           payload.status = 'pending'
+          // v2.34: exigir o conjunto mínimo — documento de identidade (frente)
+          // + foto tipo passe. Verso, certificado e CV são recomendados.
+          const hasIdFront = Boolean(payload.id_front_base64 || payload.doc_base64)
+          const hasPhoto = Boolean(payload.photo_base64)
+          if (!hasIdFront || !hasPhoto) return deny('Anexa o documento de identidade (frente) e a foto tipo passe')
         }
         break
       }
@@ -489,7 +554,7 @@ async function handleData(req: NextRequest) {
               } as never).eq('id', String(k.user_id))
               await db().from('notifications').insert({
                 user_id: k.user_id, title: 'Conta verificada',
-                message: 'A tua verificação foi aprovada — tens o selo de formador verificado, comissão reduzida (20%) e podes vender materiais pagos.',
+                message: 'A tua verificação foi aprovada — tens o selo de formador verificado, taxa de plataforma reduzida (25%) e podes vender materiais pagos.',
                 type: 'success', link: 'instructor/verification',
               } as never).then(() => {}, () => {})
             } else if (payload.status === 'rejected') {
@@ -787,13 +852,23 @@ async function handleData(req: NextRequest) {
       break
     case 'posts':
       if (body.op === 'insert') {
-        if (!isStaff) return deny('Apenas instrutores e administradores')
-        if (payload) payload.author_id = uid
+        if (isStaff) {
+          if (payload) payload.author_id = uid
+          break
+        }
+        // v2.34: parceiros escrevem no blog — entra como rascunho (admin publica)
+        if (uid && (await partnerRowFor())) {
+          if (payload) { payload.author_id = uid; payload.status = 'draft' }
+          break
+        }
+        return deny('Apenas autores autorizados')
       } else if (body.op === 'update' || body.op === 'delete') {
         const id = filters.find((f) => f.col === 'id')?.val
         if (!isAdmin) {
           const { data } = await db().from('posts').select('author_id').eq('id', String(id)).maybeSingle()
           if (!data || (data as Record<string, unknown>).author_id !== uid) return deny('Sem permissão')
+          // parceiro não publica sozinho — só o admin publica (status)
+          if (payload && !isStaff) { delete (payload as Record<string, unknown>).status }
         }
       }
       break
@@ -813,7 +888,41 @@ async function handleData(req: NextRequest) {
         else filters.push({ op: 'or', val: `user_id.eq.${uid},user_id.eq.null` })
       }
       // v2.19: envio centralizado em /api/notifications; update apenas nas próprias
-      if (body.op === 'insert' && !isStaff) return deny('Sem permissão')
+      // v2.34: dono de instituição comunica com membros e alunos dos cursos dos membros
+      if (body.op === 'insert' && !isStaff) {
+        const target = String(payload?.user_id || '')
+        if (!target) return deny('Sem permissão')
+        const instId = await ownedInstitutionFor()
+        if (!instId) return deny('Sem permissão')
+        // alvo 1: membro activo da instituição
+        let orgOk = false
+        try {
+          const m = await db().from('institution_members').select('id').eq('institution_id', instId).eq('user_id', target).eq('status', 'active').limit(1)
+          orgOk = !!((m.data as unknown as { id: string }[]) || []).length
+        } catch { orgOk = false }
+        // alvo 2: aluno inscrito num curso de um membro da instituição
+        if (!orgOk) {
+          try {
+            const mems = await db().from('institution_members').select('user_id').eq('institution_id', instId).eq('status', 'active')
+            const ids = ((mems.data as unknown as { user_id: string }[]) || []).map((m) => m.user_id)
+            if (ids.length) {
+              const crs = await db().from('courses').select('id').in('instructor_id', ids)
+              const cids = ((crs.data as unknown as { id: string }[]) || []).map((c) => c.id)
+              if (cids.length) {
+                const enr = await db().from('enrollments').select('id').eq('student_id', target).in('course_id', cids).limit(1)
+                orgOk = !!((enr.data as unknown as { id: string }[]) || []).length
+              }
+            }
+          } catch { orgOk = false }
+        }
+        if (!orgOk) return deny('Sem permissão para notificar este utilizador')
+        if (payload) payload.created_by = uid
+        break
+      }
+      if (body.op === 'insert' && isStaff) {
+        if (payload) payload.created_by = uid
+        break
+      }
       if (body.op === 'update') {
         if (!uid) return deny('Sessão necessária')
         if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })

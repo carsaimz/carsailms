@@ -17,6 +17,16 @@
 
 ## ✅ Completed
 
+### v2.34 — tools, complete KYC, fees 25–30% + materials 15%, /organisation and /partner areas, per-area profile (2026-09-22)
+- [x] **Tool catalog**: name, description and icon per tool + 3 new — **MZN↔USD converter** (platform rate), **Grade calculator** (weighted average + final grade) and **Study checklist** (deadlines & progress)
+- [x] **Complete KYC**: national ID/Passport/Driver's License (front + back), certificate + institution, **CV**, **passport photo**, nationality — everything base64
+- [x] **Inline KYC review**: the admin sees ALL documents rendered (images + PDFs, CV included), no zip
+- [x] **`/organisation/*` area**: dashboard, members, courses, lessons, audit, communication/notifications, earnings, settings and profile — own teal shell
+- [x] **`/partner/*` area**: ads with Free/Basic/Premium plans (1/5/15 active, enforced server-side) + moderation, draft blog, stats; admin links account + plan
+- [x] **Per-area profile**: `student/profile`, `instructor/profile`, `admin/profile`, `organisation/profile`, `partner/profile` (`/profile` redirects)
+- [x] **Fees (formerly "commissions")**: courses **25% verified / 30% unverified** (institution: 15/20% + 10%, total 25/30%) · **materials 15%** — admin-editable
+- [x] i18n: 192 new keys + 15 updates × 8 languages — 2058 keys, 0 missing
+
 ### v2.33 — paid certificates, withdrawal minimums by verification, USD conversion, hero logo, latest posts (2026-09-22)
 - [x] **Paid certificates (250 MT)**: completing a course shows a "Certificate available" card (fee configurable, 0 = free); request via auto providers or manual methods; **issued server-side on payment approval** + notification — also fixed the silent RLS bug that prevented all client-side certificate issuance / certificado pago com emissão no servidor
 - [x] **Withdrawal minimum by verification**: **2 500 MT (verified) / 5 000 MT (unverified)** — enforced on the server and shown on the withdrawals page / mínimo de saque 2 500/5 000 MT por verificação
