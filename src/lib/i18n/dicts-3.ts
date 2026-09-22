@@ -850,8 +850,8 @@ export const SW: Dict = {
   'ad.chatTestHint': 'Hujaribu mnyororo watoaji kwa mpangilio uleule wa mazungumzo na kuonyesha matokeo ya kila jaribio (muda na hitilafu).',
   'ad.chatTestRun': 'Jaribu muunganisho',
   'ad.chatTestOk': 'Muunganisho unafanya kazi kupitia',
-  'ad.chatTestAllFail': 'Hakuna mtoaji aliyejibu — kwa sasa bot inajibu kwa injini ya ndani (CarsaiBrain). Rekebisha mipangilio hapo juu.',
-  'ad.chatTestLocal': 'Akiba iliyohakikishwa: CarsaiBrain hujibu kila wakati, hata bila watoaji.',
+  'ad.chatTestAllFail': 'Hakuna mtoa huduma aliyejibu — bila AI iliyosanidiwa, CarsaiBot inarudisha kosa wazi kwa watumiaji. Rekebisha usanidi hapo juu (au weka funguo za vigezo vya mazingira kwenye Vercel).',
+  'ad.chatTestLocal': 'Hakuna injini ya ndani: CarsaiBrain hupeleka muktadha tu (katalogi, masomo, ukurasa uliopo) kwa AI — watoa huduma pekee ndio hujibu.',
   'tp.badge': 'Carsai LMS — Mkufunzi',
   'tp.coursesCount': 'Kozi {n} zilizochapishwa',
   'tp.enrollments': 'Usajili {n}',
@@ -889,18 +889,8 @@ export const SW: Dict = {
   'cb.q2': 'Ninajiandikishaje?',
   'cb.q3': 'Bei na malipo',
   'cb.q4': 'Nawezaje kupata alama?',
-  'cb.odTitle': 'AI kwenye kifaa',
-  'cb.odDesc': 'Inatumisha mfano mdogo kwenye kivinjari chako (bila seva). Upakuaji hutokea mara moja na huhifadhiwa.',
-  'cb.odMulti': 'Lugha nyingi (pendekezwa)',
-  'cb.odSmall': 'Nyepesi sana (Kiingereza)',
-  'cb.odLoad': 'Washa na pakua',
-  'cb.odLoading': 'Inapakua mfano…',
-  'cb.odReady': 'AI ya kifaa iko tayari — majibu yatatumia mfano wa ndani.',
-  'cb.odOff': 'Zima',
-  'cb.odError': 'Imeshindikana kupakia mfano — angalia muunganisho.',
-  'cb.odUnsupported': 'Kivinjari hiki hakiwezi kuendesha AI ya kifaa.',
   'ad.aiHintTitle': 'Unataka majibu kamili na yasiyo na kikomo ya AI?',
-  'ad.aiHint': 'Sanidi mtoa huduma hapa chini. OpenRouter inatoa mifano ya bure (mf. meta-llama/llama-3.3-70b-instruct:free) inayojibu kwa lugha zote kwa ubora kamili — fungua ufunguo na ubandike hapa. Bila mtoa huduma, CarsaiBrain ya ndani inajibu kwa lugha 8 za platforma.',
+  'ad.aiHint': 'Chagua mtoa huduma hapa chini na weka ufunguo — kwa mfano OpenRouter ina modeli za bure (meta-llama/llama-3.3-70b-instruct:free) zenye ubora kamili. Ufunguo kwa vigezo vya mazingira kwenye Vercel unafanya kiotomatiki pia (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). CarsaiBrain hupeleka muktadha tu (katalogi, masomo, ukurasa uliopo) kwa AI — AI pekee ndiye hujibu.',
   'n.knowledge': 'Hifadhi ya Maarifa',
   'kn.title': 'Hifadhi ya Maarifa',
   'kn.subtitle': 'Ubongo wa ndani wa CarsaiBot — indeksa maudhui ya kozi ili AI ijibu kutoka kwenye masomo halisi.',
@@ -1464,9 +1454,13 @@ export const SW: Dict = {
   'pdf.saved': 'PDF imehifadhiwa kwenye kifaa',
   'pdf.saveErr': 'Imeshindikana kuhifadhi PDF',
   'pdf.savedHint': 'Inapatikana nje ya mtandao kwenye hifadhi ya app.',
-}
+  'ad.providerHint': 'Z.ai inafanya kazi bila ufunguo (SDK iliyojengwa; kwenye Vercel weka ZAI_BASE_URL na ZAI_API_KEY). Ikiwa mtoa huduma aliyechaguliwa faili, CarsaiBot hu jaribu kiotomatiki mtoa huduma yeyote aliye na ufunguo wa vigezo vya mazingira. Bila yeyote, inarudisha kosa wazi — hakuna majibu ya ndani.',
+  // v2.37
+  'cb.noProvider': 'Hakuna mtoa huduma wa AI aliyeusanidi — msimamizi lazima achague mtoa huduma na ufunguo katika Admin → Mipangilio → Chatbot.',
 
-// Chinês (simplificado)
+
+
+}
 export const ZH: Dict = {
 
   // v2.33 — 付费证书（250 MT）+ MZN→USD 换算 + 最新文章
@@ -2314,8 +2308,8 @@ export const ZH: Dict = {
   'ad.chatTestHint': '按聊天相同的顺序测试提供商链，并显示每次尝试的结果（延迟和错误）。',
   'ad.chatTestRun': '测试连接',
   'ad.chatTestOk': '连接正常，经由',
-  'ad.chatTestAllFail': '没有提供商响应——目前机器人通过本地引擎（CarsaiBrain）回复。请修正上方的配置。',
-  'ad.chatTestLocal': '保底后备：即使没有提供商，CarsaiBrain 也始终会回复。',
+  'ad.chatTestAllFail': '没有任何服务商响应——未配置 AI 时，CarsaiBot 会向用户返回明确错误。请修正上方配置（或在 Vercel 上设置环境变量密钥）。',
+  'ad.chatTestLocal': '没有本地引擎：CarsaiBrain 只向 AI 提供上下文（目录、课时、当前页面）——只有服务商负责回答。',
   'tp.badge': 'Carsai LMS — 讲师',
   'tp.coursesCount': '{n} 门已发布课程',
   'tp.enrollments': '{n} 次报名',
@@ -2353,18 +2347,8 @@ export const ZH: Dict = {
   'cb.q2': '如何报名？',
   'cb.q3': '价格与付款',
   'cb.q4': '如何获得积分？',
-  'cb.odTitle': '设备端 AI',
-  'cb.odDesc': '在浏览器中运行小型模型（无需服务器）。只需下载一次并会缓存。',
-  'cb.odMulti': '多语言（推荐）',
-  'cb.odSmall': '超轻量（英语）',
-  'cb.odLoad': '启用并下载',
-  'cb.odLoading': '正在下载模型……',
-  'cb.odReady': '设备端 AI 已就绪——回复将使用本地模型。',
-  'cb.odOff': '关闭',
-  'cb.odError': '无法加载模型——请检查网络连接。',
-  'cb.odUnsupported': '此浏览器不支持设备端 AI。',
   'ad.aiHintTitle': '想要完整且无限制的 AI 回答？',
-  'ad.aiHint': '在下方配置提供商。OpenRouter 提供免费模型（如 meta-llama/llama-3.3-70b-instruct:free），能以完整质量用所有语言回答——只需创建密钥并粘贴到此处。没有提供商时，本地 CarsaiBrain 会用平台的 8 种语言回答。',
+  'ad.aiHint': '在下方选择服务商并粘贴密钥——例如 OpenRouter 提供免费模型（meta-llama/llama-3.3-70b-instruct:free），质量完整。Vercel 上的环境变量密钥也会自动生效（OPENROUTER_API_KEY、GROQ_API_KEY、OPENAI_API_KEY、GEMINI_API_KEY、ZAI_BASE_URL）。CarsaiBrain 只向 AI 提供上下文（目录、课时、当前页面）——只有 AI 负责回答。',
   'n.knowledge': '知识库',
   'kn.title': '知识库',
   'kn.subtitle': 'CarsaiBot 的自有大脑——索引课程内容，让 AI 基于真实课程回答问题。',
@@ -2928,4 +2912,10 @@ export const ZH: Dict = {
   'pdf.saved': 'PDF 已保存到设备',
   'pdf.saveErr': '无法保存 PDF',
   'pdf.savedHint': '可在应用存储中离线查看。',
+  'ad.providerHint': 'Z.ai 无需密钥即可工作（内置 SDK；在 Vercel 上设置 ZAI_BASE_URL 和 ZAI_API_KEY）。若所选服务商失败，CarsaiBot 会自动尝试任何在环境变量中配置了密钥的服务商。若都没有，则返回明确错误——没有本地回答。',
+  // v2.37
+  'cb.noProvider': '未配置任何 AI 服务商 — 管理员需在“管理后台 → 设置 → 聊天机器人”中选择服务商并填入密钥。',
+
+
+
 }

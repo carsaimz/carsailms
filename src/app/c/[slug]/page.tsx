@@ -98,7 +98,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `${BASE}/c/${course.slug}`,
       siteName: 'Carsai LMS',
       type: 'website',
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: course.title }],
+      // v2.37: thumbnail REAL do curso (servida por /api/thumb) — prévia social com a capa
+      images: [{ url: `/api/thumb/${course.id}`, width: 1200, height: 630, alt: course.title }],
     },
     twitter: { card: 'summary_large_image', title: course.title, description },
   }

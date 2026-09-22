@@ -17,6 +17,16 @@
 
 ## ✅ Completed
 
+### v2.37 — navigation restored, brand logo, AI without local fallback, slug URLs, per-page SEO (2026-09-22)
+- [x] **Critical navigation fix**: since v2.35 every page stayed stuck on home (URL changed, view didn't) — `initRouter` + session/settings restored on the right component
+- [x] **Hero logo fixed**: `/logo.svg` was the z.ai logo — the hero now uses the official CARSAI LMS mark (`/logo.png`) and the SVG becomes an own vector mark
+- [x] **Chatbot 100% AI**: CarsaiBrain no longer answers — context only; with no provider a clear translated error is shown
+- [x] **On-device AI removed** (downloads that never finished): module, UI and i18n keys deleted
+- [x] **Env provider chain**: automatic fallback ZAI_BASE_URL → OPENROUTER → GROQ → OPENAI → GEMINI (chat, quizzes and admin diagnostics)
+- [x] **Slug URLs**: `/course/<slug>`, `/post/<slug>`, `/path/<slug>`, `/courses?cat=<slug>` (cards and shortcuts use slugs; `?id=` still works)
+- [x] **Per-page SEO**: title/description/image per URL, real course OG (`/api/thumb`) and posts with excerpt + cover (`/api/cover` new), canonicals, noindex areas, sitemap updated
+- [x] i18n: 1 new + 10 removed + 2 rewritten × 8 languages — 2112 keys, 0 missing
+
 ### v2.36 — assignment rubrics, offline PDFs + native voice (APK), wider guest cache (2026-09-22)
 - [x] **Assignment rubrics**: optional rubric in the lesson editor (up to 10 criteria with max points) — grading dialog switches to per-criterion points and **computes the grade automatically** (0–100%)
 - [x] **Rubric breakdown for students**: graded submissions show points per criterion (`score/max` + mini bars) below the final grade

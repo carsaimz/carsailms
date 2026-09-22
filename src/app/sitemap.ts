@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const publicPaths: { path: string; freq: MetadataRoute.Sitemap[number]['changeFrequency']; prio: number }[] = [
     { path: '', freq: 'daily', prio: 1 },
     { path: 'courses', freq: 'daily', prio: 0.9 },
+    { path: 'paths', freq: 'weekly', prio: 0.7 },
     { path: 'blog', freq: 'weekly', prio: 0.7 },
     { path: 'about', freq: 'monthly', prio: 0.6 },
     { path: 'contact', freq: 'monthly', prio: 0.5 },
@@ -60,10 +61,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           alternates: alternates(`${base}/c/${c.slug}`),
           ...(c.thumbnail_base64 && c.id ? { images: [`${base}/api/thumb/${c.id}`] } : {}),
         })
+        // v2.37: a mesma página na forma de URL da aplicação (/course/<slug>)
+        entries.push({
+          url: `${base}/course/${c.slug}`,
+          lastModified: c.updated_at ? new Date(c.updated_at) : now,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+          alternates: alternates(`${base}/course/${c.slug}`),
+          ...(c.thumbnail_base64 && c.id ? { images: [`${base}/api/thumb/${c.id}`] } : {}),
+        })
       }
       // v2.8: posts publicados → páginas SSR /b/[slug]
-      const { data: posts } = await client.from('posts').select('slug, created_at').eq('status', 'published').limit(500)
-      for (const p of (posts || []) as { slug?: string; created_at?: string }[]) {
+      const { data: posts } = await client.from('posts').select('id, slug, created_at, cover_base64').eq('status', 'published').limit(500)
+      for (const p of (posts || []) as { id?: string; slug?: string; created_at?: string; cover_base64?: string | null }[]) {
         if (!p.slug) continue
         entries.push({
           url: `${base}/b/${p.slug}`,
@@ -71,7 +81,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: 'monthly',
           priority: 0.6,
           alternates: alternates(`${base}/b/${p.slug}`),
+          ...(p.cover_base64 && p.id ? { images: [`${base}/api/cover/${p.id}`] } : {}),
         })
+        // v2.37: forma de URL da aplicação (/post/<slug>)
+        entries.push({
+          url: `${base}/post/${p.slug}`,
+          lastModified: p.created_at ? new Date(p.created_at) : now,
+          changeFrequency: 'monthly',
+          priority: 0.5,
+          alternates: alternates(`${base}/post/${p.slug}`),
+          ...(p.cover_base64 && p.id ? { images: [`${base}/api/cover/${p.id}`] } : {}),
+        })
+      }
+      // v2.37: trilhas publicadas (/paths — catálogo único client-side)
+      const { data: lps } = await client.from('learning_paths').select('slug').eq('status', 'published').limit(200)
+      for (const lp of (lps || []) as { slug?: string }[]) {
+        if (!lp.slug) continue
+        const u = `${base}/path/${lp.slug}`
+        entries.push({ url: u, lastModified: now, changeFrequency: 'weekly', priority: 0.6, alternates: alternates(u) })
       }
     }
   } catch { /* banco indisponível — devolve só as estáticas */ }

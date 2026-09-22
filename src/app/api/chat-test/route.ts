@@ -1,13 +1,13 @@
 // Carsai LMS — v2.15 Diagnóstico do chatbot (só admin)
 // Tenta a cadeia de provedores NA MESMA ORDEM do /api/chat e devolve o resultado
 // de cada tentativa (alvo, latência, erro HTTP). Assim o admin vê imediatamente
-// porque é que o bot "responde de forma padrão" (caiu no motor local CarsaiBrain).
+// porque é que o bot não está a usar IA real (v2.37: já não há motor local).
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { defaultModelFor } from '@/lib/ai-provider'
+import { defaultModelFor, envProviderChain } from '@/lib/ai-provider'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -151,7 +151,8 @@ export async function POST(req: NextRequest) {
     hasKey: Boolean(apiKey),
     attempts,
     working: okTarget ? okTarget.target : null,
-    // o /api/chat cai sempre para o CarsaiBrain quando nenhuma tentativa responde — nunca fica sem resposta
-    localFallback: 'CarsaiBrain (motor local multilingue)',
+    // v2.37: o /api/chat NÃO tem mais resposta local — sem provedor devolve 503 'no_provider'
+    localFallback: null as string | null,
+    envChain: envProviderChain(),
   })
 }

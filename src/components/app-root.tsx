@@ -207,7 +207,19 @@ function Router() {
   const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/')
     || p.startsWith('organisation/') || p.startsWith('partner/') || p === 'profile'
 
+  // v2.37: rotas com SLUG em vez de id — /course/<slug>, /post/<slug>, /path/<slug>.
+  // As vistas course_detail/post_detail já aceitam slug OU id; /course?id=… continua
+  // a funcionar (compatibilidade com links antigos e QR codes).
+  const slugFor = (prefix: string): string => {
+    const raw = p.slice(prefix.length)
+    try { return decodeURIComponent(raw) } catch { return raw }
+  }
+
   const content = (() => {
+    // v2.37: detalhe por slug (dentro do closure para manter header/rodapé)
+    if (p.startsWith('course/') && p.length > 'course/'.length) return <CourseDetailPage id={slugFor('course/')} />
+    if (p.startsWith('post/') && p.length > 'post/'.length) return <PostDetailPage id={slugFor('post/')} />
+    if (p.startsWith('path/') && p.length > 'path/'.length) return <PathDetailPage id={slugFor('path/')} />
     switch (p) {
       // público
       case 'home': return <HomePage />
@@ -427,19 +439,7 @@ function useOAuthCallback() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function RootWithRouter() {
-  useOAuthCallback()
-  useEffect(() => {
-    const cleanup = initRouter((r) => {
-      useApp.setState({ route: r })
-    })
-    useApp.getState().loadSession()
-    useApp.getState().loadSettings()
-    return cleanup
-  }, [])
 
-  return <Router />
-}
 
 /** v2.35: repórter global de erros do cliente — envia window.onerror e
  *  unhandledrejection para /api/errors (com dedupe de 30 s, silencioso).
@@ -473,8 +473,22 @@ function installErrorReporter() {
   })
 }
 
+/** v2.37 FIX: na v2.35 este componente substituiu o RootWithRouter mas PERDEU a
+ *  inicialização do router (initRouter) e o carregamento da sessão/settings —
+ *  as rotas ficavam presas no home (o URL mudava, a vista não) e a sessão não
+ *  carregava. Tudo restaurado aqui, com o repórter de erros da v2.35. */
 function RouterWithErrorReporter() {
+  useOAuthCallback()
   useEffect(() => { installErrorReporter() }, [])
+  useEffect(() => {
+    const cleanup = initRouter((r) => {
+      useApp.setState({ route: r })
+    })
+    useApp.getState().loadSession()
+    useApp.getState().loadSettings()
+    return cleanup
+  }, [])
+
   return <Router />
 }
 

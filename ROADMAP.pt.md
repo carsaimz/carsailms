@@ -12,6 +12,16 @@
 
 ## ✅ Concluído / Completed
 
+### v2.37 — navegação restaurada, logo da marca, IA sem fallback local, slugs nos URLs, SEO por página (2026-09-22)
+- [x] **FIX crítico de navegação**: desde a v2.35 todas as páginas ficavam presas no home (o URL mudava, a vista não) — o `initRouter` + sessão/definições foram restaurados no componente certo / critical routing fix (router init lost in v2.35)
+- [x] **Logo do herói corrigido**: `/logo.svg` era o logótipo z.ai — o herói usa a marca oficial CARSAI LMS (`/logo.png`) e o SVG passa a ser marca vetorial própria (C + capa) / real platform logo in the hero
+- [x] **Chatbot 100% IA**: CarsaiBrain deixou de responder — é só contexto (catálogo, gamificação, página actual, RAG); sem provedor disponível mostra erro claro traduzido / AI-only answers, CarsaiBrain context-only
+- [x] **IA on-device removida** (downloads de ~100–350 MB que nunca terminavam): módulo, UI e chaves i18n apagadas / on-device AI removed
+- [x] **Cadeia de provedores por env**: fallback automático ZAI_BASE_URL → OPENROUTER → GROQ → OPENAI → GEMINI (chat, quizzes e diagnóstico admin) / env-based provider fallback
+- [x] **Slugs nos URLs**: `/course/<slug>`, `/post/<slug>`, `/path/<slug>`, `/courses?cat=<slug>` (cartões e atalhos usam slug; `?id=` continua a funcionar) / slug-based URLs
+- [x] **SEO por página**: título/descrição/imagem por URL (catch-all `generateMetadata`), OG real de cursos (`/api/thumb`) e posts com excerto + capa (`/api/cover` nova), canonical `/c/*` e `/b/*`, áreas com `noindex`, sitemap com as novas formas / per-page SEO with real previews
+- [x] i18n: 1 nova + 10 removidas + 2 reescritas × 8 idiomas — 2112 chaves, 0 em falta
+
 ### v2.36 — rubricas nos trabalhos, PDFs offline + voz nativa (APK), cache alargada (2026-09-22)
 - [x] **Rubricas nos trabalhos**: rubrica opcional no editor de aulas (até 10 critérios com pontos máximos) — a correcção passa a ter pontos por critério e **calcula a nota automaticamente** (0–100%) / assignment rubrics with auto-computed grade
 - [x] **Decomposição da nota para o estudante**: entregas corrigidas mostram pontos por critério (`pontos/máx.` + barras) por baixo da nota final / rubric breakdown shown to the student

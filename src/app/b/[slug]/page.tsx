@@ -77,7 +77,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       siteName: 'Carsai LMS',
       type: 'article',
       publishedTime: post.created_at || undefined,
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: post.title }],
+      // v2.37: capa REAL do post (servida por /api/cover) — prévia com imagem
+      images: [{ url: `/api/cover/${post.id}`, width: 1200, height: 630, alt: post.title }],
     },
     twitter: { card: 'summary_large_image', title: post.title, description },
   }

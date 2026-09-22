@@ -49,8 +49,23 @@ export function defaultModelFor(provider: string): string {
 }
 
 /** Igual ao callProvider mas devolve também o MOTIVO da falha de cada tentativa
- *  (v2.30 — diagnóstico: "porque é que diz que não há provedor?"). */
+ *  (v2.30 — diagnóstico: "porque é que diz que não há provedor?").
+ *  v2.37: se o provedor configurado falhar, tenta a cadeia de provedores por env. */
 export async function callProviderDetailed(cfg: Record<string, any>, messages: ChatMsg[]): Promise<{ text: string | null; error: string | null }> {
+  const first = await callConfiguredProviderDetailed(cfg, messages)
+  if (first.text) return first
+  const configured = String(cfg?.chatbot_provider || 'zai')
+  const reasons = [first.error || 'provedor configurado sem resposta']
+  for (const name of envProviderChain()) {
+    if (configured === name || (configured === 'zai' && name === 'zai-env')) continue // já tentado acima
+    const r = await callNamedProvider(name, messages, cfg)
+    if (r.text) return r
+    reasons.push(`${name}: ${r.error || 'sem resposta'}`)
+  }
+  return { text: null, error: reasons.join(' · ') }
+}
+
+async function callConfiguredProviderDetailed(cfg: Record<string, any>, messages: ChatMsg[]): Promise<{ text: string | null; error: string | null }> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '') || defaultModelFor(provider)
@@ -149,6 +164,74 @@ async function tryOpenAICompat(url: string, _key: string, _model: string, messag
 /** Devolve o texto da IA ou null se nenhum provedor responder. */
 export async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Promise<string | null> {
   return (await callProviderDetailed(cfg, messages)).text
+}
+
+// ─── v2.37: cadeia de fallback por variáveis de ambiente ───
+// O chat NÃO tem mais respostas locais (CarsaiBrain só fornece CONTEXTO à IA).
+// Se o provedor configurado no painel falhar, tentamos automaticamente os
+// provedores que tenham chaves em variáveis de ambiente (Vercel).
+
+/** Provedores com credenciais em variáveis de ambiente, por ordem de tentativa. */
+export function envProviderChain(): string[] {
+  const list: string[] = []
+  if (process.env.ZAI_BASE_URL) list.push('zai-env')
+  if (process.env.OPENROUTER_API_KEY) list.push('openrouter')
+  if (process.env.GROQ_API_KEY) list.push('groq')
+  if (process.env.OPENAI_API_KEY) list.push('openai')
+  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) list.push('gemini')
+  return list
+}
+
+/** Chama um provedor pelo NOME (independente da config do painel) — usado no fallback env. */
+export async function callNamedProvider(name: string, messages: ChatMsg[], cfg: Record<string, any> = {}): Promise<{ text: string | null; error: string | null }> {
+  switch (name) {
+    case 'zai-env': {
+      const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
+      if (!base) return { text: null, error: 'ZAI_BASE_URL não definido' }
+      const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
+      const model = process.env.ZAI_MODEL || DEFAULT_MODELS.zai
+      return tryOpenAICompat(`${base}/chat/completions`, key, model, messages,
+        { model, messages, max_tokens: 2000, temperature: 0.7 },
+        { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) })
+    }
+    case 'openrouter': {
+      const key = process.env.OPENROUTER_API_KEY || ''
+      if (!key) return { text: null, error: 'OPENROUTER_API_KEY não definida' }
+      const model = String(cfg?.chatbot_model || '') || DEFAULT_MODELS.openrouter
+      return tryOpenAICompat('https://openrouter.ai/api/v1/chat/completions', key, model, messages,
+        { model, messages, max_tokens: 2000, temperature: 0.7 },
+        { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` })
+    }
+    case 'groq': {
+      const key = process.env.GROQ_API_KEY || ''
+      if (!key) return { text: null, error: 'GROQ_API_KEY não definida' }
+      const model = String(cfg?.chatbot_model || '') || DEFAULT_MODELS.groq
+      return tryOpenAICompat('https://api.groq.com/openai/v1/chat/completions', key, model, messages,
+        { model, messages, max_tokens: 2000, temperature: 0.7 },
+        { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` })
+    }
+    case 'openai': {
+      const key = process.env.OPENAI_API_KEY || ''
+      if (!key) return { text: null, error: 'OPENAI_API_KEY não definida' }
+      const model = String(cfg?.chatbot_model || '') || DEFAULT_MODELS.openai
+      return tryOpenAICompat('https://api.openai.com/v1/chat/completions', key, model, messages,
+        { model, messages, max_tokens: 2000, temperature: 0.7 },
+        { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` })
+    }
+    case 'gemini': {
+      const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || ''
+      if (!key) return { text: null, error: 'GEMINI_API_KEY não definida' }
+      const model = DEFAULT_MODELS.gemini
+      const sys = messages.find((m) => m.role === 'system')?.content || ''
+      const body = {
+        contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
+      }
+      return tryGeminiDirect(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, body)
+    }
+    default:
+      return { text: null, error: `provedor desconhecido: ${name}` }
+  }
 }
 
 // ─── v2.13: embeddings para a base de conhecimento (RAG) ───────────

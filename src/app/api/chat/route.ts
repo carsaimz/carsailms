@@ -5,8 +5,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
-import { getEmbedding, cosineSim, defaultModelFor } from '@/lib/ai-provider'
-import { localBrainReply, type BrainInput } from '@/lib/carsai-brain'
+import { getEmbedding, cosineSim, callProviderDetailed, defaultModelFor, envProviderChain, type ChatMsg as ProviderMsg } from '@/lib/ai-provider'
 import type { Profile, Course } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -153,68 +152,11 @@ async function retrieveKnowledge(question: string, cfg: Record<string, unknown>)
 }
 
 /**
- * v2.14 — CarsaiBrain: motor local de conversação multilingue (ver src/lib/carsai-brain.ts).
- * Detecta o idioma de cada mensagem, classifica a intenção com matching difuso,
- * usa o contexto do banco (catálogo, pontos, streak) e os trechos RAG.
+ * v2.37 — CarsaiBrain deixa de responder: é apenas FONTE DE CONTEXTO.
+ * O dbContext (catálogo, pontos, streak) e os trechos RAG vão no system prompt
+ * para a IA real usar; sem provedor disponível, devolvemos erro explícito
+ * ('no_provider') em vez de respostas locais.
  */
-function localFallbackReply(question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>): string {
-  return localBrainReply({
-    question,
-    dbContext,
-    ragText,
-    uiLang: brain?.uiLang || 'pt',
-    pageTitle: brain?.pageTitle || '',
-    history: (brain?.history || []) as { role: string; content: string }[],
-  })
-}
-
-async function callZaiViaEnv(messages: ChatMsg[]): Promise<string | null> {
-  // Fallback produção (Vercel): API OpenAI-compatível com variáveis de ambiente
-  const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
-  const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
-  if (!base) return null
-  try {
-    const resp = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-      body: JSON.stringify({ messages, max_tokens: 1024, temperature: 0.7 }),
-    })
-    if (!resp.ok) {
-      console.error(`[chat] ZAI env HTTP ${resp.status}`)
-      return null
-    }
-    const json = await resp.json()
-    return json?.choices?.[0]?.message?.content || null
-  } catch {
-    return null
-  }
-}
-
-/**
- * v2.15 — API pública Z.ai (GLM) usando a chatbot_api_key configurada no painel admin.
- * Antes esta key era ignorada no provider 'zai' (só SDK local/env) — o admin configurava
- * e o bot caía sempre para o motor local. Endpoint OpenAI-compatível: api.z.ai/api/paas/v4
- */
-async function callZaiViaAdminKey(apiKey: string, model: string, messages: ChatMsg[]): Promise<string | null> {
-  if (!apiKey) return null
-  const base = 'https://api.z.ai/api/paas/v4'
-  try {
-    const resp = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: model || 'glm-4.5-flash', messages, max_tokens: 1024, temperature: 0.7 }),
-    })
-    if (!resp.ok) {
-      const txt = await resp.text().catch(() => '')
-      console.error(`[chat] Z.ai admin-key HTTP ${resp.status}: ${txt.slice(0, 200)}`)
-      return null
-    }
-    const json = await resp.json()
-    return json?.choices?.[0]?.message?.content || null
-  } catch {
-    return null
-  }
-}
 
 // ─── v2.9: streaming (token a token) ─────────────────────────
 
@@ -277,8 +219,10 @@ async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerato
   if (content) yield content
 }
 
-/** Gerador principal: escolhe o melhor caminho de streaming por provedor; fallback local (CarsaiBrain). */
-async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>, onMode?: (m: 'provider' | 'local') => void): AsyncGenerator<string> {
+/** Gerador principal (v2.37): provedor configurado → cadeia por env → ERRO explícito.
+ *  Nunca responde localmente: sem IA disponível, lança 'no_provider' que chega ao
+ *  widget como evento de erro (traduzido no cliente com cb.noProvider). */
+async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): AsyncGenerator<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '')
@@ -294,7 +238,7 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
           try { for await (const d of streamOpenAICompat(base, key, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai env falhou:', e instanceof Error ? e.message : e) }
         }
       }
-      // v2.15: a key do painel admin passa a funcionar também no provider Z.ai (GLM público)
+      // a key do painel admin funciona também no provider Z.ai (GLM público)
       if (!emitted && apiKey) {
         try { for await (const d of streamOpenAICompat('https://api.z.ai/api/paas/v4', apiKey, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai admin-key falhou:', e instanceof Error ? e.message : e) }
       }
@@ -314,7 +258,7 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
       const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
       if (base) {
         try {
-          // v2.30: modelo por omissão por provedor (Groq/OpenRouter não têm gpt-4o-mini)
+          // modelo por omissão por provedor (Groq/OpenRouter não têm gpt-4o-mini)
           for await (const d of streamOpenAICompat(base, apiKey, model || defaultModelFor(provider), messages)) { emitted = true; yield d }
         } catch (e) { console.error(`[chat] ${provider} falhou:`, e instanceof Error ? e.message : e) }
       } else {
@@ -323,7 +267,55 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], qu
     }
   } catch (e) { console.error('[chat] stream geral:', e instanceof Error ? e.message : e) }
 
-  if (!emitted) { try { onMode?.('local') } catch { /* ignore */ } yield localFallbackReply(question, dbContext, ragText, brain) }
+  // v2.37: fallback por variáveis de ambiente (qualquer provedor com chave)
+  if (!emitted) {
+    for (const name of envProviderChain()) {
+      if (name === provider || (provider === 'zai' && name === 'zai-env')) continue // já tentado acima
+      try {
+        for await (const d of streamNamedProvider(name, messages)) { emitted = true; yield d }
+        if (emitted) { console.error(`[chat] respondido via fallback env: ${name}`); break }
+      } catch (e) { console.error(`[chat] fallback env ${name} falhou:`, e instanceof Error ? e.message : e) }
+    }
+  }
+
+  if (!emitted) throw new Error('no_provider')
+}
+
+/** Streaming por NOME de provedor (cadeia env) — usa o modelo por omissão de cada um. */
+async function* streamNamedProvider(name: string, messages: ChatMsg[]): AsyncGenerator<string> {
+  switch (name) {
+    case 'zai-env': {
+      const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
+      if (!base) return
+      const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
+      yield* streamOpenAICompat(base, key, process.env.ZAI_MODEL || 'glm-4.5-flash', messages)
+      return
+    }
+    case 'openrouter':
+    case 'groq':
+    case 'openai': {
+      const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
+      const keys: Record<string, string> = { openai: process.env.OPENAI_API_KEY || '', groq: process.env.GROQ_API_KEY || '', openrouter: process.env.OPENROUTER_API_KEY || '' }
+      if (!keys[name]) return
+      yield* streamOpenAICompat(bases[name], keys[name], defaultModelFor(name), messages)
+      return
+    }
+    case 'gemini': {
+      const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || ''
+      if (!key) return
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=${key}`
+      const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
+        }),
+      })
+      if (resp.ok) yield* iterUpstreamSSE(resp, 'gemini')
+      return
+    }
+    default: return
+  }
 }
 
 /** Resposta SSE com deltas de texto para o widget; acumula o texto e chama onDone no fim. */
@@ -336,8 +328,9 @@ function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full
       try {
         for await (const chunk of gen) { full += chunk; send({ t: chunk }) }
         send({ done: true, provider, engine: meta?.engine || provider })
-      } catch {
-        try { send({ done: true, error: 'Erro durante a resposta' }) } catch { /* cliente desconectou */ }
+      } catch (e) {
+        // v2.37: erros viajam com a mensagem real (ex.: 'no_provider' — traduzido no widget)
+        try { send({ done: true, error: e instanceof Error && e.message ? e.message : 'Erro durante a resposta' }) } catch { /* cliente desconectou */ }
       }
       try { onDone?.(full) } catch { /* log nunca falha o stream */ }
       try { controller.close() } catch { /* ignore */ }
@@ -353,74 +346,13 @@ function sseStream(gen: AsyncGenerator<string>, provider: string, onDone?: (full
   })
 }
 
-async function callProvider(cfg: Record<string, any>, messages: ChatMsg[], question: string, dbContext: string, ragText = '', brain?: Partial<BrainInput>): Promise<string> {
-  const provider = String(cfg.chatbot_provider || 'zai')
-  const apiKey = String(cfg.chatbot_api_key || '')
-  const model = String(cfg.chatbot_model || '')
-
-  if (provider === 'zai') {
-    // 1) Z.ai (GLM) via z-ai-web-dev-sdk — config em .z-ai-config (projecto, home ou /etc)
-    try {
-
-      const ZAI = (await import('z-ai-web-dev-sdk')).default
-      const zai = await ZAI.create()
-      const completion = await zai.chat.completions.create({
-
-        messages: messages as any,
-        ...(model && model !== 'glm-4.5-flash' ? { model } : {}),
-      })
-      const content = completion.choices[0]?.message?.content
-      if (content) return content
-    } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
-    // 2) Variáveis de ambiente ZAI_BASE_URL / ZAI_API_KEY (produção Vercel)
-    const viaEnv = await callZaiViaEnv(messages)
-    if (viaEnv) return viaEnv
-    // 3) v2.15: chatbot_api_key do painel admin — API pública Z.ai (GLM)
-    const viaAdmin = await callZaiViaAdminKey(apiKey, model, messages)
-    if (viaAdmin) return viaAdmin
-    // 4) CarsaiBrain local (multilingue, com contexto do banco)
-    return localFallbackReply(question, dbContext, ragText, brain)
-  }
-
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  let url = ''
-  let body: unknown
-
-  if (provider === 'gemini') {
-    url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:generateContent?key=${apiKey}`
-    body = {
-      contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
-    }
-  } else {
-    // OpenAI-compatível: openai, groq, openrouter, custom
-    const bases: Record<string, string> = {
-      openai: 'https://api.openai.com/v1',
-      groq: 'https://api.groq.com/openai/v1',
-      openrouter: 'https://openrouter.ai/api/v1',
-    }
-    const base = provider === 'custom' ? String(cfg.chatbot_base_url || '').replace(/\/$/, '') : bases[provider]
-    if (!base) return localFallbackReply(question, dbContext, ragText, brain)
-    url = `${base}/chat/completions`
-    headers['Authorization'] = `Bearer ${apiKey}`
-    body = { model: model || defaultModelFor(provider), messages, max_tokens: 1024, temperature: 0.7 }
-  }
-
-  try {
-    const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
-    if (!resp.ok) {
-      const txt = await resp.text().catch(() => '')
-      console.error(`[chat] provider ${provider} HTTP ${resp.status}: ${txt.slice(0, 200)}`)
-      return localFallbackReply(question, dbContext, ragText, brain)
-    }
-    const json = await resp.json()
-    if (provider === 'gemini') {
-      return json?.candidates?.[0]?.content?.parts?.[0]?.text || localFallbackReply(question, dbContext, ragText, brain)
-    }
-    return json?.choices?.[0]?.message?.content || localFallbackReply(question, dbContext, ragText, brain)
-  } catch {
-    return localFallbackReply(question, dbContext, ragText, brain)
-  }
+/** v2.37: caminho não-streaming — usa callProviderDetailed (cadeia completa:
+ *  provedor configurado → env). Devolve null quando NENHUMA IA responde —
+ *  o POST devolve 503 'no_provider'; não há resposta local. */
+async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Promise<string | null> {
+  const r = await callProviderDetailed(cfg, messages as ProviderMsg[])
+  if (!r.text) console.error(`[chat] sem IA disponível: ${r.error}`)
+  return r.text
 }
 
 export async function POST(req: NextRequest) {
@@ -434,12 +366,6 @@ export async function POST(req: NextRequest) {
   const { user } = await getSessionUser()
   const cfg = await getChatbotConfig()
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || ''
-  // v2.14: idioma da UI + histórico leve para o CarsaiBrain (fallback local)
-  const brain: Partial<BrainInput> = {
-    uiLang: String(body.lang || 'pt'),
-    pageTitle: String(page.title || '').slice(0, 120),
-    history: messages.slice(-6).map((m: ChatMsg) => ({ role: m.role, content: String(m.content).slice(0, 400) })),
-  }
 
   if (cfg.chatbot_enabled === false && user?.role !== 'admin') {
     return NextResponse.json({ error: 'Chatbot desactivado pelo administrador.' }, { status: 403 })
@@ -490,12 +416,18 @@ export async function POST(req: NextRequest) {
   if (body.stream === true) {
     const provider = String(cfg.chatbot_provider || 'zai')
     const meta = { engine: provider }
-    const gen = streamProvider(cfg, payload, lastUser, dbContext, ragText, brain, (m) => { if (m === 'local') meta.engine = 'local' })
+    const gen = streamProvider(cfg, payload)
     return sseStream(gen, provider, (full) =>
       logChat(user?.id || null, lastUser, full, meta.engine, page.route), meta)
   }
 
-  const reply = await callProvider(cfg, payload, lastUser, dbContext, ragText, brain)
+  const reply = await callProvider(cfg, payload)
+  // v2.37: sem IA disponível → 503 com código 'no_provider' (traduzido no widget);
+  // NUNCA há resposta local — o CarsaiBrain é apenas contexto no system prompt.
+  if (!reply) {
+    logChat(user?.id || null, lastUser, '', 'none', page.route)
+    return NextResponse.json({ error: 'no_provider' }, { status: 503 })
+  }
   logChat(user?.id || null, lastUser, reply, String(cfg.chatbot_provider || 'zai'), page.route)
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
 }

@@ -1,3 +1,23 @@
+## [v2.37.0] — 2026-09-22
+
+### Critical fixes
+- fix: **NAVIGATION RESTORED (critical)** — since v2.35 **every page stayed stuck on the home view** (the URL changed but the view didn't): the component that replaced the router bootstrap in v2.35 **lost the `initRouter` call and the session/settings loading**. All restored (`initRouter` + `loadSession` + `loadSettings` + OAuth callback) — URLs like `/courses`, `/blog`, `/student/*`, `/admin/*` render the right pages again and the session loads
+- fix: **hero logo** — the hero tile used `/logo.svg`, which was the **third-party z.ai logo**; it now uses `/logo.png` (the official CARSAI LMS mark, black/red) and `logo.svg` was replaced with an **own vector mark** (C + graduation cap)
+- fix: **Chatbot really uses AI** — the CarsaiBot **always answers via AI**; **CarsaiBrain no longer answers** — it is now only a **context source** (catalogue, gamification, current page, RAG lesson excerpts) in the AI's system prompt. With no provider available the widget shows a **clear, translated error message** (`cb.noProvider`) — no more fake local answers
+
+### New features
+- feat: **on-device AI removed (owner request)** — the "On-device AI" panel (transformers.js, ~100–350 MB downloads that never finished and were never used) was **removed entirely** (`src/lib/on-device-ai.ts` deleted, widget UI simplified, `cb.od*` keys removed from all 8 dictionaries)
+- feat: **env-based provider fallback chain** — if the provider configured in the admin panel fails, the bot **automatically** tries any provider with an environment key, in order: `ZAI_BASE_URL` → `OPENROUTER_API_KEY` → `GROQ_API_KEY` → `OPENAI_API_KEY` → `GEMINI_API_KEY`; the same applies to assisted quiz generation and to **Admin → Chatbot → Test** (now shows the env chain)
+- feat: **slug-based URLs (owner request)** — courses, posts, paths and categories now use **slugs instead of ids**: `/course/<slug>`, `/post/<slug>`, `/path/<slug>` and `/courses?cat=<slug>`; cards (catalogue, paths, blog, instructor) and student shortcuts navigate by slug; the old `/course?id=…` formats keep working (QR codes and shares stay valid)
+- feat: **per-page SEO (owner request)** — every public URL now has its **own title, description and image** (`generateMetadata` on the catch-all): browser tab, Google and social previews; **courses** with the real thumbnail (`/api/thumb/[id]`) and canonical to `/c/<slug>`; **posts** with **excerpt and real cover** (new route `/api/cover/[id]`) and canonical to `/b/<slug>`; authenticated areas get `noindex`
+
+### Changes
+- chore: sitemap.xml updated — includes `/course/<slug>`, `/post/<slug>` and `/path/<slug>` (besides `/c/*` and `/b/*`), posts with cover and published paths
+- chore: chatbot widget simplified — the footer shows the **real engine** (GLM, Groq, OpenRouter, Gemini, …); server errors travel as codes (`no_provider`) and are translated on the client
+- chore: admin hints rewritten in 8 languages — they explain the env fallback chain and that **only the AI answers** (CarsaiBrain is context)
+- chore: **1 new + 10 removed + 2 rewritten i18n keys × 8 languages** (`cb.noProvider`, `cb.od*` out, `ad.aiHint`/`ad.providerHint`) — 2112 keys, 0 missing
+- chore: bump 2.37.0 (`android-versionCode` 23700)
+
 ## [v2.36.0] — 2026-09-22
 
 ### New features

@@ -1,3 +1,23 @@
+## [v2.37.0] — 2026-09-22
+
+### Correcções críticas
+- fix: **NAVEGAÇÃO RESTAURADA (crítico)** — desde a v2.35 que **qualquer página ficava presa no home** (o URL mudava mas a vista não): o componente que substituiu o inicializador do router na v2.35 **perdeu a chamada `initRouter` e o carregamento da sessão/definições**. Tudo restaurado (`initRouter` + `loadSession` + `loadSettings` + callback OAuth) — os URLs `/courses`, `/blog`, `/student/*`, `/admin/*` etc. voltam a renderizar as páginas certas e a sessão carrega / critical routing fix
+- fix: **logo do herói** — o azulejo do herói usava `/logo.svg`, que era o **logótipo de terceiros z.ai**; agora usa `/logo.png` (a marca oficial CARSAI LMS, preto/vermelho) e o `logo.svg` foi substituído por uma **marca vetorial própria** (C + capa de formando) / hero shows the real platform logo
+- fix: **Chatbot usa IA a sério** — o CarsaiBot **responde SEMPRE por IA**; o **CarsaiBrain deixou de responder** — passa a ser apenas **fonte de contexto** (catálogo, gamificação, página actual, trechos RAG das aulas) no system prompt da IA. Sem nenhum provedor disponível o widget mostra uma **mensagem de erro clara traduzida nos 8 idiomas** (`cb.noProvider`) — nunca mais respostas locais "falsas" / CarsaiBrain is context-only, AI always answers
+
+### Novas funcionalidades
+- feat: **IA on-device removida (pedido do dono)** — o painel "IA no dispositivo" (transformers.js, downloads de ~100–350 MB que nunca terminavam e não eram usados) foi **apagado por completo** (`src/lib/on-device-ai.ts` eliminado, UI do widget simplificada, chaves `cb.od*` removidas dos 8 dicionários) / on-device AI removed
+- feat: **cadeia de provedores por variáveis de ambiente** — se o provedor configurado no painel falhar, o bot tenta **automaticamente** qualquer provedor com chave no ambiente, pela ordem: `ZAI_BASE_URL` → `OPENROUTER_API_KEY` → `GROQ_API_KEY` → `OPENAI_API_KEY` → `GEMINI_API_KEY`; o mesmo para a geração assistida de quizzes e para o diagnóstico **Admin → Chatbot → Testar** (agora mostra a cadeia env) / env-based provider fallback chain
+- feat: **slugs nos URLs (pedido do dono)** — cursos, posts, trilhas e categorias passam a usar **slugs em vez de ids**: `/course/<slug>`, `/post/<slug>`, `/path/<slug>` e `/courses?cat=<slug>`; os cartões (catálogo, trilhas, blog, formador) e os atalhos do estudante navegam pelo slug; os formatos antigos `/course?id=…` continuam a funcionar (compatibilidade com QR codes e partilhas) / slug-based URLs everywhere
+- feat: **SEO por página (pedido do dono)** — cada URL público tem agora **título, descrição e imagem próprios** (`generateMetadata` no catch-all): aba do navegador, Google e prévias sociais; **cursos** com thumbnail real (`/api/thumb/[id]`) e canonical para `/c/<slug>`; **posts** com **excerto e capa real** (nova rota `/api/cover/[id]`) e canonical para `/b/<slug>`; áreas autenticadas ficam com `noindex` / per-page SEO with real OG images
+
+### Alterações
+- chore: sitemap.xml actualizado — inclui `/course/<slug>`, `/post/<slug>` e `/path/<slug>` (além de `/c/*` e `/b/*`), posts com capa e trilhas publicadas
+- chore: widget do chatbot simplificado — rodapé mostra o **motor real** (GLM, Groq, OpenRouter, Gemini, …); os erros do servidor chegam com código (`no_provider`) e são traduzidos no cliente
+- chore: dicas do admin reescritas nos 8 idiomas — explicam a cadeia de fallback env e que **só a IA responde** (o CarsaiBrain é contexto)
+- chore: **1 chave i18n nova + 10 removidas + 2 reescritas × 8 idiomas** (`cb.noProvider`, `cb.od*` fora, `ad.aiHint`/`ad.providerHint`) — 2112 chaves, 0 em falta
+- chore: bump 2.37.0 (`android-versionCode` 23700)
+
 ## [v2.36.0] — 2026-09-22
 
 ### Novas funcionalidades

@@ -18,7 +18,7 @@
     cordova platform add android
     cordova build android --release --buildConfig=build.json
 -->
-<widget id="com.carsaimz.lms" version="2.36.0" android-versionCode="23600"
+<widget id="com.carsaimz.lms" version="2.37.0" android-versionCode="23700"
         xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
   <name>Carsai LMS</name>
   <description>

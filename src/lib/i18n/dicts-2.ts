@@ -850,8 +850,8 @@ export const FR: Dict = {
   'ad.chatTestHint': 'Teste la chaîne de fournisseurs dans le même ordre que le chat et affiche le résultat de chaque tentative (latence et erreur).',
   'ad.chatTestRun': 'Tester la connexion',
   'ad.chatTestOk': 'Connexion opérationnelle via',
-  'ad.chatTestAllFail': 'Aucun fournisseur n\'a répondu — pour l\'instant, le bot répond via le moteur local (CarsaiBrain). Corrigez la configuration ci-dessus.',
-  'ad.chatTestLocal': 'Repli garanti : CarsaiBrain répond toujours, même sans fournisseurs.',
+  'ad.chatTestAllFail': 'Aucun fournisseur n\'a répondu — sans IA configurée, CarsaiBot renvoie une erreur claire aux utilisateurs. Corrigez la configuration ci-dessus (ou définissez des clés d\'environnement sur Vercel).',
+  'ad.chatTestLocal': 'Pas de moteur local : CarsaiBrain ne fournit que le contexte (catalogue, leçons, page actuelle) à l\'IA — seuls les fournisseurs répondent.',
   'tp.badge': 'Carsai LMS — Formateur',
   'tp.coursesCount': '{n} cours publiés',
   'tp.enrollments': '{n} inscriptions',
@@ -889,18 +889,8 @@ export const FR: Dict = {
   'cb.q2': 'Comment m\'inscrire ?',
   'cb.q3': 'Prix et paiements',
   'cb.q4': 'Comment gagner des points ?',
-  'cb.odTitle': 'IA sur l\'appareil',
-  'cb.odDesc': 'Exécute un petit modèle dans votre navigateur (sans serveur). Le téléchargement n\'a lieu qu\'une fois et est mis en cache.',
-  'cb.odMulti': 'Multilingue (recommandé)',
-  'cb.odSmall': 'Ultra-léger (anglais)',
-  'cb.odLoad': 'Activer et télécharger',
-  'cb.odLoading': 'Téléchargement du modèle…',
-  'cb.odReady': 'IA sur l\'appareil prête — les réponses utilisent le modèle local.',
-  'cb.odOff': 'Désactiver',
-  'cb.odError': 'Impossible de charger le modèle — vérifiez votre connexion.',
-  'cb.odUnsupported': 'Ce navigateur ne prend pas en charge l\'IA sur l\'appareil.',
   'ad.aiHintTitle': 'Vous voulez des réponses IA complètes et illimitées ?',
-  'ad.aiHint': 'Configurez un fournisseur ci-dessous. OpenRouter propose des modèles gratuits (ex. meta-llama/llama-3.3-70b-instruct:free) qui répondent dans toutes les langues avec une qualité totale — créez une clé et collez-la ici. Sans fournisseur, le CarsaiBrain local répond dans les 8 langues de la plateforme.',
+  'ad.aiHint': 'Choisissez un fournisseur ci-dessous et collez la clé — ex. : OpenRouter propose des modèles gratuits (meta-llama/llama-3.3-70b-instruct:free) avec une qualité totale. Les clés via variables d’environnement sur Vercel fonctionnent aussi automatiquement (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). CarsaiBrain ne fournit que le contexte (catalogue, leçons, page actuelle) à l’IA — seule l’IA répond.',
   'n.knowledge': 'Base de connaissances',
   'kn.title': 'Base de connaissances',
   'kn.subtitle': 'Le cerveau propre du CarsaiBot — indexez le contenu de vos cours pour que l\'IA réponde à partir des leçons réelles.',
@@ -1464,9 +1454,13 @@ export const FR: Dict = {
   'pdf.saved': 'PDF enregistré sur l’appareil',
   'pdf.saveErr': 'Impossible d’enregistrer le PDF',
   'pdf.savedHint': 'Disponible hors ligne dans le stockage de l’app.',
-}
+  'ad.providerHint': 'Z.ai fonctionne sans clé (SDK intégré ; sur Vercel, définissez ZAI_BASE_URL et ZAI_API_KEY). Si le fournisseur choisi échoue, CarsaiBot essaie automatiquement tout fournisseur ayant une clé d’environnement. Sans aucun, il renvoie une erreur claire — pas de réponses locales.',
+  // v2.37
+  'cb.noProvider': 'Aucun fournisseur d’IA n’est configuré — l’administrateur doit choisir un fournisseur et une clé dans Admin → Paramètres → Chatbot.',
 
-// Alemão
+
+
+}
 export const DE: Dict = {
 
   // v2.33 — Kostenpflichtiges Zertifikat (250 MT) + MZN→USD-Umrechnung + neueste Beiträge
@@ -2314,8 +2308,8 @@ export const DE: Dict = {
   'ad.chatTestHint': 'Testet die Anbieterkette in derselben Reihenfolge wie im Chat und zeigt jedes Ergebnis (Latenz und Fehler).',
   'ad.chatTestRun': 'Verbindung testen',
   'ad.chatTestOk': 'Verbindung aktiv über',
-  'ad.chatTestAllFail': 'Kein Anbieter hat geantwortet — vorerst antwortet der Bot über die lokale Engine (CarsaiBrain). Korrigieren Sie die Konfiguration oben.',
-  'ad.chatTestLocal': 'Garantierter Fallback: CarsaiBrain antwortet immer, auch ohne Anbieter.',
+  'ad.chatTestAllFail': 'Kein Anbieter hat geantwortet — ohne konfigurierte KI gibt der CarsaiBot den Nutzern eine klare Fehlermeldung. Korrigiere die Konfiguration oben (oder setze Umgebungsvariablen auf Vercel).',
+  'ad.chatTestLocal': 'Keine lokale Engine: CarsaiBrain liefert der KI nur Kontext (Katalog, Lektionen, aktuelle Seite) — nur Anbieter antworten.',
   'tp.badge': 'Carsai LMS — Dozent',
   'tp.coursesCount': '{n} veröffentlichte Kurse',
   'tp.enrollments': '{n} Anmeldungen',
@@ -2353,18 +2347,8 @@ export const DE: Dict = {
   'cb.q2': 'Wie melde ich mich an?',
   'cb.q3': 'Preise und Zahlungen',
   'cb.q4': 'Wie verdiene ich Punkte?',
-  'cb.odTitle': 'KI auf dem Gerät',
-  'cb.odDesc': 'Führt ein kleines Modell in Ihrem Browser aus (kein Server). Der Download erfolgt einmal und wird zwischengespeichert.',
-  'cb.odMulti': 'Mehrsprachig (empfohlen)',
-  'cb.odSmall': 'Ultraleicht (Englisch)',
-  'cb.odLoad': 'Aktivieren und herunterladen',
-  'cb.odLoading': 'Modell wird heruntergeladen…',
-  'cb.odReady': 'KI auf dem Gerät bereit — Antworten nutzen das lokale Modell.',
-  'cb.odOff': 'Ausschalten',
-  'cb.odError': 'Modell konnte nicht geladen werden — Verbindung prüfen.',
-  'cb.odUnsupported': 'Dieser Browser unterstützt keine KI auf dem Gerät.',
   'ad.aiHintTitle': 'Möchten Sie vollständige, unbegrenzte KI-Antworten?',
-  'ad.aiHint': 'Konfigurieren Sie unten einen Anbieter. OpenRouter bietet kostenlose Modelle (z. B. meta-llama/llama-3.3-70b-instruct:free), die in allen Sprachen mit voller Qualität antworten — einfach Schlüssel erstellen und hier einfügen. Ohne Anbieter antwortet das lokale CarsaiBrain in den 8 Sprachen der Plattform.',
+  'ad.aiHint': 'Wähle unten einen Anbieter und füge den Schlüssel ein — z. B. hat OpenRouter kostenlose Modelle (meta-llama/llama-3.3-70b-instruct:free) mit voller Qualität. Auch Umgebungsvariablen auf Vercel wirken automatisch (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). CarsaiBrain liefert der KI nur Kontext (Katalog, Lektionen, aktuelle Seite) — nur die KI antwortet.',
   'n.knowledge': 'Wissensbasis',
   'kn.title': 'Wissensbasis',
   'kn.subtitle': 'Das eigene Gehirn des CarsaiBot — indexieren Sie Kursinhalte, damit die KI aus echten Lektionen antwortet.',
@@ -2928,9 +2912,13 @@ export const DE: Dict = {
   'pdf.saved': 'PDF auf dem Gerät gespeichert',
   'pdf.saveErr': 'PDF konnte nicht gespeichert werden',
   'pdf.savedHint': 'Offline im App-Speicher verfügbar.',
-}
+  'ad.providerHint': 'Z.ai funktioniert ohne Schlüssel (integriertes SDK; auf Vercel ZAI_BASE_URL und ZAI_API_KEY setzen). Schlägt der gewählte Anbieter fehl, probiert CarsaiBot automatisch jeden Anbieter mit Umgebungsschlüssel. Ohne einen davon gibt es eine klare Fehlermeldung — keine lokalen Antworten.',
+  // v2.37
+  'cb.noProvider': 'Kein KI-Anbieter konfiguriert — der Administrator muss unter Admin → Einstellungen → Chatbot Anbieter und Schlüssel festlegen.',
 
-// Árabe (RTL)
+
+
+}
 export const AR: Dict = {
 
   // v2.33 — شهادة مدفوعة (250 MT) + تحويل MZN→USD + أحدث المقالات
@@ -3778,8 +3766,8 @@ export const AR: Dict = {
   'ad.chatTestHint': 'يجرّب سلسلة المزودين بنفس ترتيب الدردشة ويعرض نتيجة كل محاولة (زمن الاستجابة والخطأ).',
   'ad.chatTestRun': 'اختبار الاتصال',
   'ad.chatTestOk': 'الاتصال يعمل عبر',
-  'ad.chatTestAllFail': 'لم يرد أي مزود — في الوقت الحالي يرد البوت عبر المحرك المحلي (CarsaiBrain). صحّح الإعدادات أعلاه.',
-  'ad.chatTestLocal': 'احتياطي مضمون: CarsaiBrain يرد دائماً، حتى بدون مزودين.',
+  'ad.chatTestAllFail': 'لم يرد أي مزود — بدون ذكاء اصطناعي مُهيَّأ، يعيد CarsaiBot خطأً واضحاً للمستخدمين. صحّح الإعدادات أعلاه (أو عيّن المفاتيح في متغيرات البيئة على Vercel).',
+  'ad.chatTestLocal': 'لا يوجد محرك محلي: يرسل CarsaiBrain السياق فقط (الكتالوج، الدروس، الصفحة الحالية) إلى الذكاء الاصطناعي — المزودون وحدهم يجيبون.',
   'tp.badge': 'Carsai LMS — مدرّب',
   'tp.coursesCount': '{n} دورات منشورة',
   'tp.enrollments': '{n} تسجيلات',
@@ -3817,18 +3805,8 @@ export const AR: Dict = {
   'cb.q2': 'كيف أسجّل؟',
   'cb.q3': 'الأسعار والمدفوعات',
   'cb.q4': 'كيف أربح النقاط؟',
-  'cb.odTitle': 'ذكاء اصطناعي على الجهاز',
-  'cb.odDesc': 'يشغّل نموذجاً صغيراً في متصفحك (بدون خادم). يتم التحميل مرة واحدة ويُحفظ في الذاكرة المؤقتة.',
-  'cb.odMulti': 'متعدد اللغات (موصى به)',
-  'cb.odSmall': 'فائق الخفة (الإنجليزية)',
-  'cb.odLoad': 'تفعيل وتحميل',
-  'cb.odLoading': 'جارٍ تحميل النموذج…',
-  'cb.odReady': 'الذكاء على الجهاز جاهز — ستستخدم الردود النموذج المحلي.',
-  'cb.odOff': 'إيقاف',
-  'cb.odError': 'تعذر تحميل النموذج — تحقق من الاتصال.',
-  'cb.odUnsupported': 'هذا المتصفح لا يدعم الذكاء الاصطناعي على الجهاز.',
   'ad.aiHintTitle': 'تريد إجابات ذكاء اصطناعي كاملة وغير محدودة؟',
-  'ad.aiHint': 'قم بتكوين مزود أدناه. يوفر OpenRouter نماذج مجانية (مثل meta-llama/llama-3.3-70b-instruct:free) تجيب بجميع اللغات بجودة كاملة — أنشئ مفتاحاً والصقه هنا. بدون مزود، يجيب CarsaiBrain المحلي باللغات الثماني للمنصة.',
+  'ad.aiHint': 'اختر مزودًا أدناه والصق المفتاح — مثلاً يوفر OpenRouter نماذج مجانية (meta-llama/llama-3.3-70b-instruct:free) بجودة كاملة. تعمل المفاتيح عبر متغيرات البيئة على Vercel تلقائيًا أيضًا (OPENROUTER_API_KEY، GROQ_API_KEY، OPENAI_API_KEY، GEMINI_API_KEY، ZAI_BASE_URL). يرسل CarsaiBrain السياق فقط (الكتالوج، الدروس، الصفحة الحالية) إلى الذكاء الاصطناعي — وهو وحده من يجيب.',
   'n.knowledge': 'قاعدة المعرفة',
   'kn.title': 'قاعدة المعرفة',
   'kn.subtitle': 'عقل CarsaiBot الخاص — فهرس محتوى دوراتك ليجيب الذكاء الاصطناعي من الدروس الحقيقية.',
@@ -4392,4 +4370,10 @@ export const AR: Dict = {
   'pdf.saved': 'تم حفظ PDF على الجهاز',
   'pdf.saveErr': 'تعذّر حفظ PDF',
   'pdf.savedHint': 'متاح دون اتصال في تخزين التطبيق.',
+  'ad.providerHint': 'يعمل Z.ai بدون مفتاح (SDK مدمجة؛ على Vercel عرّف ZAI_BASE_URL و ZAI_API_KEY). إذا فشل المزود المختار، يجرب CarsaiBot تلقائيًا أي مزود لديه مفتاح في متغيرات البيئة. دون أي منها يُعاد خطأ واضح — لا توجد ردود محلية.',
+  // v2.37
+  'cb.noProvider': 'لا يوجد مزود ذكاء اصطناعي مُهيَّأ — على المسؤول اختيار مزود ومفتاح في الإدارة ← الإعدادات ← روبوت المحادثة.',
+
+
+
 }

@@ -1117,7 +1117,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
           <Button onClick={() => navigate('student/learn', { course: course.id })} data-testid="checkout-go-learn">
             {t('co.continueLearning')} <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
-          <Button variant="outline" onClick={() => navigate('course', { id: course.id })}>{t('ck.backToCourse')}</Button>
+          <Button variant="outline" onClick={() => navigate(`course/${course.slug || course.id}`)}>{t('ck.backToCourse')}</Button>
         </div>
       </div>
     )
@@ -1160,7 +1160,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="checkout">
       <div>
-        <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('course', { id: course.id })}>
+        <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate(`course/${course.slug || course.id}`)}>
           <ArrowLeft className="w-4 h-4" /> {t('ck.backToCourse')}
         </button>
         <h1 className="text-2xl font-bold mt-1">{t('ck.title')}</h1>

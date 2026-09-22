@@ -849,8 +849,8 @@ export const PT: Dict = {
   'ad.chatTestHint': 'Testa a cadeia de provedores na mesma ordem do chat e mostra o resultado de cada tentativa (latência e erro).',
   'ad.chatTestRun': 'Testar ligação',
   'ad.chatTestOk': 'Ligação a funcionar via',
-  'ad.chatTestAllFail': 'Nenhum provedor respondeu — por agora o bot responde pelo motor local (CarsaiBrain). Corrija a configuração acima.',
-  'ad.chatTestLocal': 'Fallback garantido: o CarsaiBrain responde sempre, mesmo sem provedores.',
+  'ad.chatTestAllFail': 'Nenhum provedor respondeu — sem IA configurada o CarsaiBot devolve um erro claro aos utilizadores. Corrija a configuração acima (ou defina chaves por variáveis de ambiente no Vercel).',
+  'ad.chatTestLocal': 'Sem motor local: o CarsaiBrain fornece apenas contexto (catálogo, aulas, página actual) à IA — só os provedores respondem.',
   'tp.badge': 'Carsai LMS — Formador',
   'tp.coursesCount': '{n} cursos publicados',
   'tp.enrollments': '{n} inscrições',
@@ -888,18 +888,8 @@ export const PT: Dict = {
   'cb.q2': 'Como me inscrevo?',
   'cb.q3': 'Preços e pagamentos',
   'cb.q4': 'Como ganhar pontos?',
-  'cb.odTitle': 'IA no dispositivo',
-  'cb.odDesc': 'Corre um modelo pequeno no seu navegador (sem servidor). O download acontece uma vez e fica em cache.',
-  'cb.odMulti': 'Multilingue (recomendado)',
-  'cb.odSmall': 'Ultra-leve (inglês)',
-  'cb.odLoad': 'Activar e descarregar',
-  'cb.odLoading': 'A descarregar o modelo…',
-  'cb.odReady': 'IA no dispositivo pronta — as respostas usam o modelo local.',
-  'cb.odOff': 'Desligar',
-  'cb.odError': 'Não foi possível carregar o modelo — verifique a ligação.',
-  'cb.odUnsupported': 'Este navegador não suporta a IA no dispositivo.',
   'ad.aiHintTitle': 'Quer respostas de IA completas e ilimitadas?',
-  'ad.aiHint': 'Configure um provedor abaixo. O OpenRouter oferece modelos gratuitos (ex.: meta-llama/llama-3.3-70b-instruct:free) que respondem em todos os idiomas com qualidade total — basta criar uma chave e colar aqui. Sem provedor, o CarsaiBrain local responde nos 8 idiomas da plataforma.',
+  'ad.aiHint': 'Escolhe um provedor abaixo e cola a chave — ex.: o OpenRouter tem modelos gratuitos (meta-llama/llama-3.3-70b-instruct:free) com qualidade total. Também funcionam sozinhas as chaves por variáveis de ambiente no Vercel (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). O CarsaiBrain envia contexto (catálogo, aulas, página actual) à IA — só a IA responde.',
   'n.knowledge': 'Base de Conhecimento',
   'kn.title': 'Base de Conhecimento',
   'kn.subtitle': 'O cérebro próprio do CarsaiBot — indexe o conteúdo dos cursos para a IA responder com base nas aulas reais.',
@@ -1210,7 +1200,7 @@ export const PT: Dict = {
   'bi.comT': 'Comissão e pagamentos', 'bi.comB': 'A comissão da plataforma é definida pela equipa Carsai e apresentada na aprovação do formador, sem custos escondidos. Os ganhos ficam disponíveis no painel após a aprovação de cada pagamento e são processados por transferência bancária ou carteira móvel.',
   'bi.cta1': 'Começar agora', 'bi.cta2': 'Falar com a equipa',
   // dica do provedor no admin
-  'ad.providerHint': 'Z.ai funciona sem chave (SDK integrada; no Vercel defina as variáveis de ambiente ZAI_BASE_URL e ZAI_API_KEY). Se nenhum provedor responder, o CarsaiBot entra em modo local com respostas básicas.',
+  'ad.providerHint': 'Z.ai funciona sem chave (SDK integrada; no Vercel define ZAI_BASE_URL e ZAI_API_KEY). Se o provedor escolhido falhar, o CarsaiBot tenta automaticamente qualquer provedor com chave em variáveis de ambiente. Sem nenhum, devolve um erro claro — não há respostas locais.',
   'n.address': 'Endereço', 'n.testimonials': 'Depoimentos', 'n.partners': 'Parcerias', 'n.donate': 'Apoiar', 'n.platform': 'Plataforma',
   'f.rights': 'Todos os direitos reservados.',
   'tm.title': 'Depoimentos', 'tm.sub': 'O que os nossos estudantes dizem sobre a Carsai LMS',
@@ -1552,8 +1542,12 @@ export const PT: Dict = {
   'pdf.saved': 'PDF guardado no dispositivo',
   'pdf.saveErr': 'Não foi possível guardar o PDF',
   'pdf.savedHint': 'Disponível offline no armazenamento da app.',
-}
+  // v2.37
+  'cb.noProvider': 'Nenhum provedor de IA está configurado — o administrador deve escolher um provedor e uma chave em Admin → Definições → Chatbot.',
 
+
+
+}
 export const EN: Dict = {
 
   // v2.33 — Paid certificate (250 MT) + MZN→USD conversion + latest posts
@@ -2400,8 +2394,8 @@ export const EN: Dict = {
   'ad.chatTestHint': 'Tries the provider chain in the same order as the chat and shows each attempt (latency and error).',
   'ad.chatTestRun': 'Test connection',
   'ad.chatTestOk': 'Connection working via',
-  'ad.chatTestAllFail': 'No provider responded — for now the bot replies with the local engine (CarsaiBrain). Fix the configuration above.',
-  'ad.chatTestLocal': 'Guaranteed fallback: CarsaiBrain always answers, even without providers.',
+  'ad.chatTestAllFail': 'No provider responded — with no AI configured the CarsaiBot returns a clear error to users. Fix the configuration above (or set env keys on Vercel).',
+  'ad.chatTestLocal': 'No local engine: CarsaiBrain only feeds context (catalogue, lessons, current page) to the AI — only providers answer.',
   'tp.badge': 'Carsai LMS — Instructor',
   'tp.coursesCount': '{n} published courses',
   'tp.enrollments': '{n} enrollments',
@@ -2439,18 +2433,8 @@ export const EN: Dict = {
   'cb.q2': 'How do I enrol?',
   'cb.q3': 'Prices and payments',
   'cb.q4': 'How to earn points?',
-  'cb.odTitle': 'On-device AI',
-  'cb.odDesc': 'Runs a small model in your browser (no server). The download happens once and is cached.',
-  'cb.odMulti': 'Multilingual (recommended)',
-  'cb.odSmall': 'Ultra-light (English)',
-  'cb.odLoad': 'Enable and download',
-  'cb.odLoading': 'Downloading model…',
-  'cb.odReady': 'On-device AI ready — replies now use the local model.',
-  'cb.odOff': 'Turn off',
-  'cb.odError': 'Could not load the model — check your connection.',
-  'cb.odUnsupported': 'This browser does not support on-device AI.',
   'ad.aiHintTitle': 'Want full, unlimited AI answers?',
-  'ad.aiHint': 'Configure a provider below. OpenRouter offers free models (e.g. meta-llama/llama-3.3-70b-instruct:free) that answer in every language with full quality — just create a key and paste it here. Without a provider, the local CarsaiBrain answers in the platform\'s 8 languages.',
+  'ad.aiHint': 'Pick a provider below and paste the key — e.g. OpenRouter has free models (meta-llama/llama-3.3-70b-instruct:free) with full quality. Environment keys on Vercel also work automatically (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). CarsaiBrain only feeds context (catalogue, lessons, current page) to the AI — only the AI answers.',
   'n.knowledge': 'Knowledge Base',
   'kn.title': 'Knowledge Base',
   'kn.subtitle': 'CarsaiBot\'s own brain — index your course content so the AI answers from real lessons.',
@@ -2745,7 +2729,7 @@ export const EN: Dict = {
   'bi.req4': 'Accept the platform Terms and Privacy Policy.',
   'bi.comT': 'Commission and payouts', 'bi.comB': 'The platform commission is set by the Carsai team and presented upon instructor approval, with no hidden fees. Earnings become available on the panel after each payment is approved and are processed by bank transfer or mobile wallet.',
   'bi.cta1': 'Start now', 'bi.cta2': 'Talk to the team',
-  'ad.providerHint': 'Z.ai works without a key (built-in SDK; on Vercel set the ZAI_BASE_URL and ZAI_API_KEY environment variables). If no provider responds, CarsaiBot falls back to a local mode with basic answers.',
+  'ad.providerHint': 'Z.ai works without a key (built-in SDK; on Vercel set ZAI_BASE_URL and ZAI_API_KEY). If the chosen provider fails, CarsaiBot automatically tries any provider with an environment key. With none available it returns a clear error — there are no local answers.',
   'n.address': 'Address', 'n.testimonials': 'Testimonials', 'n.partners': 'Partnerships', 'n.donate': 'Support us', 'n.platform': 'Platform',
   'f.rights': 'All rights reserved.',
   'tm.title': 'Testimonials', 'tm.sub': 'What our students say about Carsai LMS',
@@ -3087,8 +3071,12 @@ export const EN: Dict = {
   'pdf.saved': 'PDF saved to device',
   'pdf.saveErr': 'Could not save the PDF',
   'pdf.savedHint': 'Available offline in the app storage.',
-}
+  // v2.37
+  'cb.noProvider': 'No AI provider is configured — the administrator must pick a provider and key in Admin → Settings → Chatbot.',
 
+
+
+}
 export const ES: Dict = {
 
   // v2.33 — Certificado de pago (250 MT) + conversión MZN→USD + últimas publicaciones
@@ -3935,8 +3923,8 @@ export const ES: Dict = {
   'ad.chatTestHint': 'Prueba la cadena de proveedores en el mismo orden del chat y muestra el resultado de cada intento (latencia y error).',
   'ad.chatTestRun': 'Probar conexión',
   'ad.chatTestOk': 'Conexión funcionando vía',
-  'ad.chatTestAllFail': 'Ningún proveedor respondió — por ahora el bot responde con el motor local (CarsaiBrain). Corrige la configuración anterior.',
-  'ad.chatTestLocal': 'Respaldo garantizado: el CarsaiBrain siempre responde, incluso sin proveedores.',
+  'ad.chatTestAllFail': 'Ningún proveedor respondió — sin IA configurada, CarsaiBot devuelve un error claro a los usuarios. Corrige la configuración de arriba (o define claves por variables de entorno en Vercel).',
+  'ad.chatTestLocal': 'Sin motor local: CarsaiBrain solo envía contexto (catálogo, lecciones, página actual) a la IA — solo responden los proveedores.',
   'tp.badge': 'Carsai LMS — Formador',
   'tp.coursesCount': '{n} cursos publicados',
   'tp.enrollments': '{n} inscripciones',
@@ -3974,18 +3962,8 @@ export const ES: Dict = {
   'cb.q2': '¿Cómo me inscribo?',
   'cb.q3': 'Precios y pagos',
   'cb.q4': '¿Cómo ganar puntos?',
-  'cb.odTitle': 'IA en el dispositivo',
-  'cb.odDesc': 'Ejecuta un modelo pequeño en tu navegador (sin servidor). La descarga ocurre una vez y queda en caché.',
-  'cb.odMulti': 'Multilingüe (recomendado)',
-  'cb.odSmall': 'Ultraligero (inglés)',
-  'cb.odLoad': 'Activar y descargar',
-  'cb.odLoading': 'Descargando modelo…',
-  'cb.odReady': 'IA en el dispositivo lista — las respuestas usan el modelo local.',
-  'cb.odOff': 'Apagar',
-  'cb.odError': 'No se pudo cargar el modelo — verifica tu conexión.',
-  'cb.odUnsupported': 'Este navegador no admite la IA en el dispositivo.',
   'ad.aiHintTitle': '¿Quieres respuestas de IA completas e ilimitadas?',
-  'ad.aiHint': 'Configura un proveedor abajo. OpenRouter ofrece modelos gratuitos (p. ej. meta-llama/llama-3.3-70b-instruct:free) que responden en todos los idiomas con calidad total — solo crea una clave y pégala aquí. Sin proveedor, el CarsaiBrain local responde en los 8 idiomas de la plataforma.',
+  'ad.aiHint': 'Elige un proveedor abajo y pega la clave — p. ej., OpenRouter tiene modelos gratuitos (meta-llama/llama-3.3-70b-instruct:free) con calidad total. Las claves por variables de entorno en Vercel también funcionan solas (OPENROUTER_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ZAI_BASE_URL). CarsaiBrain solo envía contexto (catálogo, lecciones, página actual) a la IA — solo responde la IA.',
   'n.knowledge': 'Base de Conocimiento',
   'kn.title': 'Base de Conocimiento',
   'kn.subtitle': 'El cerebro propio del CarsaiBot — indexa el contenido de tus cursos para que la IA responda con base en las lecciones reales.',
@@ -4301,7 +4279,7 @@ export const ES: Dict = {
   'ab.why6d': 'Cursos pensados para la realidad mozambiqueña, desde el emprendimiento hasta la programación y las finanzas personales.',
   'ab.ctaT': '¿Listo para empezar?',
   'ab.ctaB': 'Crea tu cuenta gratuita hoy y da el siguiente paso en tu carrera digital.',
-  'ad.providerHint': 'Z.ai funciona sin clave (SDK integrada; en Vercel define las variables de entorno ZAI_BASE_URL y ZAI_API_KEY). Si ningún proveedor responde, CarsaiBot entra en modo local con respuestas básicas.',
+  'ad.providerHint': 'Z.ai funciona sin clave (SDK integrada; en Vercel define ZAI_BASE_URL y ZAI_API_KEY). Si el proveedor elegido falla, CarsaiBot prueba automáticamente cualquier proveedor con clave en variables de entorno. Sin ninguno, devuelve un error claro — no hay respuestas locales.',
   'bi.sub': 'Enseña lo que dominas, llega a miles de estudiantes en Mozambique y en el exterior, y gana ingresos con cada inscripción — en una plataforma pensada para el contexto local, con pagos móviles y soporte en tu idioma.',
   'bi.benT': 'Beneficios para los formadores',
   'bi.b1t': 'Herramientas completas',
@@ -4679,4 +4657,9 @@ export const ES: Dict = {
   'pdf.saved': 'PDF guardado en el dispositivo',
   'pdf.saveErr': 'No se pudo guardar el PDF',
   'pdf.savedHint': 'Disponible sin conexión en el almacenamiento de la app.',
+  // v2.37
+  'cb.noProvider': 'No hay proveedor de IA configurado — el administrador debe elegir un proveedor y una clave en Admin → Ajustes → Chatbot.',
+
+
+
 }

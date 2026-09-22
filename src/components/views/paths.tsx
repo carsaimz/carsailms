@@ -60,7 +60,7 @@ export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: st
   const { t } = useI18n()
   const currency = path.courses?.[0]?.currency || 'MZN'
   return (
-    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow" onClick={() => onOpen(path.id)} data-testid="path-card">
+    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
       <div className="relative aspect-[16/9] bg-secondary">
         {path.thumbnail_base64
           ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" seed={path.id} />
@@ -120,7 +120,7 @@ export function PathsPage() {
         <Empty icon={Route} title={t('lp.empty')} action={<p className="text-xs max-w-xs">{t('lp.emptyHint')}</p>} />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10" data-testid="paths-grid">
-          {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate('path', { id })} />)}
+          {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate(`path/${id}`)} />)}
         </div>
       )}
     </div>
@@ -266,7 +266,7 @@ export function PathDetailPage({ id }: { id: string }) {
                   <Lock className="w-3.5 h-3.5 mr-1" /> {t('lp.locked')}
                 </Button>
               ) : (
-                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('course', { id: c.id })}>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`course/${c.slug || c.id}`)}>
                   {t('lp.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               )}

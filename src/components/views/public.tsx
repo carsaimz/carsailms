@@ -66,12 +66,13 @@ export function HomePage() {
         <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
           <div className="max-w-2xl">
-            {/* v2.33: logótipo da marca no herói (preto/vermelho) */}
+            {/* v2.33: logótipo da marca no herói (preto/vermelho) — v2.37: usa o
+                logo real da plataforma (marca CARSAI LMS) em vez do logo.svg */}
             <div className="flex items-center gap-3 mb-7" data-testid="hero-logo">
               <div className="relative">
                 <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-rose-600/50 via-rose-700/20 to-transparent blur-md" aria-hidden />
-                <img src="/logo.svg" alt="Carsai LMS" width={56} height={56}
-                  className="relative w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 shadow-lg" />
+                <img src="/logo.png" alt="Carsai LMS" width={56} height={56}
+                  className="relative w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 shadow-lg object-contain" />
               </div>
               <div className="h-9 w-px bg-gradient-to-b from-rose-500/70 to-transparent" aria-hidden />
             </div>
@@ -148,7 +149,7 @@ export function HomePage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="featured-courses">
             {(featured.length ? featured : list.slice(0, 3)).map((c) => (
-              <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />
+              <CourseCard key={c.id} course={c} onOpen={(id) => navigate(`course/${id}`)} />
             ))}
           </div>
         )}
@@ -169,7 +170,7 @@ export function HomePage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {posts.map((p) => (
               <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
-                onClick={() => navigate('post', { id: p.slug || p.id })} data-testid="home-post-card">
+                onClick={() => navigate(`post/${p.slug || p.id}`)} data-testid="home-post-card">
                 <div className="aspect-video overflow-hidden">
                   <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
                 </div>
@@ -233,11 +234,10 @@ export function HomePage() {
 // ─────────────────────────────────────────────────────────────
 export function CoursesPage() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, route } = useApp()
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState('all')
   const [level, setLevel] = useState('all')
   const [sort, setSort] = useState('newest')
   const [visible, setVisible] = useState(1) // v2.10: paginação incremental (nº de "páginas" de 9)
@@ -247,8 +247,25 @@ export function CoursesPage() {
     api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
   }, [])
 
+  // v2.37: categoria no URL (?cat=<slug>) — filtros partilháveis/indexáveis.
+  // Derivado no render (sem effect): aceita slug OU id (compatibilidade); sem
+  // parâmetro no URL, o valor é 'all'. pickCat só navega — o estado segue o URL.
+  const catParam = route.params.cat
+  const activeCat = catParam
+    ? (cats.find((k) => k.slug === catParam || k.id === catParam)?.id || catParam)
+    : 'all'
+
+  const pickCat = (v: string) => {
+    setVisible(1)
+    if (v === 'all') navigate('courses', {}, { replace: true })
+    else {
+      const k = cats.find((x) => x.id === v)
+      navigate('courses', { cat: k?.slug || v }, { replace: true })
+    }
+  }
+
   const filtered = (courses || [])
-    .filter((c) => (cat === 'all' ? true : c.category_id === cat))
+    .filter((c) => (activeCat === 'all' ? true : c.category_id === activeCat))
     .filter((c) => (level === 'all' ? true : c.level === level))
     .filter((c) => (q ? c.title.toLowerCase().includes(q.toLowerCase()) || (c.short_description || '').toLowerCase().includes(q.toLowerCase()) : true))
     .sort((a, b) =>
@@ -272,7 +289,7 @@ export function CoursesPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
         </div>
-        <Select value={cat} onValueChange={(v) => { setCat(v); setVisible(1) }}>
+        <Select value={activeCat} onValueChange={(v) => pickCat(v)}>
           <SelectTrigger><SelectValue placeholder={t('co.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
@@ -309,7 +326,7 @@ export function CoursesPage() {
       ) : (
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
-            {shown.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate('course', { id })} />)}
+            {shown.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate(`course/${id}`)} />)}
           </div>
           {shown.length < filtered.length && (
             <div className="mt-8 text-center">
@@ -673,7 +690,7 @@ export function InstructorProfilePage({ id }: { id: string }) {
         <Empty title={t('ip.noCourses')} />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.courses.map((c) => <CourseCard key={c.id} course={c} onOpen={(cid) => navigate('course', { id: cid })} />)}
+          {data.courses.map((c) => <CourseCard key={c.id} course={c} onOpen={(cid) => navigate(`course/${cid}`)} />)}
         </div>
       )}
     </div>
@@ -698,7 +715,7 @@ export function BlogPage() {
       {!posts ? <Loading /> : posts.length === 0 ? <Empty title={t('c.noData')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
           {posts.map((p) => (
-            <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate('post', { id: p.slug || p.id })}>
+            <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
               <div className="aspect-video overflow-hidden">
                 <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
               </div>

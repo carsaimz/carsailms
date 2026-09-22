@@ -528,7 +528,7 @@ export function InstructorCourses() {
               </Badge>
               <span className="font-bold text-primary">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
               <div className="flex gap-1.5">
-                <Button size="icon" variant="ghost" onClick={() => navigate('course', { id: c.id })} aria-label={t('c.view')}><Eye className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" onClick={() => navigate(`course/${c.slug || c.id}`)} aria-label={t('c.view')}><Eye className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" onClick={() => navigate('instructor/course-editor', { id: c.id })} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
               </div>
