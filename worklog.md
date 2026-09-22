@@ -1099,3 +1099,24 @@ Work Log:
 Stage Summary:
 - v2.39.1 fecha o lote O por completo: 5 funcionalidades (perfis @username, amizades, grupos com auditoria, menções, voz nativa) + M-1 dos cartões + os 2 builds nativos (Windows e Android) a produzir artefactos outra vez
 - Utilizador: re-aplicar o schema v2.39 no Supabase (Admin → Base de dados) e instalar a APK v2.39.1 para testar o STT nativo
+
+---
+Task ID: 41
+Agent: Super Z (main)
+Task: v2.39.2 — hotfix do schema.sql: "invalid input syntax for type json" ao re-aplicar (bloco Discord da v2.38)
+
+Work Log:
+- Utilizador reportou: "Failed to run sql query: ERROR: 22P02: invalid input syntax for type json — LINE 2624: ('discord_invite_url', '')"
+- Causa raiz: site_settings.value é jsonb; o bloco Discord da v2.38 inseria strings SQL nuas — '' (string vazia NÃO é JSON válido) e 'payments,enrollments,…' (sem aspas JSON, também inválido — só não aparecia porque o editor para no 1º erro)
+- Auditoria completa: scripts/validate_schema_json.py (novo, permanente) extrai todos os inserts em colunas jsonb e valida cada literal como JSON — 24 valores de site_settings verificados, EXACTAMENTE 3 erros, todos no bloco Discord; as restantes inserções (números JSON e strings '"…"') estavam correctas
+- Fix: ('discord_invite_url', '""'), ('discord_webhook_url', '""'), ('discord_events', '"payments,enrollments,certificates,posts,donations"') — convenção igual à que a app usa (supabase-js devolve value já parseado; loadDiscordCfg faz String(value) e split(','))
+- Revisão do resto do bloco v2.39 (nunca chegou a correr): friendships (par único greatest/least), study_groups/group_members/group_messages/group_audit com RLS, backfill de usernames e trigger handle_new_user — colunas dependidas existem (full_name/email/created_at/id), trigger on_auth_user_created presente para instalações novas; pglast 650 statements OK
+- Nota transaccional: apply_schema (pg multi-statement) e SQL Editor correm tudo numa transação implícita — a tentativa falhada fez rollback total, não há estado a meio; schema é idempotente, re-aplicar é seguro
+- Bump 2.39.2 (package.json, config.xml 23902, desktop, rodapé ×2, health); CHANGELOG ×2 (secção v2.39.2)
+- Validação: tsc 0 erros; validador JSON 0 erros; pglast 650 OK
+- Git: commit 2abebf0 em main → push (b4d414d..2abebf0) → tag v2.39.2 (dispara android-build + windows-build)
+- Produção: /api/health = {"ok":true,"version":"2.39.2","db":{"ok":true}} — schema.sql deployed é o corrigido
+
+Stage Summary:
+- v2.39.2 desbloqueia a re-aplicação do schema (v2.38+ voltava a falhar sempre no bloco Discord); o utilizador deve re-aplicar AGORA: Admin → Base de dados → "Aplicar schema" (usa o ficheiro deployed já corrigido) ou colar o schema.sql actualizado no SQL Editor do Supabase
+- scripts/validate_schema_json.py fica como guarda permanente contra literais JSON inválidos em colunas jsonb
