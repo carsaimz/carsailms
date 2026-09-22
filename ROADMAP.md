@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.36 — assignment rubrics, offline PDFs + native voice (APK), wider guest cache (2026-09-22)
+- [x] **Assignment rubrics**: optional rubric in the lesson editor (up to 10 criteria with max points) — grading dialog switches to per-criterion points and **computes the grade automatically** (0–100%)
+- [x] **Rubric breakdown for students**: graded submissions show points per criterion (`score/max` + mini bars) below the final grade
+- [x] **PDF lessons downloadable on the web** ("Download PDF" button) — and **offline in the Android app** via `cordova-plugin-file` ("Save to device", per-lesson state)
+- [x] **CarsaiBot voice in the native app**: native speech recognition (`cordova-plugin-speechrecognition`) in the widget language; WebView path kept as fallback
+- [x] **Guest cache widened** to 8 public views (catalog, paths, course detail, public profiles, blog, stats, ranking) with parameter-aware keys
+- [x] **Indexes for large listings**: activity logs, lesson progress, enrollments
+- [x] i18n: 14 new keys × 8 languages — 2121 keys, 0 missing
+
 ### v2.35 — path certificates, real push (Web Push/VAPID), monitoring (2026-09-22)
 - [x] **Path certificates**: complete every published course of a path → golden card on *My paths* → paid request (auto + manual, fee `path_cert_fee` 250 MT, 0 = free) issued **server-side on approval**; serials `CARSP-…` verifiable at `/verify` with the **kind** (course/path) shown
 - [x] **Real push notifications**: Web Push with VAPID — permission, `/sw.js` service worker, server-stored subscriptions, expired subs cleaned (404/410); admin generates keys with one button (no terminal); legacy FCM kept for native apps
@@ -151,15 +160,17 @@
 ### P2 — Learning
 - [x] Institutional accounts proper (institutions with owners/members, join requests, admin verification) — **done (v2.31)**; bulk enrollment shipped in v2.22
 - [x] Learning paths: certificates per path (path-level completion certificate) — **done (v2.35)**
+- [x] Assignment **rubrics by criteria** — **done (v2.36)**: optional rubric per assignment, per-criterion grading with auto-computed grade, breakdown shown to the student
+- [x] Download offline of lesson PDFs in the Android app — **done (v2.36)**: `cordova-plugin-file` writes the PDF to the app storage; web keeps a plain download button
 
 ### P3 — AI (CarsaiBot)
-- [ ] Voice: speak to and hear the CarsaiBot in the Android app (web/PWA done in v2.13; APK test pending)
+- [x] Voice: speak to and hear the CarsaiBot — **web/PWA done in v2.13; native app wired in v2.36** (native STT plugin + RECORD_AUDIO permission) — a real device test of the new APK remains as a user action
 - [x] Proactive suggestions, quiz generation, admin chat panel, gamification context — **done (v2.10–2.14, v2.24)**
 
 ### P4 — Platform & infrastructure
 - [x] Real push notifications — **done (v2.35)**: Web Push/VAPID live on web+PWA (keys generated in admin); native-app push via FCM plugin remains optional
 - [x] Monitoring — **done (v2.35)**: `/api/health` + uptime workflow with auto-issues + client error reports panel (Admin → Errors); external Sentry remains optional
-- [ ] Caching for large listings (partially done: guest views + load-more)
+- [x] Caching for large listings — **guest views done (v2.36)**: 8 public views cached 60 s per instance with parameter-aware keys (course detail, profiles, blog, stats, ranking); admin listings keep load-more pagination
 - [x] PDF reports, MFA, distributed rate limiting, backups + runbook, CI smoke tests — **done (v2.18, v2.24)**
 
 ### P5 — Growth

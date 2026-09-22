@@ -53,8 +53,9 @@ const ALLOWED: Record<string, string[]> = {
   tickets: ['id', 'user_id', 'subject', 'category', 'priority', 'status'],
   ticket_replies: ['id', 'ticket_id', 'user_id', 'body', 'is_admin'],
   activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
-  assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date'],
-  assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'status', 'graded_at', 'updated_at'],
+  // v2.36: rubrica por critérios nos trabalhos
+  assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date', 'rubric'],
+  assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'rubric_scores', 'status', 'graded_at', 'updated_at'],
   invoices: ['id', 'user_id', 'payment_id', 'donation_id', 'kind', 'number', 'seq', 'amount', 'currency', 'status', 'invoice_meta'],
   site_settings: ['key', 'value'],
   testimonials: ['id', 'user_id', 'name', 'role', 'avatar_base64', 'rating', 'content', 'course_id', 'status'],

@@ -304,6 +304,11 @@ export interface SiteSettings {
   [key: string]: unknown
 }
 
+/** v2.36: critério de rubrica (avaliação por critérios nos trabalhos) */
+export interface RubricCriterion { id: string; label: string; max: number }
+/** v2.36: pontuação gravada por critério (snapshot da correcção) */
+export interface RubricScore { id: string; label: string; max: number; score: number }
+
 export interface Assignment {
   id: string
   course_id: string
@@ -313,6 +318,8 @@ export interface Assignment {
   due_date?: string | null
   created_at: string
   course_title?: string
+  // v2.36: rubrica opcional (avaliação por critérios)
+  rubric?: RubricCriterion[] | null
   // agregados
   submissions_count?: number
   pending_count?: number
@@ -330,6 +337,8 @@ export interface AssignmentSubmission {
   file_base64?: string | null
   grade?: number | null
   feedback?: string | null
+  // v2.36: pontos por critério (snapshot gravado no momento da correcção)
+  rubric_scores?: RubricScore[] | null
   status: 'submitted' | 'graded'
   created_at: string
   // v2.21: auditoria de correcção

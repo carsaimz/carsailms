@@ -218,6 +218,40 @@ export function StudentDashboard() {
 }
 
 // ─── Sala de aula (player) ───────────────────────────────────
+// v2.36: gravar PDF no dispositivo (app Android/Cordova) — cordova-plugin-file
+interface FsWriter { onwriteend: (() => void) | null; onerror: ((e: unknown) => void) | null; write: (b: Blob) => void }
+interface FsEntry { createWriter: (cb: (w: FsWriter) => void, err?: (e: unknown) => void) => void }
+interface FsDir { getFile: (name: string, opts: { create: boolean }, ok: (e: FsEntry) => void, err?: (e: unknown) => void) => void }
+interface CordovaWithFs { cordova?: { file?: { dataDirectory?: string; externalDataDirectory?: string } }; resolveLocalFileSystemURL?: (path: string, ok: (dir: FsDir) => void, err?: (e: unknown) => void) => void }
+function isNativeApp(): boolean {
+  return typeof window !== 'undefined' && !!(window as unknown as { cordova?: unknown }).cordova
+}
+function cordovaFsReady(): boolean {
+  if (!isNativeApp()) return false
+  const w = window as unknown as CordovaWithFs
+  return typeof w.resolveLocalFileSystemURL === 'function' && !!(w.cordova?.file?.externalDataDirectory || w.cordova?.file?.dataDirectory)
+}
+/** Grava o PDF (data-URL) no armazenamento da app — fica disponível offline. */
+async function savePdfToDevice(name: string, dataUrl: string): Promise<void> {
+  const w = window as unknown as CordovaWithFs
+  const dirPath = w.cordova?.file?.externalDataDirectory || w.cordova?.file?.dataDirectory || ''
+  const resolve = w.resolveLocalFileSystemURL
+  if (!resolve || !dirPath) throw new Error('cordova-plugin-file indisponível')
+  const blob = await (await fetch(dataUrl)).blob()
+  const safeName = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60) || 'aula.pdf'
+  await new Promise<void>((res, rej) => {
+    resolve(dirPath, (dir) => {
+      dir.getFile(safeName, { create: true }, (fe) => {
+        fe.createWriter((wr) => {
+          wr.onwriteend = () => res()
+          wr.onerror = (e) => rej(e)
+          wr.write(blob)
+        }, rej)
+      }, rej)
+    }, rej)
+  })
+}
+
 export function LearnPage({ courseId, initialLessonId }: { courseId?: string; initialLessonId?: string }) {
   const { t } = useI18n()
   const { navigate, profile, settings } = useApp()
@@ -239,6 +273,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const certFee = Math.max(0, Number(settings.cert_fee ?? 250) || 0)
   const [hasCert, setHasCert] = useState(false)
   const [certOpen, setCertOpen] = useState(false)
+  // v2.36: guardar PDF offline (app nativa) — estado por aula
+  const [pdfSave, setPdfSave] = useState<'idle' | 'saving' | 'saved' | 'err'>('idle')
   useEffect(() => {
     const iv = setInterval(() => setNowTs(Date.now()), 30000)
     return () => clearInterval(iv)
@@ -256,6 +292,20 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [profile, courseId])
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
+  // v2.36: estado do PDF offline segue a aula actual (guardado em localStorage)
+  useEffect(() => {
+    if (!lesson) return
+    try { setPdfSave(localStorage.getItem(`carsai_pdf_offline_${lesson.id}`) === '1' ? 'saved' : 'idle') } catch { setPdfSave('idle') }
+  }, [lesson?.id])
+  const savePdfOffline = async () => {
+    if (!lesson?.pdf_base64) return
+    setPdfSave('saving')
+    try {
+      await savePdfToDevice(`aula-${lesson.id.slice(0, 8)}.pdf`, lesson.pdf_base64)
+      try { localStorage.setItem(`carsai_pdf_offline_${lesson.id}`, '1') } catch { /* ignore */ }
+      setPdfSave('saved')
+    } catch { setPdfSave('err') }
+  }
 
   // v2.33: curso concluído a 100% → verifica se o certificado já foi emitido
   const enrollPct = data?.enrollment ? Math.round(data.enrollment.progress || 0) : 0
@@ -543,9 +593,29 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 <div className="aspect-video flex items-center justify-center bg-stone-900 text-stone-400 text-sm">Vídeo em preparação…</div>
               )}
               {lesson.lesson_type === 'pdf' && (
-                lesson.pdf_base64
-                  ? <iframe src={lesson.pdf_base64} title={lesson.title} className="w-full min-h-[32rem]" />
-                  : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-secondary/40"><FileText className="w-10 h-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Material PDF em preparação</p></div>
+                <>
+                  {lesson.pdf_base64 && (
+                    <div className="flex flex-wrap items-center gap-2" data-testid="pdf-actions">
+                      {/* web: descarregar; app nativa (Cordova): guardar no dispositivo para uso offline */}
+                      {!isNativeApp() ? (
+                        <a href={lesson.pdf_base64} download={`aula-${lesson.id.slice(0, 8)}.pdf`}
+                          className="inline-flex items-center gap-1.5 text-sm border rounded-lg px-3 py-1.5 hover:bg-secondary/60 transition-colors">
+                          <Download className="w-4 h-4" /> {t('pdf.download')}
+                        </a>
+                      ) : cordovaFsReady() ? (
+                        <Button size="sm" variant={pdfSave === 'saved' ? 'secondary' : 'outline'} disabled={pdfSave === 'saving' || pdfSave === 'saved'} onClick={() => void savePdfOffline()} data-testid="pdf-save-offline">
+                          {pdfSave === 'saving' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : pdfSave === 'saved' ? <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" /> : <Download className="w-4 h-4 mr-1.5" />}
+                          {pdfSave === 'saved' ? t('pdf.saved') : pdfSave === 'saving' ? t('pdf.saving') : t('pdf.saveOffline')}
+                        </Button>
+                      ) : null}
+                      {pdfSave === 'err' && <span className="text-xs text-rose-600">{t('pdf.saveErr')}</span>}
+                      {pdfSave === 'saved' && <span className="text-xs text-muted-foreground">{t('pdf.savedHint')}</span>}
+                    </div>
+                  )}
+                  {lesson.pdf_base64
+                    ? <iframe src={lesson.pdf_base64} title={lesson.title} className="w-full min-h-[32rem]" />
+                    : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-secondary/40"><FileText className="w-10 h-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Material PDF em preparação</p></div>}
+                </>
               )}
               {(lesson.lesson_type === 'text') && (
                 <div className="p-6">
@@ -614,6 +684,19 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   {asg?.submission?.status === 'graded' && (
                     <div className="border rounded-xl p-4 bg-emerald-500/5 space-y-2" data-testid="graded-box">
                       <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('asg.graded')} — {t('asg.grade')}: <span className="font-bold">{Number(asg.submission.grade)}%</span></p>
+                      {/* v2.36: decomposição da nota por critérios da rubrica */}
+                      {!!asg.submission.rubric_scores?.length && (
+                        <div className="border rounded-lg p-3 space-y-1.5 bg-background/60" data-testid="rubric-breakdown">
+                          <p className="text-xs font-semibold text-muted-foreground">{t('asg.rubricBreakdown')}</p>
+                          {asg.submission.rubric_scores.map((r) => (
+                            <div key={r.id} className="flex items-center gap-2 text-sm">
+                              <span className="flex-1 min-w-0 truncate">{r.label}</span>
+                              <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">{r.score}/{r.max}</span>
+                              <div className="w-20 hidden sm:block"><Progress value={r.max > 0 ? Math.min(100, (r.score / r.max) * 100) : 0} className="h-1.5" /></div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       {asg.submission.feedback && <div><p className="text-xs font-medium text-muted-foreground mb-1">{t('asg.feedback')}:</p><RichContent html={asg.submission.feedback} className="text-sm" /></div>}
                     </div>
                   )}

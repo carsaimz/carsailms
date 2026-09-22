@@ -11,10 +11,17 @@ export const dynamic = 'force-dynamic'
 type Row = Record<string, unknown>
 
 // v2.22: cache em memória (por instância) para vistas públicas de convidados
+// v2.36: alargada a mais vistas pesadas (detalhe do curso, perfis públicos, blog, stats, ranking)
+// — apenas respostas de convidados (sem sessão), nunca dados pessoais
 const gCache = new Map<string, { t: number; data: unknown }>()
-function gCacheStore(view: string, uid: string | null, data: unknown) {
-  if (uid) return
-  if (view === 'courses_public' || view === 'paths_public') gCache.set(view, { t: Date.now(), data })
+const GUEST_CACHE_VIEWS = new Set(['courses_public', 'paths_public', 'course_detail', 'instructor_public', 'trainer_public', 'blog_list', 'public_stats', 'leaderboard'])
+function gKey(view: string, params: Record<string, unknown>) {
+  const p = params && Object.keys(params).length ? JSON.stringify(params) : ''
+  return p ? `${view}:${p}` : view
+}
+function gCacheStore(view: string, uid: string | null, params: Record<string, unknown> | undefined, data: unknown) {
+  if (uid || !GUEST_CACHE_VIEWS.has(view)) return
+  gCache.set(gKey(view, params || {}), { t: Date.now(), data })
 }
 
 async function getSessionUser() {
@@ -70,10 +77,10 @@ async function handleViews(req: NextRequest) {
   }
 
   try {
-    // v2.22: cache TTL curta para vistas públicas de convidados (catálogo/trilhas)
+    // v2.22: cache TTL curta para vistas públicas de convidados (v2.36: alargada)
     // — apenas quando NÃO há sessão, para nunca servir dados pessoais obsoletos
-    if (!uid && (view === 'courses_public' || view === 'paths_public')) {
-      const hit = gCache.get(view)
+    if (!uid && GUEST_CACHE_VIEWS.has(view)) {
+      const hit = gCache.get(gKey(view, params))
       if (hit && Date.now() - hit.t < 60_000) return NextResponse.json({ data: hit.data })
     }
     switch (view) {
@@ -99,7 +106,7 @@ async function handleViews(req: NextRequest) {
             }
           })
           .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.created_at > a.created_at ? 1 : -1))
-        gCacheStore('courses_public', uid, data)
+        gCacheStore('courses_public', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -122,6 +129,7 @@ async function handleViews(req: NextRequest) {
           quizzes: (quizzes as unknown as Quiz[]).filter((q) => q.course_id === course.id),
           enrolled: uid ? enrollments.some((e) => e.course_id === course.id && e.student_id === uid) : false,
         }
+        gCacheStore('course_detail', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -181,6 +189,7 @@ async function handleViews(req: NextRequest) {
             return Math.round((w / n) * 10) / 10
           })(),
         }
+        gCacheStore('instructor_public', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -190,6 +199,7 @@ async function handleViews(req: NextRequest) {
           .filter((p) => p.status === 'published')
           .map((p) => ({ ...p, author_name: profiles.find((pr) => pr.id === p.author_id)?.full_name || '', comments_count: comments.filter((c) => c.post_id === p.id).length }))
           .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+        gCacheStore('blog_list', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -763,6 +773,7 @@ async function handleViews(req: NextRequest) {
           enrollments: enrollments.length,
           testimonials: testimonials.filter((x) => x.status === 'approved').length,
         }
+        gCacheStore('public_stats', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -802,6 +813,7 @@ async function handleViews(req: NextRequest) {
           .filter((r) => r.full_name !== 'Anónimo' || r.points > 0)
           .sort((a, b) => b.points - a.points)
           .slice(0, 50)
+        gCacheStore('leaderboard', uid, params, data)
         return NextResponse.json({ data })
       }
 
@@ -1101,7 +1113,7 @@ async function handleViews(req: NextRequest) {
           })
           .filter((p) => Number(p.n_courses) > 0)
           .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || String(a.title).localeCompare(String(b.title)))
-        gCacheStore('paths_public', uid, data)
+        gCacheStore('paths_public', uid, params, data)
         return NextResponse.json({ data })
       }
 

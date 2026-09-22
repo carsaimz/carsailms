@@ -1,3 +1,21 @@
+## [v2.36.0] — 2026-09-22
+
+### New features
+- feat: **assignment rubrics** — instructors can attach an optional **rubric** (up to 10 criteria, each with a max score) to any assignment, directly in the lesson editor; the total of the rubric is shown while editing
+- feat: **grading by criteria** — when an assignment has a rubric, the grading dialog switches to **per-criterion score inputs** and the **grade is computed automatically** (sum of points ÷ rubric total → 0–100%); the awarded points are stored as a snapshot on the submission
+- feat: **rubric breakdown for students** — graded submissions show the **points per criterion** (label, `score/max` and a mini progress bar) right below the final grade in the lesson panel
+- feat: **PDF lessons downloadable on the web** — a **"Download PDF"** button appears on PDF lessons (data-URL download, works in every browser)
+- feat: **PDF lessons offline in the Android app** — with `cordova-plugin-file`, the native app replaces the download with **"Save to device"**: the PDF is written to the app storage and stays **available offline** (state per lesson, error handling included)
+- feat: **CarsaiBot voice in the native app** — the APK now uses **native speech recognition** (`cordova-plugin-speechrecognition`) with the system recognizer in the widget's language (pt-PT, en-US, es-ES, fr-FR, de-DE, ar-SA, sw-KE, zh-CN); the mic button appears as soon as the plugin bridge is ready, with the WebView `MediaRecorder` path kept as fallback for web/PWA
+- feat: **guest cache widened** — the 60 s in-memory cache for guests now covers **8 public views**: courses catalog, learning paths, **course detail, public instructor/trainer profiles, blog list, public stats and the leaderboard** (cache keys are parameter-aware; only responses without a session are ever cached)
+
+### Technical
+- chore: schema v2.36 (idempotent) — `assignments.rubric` (jsonb) + `assignment_submissions.rubric_scores` (jsonb) and indexes for the large listings: `activity_logs(created_at desc)`, `lesson_progress(user_id)`, `lesson_progress(course_id)`, `enrollments(student_id)`
+- chore: `/api/data` whitelist — `rubric` on assignments and `rubric_scores` on submissions (payload sanitised)
+- chore: `config.xml` — `cordova-plugin-file@^8.1.3` + `cordova-plugin-speechrecognition@^1.2.0` and `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS` permissions via `config-file`
+- chore: **14 new i18n keys × 8 languages** (asg.rubric*, pdf.*) — **2121 keys, 0 missing**
+- chore: bump 2.36.0 (`android-versionCode` 23600)
+
 ## [v2.35.0] — 2026-09-22
 
 ### New features

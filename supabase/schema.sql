@@ -2568,5 +2568,25 @@ insert into site_settings (key, value) values
 on conflict (key) do nothing;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.35
+-- v2.36 — lote L: rubricas de avaliação (P2), índices para
+--         listagens grandes (P4 — logs/progresso)
+-- ============================================================
+
+-- ─── Rubrica por critérios nos trabalhos (v2.36) ──────────────
+-- assignments.rubric        = [{ id, label, max }]  — critérios definidos pelo formador
+-- assignment_submissions.rubric_scores = [{ id, label, max, score }] — snapshot da correcção
+alter table assignments add column if not exists rubric jsonb;
+alter table assignment_submissions add column if not exists rubric_scores jsonb;
+
+-- ─── Índices para listagens grandes (v2.36 — P4) ─────────────
+-- Logs do admin crescem sem limite — ordenação por data fica indexada
+create index if not exists idx_activity_logs_created on activity_logs(created_at desc);
+-- Progresso por aluno (dashboards, recálculo de progresso)
+create index if not exists idx_lesson_progress_user on lesson_progress(user_id);
+create index if not exists idx_lesson_progress_course on lesson_progress(course_id);
+-- Inscrições por aluno (o aluno vê os seus cursos em todas as áreas)
+create index if not exists idx_enrollments_student on enrollments(student_id);
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.36
 -- ============================================================

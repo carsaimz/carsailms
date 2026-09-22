@@ -1448,6 +1448,22 @@ export const FR: Dict = {
   'verify.kind': 'Type',
   'verify.kindCourse': 'Certificat de cours',
   'verify.kindPath': 'Certificat de parcours',
+
+  // v2.36
+  'asg.rubric': 'Grille d’évaluation (optionnelle)',
+  'asg.rubricHint': 'Découpez l’évaluation en critères — à la correction, vous attribuez des points par critère et la note est calculée automatiquement.',
+  'asg.rubricAdd': 'Ajouter un critère',
+  'asg.rubricLabel': 'Critère',
+  'asg.rubricTotalPts': '{n} points au total',
+  'asg.rubricScored': 'Points par critère',
+  'asg.rubricSum': '{s} sur {m} points',
+  'asg.rubricBreakdown': 'Évaluation par critères',
+  'pdf.download': 'Télécharger le PDF',
+  'pdf.saveOffline': 'Enregistrer sur l’appareil',
+  'pdf.saving': 'Enregistrement…',
+  'pdf.saved': 'PDF enregistré sur l’appareil',
+  'pdf.saveErr': 'Impossible d’enregistrer le PDF',
+  'pdf.savedHint': 'Disponible hors ligne dans le stockage de l’app.',
 }
 
 // Alemão
@@ -2896,6 +2912,22 @@ export const DE: Dict = {
   'verify.kind': 'Typ',
   'verify.kindCourse': 'Kurszertifikat',
   'verify.kindPath': 'Pfad-Zertifikat',
+
+  // v2.36
+  'asg.rubric': 'Bewertungsraster (optional)',
+  'asg.rubricHint': 'Gliedere die Bewertung in Kriterien — beim Korrigieren vergibst du Punkte pro Kriterium, die Note wird automatisch berechnet.',
+  'asg.rubricAdd': 'Kriterium hinzufügen',
+  'asg.rubricLabel': 'Kriterium',
+  'asg.rubricTotalPts': '{n} Punkte insgesamt',
+  'asg.rubricScored': 'Punkte pro Kriterium',
+  'asg.rubricSum': '{s} von {m} Punkten',
+  'asg.rubricBreakdown': 'Bewertung nach Kriterien',
+  'pdf.download': 'PDF herunterladen',
+  'pdf.saveOffline': 'Auf dem Gerät speichern',
+  'pdf.saving': 'Speichern…',
+  'pdf.saved': 'PDF auf dem Gerät gespeichert',
+  'pdf.saveErr': 'PDF konnte nicht gespeichert werden',
+  'pdf.savedHint': 'Offline im App-Speicher verfügbar.',
 }
 
 // Árabe (RTL)
@@ -4344,4 +4376,20 @@ export const AR: Dict = {
   'verify.kind': 'النوع',
   'verify.kindCourse': 'شهادة دورة',
   'verify.kindPath': 'شهادة مسار',
+
+  // v2.36
+  'asg.rubric': 'معايير التقييم (اختياري)',
+  'asg.rubricHint': 'قسّم التقييم إلى معايير — عند التصحيح تمنح نقاطاً لكل معيار ويُحسب العدد تلقائياً.',
+  'asg.rubricAdd': 'إضافة معيار',
+  'asg.rubricLabel': 'المعيار',
+  'asg.rubricTotalPts': '{n} نقطة في المجموع',
+  'asg.rubricScored': 'نقاط لكل معيار',
+  'asg.rubricSum': '{s} من {m} نقطة',
+  'asg.rubricBreakdown': 'التقييم حسب المعايير',
+  'pdf.download': 'تحميل PDF',
+  'pdf.saveOffline': 'حفظ على الجهاز',
+  'pdf.saving': 'جارٍ الحفظ…',
+  'pdf.saved': 'تم حفظ PDF على الجهاز',
+  'pdf.saveErr': 'تعذّر حفظ PDF',
+  'pdf.savedHint': 'متاح دون اتصال في تخزين التطبيق.',
 }

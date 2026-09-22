@@ -27,7 +27,7 @@ import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSec
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
-import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod } from '@/lib/types'
+import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -44,8 +44,17 @@ export function fromLocalInput(s: string): string | null {
 }
 
 // ─── v2.28: partilhados entre o editor de curso e as novas páginas Aulas/Avaliações/Ao vivo ──
-export interface LessonDlg extends Partial<Lesson> { scheduled_input?: string; due_input?: string }
+export interface LessonDlg extends Partial<Lesson> { scheduled_input?: string; due_input?: string; rubric?: RubricCriterion[] | null }
 export type SubtitleRow = { lang: string; label: string; src: string }
+
+/** v2.36: limpa a rubrica antes de gravar — só critérios com nome e max > 0 (máx. 10). */
+export function sanitizeRubric(r: RubricCriterion[] | null | undefined): RubricCriterion[] | null {
+  const clean = (r || [])
+    .map((c) => ({ id: c.id || crypto.randomUUID(), label: String(c.label || '').trim().slice(0, 80), max: Math.max(1, Math.min(1000, Math.round(Number(c.max) || 0))) }))
+    .filter((c) => c.label)
+    .slice(0, 10)
+  return clean.length ? clean : null
+}
 
 /** Converte o valor do <input datetime-local> mantendo o valor já gravado quando
  *  o campo não foi tocado (antes, regravar sem tocar apagava a data — corrigido na v2.28). */
@@ -84,10 +93,10 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
     lessonId = (r.data as unknown as Lesson)?.id || undefined
   }
-  // aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções)
+  // aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções/rubrica)
   if (lessonId && dlg.lesson_type === 'assignment') {
     const due = dtFromInput(dlg.due_input, null)
-    const asgPayload = { course_id: courseId, lesson_id: lessonId, title: dlg.title, description: dlg.content || dlg.description || '', due_date: due }
+    const asgPayload = { course_id: courseId, lesson_id: lessonId, title: dlg.title, description: dlg.content || dlg.description || '', due_date: due, rubric: sanitizeRubric(dlg.rubric) }
     const existing = await api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }], limit: 1 })
     const row = (existing.data as unknown as Assignment[] | undefined)?.[0]
     if (row) await api.data({ op: 'update', table: 'assignments', filters: [{ op: 'eq', col: 'id', val: row.id }, { op: 'eq', col: 'course_id', val: courseId }], payload: asgPayload })
@@ -172,7 +181,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
               <div><Label>{t('in.textContent')}</Label>
                 <div className="mt-1.5"><RichEditor value={state.content || ''} onChange={(v) => setState({ ...state, content: v })} variant="standard" /></div></div>
             )}
-            {/* aula do tipo trabalho — instruções + prazo */}
+            {/* aula do tipo trabalho — instruções + prazo + rubrica (v2.36) */}
             {state.lesson_type === 'assignment' && (
               <>
                 <div><Label>{t('asg.instructions')}</Label>
@@ -182,6 +191,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                   <Input type="datetime-local" dir="ltr" value={state.due_input ?? toLocalInput(dueFallback)}
                     onChange={(e) => setState({ ...state, due_input: e.target.value })} className="mt-1.5" />
                   <p className="text-xs text-muted-foreground mt-1">{t('asg.dueOptional')}</p></div>
+                <RubricEditor rubric={state.rubric || null} onChange={(r) => setState({ ...state, rubric: r })} t={t} />
               </>
             )}
             {/* aula ao vivo — quando começa e onde entra */}
@@ -218,7 +228,40 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
   )
 }
 
-/** v2.28: dialog de correcção de entregas partilhado (editor + página Avaliações). */
+/** v2.36: editor de rubrica — critérios com pontos máximos (opcional; máx. 10). */
+export function RubricEditor({ rubric, onChange, t }: {
+  rubric: RubricCriterion[] | null
+  onChange: (r: RubricCriterion[] | null) => void
+  t: (k: string, f?: string) => string
+}) {
+  const rows = rubric || []
+  const total = rows.reduce((s, c) => s + (Number(c.max) || 0), 0)
+  return (
+    <div className="border rounded-xl p-3 space-y-2" data-testid="rubric-editor">
+      <p className="text-sm font-medium flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {t('asg.rubric')}</p>
+      <p className="text-xs text-muted-foreground">{t('asg.rubricHint')}</p>
+      {rows.map((c, i) => (
+        <div key={c.id || i} className="flex gap-2 items-center">
+          <Input value={c.label} onChange={(e) => onChange(rows.map((x, xi) => xi === i ? { ...x, label: e.target.value } : x))}
+            placeholder={t('asg.rubricLabel')} className="flex-1" aria-label="criterio" />
+          <Input type="number" min={1} max={1000} dir="ltr" value={c.max} onChange={(e) => onChange(rows.map((x, xi) => xi === i ? { ...x, max: Number(e.target.value) } : x))}
+            className="w-24" aria-label="max" />
+          <Button type="button" size="icon" variant="ghost" className="text-rose-600 shrink-0" onClick={() => onChange(rows.length === 1 ? null : rows.filter((_, xi) => xi !== i))}><Trash2 className="w-4 h-4" /></Button>
+        </div>
+      ))}
+      <div className="flex items-center gap-3">
+        <Button type="button" variant="outline" size="sm" disabled={rows.length >= 10}
+          onClick={() => onChange([...rows, { id: crypto.randomUUID(), label: '', max: 10 }])}>
+          <Plus className="w-4 h-4 mr-1.5" /> {t('asg.rubricAdd')}
+        </Button>
+        {total > 0 && <span className="text-xs text-muted-foreground" dir="ltr">{t('asg.rubricTotalPts').replace('{n}', String(total))}</span>}
+      </div>
+    </div>
+  )
+}
+
+/** v2.28: dialog de correcção de entregas partilhado (editor + página Avaliações).
+ *  v2.36: quando o trabalho tem rubrica, a nota é calculada pelos pontos de cada critério. */
 export function GradingDialogShared({ state, setState, t, onSaved }: {
   state: null | { assignment: Assignment; submissions: AssignmentSubmission[] }
   setState: (s: null | { assignment: Assignment; submissions: AssignmentSubmission[] }) => void
@@ -226,14 +269,29 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
   onSaved?: () => void
 }) {
   const [sel, setSel] = useState<AssignmentSubmission | null>(null)
-  const [form, setForm] = useState<{ grade: string; feedback: string }>({ grade: '', feedback: '' })
+  const [form, setForm] = useState<{ grade: string; feedback: string; scores: Record<string, string> }>({ grade: '', feedback: '', scores: {} })
+  const rubric = state?.assignment.rubric || []
   const close = () => { setState(null); setSel(null) }
+  // total de pontos da rubrica + soma atribuída + nota calculada (0-100)
+  const totalMax = rubric.reduce((s, c) => s + (Number(c.max) || 0), 0)
+  const sumScores = rubric.reduce((s, c) => s + Math.max(0, Math.min(Number(c.max) || 0, Number(form.scores[c.id]) || 0)), 0)
+  const computedGrade = totalMax > 0 ? Math.round((sumScores / totalMax) * 100) : null
   const save = async () => {
     if (!sel) return
-    const g = form.grade === '' ? null : Math.max(0, Math.min(100, Number(form.grade)))
-    if (g !== null && isNaN(g)) { toast.error(t('c.error')); return }
+    let g: number | null
+    const payload: Record<string, unknown> = { feedback: form.feedback || null }
+    if (rubric.length && totalMax > 0) {
+      // v2.36: nota calculada pela rubrica + snapshot dos pontos por critério
+      g = computedGrade
+      payload.rubric_scores = rubric.map((c) => ({ id: c.id, label: c.label, max: Number(c.max) || 0, score: Math.max(0, Math.min(Number(c.max) || 0, Number(form.scores[c.id]) || 0)) }))
+    } else {
+      g = form.grade === '' ? null : Math.max(0, Math.min(100, Number(form.grade)))
+      if (g !== null && isNaN(g)) { toast.error(t('c.error')); return }
+      payload.rubric_scores = null
+    }
+    payload.grade = g
     try {
-      await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: sel.id }], payload: { grade: g, feedback: form.feedback || null } })
+      await api.data({ op: 'update', table: 'assignment_submissions', filters: [{ op: 'eq', col: 'id', val: sel.id }], payload })
       if (sel.user_id) {
         await api.data({ op: 'insert', table: 'notifications', payload: {
           user_id: sel.user_id,
@@ -259,7 +317,15 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
             {state.submissions.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{t('asg.noSubmissions')}</p>}
             {state.submissions.map((s) => (
               <div key={s.id} className="border rounded-xl">
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => { setSel(sel?.id === s.id ? null : s); setForm({ grade: s.grade != null ? String(s.grade) : '', feedback: s.feedback || '' }) }} data-testid="submission-row">
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => {
+                  setSel(sel?.id === s.id ? null : s)
+                  const sc: Record<string, string> = {}
+                  for (const c of rubric) {
+                    const hit = (s.rubric_scores || []).find((x) => x.id === c.id)
+                    sc[c.id] = hit ? String(hit.score) : ''
+                  }
+                  setForm({ grade: s.grade != null ? String(s.grade) : '', feedback: s.feedback || '', scores: sc })
+                }} data-testid="submission-row">
                   <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(s.user_name || 'A').charAt(0)}</div>
                   <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{s.user_name}</p><p className="text-xs text-muted-foreground">{fmtDateTime(s.updated_at || s.created_at)}</p></div>
                   {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px]">{t('asg.pendingReview')}</Badge>}
@@ -272,12 +338,32 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
                         <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
                       </a>
                     )}
-                    <div className="grid sm:grid-cols-[7rem_1fr] gap-3">
-                      <div><Label>{t('asg.grade')} (0-100)</Label>
-                        <Input type="number" min={0} max={100} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} className="mt-1.5" data-testid="grade-input" /></div>
-                      <div><Label>{t('asg.feedback')}</Label>
-                        <Textarea value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} className="mt-1.5" rows={3} data-testid="feedback-input" /></div>
-                    </div>
+                    {rubric.length > 0 && totalMax > 0 ? (
+                      <div className="space-y-2 border rounded-xl p-3 bg-secondary/30" data-testid="rubric-grading">
+                        <p className="text-sm font-medium">{t('asg.rubricScored')}</p>
+                        {rubric.map((c) => (
+                          <div key={c.id} className="flex items-center gap-2">
+                            <span className="text-sm flex-1 min-w-0 truncate">{c.label}</span>
+                            <span className="text-xs text-muted-foreground" dir="ltr">/ {c.max}</span>
+                            <Input type="number" min={0} max={c.max} dir="ltr" value={form.scores[c.id] ?? ''}
+                              onChange={(e) => setForm({ ...form, scores: { ...form.scores, [c.id]: e.target.value } })}
+                              className="w-20" aria-label={c.label} data-testid={`rubric-score-${c.id}`} />
+                          </div>
+                        ))}
+                        <p className="text-xs text-muted-foreground" dir="ltr">
+                          {t('asg.rubricSum').replace('{s}', String(sumScores)).replace('{m}', String(totalMax))}
+                          {' · '}
+                          <span className="font-bold text-foreground">{t('asg.grade')}: {computedGrade}%</span>
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid sm:grid-cols-[7rem_1fr] gap-3">
+                        <div><Label>{t('asg.grade')} (0-100)</Label>
+                          <Input type="number" min={0} max={100} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} className="mt-1.5" data-testid="grade-input" /></div>
+                      </div>
+                    )}
+                    <div><Label>{t('asg.feedback')}</Label>
+                      <Textarea value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} className="mt-1.5" rows={3} data-testid="feedback-input" /></div>
                     <Button size="sm" onClick={save} data-testid="save-grade"><Save className="w-4 h-4 mr-1.5" /> {t('asg.saveGrade')}</Button>
                   </div>
                 )}

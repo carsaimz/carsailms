@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.36 — rubricas nos trabalhos, PDFs offline + voz nativa (APK), cache alargada (2026-09-22)
+- [x] **Rubricas nos trabalhos**: rubrica opcional no editor de aulas (até 10 critérios com pontos máximos) — a correcção passa a ter pontos por critério e **calcula a nota automaticamente** (0–100%) / assignment rubrics with auto-computed grade
+- [x] **Decomposição da nota para o estudante**: entregas corrigidas mostram pontos por critério (`pontos/máx.` + barras) por baixo da nota final / rubric breakdown shown to the student
+- [x] **PDF das aulas descarregável na web** (botão "Descarregar PDF") — e **offline na app Android** via `cordova-plugin-file` ("Guardar no dispositivo", estado por aula) / PDF download on web + offline save in the APK
+- [x] **Voz do CarsaiBot na app nativa**: reconhecimento de fala nativo (`cordova-plugin-speechrecognition`) no idioma do widget; caminho WebView mantido como alternativa / native STT in the APK
+- [x] **Cache de convidados alargada** a 8 vistas públicas (catálogo, trilhas, detalhe do curso, perfis públicos, blog, stats, ranking) com chaves por parâmetros / guest cache widened
+- [x] **Índices para listagens grandes**: logs de actividade, progresso, inscrições / indexes for large listings
+- [x] i18n: 14 chaves novas × 8 idiomas — 2121 chaves, 0 em falta
+
 ### v2.35 — certificados de trilha, push real (Web Push/VAPID), monitorização (2026-09-22)
 - [x] **Certificados de trilha**: concluir todos os cursos publicados de uma trilha → cartão dourado em *As minhas trilhas* → pedido pago (auto + manual, taxa `path_cert_fee` 250 MT, 0 = grátis) emitido **no servidor na aprovação**; seriais `CARSP-…` verificáveis em `/verify` com o **tipo** (curso/trilha) / path certificates with public verification
 - [x] **Push real (Web Push/VAPID)**: permissão, service worker `/sw.js`, subscrições guardadas no servidor, subs expiradas limpas (404/410); admin gera as chaves com um botão (sem terminal); FCM legado mantido para apps nativas / real browser push with VAPID
@@ -348,9 +357,9 @@
 
 ### P2 — Aprendizagem
 - [ ] Player de vídeo melhorado (marca de água ✓ v2.10, velocidade ✓ v2.10, **legendas VTT ✓ v2.18** para vídeos directos; YouTube usa as legendas do próprio vídeo)
-- [ ] Download offline de PDFs na app Android (Capacitor Filesystem)
+- [x] Download offline de PDFs das aulas na app Android — **v2.36: cordova-plugin-file grava o PDF no armazenamento da app ("Guardar no dispositivo", estado por aula); na web há botão "Descarregar PDF"**
 - [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
-- [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; rubricas por critérios ficam para iteração futura**
+- [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; v2.36: rubricas por critérios (rubrica opcional no editor, pontos por critério na correcção com nota calculada, decomposição da nota para o estudante)**
 - [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor); v2.35: certificado de trilha ao concluir todos os cursos (taxa editável, emissão no servidor, verificação pública)**
 - [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; v2.28: páginas "Ao vivo" dedicadas no formador (agendamento rápido + avisar alunos) e no estudante (próximas/a decorrer com entrada directa); embed Jitsi nativo dentro da plataforma fica para iteração futura**
 - [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
@@ -361,7 +370,7 @@
 ### P3 — IA (CarsaiBot)
 - [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
 - [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso; v2.17: também páginas institucionais e blog (source `page`)**
-- [ ] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); teste no APK pendente**
+- [x] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); v2.36: STT nativo na APK via cordova-plugin-speechrecognition + permissão RECORD_AUDIO (teste no dispositivo fica como acção do utilizador)**
 - [x] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" (continuar curso, próxima medalha, explorar); v2.24: prazos — trabalhos a vencer em 7 dias e aulas ao vivo agendadas (vista student_deadlines)**
 - [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
 - [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
@@ -376,7 +385,7 @@
 - [x] Notificações push reais — **v2.35: Web Push/VAPID activo na web+PWA (chaves geradas no admin); push na app nativa via plugin FCM permanece opcional**
 - [x] Monitorização — **v2.35: `/api/health` + workflow de uptime com issues automáticas + painel de relatórios de erro (Admin → Erros); Sentry externo permanece opcional**
 - [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
-- [ ] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); cache adicional continua em aberto**
+- [x] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); v2.36: cache alargada a 8 vistas públicas (detalhe do curso, perfis públicos, blog, stats, ranking) com chaves por parâmetros + índices para logs/progresso/inscrições**
 - [x] MFA para admins (Supabase Auth factors) — **v2.24: aba Segurança com activação TOTP (QR + chave manual), 2.º passo no login e AAL2 exigido no editor SQL e operações destrutivas do gestor de BD**
 - [x] Rate limiting global distribuído (Upstash/Supabase) — **v2.24: RPC atómica `rate_limit_hit` no Postgres partilhada por todas as instâncias, aplicada em auth/checkout/chat/loja/SQL com fallback em memória**
 - [x] Backup automático do Supabase (schedule) + runbook de restauro — **v2.24: backup JSON completo no gestor de BD (1000 reg/tabela) + runbook docs/BACKUP-RESTAURO.md; backups agendados do Supabase (plano Pro) continuam recomendados**

@@ -973,3 +973,25 @@ Stage Summary:
 - v2.35 fecha três TODOs do roadmap: certificados por trilha (P2) com emissão server-side e verificação pública, push real Web Push/VAPID (P4) com geração de chaves sem terminal e card de opt-in em todos os perfis, e monitorização (P4) com /api/health + uptime no CI com issues automáticas + relatórios de erro do cliente no painel admin
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.35" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria path_certificates, payments.path_id, push_tokens.keys, error_reports e o seed path_cert_fee=250; depois clicar "Gerar chaves VAPID" em Admin → Definições → Push para activar o push real
 - Deploy: commit em main → Vercel; smoke workflow corre após o deploy; uptime passa a vigiar a produção a cada 15 min
+
+---
+Task ID: 37
+Agent: Super Z (main)
+Task: v2.36 — lote L: rubricas de avaliação, PDF offline na app, voz nativa do CarsaiBot (APK), cache de convidados alargada
+
+Work Log:
+- Schema v2.36 (idempotente, pglast 596 statements): assignments.rubric (jsonb — [{id,label,max}]), assignment_submissions.rubric_scores (jsonb — snapshot [{id,label,max,score}]) + índices para listagens grandes (idx_activity_logs_created, idx_lesson_progress_user/course, idx_enrollments_student)
+- Rubricas: RubricEditor no LessonDialogShared (critérios com nome + pontos máx., máx. 10, total mostrado) — persistLesson grava assignments.rubric via sanitizeRubric; GradingDialogShared com modo rubrica (pontos por critério, nota calculada automaticamente = soma/total ×100, snapshot gravado na entrega) mantendo o modo nota manual quando não há rubrica; painel do estudante mostra a decomposição (pontos/máx. + barras) por baixo da nota final
+- /api/data: ALLOWED += rubric (assignments) e rubric_scores (assignment_submissions)
+- PDF offline: config.xml ganha cordova-plugin-file@^8.1.3 + permissões RECORD_AUDIO/MODIFY_AUDIO_SETTINGS (config-file); student.tsx com helpers cordova (isNativeApp/cordovaFsReady/savePdfToDevice) — aula PDF tem "Descarregar PDF" na web (data-URL download) e "Guardar no dispositivo" na app nativa (grava em externalDataDirectory/dataDirectory, estado por aula em localStorage, erro tratado)
+- Voz na APK: config.xml ganha cordova-plugin-speechrecognition@^1.2.0; chatbot-widget.tsx detecta o plugin (estado natSTT + deviceready listener), micSupported = WebView OU nativo, e toggleMic usa o reconhecimento do sistema no idioma do widget (pt-PT/en-US/es-ES/fr-FR/de-DE/ar-SA/sw-KE/zh-CN) devolvendo texto final sem roundtrip /api/stt; TTS do servidor continua igual
+- Cache de convidados alargada (P4): GUEST_CACHE_VIEWS passa a 8 vistas (courses_public, paths_public, course_detail, instructor_public, trainer_public, blog_list, public_stats, leaderboard) com chaves por parâmetros (gKey), TTL 60 s mantido e store só sem sessão
+- i18n: scripts/add_i18n_v236.py — 14 chaves × 8 (asg.rubric* 8, pdf.* 6); i18n-check 2121×8 = 0 em falta
+- Bump 2.36.0 (package.json, config.xml 23600, desktop, rodapé, health)
+- Validação: tsc 0 erros; eslint 0 erros nos ficheiros alterados; npm run build OK; smoke local /, /tools, /verify, /ranking, /premium = 200, views(courses_public)/views(leaderboard) = 200; pglast 596 OK
+- Docs: CHANGELOG ×2 (secção v2.36), ROADMAP ×2 (v2.36 concluído; P2 rubricas+PDFs offline fechados, P3 voz APK fechada com teste pendente como acção do utilizador, P4 cache fechada)
+
+Stage Summary:
+- v2.36 fecha os últimos TODOs actionable do roadmap sem credenciais do utilizador: rubricas por critérios nos trabalhos (P2), download/offline de PDFs das aulas (P2), voz do CarsaiBot na app nativa via plugin STT (P3 — teste no dispositivo fica para o utilizador), cache alargada a 8 vistas públicas + índices para listagens grandes (P4)
+- ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema — Admin → Base de dados → "Aplicar schema v2.36" (ou re-importar supabase/schema.sql); idempotente, sem perda de dados; cria as colunas de rubrica e os índices novos. Para a voz/PDF offline na APK: correr o workflow android-build (os plugins novos são instalados automaticamente)
+- Deploy: commit em main → Vercel; smoke workflow corre após o deploy

@@ -1536,6 +1536,22 @@ export const PT: Dict = {
   'verify.kind': 'Tipo',
   'verify.kindCourse': 'Certificado de curso',
   'verify.kindPath': 'Certificado de trilha',
+
+  // v2.36
+  'asg.rubric': 'Rubrica (opcional)',
+  'asg.rubricHint': 'Divide a avaliação em critérios — na correcção atribuis pontos a cada critério e a nota é calculada automaticamente.',
+  'asg.rubricAdd': 'Adicionar critério',
+  'asg.rubricLabel': 'Critério',
+  'asg.rubricTotalPts': '{n} pontos no total',
+  'asg.rubricScored': 'Pontos por critério',
+  'asg.rubricSum': '{s} de {m} pontos',
+  'asg.rubricBreakdown': 'Avaliação por critérios',
+  'pdf.download': 'Descarregar PDF',
+  'pdf.saveOffline': 'Guardar no dispositivo',
+  'pdf.saving': 'A guardar…',
+  'pdf.saved': 'PDF guardado no dispositivo',
+  'pdf.saveErr': 'Não foi possível guardar o PDF',
+  'pdf.savedHint': 'Disponível offline no armazenamento da app.',
 }
 
 export const EN: Dict = {
@@ -3055,6 +3071,22 @@ export const EN: Dict = {
   'verify.kind': 'Type',
   'verify.kindCourse': 'Course certificate',
   'verify.kindPath': 'Path certificate',
+
+  // v2.36
+  'asg.rubric': 'Rubric (optional)',
+  'asg.rubricHint': 'Split the grading into criteria — when grading you give points per criterion and the grade is computed automatically.',
+  'asg.rubricAdd': 'Add criterion',
+  'asg.rubricLabel': 'Criterion',
+  'asg.rubricTotalPts': '{n} points in total',
+  'asg.rubricScored': 'Points per criterion',
+  'asg.rubricSum': '{s} of {m} points',
+  'asg.rubricBreakdown': 'Grading breakdown',
+  'pdf.download': 'Download PDF',
+  'pdf.saveOffline': 'Save to device',
+  'pdf.saving': 'Saving…',
+  'pdf.saved': 'PDF saved to device',
+  'pdf.saveErr': 'Could not save the PDF',
+  'pdf.savedHint': 'Available offline in the app storage.',
 }
 
 export const ES: Dict = {
@@ -4631,4 +4663,20 @@ export const ES: Dict = {
   'verify.kind': 'Tipo',
   'verify.kindCourse': 'Certificado de curso',
   'verify.kindPath': 'Certificado de ruta',
+
+  // v2.36
+  'asg.rubric': 'Rúbrica (opcional)',
+  'asg.rubricHint': 'Divide la evaluación en criterios — al corregir asignas puntos por criterio y la nota se calcula automáticamente.',
+  'asg.rubricAdd': 'Añadir criterio',
+  'asg.rubricLabel': 'Criterio',
+  'asg.rubricTotalPts': '{n} puntos en total',
+  'asg.rubricScored': 'Puntos por criterio',
+  'asg.rubricSum': '{s} de {m} puntos',
+  'asg.rubricBreakdown': 'Evaluación por criterios',
+  'pdf.download': 'Descargar PDF',
+  'pdf.saveOffline': 'Guardar en el dispositivo',
+  'pdf.saving': 'Guardando…',
+  'pdf.saved': 'PDF guardado en el dispositivo',
+  'pdf.saveErr': 'No se pudo guardar el PDF',
+  'pdf.savedHint': 'Disponible sin conexión en el almacenamiento de la app.',
 }

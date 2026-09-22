@@ -18,7 +18,7 @@
     cordova platform add android
     cordova build android --release --buildConfig=build.json
 -->
-<widget id="com.carsaimz.lms" version="2.35.0" android-versionCode="23500"
+<widget id="com.carsaimz.lms" version="2.36.0" android-versionCode="23600"
         xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
   <name>Carsai LMS</name>
   <description>
@@ -76,6 +76,15 @@
   <plugin name="cordova-plugin-device" spec="^2.1.0" />
   <plugin name="cordova-plugin-inappbrowser" spec="^6.0.0" />
   <plugin name="cordova-plugin-statusbar" spec="^4.0.0" />
+  <!-- v2.36: PDF offline (aulas) — gravar ficheiros no armazenamento da app -->
+  <plugin name="cordova-plugin-file" spec="^8.1.3" />
+  <!-- v2.36: voz do CarsaiBot na app — reconhecimento nativo (STT) -->
+  <plugin name="cordova-plugin-speechrecognition" spec="^1.2.0" />
+  <!-- v2.36: micro para o STT nativo (o WebView pede o runtime permission ao gravar) -->
+  <config-file target="AndroidManifest.xml" parent="/manifest">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  </config-file>
   <!-- v2.26+: push notifications (cordova-plugin-push ou Firebase) e biometria
        (cordova-plugin-fingerprint-aio) podem ser adicionados aqui — um dos motivos
        da migração para Cordova é este ecossistema alargado de plugins. -->

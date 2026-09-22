@@ -1448,6 +1448,22 @@ export const SW: Dict = {
   'verify.kind': 'Aina',
   'verify.kindCourse': 'Cheti cha kozi',
   'verify.kindPath': 'Cheti cha njia',
+
+  // v2.36
+  'asg.rubric': 'Rubriki (hiari)',
+  'asg.rubricHint': 'Gawa tathmini katika vigezo — ukakaguzi unatoa alama kwa kigezo kila mmoja na alama inahesabiwa kiotomatiki.',
+  'asg.rubricAdd': 'Ongeza kigezo',
+  'asg.rubricLabel': 'Kigezo',
+  'asg.rubricTotalPts': 'alama {n} kwa jumla',
+  'asg.rubricScored': 'Alama kwa kigezo',
+  'asg.rubricSum': '{s} kati ya alama {m}',
+  'asg.rubricBreakdown': 'Tathmini kwa vigezo',
+  'pdf.download': 'Pakua PDF',
+  'pdf.saveOffline': 'Hifadhi kwenye kifaa',
+  'pdf.saving': 'Inahifadhi…',
+  'pdf.saved': 'PDF imehifadhiwa kwenye kifaa',
+  'pdf.saveErr': 'Imeshindikana kuhifadhi PDF',
+  'pdf.savedHint': 'Inapatikana nje ya mtandao kwenye hifadhi ya app.',
 }
 
 // Chinês (simplificado)
@@ -2896,4 +2912,20 @@ export const ZH: Dict = {
   'verify.kind': '类型',
   'verify.kindCourse': '课程证书',
   'verify.kindPath': '路径证书',
+
+  // v2.36
+  'asg.rubric': '评分标准（可选）',
+  'asg.rubricHint': '把评分拆分为多个标准 — 批改时按标准给分，总分自动计算。',
+  'asg.rubricAdd': '添加标准',
+  'asg.rubricLabel': '标准',
+  'asg.rubricTotalPts': '共 {n} 分',
+  'asg.rubricScored': '各标准得分',
+  'asg.rubricSum': '{s}/{m} 分',
+  'asg.rubricBreakdown': '分项评分',
+  'pdf.download': '下载 PDF',
+  'pdf.saveOffline': '保存到设备',
+  'pdf.saving': '保存中…',
+  'pdf.saved': 'PDF 已保存到设备',
+  'pdf.saveErr': '无法保存 PDF',
+  'pdf.savedHint': '可在应用存储中离线查看。',
 }

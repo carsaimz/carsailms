@@ -1,3 +1,21 @@
+## [v2.36.0] — 2026-09-22
+
+### Novas funcionalidades
+- feat: **rubricas nos trabalhos** — o formador pode anexar uma **rubrica** opcional (até 10 critérios, cada um com pontos máximos) a qualquer trabalho, directamente no editor de aulas; o total dos pontos é mostrado durante a edição
+- feat: **correcção por critérios** — quando o trabalho tem rubrica, o diálogo de correcção passa a ter **um campo de pontos por critério** e a **nota é calculada automaticamente** (soma dos pontos ÷ total da rubrica → 0–100%); os pontos atribuídos ficam guardados como snapshot na entrega
+- feat: **decomposição da nota para o estudante** — as entregas corrigidas mostram os **pontos por critério** (nome, `pontos/máx.` e barra de progresso) por baixo da nota final no painel da aula
+- feat: **PDF das aulas descarregável na web** — um botão **"Descarregar PDF"** aparece nas aulas PDF (download por data-URL, funciona em qualquer navegador)
+- feat: **PDF das aulas offline na app Android** — com o `cordova-plugin-file`, a app nativa troca o download por **"Guardar no dispositivo"**: o PDF é gravado no armazenamento da app e fica **disponível offline** (estado por aula, com tratamento de erro)
+- feat: **voz do CarsaiBot na app nativa** — o APK passa a usar **reconhecimento de fala nativo** (`cordova-plugin-speechrecognition`) com o reconhecedor do sistema no idioma do widget (pt-PT, en-US, es-ES, fr-FR, de-DE, ar-SA, sw-KE, zh-CN); o botão do micro aparece assim que a ponte do plugin está pronta, e o caminho `MediaRecorder` do WebView continua como alternativa na web/PWA
+- feat: **cache de convidados alargada** — a cache em memória de 60 s para convidados passa a cobrir **8 vistas públicas**: catálogo de cursos, trilhas, **detalhe do curso, perfis públicos de formador/trainer, lista do blog, estatísticas públicas e ranking** (chaves de cache com parâmetros; só respostas sem sessão são alguma vez cacheadas)
+
+### Técnico
+- chore: schema v2.36 (idempotente) — `assignments.rubric` (jsonb) + `assignment_submissions.rubric_scores` (jsonb) e índices para as listagens grandes: `activity_logs(created_at desc)`, `lesson_progress(user_id)`, `lesson_progress(course_id)`, `enrollments(student_id)`
+- chore: lista branca do `/api/data` — `rubric` nos trabalhos e `rubric_scores` nas entregas (payload sanitizado)
+- chore: `config.xml` — `cordova-plugin-file@^8.1.3` + `cordova-plugin-speechrecognition@^1.2.0` e permissões `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS` via `config-file`
+- chore: **14 chaves i18n novas × 8 idiomas** (asg.rubric*, pdf.*) — **2121 chaves, 0 em falta**
+- chore: bump 2.36.0 (`android-versionCode` 23600)
+
 ## [v2.35.0] — 2026-09-22
 
 ### Novas funcionalidades

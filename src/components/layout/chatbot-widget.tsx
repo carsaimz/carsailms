@@ -62,6 +62,23 @@ function bufferToBase64(buf: ArrayBuffer): string {
   return btoa(chunks.join(''))
 }
 
+// ── v2.36: voz na app nativa (APK) — STT nativo via cordova-plugin-speechrecognition.
+// O MediaRecorder/getUserMedia do WebView é instável; o plugin usa o reconhecimento
+// do sistema (Google) e devolve texto final — sem roundtrip /api/stt.
+interface NativeSpeech {
+  isRecognitionAvailable: (cb: (avail: boolean) => void) => void
+  startListening: (onMatch: (matches: string[]) => void, onErr: (e: unknown) => void, opts?: { language?: string; matches?: number; prompt?: string; showPartial?: boolean }) => void
+  stopListening: () => void
+}
+function isCordova(): boolean {
+  return typeof window !== 'undefined' && !!(window as unknown as { cordova?: unknown }).cordova
+}
+function nativeSpeech(): NativeSpeech | null {
+  const w = window as unknown as { plugins?: { speechRecognition?: NativeSpeech } }
+  return w.plugins?.speechRecognition || null
+}
+const SPEECH_LANG: Record<string, string> = { pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', ar: 'ar-SA', sw: 'sw-KE', zh: 'zh-CN' }
+
 export function ChatbotWidget() {
   const { t, lang } = useI18n()
   const { settings, profile, route } = useApp()
@@ -85,7 +102,17 @@ export function ChatbotWidget() {
   const [lastEngine, setLastEngine] = useState<string>('')
 
   const enabled = settings.chatbot_enabled !== false
-  const micSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined'
+  // v2.36: micro suportado — via WebView (web/PWA) OU via plugin nativo (APK)
+  const webMic = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined'
+  const [natSTT, setNatSTT] = useState<boolean>(() => isCordova() && !!nativeSpeech())
+  useEffect(() => {
+    if (!isCordova() || natSTT) return
+    const check = () => setNatSTT(!!nativeSpeech())
+    document.addEventListener('deviceready', check)
+    check()
+    return () => document.removeEventListener('deviceready', check)
+  }, [natSTT])
+  const micSupported = webMic || natSTT
 
   const stopAudio = () => {
     try { audioRef.current?.pause() } catch { /* ignore */ }
@@ -202,7 +229,21 @@ export function ChatbotWidget() {
   }
 
   // v2.13: falar com o bot (STT via MediaRecorder)
+  // v2.36: na app Android usa o reconhecimento nativo (cordovaplugin-speechrecognition)
   const toggleMic = async () => {
+    const sr = isCordova() ? nativeSpeech() : null
+    if (sr) {
+      // caminho nativo — reconhecimento do sistema devolve o texto final
+      if (recording) { try { sr.stopListening() } catch { /* ignore */ } setRecording(false); return }
+      if (busy) return
+      setRecording(true)
+      sr.startListening((matches) => {
+        setRecording(false)
+        const text = (matches && matches[0] || '').trim()
+        if (text) void send(text)
+      }, () => setRecording(false), { language: SPEECH_LANG[lang] || 'en-US', matches: 1, showPartial: false })
+      return
+    }
     if (recording) {
       try { recorderRef.current?.stop() } catch { /* ignore */ }
       setRecording(false)
