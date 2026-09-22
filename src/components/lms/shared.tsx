@@ -181,12 +181,17 @@ export const COS_ANIM_CLASSES: Record<string, string> = {
 const HEXAGON_CLIP = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)'
 const SHIELD_CLIP = 'polygon(0% 0%, 100% 0%, 100% 60%, 50% 100%, 0% 60%)'
 
+/** v2.39.3: forma da moldura equipada (loja) — partilhada entre servidor e clientes */
+export type AvatarFrame = { color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null }
+
 /**
  * v2.15 — Avatar do utilizador: mostra a imagem de perfil (avatar_base64) quando existe,
  * senão a inicial do nome num gradiente. Usado em todas as áreas (sidebars, header, chat).
  * v2.18 — Molduras da loja: `frame` desenha um anel com gradiente à volta do avatar.
  * v2.26 — Molduras avançadas: forma (ring/quadrada/hexágono), animação e GIF (media_url)
  *         como camada animada por cima do anel (o centro fica tapado pelo avatar).
+ * v2.39.3 — a moldura acompanha o avatar EM TODOS os locais (o servidor devolve `frame`
+ *           nas vistas de conversas, amigos, grupos e perfis; clientes próprios usam a loja).
  */
 export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbackClass = 'from-orange-500 to-rose-600', rounded = 'rounded-full', frame }: {
   src?: string | null
@@ -194,7 +199,7 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
   className?: string
   fallbackClass?: string
   rounded?: string
-  frame?: { color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null } | null
+  frame?: AvatarFrame | null
 }) {
   const initial = (name || 'U').trim().charAt(0).toUpperCase()
   const inner = src ? (

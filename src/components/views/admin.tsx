@@ -26,7 +26,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
-import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, type AvatarFrame } from '@/components/lms/shared'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
@@ -1677,7 +1677,7 @@ export function MessagesAdmin() {
               <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
                 {msgs.map((m) => (
                   <div key={String(m.id)} className="group flex items-start gap-2">
-                    <UserAvatar src={(m.sender_avatar as string) || undefined} name={String(m.sender_name || 'U')} className="w-7 h-7 text-xs" />
+                    <UserAvatar src={(m.sender_avatar as string) || undefined} name={String(m.sender_name || 'U')} className="w-7 h-7 text-xs" frame={(m.sender_frame as AvatarFrame) || null} />
                     <div className="max-w-[70%] rounded-2xl px-4 py-2.5 text-sm bg-secondary">
                       <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name)} · {fmtDate(String(m.created_at))}</p>
                       {String(m.body)}
@@ -2563,7 +2563,14 @@ function MfaSection() {
         setSetup({ factor_id: r.factor_id, qr_code: r.qr_code.startsWith('data:') ? r.qr_code : `data:image/svg+xml;base64,${r.qr_code}`, secret: r.secret || '' })
         setCode('')
       } else throw new Error(r.error || t('c.error'))
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+    } catch (e) {
+      // v2.39.3: causas reais traduzidas (MFA_FAILED cego acabou)
+      const msg = e instanceof Error ? e.message : ''
+      if (msg.startsWith('MFA_DISABLED')) toast.error(t('mfa.notEnabled'))
+      else if (msg.startsWith('MFA_NETWORK')) toast.error(t('mfa.network'))
+      else if (msg.startsWith('MFA_HTTP_401') || msg.startsWith('MFA_HTTP_403')) toast.error(t('mfa.sessionOld'))
+      else toast.error(msg || t('c.error'))
+    } finally { setBusy(false) }
   }
 
   const verifyEnroll = async () => {
@@ -2576,7 +2583,10 @@ function MfaSection() {
       loadStatus()
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
-      toast.error(msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg) ? t('mfa.badCode') : (msg || t('c.error')))
+      if (msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg)) toast.error(t('mfa.badCode'))
+      else if (msg.startsWith('MFA_DISABLED')) toast.error(t('mfa.notEnabled'))
+      else if (msg.startsWith('MFA_NETWORK')) toast.error(t('mfa.network'))
+      else toast.error(msg || t('c.error'))
     } finally { setBusy(false) }
   }
 

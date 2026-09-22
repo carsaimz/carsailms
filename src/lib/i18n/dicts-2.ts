@@ -272,6 +272,9 @@ export const FR: Dict = {
   'mfa.enforcedNote': 'Avec la 2FA active, les opérations d\'administration sensibles (éditeur SQL, modifications de la base) ne fonctionnent qu\'après connexion avec le code.',
   'mfa.enforcedLogin': 'La 2FA est active sur ton compte — déconnecte-toi et reconnecte-toi avec le code de l\'application pour continuer.',
   'mfa.badCode': 'Code invalide — vérifie et réessaie.',
+  'mfa.notEnabled': 'Le 2FA n\'est pas activé dans ton projet Supabase — va dans Authentication → Factors et active le TOTP.',
+  'mfa.network': 'Impossible de contacter le serveur d\'authentification — vérifie ta connexion et réessaie.',
+  'mfa.sessionOld': 'Session expirée — reconnecte-toi et réessaie.',
   // v2.24 — Sauvegarde complète
   'db.backupTitle': 'Sauvegarde complète', 'db.backupBtn': 'Exporter la sauvegarde (JSON)',
   'db.backupHint': 'Toutes les tables de la plateforme en JSON (jusqu\'à 1000 lignes par table) — garde-la en lieu sûr.',
@@ -1856,6 +1859,9 @@ export const DE: Dict = {
   'mfa.enforcedNote': 'Mit aktivierter 2FA funktionieren sensible Admin-Vorgänge (SQL-Editor, Datenbankänderungen) erst nach Anmeldung mit dem Code.',
   'mfa.enforcedLogin': '2FA ist auf deinem Konto aktiv — melde dich mit dem Code der Authenticator-App neu an, um fortzufahren.',
   'mfa.badCode': 'Ungültiger Code — prüfe ihn und versuche es erneut.',
+  'mfa.notEnabled': '2FA ist in deinem Supabase-Projekt nicht aktiviert — gehe zu Authentication → Factors und aktiviere TOTP.',
+  'mfa.network': 'Der Authentifizierungsserver konnte nicht erreicht werden — prüfe deine Verbindung und versuche es erneut.',
+  'mfa.sessionOld': 'Sitzung abgelaufen — melde dich erneut an und versuche es wieder.',
   // v2.24 — Vollständiges Backup
   'db.backupTitle': 'Vollständiges Backup', 'db.backupBtn': 'Backup exportieren (JSON)',
   'db.backupHint': 'Alle Plattform-Tabellen als JSON (bis 1000 Zeilen pro Tabelle) — sicher aufbewahren.',
@@ -3440,6 +3446,9 @@ export const AR: Dict = {
   'mfa.enforcedNote': 'مع تفعيل المصادقة الثنائية، تعمل العمليات الإدارية الحساسة (محرر SQL وتعديلات قاعدة البيانات) فقط بعد الدخول بالرمز.',
   'mfa.enforcedLogin': 'المصادقة الثنائية مفعّلة في حسابك — سجّل الخروج ثم الدخول مجدداً برمز التطبيق للمتابعة.',
   'mfa.badCode': 'رمز غير صالح — تحقق منه وحاول مرة أخرى.',
+  'mfa.notEnabled': 'المصادقة الثنائية غير مفعلة في مشروع Supabase — اذهب إلى Authentication → Factors وفعّل TOTP.',
+  'mfa.network': 'تعذر الوصول إلى خادم المصادقة — تحقق من اتصالك وحاول مرة أخرى.',
+  'mfa.sessionOld': 'انتهت الجلسة — سجّل الدخول مجددًا وحاول مرة أخرى.',
   // v2.24 — نسخة احتياطية كاملة
   'db.backupTitle': 'نسخة احتياطية كاملة', 'db.backupBtn': 'تصدير النسخة الاحتياطية (JSON)',
   'db.backupHint': 'جميع جداول المنصة بصيغة JSON (حتى 1000 صف للجدول) — احتفظ بها في مكان آمن.',

@@ -270,6 +270,9 @@ export const PT: Dict = {
   'mfa.enforcedNote': 'Com o 2FA activo, operações administrativas sensíveis (editor SQL, alterações à base de dados) só funcionam depois de entrares com o código.',
   'mfa.enforcedLogin': 'O 2FA está activo na tua conta — sai e volta a entrar com o código da aplicação autenticadora para continuar.',
   'mfa.badCode': 'Código inválido — verifica e tenta novamente.',
+  'mfa.notEnabled': 'O 2FA não está activado no teu projecto Supabase — vai a Authentication → Factors e activa o TOTP.',
+  'mfa.network': 'Não foi possível contactar o servidor de autenticação — verifica a ligação e tenta novamente.',
+  'mfa.sessionOld': 'Sessão expirada — volta a entrar e tenta de novo.',
   // v2.24 — Backup completo
   'db.backupTitle': 'Backup completo', 'db.backupBtn': 'Exportar backup (JSON)',
   'db.backupHint': 'Todas as tabelas da plataforma em JSON (até 1000 registos por tabela) — guarda num local seguro.',
@@ -1943,6 +1946,9 @@ export const EN: Dict = {
   'mfa.enforcedNote': 'With 2FA on, sensitive admin operations (SQL editor, database changes) only work after signing in with the code.',
   'mfa.enforcedLogin': '2FA is active on your account — sign out and sign in again with your authenticator code to continue.',
   'mfa.badCode': 'Invalid code — check it and try again.',
+  'mfa.notEnabled': '2FA is not enabled in your Supabase project — go to Authentication → Factors and enable TOTP.',
+  'mfa.network': 'Could not reach the authentication server — check your connection and try again.',
+  'mfa.sessionOld': 'Session expired — sign in again and try once more.',
   // v2.24 — Full backup
   'db.backupTitle': 'Full backup', 'db.backupBtn': 'Export backup (JSON)',
   'db.backupHint': 'All platform tables as JSON (up to 1000 rows per table) — keep it somewhere safe.',
@@ -3598,6 +3604,9 @@ export const ES: Dict = {
   'mfa.enforcedNote': 'Con el 2FA activo, las operaciones administrativas sensibles (editor SQL, cambios en la base de datos) sólo funcionan tras entrar con el código.',
   'mfa.enforcedLogin': 'El 2FA está activo en tu cuenta — sal y vuelve a entrar con el código de la aplicación autenticadora para continuar.',
   'mfa.badCode': 'Código inválido — comprueba e inténtalo de nuevo.',
+  'mfa.notEnabled': 'El 2FA no está activado en tu proyecto de Supabase — ve a Authentication → Factors y activa el TOTP.',
+  'mfa.network': 'No se pudo contactar el servidor de autenticación — comprueba tu conexión e inténtalo de nuevo.',
+  'mfa.sessionOld': 'Sesión caducada — vuelve a entrar e inténtalo otra vez.',
   // v2.24 — Copia de seguridad completa
   'db.backupTitle': 'Copia de seguridad completa', 'db.backupBtn': 'Exportar backup (JSON)',
   'db.backupHint': 'Todas las tablas de la plataforma en JSON (hasta 1000 filas por tabla) — guárdalo en un lugar seguro.',

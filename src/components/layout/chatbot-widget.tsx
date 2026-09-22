@@ -105,7 +105,9 @@ function mdToSpeech(md: string): string {
 
 export function ChatbotWidget() {
   const { t, lang } = useI18n()
-  const { settings, profile, route } = useApp()
+  const { settings, profile, route, cosmetics } = useApp()
+  // v2.39.3: a moldura equipada acompanha o avatar também no chatbot
+  const myFrame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) || null
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
@@ -341,7 +343,7 @@ export function ChatbotWidget() {
             {msgs.map((m, i) => (
               <div key={i} className={cn('flex items-start gap-2', m.role === 'user' && 'flex-row-reverse')}>
                 {m.role === 'user' ? (
-                  <UserAvatar src={profile?.avatar_base64} name={profile?.full_name} rounded="rounded-lg" className="w-8 h-8 text-xs" />
+                  <UserAvatar src={profile?.avatar_base64} name={profile?.full_name} rounded="rounded-lg" className="w-8 h-8 text-xs" frame={myFrame} />
                 ) : (
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 bg-stone-950">
                     <img src="/logo.png" alt="" className="w-5 h-5 object-contain" />

@@ -1,3 +1,17 @@
+## [v2.39.3] — 2026-09-23
+
+### Fixes
+- fix: **Security tab showed a bare "MFA_FAILED"** — GoTrue (Supabase Auth) errors were flattened into a blind code whenever the response lacked the expected fields; the server now extracts the REAL cause (HTTP status + message, tolerant of non-JSON bodies) and the client translates the known cases: **MFA_DISABLED** ("2FA is not enabled in your Supabase project — Authentication → Factors → TOTP"), **MFA_NETWORK** (cannot reach the auth server) and expired session (401/403) — everything else shows the actual detail instead of "MFA_FAILED"
+
+### Improvements
+- feat: **equipped avatar frames now follow the avatar EVERYWHERE (owner request)** — the shop frame only appeared in the header, sidebars and profile; the server now returns `frame` in every view that carries avatars and the client passes it at every spot: conversations and chat contacts, direct messages (student and admin), friend requests and list, @username search, public profile /u/, groups (messages, members and candidates), course page (instructor), public instructor pages (/t/ and instructor_public) and assignment submissions; the chatbot avatar and the areas' topbar avatar now also carry the user's own frame
+- feat: **collaborator/sponsor logos are now ROUND (owner request)** — in the hero and the strip before the footer, logos live inside a perfect circle (square with object-contain, like avatars) and name-only entries become fully rounded pills
+
+### Technical
+- chore: shared `AvatarFrame` type (shared.tsx) used by `UserAvatar`, the server and the clients; `equippedFrameMap()` helper in /api/views resolves each user's equipped frame (user_cosmetics × shop_items) with a silent fallback when the shop is not configured
+- chore: i18n — 3 new keys × 8 languages (`mfa.notEnabled`, `mfa.network`, `mfa.sessionOld`); i18n-check 0 missing
+- chore: bump 2.39.3 (`android-versionCode` 23903)
+
 ## [v2.39.2] — 2026-09-23
 
 ### Fixes

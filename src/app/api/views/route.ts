@@ -5,6 +5,7 @@ import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { minWithdrawalAmount } from '@/lib/withdrawals'
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
+import type { AvatarFrame } from '@/components/lms/shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,6 +77,29 @@ async function handleViews(req: NextRequest) {
     return owned ? String(owned.id) : null
   }
 
+  // v2.39.3: moldura equipada POR UTILIZADOR (loja v2.18) — para o avatar levar a
+  // moldura a TODOS os locais: conversas, contactos, amigos, grupos, perfis e
+  // páginas públicas. Map<user_id, frame>; devolve mapa vazio se a loja falhar.
+  const equippedFrameMap = async (): Promise<Map<string, AvatarFrame>> => {
+    const m = new Map<string, AvatarFrame>()
+    try {
+      const [cos, items] = await Promise.all([all('user_cosmetics'), all('shop_items')])
+      const byId = new Map((items as unknown as Row[]).map((i) => [String(i.id), i]))
+      for (const c of (cos as unknown as Row[])) {
+        if (!c.equipped) continue
+        const it = byId.get(String(c.item_id)) as Row | undefined
+        const fid = String(c.user_id)
+        if (!it || it.kind !== 'frame' || m.has(fid)) continue
+        m.set(fid, {
+          color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48'),
+          shape: (it.shape as string) || null, animation: (it.animation as string) || null,
+          media_url: (it.media_url as string) || null,
+        })
+      }
+    } catch { /* loja não configurada — sem molduras */ }
+    return m
+  }
+
   try {
     // v2.22: cache TTL curta para vistas públicas de convidados (v2.36: alargada)
     // — apenas quando NÃO há sessão, para nunca servir dados pessoais obsoletos
@@ -126,13 +150,15 @@ async function handleViews(req: NextRequest) {
         const [courses, profiles, cats, lessons, reviews, quizzes, enrollments] = await Promise.all([
           all('courses'), all('profiles'), all('categories'), all('lessons'), all('reviews'), all('quizzes'), all('enrollments'),
         ])
+        const fm = await equippedFrameMap()
         const course = (courses as unknown as Course[]).find((c) => c.id === params.id || c.slug === params.id)
         if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
         const rv = (reviews as unknown as Review[]).filter((r) => r.course_id === course.id)
           .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || 'Anónimo' }))
+        const courseInstructor = profiles.find((p) => p.id === course.instructor_id) as Row | undefined
         const data = {
           ...course,
-          instructor: profiles.find((p) => p.id === course.instructor_id) || null,
+          instructor: courseInstructor ? { ...courseInstructor, frame: fm.get(String(courseInstructor.id)) || null } : null,
           category_name: cats.find((k) => k.id === course.category_id)?.name || '',
           lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order),
           reviews: rv,
@@ -150,6 +176,7 @@ async function handleViews(req: NextRequest) {
         const [profiles, courses, cats, enrollments, lessons, reviews] = await Promise.all([
           all('profiles'), all('courses'), all('categories'), all('enrollments'), all('lessons'), all('reviews'),
         ])
+        const fm = await equippedFrameMap()
         const prof = (profiles as unknown as Row[]).find((p) => p.id === params.id)
         if (!prof) return NextResponse.json({ error: 'Formador não encontrado' }, { status: 404 })
         // apenas campos públicos do perfil (v2.31: verificação + instituição)
@@ -167,6 +194,7 @@ async function handleViews(req: NextRequest) {
         const instructor = {
           id: prof.id, full_name: prof.full_name, bio: prof.bio || '',
           avatar_base64: prof.avatar_base64 || null, role: prof.role,
+          frame: fm.get(String(prof.id)) || null,
           verified: profVerified, verification_doc: profVerified ? String(prof.verification_doc || '') : '',
           institution: institutionInfo,
           created_at: prof.created_at,
@@ -367,6 +395,7 @@ async function handleViews(req: NextRequest) {
         const asgId = String(params.assignment_id || '')
         if (!asgId || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const [asgs, subs, profiles] = await Promise.all([all('assignments'), all('assignment_submissions'), all('profiles')])
+        const fm = await equippedFrameMap()
         const asg = (asgs as unknown as Row[]).find((a) => a.id === asgId)
         if (!asg) return NextResponse.json({ error: 'Trabalho não encontrado' }, { status: 404 })
         if (!isAdmin) {
@@ -377,7 +406,7 @@ async function handleViews(req: NextRequest) {
           .filter((s) => s.assignment_id === asgId)
           .map((s): Row => {
             const p = profiles.find((x) => x.id === s.user_id)
-            return { ...s, user_name: p?.full_name || '—', avatar_base64: p?.avatar_base64 || null, user_email: p?.email || '' }
+            return { ...s, user_name: p?.full_name || '—', avatar_base64: p?.avatar_base64 || null, user_email: p?.email || '', frame: fm.get(String(s.user_id)) || null }
           })
           .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
         return NextResponse.json({ data: { assignment: asg, submissions: data } })
@@ -388,13 +417,14 @@ async function handleViews(req: NextRequest) {
       case 'conversations_full': {
         if (!uid) return NextResponse.json({ data: [] })
         const [convs, profiles, msgs] = await Promise.all([all('conversations'), all('profiles'), all('messages')])
+        const fm = await equippedFrameMap()
         let list = (convs as unknown as Conversation[])
         list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
         const data = list.map((c) => {
           const otherId = c.participant1 === uid ? c.participant2 : c.participant1
           const other = profiles.find((p) => p.id === otherId)
           const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))[0]
-          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -417,6 +447,7 @@ async function handleViews(req: NextRequest) {
       case 'chat_contacts': {
         if (!uid) return NextResponse.json({ data: [] })
         const [enrollments, courses, profiles] = await Promise.all([all('enrollments'), all('courses'), all('profiles')])
+        const fm = await equippedFrameMap()
         let ids: string[] = []
         if (role === 'student') {
           const myCourses = enrollments.filter((e) => e.student_id === uid).map((e) => String(e.course_id))
@@ -435,7 +466,7 @@ async function handleViews(req: NextRequest) {
         } catch { /* tabela v2.39 pode não existir ainda */ }
         const data = profiles
           .filter((p) => ids.includes(String(p.id)))
-          .map((p) => ({ id: p.id, full_name: p.full_name, avatar_base64: p.avatar_base64, role: p.role }))
+          .map((p) => ({ id: p.id, full_name: p.full_name, avatar_base64: p.avatar_base64, role: p.role, frame: fm.get(String(p.id)) || null }))
           .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
         return NextResponse.json({ data })
       }
@@ -446,7 +477,7 @@ async function handleViews(req: NextRequest) {
         let fr: Row[] = []
         try { fr = await all('friendships') } catch { return NextResponse.json({ data: [] }) }
         const mine = fr.filter((f) => f.status === 'accepted' && (f.requester_id === uid || f.addressee_id === uid))
-        const profiles = await all('profiles')
+        const [profiles, fm] = await Promise.all([all('profiles'), equippedFrameMap()])
         const data = mine.map((f) => {
           const fid = String(f.requester_id === uid ? f.addressee_id : f.requester_id)
           const p = profiles.find((x) => x.id === fid) as Row | undefined
@@ -459,6 +490,7 @@ async function handleViews(req: NextRequest) {
             bio: p?.bio || '',
             role: p?.role || 'student',
             vip: !!p?.vip_until && new Date(String(p.vip_until)).getTime() > Date.now(),
+            frame: fm.get(fid) || null,
           }
         }).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
         return NextResponse.json({ data })
@@ -468,13 +500,14 @@ async function handleViews(req: NextRequest) {
         if (!uid) return NextResponse.json({ data: { in: [], out: [] } })
         let fr: Row[] = []
         try { fr = await all('friendships') } catch { return NextResponse.json({ data: { in: [], out: [] } }) }
-        const profiles = await all('profiles')
+        const [profiles, fm] = await Promise.all([all('profiles'), equippedFrameMap()])
         const slim = (f: Row, otherId: string) => {
           const p = profiles.find((x) => x.id === otherId) as Row | undefined
           return {
             fid: f.id, id: otherId,
             full_name: p?.full_name || '', username: p?.username || null,
             avatar_base64: p?.avatar_base64 || null, role: p?.role || 'student',
+            frame: fm.get(String(otherId)) || null,
             created_at: f.created_at,
           }
         }
@@ -491,6 +524,7 @@ async function handleViews(req: NextRequest) {
         const q = String(params.q || '').trim().replace(/^@/, '').toLowerCase()
         if (q.length < 2) return NextResponse.json({ data: [] })
         const profiles = await all('profiles')
+        const fm = await equippedFrameMap()
         const data = profiles
           .filter((p) => p.id !== uid && p.status !== 'suspended')
           .filter((p) => {
@@ -499,7 +533,7 @@ async function handleViews(req: NextRequest) {
             return un.includes(q) || fn.includes(q)
           })
           .slice(0, 20)
-          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role }))
+          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role, frame: fm.get(String(p.id)) || null }))
         return NextResponse.json({ data })
       }
 
@@ -547,12 +581,14 @@ async function handleViews(req: NextRequest) {
           })
         } catch { /* sem emblemas */ }
         const friendsCount = friendships.filter((f) => f.status === 'accepted' && (f.requester_id === prof.id || f.addressee_id === prof.id)).length
+        const fm = await equippedFrameMap()
         const data = {
           id: prof.id,
           full_name: prof.full_name,
           username: prof.username || null,
           bio: prof.bio || '',
           avatar_base64: prof.avatar_base64 || null,
+          frame: fm.get(String(prof.id)) || null,
           role: prof.role,
           verified: !!prof.verified,
           vip: !!prof.vip_until && new Date(String(prof.vip_until)).getTime() > Date.now(),
@@ -610,7 +646,7 @@ async function handleViews(req: NextRequest) {
         if (!g) return NextResponse.json({ error: 'Grupo não encontrado' }, { status: 404 })
         const mine = members.find((m) => m.group_id === g.id && m.user_id === uid) as Row | undefined
         if (!mine && !isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
-        const profiles = await all('profiles')
+        const [profiles, fm] = await Promise.all([all('profiles'), equippedFrameMap()])
         const data = {
           id: g.id, name: g.name, description: g.description || '', course_id: g.course_id || null,
           owner_id: g.owner_id, created_at: g.created_at,
@@ -621,6 +657,7 @@ async function handleViews(req: NextRequest) {
               id: m.user_id, group_role: m.role || 'member', added_by: m.added_by || null, joined_at: m.created_at,
               full_name: p?.full_name || '', username: p?.username || null,
               avatar_base64: p?.avatar_base64 || null, role: p?.role || 'student',
+              frame: fm.get(String(m.user_id)) || null,
             }
           }),
         }
@@ -636,7 +673,7 @@ async function handleViews(req: NextRequest) {
         }
         let msgs: Row[] = []
         try { msgs = await all('group_messages') } catch { return NextResponse.json({ data: [] }) }
-        const profiles = await all('profiles')
+        const [profiles, fm] = await Promise.all([all('profiles'), equippedFrameMap()])
         const data = msgs
           .filter((m) => m.group_id === params.group_id)
           .sort((a, b) => String(a.created_at) < String(b.created_at) ? -1 : 1)
@@ -646,6 +683,7 @@ async function handleViews(req: NextRequest) {
             return {
               id: m.id, body: m.body, user_id: m.user_id, created_at: m.created_at,
               user_name: p?.full_name || '', username: p?.username || null, avatar_base64: p?.avatar_base64 || null,
+              frame: fm.get(String(m.user_id)) || null,
             }
           })
         return NextResponse.json({ data })
@@ -699,6 +737,7 @@ async function handleViews(req: NextRequest) {
           .filter((f) => f.status === 'accepted' && (f.requester_id === who || f.addressee_id === who))
           .map((f) => String(f.requester_id === who ? f.addressee_id : f.requester_id)))
         let pool: Row[] = []
+        const fm = await equippedFrameMap()
         if (isAdmin) {
           pool = profiles.filter((p) => p.id !== uid && p.status !== 'suspended')
         } else {
@@ -720,7 +759,7 @@ async function handleViews(req: NextRequest) {
           .filter((p) => !existingIds.has(String(p.id)) && p.id !== ownerId)
           .filter((p) => !q || String(p.full_name).toLowerCase().includes(q) || String(p.username || '').toLowerCase().includes(q))
           .slice(0, 50)
-          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role }))
+          .map((p) => ({ id: p.id, full_name: p.full_name, username: p.username || null, avatar_base64: p.avatar_base64 || null, role: p.role, frame: fm.get(String(p.id)) || null }))
         return NextResponse.json({ data })
       }
 
@@ -733,11 +772,12 @@ async function handleViews(req: NextRequest) {
           return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         }
         const [msgs, profiles] = await Promise.all([all('messages'), all('profiles')])
+        const fm = await equippedFrameMap()
         const data = (msgs as unknown as Message[])
           .filter((m) => m.conversation_id === params.conversation_id)
           .map((m) => {
             const sender = profiles.find((p) => p.id === m.sender_id)
-            return { ...m, sender_name: sender?.full_name || '', sender_avatar: (sender as Row | undefined)?.avatar_base64 || null }
+            return { ...m, sender_name: sender?.full_name || '', sender_avatar: (sender as Row | undefined)?.avatar_base64 || null, sender_frame: fm.get(String(m.sender_id)) || null }
           })
           .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
         return NextResponse.json({ data })
@@ -1356,8 +1396,9 @@ async function handleViews(req: NextRequest) {
       // ─── Perfil público de formador (SSR /t/[id] e app) ───────
       case 'trainer_public': {
         const pid = String(params.id || '')
-        const { data: prof } = await C.from('profiles').select('id, full_name, bio, avatar_base64, role, created_at').eq('id', pid).eq('role', 'instructor').maybeSingle()
-        const trainer = prof as Record<string, unknown> | null
+        const [fm, profRes] = await Promise.all([equippedFrameMap(), C.from('profiles').select('id, full_name, bio, avatar_base64, role, created_at').eq('id', pid).eq('role', 'instructor').maybeSingle()])
+        const prof = profRes.data as Record<string, unknown> | null
+        const trainer: Record<string, unknown> | null = prof ? { ...prof, frame: fm.get(String(prof.id)) || null } : null
         if (!trainer) return NextResponse.json({ error: 'Formador não encontrado' }, { status: 404 })
         const { data: crs } = await C.from('courses').select('id, title, slug, short_description, price, discount_price, currency, is_free, thumbnail_base64, level, language, created_at').eq('instructor_id', pid).eq('status', 'published').order('created_at', { ascending: false })
         const courses = (crs || []) as { id: string }[]
@@ -1373,6 +1414,7 @@ async function handleViews(req: NextRequest) {
             trainer: {
               id: trainer.id, full_name: trainer.full_name, bio: trainer.bio,
               avatar_base64: trainer.avatar_base64, created_at: trainer.created_at,
+              frame: (trainer.frame as AvatarFrame) || null,
             },
             courses,
             total_students,

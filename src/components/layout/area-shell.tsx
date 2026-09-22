@@ -256,7 +256,7 @@ export function AreaShell({ area, items, children }: {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="gap-2 px-2" aria-label={profile.full_name}>
-                      <UserAvatar src={profile.avatar_base64} name={profile.full_name} className={cn('w-8 h-8 text-sm', !profile.avatar_base64 && theme.avatar)} />
+                      <UserAvatar src={profile.avatar_base64} name={profile.full_name} className={cn('w-8 h-8 text-sm', !profile.avatar_base64 && theme.avatar)} frame={frame || null} />
                       <span className="hidden md:inline text-sm font-medium max-w-28 truncate">{profile.full_name}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                     </Button>

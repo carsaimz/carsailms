@@ -272,6 +272,9 @@ export const SW: Dict = {
   'mfa.enforcedNote': '2FA ikiwa imewashwa, shughuli nyeti za msimamizi (mhariri wa SQL, mabadiliko ya hifadhidata) hufanya kazi tu baada ya kuingia kwa msimbo.',
   'mfa.enforcedLogin': '2FA imewashwa kwenye akaunti yako — toka na uingie tena kwa msimbo wa programu ili kuendelea.',
   'mfa.badCode': 'Msimbo si sahihi — uangalie na ujaribu tena.',
+  'mfa.notEnabled': '2FA haijawashwa katika mradi wako wa Supabase — nenda kwenye Authentication → Factors na uwashe TOTP.',
+  'mfa.network': 'Imeshindikana kufikia seva ya uthibitishaji — angalia muunganisho wako na ujaribu tena.',
+  'mfa.sessionOld': 'Kipindi kimeisha — ingia tena na ujaribu mara mwingine.',
   // v2.24 — Chelezo kamili
   'db.backupTitle': 'Chelezo kamili', 'db.backupBtn': 'Hamisha chelezo (JSON)',
   'db.backupHint': 'Majedwali yote ya jukwaa kwa JSON (hadi safu 1000 kwa jedwali) — hifadhi mahali salama.',
@@ -1856,6 +1859,9 @@ export const ZH: Dict = {
   'mfa.enforcedNote': '启用双因素认证后，敏感的管理操作（SQL 编辑器、数据库更改）只有用代码登录后才能使用。',
   'mfa.enforcedLogin': '您的账号已启用双因素认证——请退出并使用验证器代码重新登录以继续。',
   'mfa.badCode': '代码无效——请核对后重试。',
+  'mfa.notEnabled': '2FA 尚未在你的 Supabase 项目中启用——请前往 Authentication → Factors 启用 TOTP。',
+  'mfa.network': '无法连接认证服务器——请检查网络连接后重试。',
+  'mfa.sessionOld': '会话已过期——请重新登录后重试。',
   // v2.24 — 完整备份
   'db.backupTitle': '完整备份', 'db.backupBtn': '导出备份 (JSON)',
   'db.backupHint': '平台所有数据表为 JSON（每表最多 1000 行）——请妥善保存。',

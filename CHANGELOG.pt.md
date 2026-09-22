@@ -1,3 +1,17 @@
+## [v2.39.3] — 2026-09-23
+
+### Correcções
+- fix: **aba de Segurança mostrava "MFA_FAILED" sem explicação** — os erros do GoTrue (Supabase Auth) eram achatados para um código cego quando a resposta não tinha os campos esperados; agora o servidor extrai a causa REAL (estado HTTP + mensagem, com tolerância a corpos não-JSON) e o cliente traduz os casos conhecidos: **MFA_DISABLED** ("2FA não está activado no teu projecto Supabase — Authentication → Factors → TOTP"), **MFA_NETWORK** (sem contacto com o servidor) e sessão expirada (401/403) — os restantes mostram o detalhe real em vez de "MFA_FAILED"
+
+### Melhorias
+- feat: **molduras equipadas acompanham o avatar EM TODOS os lados (pedido do dono)** — a moldura da loja aparecia só no cabeçalho, sidebars e perfil; agora o servidor devolve `frame` em todas as vistas com avatares e o cliente passa-a em todos os locais: conversas e contactos de chat, mensagens directas (aluno e admin), pedidos e lista de amigos, pesquisa de @username, perfil público /u/, grupos (mensagens, membros e candidatos), página do curso (formador), perfis públicos de formador (/t/ e instructor_public) e entregas de trabalhos; o avatar do chatbot e o da barra superior das áreas também levam a moldura do próprio utilizador
+- feat: **logotipos de colaboradores/patrocinadores REDONDOS (pedido do dono)** — no herói e na faixa antes do rodapé, os logos passam a viver num círculo perfeito (quadrado com object-contain, como os avatares) e os nomes sem imagem ficam em pílula totalmente redonda
+
+### Técnico
+- chore: tipo partilhado `AvatarFrame` (shared.tsx) usado pelo `UserAvatar`, pelo servidor e pelos clientes; helper `equippedFrameMap()` no /api/views resolve a moldura equipada por utilizador (user_cosmetics × shop_items) com fallback silencioso se a loja não estiver configurada
+- chore: i18n — 3 chaves novas × 8 idiomas (`mfa.notEnabled`, `mfa.network`, `mfa.sessionOld`); i18n-check 0 em falta
+- chore: bump 2.39.3 (`android-versionCode` 23903)
+
 ## [v2.39.2] — 2026-09-23
 
 ### Correcções

@@ -26,7 +26,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -652,7 +652,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                 {/* v2.25: clicar no formador abre o perfil público */}
                 <button className="w-full flex items-center gap-3 text-left group" data-testid="course-instructor-link"
                   onClick={() => { if (course.instructor) navigate('instructor-profile', { id: course.instructor.id }) }}>
-                  <UserAvatar src={course.instructor.avatar_base64} name={course.instructor.full_name} className="w-12 h-12 text-lg" />
+                  <UserAvatar src={course.instructor.avatar_base64} name={course.instructor.full_name} className="w-12 h-12 text-lg" frame={(course.instructor as unknown as { frame?: AvatarFrame | null }).frame || null} />
                   <div className="min-w-0">
                     <p className="font-medium group-hover:text-primary transition-colors truncate flex items-center gap-1.5">{course.instructor.full_name} {course.instructor.verified && <BadgeCheck className="w-4 h-4 text-sky-500 shrink-0" />}</p>
                     <p className="text-xs text-muted-foreground">{t('r.instructor')}</p>
@@ -741,7 +741,7 @@ export function InstructorProfilePage({ id }: { id: string }) {
         <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14">
-            <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-background" />
+            <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-background" frame={(ins as unknown as { frame?: AvatarFrame | null }).frame || null} />
             <div className="flex-1 min-w-0 sm:pb-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold" data-testid="instructor-name">{ins.full_name}</h1>
@@ -1317,7 +1317,11 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       navigateToArea(p.role, redirectTarget)
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
-      setError(msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg) ? t('au.mfaBadCode') : (msg || t('c.error')))
+      // v2.39.3: causas reais em vez de códigos crus
+      if (msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg)) setError(t('au.mfaBadCode'))
+      else if (msg.startsWith('MFA_NETWORK')) setError(t('mfa.network'))
+      else if (msg.startsWith('MFA_HTTP_401') || msg.startsWith('MFA_HTTP_403')) setError(t('mfa.sessionOld'))
+      else setError(msg || t('c.error'))
     } finally { setBusy(false) }
   }
 

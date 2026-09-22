@@ -41,12 +41,25 @@ async function goTrue(path: string, opts: { method?: string; token?: string; ser
   } catch { return null }
 }
 
-interface GoTrueError { msg?: string; message?: string; error_description?: string; code?: string }
-
-function mfaErr(j: GoTrueError | null): string {
-  const m = String(j?.msg || j?.message || j?.error_description || j?.code || '')
-  if (/invalid totp|invalid code|totp_invalid|Invalid TOTP/i.test(m)) return 'MFA_INVALID_CODE'
-  return m || 'MFA_FAILED'
+/** v2.39.3: extrai a causa REAL de uma resposta GoTrue — nunca mais "MFA_FAILED" cego.
+ *  Consume o corpo (text) com tolerância a corpos não-JSON (proxy/HTML) e devolve
+ *  códigos estáveis que o cliente traduz: MFA_NETWORK, MFA_DISABLED, MFA_INVALID_CODE,
+ *  MFA_HTTP_<status>: <detalhe>. */
+async function mfaErrFrom(r: Response | null): Promise<string> {
+  if (!r) return 'MFA_NETWORK'
+  let raw = ''
+  try { raw = await r.text() } catch { /* corpo já consumido ou vazio */ }
+  let j: Record<string, unknown> | null = null
+  try { j = raw ? JSON.parse(raw) as Record<string, unknown> : null } catch { /* corpo não-JSON */ }
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '')
+  const msg = pick(j?.msg) || pick(j?.message) || pick(j?.error_description)
+    || pick(j?.error_code) || pick((j as Record<string, unknown> | null)?.error)
+  const numCode = typeof j?.code === 'number' ? j.code : (typeof j?.code === 'string' && /^\d{3}$/.test(j.code) ? Number(j.code) : NaN)
+  if (/invalid totp|invalid code|totp_invalid|Invalid TOTP/i.test(msg)) return 'MFA_INVALID_CODE'
+  if (/mfa.?disab|not enabled|disallowed|feature.*not.*enabl/i.test(msg)) return 'MFA_DISABLED'
+  const status = Number.isFinite(numCode) ? numCode : r.status
+  const detail = msg || (raw && !j ? raw.slice(0, 140) : '')
+  return `MFA_HTTP_${status}${detail ? `: ${detail}` : ''}`
 }
 
 /** O utilizador tem factores TOTP verificados? (cache 5 min; via service role) */
@@ -249,10 +262,16 @@ export async function POST(req: NextRequest) {
     const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
     if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
     const r = await goTrue('/mfa/factors', { token: session.t, body: { factor_type: 'totp', friendly_name: 'Carsai LMS' } })
-    const j = r ? await r.json().catch(() => null) : null
-    if (!r?.ok || !j) return NextResponse.json({ error: mfaErr(j as GoTrueError | null) || 'MFA indisponível — confirma que o Supabase tem o factor TOTP activo' }, { status: 400 })
-    const e = j as { id?: string; totp?: { qr_code?: string; secret?: string } }
-    return NextResponse.json({ factor_id: e.id, qr_code: e.totp?.qr_code, secret: e.totp?.secret })
+    if (!r?.ok) {
+      // v2.39.3: causa real — MFA desactivado no Supabase, token expirado, rede, etc.
+      return NextResponse.json({ error: await mfaErrFrom(r) }, { status: 400 })
+    }
+    const j = await r.json().catch(() => null)
+    const e = j as { id?: string; totp?: { qr_code?: string; secret?: string } } | null
+    if (!e?.id || !e.totp?.qr_code) {
+      return NextResponse.json({ error: 'MFA_HTTP_200: resposta inesperada — sem QR/secret do factor TOTP' }, { status: 400 })
+    }
+    return NextResponse.json({ factor_id: e.id, qr_code: e.totp.qr_code, secret: e.totp?.secret })
   }
 
   if (action === 'mfa_verify') {
@@ -263,13 +282,11 @@ export async function POST(req: NextRequest) {
     const code = String(body.code || '').replace(/\s+/g, '')
     if (!factorId || !/^\d{6}$/.test(code)) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 400 })
     const ch = await goTrue('/mfa/challenge', { token: session.t, body: { factor_id: factorId } })
-    const chj = ch ? await ch.json().catch(() => null) : null
-    if (!ch?.ok || !chj?.id) return NextResponse.json({ error: mfaErr(chj as GoTrueError | null) }, { status: 400 })
+    if (!ch?.ok) return NextResponse.json({ error: await mfaErrFrom(ch) }, { status: 400 })
+    const chj = await ch.json().catch(() => null) as { id?: string } | null
+    if (!chj?.id) return NextResponse.json({ error: 'MFA_HTTP_200: challenge sem id' }, { status: 400 })
     const vf = await goTrue(`/mfa/factors/${encodeURIComponent(factorId)}/verify`, { token: session.t, body: { challenge_id: chj.id, code } })
-    if (!vf?.ok) {
-      const vj = await vf?.json().catch(() => null)
-      return NextResponse.json({ error: mfaErr(vj as GoTrueError | null) }, { status: 400 })
-    }
+    if (!vf?.ok) return NextResponse.json({ error: await mfaErrFrom(vf) }, { status: 400 })
     mfaFactorCache.delete(session.u)
     await setSessionCookie({ u: session.u, t: session.t, r: session.r, exp: Date.now() + 7 * 86400000, a2: Date.now() })
     return NextResponse.json({ ok: true })
@@ -296,12 +313,13 @@ export async function POST(req: NextRequest) {
     }
     if (!fid) return NextResponse.json({ error: 'MFA_NO_FACTOR' }, { status: 400 })
     const ch = await goTrue('/mfa/challenge', { token: pre.t, body: { factor_id: fid } })
-    const chj = ch ? await ch.json().catch(() => null) : null
-    if (!ch?.ok || !chj?.id) return NextResponse.json({ error: mfaErr(chj as GoTrueError | null) }, { status: 401 })
+    if (!ch?.ok) return NextResponse.json({ error: await mfaErrFrom(ch) }, { status: 401 })
+    const chj = await ch.json().catch(() => null) as { id?: string } | null
+    if (!chj?.id) return NextResponse.json({ error: 'MFA_HTTP_200: challenge sem id' }, { status: 401 })
     const vf = await goTrue(`/mfa/factors/${encodeURIComponent(fid)}/verify`, { token: pre.t, body: { challenge_id: chj.id, code } })
-    const vj = vf ? await vf.json().catch(() => null) : null
-    if (!vf?.ok) return NextResponse.json({ error: mfaErr(vj as GoTrueError | null) }, { status: 401 })
+    if (!vf?.ok) return NextResponse.json({ error: await mfaErrFrom(vf) }, { status: 401 })
     // o verify devolve nova sessão com AAL2 (amr inclui mfa/totp)
+    const vj = await vf.json().catch(() => null)
     const tok = (vj || {}) as { access_token?: string; refresh_token?: string; token?: { access_token?: string; refresh_token?: string }; session?: { access_token?: string; refresh_token?: string } }
     const at = tok.access_token || tok.token?.access_token || tok.session?.access_token || pre.t
     const rt = tok.refresh_token || tok.token?.refresh_token || tok.session?.refresh_token || pre.r

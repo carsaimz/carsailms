@@ -23,7 +23,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
-import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar } from '@/components/lms/shared'
+import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
@@ -1711,7 +1711,7 @@ export function MessagesPage() {
   const [sel, setSel] = useState<string | null>(null)
   const [msgs, setMsgs] = useState<(Record<string, unknown>)[]>([])
   const [text, setText] = useState('')
-  const [instructors, setInstructors] = useState<Profile[]>([])
+  const [instructors, setInstructors] = useState<(Profile & { frame?: AvatarFrame | null })[]>([])
   const [newOpen, setNewOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -1769,8 +1769,8 @@ export function MessagesPage() {
   // formador só alunos inscritos nos seus cursos (servidor valida de novo no /api/data)
   const openNew = async () => {
     try {
-      const r = await api.view<Profile[]>('chat_contacts')
-      setInstructors(((r.data as unknown as Profile[]) || []).filter((p) => p.id !== profile?.id))
+      const r = await api.view<(Profile & { frame?: AvatarFrame | null })[]>('chat_contacts')
+      setInstructors(((r.data as unknown as (Profile & { frame?: AvatarFrame | null })[]) || []).filter((p) => p.id !== profile?.id))
       setNewOpen(true)
     } catch { setNewOpen(true) }
   }
@@ -1789,7 +1789,7 @@ export function MessagesPage() {
             <button key={String(c.id)} onClick={() => setSel(String(c.id))}
               className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
               <div className="flex items-center gap-2.5">
-                <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-9 h-9 text-sm" />
+                <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-9 h-9 text-sm" frame={(c.other_frame as AvatarFrame) || null} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{c.other_name}</p>
                   <p className="text-xs text-muted-foreground truncate">{c.last_message}</p>
@@ -1835,7 +1835,7 @@ export function MessagesPage() {
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {instructors.map((i) => (
                 <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
-                  <UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" />
+                  <UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" frame={i.frame || null} />
                   <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
                 </button>
               ))}
