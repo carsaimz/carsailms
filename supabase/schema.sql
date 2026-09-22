@@ -2620,10 +2620,11 @@ create policy "brand_logos_write" on brand_logos for all
 
 -- ─── Discord (v2.38) ──────────────────────────────────────────
 -- invite é público (rodapé/comunidade); webhook e eventos ficam no servidor
+-- ⚠️ value é jsonb: strings vazias têm de ser '""' (JSON), nunca '' (inválido)
 insert into site_settings (key, value) values
-  ('discord_invite_url', ''),
-  ('discord_webhook_url', ''),
-  ('discord_events', 'payments,enrollments,certificates,posts,donations')
+  ('discord_invite_url', '""'),
+  ('discord_webhook_url', '""'),
+  ('discord_events', '"payments,enrollments,certificates,posts,donations"')
 on conflict (key) do nothing;
 
 -- ============================================================

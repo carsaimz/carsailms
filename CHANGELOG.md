@@ -1,3 +1,9 @@
+## [v2.39.2] — 2026-09-23
+
+### Fixes
+- fix: **schema.sql failed to apply — `invalid input syntax for type json` at the Discord line** — the v2.38 settings block inserted bare SQL strings (`''` and `payments,enrollments,…`) into the `site_settings.value` column, which is **`jsonb`** (an empty string is not valid JSON; the editor stopped at the first error, but `discord_events` would have failed next); fixed to proper JSON literals — `'""'` for empty strings and `'"payments,enrollments,certificates,posts,donations"'` for the events list, matching the convention the app already uses when reading (supabase-js returns parsed JSON); 24/24 jsonb values validated and 650 statements parse cleanly
+- chore: permanent validator **`scripts/validate_schema_json.py`** — walks every insert into jsonb columns of the schema and validates each literal as JSON (catches this class of error before deploy)
+
 ## [v2.39.1] — 2026-09-23
 
 ### Fixes
