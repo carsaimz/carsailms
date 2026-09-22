@@ -1085,3 +1085,17 @@ Work Log:
 Stage Summary:
 - v2.39.1 desenterra e corrige a causa real dos builds Android falhados (XML inválido escondido pelo bug de exit code do cordova 12/Node 22) — o android-build volta a ter via livre até ao Gradle
 - Tag v2.39.1 aciona android-build + windows-build de novo
+
+---
+Task ID: 40-c
+Agent: Super Z (main)
+Task: v2.39.1 — verificação final de CI, release com artefactos completos
+
+Work Log:
+- CI v2.39.1: android-build SUCCESS (config.xml XML válido + xmlns:android — a causa raiz desde a v2.27 resolvida), windows-build SUCCESS (2ª vez consecutiva), ci.yml verde em main
+- Release v2.39.1 no GitHub com os 3 artefactos: CarsaiLMS-Setup-v2.39.1.exe (80 MB), CarsaiLMS-Portable-v2.39.1.exe (80 MB), CarsaiLMS-v2.39.1-debug.apk (3.8 MB)
+- Produção Vercel: rodapé v2.39.1; smoke funcional (páginas + APIs OK; a verificação de versão apenas correu durante a janela de deploy — o smoke diário das 05:00 UTC valida sem corrida)
+
+Stage Summary:
+- v2.39.1 fecha o lote O por completo: 5 funcionalidades (perfis @username, amizades, grupos com auditoria, menções, voz nativa) + M-1 dos cartões + os 2 builds nativos (Windows e Android) a produzir artefactos outra vez
+- Utilizador: re-aplicar o schema v2.39 no Supabase (Admin → Base de dados) e instalar a APK v2.39.1 para testar o STT nativo
