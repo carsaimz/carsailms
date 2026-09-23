@@ -36,16 +36,19 @@ async function jsonOf(path) {
 // 1. versão no rodapé (retries — o deploy da Vercel pode ainda estar a propagar-se)
 console.log(`\n[1] Rodapé de produção com a versão v${VERSION}`)
 let versionSeen = false
+const GRACE = Number(process.env.SMOKE_GRACE_SECS || 180) // janela de propagação do deploy (s)
+const t0 = Date.now()
 for (let attempt = 1; attempt <= RETRIES; attempt++) {
   const { status, text } = await statusOf('/')
   if (status === 200 && text.includes(`v${VERSION}`)) { versionSeen = true; break }
-  if (status === 200 && /v2\.\d+\.\d+/.test(text)) {
-    // produção a responder com outra versão — diferença real, não é delay
-    const seen = (text.match(/v2\.\d+\.\d+/) || ['?'])[0]
-    console.log(`  produção responde ${seen}; esperado v${VERSION}`)
+  const seen = status === 200 ? (text.match(/v2\.\d+\.\d+/) || [`HTTP ${status}`])[0] : `HTTP ${status}`
+  // v2.44.1: só conclui "diferença real" DEPOIS da janela de propagação — durante o
+  // deploy a produção ainda serve a versão anterior durante ~1–3 min (não é falha).
+  if (status === 200 && /v2\.\d+\.\d+/.test(text) && (Date.now() - t0) / 1000 >= GRACE) {
+    console.log(`  produção responde ${seen}; esperado v${VERSION} — diferença real após ${GRACE}s de graça`)
     break
   }
-  console.log(`  tentativa ${attempt}/${RETRIES}: HTTP ${status} — a aguardar ${WAIT}s…`)
+  console.log(`  tentativa ${attempt}/${RETRIES}: ${seen} — a aguardar ${WAIT}s…`)
   await sleep(WAIT)
 }
 if (versionSeen) ok(`v${VERSION} visível em ${BASE}/`)

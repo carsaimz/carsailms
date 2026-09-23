@@ -1,3 +1,12 @@
+## [v2.44.1] — 2026-09-23
+
+### Fixes
+- fix: **smoke test failed once after the v2.44.0 deploy (race condition)** — the production smoke runs right after `deploy-vercel` completes, but Vercel CDN propagation still served the OLD footer version for ~1–3 min; the script treated "different version" as a real mismatch on the FIRST attempt and skipped all 16 retries (run 35867352461: `rodapé não mostra v2.44.0` at deploy+14s; the re-run passed). Now the "real difference" verdict only fires AFTER a 180s propagation grace window (`SMOKE_GRACE_SECS`); within the window it keeps retrying with a clearer log (`tentativa 1/16: v2.44.0 — a aguardar 30s…`); genuine mismatches (e.g. forgotten footer bump) still fail fast after the grace period instead of burning 8 minutes
+
+### Technical
+- chore: smoke — new `SMOKE_GRACE_SECS` env (default 180s) declared in `smoke.yml`; all three paths tested locally against production (match → pass, within grace → retries, after grace → fast-fail)
+- chore: bump 2.44.1 (`android-versionCode` 24410)
+
 ## [v2.44.0] — 2026-09-23
 
 ### Fixes

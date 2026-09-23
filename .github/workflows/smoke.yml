@@ -36,4 +36,5 @@ jobs:
           BASE_URL: https://carsailms.vercel.app
           SMOKE_RETRIES: '16'
           SMOKE_WAIT_SECS: '30'
+          SMOKE_GRACE_SECS: '180'
         run: node scripts/smoke.mjs

@@ -1,3 +1,12 @@
+## [v2.44.1] — 2026-09-23
+
+### Correcções
+- fix: **o smoke falhou uma vez após o deploy v2.44.0 (condição de corrida)** — o smoke de produção corre logo que o `deploy-vercel` termina, mas a propagação da Vercel ainda servia a versão ANTIGA do rodapé durante ~1–3 min; o script tratava "versão diferente" como diferença real à PRIMEIRA tentativa e saltava as 16 repetições (run 35867352461: `rodapé não mostra v2.44.0` 14 s após o deploy; o re-run passou). Agora o veredicto "diferença real" só é emitido DEPOIS de uma janela de graça de 180 s de propagação (`SMOKE_GRACE_SECS`); dentro da janela continua a repetir com log mais claro (`tentativa 1/16: v2.44.0 — a aguardar 30s…`); diferenças reais (ex.: bump do rodapé esquecido) continuam a falhar depressa após a graça, sem queimar 8 minutos
+
+### Técnico
+- chore: smoke — nova variável `SMOKE_GRACE_SECS` (por omissão 180 s) declarada no `smoke.yml`; os três caminhos testados localmente contra a produção (igual → passa, dentro da graça → repete, após a graça → falha rápida)
+- chore: bump 2.44.1 (`android-versionCode` 24410)
+
 ## [v2.44.0] — 2026-09-23
 
 ### Correcções
