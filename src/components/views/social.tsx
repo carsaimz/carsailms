@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { UserAvatar, Loading, Empty, type AvatarFrame } from '@/components/lms/shared'
+import { UserAvatar, Loading, Empty, BadgeIcon, type AvatarFrame } from '@/components/lms/shared'
 import type { ProfileCover } from '@/lib/types'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -345,7 +345,8 @@ export function PublicProfilePage({ username }: { username: string }) {
           </div>
           {data.badges.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-3">
-              {data.badges.map((b, i) => <Badge key={i} variant="secondary" className="gap-1">{b.name}</Badge>)}
+              {/* v2.42.1: ícone real da medalha (antes só o nome — ou texto cru "star") */}
+              {data.badges.map((b, i) => <Badge key={i} variant="secondary" className="gap-1"><BadgeIcon icon={b.icon} className="w-3 h-3 text-amber-500" />{b.name}</Badge>)}
             </div>
           )}
         </CardContent>

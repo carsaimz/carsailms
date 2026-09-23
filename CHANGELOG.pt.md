@@ -1,3 +1,12 @@
+## [v2.42.1] — 2026-09-23
+
+### Correcções
+- fix: **medalhas ficavam SEM ícone — aparecia o texto cru ("star …") (pedido do dono)** — a base de dados guarda o ícone da medalha como NOME Lucide (`star`, `play`, `trophy`…), e a página de gamificação mapeava correctamente, mas a secção de colecções do perfil e o perfil público /u/ renderizavam a STRING crua como texto: o chip literalmente lia "star Primeiros Passos"; o mapa agora vive num único lugar (`shared.tsx` → `BADGE_ICONS` + `<BadgeIcon>`, com fallback ao ícone de award para nomes desconhecidos) e é usado pelas colecções do perfil, pelo perfil público (que agora TAMBÉM ganhou o ícone junto a cada medalha) e pela página de gamificação
+
+### Técnico
+- chore: gamification importa `BADGE_ICONS` do shared (duplicação local removida); o editor de medalhas do admin já oferecia exactamente os nomes suportados; i18n — sem alterações
+- chore: bump 2.42.1 (`android-versionCode` 24210)
+
 ## [v2.42.0] — 2026-09-23
 
 ### Correcções

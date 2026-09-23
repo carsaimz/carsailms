@@ -9,13 +9,10 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
-import { Loading, Empty, StatCard, B64Image, TagChip } from '@/components/lms/shared'
-
-const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
-  award: Award, star: Star, trophy: Trophy, crown: Crown, gem: Gem,
-  medal: Medal, sparkles: Sparkles, shield: ShieldCheck, flame: Flame,
-}
+import { Loading, Empty, StatCard, B64Image, TagChip, BADGE_ICONS } from '@/components/lms/shared'
+// v2.42.1: BADGE_ICONS movido para shared.tsx — fonte única usada também no
+// perfil (CollectionsSection) e no perfil público, que antes mostravam o
+// nome cru do ícone ('star …') em vez do ícone.
 
 const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   lesson: PlayCircle, quiz: FileQuestion, enrollment: Flag,

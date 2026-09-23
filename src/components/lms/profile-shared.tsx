@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64, rawFileToBase64, fmtDate, type ProfileLite } from '@/lib/client'
 import { useApp } from '@/store/app'
-import { Empty, TagChip, UserAvatar, VerifiedBadge } from '@/components/lms/shared'
+import { Empty, TagChip, UserAvatar, VerifiedBadge, BadgeIcon } from '@/components/lms/shared'
 import type { MyCosmetics, ShopItem, Certificate, PathCertificate } from '@/lib/types'
 
 export interface ProfileBadgeRow { code: string; name: string; icon: string; awarded_at: string }
@@ -305,9 +305,11 @@ export function CollectionsSection({ certs, pathCerts, badges, empty, verifyRout
             <div>
               <p className="text-sm font-medium text-muted-foreground mb-2">{t('gm.myBadges')} ({badges.length})</p>
               <div className="flex flex-wrap gap-2">
+                {/* v2.42.1: ícone REAL da medalha (o banco guarda o nome Lucide —
+                    antes renderizava o texto cru tipo "star Primeiros Passos") */}
                 {badges.map((b) => (
                   <span key={b.code} className="inline-flex items-center gap-1.5 rounded-full border bg-secondary/40 px-3 py-1.5 text-xs font-medium">
-                    <span aria-hidden>{b.icon}</span> {b.name}
+                    <BadgeIcon icon={b.icon} className="w-3.5 h-3.5 text-amber-500 shrink-0" /> {b.name}
                   </span>
                 ))}
               </div>

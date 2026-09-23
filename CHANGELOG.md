@@ -1,3 +1,12 @@
+## [v2.42.1] — 2026-09-23
+
+### Fixes
+- fix: **medals showed NO icon — the raw text appeared instead ("star …") (owner request)** — the database stores the badge icon as a Lucide NAME (`star`, `play`, `trophy`…), and the gamification page mapped it correctly, but the profile collections section and the public profile /u/ rendered the raw STRING as text: the chip literally read "star Primeiros Passos"; the map now lives in a single place (`shared.tsx` → `BADGE_ICONS` + `<BadgeIcon>`, fallback to the award icon for unknown names) and is used by the profile collections, the public profile (which now also GAINED the icon next to each badge) and the gamification page
+
+### Technical
+- chore: gamification imports `BADGE_ICONS` from shared (local duplicate removed); admin badge editor already offered exactly the supported icon names; i18n — no changes
+- chore: bump 2.42.1 (`android-versionCode` 24210)
+
 ## [v2.42.0] — 2026-09-23
 
 ### Fixes

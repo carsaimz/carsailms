@@ -1200,3 +1200,20 @@ Work Log:
 Stage Summary:
 - v2.42.0 fecha o lote R: as compras voltam a DESCONTAR pontos (com salvaguarda server-side), o admin atribui/remove VIP por utilizador, as molduras nunca mais esticam, todos os diálogos nativos são modais da plataforma traduzidos, e o estado de equipamento tem uma ÚNICA fonte de verdade
 - ⚠️ PASSO OBRIGATÓRIO DO DONO: re-aplicar o schema (Admin → Base de dados → "Aplicar schema") — sem ele a constraint antiga continua e as compras VOLTAM a falhar na dedução (agora abortam com erro em vez de saírem grátis)
+
+---
+Task ID: 46
+Agent: Super Z (main)
+Task: v2.42.1 — medalhas sem ícones (aparecia texto cru "star …")
+
+Work Log:
+- Diagnóstico: a tabela badges guarda o ícone como NOME Lucide ('star', 'play', 'help-circle', 'graduation-cap', 'award', 'trophy', 'crown', 'gem' — schema.sql seed); a página de gamificação mapeava correctamente (BADGE_ICONS local), MAS a secção "Colecções" do perfil (profile-shared.tsx) renderizava a string crua <span aria-hidden>{b.icon}</span> → o chip lia "star Primeiros Passos"; o perfil público /u/ (social.tsx) nem ícone mostrava
+- Fix centralizado: mapa BADGE_ICONS + componente <BadgeIcon icon className> (fallback Award) movidos para src/components/lms/shared.tsx (fonte única); gamification.tsx importa do shared (duplicação local removida); profile-shared.tsx CollectionsSection usa <BadgeIcon> com texto âmbar; social.tsx perfil público ganhou o ícone real junto a cada medalha
+- Verificado que o editor de medalhas do admin (Select) oferece exactamente os nomes suportados pelo mapa; ícones de emoji dos shop_items (🔥 etc.) não são afectados — renderizam directamente
+- Erro cometido e corrigido durante a edição: comentário JSX {/* */} colocado em posição de expressão dentro do callback do .map (inválido) — movido para cima do map
+- Validação: tsc --noEmit 0 erros; eslint 0 erros nos 4 ficheiros alterados; npm run build OK
+- Bump 2.42.0→2.42.1: package.json, desktop/package.json, config.xml (versionCode 24210), health APP_VERSION, rodapé ×2; CHANGELOG ×2 (PT+EN)
+
+Stage Summary:
+- v2.42.1 corrige o bug "medalhas sem ícones": os chips de medalhas do perfil e do perfil público mostram agora o ÍCONE Lucide real (estrela, troféu, coroa…) em vez do texto cru; fonte única BADGE_ICONS em shared.tsx
+- Nota: o lote R (v2.42.0) já estava em produção (health 2.42.0 confirmado) antes deste patch; o dono continua a dever a re-aplicação do schema v2.42

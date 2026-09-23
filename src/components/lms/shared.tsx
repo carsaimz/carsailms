@@ -1,7 +1,7 @@
 // Carsai LMS — Componentes partilhados
 'use client'
 import React from 'react'
-import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert } from 'lucide-react'
+import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
@@ -10,6 +10,23 @@ import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
 import type { Course } from '@/lib/types'
+
+/** v2.42.1: mapa de ícones das MEDALHAS (badges) — fonte única (antes estava
+ *  duplicado no gamification e o perfil público/partilhado renderizava o nome
+ *  cru do ícone do banco ('star', 'play'…) como TEXTO — bug "medalhas sem
+ *  ícones, aparece 'star ...'"). O banco guarda o NOME do ícone Lucide.
+ *  Ícones de emoji (shop_items) continuam a renderizar directamente. */
+export const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
+  award: Award, star: Star, trophy: Trophy, crown: Crown, gem: Gem,
+  medal: Medal, sparkles: Sparkles, shield: ShieldCheck, flame: Flame,
+}
+
+/** Ícone de medalha resolvido — fallback Award para nomes desconhecidos. */
+export function BadgeIcon({ icon, className }: { icon?: string | null; className?: string }) {
+  const Icon = (icon && BADGE_ICONS[icon]) || Award
+  return <Icon className={className} aria-hidden />
+}
 
 /** v2.31: selo de formador verificado (KYC) — azul junto ao nome.
  *  `unverified` mostra a variante neutra "não verificado" (quando faz sentido mostrar). */
