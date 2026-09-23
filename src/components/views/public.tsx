@@ -34,6 +34,8 @@ type CourseFull = Course & {
   instructor_name?: string; category_name?: string; total_students?: number
   total_lessons?: number; rating?: number; reviews_count?: number
   instructor?: Profile; lessons?: Lesson[]; reviews?: (Review & { user_name?: string })[]; enrolled?: boolean
+  // v2.40: cursos relacionados (mesma categoria ou mesma trilha) — abaixo do curso
+  related?: (Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number })[]
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -482,14 +484,21 @@ export function CourseDetailPage({ id }: { id: string }) {
 
   const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
+  // v2.40: prévia ÚNICA — a aula marcada is_preview no editor, ou (sem marca)
+  // a PRIMEIRA aula do curso. Aulas gratuitas deixaram de ser prévias automáticas.
+  const previewLesson = (course.lessons || []).find((l) => l.is_preview) || (course.lessons || [])[0]
+
   // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
   const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
   const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8" data-testid="course-detail">
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
+      {/* v2.40: grid-cols-1 explícito (minmax(0,1fr)) + min-w-0 nas colunas —
+          sem isto, a trilha implícita do grid cresce até ao min-content do
+          currículo (badge + duração + título) e a página transborda no telemóvel */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8 min-w-0">
           {/* v2.29: imagem inteira sobre fundo desfocado — já não é cortada */}
           <div className="relative rounded-2xl overflow-hidden aspect-video bg-secondary">
             <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} />
@@ -522,18 +531,21 @@ export function CourseDetailPage({ id }: { id: string }) {
               <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
               <div className="space-y-1.5" data-testid="course-curriculum">
                 {(course.lessons || []).map((l, i) => {
-                  // v2.38: aula prévia (is_free) — visitantes e convidados podem assistir
-                  const canPreview = !!l.is_free && !course.enrolled && !isOwner
+                  // v2.40: prévia ÚNICA — a escolhida (is_preview) ou a primeira aula;
+                  // visitantes e convidados podem assistir à prévia antes de se inscrever
+                  const canPreview = !course.enrolled && !isOwner && previewLesson?.id === l.id
                   return (
                     <div key={l.id} onClick={canPreview ? () => setPreview(l) : undefined}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm ${canPreview ? 'cursor-pointer' : ''}`}
+                      className={`flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm min-w-0 ${canPreview ? 'cursor-pointer' : ''}`}
                       data-testid={canPreview ? 'preview-lesson-row' : undefined}>
-                      <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold">{i + 1}</span>
-                      <span className="text-primary">{lessonIcon(l)}</span>
+                      <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold shrink-0">{i + 1}</span>
+                      <span className="text-primary shrink-0">{lessonIcon(l)}</span>
                       <span className="flex-1 min-w-0 truncate">{l.title}</span>
                       {canPreview
                         ? <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30 shrink-0">{t('ls.freePreview')}</Badge>
-                        : (l.is_free || course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
+                        : l.is_free
+                          ? <Badge variant="outline" className="text-[10px] shrink-0">{t('co.free')}</Badge>
+                          : (course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
                       {l.duration && <span className="text-xs text-muted-foreground shrink-0">{l.duration} min</span>}
                     </div>
                   )
@@ -591,7 +603,7 @@ export function CourseDetailPage({ id }: { id: string }) {
         </div>
 
         {/* Sidebar */}
-        <div className="space-y-5">
+        <div className="space-y-5 min-w-0">
           <Card className="sticky top-24 py-0">
             <CardContent className="p-6">
               <div className="text-center">
@@ -665,6 +677,16 @@ export function CourseDetailPage({ id }: { id: string }) {
           )}
         </div>
       </div>
+
+      {/* v2.40: cursos relacionados — partilham categoria ou trilha com o curso actual */}
+      {(course.related || []).length > 0 && (
+        <section className="mt-12" data-testid="related-courses">
+          <h2 className="text-2xl font-bold mb-6">{t('co.related')}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {(course.related || []).map((rc) => <CourseCard key={rc.id} course={rc} onOpen={(id) => navigate(`course/${id}`)} />)}
+          </div>
+        </section>
+      )}
 
       {/* v2.38: diálogo da aula prévia — aberto a visitantes, sem inscrição */}
       <Dialog open={!!preview} onOpenChange={(o) => { if (!o) setPreview(null) }}>

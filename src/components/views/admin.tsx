@@ -675,16 +675,17 @@ export function LessonsAdmin() {
         course_id: dialog.course_id, title: dialog.title, lesson_type: dialog.lesson_type || 'video',
         content: dialog.content || '', video_url: dialog.video_url || '', description: dialog.description || '',
         quiz_id: dialog.quiz_id || null, duration: Number(dialog.duration) || 15,
-        is_free: !!dialog.is_free, sort_order: Number(dialog.sort_order) || 1, status: dialog.status === 0 ? 0 : 1,
+        is_free: !!dialog.is_free, is_preview: !!dialog.is_preview,
+        sort_order: Number(dialog.sort_order) || 1, status: dialog.status === 0 ? 0 : 1,
       }
       if (dialog.id) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: dialog.id }], payload })
       else await api.data({ op: 'insert', table: 'lessons', payload })
-      // v2.38: uma aula prévia por curso — ao marcar esta, desmarcar as outras
-      if (dialog.is_free) {
+      // v2.40: uma aula PRÉVIA por curso (is_preview) — ao marcar esta, desmarcar as outras
+      if (dialog.is_preview) {
         try {
-          const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: dialog.course_id }, { op: 'eq', col: 'is_free', val: true }], limit: 100 })
+          const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: dialog.course_id }, { op: 'eq', col: 'is_preview', val: true }], limit: 100 })
           const stale = (((others.data as unknown as { id: string }[]) || [])).filter((l) => l.id !== dialog.id).map((l) => l.id)
-          for (const id of stale) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }], payload: { is_free: false } })
+          for (const id of stale) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }], payload: { is_preview: false } })
         } catch { /* melhor esforço */ }
       }
       toast.success(t('c.saved')); setDialog(null); load()
@@ -742,7 +743,7 @@ export function LessonsAdmin() {
                     {l.quiz_title && <p className="text-xs text-muted-foreground mt-0.5">📋 {l.quiz_title}</p>}</td>
                   <td className="px-4 py-3 text-xs">{l.course_title}</td>
                   <td className="px-4 py-3 text-xs">{t(`lty.${l.lesson_type}`, l.lesson_type)}</td>
-                  <td className="px-4 py-3 text-xs">{l.duration || 0} min{l.is_free ? ` · ${t('co.free')}` : ''}</td>
+                  <td className="px-4 py-3 text-xs">{l.duration || 0} min{l.is_preview ? ` · ${t('ls.freePreview')}` : ''}{l.is_free ? ` · ${t('co.free')}` : ''}</td>
                   <td className="px-4 py-3"><Badge variant={l.status === 1 ? 'default' : 'outline'} className={l.status === 1 ? 'bg-emerald-600' : ''}>{l.status === 1 ? t('s.published') : t('s.draft')}</Badge></td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
@@ -795,7 +796,11 @@ export function LessonsAdmin() {
                       <SelectItem value="0">{t('s.draft')}</SelectItem>
                     </SelectContent>
                   </Select></div>
-                <div className="flex items-end pb-1"><label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_free} onCheckedChange={(v) => setDialog({ ...dialog, is_free: v })} /> {t('co.previewSwitch')}</label></div>
+                {/* v2.40: PRÉVIA (única) + GRATUITA como interruptores independentes */}
+                <div className="flex items-end pb-1 gap-6">
+                  <label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_preview} onCheckedChange={(v) => setDialog({ ...dialog, is_preview: v })} /> {t('co.previewSwitch')}</label>
+                  <label className="flex items-center gap-2 text-sm"><Switch checked={!!dialog.is_free} onCheckedChange={(v) => setDialog({ ...dialog, is_free: v })} /> {t('co.freeSwitch')}</label>
+                </div>
               </div>
               {dialog.lesson_type === 'video' && (
                 <div><Label>{t('in.videoUrl')}</Label>
@@ -3009,7 +3014,7 @@ function StudentProfile() {
 
       <MyCosmeticsSection core={core} shopHref="student/shop" />
       <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} empty={!(core.certs?.length) && !(core.pathCerts?.length) && core.badges.length === 0 && completedCount === 0} />
-      <ProfileEditCard core={core} />
+      <ProfileEditCard core={core} shopHref="student/shop" />
     </div>
   )
 }
@@ -3076,7 +3081,7 @@ function AdminProfile() {
 
       <MyCosmeticsSection core={core} shopHref="student/shop" />
       <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} />
-      <ProfileEditCard core={core} />
+      <ProfileEditCard core={core} shopHref="student/shop" />
     </div>
   )
 }

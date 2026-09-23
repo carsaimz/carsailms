@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.40 — capas de perfil (loja + upload VIP), cursos relacionados, prévia única, responsividade do curso (2026-09-23)
+- [x] **Capa (banner) no perfil**: novo tipo `cover` na loja (4 capas gradiente iniciais + criação pelo admin com imagem/GIF ou gradiente); **utilizadores comuns escolhem/compram na loja**; **VIP activos, verificados e admin carregam a sua imagem ou GIF** (até 1,5 MB, GIF mantém animação) na edição do perfil; capa no cartão de identidade (todas as áreas) e no perfil público /u/; garantia por trigger SQL (`enforce_cover_upload`)
+- [x] **Cursos relacionados abaixo do curso**: até 4 cartões — primeiro da mesma TRILHA, depois da mesma CATEGORIA — calculados no servidor no course_detail
+- [x] **Prévia única de verdade**: aula marcada `is_preview` no editor (switch próprio, já separado do "Gratuita") ou, sem marca, a PRIMEIRA aula; aulas gratuitas deixaram de virar prévias automáticas; migração preserva cursos com uma única aula gratuita
+- [x] **Responsividade da página do curso**: `grid-cols-1` base + `min-w-0` nas colunas + currículo com `flex-wrap` — fim do scroll horizontal no telemóvel (489px→390px); perfil público /u/ com espaçamento lateral próprio
+- [x] **Logos do herói preenchem o círculo**: `object-cover` sem padding (fim dos "quadrados dentro de círculos")
+- [x] **Fix**: equipar um cosmético desequipava os outros tipos (tag/moldura/capa desequipavam-se entre si) — agora só do mesmo tipo
+
 ### v2.39 — perfis públicos/@username, amizades, grupos de estudo com auditoria, voz nativa do chatbot, correcção de cartões no mobile (2026-09-23)
 - [x] **Perfis públicos `/u/<username>`**: avatar, bio, emblemas, data de membro, contagem de amigos; cursos inscritos visíveis para **amigos aceites** (com aviso de privacidade para os restantes); @username editável no Perfil (validado no servidor, gerado automaticamente para contas existentes)
 - [x] **Amizades**: adicionar por @username/nome, aceitar/recusar, reenviar após recusa, pedido mútuo aceita-se sozinho; amigos conversam directamente (contactos das DMs incluem amigos) e mencionam-se em grupos

@@ -1,6 +1,6 @@
-// Carsai LMS — v2.18: Loja (pontos) — compra de tags, molduras e VIP
+// Carsai LMS — v2.18: Loja (pontos) — compra de tags, molduras, capas e VIP
 // POST { action: 'purchase', item_id } — compra com pontos (dedução no ledger)
-// POST { action: 'equip', item_id, on: true|false } — equipar/desequipar tag ou moldura
+// POST { action: 'equip', item_id, on: true|false } — equipar/desequipar tag, moldura ou capa
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 interface ShopItem {
   id: string
-  kind: 'tag' | 'frame' | 'vip'
+  kind: 'tag' | 'frame' | 'vip' | 'cover'
   name: string
   price_points: number
   duration_days: number | null
@@ -98,10 +98,15 @@ export async function POST(req: NextRequest) {
     // posse?
     const own = await client.from('user_cosmetics').select('id').eq('user_id', profile.id).eq('item_id', item.id).maybeSingle()
     if (!own.data) return NextResponse.json({ error: 'Não possessuis este item' }, { status: 403 })
-    const col = item.kind === 'tag' ? 'equipped_tag_id' : 'equipped_frame_id'
+    const col = item.kind === 'tag' ? 'equipped_tag_id' : item.kind === 'cover' ? 'equipped_cover_id' : 'equipped_frame_id'
     if (on) {
-      // garante posse e desequipa outros do mesmo tipo
-      await client.from('user_cosmetics').update({ equipped: false } as never).eq('user_id', profile.id).eq('equipped', true)
+      // v2.40: desequipar apenas itens do MESMO tipo — antes limpava o `equipped`
+      // de tag/moldura/capa entre si e as molduras/capas desapareciam dos avatares
+      const sameKind = await client.from('shop_items').select('id').eq('kind', item.kind)
+      const ids = ((sameKind.data || []) as { id: string }[]).map((r) => r.id)
+      if (ids.length > 0) {
+        await client.from('user_cosmetics').update({ equipped: false } as never).eq('user_id', profile.id).in('item_id', ids).eq('equipped', true)
+      }
       await client.from('user_cosmetics').update({ equipped: true } as never).eq('user_id', profile.id).eq('item_id', item.id)
       await client.from('profiles').update({ [col]: item.id } as never).eq('id', profile.id)
     } else {

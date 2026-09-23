@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar, Loading, Empty, type AvatarFrame } from '@/components/lms/shared'
+import type { ProfileCover } from '@/lib/types'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
@@ -253,6 +254,7 @@ interface PublicProfileData {
   bio: string
   avatar_base64: string | null
   frame?: AvatarFrame | null
+  cover?: ProfileCover | null
   role: string
   verified: boolean
   vip: boolean
@@ -302,9 +304,19 @@ export function PublicProfilePage({ username }: { username: string }) {
 
   const state = data.friend_state
   return (
-    <div className="max-w-3xl mx-auto space-y-5" data-testid="public-profile">
+    // v2.40: px-4 + min-w-0 — o perfil público não tinha espaçamento lateral no telemóvel
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-5 min-w-0" data-testid="public-profile">
       <Card className="py-0 overflow-hidden">
-        <div className="h-20 bg-gradient-to-r from-orange-500/20 via-rose-500/10 to-transparent" />
+        {/* v2.40: capa (banner) do perfil — upload próprio (VIP/verificado) ou capa da loja;
+            sem capa, mantém o gradiente suave de sempre */}
+        {data.cover ? (
+          <div className="h-28 sm:h-36" style={data.cover.media_url
+            ? { backgroundImage: `url(${data.cover.media_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+            : { background: `linear-gradient(135deg, ${data.cover.color_from}, ${data.cover.color_to})` }}
+            data-testid="public-profile-cover" />
+        ) : (
+          <div className="h-20 bg-gradient-to-r from-orange-500/20 via-rose-500/10 to-transparent" />
+        )}
         <CardContent className="p-5 -mt-10">
           <div className="flex flex-wrap items-end gap-4">
             <UserAvatar src={data.avatar_base64 || undefined} name={data.full_name || 'U'} className="w-20 h-20 text-2xl ring-4 ring-background" frame={data.frame || null} />

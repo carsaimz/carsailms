@@ -1589,6 +1589,19 @@ export const FR: Dict = {
   'pr.usernameHint': '3–24 caractères (a-z, 0-9, -, _). Utilisé sur ton profil public (/u/…) et pour les mentions @.',
   'pr.usernameTaken': 'Cet @identifiant est déjà pris',
   'pr.usernameInvalid': '@identifiant invalide (3–24 : a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Cours associés',
+  'co.freeSwitch': 'Gratuite',
+  'shop.kind_cover': 'Couvertures',
+  'pf.cover': 'Couverture du profil',
+  'pf.coverUpload': 'Télécharger image ou GIF',
+  'pf.coverRemove': 'Retirer la couverture',
+  'pf.coverHint': 'Les couvertures personnalisées sont réservées aux membres VIP et formateurs vérifiés — choisis ou achète une couverture dans la boutique :',
+  'pf.coverVipOnly': 'Les couvertures personnalisées sont réservées aux membres VIP et formateurs vérifiés',
+  'pf.coverVipHint': 'Image ou GIF jusqu’à 1,5 Mo — appliquée à ton profil et profil public.',
+  'pf.coverInvalid': 'Fichier invalide — utilise PNG, JPG, WebP ou GIF',
+  'pf.coverTooBig': 'Fichier trop volumineux (max 1,5 Mo)',
 }
 export const DE: Dict = {
 
@@ -3176,6 +3189,19 @@ export const DE: Dict = {
   'pr.usernameHint': '3–24 Zeichen (a-z, 0-9, -, _). Wird für dein öffentliches Profil (/u/…) und @Erwähnungen verwendet.',
   'pr.usernameTaken': 'Dieser @Benutzername ist vergeben',
   'pr.usernameInvalid': 'Ungültiger @Benutzername (3–24: a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Verwandte Kurse',
+  'co.freeSwitch': 'Kostenlos',
+  'shop.kind_cover': 'Cover-Banner',
+  'pf.cover': 'Profil-Cover',
+  'pf.coverUpload': 'Bild oder GIF hochladen',
+  'pf.coverRemove': 'Cover entfernen',
+  'pf.coverHint': 'Eigene Cover sind VIP-Mitgliedern und verifizierten Trainern vorbehalten — wähle oder kaufe eines im Shop:',
+  'pf.coverVipOnly': 'Eigene Cover sind VIP-Mitgliedern und verifizierten Trainern vorbehalten',
+  'pf.coverVipHint': 'Bild oder GIF bis 1,5 MB — gilt für dein Profil und öffentliches Profil.',
+  'pf.coverInvalid': 'Ungültige Datei — verwende PNG, JPG, WebP oder GIF',
+  'pf.coverTooBig': 'Datei zu groß (max. 1,5 MB)',
 }
 export const AR: Dict = {
 
@@ -4763,4 +4789,17 @@ export const AR: Dict = {
   'pr.usernameHint': 'من 3 إلى 24 حرفاً (a-z، 0-9، -، _). يُستخدم في ملفك العام (/u/…) وللإشارة إليك بـ @.',
   'pr.usernameTaken': 'اسم المستخدم مستخدم بالفعل',
   'pr.usernameInvalid': 'اسم مستخدم غير صالح (3–24: a-z، 0-9، -، _)',
+
+  // v2.40
+  'co.related': 'دورات ذات صلة',
+  'co.freeSwitch': 'مجانية',
+  'shop.kind_cover': 'أغطية',
+  'pf.cover': 'غلاف الملف الشخصي',
+  'pf.coverUpload': 'تحميل صورة أو GIF',
+  'pf.coverRemove': 'إزالة الغلاف',
+  'pf.coverHint': 'الأغطية المخصصة حصرية لأعضاء VIP والمدرسين الموثّقين — اختر أو اشترِ غلافاً من المتجر:',
+  'pf.coverVipOnly': 'الأغطية المخصصة حصرية لأعضاء VIP والمدرسين الموثّقين',
+  'pf.coverVipHint': 'صورة أو GIF حتى 1.5 ميغابايت — تُطبق على ملفك الشخصي والعام.',
+  'pf.coverInvalid': 'ملف غير صالح — استخدم PNG أو JPG أو WebP أو GIF',
+  'pf.coverTooBig': 'الملف كبير جداً (الحد 1.5 ميغابايت)',
 }

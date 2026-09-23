@@ -1,3 +1,22 @@
+## [v2.40.0] — 2026-09-23
+
+### New features
+- feat: **profile cover/banner (owner request)** — new `cover` item kind in the shop (4 starter gradient covers: Aurora, Oceano, Forest and Galaxy; admins can create more with an image/GIF or a two-tone gradient); buy with points and equip like tags/frames; **regular users pick/buy covers IN THE SHOP**, while **active VIPs, verified instructors and admins can upload their OWN image or GIF** (up to 1.5 MB — images get resized, GIFs keep their animation) right from profile editing; the cover shows on the identity card of every area's profile and on the public profile /u/ (falling back to the usual soft gradient); enforced SERVER-side by a SQL trigger — only VIP/verified/admin can set `cover_url`
+- feat: **related courses section below the course (owner request)** — up to 4 cards of published courses sharing the SAME PATH (learning_path_items, first) or the SAME CATEGORY (then), computed server-side inside course_detail; clicking opens the course like any other grid
+- feat: **separate "Free" switch in the lesson editor** — instructor and admin now have TWO independent switches: "Preview lesson" (single per course, open to visitors) and "Free" (informational mark, unlimited per course); independent PREVIEW and Free badges in the lesson lists
+
+### Fixes
+- fix: **all free lessons became previews (owner request)** — the preview is now the lesson flagged `is_preview` (new column, one per course) and, when none is flagged, the FIRST lesson of the course; free lessons no longer become automatically watchable by visitors; migration: courses with EXACTLY one free lesson keep the instructor's intent (that lesson becomes the chosen preview)
+- fix: **course details page overflowed on mobile (owner request)** — the grid used `grid lg:grid-cols-3` WITHOUT a base `grid-cols-1`: on mobile the implicit track grew to the curriculum's min-content (number + icon + badge + duration, all unshrinkable ≈ 457px) and the whole page got horizontal scroll (measured: 489px document on a 390px screen); fixed with `grid-cols-1` (minmax(0,1fr)) + `min-w-0` on the columns + `flex-wrap` curriculum rows; the public profile /u/ also gained `px-4` (content used to touch the screen edges) and `min-w-0`
+- fix: **hero images did not fill the circle (owner request)** — the round logos used `object-contain` with padding: solid-background logos appeared as "squares inside circles"; now `object-cover` with no padding fills the circle completely
+- fix: **equipping one cosmetic unequipped the other kinds** — `equip` cleared the `equipped` flag of ALL the user's items (equipping a tag wiped the frame from chats/groups); it now unequips only items of the SAME kind
+
+### Technical
+- chore: schema v2.40 — `lessons.is_preview` (boolean, with single-preview migration), `shop_items.kind` now accepts `cover`, `profiles.equipped_cover_id` + `profiles.cover_url`, `enforce_cover_upload` trigger (blocks `cover_url` for non-VIP/non-verified except admin), 4 starter shop covers; 660 statements parsed with pglast and 24 jsonb values validated (0 errors)
+- chore: server — `equippedCoverMap()` + `resolveCover()` in /api/views (the equipped shop cover follows the public profile), `my_cosmetics` returns `equipped_cover_id` + `cover_url` (VIP/verified only), /api/shop equips/unequips covers
+- chore: i18n — 11 new keys × 8 languages (`co.related`, `co.freeSwitch`, `shop.kind_cover`, `pf.cover*`); i18n-check 0 missing
+- chore: bump 2.40.0 (`android-versionCode` 24000)
+
 ## [v2.39.3] — 2026-09-23
 
 ### Fixes

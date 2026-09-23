@@ -21,6 +21,9 @@ export interface Profile {
   // v2.18: cosméticos equipados + VIP (loja)
   equipped_tag_id?: string | null
   equipped_frame_id?: string | null
+  // v2.40: capa (banner) do perfil — loja (equipped_cover_id) ou upload próprio (VIP/verificado)
+  equipped_cover_id?: string | null
+  cover_url?: string | null
   vip_until?: string | null
   // v2.31: formador verificado (KYC)
   verified?: boolean
@@ -78,6 +81,8 @@ export interface Lesson {
   quiz_id?: string | null
   duration?: number | null
   is_free: boolean
+  // v2.40: prévia ÚNICA do curso (escolhida no editor; fallback = primeira aula)
+  is_preview?: boolean
   sort_order: number
   status: number
   // v2.18: legendas do player — [{lang,label,src}] (src = URL ou base64 VTT)
@@ -400,11 +405,13 @@ export interface StudentStats {
 }
 
 // ─── v2.18: Loja, cosméticos e anúncios ──────────────────────
-export type ShopKind = 'tag' | 'frame' | 'vip'
+export type ShopKind = 'tag' | 'frame' | 'vip' | 'cover'
 export type ShopRarity = 'common' | 'rare' | 'epic' | 'legendary'
 // v2.26: cosméticos avançados — formas, animações e GIFs
 export type ShopShape = 'pill' | 'rounded' | 'square' | 'hexagon' | 'shield' | 'ring'
 export type ShopAnimation = 'none' | 'shine' | 'pulse' | 'rainbow' | 'bounce' | 'float' | 'glow'
+/** v2.40: capa (banner) de perfil — imagem (media_url) ou gradiente da loja */
+export type ProfileCover = { media_url?: string | null; color_from: string; color_to: string }
 
 export interface ShopItem {
   id: string
@@ -449,6 +456,9 @@ export interface MyCosmetics {
   items: ShopItem[]
   equipped_tag_id: string | null
   equipped_frame_id: string | null
+  equipped_cover_id?: string | null
+  // v2.40: capa própria (upload) — presente só para VIP/verificados
+  cover_url?: string | null
   vip_until: string | null
 }
 

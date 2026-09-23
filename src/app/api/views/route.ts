@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { minWithdrawalAmount } from '@/lib/withdrawals'
-import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion } from '@/lib/types'
+import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion, ProfileCover } from '@/lib/types'
 import type { AvatarFrame } from '@/components/lms/shared'
 
 export const dynamic = 'force-dynamic'
@@ -100,6 +100,31 @@ async function handleViews(req: NextRequest) {
     return m
   }
 
+  // v2.40: capa (banner) de perfil equipada da loja — Map<user_id, ProfileCover>
+  const equippedCoverMap = async (): Promise<Map<string, ProfileCover>> => {
+    const m = new Map<string, ProfileCover>()
+    try {
+      const [cos, items] = await Promise.all([all('user_cosmetics'), all('shop_items')])
+      const byId = new Map((items as unknown as Row[]).map((i) => [String(i.id), i]))
+      for (const c of (cos as unknown as Row[])) {
+        if (!c.equipped) continue
+        const it = byId.get(String(c.item_id)) as Row | undefined
+        const fid = String(c.user_id)
+        if (!it || it.kind !== 'cover' || m.has(fid)) continue
+        m.set(fid, { media_url: (it.media_url as string) || null, color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48') })
+      }
+    } catch { /* loja não configurada — sem capas */ }
+    return m
+  }
+
+  /** v2.40: capa efectiva de um perfil — upload próprio (VIP/verificado) tem
+   *  prioridade; senão a capa equipada da loja; null = gradiente por omissão */
+  const resolveCover = (prof: Row, coverMap: Map<string, ProfileCover>): ProfileCover | null => {
+    const canUpload = !!prof.verified || prof.role === 'admin' || (prof.vip_until ? new Date(String(prof.vip_until)).getTime() > Date.now() : false)
+    if (canUpload && prof.cover_url) return { media_url: String(prof.cover_url), color_from: '#f97316', color_to: '#e11d48' }
+    return coverMap.get(String(prof.id)) || null
+  }
+
   try {
     // v2.22: cache TTL curta para vistas públicas de convidados (v2.36: alargada)
     // — apenas quando NÃO há sessão, para nunca servir dados pessoais obsoletos
@@ -156,6 +181,29 @@ async function handleViews(req: NextRequest) {
         const rv = (reviews as unknown as Review[]).filter((r) => r.course_id === course.id)
           .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || 'Anónimo' }))
         const courseInstructor = profiles.find((p) => p.id === course.instructor_id) as Row | undefined
+        // v2.40: cursos relacionados — primeiro os da MESMA TRILHA (learning_path_items),
+        // depois da MESMA CATEGORIA; dedupe e máximo 4, publicados, sem o actual
+        let pathItems: Row[] = []
+        try { pathItems = await all('learning_path_items') } catch { /* sem trilhas */ }
+        const myPaths = new Set(pathItems.filter((p) => p.course_id === course.id).map((p) => String(p.path_id)))
+        const published = (courses as unknown as Course[]).filter((c) => c.status === 'published' && c.id !== course.id)
+        const samePath = published.filter((c) => myPaths.size > 0 && pathItems.some((p) => p.course_id === c.id && myPaths.has(String(p.path_id))))
+        const sameCat = published.filter((c) => c.category_id && c.category_id === course.category_id)
+        const seenRel = new Set<string>()
+        const related = [...samePath, ...sameCat]
+          .filter((c) => !seenRel.has(c.id) && seenRel.add(c.id))
+          .slice(0, 4)
+          .map((c) => {
+            const rvR = (reviews as unknown as Review[]).filter((r) => r.course_id === c.id)
+            return {
+              ...c,
+              instructor_name: profiles.find((p) => p.id === c.instructor_id)?.full_name || '',
+              category_name: cats.find((k) => k.id === c.category_id)?.name || '',
+              total_students: enrollments.filter((e) => e.course_id === c.id).length,
+              total_lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === c.id).length,
+              rating: rvR.length ? Math.round((rvR.reduce((s, r) => s + r.rating, 0) / rvR.length) * 10) / 10 : 0,
+            }
+          })
         const data = {
           ...course,
           instructor: courseInstructor ? { ...courseInstructor, frame: fm.get(String(courseInstructor.id)) || null } : null,
@@ -166,6 +214,7 @@ async function handleViews(req: NextRequest) {
           total_students: enrollments.filter((e) => e.course_id === course.id).length,
           quizzes: (quizzes as unknown as Quiz[]).filter((q) => q.course_id === course.id),
           enrolled: uid ? enrollments.some((e) => e.course_id === course.id && e.student_id === uid) : false,
+          related,
         }
         gCacheStore('course_detail', uid, params, data)
         return NextResponse.json({ data })
@@ -582,6 +631,7 @@ async function handleViews(req: NextRequest) {
         } catch { /* sem emblemas */ }
         const friendsCount = friendships.filter((f) => f.status === 'accepted' && (f.requester_id === prof.id || f.addressee_id === prof.id)).length
         const fm = await equippedFrameMap()
+        const cm = await equippedCoverMap()
         const data = {
           id: prof.id,
           full_name: prof.full_name,
@@ -589,6 +639,7 @@ async function handleViews(req: NextRequest) {
           bio: prof.bio || '',
           avatar_base64: prof.avatar_base64 || null,
           frame: fm.get(String(prof.id)) || null,
+          cover: resolveCover(prof, cm),
           role: prof.role,
           verified: !!prof.verified,
           vip: !!prof.vip_until && new Date(String(prof.vip_until)).getTime() > Date.now(),
@@ -1166,9 +1217,9 @@ async function handleViews(req: NextRequest) {
         if (!uid) return NextResponse.json({ data: null }, { status: 401 })
         const [owned, items, profileRow] = await Promise.all([
           all('user_cosmetics'), all('shop_items'),
-          C.from('profiles').select('equipped_tag_id, equipped_frame_id, vip_until, vip_source').eq('id', uid).maybeSingle(),
+          C.from('profiles').select('equipped_tag_id, equipped_frame_id, equipped_cover_id, cover_url, vip_until, vip_source, verified, role').eq('id', uid).maybeSingle(),
         ])
-        const pr = (profileRow.data || null) as unknown as { equipped_tag_id: string | null; equipped_frame_id: string | null; vip_until: string | null; vip_source: string | null } | null
+        const pr = (profileRow.data || null) as unknown as { equipped_tag_id: string | null; equipped_frame_id: string | null; equipped_cover_id: string | null; cover_url: string | null; vip_until: string | null; vip_source: string | null; verified: boolean | null; role: string } | null
         const itemIds = new Set((owned as unknown as { user_id: string; item_id: string }[]).filter((o) => o.user_id === uid).map((o) => o.item_id))
         const mine = (items as unknown as Row[]).filter((i) => itemIds.has(String(i.id)))
         return NextResponse.json({
@@ -1176,6 +1227,9 @@ async function handleViews(req: NextRequest) {
             items: mine,
             equipped_tag_id: pr?.equipped_tag_id || null,
             equipped_frame_id: pr?.equipped_frame_id || null,
+            equipped_cover_id: pr?.equipped_cover_id || null,
+            // v2.40: capa própria só existe para VIP activo / verificado / admin
+            cover_url: pr && (!!pr.verified || pr.role === 'admin' || (pr.vip_until ? new Date(pr.vip_until).getTime() > Date.now() : false)) ? (pr.cover_url || null) : null,
             vip_until: pr?.vip_until || null,
             vip_source: pr?.vip_source || null,
           },

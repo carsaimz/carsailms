@@ -1139,3 +1139,26 @@ Work Log:
 Stage Summary:
 - v2.39.3 fecha os 3 pedidos: o erro de MFA agora diz a causa real (a causa mais provável — TOTP não activado no Supabase — tem mensagem própria com o passo a seguir: Authentication → Factors), a moldura equipada da loja segue o avatar em TODOS os locais da plataforma, e os logos de colaboradores/patrocinadores ficaram redondos como os avatares
 - Se o utilizador tentar activar 2FA outra vez e ver a nova mensagem MFA_DISABLED, o passo é: Supabase → Authentication → Factors → activar TOTP (não é código da plataforma)
+
+---
+Task ID: 43
+Agent: Super Z (main)
+Task: v2.40 — lote P: responsividade da página do curso (medida no browser), prévia ÚNICA por curso, cursos relacionados, capas (banners) de perfil com loja + upload VIP/verificados, logos do herói a preencher o círculo
+
+Work Log:
+- Diagnóstico com browser headless em produção (viewport 390×844): a página de detalhes do curso tinha overflow horizontal REAL (documento 489px num ecrã de 390px); bissecção no DOM mostrou a grelha `grid lg:grid-cols-3` SEM `grid-cols-1` base — no mobile a trilha implícita cresce até ao min-content do currículo (número + ícone + badge "Pré-visualização" + duração, todos shrink-0 ≈ 457px); perfil público /u/ e instructor-profile medidos sem overflow (o /u/ só não tinha px lateral)
+- P-1 responsividade: course_detail com `grid-cols-1` (minmax(0,1fr)) + `min-w-0` nas duas colunas + `min-w-0` no contentor; linhas do currículo com `flex-wrap`; /u/ com `px-4 py-6 min-w-0` próprios
+- P-5 herói: logo-marquee passa de `object-contain` + `p-1.5` para `object-cover` sem padding com overflow-hidden — a imagem PREENCHE o círculo (fim dos "quadrados dentro de círculos" dos logos de fundo sólido)
+- P-3 prévia única: NOVO `lessons.is_preview` (schema v2.40) separado de `is_free`; regra na app = aula marcada is_preview, senão a PRIMEIRA aula (fallback); aulas gratuitas deixam de virar prévias automáticas; migração marca is_preview em cursos com EXACTAMENTE uma aula gratuita; editors (instructor persistLesson + LessonsAdmin do admin) com DOIS switches independentes ("Aula prévia" → is_preview com regra de prévia única; "Gratuita" → is_free) e badges PRÉVIA/Gratuita separados nas listas; página do curso mostra o badge/badge prévia só na aula efectiva
+- P-4 relacionados: course_detail no /api/views calcula `related` — publicados ≠ actual, primeiro da MESMA TRILHA (learning_path_items), depois MESMA CATEGORIA, dedupe + máx 4, com agregados (instructor_name/category_name/total_students/total_lessons/rating); secção UI abaixo da grelha com CourseCard (grid-cols-1 sm:2 lg:4) e teste data-testid=related-courses
+- P-2 capas: schema v2.40 — shop_items.kind passa a aceitar 'cover' (drop+re-add do check), profiles.equipped_cover_id + profiles.cover_url, trigger enforce_cover_upload (só admin/verificado/VIP activo define cover_url; bloqueia os restantes com 'cover_requires_vip'), 4 capas iniciais gradientes (Aurora/Oceano/Floresta/Galáxia, 120-320 pts); /api/shop: equip com coluna equipped_cover_id; /api/views: equippedCoverMap() + resolveCover() (upload próprio tem prioridade sobre a capa da loja; capa própria só exposta a VIP/verificado/admin), public_profile devolve `cover`, my_cosmetics devolve equipped_cover_id + cover_url
+- P-2 UI: loja com aba "Capas" (preview em miniatura banner) e ShopAdmin com kind 'cover' (sem forma/animação, com upload de imagem/GIF); ProfileIdentityCard mostra a capa (banner full-bleed com -m-6); ProfileEditCard com secção "Capa do perfil" — VIP/verificados/admin carregam imagem (fileToBase64 1024px) ou GIF (rawFileToBase64, mantém animação; máx 1,5 MB; erro traduzido para cover_requires_vip) ou removem; os restantes vêem hint + link para a loja; perfil público /u/ mostra a capa (h-28/36) com fallback gradiente
+- FIX bónus: /api/shop equip limpava `equipped` de TODOS os cosméticos (equipar tag apagava a moldura de conversas/grupos) — agora desequipa só itens do MESMO tipo (in('item_id', ids do kind))
+- i18n: scripts/i18n_v240.py — 11 chaves ×8 (co.related, co.freeSwitch, shop.kind_cover, pf.cover/coverUpload/coverRemove/coverHint/coverVipOnly/coverVipHint/coverInvalid/coverTooBig) = 88 inserções; i18n-check 0 em falta
+- Bump 2.40.0 (package.json, config.xml 24000, desktop, rodapé, health); CHANGELOG ×2 (secção v2.40), ROADMAP ×2
+- Validação: tsc 0 erros; eslint 0 erros nos 9 ficheiros alterados (3 warnings pré-existentes em public.tsx); npm run build OK; pglast 660 statements OK; validate_schema_json.py 24/24 OK
+- Nota: um "const [missing…" do social.tsx APARENTOU corrompido na saída do shell (ESC+[m engolido) — verificado byte a byte com node: ficheiro íntegro, falso alarme
+
+Stage Summary:
+- v2.40 fecha o lote P completo: a página de curso responde no telemóvel (overflow real medido e eliminado), a prévia é ÚNICA (escolhida no editor ou a primeira aula — aulas grátis deixaram de virar prévias), o curso mostra cursos relacionados da trilha/categoria, perfis ganham capa (loja para comuns; upload imagem/GIF para VIP/verificados, garantida por trigger SQL) e os logos do herói preenchem o círculo
+- ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema (Admin → Base de dados → "Aplicar schema", ou colar supabase/schema.sql no SQL Editor) — cria lessons.is_preview (com migração), capas na loja e o trigger de permissões; idempotente, sem perda de dados

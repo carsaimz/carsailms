@@ -1589,6 +1589,19 @@ export const SW: Dict = {
   'pr.usernameHint': 'Herufi 3–24 (a-z, 0-9, -, _). Hutumika kwenye wasifu wako wa umma (/u/…) na kutajwa kwa @.',
   'pr.usernameTaken': 'Jina hilo la mtumiaji limeshachukuliwa',
   'pr.usernameInvalid': 'Jina la mtumiaji si sahihi (3–24: a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Kozi zinazohusiana',
+  'co.freeSwitch': 'Bure',
+  'shop.kind_cover': 'Vipendwa',
+  'pf.cover': 'Jalada la wasifu',
+  'pf.coverUpload': 'Pakia picha au GIF',
+  'pf.coverRemove': 'Ondoa jalada',
+  'pf.coverHint': 'Jalada maalum ni kwa wanachama wa VIP na wakufunzi walioidhinishwa — chagua au nunua duka:',
+  'pf.coverVipOnly': 'Jalada maalum ni kwa wanachama wa VIP na wakufunzi walioidhinishwa',
+  'pf.coverVipHint': 'Picha au GIF hadi MB 1.5 — hutumika kwenye wasifu wako na wa umma.',
+  'pf.coverInvalid': 'Faili batili — tumia PNG, JPG, WebP au GIF',
+  'pf.coverTooBig': 'Faili ni kubwa mno (hadi MB 1.5)',
 }
 export const ZH: Dict = {
 
@@ -3176,4 +3189,17 @@ export const ZH: Dict = {
   'pr.usernameHint': '3–24 个字符（a-z、0-9、-、_）。用于公开主页（/u/…）和 @ 提及。',
   'pr.usernameTaken': '该用户名已被使用',
   'pr.usernameInvalid': '用户名无效（3–24 位：a-z、0-9、-、_）',
+
+  // v2.40
+  'co.related': '相关课程',
+  'co.freeSwitch': '免费',
+  'shop.kind_cover': '封面',
+  'pf.cover': '个人主页封面',
+  'pf.coverUpload': '上传图片或 GIF',
+  'pf.coverRemove': '移除封面',
+  'pf.coverHint': '自定义封面仅限 VIP 会员和认证讲师 — 请在商店挑选或购买：',
+  'pf.coverVipOnly': '自定义封面仅限 VIP 会员和认证讲师',
+  'pf.coverVipHint': '图片或 GIF 最大 1.5 MB — 应用于你的个人主页和公开主页。',
+  'pf.coverInvalid': '文件无效 — 请使用 PNG、JPG、WebP 或 GIF',
+  'pf.coverTooBig': '文件过大（最大 1.5 MB）',
 }

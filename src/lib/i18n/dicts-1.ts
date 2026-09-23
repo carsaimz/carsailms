@@ -1676,6 +1676,19 @@ export const PT: Dict = {
   'pr.usernameHint': '3–24 caracteres (a-z, 0-9, -, _). Usado no teu perfil público (/u/…) e para te mencionarem com @.',
   'pr.usernameTaken': 'Esse @username já está em uso',
   'pr.usernameInvalid': '@username inválido (usa 3–24: a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Cursos relacionados',
+  'co.freeSwitch': 'Gratuita',
+  'shop.kind_cover': 'Capas',
+  'pf.cover': 'Capa do perfil',
+  'pf.coverUpload': 'Carregar imagem ou GIF',
+  'pf.coverRemove': 'Remover capa',
+  'pf.coverHint': 'Capas personalizadas são exclusivas de membros VIP e formadores verificados — escolhe ou compra uma capa na loja:',
+  'pf.coverVipOnly': 'Capas personalizadas são exclusivas de membros VIP e formadores verificados',
+  'pf.coverVipHint': 'Imagem ou GIF até 1,5 MB — aplicada no teu perfil e perfil público.',
+  'pf.coverInvalid': 'Ficheiro inválido — usa PNG, JPG, WebP ou GIF',
+  'pf.coverTooBig': 'Ficheiro demasiado grande (máx. 1,5 MB)',
 }
 export const EN: Dict = {
 
@@ -3334,6 +3347,19 @@ export const EN: Dict = {
   'pr.usernameHint': '3–24 characters (a-z, 0-9, -, _). Used on your public profile (/u/…) and for @mentions.',
   'pr.usernameTaken': 'That @username is taken',
   'pr.usernameInvalid': 'Invalid @username (use 3–24: a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Related courses',
+  'co.freeSwitch': 'Free',
+  'shop.kind_cover': 'Covers',
+  'pf.cover': 'Profile cover',
+  'pf.coverUpload': 'Upload image or GIF',
+  'pf.coverRemove': 'Remove cover',
+  'pf.coverHint': 'Custom covers are exclusive to VIP members and verified instructors — pick or buy one in the shop:',
+  'pf.coverVipOnly': 'Custom covers are exclusive to VIP members and verified instructors',
+  'pf.coverVipHint': 'Image or GIF up to 1.5 MB — applied to your profile and public profile.',
+  'pf.coverInvalid': 'Invalid file — use PNG, JPG, WebP or GIF',
+  'pf.coverTooBig': 'File too large (max. 1.5 MB)',
 }
 export const ES: Dict = {
 
@@ -5049,4 +5075,17 @@ export const ES: Dict = {
   'pr.usernameHint': '3–24 caracteres (a-z, 0-9, -, _). Se usa en tu perfil público (/u/…) y para mencionarte con @.',
   'pr.usernameTaken': 'Ese @usuario ya está en uso',
   'pr.usernameInvalid': '@usuario inválido (usa 3–24: a-z, 0-9, -, _)',
+
+  // v2.40
+  'co.related': 'Cursos relacionados',
+  'co.freeSwitch': 'Gratuita',
+  'shop.kind_cover': 'Portadas',
+  'pf.cover': 'Portada del perfil',
+  'pf.coverUpload': 'Subir imagen o GIF',
+  'pf.coverRemove': 'Quitar portada',
+  'pf.coverHint': 'Las portadas personalizadas son exclusivas de miembros VIP y formadores verificados — elige o compra una en la tienda:',
+  'pf.coverVipOnly': 'Las portadas personalizadas son exclusivas de miembros VIP y formadores verificados',
+  'pf.coverVipHint': 'Imagen o GIF de hasta 1,5 MB — se aplica a tu perfil y perfil público.',
+  'pf.coverInvalid': 'Archivo inválido — usa PNG, JPG, WebP o GIF',
+  'pf.coverTooBig': 'Archivo demasiado grande (máx. 1,5 MB)',
 }

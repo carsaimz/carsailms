@@ -5,7 +5,7 @@
 // ShopAdmin (/admin/shop): CRUD de itens + atribuição manual a utilizadores
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem } from 'lucide-react'
+import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +33,7 @@ const RARITY_STYLES: Record<ShopRarity, string> = {
 
 const RARITY_ORDER: Record<ShopRarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 }
 
-/** Pré-visualização do item (tag / moldura / VIP) */
+/** Pré-visualização do item (tag / moldura / capa / VIP) */
 function ItemPreview({ item }: { item: ShopItem }) {
   if (item.kind === 'frame') {
     // v2.26: pré-visualização com forma/animação/GIF reais
@@ -44,6 +44,18 @@ function ItemPreview({ item }: { item: ShopItem }) {
           className="w-14 h-14 text-lg"
           frame={{ color_from: item.color_from, color_to: item.color_to, shape: item.shape, animation: item.animation, media_url: item.media_url }}
         />
+      </div>
+    )
+  }
+  if (item.kind === 'cover') {
+    // v2.40: pré-visualização da capa — miniatura do banner (imagem ou gradiente)
+    return (
+      <div className="py-2">
+        <div className="h-16 rounded-xl overflow-hidden border bg-secondary relative">
+          {item.media_url
+            ? <img src={item.media_url} alt={item.name} className="w-full h-full object-cover" />
+            : <div className="w-full h-full" style={{ background: `linear-gradient(135deg, ${item.color_from}, ${item.color_to})` }} />}
+        </div>
       </div>
     )
   }
@@ -131,6 +143,7 @@ export function ShopPage() {
   const sections: { kind: ShopKind; icon: React.ComponentType<{ className?: string }> }[] = [
     { kind: 'tag', icon: Tag },
     { kind: 'frame', icon: Frame },
+    { kind: 'cover', icon: ImageIcon },
     { kind: 'vip', icon: Crown },
   ]
 
@@ -173,7 +186,7 @@ export function ShopPage() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {list.map((item) => {
             const owned = ownedIds.has(item.id)
-            const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : false
+            const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : item.kind === 'cover' ? mine?.equipped_cover_id === item.id : false
             return (
               <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
                 <CardContent className="p-4 flex-1 flex flex-col">
@@ -491,6 +504,7 @@ export function ShopAdmin() {
                   <SelectContent>
                     <SelectItem value="tag">{t('shop.kind_tag')}</SelectItem>
                     <SelectItem value="frame">{t('shop.kind_frame')}</SelectItem>
+                    <SelectItem value="cover">{t('shop.kind_cover')}</SelectItem>
                     <SelectItem value="vip">{t('shop.kind_vip')}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -529,7 +543,7 @@ export function ShopAdmin() {
             {form.kind === 'vip' && (
               <div><Label>{t('shop.duration')}</Label><Input type="number" min="1" value={form.duration_days} onChange={(e) => setForm({ ...form, duration_days: Number(e.target.value) })} className="mt-1.5" /></div>
             )}
-            {form.kind !== 'vip' && (
+            {(form.kind === 'tag' || form.kind === 'frame') && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>{t('shop.shape')}</Label>

@@ -78,6 +78,8 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     quiz_id: dlg.quiz_id || null,
     duration: Number(dlg.duration) || 15,
     is_free: !!dlg.is_free,
+    // v2.40: prévia ÚNICA do curso — flag própria, separada de is_free
+    is_preview: !!dlg.is_preview,
     sort_order: Number(dlg.sort_order) || lessonCount + 1,
     status: 1,
     // legendas VTT do player (URL ou base64)
@@ -93,13 +95,14 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     const r = await api.data<Lesson>({ op: 'insert', table: 'lessons', payload })
     lessonId = (r.data as unknown as Lesson)?.id || undefined
   }
-  // v2.38: uma aula prévia por curso — ao marcar esta, desmarcar as outras
-  if (dlg.is_free) {
+  // v2.40: uma aula PRÉVIA por curso (is_preview) — ao marcar esta, desmarcar as outras.
+  // Aulas gratuitas (is_free) deixaram de ser prévias automáticas (pedido do utilizador).
+  if (dlg.is_preview) {
     try {
-      const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: courseId }, { op: 'eq', col: 'is_free', val: true }], limit: 100 })
+      const others = await api.data<{ id: string }>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: courseId }, { op: 'eq', col: 'is_preview', val: true }], limit: 100 })
       const stale = (((others.data as unknown as { id: string }[]) || [])).filter((l) => l.id !== lessonId).map((l) => l.id)
       for (const id of stale) {
-        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }, { op: 'eq', col: 'course_id', val: courseId }], payload: { is_free: false } })
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }, { op: 'eq', col: 'course_id', val: courseId }], payload: { is_preview: false } })
       }
     } catch { /* melhor esforço — não bloqueia a gravação */ }
   }
@@ -229,7 +232,12 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                   <SelectContent>{quizzes.map((q) => <SelectItem key={q.id} value={q.id}>{q.title}</SelectItem>)}</SelectContent>
                 </Select></div>
             )}
-            <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_free} onCheckedChange={(v) => setState({ ...state, is_free: v })} /> {t('co.previewSwitch')}</label>
+            {/* v2.40: dois interruptores distintos — PRÉVIA (única por curso, aberta a
+                visitantes) e GRATUITA (sem limite, é só uma marca informativa) */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
+              <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_preview} onCheckedChange={(v) => setState({ ...state, is_preview: v })} /> {t('co.previewSwitch')}</label>
+              <label className="flex items-center gap-2 text-sm"><Switch checked={!!state.is_free} onCheckedChange={(v) => setState({ ...state, is_free: v })} /> {t('co.freeSwitch')}</label>
+            </div>
             <Button className="w-full" onClick={onSave} data-testid="lesson-save"><Save className="w-4 h-4 mr-2" /> {t('in.saveLesson')}</Button>
           </div>
         )}
@@ -829,6 +837,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                       {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
                     </p>
                   </div>
+                  {/* v2.40: badge PRÉVIA (única) + badge Gratuita independentes */}
+                  {l.is_preview && <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>}
                   {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
                   {l.lesson_type === 'assignment' && (() => {
                     const row = asgRows.find((a) => a.lesson_id === l.id)
@@ -1701,6 +1711,8 @@ export function InstructorLessons() {
                   {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
                 </p>
               </div>
+              {/* v2.40: badge PRÉVIA (única) + badge Gratuita independentes */}
+              {l.is_preview && <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>}
               {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
               {l.lesson_type === 'assignment' && (() => {
                 const row = asgRows.find((a) => a.lesson_id === l.id)
@@ -2158,7 +2170,7 @@ export function InstructorProfile() {
 
       <MyCosmeticsSection core={core} />
       <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} />
-      <ProfileEditCard core={core} />
+      <ProfileEditCard core={core} shopHref="student/shop" />
     </div>
   )
 }

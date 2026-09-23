@@ -1,3 +1,22 @@
+## [v2.40.0] — 2026-09-23
+
+### Novas funcionalidades
+- feat: **capa (banner) no perfil (pedido do dono)** — novo tipo de item `cover` na loja (4 capas gradiente iniciais: Aurora, Oceano, Floresta e Galáxia; o admin pode criar mais com imagem/GIF ou gradiente nos dois tons); comprar com pontos e equipar como tag/moldura; **utilizadores comuns escolhem/compram capas NA LOJA**, enquanto **VIP activos, formadores verificados e admin podem carregar a SUA imagem ou GIF** (até 1,5 MB — imagens são redimensionadas, GIFs mantêm a animação) directamente na edição do perfil; a capa aparece no cartão de identidade do perfil (todas as áreas) e no perfil público /u/ (com o gradiente suave de sempre como fallback); garantia no SERVIDOR por trigger SQL — só VIP/verificado/admin pode definir `cover_url`
+- feat: **secção de cursos relacionados abaixo do curso (pedido do dono)** — até 4 cartões de cursos publicados que partilham a MESMA TRILHA (learning_path_items, primeiro) ou a MESMA CATEGORIA (depois), calculados no servidor dentro do course_detail; clicar abre o curso como em qualquer outra grelha
+- feat: **interruptor "Gratuita" separado no editor de aulas** — formador e admin passam a ter DOIS interruptores independentes: "Aula prévia" (única por curso, aberta a visitantes) e "Gratuita" (marca informativa, sem limite por curso); badges PRÉVIA e Gratuita independentes nas listas de aulas
+
+### Correcções
+- fix: **todas as aulas gratuitas viravam prévia (pedido do dono)** — a prévia passou a ser a aula marcada `is_preview` (nova coluna, uma por curso) e, sem marca, a PRIMEIRA aula do curso; aulas gratuitas deixam de ficar automaticamente assistíveis a visitantes; migração: cursos com EXACTAMENTE uma aula gratuita mantêm a intenção do formador (essa aula vira a prévia escolhida)
+- fix: **página de detalhes do curso transbordava no telemóvel (pedido do dono)** — a grelha usava `grid lg:grid-cols-3` SEM `grid-cols-1` base: no mobile a trilha implícita crescia até ao min-content do currículo (número + ícone + badge + duração não encolhíveis ≈ 457px) e a página inteira ficava com scroll horizontal (medido: documento 489px num ecrã de 390px); corrigido com `grid-cols-1` (minmax(0,1fr)) + `min-w-0` nas colunas + linhas do currículo com `flex-wrap`; perfil público /u/ também ganhou `px-4` (o conteúdo colava às margens do ecrã) e `min-w-0`
+- fix: **imagens do herói não preenchiam o círculo (pedido do dono)** — os logos redondos usavam `object-contain` com padding: logos de fundo sólido apareciam como "quadrados dentro de círculos"; agora `object-cover` sem padding preenche o círculo por completo
+- fix: **equipar um cosmético desequipava os outros tipos** — o `equip` limpava o flag `equipped` de TODOS os itens do utilizador (equipar uma tag apagava a moldura das conversas/grupos); agora desequipa apenas itens do MESMO tipo
+
+### Técnico
+- chore: schema v2.40 — `lessons.is_preview` (boolean, com migração de prévia única), `shop_items.kind` passa a aceitar `cover`, `profiles.equipped_cover_id` + `profiles.cover_url`, trigger `enforce_cover_upload` (bloqueia `cover_url` em não-VIP/não-verificados, exceto admin), 4 capas iniciais da loja; 660 statements parseados com pglast e 24 valores jsonb validados (0 erros)
+- chore: servidor — `equippedCoverMap()` + `resolveCover()` no /api/views (a capa equipada da loja segue o perfil público), `my_cosmetics` devolve `equipped_cover_id` + `cover_url` (só a VIP/verificados), /api/shop equipa/desequipa capas
+- chore: i18n — 11 chaves novas × 8 idiomas (`co.related`, `co.freeSwitch`, `shop.kind_cover`, `pf.cover*`); i18n-check 0 em falta
+- chore: bump 2.40.0 (`android-versionCode` 24000)
+
 ## [v2.39.3] — 2026-09-23
 
 ### Correcções

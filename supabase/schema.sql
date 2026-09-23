@@ -2810,5 +2810,65 @@ create policy "group_audit_read_owner" on group_audit for select
   );
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.39
+-- v2.40 — lote P: prévia única por curso + capas (banners) de perfil
+-- ============================================================
+
+-- ─── P-3: aula de prévia ÚNICA por curso ─────────────────────
+-- is_preview é a prévia ESCOLHIDA no editor (uma por curso).
+-- Regra na app: se nenhum curso tem prévia marcada, a PRIMEIRA aula (sort_order)
+-- é a prévia efectiva. Aulas gratuitas (is_free) deixam de ser prévias automáticas.
+alter table lessons add column if not exists is_preview boolean not null default false;
+
+-- Migração: cursos com EXACTAMENTE uma aula gratuita → essa aula torna-se a prévia
+-- escolhida (preserva a intenção do formador). Cursos com várias → ficam sem
+-- prévia marcada e a app usa a primeira aula como fallback.
+update lessons l set is_preview = true
+where l.is_free = true
+  and (select count(*) from lessons x where x.course_id = l.course_id and x.is_free = true) = 1;
+
+-- ─── P-2: capa (banner) do perfil ────────────────────────────
+-- Capas da LOJA: shop_items kind='cover' (imagem em media_url OU gradiente
+-- color_from→color_to); equipar grava em profiles.equipped_cover_id.
+-- Capa PRÓPRIA (upload de imagem/GIF): profiles.cover_url — permitido APENAS
+-- a VIP activos e formadores verificados (trigger em baixo); os restantes
+-- escolhem/compram capas na loja.
+alter table shop_items drop constraint if exists shop_items_kind_check;
+alter table shop_items add constraint shop_items_kind_check
+  check (kind in ('tag', 'frame', 'vip', 'cover'));
+
+alter table profiles add column if not exists equipped_cover_id uuid references shop_items(id) on delete set null;
+alter table profiles add column if not exists cover_url text;
+
+-- Capas iniciais da loja (gradientes — sem imagem necessária)
+insert into shop_items (kind, name, description, icon, color_from, color_to, rarity, price_points)
+select * from (values
+  ('cover', 'Aurora', 'Capa de perfil com gradiente quente do poente', '🌅', '#f97316', '#e11d48', 'common', 120),
+  ('cover', 'Oceano', 'Capa de perfil em tons profundos de azul', '🌊', '#0ea5e9', '#1e3a8a', 'common', 120),
+  ('cover', 'Floresta', 'Capa de perfil em verdes da natureza', '🌿', '#22c55e', '#065f46', 'rare', 200),
+  ('cover', 'Galáxia', 'Capa de perfil roxa com brilho estelar', '🌌', '#8b5cf6', '#312e81', 'epic', 320)
+) as v(kind, name, description, icon, color_from, color_to, rarity, price_points)
+where not exists (select 1 from shop_items s where s.kind = 'cover' and s.name = v.name);
+
+-- Trigger: só VIP activo, formador verificado ou admin pode definir cover_url
+create or replace function public.enforce_cover_upload() returns trigger as $$
+begin
+  if new.cover_url is distinct from old.cover_url and new.cover_url is not null then
+    if new.role = 'admin'
+       or coalesce(new.verified, false)
+       or (new.vip_until is not null and new.vip_until > now()) then
+      return new;
+    end if;
+    raise exception 'cover_requires_vip';
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists trg_enforce_cover_upload on profiles;
+create trigger trg_enforce_cover_upload
+  before update on profiles
+  for each row execute function public.enforce_cover_upload();
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.40
 -- ============================================================

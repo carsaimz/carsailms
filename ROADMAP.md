@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.40 — profile covers (shop + VIP upload), related courses, true single preview, course page responsiveness (2026-09-23)
+- [x] **Profile cover/banner**: new `cover` kind in the shop (4 starter gradient covers + admin creation with image/GIF or gradient); **regular users pick/buy in the shop**; **active VIPs, verified instructors and admins upload their own image or GIF** (up to 1.5 MB, GIF keeps animation) from profile editing; cover on the identity card (all areas) and the public profile /u/; enforced by SQL trigger (`enforce_cover_upload`)
+- [x] **Related courses below the course**: up to 4 cards — same PATH first, then same CATEGORY — computed server-side in course_detail
+- [x] **True single preview**: lesson flagged `is_preview` in the editor (own switch, now separate from "Free") or, when unflagged, the FIRST lesson; free lessons stopped becoming automatic previews; migration preserves courses with a single free lesson
+- [x] **Course page responsiveness**: base `grid-cols-1` + `min-w-0` columns + `flex-wrap` curriculum — no more horizontal scroll on phones (489px→390px); public profile /u/ with its own side padding
+- [x] **Hero logos fill the circle**: `object-cover` with no padding (no more "squares inside circles")
+- [x] **Fix**: equipping one cosmetic unequipped the other kinds (tag/frame/cover wiped each other) — now same-kind only
+
 ### v2.39 — public profiles/@username, friendships, study groups with audit, native chatbot voice, mobile card fix (2026-09-23)
 - [x] **Public profiles `/u/<username>`**: avatar, bio, badges, member-since, friends count; enrolled courses visible to **accepted friends** (privacy lock note otherwise); @username editable in Profile (server-validated, auto-generated for existing accounts)
 - [x] **Friendships**: add by @username/name search, accept/decline, re-request after decline, mutual auto-accept; friends chat directly (DM contacts now include friends) and can mention each other in groups

@@ -28,12 +28,13 @@ export function LogoMarquee({ items, speedSec = 30, className = '', dark = false
 
   const Logo = ({ it }: { it: BrandLogo }) => {
     // v2.39.3: logos REDONDOS (como os avatares noutros locais) — quadrado perfeito
-    // com object-contain dentro de um círculo; sem imagem, pílula totalmente redonda
+    // v2.40: a imagem PREENCHE o círculo (object-cover, sem padding) — antes
+    // com object-contain os logos ficavam "quadrados dentro de círculos"
     const inner = it.logo_base64
-      ? <img src={it.logo_base64} alt={it.name || 'logo'} className={`h-full w-full object-contain ${dark ? 'opacity-80' : 'opacity-75'}`} loading="lazy" />
+      ? <img src={it.logo_base64} alt={it.name || 'logo'} className={`h-full w-full object-cover ${dark ? 'opacity-80' : 'opacity-75'}`} loading="lazy" />
       : <span className={`text-xs font-semibold tracking-wide whitespace-nowrap ${dark ? 'text-stone-300' : 'text-muted-foreground'}`}>{it.name}</span>
     const box = it.logo_base64 ? (
-      <div className={`flex items-center justify-center h-12 w-12 p-1.5 rounded-full border shrink-0 transition-opacity hover:opacity-100 ${dark ? 'border-white/10 bg-white/5' : 'bg-card border'}`}>
+      <div className={`flex items-center justify-center h-12 w-12 overflow-hidden rounded-full border shrink-0 transition-opacity hover:opacity-100 ${dark ? 'border-white/10 bg-white/5' : 'bg-card border'}`}>
         {inner}
       </div>
     ) : (
