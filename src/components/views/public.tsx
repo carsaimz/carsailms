@@ -830,7 +830,12 @@ export function BlogPage() {
   const { t } = useI18n()
   const { navigate } = useApp()
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
+  // v2.43: filtro por categoria do post
+  const [cat, setCat] = useState('all')
   useEffect(() => { api.view<(Post & { author_name?: string; comments_count?: number })[]>('blog_list').then((r) => setPosts(r.data)).catch(() => setPosts([])) }, [])
+
+  const cats = [...new Set((posts || []).map((p) => (p as unknown as { category?: string | null }).category).filter(Boolean) as string[])]
+  const shown = cat === 'all' ? (posts || []) : (posts || []).filter((p) => (p as unknown as { category?: string | null }).category === cat)
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
@@ -838,12 +843,35 @@ export function BlogPage() {
       <p className="text-muted-foreground mt-1">{t('bl.sub')}</p>
       {/* v2.18: anúncio no topo do blog (quando existir) */}
       <AdSlot placement="blog_top" className="mt-6" />
-      {!posts ? <Loading /> : posts.length === 0 ? <Empty title={t('c.noData')} /> : (
+      {/* v2.43: chips de categoria */}
+      {cats.length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-5" data-testid="blog-cats">
+          <button
+            onClick={() => setCat('all')}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${cat === 'all' ? 'border-orange-500 bg-orange-500/10 text-orange-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
+          >
+            {t('shop.all')}
+          </button>
+          {cats.map((c) => (
+            <button key={c}
+              onClick={() => setCat(c)}
+              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${cat === c ? 'border-orange-500 bg-orange-500/10 text-orange-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+      {!posts ? <Loading /> : shown.length === 0 ? <Empty title={t('c.noData')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-          {posts.map((p) => (
+          {shown.map((p) => (
             <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
-              <div className="aspect-video overflow-hidden">
-                <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+              <div className="aspect-video overflow-hidden relative">
+                {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre */}
+                <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                {(p as unknown as { category?: string | null }).category && (
+                  <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
+                )}
               </div>
               <CardContent className="p-5">
                 <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
@@ -1373,7 +1401,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     if (!form.email) { setError(t('au.resetNoToken')); return }
     setBusy(true)
     try {
-      await api.auth('forgot', { email: form.email })
+      // v2.43: o servidor reporta se o correio está configurado/enviado —
+      // antes o utilizador ficava à espera de um e-mail que nunca chegava
+      const r = await api.auth('forgot', { email: form.email })
+      const mail = r as unknown as { mailSent?: boolean; mailConfigured?: boolean }
+      if (mail.mailConfigured === false) toast.warning(t('au.mailNotConfigured'))
+      else if (mail.mailSent === false) toast.warning(t('au.mailFailed'))
       setMode('forgotSent')
     } catch (e) {
       setError(e instanceof Error ? e.message : t('c.error'))

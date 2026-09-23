@@ -76,7 +76,7 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable', payload: Record<string, unknown>) => {
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'admin_set_password', payload: Record<string, unknown>) => {
     if (APP_BUNDLE && action === 'logout') setAppSession(null) // v2.27: limpa a sessão local da app
     return post<AuthResponse>('/api/auth', { action, ...payload })
   },

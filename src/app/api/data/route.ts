@@ -45,7 +45,7 @@ const ALLOWED: Record<string, string[]> = {
   path_certificates: ['id', 'user_id', 'path_id', 'serial', 'issued_at'],
   error_reports: ['id', 'user_id', 'path', 'message', 'stack', 'user_agent', 'status', 'created_at'],
   reviews: ['id', 'course_id', 'user_id', 'rating', 'comment'],
-  posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status'],
+  posts: ['id', 'author_id', 'title', 'slug', 'excerpt', 'content', 'cover_base64', 'status', 'thumbnail_base64', 'category'],
   comments: ['id', 'post_id', 'user_id', 'body'],
   notifications: ['id', 'user_id', 'title', 'message', 'link', 'type', 'read_at', 'created_by', 'emailed_at', 'pushed_at'],
   conversations: ['id', 'participant1', 'participant2', 'updated_at'],
@@ -185,6 +185,33 @@ export async function POST(req: NextRequest) {
     }
     throw e
   }
+}
+
+/** v2.43: recálculo SERVER-SIDE do progresso da inscrição — chamado quando uma
+ *  aula é marcada como concluída. Antes o cliente tentava actualizar
+ *  enrollments directamente e o guard da API negava ("Sem permissão"), o erro
+ *  aparecia ao estudante e o progresso ficava a 0% em todo o lado. */
+async function recalcEnrollmentProgress(client: ReturnType<typeof db>, userId: string, courseId: string) {
+  try {
+    if (!userId || !courseId) return
+    const [ls, prog, enr] = await Promise.all([
+      client.from('lessons').select('id').eq('course_id', courseId),
+      client.from('lesson_progress').select('lesson_id, is_completed').eq('user_id', userId).eq('course_id', courseId),
+      client.from('enrollments').select('id').eq('student_id', userId).eq('course_id', courseId).maybeSingle(),
+    ])
+    const total = ((ls.data as unknown as { id: string }[]) || []).length
+    const done = (((prog.data as unknown as { lesson_id: string; is_completed: boolean }[]) || []))
+      .filter((p) => p.is_completed).length
+    const pct = total ? Math.round((done / total) * 100) : 0
+    const e = enr.data as unknown as { id: string } | null
+    if (!e) return
+    await client.from('enrollments').update({
+      progress: pct,
+      is_completed: pct >= 100,
+      status: pct >= 100 ? 'completed' : 'active',
+      completed_at: pct >= 100 ? new Date().toISOString() : null,
+    } as never).eq('id', e.id)
+  } catch { /* tolerante — nunca bloqueia a conclusão da aula */ }
 }
 
 async function handleData(req: NextRequest) {
@@ -1298,6 +1325,11 @@ async function handleData(req: NextRequest) {
       }
       // v2.8: gamificação — pontos por lição/quiz/inscrição/certificado/review
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
+      // v2.43: recalcula o progresso da inscrição no servidor
+      if (T === 'lesson_progress' && (payload as Record<string, unknown>)?.is_completed === true && res.data) {
+        const row = res.data as Record<string, unknown>
+        await recalcEnrollmentProgress(client, String(row.user_id || (payload as Record<string, unknown>).user_id || uid || ''), String(row.course_id || (payload as Record<string, unknown>).course_id || ''))
+      }
       return NextResponse.json({ data: res.data })
     }
     if (body.op === 'upsert' && payload) {
@@ -1306,6 +1338,13 @@ async function handleData(req: NextRequest) {
       await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
       // v2.8: gamificação — lições concluídas via upsert (sala de aula)
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
+      // v2.43: recalcula o progresso da inscrição no servidor (antes o cliente
+      // tentava actualizar enrollments e levava "Sem permissão" — o progresso
+ // ficava 0% em todo o lado excepto na sala de aula)
+      if (T === 'lesson_progress' && (payload as Record<string, unknown>)?.is_completed === true && res.data) {
+        const row = res.data as Record<string, unknown>
+        await recalcEnrollmentProgress(client, String(row.user_id || (payload as Record<string, unknown>).user_id || uid || ''), String(row.course_id || (payload as Record<string, unknown>).course_id || ''))
+      }
       return NextResponse.json({ data: res.data })
     }
     // v2.19 FIX: delete não precisa de payload — antes, TODOS os deletes da UI

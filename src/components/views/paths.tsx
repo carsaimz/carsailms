@@ -208,9 +208,11 @@ export function PathDetailPage({ id }: { id: string }) {
               {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
             </span>
           </div>
-          {/* CTA de inscrição — estudantes inscrevem-se; staff navega; público faz login */}
+          {/* CTA de inscrição — qualquer utilizador com sessão se inscreve (antes
+              só role==='student' via o botão e as restantes áreas ficavam sem
+              qualquer acção — parecia "não há botão no celular"); público faz login */}
           <div className="flex flex-wrap gap-2 pt-1">
-            {profile?.role === 'student' && (
+            {profile ? (
               isEnrolled ? (
                 <Button variant="outline" onClick={() => navigate('student/paths')} data-testid="path-open-mine">
                   <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> {t('lp.enrolled')}
@@ -220,8 +222,7 @@ export function PathDetailPage({ id }: { id: string }) {
                   <Route className="w-4 h-4 mr-2" /> {t('lp.enroll')}
                 </Button>
               )
-            )}
-            {!profile && (
+            ) : (
               <Button onClick={() => navigate('auth', { tab: 'register', redirect: 'path' })}>
                 <GraduationCap className="w-4 h-4 mr-2" /> {t('lp.needLogin')}
               </Button>

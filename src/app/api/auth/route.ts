@@ -224,7 +224,11 @@ export async function POST(req: NextRequest) {
       if (insErr) return NextResponse.json(generic)
       const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
       const resetUrl = `${base}/reset-password?token=${token}`
-      void sendPasswordResetEmail(String(p.email || email), String(p.full_name || ''), resetUrl, lang)
+      // v2.43: AGUARDA o envio e reporta se o correio está configurado — antes
+      // era fire-and-forget e o utilizador ficava à espera de um e-mail que
+      // nunca chegava quando o SMTP não estava configurado
+      const mail = await sendPasswordResetEmail(String(p.email || email), String(p.full_name || ''), resetUrl, lang)
+      return NextResponse.json({ ...generic, mailSent: !!mail.ok, mailConfigured: mail.error !== 'SMTP_NOT_CONFIGURED' })
     } catch { /* silencioso — resposta genérica já enviada abaixo */ }
     return NextResponse.json(generic)
   }
@@ -248,6 +252,31 @@ export async function POST(req: NextRequest) {
     if (upErr) return NextResponse.json({ error: upErr.message }, { status: 400 })
     await admin.from('password_resets').update({ used_at: new Date().toISOString() }).eq('id', String(r.id))
     await admin.from('password_resets').update({ used_at: new Date().toISOString() }).eq('user_id', String(r.user_id)).is('used_at', null)
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── v2.43: admin define a palavra-passe de QUALQUER utilizador ──
+  // (pedido do dono: "e-mail de reset nunca chega → admin deve poder mudar senha")
+  if (action === 'admin_set_password') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const adminCheck = getAdminClient()
+    if (!adminCheck) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
+    const { data: meRow } = await adminCheck.from('profiles').select('role').eq('id', session.u).maybeSingle()
+    if ((meRow as unknown as { role?: string } | null)?.role !== 'admin') return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
+    const { user_id, password } = body
+    if (!user_id || !password) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    if (String(password).length < 6) return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres' }, { status: 400 })
+    const admin = getAdminClient()
+    if (!admin) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
+    const { error: upErr } = await admin.auth.admin.updateUserById(String(user_id), { password: String(password) })
+    if (upErr) return NextResponse.json({ error: upErr.message }, { status: 400 })
+    try {
+      await admin.from('audit_logs').insert({
+        action: 'admin_set_password', actor_id: session.u, target_type: 'profiles',
+        target_id: String(user_id), details: 'Palavra-passe redefinida pelo admin',
+      } as never)
+    } catch { /* tabela opcional */ }
     return NextResponse.json({ ok: true })
   }
 

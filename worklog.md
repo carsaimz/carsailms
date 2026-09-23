@@ -1217,3 +1217,25 @@ Work Log:
 Stage Summary:
 - v2.42.1 corrige o bug "medalhas sem ícones": os chips de medalhas do perfil e do perfil público mostram agora o ÍCONE Lucide real (estrela, troféu, coroa…) em vez do texto cru; fonte única BADGE_ICONS em shared.tsx
 - Nota: o lote R (v2.42.0) já estava em produção (health 2.42.0 confirmado) antes deste patch; o dono continua a dever a re-aplicação do schema v2.42
+
+---
+Task ID: 47
+Agent: Super Z (main)
+Task: v2.43.0 — lote S: continuar curso, "sem permissão" ao concluir, progresso 0%, inscrição em trilhas, senha pelo admin, temas imersivos, formadores, posts, conquistas
+
+Work Log:
+- S-1: LearnPage escolhia lessons[0] sempre; agora escolhe a PRIMEIRA aula NÃO concluída (fallback à 1.ª) — refresh volta aonde parou
+- S-2/S-3 (causa raiz comum): cliente fazia update de enrollments → guard da API nega a não-admins ("Sem permissão"); a conclusão da LIÇÃO era gravada antes (por isso aparecia no refresh) mas o progresso nunca era recalculado → 0% em todo o lado. FIX: recalcEnrollmentProgress() NO SERVIDOR em /api/data — chamada após insert/upsert de lesson_progress com is_completed=true; cliente deixou de tocar em enrollments
+- S-4: CTA de inscrição em trilha só existia para role==='student'; agora qualquer sessão vê o botão (visitante mantém "criar conta")
+- S-5: /api/auth acção nova admin_set_password (só admin; updateUserById; audit_logs); forgot passou a aguardar sendPasswordResetEmail e devolve mailConfigured/mailSent; UI do forgot avisa com toast se o correio não está configurado; UsersAdmin ganhou botão chave + diálogo de senha
+- S-6: 5 looks novos (neon/cyberpunk/sunset/candy/coffee) em theme-provider + globals.css — estes TAMBÉM sobrepõem foreground/card/popover/muted/accent-foreground e primary/ring nos modos claro E escuro (pedido explícito: afetar textos)
+- S-7: vista admin_instructors (cursos publicados/total, aulas, alunos, conclusões, receita aprovada, rating) + InstructorsAdmin (cartões por formador + totais) + rota admin/instructors + nav 'n.instructorsMgmt'
+- S-8: posts.thumbnail_base64 + posts.category (schema v2.43); ALLOWED atualizado; PostsAdmin com upload de thumb (fileToBase64) + categoria com datalist; BlogPage com miniatura, selo de categoria e chips de filtro
+- S-9: badges.shape (circle/square/hexagon/shield) + badgeShapeStyle + 10 ícones novos no BADGE_ICONS (zap/rocket/target/route/map/heart/users/clock/thumbs-up/lightbulb/book); 10 medalhas novas semeadas (5 automáticas via check_badges estendido: streak_7/streak_30/courses_5/courses_10/first_path/path_done/points_5000); AchievementsPage partilhada (estudante+formador) com colecção % e catálogo completo; GamificationPage deixa de acumular medalhas (banner → Conquistas); AchievementsAdmin dedicada (CRUD + forma + atribuição manual movidos de GamificationAdmin, que ficou com números/classificação)
+- BUG do script i18n: i18n_v243.py caiu no MESMO bug da v2.41 (src.find encontrava sempre a 1.ª âncora → PT ficou com tudo, EN/ES sem nada); corrigido com ancoragem na N-ésima ocorrência + git checkout dos dicts antes de re-correr; i18n-check 0/0
+- Validação: tsc 0 erros; eslint 0 erros (só warnings pré-existentes); npm run build OK; validate_schema_json 24/24
+- Bump 2.43.0 (package.json, desktop, config.xml 24300, health, rodapé ×2); CHANGELOG ×2
+
+Stage Summary:
+- v2.43.0 fecha o lote S completo: continuar curso no ponto certo, sem "sem permissão" falso, progresso real em todo o lado, inscrição em trilhas visível para todos, admin muda senhas, 5 temas imersivos com textos, página de formadores, posts com miniatura/categoria, páginas de Conquistas nas 3 áreas + 10 medalhas novas com formas
+- ⚠️ DONO: re-aplicar o schema (Admin → Base de dados) — obrigatório para as 10 medalhas novas, badges.shape e campos dos posts

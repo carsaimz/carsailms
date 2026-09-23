@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +26,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
-import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, type AvatarFrame } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, BADGE_ICONS, BadgeIcon, BADGE_SHAPES, badgeShapeStyle, type AvatarFrame } from '@/components/lms/shared'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
@@ -38,6 +38,7 @@ export const ADMIN_NAV = [
   { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3 },
   { key: 'n.database', path: 'admin/database', icon: Database },
   { key: 'n.users', path: 'admin/users', icon: Users },
+  { key: 'n.instructorsMgmt', path: 'admin/instructors', icon: Briefcase },
   { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus },
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
   { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
@@ -58,6 +59,7 @@ export const ADMIN_NAV = [
   { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
   { key: 'n.certificates', path: 'admin/certificates', icon: Award },
   { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy },
+  { key: 'ad.achievements', path: 'admin/achievements', icon: Medal },
   { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot },
   { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
@@ -307,6 +309,8 @@ export function UsersAdmin() {
   const [pts, setPts] = useState<null | { user: Profile; delta: string; current: number | null }>(null)
   // v2.42: atribuir/remover VIP (pedido do dono)
   const [vip, setVip] = useState<null | { user: Profile; days: string }>(null)
+  // v2.43: admin redefine a palavra-passe de qualquer utilizador (S-5)
+  const [pwd, setPwd] = useState<null | { user: Profile; password: string }>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -382,6 +386,18 @@ export function UsersAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
+  // v2.43: define nova palavra-passe do utilizador via /api/auth admin_set_password
+  const applyPassword = async () => {
+    if (!pwd) return
+    if (pwd.password.length < 6) { toast.error(t('au.pwdShort')); return }
+    setBusy(true)
+    try {
+      await api.auth('admin_set_password', { user_id: pwd.user.id, password: pwd.password })
+      toast.success(t('ad.pwdChanged'))
+      setPwd(null)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
   if (!users) return <Loading />
   const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
 
@@ -438,6 +454,8 @@ export function UsersAdmin() {
                     )}
                     {/* v2.42: atribuir/remover VIP (todos os roles) */}
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-500" onClick={() => setVip({ user: u, days: '30' })} aria-label={t('ad.vipGrant')} title={t('ad.vipGrant')} data-testid={`vip-open-${u.id}`}><Crown className="w-4 h-4" /></Button>
+                    {/* v2.43: mudar palavra-passe (e-mail de reset pode não chegar) */}
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-sky-600" onClick={() => setPwd({ user: u, password: '' })} aria-label={t('ad.pwdChange')} title={t('ad.pwdChange')} data-testid={`pwd-open-${u.id}`}><KeyRound className="w-4 h-4" /></Button>
                     <Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>
                       {u.status === 'active' ? t('ad.suspend') : t('ad.activate')}
                     </Button>
@@ -530,6 +548,109 @@ export function UsersAdmin() {
           })()}
         </DialogContent>
       </Dialog>
+
+      {/* v2.43: dialog mudar palavra-passe */}
+      <Dialog open={!!pwd} onOpenChange={(o) => !o && setPwd(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><KeyRound className="w-4 h-4 text-sky-600" /> {t('ad.pwdChange')}</DialogTitle></DialogHeader>
+          {pwd && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium">{pwd.user.full_name}</p>
+              <p className="text-xs text-muted-foreground">{pwd.user.email}</p>
+              <div><Label>{t('ad.pwdNew')}</Label>
+                <Input type="text" value={pwd.password} onChange={(e) => setPwd({ ...pwd, password: e.target.value })} className="mt-1.5" placeholder="••••••••" autoComplete="off" data-testid="pwd-new" />
+                <p className="text-xs text-muted-foreground mt-1">{t('au.pwdShort')}</p></div>
+              <Button className="w-full" onClick={() => void applyPassword()} disabled={busy} data-testid="pwd-apply">{t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── v2.43: Formadores — página dedicada com estatísticas completas (S-7) ───
+interface InstructorStatRow {
+  id: string; full_name: string; email: string; username?: string | null
+  avatar_base64?: string | null; verified?: boolean | null; status?: string | null
+  created_at?: string
+  courses_total: number; courses_published: number; lessons_total: number
+  students_total: number; students_completed: number; revenue_total: number
+  reviews_count: number; rating: number
+}
+
+export function InstructorsAdmin() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [rows, setRows] = useState<InstructorStatRow[] | null>(null)
+  const [q, setQ] = useState('')
+
+  const load = useCallback(() => {
+    api.view<InstructorStatRow[]>('admin_instructors').then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  if (!rows) return <Loading />
+  const filtered = q ? rows.filter((r) => `${r.full_name} ${r.email}`.toLowerCase().includes(q.toLowerCase())) : rows
+  const totals = {
+    instructors: rows.length,
+    courses: rows.reduce((s, r) => s + r.courses_published, 0),
+    students: rows.reduce((s, r) => s + r.students_total, 0),
+    revenue: rows.reduce((s, r) => s + r.revenue_total, 0),
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-instructors">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Briefcase className="w-6 h-6 text-orange-500" /> {t('ad.instructorsTitle')}</h1>
+          <p className="text-muted-foreground mt-1">{t('ad.instructorsSubtitle')}</p>
+        </div>
+        <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Briefcase} label={t('r.instructors')} value={totals.instructors} tone="primary" />
+        <StatCard icon={BookOpen} label={t('ad.instPublished')} value={totals.courses} tone="violet" />
+        <StatCard icon={Users} label={t('ad.instStudents')} value={totals.students} tone="amber" />
+        <StatCard icon={Coins} label={t('ad.instRevenue')} value={fmtMoney(totals.revenue, 'MZN')} tone="green" />
+      </div>
+
+      {filtered.length === 0 ? (
+        <Empty icon={Briefcase} title={t('c.noData')} />
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {filtered.map((r) => (
+            <Card key={r.id} className="py-0" data-testid={`instructor-card-${r.id}`}>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center gap-3">
+                  <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-11 h-11 text-base" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold truncate flex items-center gap-1.5">{r.full_name}{r.verified && <BadgeCheck className="w-4 h-4 text-sky-500 shrink-0" />}</p>
+                    <p className="text-xs text-muted-foreground truncate">{r.email}{r.username ? ` · @${r.username}` : ''}</p>
+                  </div>
+                  <Badge variant={r.status === 'active' ? 'default' : 'destructive'} className={r.status === 'active' ? 'bg-emerald-600 shrink-0' : 'shrink-0'}>{t(`s.${r.status || 'active'}`)}</Badge>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border bg-secondary/30 p-2"><p className="text-lg font-bold leading-none">{r.courses_published}/{r.courses_total}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instCourses')}</p></div>
+                  <div className="rounded-lg border bg-secondary/30 p-2"><p className="text-lg font-bold leading-none">{r.lessons_total}</p><p className="text-[10px] text-muted-foreground mt-1">{t('n.lessons')}</p></div>
+                  <div className="rounded-lg border bg-secondary/30 p-2"><p className="text-lg font-bold leading-none">{r.rating || '—'}</p><p className="text-[10px] text-muted-foreground mt-1">★ {t('ad.instRating')} ({r.reviews_count})</p></div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border p-2"><p className="text-sm font-bold leading-none">{r.students_total}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instStudents')}</p></div>
+                  <div className="rounded-lg border p-2"><p className="text-sm font-bold leading-none text-emerald-600">{r.students_completed}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instCompleted')}</p></div>
+                  <div className="rounded-lg border p-2"><p className="text-sm font-bold leading-none text-orange-600">{fmtMoney(r.revenue_total, 'MZN')}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instRevenue')}</p></div>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  {r.username && <Button size="sm" variant="outline" onClick={() => navigate(`u/${r.username}`)}><Eye className="w-4 h-4 mr-1.5" />{t('ad.instViewPublic')}</Button>}
+                  <Button size="sm" variant="outline" onClick={() => navigate('admin/users')}><Users className="w-4 h-4 mr-1.5" />{t('n.users')}</Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -1316,6 +1437,8 @@ export function PostsAdmin() {
   const { navigate } = useApp()
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
   const [dialog, setDialog] = useState<null | Partial<Post>>(null)
+  // v2.43: thumbnail + categoria do post
+  const [thumb, setThumb] = useState<string | null>(null)
 
   const load = useCallback(() => {
     api.view<(Post & { author_name?: string; comments_count?: number })[]>('posts_admin').then((r) => setPosts(r.data)).catch(() => setPosts([]))
@@ -1325,14 +1448,17 @@ export function PostsAdmin() {
   const save = async () => {
     if (!dialog || !dialog.title) return
     try {
-      const payload = {
+      // v2.43: thumbnail (imagem carregada) + categoria do post
+      const payload: Record<string, unknown> = {
         title: dialog.title,
         slug: (dialog.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60) + '-' + Math.random().toString(36).slice(2, 5),
         excerpt: dialog.excerpt || '', content: dialog.content || '', status: dialog.status || 'draft',
+        category: (dialog as unknown as { category?: string | null }).category || null,
       }
+      if (thumb) payload.thumbnail_base64 = thumb
       if (dialog.id) await api.data({ op: 'update', table: 'posts', filters: [{ op: 'eq', col: 'id', val: dialog.id }], payload })
       else await api.data({ op: 'insert', table: 'posts', payload })
-      toast.success(t('c.saved')); setDialog(null); load()
+      toast.success(t('c.saved')); setDialog(null); setThumb(null); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (p: Post) => {
@@ -1351,10 +1477,16 @@ export function PostsAdmin() {
       <div className="space-y-3">
         {posts.map((p) => (
           <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+            {/* v2.43: miniatura do post (se existir) */}
+            {(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 ? (
+              <img src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || ''} alt="" className="w-14 h-10 rounded-lg object-cover shrink-0 border" />
+            ) : (
+              <span className="w-14 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-muted-foreground" /></span>
+            )}
             <div className="flex-1 min-w-48"><p className="font-medium">{p.title}</p>
-              <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)} · {p.comments_count || 0} {t('bl.comments').toLowerCase()}</p></div>
+              <p className="text-xs text-muted-foreground">{(p as unknown as { category?: string | null }).category ? <Badge variant="outline" className="mr-1.5 text-[10px] px-1.5 py-0">{(p as unknown as { category?: string | null }).category}</Badge> : null}{p.author_name} · {fmtDate(p.created_at)} · {p.comments_count || 0} {t('bl.comments').toLowerCase()}</p></div>
             <Badge variant={p.status === 'published' ? 'default' : 'outline'} className={p.status === 'published' ? 'bg-emerald-600' : ''}>{t(p.status === 'published' ? 's.published' : 's.draft')}</Badge>
-            <Button size="icon" variant="ghost" onClick={() => setDialog(p)}><Pencil className="w-4 h-4" /></Button>
+            <Button size="icon" variant="ghost" onClick={() => { setThumb((p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || null); setDialog(p) }}><Pencil className="w-4 h-4" /></Button>
             <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(p)}><Trash2 className="w-4 h-4" /></Button>
           </CardContent></Card>
         ))}
@@ -1365,6 +1497,31 @@ export function PostsAdmin() {
           {dialog && (
             <div className="space-y-4">
               <div><Label>{t('bl.title')} *</Label><Input value={dialog.title || ''} onChange={(e) => setDialog({ ...dialog, title: e.target.value })} className="mt-1.5" /></div>
+              {/* v2.43: categoria + thumbnail do post */}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div><Label>{t('bl.category')}</Label>
+                  <Input value={(dialog as unknown as { category?: string | null }).category || ''} onChange={(e) => setDialog({ ...dialog, ...({ category: e.target.value } as Partial<Post>) })} className="mt-1.5" placeholder={t('bl.categoryPh')} list="post-categories" />
+                  <datalist id="post-categories">
+                    {['Notícias', 'Tutoriais', 'Anúncios', 'Eventos', 'Dicas'].map((c) => <option key={c} value={c} />)}
+                  </datalist>
+                </div>
+                <div><Label>{t('bl.thumbnail')}</Label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    {thumb ? <img src={thumb} alt="" className="w-16 h-10 rounded-lg object-cover border" /> : <span className="w-16 h-10 rounded-lg bg-secondary flex items-center justify-center"><ImagePlus className="w-4 h-4 text-muted-foreground" /></span>}
+                    <label className="flex-1">
+                      <span className="sr-only">{t('bl.thumbnail')}</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) fileToBase64(f).then((b64) => setThumb(b64)).catch(() => toast.error(t('c.error')))
+                      }} />
+                      <Button type="button" variant="outline" size="sm" className="w-full" onClick={(e) => (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.click?.()}>
+                        <Upload className="w-4 h-4 mr-1.5" /> {t('c.upload')}
+                      </Button>
+                    </label>
+                    {thumb && <Button type="button" size="icon" variant="ghost" className="text-rose-600" onClick={() => setThumb(null)}><Trash2 className="w-4 h-4" /></Button>}
+                  </div>
+                </div>
+              </div>
               <div><Label>{t('in.shortDesc')}</Label><Input value={dialog.excerpt || ''} onChange={(e) => setDialog({ ...dialog, excerpt: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('ct.message')}</Label><div className="mt-1.5"><RichEditor value={dialog.content || ''} onChange={(v) => setDialog({ ...dialog, content: v })} variant="full" /></div></div>
               <div className="flex items-center gap-3">
@@ -3495,7 +3652,7 @@ export function DonationsAdmin() {
 }
 
 // ─── Gamificação (v2.8) — medalhas, pontos e atribuição manual ──
-interface BadgeDef { id: string; code: string; name: string; description: string | null; icon: string; points_required: number; auto_award: boolean; created_at?: string }
+interface BadgeDef { id: string; code: string; name: string; description: string | null; icon: string; points_required: number; auto_award: boolean; shape?: string | null; created_at?: string }
 interface GamAdminData {
   total_awarded: number; users_with_points: number
   active_streaks?: number; best_streak?: number
@@ -3505,50 +3662,21 @@ interface GamAdminData {
   recent_ledger: { action: string; points: number; created_at: string; user_name: string }[]
 }
 
-const EMPTY_BADGE: BadgeDef = { id: '', code: '', name: '', description: '', icon: 'award', points_required: 0, auto_award: true }
+const EMPTY_BADGE: BadgeDef = { id: '', code: '', name: '', description: '', icon: 'award', points_required: 0, auto_award: true, shape: 'circle' }
 
+// v2.43: GamificationAdmin ficou SÓ com números/leaderboard — a gestão de
+// conquistas (catálogo de medalhas + atribuição manual) passou para a página
+// dedicada AchievementsAdmin (pedido do dono).
 export function GamificationAdmin() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [data, setData] = useState<GamAdminData | null>(null)
-  const [users, setUsers] = useState<Profile[]>([])
-  const [form, setForm] = useState<BadgeDef | null>(null)
-  const [manual, setManual] = useState({ userId: '', badgeId: '' })
 
   const load = useCallback(() => {
     api.view<GamAdminData>('gamification_admin').then((r) => setData(r.data)).catch(() => setData(null))
   }, [])
 
-  useEffect(() => {
-    load()
-    api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => {})
-  }, [load])
-
-  const saveBadge = async () => {
-    if (!form || !form.name || !form.code) return toast.error(t('c.error'))
-    const payload = { code: form.code.trim().toLowerCase(), name: form.name, description: form.description || null, icon: form.icon || 'award', points_required: Number(form.points_required) || 0, auto_award: !!form.auto_award }
-    try {
-      if (form.id) await api.data({ op: 'update', table: 'badges', filters: [{ op: 'eq', col: 'id', val: form.id }], payload })
-      else await api.data({ op: 'insert', table: 'badges', payload })
-      toast.success(t('c.saved'))
-      setForm(null); load()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
-
-  const delBadge = async (b: BadgeDef) => {
-    try {
-      await api.data({ op: 'delete', table: 'badges', filters: [{ op: 'eq', col: 'id', val: b.id }] })
-      toast.success(t('c.saved')); load()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
-
-  const awardManual = async () => {
-    if (!manual.userId || !manual.badgeId) return toast.error(t('c.error'))
-    try {
-      await api.data({ op: 'insert', table: 'user_badges', payload: { user_id: manual.userId, badge_id: manual.badgeId } })
-      toast.success(t('c.saved'))
-      setManual({ userId: '', badgeId: '' }); load()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
+  useEffect(() => { load() }, [load])
 
   if (!data) return <Loading />
 
@@ -3559,7 +3687,7 @@ export function GamificationAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-500" /> {t('ad.gamTitle')}</h1>
           <p className="text-muted-foreground mt-1">{t('ad.gamSubtitle')}</p>
         </div>
-        <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
+        <Button variant="outline" onClick={() => navigate('admin/achievements')} data-testid="goto-achievements-admin"><Medal className="w-4 h-4 mr-2" /> {t('ad.achievements')}</Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -3567,51 +3695,6 @@ export function GamificationAdmin() {
         <StatCard icon={Users} label={t('ad.gamUsers')} value={data.users_with_points} tone="primary" />
         <StatCard icon={Medal} label={t('ad.gamBadgeCount')} value={data.badge_defs?.length || 0} tone="violet" />
         <StatCard icon={Flame} label={t('ad.gamStreaks')} value={data.best_streak ? `🔥${data.active_streaks || 0} · ${data.best_streak}` : '0'} tone="red" />
-      </div>
-
-      {/* Atribuição manual */}
-      <Card className="py-0"><CardContent className="p-5 space-y-3">
-        <h2 className="font-semibold">{t('ad.gamAwardManual')}</h2>
-        <div className="grid sm:grid-cols-3 gap-3">
-          <Select value={manual.userId} onValueChange={(v) => setManual({ ...manual, userId: v })}>
-            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectUser')} /></SelectTrigger>
-            <SelectContent>
-              {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email})</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={manual.badgeId} onValueChange={(v) => setManual({ ...manual, badgeId: v })}>
-            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectBadge')} /></SelectTrigger>
-            <SelectContent>
-              {(data.badge_defs || []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Button onClick={awardManual} disabled={!manual.userId || !manual.badgeId}><Award className="w-4 h-4 mr-2" /> {t('ad.gamAward')}</Button>
-        </div>
-      </CardContent></Card>
-
-      {/* Catálogo de medalhas */}
-      <div className="space-y-3">
-        <h2 className="font-semibold text-lg">{t('ad.gamBadgesTitle')}</h2>
-        {(data.badge_defs || []).length === 0 ? (
-          <Empty icon={Medal} title={t('c.noData')} />
-        ) : (
-          <div className="rounded-2xl border divide-y">
-            {data.badge_defs.map((b) => (
-              <div key={b.id} className="flex items-center gap-3 p-3 text-sm">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0">
-                  <Medal className="w-4.5 h-4.5 w-[18px] h-[18px]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{b.name} <span className="text-xs text-muted-foreground font-normal">({b.code})</span></p>
-                  <p className="text-xs text-muted-foreground truncate">{b.description || '—'}{b.points_required > 0 ? ` · ${t('ad.gamFrom')} ${b.points_required} ${t('gm.pts')}` : ''}</p>
-                </div>
-                {b.auto_award && <Badge variant="secondary">{t('ad.gamAuto')}</Badge>}
-                <Button size="sm" variant="ghost" onClick={() => setForm({ ...b, description: b.description || '' })}><Pencil className="w-4 h-4" /></Button>
-                <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => delBadge(b)}><Trash2 className="w-4 h-4" /></Button>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Top 10 + últimas concessões */}
@@ -3637,8 +3720,117 @@ export function GamificationAdmin() {
           ))}
         </CardContent></Card>
       </div>
+    </div>
+  )
+}
 
-      {/* Editor de medalha */}
+// ─── v2.43: CONQUISTAS — página dedicada (S-9): catálogo completo de medalhas
+// com ícone/forma reais, CRUD e atribuição manual (saíram do GamificationAdmin)
+export function AchievementsAdmin() {
+  const { t } = useI18n()
+  const [data, setData] = useState<GamAdminData | null>(null)
+  const [users, setUsers] = useState<Profile[]>([])
+  const [form, setForm] = useState<BadgeDef | null>(null)
+  const [manual, setManual] = useState({ userId: '', badgeId: '' })
+
+  const load = useCallback(() => {
+    api.view<GamAdminData>('gamification_admin').then((r) => setData(r.data)).catch(() => setData(null))
+  }, [])
+
+  useEffect(() => {
+    load()
+    api.view<Profile[]>('users_admin').then((r) => setUsers(r.data || [])).catch(() => {})
+  }, [load])
+
+  const saveBadge = async () => {
+    if (!form || !form.name || !form.code) return toast.error(t('c.error'))
+    const payload = { code: form.code.trim().toLowerCase(), name: form.name, description: form.description || null, icon: form.icon || 'award', points_required: Number(form.points_required) || 0, auto_award: !!form.auto_award, shape: form.shape || 'circle' }
+    try {
+      if (form.id) await api.data({ op: 'update', table: 'badges', filters: [{ op: 'eq', col: 'id', val: form.id }], payload })
+      else await api.data({ op: 'insert', table: 'badges', payload })
+      toast.success(t('c.saved'))
+      setForm(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const delBadge = async (b: BadgeDef) => {
+    if (!(await askConfirm({ message: t('c.confirmDelete'), danger: true }))) return
+    try {
+      await api.data({ op: 'delete', table: 'badges', filters: [{ op: 'eq', col: 'id', val: b.id }] })
+      toast.success(t('c.saved')); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  const awardManual = async () => {
+    if (!manual.userId || !manual.badgeId) return toast.error(t('c.error'))
+    try {
+      await api.data({ op: 'insert', table: 'user_badges', payload: { user_id: manual.userId, badge_id: manual.badgeId } })
+      toast.success(t('c.saved'))
+      setManual({ userId: '', badgeId: '' }); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!data) return <Loading />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-achievements">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Medal className="w-6 h-6 text-amber-500" /> {t('ad.achievements')}</h1>
+          <p className="text-muted-foreground mt-1">{t('ac.adminSubtitle')}</p>
+        </div>
+        <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
+      </div>
+
+      {/* Atribuição manual */}
+      <Card className="py-0"><CardContent className="p-5 space-y-3">
+        <h2 className="font-semibold">{t('ad.gamAwardManual')}</h2>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Select value={manual.userId} onValueChange={(v) => setManual({ ...manual, userId: v })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectUser')} /></SelectTrigger>
+            <SelectContent>
+              {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email})</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={manual.badgeId} onValueChange={(v) => setManual({ ...manual, badgeId: v })}>
+            <SelectTrigger><SelectValue placeholder={t('ad.gamSelectBadge')} /></SelectTrigger>
+            <SelectContent>
+              {(data.badge_defs || []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button onClick={awardManual} disabled={!manual.userId || !manual.badgeId}><Award className="w-4 h-4 mr-2" /> {t('ad.gamAward')}</Button>
+        </div>
+      </CardContent></Card>
+
+      {/* Catálogo de medalhas — com ícone e forma reais */}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-lg">{t('ad.gamBadgesTitle')} ({(data.badge_defs || []).length})</h2>
+        {(data.badge_defs || []).length === 0 ? (
+          <Empty icon={Medal} title={t('c.noData')} />
+        ) : (
+          <div className="rounded-2xl border divide-y">
+            {data.badge_defs.map((b) => (
+              <div key={b.id} className="flex items-center gap-3 p-3 text-sm">
+                <div
+                  className="w-9 h-9 bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0"
+                  style={badgeShapeStyle((b as { shape?: string | null }).shape || 'circle')}
+                >
+                  <BadgeIcon icon={b.icon} className="w-[18px] h-[18px]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{b.name} <span className="text-xs text-muted-foreground font-normal">({b.code})</span></p>
+                  <p className="text-xs text-muted-foreground truncate">{b.description || '—'}{b.points_required > 0 ? ` · ${t('ad.gamFrom')} ${b.points_required} ${t('gm.pts')}` : ''}</p>
+                </div>
+                {b.auto_award && <Badge variant="secondary">{t('ad.gamAuto')}</Badge>}
+                <Button size="sm" variant="ghost" onClick={() => setForm({ ...b, description: b.description || '', shape: (b as { shape?: string | null }).shape || 'circle' })}><Pencil className="w-4 h-4" /></Button>
+                <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => void delBadge(b)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Editor de medalha — ícones NOVOS (v2.43) + forma */}
       <Dialog open={!!form} onOpenChange={(v) => !v && setForm(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{form?.id ? t('ad.gamEditBadge') : t('ad.gamNewBadge')}</DialogTitle></DialogHeader>
@@ -3650,14 +3842,21 @@ export function GamificationAdmin() {
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
               <div><Label>{t('ad.gamDesc')}</Label>
                 <Textarea rows={2} value={form.description || ''} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div><Label>{t('ad.gamIcon')}</Label>
                   <Select value={form.icon} onValueChange={(v) => setForm({ ...form, icon: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {['award', 'star', 'trophy', 'crown', 'gem', 'medal', 'play', 'help-circle', 'graduation-cap', 'sparkles', 'shield'].map((ic) => (
-                        <SelectItem key={ic} value={ic}>{ic}</SelectItem>
+                      {Object.keys(BADGE_ICONS).map((ic) => (
+                        <SelectItem key={ic} value={ic}><span className="inline-flex items-center gap-1.5"><BadgeIcon icon={ic} className="w-3.5 h-3.5" /> {ic}</span></SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select></div>
+                <div><Label>{t('ac.shape')}</Label>
+                  <Select value={form.shape || 'circle'} onValueChange={(v) => setForm({ ...form, shape: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {BADGE_SHAPES.map((s) => <SelectItem key={s} value={s}>{t(`ac.shape_${s}`)}</SelectItem>)}
                     </SelectContent>
                   </Select></div>
                 <div><Label>{t('ad.gamPointsReq')}</Label>

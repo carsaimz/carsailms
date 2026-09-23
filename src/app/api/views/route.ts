@@ -1044,6 +1044,40 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // v2.43: página dedicada de FORMADORES — estatísticas completas por formador
+      // (cursos, publicados, alunos, receita aprovada, média de avaliações, conclusões)
+      case 'admin_instructors': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [profiles, courses, enrollments, pays, reviews, lessons] = await Promise.all([
+          all('profiles'), all('courses'), all('enrollments'), all('payments'), all('reviews'), all('lessons'),
+        ])
+        const data = (profiles as unknown as Row[])
+          .filter((p) => p.role === 'instructor')
+          .map((p) => {
+            const myCourses = (courses as unknown as Row[]).filter((c) => c.instructor_id === p.id)
+            const myIds = new Set(myCourses.map((c) => String(c.id)))
+            const myEnr = (enrollments as unknown as Row[]).filter((e) => myIds.has(String(e.course_id)))
+            const myPays = (pays as unknown as Row[]).filter((x) => myIds.has(String(x.course_id)) && x.status === 'approved')
+            const myReviews = (reviews as unknown as Row[]).filter((r) => myIds.has(String(r.course_id)))
+            const rating = myReviews.length ? Math.round((myReviews.reduce((s, r) => s + Number(r.rating || 0), 0) / myReviews.length) * 10) / 10 : 0
+            return {
+              id: p.id, full_name: p.full_name, email: p.email, username: p.username || null,
+              avatar_base64: p.avatar_base64 || null, verified: p.verified || false, status: p.status || 'active',
+              created_at: p.created_at,
+              courses_total: myCourses.length,
+              courses_published: myCourses.filter((c) => c.status === 'published').length,
+              lessons_total: (lessons as unknown as Row[]).filter((l) => myIds.has(String(l.course_id))).length,
+              students_total: myEnr.length,
+              students_completed: myEnr.filter((e) => e.is_completed).length,
+              revenue_total: myPays.reduce((s, x) => s + Number(x.amount || 0), 0),
+              reviews_count: myReviews.length,
+              rating,
+            }
+          })
+          .sort((a, b) => b.students_total - a.students_total)
+        return NextResponse.json({ data })
+      }
+
       case 'payments_full': {
         if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const [pays, profiles, courses] = await Promise.all([all('payments'), all('profiles'), all('courses')])

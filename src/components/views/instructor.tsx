@@ -6,7 +6,7 @@ import {
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
-  Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound,
+  Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -421,6 +421,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
   { key: 'wd.nav', path: 'instructor/withdrawals', icon: Banknote },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
+  { key: 'n.achievements', path: 'instructor/achievements', icon: Medal },
   { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare },
   { key: 'n.groups', path: 'instructor/groups', icon: UsersRound },
   { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },

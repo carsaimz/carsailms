@@ -1,12 +1,15 @@
 // Carsai LMS — Temas: modo claro/escuro/sistema + cor de destaque (accent)
 // v2.18: "look" — ambientes completos que mudam o fundo (clássico, creme, OLED,
 // oceano, floresta, cereja) em combinação com o modo claro/escuro e o accent.
+// v2.43: +5 ambientes IMERSIVOS (néon, cyberpunk, pôr-do-sol, candy, café) que
+// mudam TAMBÉM os textos e superfícies — pedido do dono ("mudar ambiente todo,
+// desde fundo até textos").
 'use client'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type ThemeAccent = 'carsai' | 'ocean' | 'forest' | 'royal' | 'mono'
-export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry'
+export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry' | 'neon' | 'cyberpunk' | 'sunset' | 'candy' | 'coffee'
 
 export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'carsai', label: 'Carsai Red', swatch: '#dc2626' },
@@ -24,6 +27,11 @@ export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[
   { key: 'ocean', lightSwatch: '#eef6fb', darkSwatch: '#0a1626' },
   { key: 'forest', lightSwatch: '#eef6ef', darkSwatch: '#0b1a10' },
   { key: 'cherry', lightSwatch: '#fbf0f1', darkSwatch: '#1e0d10' },
+  { key: 'neon', lightSwatch: '#e8fbff', darkSwatch: '#07070f' },
+  { key: 'cyberpunk', lightSwatch: '#f2f7f2', darkSwatch: '#0c0f14' },
+  { key: 'sunset', lightSwatch: '#fdf3ec', darkSwatch: '#1a0f14' },
+  { key: 'candy', lightSwatch: '#fdf0f7', darkSwatch: '#1c0d18' },
+  { key: 'coffee', lightSwatch: '#f6f1ea', darkSwatch: '#181009' },
 ]
 
 interface ThemeCtx {

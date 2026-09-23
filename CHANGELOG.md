@@ -1,3 +1,27 @@
+## [v2.43.0] — 2026-09-23
+
+### Fixes
+- fix: **"Continue course" opened the FIRST lesson instead of where you stopped (owner request)** — the classroom always selected `lessons[0]` when loading; it now picks the FIRST UNCOMPLETED lesson (falls back to the first when everything is done), so refresh and re-entry land exactly where you left off
+- fix: **"Mark as completed" returned "Sem permissão" while the completion WAS saved (owner request)** — the client tried to UPDATE `enrollments` directly after marking the lesson, but the API guard only allows ADMIN updates on that table → the student saw an error toast, the UI stayed stale ("everything messed up") and only a page refresh revealed the saved completion; the lesson IS saved first (that's why it appeared completed after refresh)
+- fix: **course progress stayed 0% everywhere except the classroom (owner request)** — same root cause: the enrollment progress was recalculated BY THE CLIENT with a query that was always denied; the recalculation now happens SERVER-SIDE (`/api/data` recalculates progress/is_completed/status right after every completed lesson_progress write), so the dashboard, my courses and course page all reflect it immediately
+- fix: **no visible enroll button on learning paths (owner request)** — the CTA only rendered for `role === 'student'`: admins/instructors viewing the page saw NO action at all (and students could miss it on mobile if testing another role); any signed-in user can now enroll, guests still see "create account"
+
+### New features
+- feat: **admin can reset any user's password (owner request)** — new key button on each user row (Admin → Users) opens a dialog that sets a new password server-side via Supabase admin API; every change is written to the audit log
+- feat: **password-reset e-mail now tells the truth (owner request)** — the "forgot password" flow sent the e-mail fire-and-forget, so with SMTP unconfigured the user waited forever for an e-mail that never came; the server now awaits the send and reports `mailConfigured/mailSent`, and the UI warns when the mail system is not configured
+- feat: **5 immersive NEW themes that affect the whole environment incl. TEXTS (owner request)** — Néon (cyan glow on deep space), Cyberpunk (electric yellow on graphite), Pôr-do-sol, Candy and Café join the ambient picker; unlike the previous looks, these also override foreground/card text colors in light AND dark mode
+- feat: **dedicated Instructors admin page with full statistics (owner request)** — Admin → Instructors: per-instructor cards with courses (published/total), lessons, students, completions, revenue (approved payments) and rating (reviews) + platform totals; new `admin_instructors` view
+- feat: **posts now have thumbnail and category (owner request)** — new `thumbnail_base64` + `category` columns (schema v2.43); the admin post editor gets a thumbnail upload + category field with suggestions; the public blog shows the thumbnail, a category badge and category filter chips
+- feat: **achievements get their own pages everywhere (owner request)** — NEW dedicated "Conquistas" page for STUDENTS and INSTRUCTORS (nav item) showing the full badge catalogue with real icons/shapes, collection progress %, points/rank/streak; the gamification page no longer piles badges (banner links to the new page); the ADMIN gets a dedicated Achievements page (catalogue CRUD + manual award moved there, gamification keeps stats/leaderboard)
+
+### Improvements
+- feat: **+10 new badges and badge shapes (owner request)** — Lenda (5000 pts), Semana em Chamas (7-day streak), Imparável (30-day), Dedicado (5 courses), Maratonista (10 courses), Caminheiro (first path), Trilha Vencida (path completed), Crítico Construtivo, Borboleta Social, Pontaria Perfeita; the streak/courses/path ones are AUTO-AWARDED by `check_badges` (extended); badges gained a `shape` column (circle/square/hexagon/shield) and the icon map grew +10 icons (zap, rocket, target, route, map, heart, users, clock, thumbs-up, lightbulb, book)
+
+### Technical
+- chore: schema v2.43 — posts.thumbnail_base64/category, badges.shape, 10 new badge seeds, `check_badges` extended (streaks, completed courses, learning paths, points_5000) — **re-applying the schema is required for the new badges/posts fields**
+- chore: i18n — 37 new keys × 8 languages; i18n-check 0 missing; the insertion script had the same "first anchor" bug as v2.41 and was fixed with Nth-occurrence anchoring (scripts/i18n_v243.py)
+- chore: bump 2.43.0 (`android-versionCode` 24300)
+
 ## [v2.42.1] — 2026-09-23
 
 ### Fixes

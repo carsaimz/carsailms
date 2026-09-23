@@ -12,7 +12,7 @@ import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Be
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package,
+  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
   Building2, Handshake, Users, UsersRound,
 } from 'lucide-react'
 import {
@@ -36,7 +36,7 @@ import {
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
-import { GamificationPage } from '@/components/views/gamification'
+import { GamificationPage, AchievementsPage } from '@/components/views/gamification'
 import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
@@ -47,6 +47,7 @@ import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
   TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
+  InstructorsAdmin, AchievementsAdmin,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
 import {
@@ -67,6 +68,7 @@ const STUDENT_NAV = [
   { key: 'mt.nav', path: 'student/materials', icon: Package },
   { key: 'n.payments', path: 'student/payments', icon: CreditCard },
   { key: 'n.certificates', path: 'student/certificates', icon: Award },
+  { key: 'n.achievements', path: 'student/achievements', icon: Medal },
   { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
   { key: 'n.referrals', path: 'student/referrals', icon: Gift },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
@@ -259,6 +261,8 @@ function Router() {
       case 'student/checkout': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CheckoutPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
+      // v2.43: página dedicada de Conquistas (também disponível ao formador)
+      case 'student/achievements': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><AchievementsPage /></AreaShell></RoleGuard>
       case 'student/paths': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></AreaShell></RoleGuard>
       case 'student/shop': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ShopPage /></AreaShell></RoleGuard>
       case 'student/materials': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></AreaShell></RoleGuard>
@@ -284,6 +288,8 @@ function Router() {
       case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
+      // v2.43: conquistas do formador (mesma página partilhada)
+      case 'instructor/achievements': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><AchievementsPage /></AreaShell></RoleGuard>
       case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
       case 'instructor/groups': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
@@ -309,6 +315,9 @@ function Router() {
       case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
       case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>
       case 'admin/users': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><UsersAdmin /></AreaShell></RoleGuard>
+      // v2.43: formadores com estatísticas completas + conquistas dedicadas
+      case 'admin/instructors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><InstructorsAdmin /></AreaShell></RoleGuard>
+      case 'admin/achievements': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AchievementsAdmin /></AreaShell></RoleGuard>
       case 'admin/bulk-enroll': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
       case 'admin/courses': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
       case 'admin/lessons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LessonsAdmin /></AreaShell></RoleGuard>

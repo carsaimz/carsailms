@@ -1,15 +1,18 @@
-// Carsai LMS — Gamificação do estudante (v2.8): pontos, medalhas e leaderboard
+// Carsai LMS — Gamificação do estudante (v2.8): pontos, desafios e leaderboard
+// v2.43: as medalhas saíram daqui para a página dedicada "Conquistas"
+// (AchievementsPage — também usada pela área do formador)
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
-  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target, ArrowRight,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
-import { Loading, Empty, StatCard, B64Image, TagChip, BADGE_ICONS } from '@/components/lms/shared'
+import { Loading, Empty, StatCard, B64Image, TagChip, BADGE_ICONS, BadgeIcon, badgeShapeStyle } from '@/components/lms/shared'
 // v2.42.1: BADGE_ICONS movido para shared.tsx — fonte única usada também no
 // perfil (CollectionsSection) e no perfil público, que antes mostravam o
 // nome cru do ícone ('star …') em vez do ícone.
@@ -31,8 +34,8 @@ interface LeaderRow {
 interface MyGamification {
   points: number; rank: number; total_ranked: number
   streak: { current: number; longest: number; last: string | null }
-  badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; awarded_at: string }[]
-  all_badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; auto_award: boolean }[]
+  badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; auto_award: boolean; shape?: string | null; awarded_at: string }[]
+  all_badges: { id: string; code: string; name: string; description: string; icon: string; points_required: number; auto_award: boolean; shape?: string | null }[]
   recent: { action: string; ref_id: string | null; points: number; created_at: string }[]
 }
 
@@ -47,7 +50,7 @@ const CHALLENGE_LABEL: Record<string, string> = {
 
 export function GamificationPage() {
   const { t } = useI18n()
-  const { profile } = useApp()
+  const { profile, navigate } = useApp()
   const [mine, setMine] = useState<MyGamification | null>(null)
   const [board, setBoard] = useState<LeaderRow[]>([])
   const [chal, setChal] = useState<WeeklyChallenges | null>(null)
@@ -167,37 +170,11 @@ export function GamificationPage() {
         </CardContent>
       </Card>
 
-      {/* Medalhas */}
-      <div className="space-y-3">
-        <h2 className="font-semibold text-lg">{t('gm.badgesTitle')}</h2>
-        {(!mine.all_badges || mine.all_badges.length === 0) ? (
-          <Empty icon={Medal} title={t('c.noData')} />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {mine.all_badges.map((b) => {
-              const earned = earnedIds.has(b.code)
-              const Icon = BADGE_ICONS[b.icon] || Award
-              return (
-                <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'}`}>
-                  <CardContent className="p-4 text-center space-y-2">
-                    <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center ${earned ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-white' : 'bg-muted text-muted-foreground'}`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <p className="font-semibold text-sm leading-tight">{b.name}</p>
-                    {b.description && <p className="text-xs text-muted-foreground leading-snug">{b.description}</p>}
-                    <p className="text-xs font-medium">
-                      {earned
-                        ? <span className="text-amber-600">✓ {t('gm.earned')}</span>
-                        : b.points_required > 0
-                          ? <span className="text-muted-foreground">{t('gm.requires')} {b.points_required}</span>
-                          : <span className="text-muted-foreground">{t('gm.locked')}</span>}
-                    </p>
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
-        )}
+      {/* Medalhas — movidas para a página dedicada "Conquistas" (v2.43,
+          pedido do dono: "ao invés de empilhar tudo na classificação") */}
+      <div className="flex items-center justify-between flex-wrap gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+        <p className="text-sm text-muted-foreground">🏅 {t('gm.badgesMoved')}</p>
+        <Button size="sm" onClick={() => navigate('student/achievements')} data-testid="goto-achievements">{t('n.achievements')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
       </div>
 
       {/* Actividade recente */}
@@ -271,6 +248,99 @@ export function GamificationPage() {
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
         <BookOpen className="w-3.5 h-3.5" /> {t('gm.antiCheat')}
       </p>
+    </div>
+  )
+}
+
+// ─── v2.43: Página dedicada de CONQUISTAS (estudante E formador) ───
+// Pedido do dono: "página de conquistas na parte de instructor e estudantes,
+// ao invés de empilhar tudo na classificação ou perfil". Mostra TODAS as
+// medalhas do catálogo (ganhas e bloqueadas, com ícone e forma reais),
+// pontos/ranking/streak e resumo de actividade.
+export function AchievementsPage() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [mine, setMine] = useState<MyGamification | null>(null)
+
+  useEffect(() => {
+    if (!profile) return
+    api.view<MyGamification>('my_gamification').then((r) => setMine(r.data)).catch(() => setMine({
+      points: 0, rank: 0, total_ranked: 0, streak: { current: 0, longest: 0, last: null }, badges: [], all_badges: [], recent: [],
+    }))
+  }, [profile])
+
+  if (!profile) return <Empty title="Sessão necessária" />
+  if (!mine) return <Loading />
+  const earnedIds = new Set(mine.badges.map((b) => b.code))
+  const streak = mine.streak || { current: 0, longest: 0, last: null }
+  const pct = mine.all_badges.length ? Math.round((mine.badges.length / mine.all_badges.length) * 100) : 0
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8" data-testid="achievements">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Medal className="w-6 h-6 text-amber-500" /> {t('ac.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('ac.subtitle')}</p>
+      </div>
+
+      {/* Resumo */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" />
+        <StatCard icon={Trophy} label={t('gm.myRank')} value={`#${mine.rank}`} tone="primary" />
+        <StatCard icon={Medal} label={t('gm.myBadges')} value={`${mine.badges.length}/${mine.all_badges.length}`} tone="violet" />
+        <StatCard icon={Flame} label={t('gm.myStreak')} value={`${streak.current} 🔥`} tone="red" />
+      </div>
+
+      {/* Progresso de colecção */}
+      <Card className="py-0 border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-orange-500/5">
+        <CardContent className="p-5 space-y-2.5">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="font-semibold">{t('ac.collection')}</p>
+            <span className="text-sm font-bold text-amber-600">{pct}%</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+            <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-all" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="text-xs text-muted-foreground">{t('ac.collectionHint')}</p>
+        </CardContent>
+      </Card>
+
+      {/* Catálogo completo — ganhas primeiro, depois bloqueadas */}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-lg">{t('ac.allBadges')}</h2>
+        {(!mine.all_badges || mine.all_badges.length === 0) ? (
+          <Empty icon={Medal} title={t('c.noData')} />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[...mine.all_badges]
+              .sort((a, b) => Number(earnedIds.has(b.code)) - Number(earnedIds.has(a.code)))
+              .map((b) => {
+                const earned = earnedIds.has(b.code)
+                const shape = badgeShapeStyle(b.shape || 'circle')
+                return (
+                  <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'}`} data-testid={`achv-${b.code}`}>
+                    <CardContent className="p-4 text-center space-y-2">
+                      <div
+                        className={`w-12 h-12 mx-auto flex items-center justify-center ${earned ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-white' : 'bg-muted text-muted-foreground'}`}
+                        style={shape}
+                      >
+                        <BadgeIcon icon={b.icon} className="w-6 h-6" />
+                      </div>
+                      <p className="font-semibold text-sm leading-tight">{b.name}</p>
+                      {b.description && <p className="text-xs text-muted-foreground leading-snug">{b.description}</p>}
+                      <p className="text-xs font-medium">
+                        {earned
+                          ? <span className="text-amber-600">✓ {t('gm.earned')}</span>
+                          : b.points_required > 0
+                            ? <span className="text-muted-foreground">{t('gm.requires')} {b.points_required}</span>
+                            : <span className="text-muted-foreground">{t('gm.locked')}</span>}
+                      </p>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

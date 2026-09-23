@@ -219,6 +219,9 @@ create table if not exists posts (
   status text not null default 'draft' check (status in ('draft','published')),
   created_at timestamptz not null default now()
 );
+-- v2.43: thumbnail + categoria dos posts (pedido do dono)
+alter table posts add column if not exists thumbnail_base64 text;
+alter table posts add column if not exists category text;
 
 create table if not exists comments (
   id uuid primary key default uuid_generate_v4(),
@@ -810,6 +813,23 @@ insert into badges (code, name, description, icon, points_required) values
   ('points_1000', '1000 Pontos', 'Acumulou 1000 pontos', 'crown', 1000),
   ('points_2500', '2500 Pontos', 'Acumulou 2500 pontos', 'gem', 2500)
 on conflict (code) do nothing;
+
+-- v2.43: +10 novas medalhas (pedido do dono — "adicione mais medalhas")
+insert into badges (code, name, description, icon, points_required, auto_award) values
+  ('points_5000', 'Lenda', 'Acumulou 5000 pontos', 'gem', 5000, true),
+  ('streak_7', 'Semana em Chamas', 'Estudou 7 dias seguidos', 'flame', 0, true),
+  ('streak_30', 'Imparável', 'Estudou 30 dias seguidos', 'flame', 0, true),
+  ('courses_5', 'Dedicado', 'Concluiu 5 cursos', 'graduation-cap', 0, true),
+  ('courses_10', 'Maratonista', 'Concluiu 10 cursos', 'rocket', 0, true),
+  ('first_path', 'Caminheiro', 'Ingressou na primeira trilha', 'route', 0, true),
+  ('path_done', 'Trilha Vencida', 'Concluiu uma trilha completa', 'map', 0, true),
+  ('first_review', 'Crítico Construtivo', 'Avaliou um curso', 'heart', 0, true),
+  ('first_friend', 'Borboleta Social', 'Fez a primeira amizade', 'users', 0, false),
+  ('quiz_perfect', 'Pontaria Perfeita', 'Acertou 100% num quiz', 'target', 0, false)
+on conflict (code) do nothing;
+
+-- v2.43: forma do emblema da medalha (circle/square/hexagon/shield)
+alter table badges add column if not exists shape text not null default 'circle';
 
 -- ── RPC: adicionar pontos de forma idempotente ───────────────
 create or replace function public.add_points(p_user uuid, p_action text, p_ref text, p_points integer)
@@ -1943,7 +1963,7 @@ begin
 
   -- limiares de pontos (badges points_N com auto_award activo)
   select coalesce((select points from user_points where user_id = p_user), 0) into v_points;
-  foreach v_code in array array['points_100','points_500','points_1000','points_2500'] loop
+  foreach v_code in array array['points_100','points_500','points_1000','points_2500','points_5000'] loop
     if exists (
       select 1 from badges
       where code = v_code and auto_award and points_required <= v_points
@@ -1952,15 +1972,63 @@ begin
       insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
     end if;
   end loop;
+
+  -- v2.43: sequências de estudo (streak_7 / streak_30)
+  select coalesce((select current_streak from study_streaks where user_id = p_user), 0) into v_count;
+  if v_count >= 7 then
+    select id into v_badge from badges where code = 'streak_7' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+  if v_count >= 30 then
+    select id into v_badge from badges where code = 'streak_30' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- v2.43: cursos concluídos (courses_5 / courses_10)
+  select count(*) into v_count from enrollments where student_id = p_user and is_completed;
+  if v_count >= 5 then
+    select id into v_badge from badges where code = 'courses_5' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+  if v_count >= 10 then
+    select id into v_badge from badges where code = 'courses_10' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+
+  -- v2.43: trilhas — ingressou na primeira / concluiu alguma (path_done)
+  if exists (select 1 from learning_path_enrollments where user_id = p_user) then
+    select id into v_badge from badges where code = 'first_path' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
+  if exists (
+    select 1 from learning_path_enrollments pe
+    join learning_paths lp on lp.id = pe.path_id
+    where pe.user_id = p_user and lp.status = 'published'
+      and (select count(*) from learning_path_items it where it.path_id = pe.path_id) > 0
+      and not exists (
+        select 1 from learning_path_items it2
+        left join enrollments e2
+          on e2.course_id = it2.course_id and e2.student_id = pe.user_id and e2.is_completed
+        where it2.path_id = pe.path_id and e2.id is null
+      )
+  ) then
+    select id into v_badge from badges where code = 'path_done' and auto_award;
+    if v_badge is not null then
+      insert into user_badges (user_id, badge_id) values (p_user, v_badge) on conflict do nothing;
+    end if;
+  end if;
 end;
 $$;
-
-
-
-
--- ============================================================
--- v2.26 — Premium por quota/cupão · cosméticos avançados · favoritos
--- ============================================================
 
 -- ─── Assinatura Premium: benefícios em vez de acesso total ───
 -- Em vez de desbloquear todos os cursos pagos, cada aprovação de

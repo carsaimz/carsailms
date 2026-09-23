@@ -1,7 +1,7 @@
 // Carsai LMS — Componentes partilhados
 'use client'
 import React from 'react'
-import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame } from 'lucide-react'
+import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
@@ -15,11 +15,28 @@ import type { Course } from '@/lib/types'
  *  duplicado no gamification e o perfil público/partilhado renderizava o nome
  *  cru do ícone do banco ('star', 'play'…) como TEXTO — bug "medalhas sem
  *  ícones, aparece 'star ...'"). O banco guarda o NOME do ícone Lucide.
+ *  v2.43: +10 ícones novos (zap, rocket, target, route, map, heart, users,
+ *  clock, thumbs-up, lightbulb) para as novas conquistas.
  *  Ícones de emoji (shop_items) continuam a renderizar directamente. */
 export const BADGE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   play: PlayCircle, 'help-circle': HelpCircle, 'graduation-cap': GraduationCap,
   award: Award, star: Star, trophy: Trophy, crown: Crown, gem: Gem,
   medal: Medal, sparkles: Sparkles, shield: ShieldCheck, flame: Flame,
+  book: BookOpen, zap: Zap, rocket: Rocket, target: Target, route: Route,
+  map: Map, heart: Heart, users: Users, clock: Clock, 'thumbs-up': ThumbsUp,
+  lightbulb: Lightbulb,
+}
+
+/** v2.43: formas do emblema da medalha (circle/square/hexagon/shield) —
+ *  nova coluna badges.shape; o editor do admin oferece as mesmas opções. */
+export const BADGE_SHAPES = ['circle', 'square', 'hexagon', 'shield'] as const
+export function badgeShapeStyle(shape?: string | null): React.CSSProperties {
+  switch (shape) {
+    case 'square': return { borderRadius: 8 }
+    case 'hexagon': return { clipPath: 'polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)' }
+    case 'shield': return { clipPath: 'polygon(50% 0%, 100% 18%, 100% 60%, 50% 100%, 0% 60%, 0% 18%)' }
+    default: return { borderRadius: 9999 }
+  }
 }
 
 /** Ícone de medalha resolvido — fallback Award para nomes desconhecidos. */

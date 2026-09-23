@@ -1,3 +1,27 @@
+## [v2.43.0] — 2026-09-23
+
+### Correcções
+- fix: **"Continuar curso" abria a 1.ª AULA em vez de onde parou (pedido do dono)** — a sala de aula escolhia sempre `lessons[0]` ao carregar; agora escolhe a PRIMEIRA aula NÃO concluída (com fallback à primeira quando está tudo feito), e actualizar a página volta ao ponto exacto onde ficou
+- fix: **"Marcar como concluída" devolvia "Sem permissão" mas a conclusão era gravada (pedido do dono)** — o cliente tentava actualizar `enrollments` directamente depois de concluir a aula, mas o guard da API só permite updates dessa tabela ao ADMIN → o estudante via o erro, a interface ficava desactualizada ("tudo bagunça") e só depois de actualizar a página a conclusão aparecia; a lição é gravada ANTES (por isso aparecia concluída no refresh)
+- fix: **o progresso do curso ficava a 0% em todo o lado excepto na sala de aula (pedido do dono)** — mesma causa raiz: o progresso da inscrição era recalculado PELO CLIENTE com uma chamada sempre negada; o recálculo agora acontece NO SERVIDOR (a `/api/data` recalcula progresso/is_completed/status logo após cada conclusão de aula), e o painel, os meus cursos e a página do curso reflectem-no de imediato
+- fix: **não havia botão visível para se inscrever numa trilha (pedido do dono)** — o CTA só aparecia para `role === 'student'`: quem via a página com conta admin/formador não via acção nenhuma (e no telemóvel parecia que o botão não existia); agora qualquer utilizador com sessão se inscreve, e visitantes continuam a ver "criar conta"
+
+### Novas funcionalidades
+- feat: **admin muda a palavra-passe de qualquer utilizador (pedido do dono)** — novo botão de chave em cada linha (Admin → Utilizadores) abre um diálogo que define a nova palavra-passe no servidor pela API admin do Supabase; cada mudança fica no registo de auditoria
+- feat: **o e-mail de recuperação passa a dizer a verdade (pedido do dono)** — o fluxo "esqueci a palavra-passe" enviava o e-mail fire-and-forget: com SMTP não configurado, o utilizador esperava para sempre; agora o servidor AGUARDA o envio e responde `mailConfigured/mailSent`, e a interface avisa quando o correio não está configurado
+- feat: **5 temas NOVOS imersivos que afectam todo o ambiente INCLUINDO os textos (pedido do dono)** — Néon (brilho ciano no espaço profundo), Cyberpunk (amarelo eléctrico no grafite), Pôr-do-sol, Candy e Café juntam-se ao selector de ambientes; ao contrário dos anteriores, estes também trocam as cores de texto e cartões nos modos claro E escuro
+- feat: **página dedicada de FORMADORES no admin com estatísticas completas (pedido do dono)** — Admin → Formadores: cartões por formador com cursos (publicados/total), aulas, alunos, conclusões, receita (pagamentos aprovados) e avaliação (reviews) + totais da plataforma; nova vista `admin_instructors`
+- feat: **posts com miniatura e categoria (pedido do dono)** — novas colunas `thumbnail_base64` + `category` (schema v2.43); o editor de posts do admin ganha upload de miniatura + campo de categoria com sugestões; o blog público mostra a miniatura, o selo de categoria e filtros por categoria
+- feat: **as conquistas ganharam páginas próprias em todas as áreas (pedido do dono)** — NOVA página "Conquistas" dedicada para ESTUDANTE e FORMADOR (item de menu) com o catálogo completo de medalhas, ícones/formas reais, progresso da colecção %, pontos/posição/streak; a página de gamificação deixa de acumular medalhas (banner leva à nova página); o ADMIN ganha a página dedicada de Conquistas (CRUD do catálogo + atribuição manual movidos para lá, gamificação fica com números/classificação)
+
+### Melhorias
+- feat: **+10 medalhas novas e formas de medalha (pedido do dono)** — Lenda (5000 pts), Semana em Chamas (streak de 7 dias), Imparável (30 dias), Dedicado (5 cursos), Maratonista (10 cursos), Caminheiro (1.ª trilha), Trilha Vencida (trilha concluída), Crítico Construtivo, Borboleta Social, Pontaria Perfeita; as de streak/cursos/trilha são ATRIBUÍDAS AUTOMATICAMENTE pelo `check_badges` (estendido); as medalhas ganharam coluna `shape` (círculo/quadrado/hexágono/escudo) e o mapa de ícones cresceu +10 (zap, rocket, target, route, map, heart, users, clock, thumbs-up, lightbulb, book)
+
+### Técnico
+- chore: schema v2.43 — posts.thumbnail_base64/category, badges.shape, 10 novas medalhas semeadas, `check_badges` estendido (streaks, cursos concluídos, trilhas, points_5000) — **re-aplicar o schema é obrigatório para as novas medalhas/campos de posts**
+- chore: i18n — 37 chaves novas × 8 idiomas; i18n-check 0 em falta; o script de inserção caiu no mesmo bug da "1.ª âncora" da v2.41 e foi corrigido com ancoragem na N-ésima ocorrência (scripts/i18n_v243.py)
+- chore: bump 2.43.0 (`android-versionCode` 24300)
+
 ## [v2.42.1] — 2026-09-23
 
 ### Correcções

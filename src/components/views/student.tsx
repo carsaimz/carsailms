@@ -285,7 +285,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     if (!profile || !courseId) return
     api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId }).then((r) => {
       setData(r.data)
-      const first = r.data?.lessons?.[0]
+      // v2.43: "Continuar" abre a PRIMEIRA aula NÃO concluída (onde parou) —
+      // antes ia sempre à 1.ª aula mesmo com metade do curso feita
+      const doneSet = new Set(r.data?.completed || [])
+      const first = r.data?.lessons?.find((l) => !doneSet.has(l.id)) || r.data?.lessons?.[0]
       if (first) setCurrentId((prev) => prev || first.id)
     }).catch((e) => {
       if ((e as Error).message.includes('inscrito')) navigate('course', { id: courseId })
@@ -408,15 +411,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
         op: 'upsert', table: 'lesson_progress',
         payload: { lesson_id: lesson.id, user_id: profile.id, course_id: data.course.id, is_completed: true, completed_at: new Date().toISOString() },
       })
-      // recalcular progresso
+      // v2.43: o progresso da inscrição é recalculado NO SERVIDOR (a rota
+      // /api/data nega updates de enrollments a não-admins — era a origem do
+      // erro "Sem permissão" que aparecia ao marcar como concluída). Aqui só
+      // calculamos a percentagem LOCAL para os avisos de conclusão/certificado.
       const done = new Set([...data.completed, lesson.id])
       const pct = Math.round((done.size / Math.max(1, data.lessons.length)) * 100)
-      if (data.enrollment) {
-        await api.data({
-          op: 'update', table: 'enrollments', filters: [{ op: 'eq', col: 'id', val: data.enrollment.id }],
-          payload: { progress: pct, is_completed: pct >= 100, status: pct >= 100 ? 'completed' : 'active', completed_at: pct >= 100 ? new Date().toISOString() : null },
-        })
-      }
       if (pct >= 100) {
         // v2.33: certificado — grátis (cert_fee = 0) emite logo no SERVIDOR;
         // com taxa, mostra o cartão de pedido (o cliente NÃO pode inserir —
