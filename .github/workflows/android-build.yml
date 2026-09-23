@@ -1,10 +1,12 @@
 # 📱 Carsai LMS — Build Android com **Cordova** (100% GitHub Actions — sem PC / no PC needed)
 # PT: v2.25 migrou de Capacitor para Cordova (mais plugins nativos, ecossistema maior).
-#     v2.27: a app é COMPLETA — embute a UI inteira da plataforma (export estático)
-#     e fala com a API de produção; não é um shell que carrega a URL do site.
-# EN: v2.25 migrated from Capacitor to Cordova. v2.27: the app is COMPLETE —
-#     it bundles the whole platform UI (static export) and talks to the
-#     production API; it is not a shell loading the site URL.
+#     v2.44: a app carrega a plataforma web de produção (carsailms.vercel.app) —
+#     o export estático embutido (v2.27–v2.43) foi retirado: no WebView abria
+#     SEM CSS e SEM dados. O shell www/index.html redireciona para o site.
+# EN: v2.25 migrated from Capacitor to Cordova. v2.44: the app loads the
+#     production web platform (carsailms.vercel.app) — the bundled static
+#     export (v2.27–v2.43) was removed: it opened WITHOUT CSS/data in the
+#     WebView. The www/index.html shell redirects to the site.
 #
 # Artefactos sempre disponíveis em "Actions → run → Artifacts".
 # Artifacts always available under "Actions → run → Artifacts".
@@ -73,9 +75,6 @@ jobs:
           # must be of type number").
           npm install --no-audit --no-fund
           npx cordova --version
-
-      - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
-        run: node scripts/build-app-export.mjs www
 
       - name: Preparar plataforma Android / Prepare Android platform
         run: |

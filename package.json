@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.43.0",
+  "version": "2.44.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
@@ -18,10 +18,9 @@
     "version:bump": "node scripts/bump-version.mjs",
     "cordova:prepare": "cordova prepare android",
     "cordova:add": "cordova platform add android",
-    "cordova:build": "node scripts/build-app-export.mjs && cordova build android --debug",
-    "cordova:release": "node scripts/build-app-export.mjs && cordova build android --release --buildConfig=build.json",
-    "cordova:run": "cordova run android",
-    "app:export": "node scripts/build-app-export.mjs"
+    "cordova:build": "cordova build android --debug",
+    "cordova:release": "cordova build android --release --buildConfig=build.json",
+    "cordova:run": "cordova run android"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -109,7 +108,7 @@
     "@types/web-push": "^3.6.4",
     "bun-types": "^1.4.2",
     "cordova": "^13.0.0",
-    "eslint": "^10",
+    "eslint": "^9.7.0",
     "eslint-config-next": "^16.3.5",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.5",

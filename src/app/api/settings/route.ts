@@ -47,6 +47,8 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   push_vapid_public: '',
   // v2.38: convite da comunidade Discord (público — rodapé e página da comunidade)
   discord_invite_url: '',
+  // v2.44: scripts de terceiros (Google Analytics/Tag, Firebase…) injectados no <head>
+  custom_head_html: '',
 }
 
 async function isAdminUser() {

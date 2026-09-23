@@ -1,3 +1,24 @@
+## [v2.44.0] — 2026-09-23
+
+### Fixes
+- fix: **the APP (Android/Windows) loaded WITHOUT CSS and WITHOUT data (owner request)** — the bundled static export (v2.27–v2.43) did not hold up inside the WebView: stylesheets and API calls failed on open. The app loads the production WEB PLATFORM again (carsailms.vercel.app): the opening shell (logo + progress bar + offline detection with "Try again") redirects to the site, and the UI always runs the LATEST version with CSS and data guaranteed; the Electron (Windows) app now loads the web platform directly
+- fix: **the SPLASH logo did not fit the circle and had a white background (owner request)** — Android 12+ masks the splash icon into a CIRCLE and the APK used the ic_launcher (square, white background, full-bleed artwork): the logo got cropped inside a white circle; new `res/android/splash_icon.png` with a TRANSPARENT background and the logo at 62% of the canvas (safe inside the circular mask) over the splash's own dark background (#1c1917); the opening shell icon is now transparent too
+- fix: **the About page did not translate — Swahili/FR/DE/AR/ZH showed PORTUGUESE TEXT (owner request)** — the page uses `ab.*` keys that were NEVER explicitly defined in the FR/DE/AR/SW/ZH dictionaries: they fell through to the `...PT` fallback and showed Portuguese (English worked because EN had the keys); all languages now have all 27 About-page keys translated
+- fix: **LATENT BUG: translations defined BEFORE the `...PT` spread in the FR/DE/AR/SW/ZH dictionaries were overridden by PT at runtime** — the object read `{ 'cert…': 'Certificat…', …, ...PT }`: in JS the later spread WINS and silently reverted hundreds of explicit translations to PT text; the spread moved to the START of each object (`{ ...PT, 'cert…': 'Certificat…', … }`) and existing translations work again (PT-identical keys in FR: 750 → 46)
+- fix: **CI lint failing since the dependabot eslint 10 upgrade** — `eslint-plugin-react` (7.37.5, via eslint-config-next) does not support eslint 10 yet (`contextOrFilename.getFilename is not a function`); eslint back to ^9.7.0 (compatible) and lint passes locally and in CI again
+
+### New features
+- feat: **third-party scripts managed by the ADMIN, no HTML editing (owner request)** — Admin → Settings → new "Analytics & integrations" block: paste the snippet (Google Analytics/GA4, Google Tag Manager, Firebase, Facebook Pixel…) and it is injected into the header of ALL pages at runtime (`site_settings.custom_head_html`, injected by `analytics-scripts.tsx` with real script execution); active immediately on reload — no redeploy, no HTML edits; on-screen warning to paste trusted code only
+
+### Improvements
+- feat: **+2,500 translations applied across 7 languages (owner request — "keys without translations")** — full audit of keys whose value equalled PT: 336 in ES, 736 in FR, 728 in DE, 711 in AR, 716 in SW, 712 in ZH and 43 in EN were translated (AI-assisted, preserving placeholders/HTML/brand names); keys that only existed via the `...PT` spread were inserted as explicit overrides (+640); placeholders verified: 0 mismatches across the 8 languages
+- feat: **the native app no longer needs the export build** — the "Build full UI bundle" step is gone from android-build and windows-build (faster builds), `build-app-export.mjs` is marked as DEPRECATED, and the `cordova:build`/`cordova:release` npm scripts run Cordova directly
+
+### Technical
+- chore: i18n — 4 new keys (ad.analytics*) × 8 languages; i18n-check 0 missing; dictionary infrastructure fix (`...PT` spread moved to the top of FR/DE/AR/SW/ZH)
+- chore: workflows — `workflow_run` branch filter verified in every file; CI logs confirmed via API (with the remote token — owner asked to "check Actions on every push": now part of the flow)
+- chore: bump 2.44.0 (`android-versionCode` 24400)
+
 ## [v2.43.0] — 2026-09-23
 
 ### Fixes

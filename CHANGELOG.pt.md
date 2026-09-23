@@ -1,3 +1,24 @@
+## [v2.44.0] — 2026-09-23
+
+### Correcções
+- fix: **a APP (Android/Windows) carregava SEM CSS e SEM dados (pedido do dono)** — o export estático embutido (v2.27–v2.43) não se sustentava no WebView: folhas de estilo e chamadas à API falhavam ao abrir. A app voltou a carregar a PLATAFORMA WEB de produção (carsailms.vercel.app): o shell de abertura (logo + barra de progresso + detecção de offline com "Tentar novamente") redirecciona para o site, e a UI corre SEMPRE na versão mais recente, com CSS e dados garantidos; o Electron (Windows) passa a carregar directamente a plataforma web
+- fix: **o logo do SPLASH não encaixava no círculo e tinha fundo branco (pedido do dono)** — o Android 12+ corta o ícone do splash num CÍRCULO e o APK usava o ic_launcher (quadrado, fundo branco, artwork full-bleed): o logo ficava cortado dentro de um círculo branco; novo `res/android/splash_icon.png` com fundo TRANSPARENTE e o logo a 62% do canvas (folga garantida dentro da máscara circular), sobre o fundo escuro do próprio splash (#1c1917); o ícone do shell de abertura também passou a transparente
+- fix: **a página "Sobre" não traduzia — Swahili/FR/DE/AR/ZH mostravam TEXTO EM PORTUGUÊS (pedido do dono)** — a página usa chaves `ab.*` que nos dicionários FR/DE/AR/SW/ZH estavam SEMPRE por definir explicitamente: caíam no fallback `...PT` e apareciam em português (em inglês funcionava porque EN tinha as chaves); agora TODAS as línguas têm as 27 chaves da página Sobre traduzidas
+- fix: **BUG LATENTE: as traduções definidas ANTES do spread `...PT` nos dicionários FR/DE/AR/SW/ZH eram sobrepostas pelo PT em runtime** — o objecto fazia `{ 'cert…': 'Certificat…', …, ...PT }`: em JS, o spread posterior GANHA e rebatia centenas de traduções explícitas com o texto PT; o spread passou para o INÍCIO de cada objecto (`{ ...PT, 'cert…': 'Certificat…', … }`) e as traduções existentes voltaram a funcionar (nº de chaves iguais ao PT em FR: 750 → 46)
+- fix: **CI falhava no lint desde a actualização do dependabot para eslint 10** — o `eslint-plugin-react` (7.37.5, trazido pelo eslint-config-next) ainda não suporta eslint 10 (`contextOrFilename.getFilename is not a function`); eslint voltou a ^9.7.0 (compatível) e o lint voltou a passar localmente e no CI
+
+### Novas funcionalidades
+- feat: **scripts de terceiros pelo ADMIN, sem editar o HTML (pedido do dono)** — Admin → Configurações → novo bloco "Analytics e integrações": cole o snippet (Google Analytics/GA4, Google Tag Manager, Firebase, Facebook Pixel…) e ele é injectado no cabeçalho de TODAS as páginas em runtime (`site_settings.custom_head_html`, injectado por `analytics-scripts.tsx` com execução real dos scripts); activo de imediato ao recarregar — sem redeploy, sem tocar no HTML; aviso no ecrã para colar apenas código de confiança
+
+### Melhorias
+- feat: **+2 500 traduções aplicadas às 7 línguas (pedido do dono — "chaves sem traduções")** — levantamento completo de chaves cujo valor estava IGUAL ao PT: 336 em ES, 736 em FR, 728 em DE, 711 em AR, 716 em SW, 712 em ZH e 43 em EN foram traduzidas (assistidas por IA, com preservação de placeholders/HTML/marcas); chaves que só existiam via spread `...PT` foram inseridas como overrides explícitos (+640); placeholders verificados: 0 divergências nas 8 línguas
+- feat: **a app nativa deixa de precisar do build de export** — o passo "Gerar bundle completo da UI" saiu do android-build e windows-build (builds mais rápidos), o script `build-app-export.mjs` ficou marcado como DESCONTINUADO e os scripts npm `cordova:build`/`cordova:release` correm o Cordova directamente
+
+### Técnico
+- chore: i18n — 4 chaves novas (ad.analytics*) × 8 idiomas; i18n-check 0 em falta; correções de infraestrutura nos dicionários (spread `...PT` no topo de FR/DE/AR/SW/ZH)
+- chore: workflows — branch filter `workflow_run` verificado em todos os ficheiros; logs de CI confirmados via API (com token do remote — o dono pediu "ver Actions sempre que fizer push": agora faz parte do fluxo)
+- chore: bump 2.44.0 (`android-versionCode` 24400)
+
 ## [v2.43.0] — 2026-09-23
 
 ### Correcções

@@ -2401,6 +2401,16 @@ export function SettingsAdmin() {
             </div>
             <div><Label>{t('n.terms')}</Label><div className="mt-1.5"><RichEditor value={String(form.terms_content || '')} onChange={(v) => upd('terms_content', v)} minHeight={120} variant="full" /></div></div>
             <div><Label>{t('n.privacy')}</Label><div className="mt-1.5"><RichEditor value={String(form.privacy_content || '')} onChange={(v) => upd('privacy_content', v)} minHeight={120} variant="full" /></div></div>
+            {/* v2.44: scripts de terceiros — Google Analytics/Tag, Firebase, etc. sem editar HTML */}
+            <div className="rounded-xl border border-dashed p-4 space-y-3 bg-secondary/20">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-orange-600" />
+                <h3 className="font-semibold text-sm">{t('ad.analyticsT')}</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.analyticsDesc')}</p>
+              <Textarea rows={6} className="font-mono text-xs" data-testid="custom-head-html" value={String(form.custom_head_html || '')} onChange={(e) => upd('custom_head_html', e.target.value)} placeholder={t('ad.analyticsPh')} />
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">{t('ad.analyticsHint')}</p>
+            </div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>
         </TabsContent>

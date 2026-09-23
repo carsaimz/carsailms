@@ -1,20 +1,18 @@
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — Aplicação Windows (Electron) — v2.27
-// PT: App COMPLETA: embute a UI inteira da plataforma (export estático em
-//     app/) e fala com a API de produção (HTTPS + sessão Bearer). Sem UI
-//     local embutida, cai no modo remoto (carrega a plataforma web).
-// EN: COMPLETE app: bundles the whole platform UI (static export in app/)
-//     and talks to the production API (HTTPS + Bearer session). Without the
-//     bundled UI, falls back to remote mode (loads the web platform).
+// Carsai LMS — Aplicação Windows (Electron) — v2.44
+// PT: v2.44: a app carrega a PLATAFORMA WEB de produção (carsailms.vercel.app)
+//     — UI sempre actualizada, CSS e dados garantidos. O export estático
+//     embutido (v2.27–v2.43) foi retirado: no WebView carregava sem CSS e sem
+//     dados. Navegação para domínios externos abre no browser do utilizador.
+// EN: v2.44: the app loads the production WEB PLATFORM (carsailms.vercel.app)
+//     — always up-to-date UI, CSS and data guaranteed. The embedded static
+//     export (v2.27–v2.43) was removed: it loaded without CSS/data in the
+//     WebView. External domains open in the user's browser.
 // ═══════════════════════════════════════════════════════════════
 const { app, BrowserWindow, shell, Menu, nativeImage } = require('electron')
 const path = require('path')
-const fs = require('fs')
 
 const APP_URL = process.env.CARSAI_APP_URL || 'https://carsailms.vercel.app/'
-// v2.27: UI completa embutida (gerada por scripts/build-app-export.mjs)
-const LOCAL_UI = path.join(__dirname, 'app', 'index.html')
-const hasLocalUI = fs.existsSync(LOCAL_UI)
 let win = null
 
 function createWindow() {
@@ -35,10 +33,8 @@ function createWindow() {
     },
   })
 
-  // v2.27: carrega a UI completa embutida (instantâneo, funciona offline na UI);
-  // os dados vêm sempre da API de produção. Fallback: plataforma web remota.
-  if (hasLocalUI) win.loadFile(LOCAL_UI)
-  else win.loadURL(APP_URL)
+  // v2.44: carrega sempre a plataforma web de produção (UI + dados completos)
+  win.loadURL(APP_URL)
 
   // links externos (WhatsApp, pagamentos, etc.) abrem no browser do utilizador
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -47,18 +43,7 @@ function createWindow() {
   })
 
   win.webContents.on('will-navigate', (e, url) => {
-    // v2.27: com UI local, https é a própria app/API; apenas domínios externos
-    // (pagamentos, partilhas) abrem no browser do sistema
-    if (hasLocalUI) {
-      const apiBase = process.env.CARSAI_API_BASE || 'https://carsailms.vercel.app'
-      const allowed = [apiBase, 'https://supabase', 'https://localhost']
-      if (/^https?:/.test(url) && !allowed.some((b) => url.startsWith(b))) {
-        e.preventDefault()
-        shell.openExternal(url)
-      }
-      return
-    }
-    // modo remoto: navegação para fora do domínio da app → browser
+    // navegação para fora do domínio da app → browser do sistema
     if (!url.startsWith(APP_URL.replace(/\/$/, '')) && /^https?:/.test(url)) {
       e.preventDefault()
       shell.openExternal(url)

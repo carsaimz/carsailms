@@ -1,10 +1,11 @@
 # 🪟 Carsai LMS — Build Windows (100% GitHub Actions — sem PC / no PC needed)
 # PT: Gera o instalador .exe (NSIS) e a versão portátil do programa Windows.
-#     v2.27: a app é COMPLETA — embute a UI inteira da plataforma (export
-#     estático) e fala com a API de produção; não é um shell que carrega a URL.
+#     v2.44: a app carrega a plataforma web de produção (carsailms.vercel.app)
+#     — o export estático embutido (v2.27–v2.43) foi retirado: no WebView
+#     abria SEM CSS e SEM dados.
 # EN: Produces the Windows .exe installer (NSIS) and the portable build.
-#     v2.27: the app is COMPLETE — it bundles the whole platform UI (static
-#     export) and talks to the production API; not a shell loading the URL.
+#     v2.44: the app loads the production web platform — the bundled static
+#     export (v2.27–v2.43) was removed: it opened WITHOUT CSS/data.
 #
 # Quando corre / When it runs:
 #   • manualmente (Actions → windows-build → Run workflow)
@@ -73,17 +74,13 @@ jobs:
             console.log('desktop version →', p.version);
           "
 
-      - name: Instalar dependências da raiz (build UI) / Install root deps (UI build)
-        shell: bash
-        run: npm install --no-audit --no-fund
-
       - name: Instalar dependências do desktop / Install desktop deps
         working-directory: desktop
         run: npm install --no-audit --no-fund
 
-      - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
-        shell: bash
-        run: node scripts/build-app-export.mjs desktop/app
+      # v2.44: o export estático embutido foi retirado — a app Electron carrega
+      # sempre a plataforma web de produção (carsailms.vercel.app), que garante
+      # CSS e dados. (O export abria no WebView sem CSS e sem dados.)
 
       - name: 🔨 Build (NSIS + Portable)
         working-directory: desktop
