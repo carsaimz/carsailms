@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  statuses: read
   pull-requests: write
 
 concurrency:
@@ -64,22 +65,32 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           echo "A aguardar o estado do deploy para $SHA (Git integration da Vercel)…"
+          ERROS=0
           for i in $(seq 1 60); do
-            VERCEL=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/statuses" \
-              --jq '[.[] | select(.context | test("vercel"; "i"))] | sort_by(.created_at) | last | .state // "none"' 2>/dev/null || echo none)
-            echo "  tentativa $i/60: vercel=$VERCEL"
-            if [ "$VERCEL" = "success" ]; then
-              echo "::notice::Deploy confirmado pela Vercel Git integration. / Deploy confirmed via Vercel Git integration."
-              exit 0
-            fi
-            if [ "$VERCEL" = "failure" ] || [ "$VERCEL" = "error" ]; then
-              echo "::error::O deploy da Vercel Git integration FALHOU para este commit — a produção continua na versão ANTIGA. Abrir vercel.com → Deployments para ver o erro."
-              exit 1
+            OUT=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/statuses" \
+              --jq '[.[] | select(.context | test("vercel"; "i"))] | sort_by(.created_at) | last | .state // "none"' 2>/dev/null)
+            if [ $? -ne 0 ] || [ -z "$OUT" ]; then
+              ERROS=$((ERROS+1))
+              echo "  tentativa $i/60: consulta ao estado falhou"
+            else
+              echo "  tentativa $i/60: vercel=$OUT"
+              if [ "$OUT" = "success" ]; then
+                echo "::notice::Deploy confirmado pela Vercel Git integration. / Deploy confirmed via Vercel Git integration."
+                exit 0
+              fi
+              if [ "$OUT" = "failure" ] || [ "$OUT" = "error" ]; then
+                echo "::error::O deploy da Vercel Git integration FALHOU para este commit — a produção continua na versão ANTIGA. Abrir vercel.com → Deployments para ver o erro."
+                exit 1
+              fi
             fi
             sleep 10
           done
-          echo "::error::SEM deploy: VERCEL_TOKEN ausente E a Vercel Git integration não fez deploy deste commit em 10 min — a produção NÃO foi actualizada."
-          echo "::error::Correcção (uma das duas): (1) vercel.com → Project Settings → Git → reconectar o repositório GitHub; OU (2) criar token em vercel.com/account/tokens e guardá-lo como VERCEL_TOKEN (com VERCEL_ORG_ID e VERCEL_PROJECT_ID) nos Secrets do repo GitHub."
+          if [ "$ERROS" -ge 60 ]; then
+            echo "::error::Não foi possível consultar o estado do deploy deste commit (403 do token interno) — confirma MANUALMENTE em vercel.com → Deployments que a produção recebeu este commit."
+          else
+            echo "::error::SEM deploy: VERCEL_TOKEN ausente E a Vercel Git integration não fez deploy deste commit em 10 min — a produção NÃO foi actualizada."
+            echo "::error::Correcção (uma das duas): (1) vercel.com → Project Settings → Git → reconectar o repositório GitHub; OU (2) criar token em vercel.com/account/tokens e guardá-lo como VERCEL_TOKEN (com VERCEL_ORG_ID e VERCEL_PROJECT_ID) nos Secrets do repo GitHub."
+          fi
           exit 1
 
       - name: Setup Node
