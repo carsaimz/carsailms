@@ -10,7 +10,7 @@ name: notifications
 on:
   workflow_run:
     workflows:
-      [ci, android-build, release, deploy-vercel, supabase-deploy, code-analysis]
+      [ci, android-build, release, deploy-vercel, supabase-deploy, code-analysis, smoke]
     types: [completed]
   release:
     types: [published]

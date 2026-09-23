@@ -46,10 +46,41 @@ jobs:
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then
             echo "skip=true" >> $GITHUB_OUTPUT
-            echo "::notice::Segredo VERCEL_TOKEN ausente — deploy Vercel ignorado. Configure nos Secrets. / VERCEL_TOKEN secret missing — Vercel deploy skipped. Configure it in Secrets."
+            echo "::notice::Segredo VERCEL_TOKEN ausente — este job não faz deploy; a rede de segurança abaixo verifica a Git integration. / VERCEL_TOKEN secret missing — this job does not deploy; the safety net below checks the Git integration."
           else
             echo "skip=false" >> $GITHUB_OUTPUT
           fi
+
+      # 🛡️ v2.44.1 — rede de segurança de deploy (licção do incidente de 2026-09-23:
+      # a Git integration da Vercel morreu às silenciosas depois do deploy do v2.44.0
+      # e este job "verde" com skips mascarou horas SEM deploy de produção).
+      # Sem VERCEL_TOKEN, o deploy depende da Git integration: se ela não publicar
+      # um estado "Vercel" de sucesso para ESTE commit, a produção fica na versão
+      # ANTIGA e o job tem de FICAR VERMELHO com instruções.
+      - name: 🛡️ Rede de segurança — produção recebeu este commit?
+        if: steps.check.outputs.skip == 'true' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.production == true))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          echo "A aguardar o estado do deploy para $SHA (Git integration da Vercel)…"
+          for i in $(seq 1 60); do
+            VERCEL=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/statuses" \
+              --jq '[.[] | select(.context | test("vercel"; "i"))] | sort_by(.created_at) | last | .state // "none"' 2>/dev/null || echo none)
+            echo "  tentativa $i/60: vercel=$VERCEL"
+            if [ "$VERCEL" = "success" ]; then
+              echo "::notice::Deploy confirmado pela Vercel Git integration. / Deploy confirmed via Vercel Git integration."
+              exit 0
+            fi
+            if [ "$VERCEL" = "failure" ] || [ "$VERCEL" = "error" ]; then
+              echo "::error::O deploy da Vercel Git integration FALHOU para este commit — a produção continua na versão ANTIGA. Abrir vercel.com → Deployments para ver o erro."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::SEM deploy: VERCEL_TOKEN ausente E a Vercel Git integration não fez deploy deste commit em 10 min — a produção NÃO foi actualizada."
+          echo "::error::Correcção (uma das duas): (1) vercel.com → Project Settings → Git → reconectar o repositório GitHub; OU (2) criar token em vercel.com/account/tokens e guardá-lo como VERCEL_TOKEN (com VERCEL_ORG_ID e VERCEL_PROJECT_ID) nos Secrets do repo GitHub."
+          exit 1
 
       - name: Setup Node
         if: steps.check.outputs.skip == 'false'
@@ -72,6 +103,22 @@ jobs:
           URL=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")
           echo "url=$URL" >> $GITHUB_OUTPUT
           echo "### 🚀 Produção / Production: $URL" >> $GITHUB_STEP_SUMMARY
+
+      # v2.44.1: o deploy do CLI só "conta" quando a produção responde com a versão
+      # deste commit (rodapé/health) — evita verde com deploy pendente/falhado.
+      - name: 🔎 Verificar versão em produção / Verify production version
+        if: steps.prod.outputs.url != ''
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "A verificar https://carsailms.vercel.app/api/health — esperado v$VER…"
+          for i in $(seq 1 30); do
+            GOT=$(curl -sf https://carsailms.vercel.app/api/health | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log(JSON.parse(d).version||'')}catch{console.log('')}}" || echo '')
+            echo "  tentativa $i/30: produção=$GOT esperado=$VER"
+            [ "$GOT" = "$VER" ] && { echo "✅ Produção actualizada para v$VER"; exit 0; }
+            sleep 20
+          done
+          echo "::error::A produção não respondeu com a versão $VER 10 min após o deploy CLI — verificar vercel.com → Deployments."
+          exit 1
 
       - name: 🔍 Deploy preview (PR)
         if: steps.check.outputs.skip == 'false' && github.event_name == 'pull_request' && inputs.production != true
