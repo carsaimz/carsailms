@@ -1,3 +1,12 @@
+## [v2.41.0] — 2026-09-23
+
+### Melhorias
+- feat: **botões "ver mais" na página inicial (pedido do dono)** — as secções "Cursos em destaque" e "Últimos posts" tinham um botão "Ver todos" que SÓ aparecia em ecrãs ≥640px (`hidden sm:flex`): no telemóvel as secções ficavam sem forma de chegar ao catálogo completo; agora cada secção tem um botão centrado abaixo da grelha — **"Explorar cursos"** abre a lista completa de cursos e **"Ler mais posts"** abre o blog; em desktop mantém-se o botão discreto no cabeçalho da secção (sem duplicação)
+
+### Técnico
+- chore: i18n — 1 chave nova × 8 idiomas (`h.morePosts`); o botão dos cursos reutiliza `h.cta1` ("Explorar cursos"); i18n-check 0 em falta
+- chore: bump 2.41.0 (`android-versionCode` 24100)
+
 ## [v2.40.0] — 2026-09-23
 
 ### Novas funcionalidades

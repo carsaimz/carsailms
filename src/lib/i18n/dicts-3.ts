@@ -1602,6 +1602,9 @@ export const SW: Dict = {
   'pf.coverVipHint': 'Picha au GIF hadi MB 1.5 — hutumika kwenye wasifu wako na wa umma.',
   'pf.coverInvalid': 'Faili batili — tumia PNG, JPG, WebP au GIF',
   'pf.coverTooBig': 'Faili ni kubwa mno (hadi MB 1.5)',
+
+  // v2.41
+  'h.morePosts': 'Soma machapisho zaidi',
 }
 export const ZH: Dict = {
 
@@ -3202,4 +3205,7 @@ export const ZH: Dict = {
   'pf.coverVipHint': '图片或 GIF 最大 1.5 MB — 应用于你的个人主页和公开主页。',
   'pf.coverInvalid': '文件无效 — 请使用 PNG、JPG、WebP 或 GIF',
   'pf.coverTooBig': '文件过大（最大 1.5 MB）',
+
+  // v2.41
+  'h.morePosts': '阅读更多文章',
 }

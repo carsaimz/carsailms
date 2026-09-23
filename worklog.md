@@ -1162,3 +1162,22 @@ Work Log:
 Stage Summary:
 - v2.40 fecha o lote P completo: a página de curso responde no telemóvel (overflow real medido e eliminado), a prévia é ÚNICA (escolhida no editor ou a primeira aula — aulas grátis deixaram de virar prévias), o curso mostra cursos relacionados da trilha/categoria, perfis ganham capa (loja para comuns; upload imagem/GIF para VIP/verificados, garantida por trigger SQL) e os logos do herói preenchem o círculo
 - ⚠️ PASSO DO UTILIZADOR: re-aplicar o schema (Admin → Base de dados → "Aplicar schema", ou colar supabase/schema.sql no SQL Editor) — cria lessons.is_preview (com migração), capas na loja e o trigger de permissões; idempotente, sem perda de dados
+
+---
+Task ID: 44
+Agent: Super Z (main)
+Task: v2.41.0 — botões "ver mais" na home (cursos em destaque + últimos posts), pedido do dono
+
+Work Log:
+- Pedido: "Nos cursos destacados (em destaque) e últimos posts, deve haver botão 'ver mais' ou 'ler mais' ou 'explorar cursos'"
+- Diagnóstico: os botões "Ver todos" JÁ EXISTIAM no cabeçalho das duas secções mas com `hidden sm:flex` — invisíveis em ecrãs <640px; o dono usa só telemóvel, por isso nunca os viu
+- Fix: botão centrado abaixo de CADA grelha, `sm:hidden` (mobile apenas, sem duplicar o do cabeçalho em desktop): "Explorar cursos" (reutiliza h.cta1, já traduzido nas 8 línguas) → navigate('courses'); "Ler mais posts" (chave NOVA h.morePosts) → navigate('blog'); data-testids home-more-courses / home-more-posts
+- Auditoria de backlog concluída — TUDO já fechado em versões anteriores: K-2 router History API OK, K-3 chatbot (CarsaiBrain só contexto + cadeia openrouter→groq→gemini, v2.30/v2.37), K-4 slug (CourseCard já emite slug||id e course_detail aceita ambos), K-5 SEO por página (v2.37), L-2/L-3 sliders (v2.38), L-4 destinatários com checkboxes (v2.38), L-6 notificações marcar/apagar (existe), L-7 Discord (settings+webhook+footer), M lote (v2.39.1), N lote (v2.39.3), O/P lote (v2.40)
+- i18n: scripts/i18n_v241.py — 1 chave ×8; BUG do script corrigido (write por objecto com src velho sobrescrevia as inserções anteriores do mesmo ficheiro — só o último objecto ficava; agora actualiza src em memória e escreve 1× por ficheiro, padrão do i18n_v240.py); i18n-check 0 em falta, 0 extra
+- Bump 2.41.0 (package.json, desktop, config.xml 24100, rodapé ×2, health)
+- Validação: tsc 0 erros; eslint 0 erros nos alterados; npm run build OK
+- Pendente do dono (não bloqueia): confirmar re-aplicação do schema v2.40 (lessons.is_preview + capas)
+
+Stage Summary:
+- v2.41.0 fecha o pedido dos botões "ver mais": no telemóvel, Cursos em destaque ganhou "Explorar cursos" e Últimos posts ganhou "Ler mais posts" abaixo das grelhas
+- Backlog acumulado (K/L/M/N/O/P) verificado como 100% implementado e em produção; resta o dono re-aplicar o schema v2.40 e testar

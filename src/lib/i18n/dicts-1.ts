@@ -1689,6 +1689,9 @@ export const PT: Dict = {
   'pf.coverVipHint': 'Imagem ou GIF até 1,5 MB — aplicada no teu perfil e perfil público.',
   'pf.coverInvalid': 'Ficheiro inválido — usa PNG, JPG, WebP ou GIF',
   'pf.coverTooBig': 'Ficheiro demasiado grande (máx. 1,5 MB)',
+
+  // v2.41
+  'h.morePosts': 'Ler mais posts',
 }
 export const EN: Dict = {
 
@@ -3360,6 +3363,9 @@ export const EN: Dict = {
   'pf.coverVipHint': 'Image or GIF up to 1.5 MB — applied to your profile and public profile.',
   'pf.coverInvalid': 'Invalid file — use PNG, JPG, WebP or GIF',
   'pf.coverTooBig': 'File too large (max. 1.5 MB)',
+
+  // v2.41
+  'h.morePosts': 'Read more posts',
 }
 export const ES: Dict = {
 
@@ -5088,4 +5094,7 @@ export const ES: Dict = {
   'pf.coverVipHint': 'Imagen o GIF de hasta 1,5 MB — se aplica a tu perfil y perfil público.',
   'pf.coverInvalid': 'Archivo inválido — usa PNG, JPG, WebP o GIF',
   'pf.coverTooBig': 'Archivo demasiado grande (máx. 1,5 MB)',
+
+  // v2.41
+  'h.morePosts': 'Leer más publicaciones',
 }

@@ -167,6 +167,15 @@ export function HomePage() {
             ))}
           </div>
         )}
+        {/* v2.41: botão "ver mais" no telemóvel — o do cabeçalho só existe ≥sm
+            (hidden sm:flex) e no mobile a secção ficava SEM forma de ver o
+            catálogo completo. Reutiliza h.cta1 ("Explorar cursos"). */}
+        <div className="mt-8 flex justify-center sm:hidden">
+          <Button variant="outline" onClick={() => navigate('courses')} className="gap-1.5 px-8"
+            data-testid="home-more-courses">
+            {t('h.cta1')} <ArrowRight className="w-4 h-4" />
+          </Button>
+        </div>
       </section>
 
       {/* v2.33: Últimos posts — logo abaixo dos cursos em destaque */}
@@ -195,6 +204,13 @@ export function HomePage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+          {/* v2.41: "ler mais" no telemóvel — mesmo padrão dos cursos em destaque */}
+          <div className="mt-8 flex justify-center sm:hidden">
+            <Button variant="outline" onClick={() => navigate('blog')} className="gap-1.5 px-8"
+              data-testid="home-more-posts">
+              {t('h.morePosts')} <ArrowRight className="w-4 h-4" />
+            </Button>
           </div>
         </section>
       )}

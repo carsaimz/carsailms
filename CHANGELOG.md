@@ -1,3 +1,12 @@
+## [v2.41.0] — 2026-09-23
+
+### Improvements
+- feat: **"see more" buttons on the home page (owner request)** — the "Featured courses" and "Latest posts" sections had a "View all" button that ONLY appeared on screens ≥640px (`hidden sm:flex`): on mobile those sections had no way to reach the full catalogue; each section now has a centered button below the grid — **"Explore courses"** opens the full course list and **"Read more posts"** opens the blog; on desktop the discreet header button remains (no duplication)
+
+### Technical
+- chore: i18n — 1 new key × 8 languages (`h.morePosts`); the courses button reuses `h.cta1` ("Explore courses"); i18n-check 0 missing
+- chore: bump 2.41.0 (`android-versionCode` 24100)
+
 ## [v2.40.0] — 2026-09-23
 
 ### New features
