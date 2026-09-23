@@ -1259,3 +1259,43 @@ Work Log:
 Stage Summary:
 - v2.44.0 fecha o lote T: a app Android/Windows mostra a UI real do site (CSS e dados garantidos, sempre actualizada), o splash tem o logo inteiro dentro do círculo sobre o fundo escuro, o admin cola snippets de GA/Tag/Firebase num bloco de Configurações e ficam activos de imediato em todas as páginas, e as 7 línguas ganham ~2.500 traduções — incluindo a página Sobre em Swahili — com o bug latente do spread ...PT eliminado (traduções "fantasma" que existiam no ficheiro mas não arrancavam)
 - Nota de infraestrutura: CI lint estava vermelho desde o dependabot (eslint 10) — corrigido nesta versão; o dono pediu verificação dos Actions a cada push, agora viável via token do remote (API REST autenticada)
+
+---
+Task ID: 49
+Agent: Super Z (main)
+Task: v2.44.1 — corrigir corrida do smoke + INVESTIGAÇÃO: produção não actualizou para 2.44.1 (Vercel Git integration morta às silenciosas) + rede de segurança de deploy no CI
+
+Work Log:
+- Verificação pós-push v2.44.0 (pedido permanente do dono: ver Actions a cada push): todos os workflows verdes EXCETO 1 corrida do smoke (run 35867352461: "rodapé não mostra v2.44.0" 14 s após o deploy; o re-run passou)
+- FIX smoke.mjs: o script tratava "versão diferente" como diferença real à 1.ª tentativa (saltava as 16 repetições) — agora o veredicto "diferença real" só sai após janela de graça SMOKE_GRACE_SECS=180 s; dentro da janela repete com log claro ("tentativa 1/16: v2.44.0 — a aguardar 30s…"); os 3 caminhos testados localmente contra a produção (match→passa, dentro da graça→repete, após a graça→falha rápida); env declarado no smoke.yml
+- Bump 2.44.1 nas 5 localizações (config.xml versionCode 24410); CHANGELOG ×2; tsc 0; eslint 0; push + tag v2.44.1
+- PROBLEMA REAL: o smoke voltou a falhar em v2.44.1 — desta vez correctamente: produção continuava a servir 2.44.0 passados 8+ min (health/rodapé confirmados). Investigação:
+  - deploy-vercel (CI): job "verde" em 8 s — TODOS os passos de deploy SKIPPED (VERCEL_TOKEN ausente) — mascarava a ausência de deploy
+  - API de statuses dos commits: 5c4f587 (v2.44.0) tem "Vercel: pending→success" (13:28:38→13:29:24) — a produção é servida pela GIT INTEGRATION da Vercel (não pelo CI); 326bb17 (13:34) e ce6820d (15:10) NÃO TÊM estatuto nenhum — a integration morreu às silenciosas entre 13:29 e 13:34 (sem pending, sem skipped, sem erro)
+  - Nota: "branches: ain]" na saída do shell voltou a aparecer (falso alarme da Task 43/48) — node byte-a-byte confirma que os ficheiros têm "branches: [main]" correctos
+  - check-runs vazios nos commits — a Vercel usa a API de statuses antiga; não há como consultar a Vercel sem token
+- FIX CI (commit 1a48bf1, sem bump — só workflows): deploy-vercel ganhou "🛡️ Rede de segurança": sem VERCEL_TOKEN em push de produção, o job espera 10 min por um estado "Vercel" de sucesso no commit (expressão jq testada contra dados reais: success→verde, none→vermelho); sem deploy → job VERMELHO com instruções (reconectar Git no vercel.com OU criar VERCEL_TOKEN nos Secrets); caminho CLI ganhou verificação pós-deploy da versão em produção (health == package.json, 10 min); notifications.yml passa a vigiar também o smoke (falha de produção = alerta)
+- Push 1a48bf1: ci/code-analysis/contributors verdes; deploy-vercel a aguardar (esperado: vermelho após 10 min — é o DESIGNED OUTCOME, prova que a rede de segurança funciona)
+
+Stage Summary:
+- v2.44.1 (tag) contém apenas o fix da corrida do smoke + bump; produção CONTINUA em 2.44.0 (sem impacto no utilizador — 2.44.1 não muda código de app)
+- ⚠️ ACÇÃO DO DONO (não resolível do repo): reconectar a Git integration (vercel.com → Project Settings → Git) OU criar token em vercel.com/account/tokens e guardar VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID nos Secrets do GitHub; até lá NENHUM push chega à produção
+- CI: quando o deploy for retomado, o smoke passa a validar a versão com graça de 180 s e a rede de segurança fica vermelha sempre que a produção não receber o commit
+- Lembrete pendente: re-aplicação do schema (v2.43: 10 medalhas novas, badges.shape, posts.thumbnail_base64/category) no Admin → Base de dados
+
+---
+Task ID: 49-b (resolução)
+Agent: Super Z (main)
+Task: Desfecho do incidente Vercel + validação da rede de segurança em produção
+
+Work Log:
+- RESOLUÇÃO: a Git integration da Vercel RENASCEU sozinha às 15:32 (sem qualquer acção do lado do repo): 1a48bf1 → Vercel pending→success 15:32; 9a3569f → pending 15:44:48→success 15:45:27 (build de 39 s)
+- Produção agora: /api/health = 2.44.1 e rodapé v2.44.1 CONFIRMADOS — os 2 commits mortos (326bb17, ce6820d) nunca tiveram deploy próprio, MAS 1a48bf1 continha todo o conteúdo do main (2.44.1 + fixes CI) → zero perda
+- Redes de segurança validadas nos DOIS sentidos, ao vivo: (1) VERMELHO — 1a48bf1: sem consulta possível (403) e sem deploy confirmado → job falhou com instruções; (2) VERDE — 9a3569f: a rede de segurança consultou os statuses (statuses:read resolveu o 403), viu Vercel:success e declarou "Deploy confirmado pela Vercel Git integration"
+- smoke v2.44.1: corrida corrigida validada — após o deploy, o smoke correu e passou de imediato (grace window activa só quando há diferença)
+- Causa raiz da morte/renascimento da integration (13:29→15:32) é do lado Vercel/GitHub — não observável do repo; se voltar a acontecer, a rede de segurança agora avisa em VERMELHO com instruções
+
+Stage Summary:
+- v2.44.1 em PRODUÇÃO (health + rodapé) com: fix da corrida do smoke, rede de segurança de deploy (verde/vermelho validados), smoke no notifications
+- Pipeline actual: push → CI (tsc/eslint/build/i18n) → deploy-vercel confirma deploy (CLI com token OU Git integration sem token) → smoke valida versão/páginas/APIs → notifications alerta falhas (SMTP se configurado)
+- Pendente do dono: re-aplicar o schema no Admin → Base de dados (10 medalhas novas, badges.shape, posts.thumbnail_base64/category — v2.43)
