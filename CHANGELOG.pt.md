@@ -1,3 +1,20 @@
+## [v2.42.0] — 2026-09-23
+
+### Correcções
+- fix: **comprar na loja NÃO descontava pontos (pedido do dono)** — causa raiz na base de dados: a constraint `points_ledger_action_check` (lista fechada de acções) nunca incluía `shop`/`shop_grant`/`referral`/`path_enroll`; o RPC `add_points` violava o CHECK, o erro era engolido pela rota e a compra prosseguia com o item GRÁTIS; agora a constraint aceita todas as acções usadas pela app (schema v2.42 — **re-aplicar o schema é obrigatório**) e a rota verifica o resultado do RPC: se a dedução falhar, a compra aborta sem entregar o item
+- fix: **molduras redondas viravam rectângulos/"banners" (pedido do dono)** — o anel da moldura esticava-se em pais flex/grid SEM alinhamento: mensagens de grupo (esticava verticalmente), perfil público do formador no telemóvel (`flex-col` → esticava horizontalmente tipo capa) e pódio do ranking; o `UserAvatar` agora tem tamanho próprio (`w-fit h-fit`) que nenhuma disposição estica, e os pais flex das mensagens/perfil ganham alinhamento explícito
+- fix: **equipar tag/moldura/capa às vezes não aparecia (pedido do dono)** — havia DUAS fontes de verdade: os avatares liam a flag antiga `user_cosmetics.equipped` enquanto a loja e `my_cosmetics` liam as colunas `profiles.equipped_tag_id/equipped_frame_id/equipped_cover_id`; quando divergiam (linhas antigas, atribuição manual), o avatar ficava sem o cosmético; agora os mapas do servidor (molduras e capas em TODAS as vistas) leem PRIMEIRO as colunas de profiles — a mesma fonte da loja — com fallback à flag antiga
+
+### Melhorias
+- feat: **admin pode atribuir/remover VIP (pedido do dono)** — novo botão de coroa em cada utilizador (Admin → Utilizadores) abre um diálogo com duração (7/30/90/180/365 dias, acumulativa se já tiver VIP) e remoção; escreve `vip_source='admin'` para distinguir de VIP da loja/assinatura; utilizadores com VIP mostram coroa na lista
+- feat: **modais de confirmação estilizados (pedido do dono — "SweetAlerts ou modais")** — os diálogos NATIVOS do browser (feios, em inglês, com aspecto de sistema) foram substituídos por um modal da plataforma com botões traduzidos; 30+ confirmações de eliminação/perigo convertidas (cursos, aulas, trilhas, posts, cupões, utilizadores, materiais, patrocínios, anúncios, instituições, entregas…) + os 3 `prompt()` nativos (notas de saques/rejeição de materiais) passam a modais com campo de texto; novo módulo partilhado `lms/confirm.tsx` (`askConfirm`/`askPrompt` com fila) montado no app-root
+
+### Técnico
+- chore: schema v2.42 — `points_ledger_action_check` recriada com `lesson, quiz, enrollment, course, certificate, review, streak, challenge, manual, shop, shop_grant, referral, path_enroll` (662 statements parseados com pglast, 24 valores jsonb OK); rota da loja verifica `ded.error` antes de registar a compra
+- chore: servidor — `equippedKindMap(kind)` unifica mapas de tag/moldura/capa lidos das colunas de profiles (fallback à flag); `equippedCoverMap` passa a usar a mesma fonte
+- chore: i18n — 9 chaves novas × 8 idiomas (`ad.vip*`); i18n-check 0 em falta; scripts/migrate_confirm_v242.py (migração de confirms, fica como registo)
+- chore: bump 2.42.0 (`android-versionCode` 24200)
+
 ## [v2.41.0] — 2026-09-23
 
 ### Melhorias

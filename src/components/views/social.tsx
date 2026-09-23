@@ -587,7 +587,7 @@ export function GroupsPage() {
                 {msgs.map((m) => {
                   const mine = m.user_id === profile.id
                   return (
-                    <div key={m.id} className={cn('flex gap-2.5', mine && 'flex-row-reverse')}>
+                    <div key={m.id} className={cn('flex items-start gap-2.5', mine && 'flex-row-reverse')}>
                       <UserAvatar src={m.avatar_base64 || undefined} name={m.user_name || 'U'} className="w-8 h-8 text-xs shrink-0" frame={m.frame || null} />
                       <div className={cn('max-w-[75%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'bg-orange-600 text-white rounded-br-sm' : 'bg-secondary rounded-bl-sm')}>
                         {!mine && (

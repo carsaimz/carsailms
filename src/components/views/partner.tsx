@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate, fmtNum } from '@/lib/client'
 import { Empty, Loading, B64Image } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
+import { askConfirm } from '@/components/lms/confirm'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface PartnerAd {
@@ -156,7 +157,7 @@ export function PartnerAds() {
   }
 
   const del = async (a: PartnerAd) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try {
       await api.data({ op: 'delete', table: 'ads', filters: [{ op: 'eq', col: 'id', val: a.id }] })
       reload()
@@ -286,7 +287,7 @@ export function PartnerBlog() {
   }
 
   const del = async (p: PartnerPost) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try {
       await api.data({ op: 'delete', table: 'posts', filters: [{ op: 'eq', col: 'id', val: p.id }] })
       reload()

@@ -1181,3 +1181,22 @@ Work Log:
 Stage Summary:
 - v2.41.0 fecha o pedido dos botões "ver mais": no telemóvel, Cursos em destaque ganhou "Explorar cursos" e Últimos posts ganhou "Ler mais posts" abaixo das grelhas
 - Backlog acumulado (K/L/M/N/O/P) verificado como 100% implementado e em produção; resta o dono re-aplicar o schema v2.40 e testar
+
+---
+Task ID: 45
+Agent: Super Z (main)
+Task: v2.42.0 — lote R: pontos não descontados, VIP pelo admin, moldura esticada, modais de confirmação, equipamento inconsistente
+
+Work Log:
+- R-1 (compras sem desconto): CAUSA RAIZ na BD — points_ledger_action_check (lista fechada) nunca incluiu 'shop'/'shop_grant'/'referral'/'path_enroll'; RPC add_points violava o CHECK, erro engolido pela rota, item saía GRÁTIS; schema v2.42 recria a constraint com todas as acções (662 statements pglast OK); /api/shop agora verifica ded.error e aborta a compra se a dedução falhar
+- R-2 (admin dá VIP): UsersAdmin com botão coroa por linha → diálogo 7/30/90/180/365 dias (acumulativo se VIP activo) + remover; grava vip_until + vip_source='admin'; coroa na lista para VIP activos; 9 chaves i18n ad.vip* ×8
+- R-3 (moldura vira rectângulo/banner): UserAvatar com w-fit h-fit no anel (nenhum pai flex/grid estica); pais flex corrigidos: mensagens de grupo (items-start), perfil do formador (items-start no mobile — flex-col esticava horizontalmente tipo banner); pódio do ranking não precisava (pai já alinhado, revertido para não conflituar com w-11 h-11)
+- R-4 (modais): novo src/components/lms/confirm.tsx — askConfirm/askPrompt promise-based com fila + <ConfirmHost/> no app-root; scripts/migrate_confirm_v242.py converteu 30+ confirm() nativos em 9 ficheiros; 3 prompt() nativos (trust.tsx saques ×2, materials.tsx rejeição) viraram modais com Input; fallback window.confirm se host não montado; react-compiler obrigou a abandonar setState em useEffect (padrão "adjusting state when props change" em render com id por item da fila)
+- R-5 (equip às vezes não aparece): DUAS fontes de verdade (flag user_cosmetics.equipped vs colunas profiles.equipped_*_id); equippedKindMap(kind) unifica — lê PRIMEIRO as colunas (mesma fonte da loja/my_cosmetics) com fallback à flag para linhas antigas; equippedCoverMap substituído pela mesma função
+- Validação: tsc 0 erros; eslint 0 erros (warnings pré-existentes); build OK; i18n-check 0 em falta; validate_schema_json 24/24; pglast 662 OK
+- Bump 2.42.0 (package.json, desktop, config.xml 24200, rodapé ×2, health); CHANGELOG ×2
+- Git: push main + tag v2.42.0 (android-build + windows-build)
+
+Stage Summary:
+- v2.42.0 fecha o lote R: as compras voltam a DESCONTAR pontos (com salvaguarda server-side), o admin atribui/remove VIP por utilizador, as molduras nunca mais esticam, todos os diálogos nativos são modais da plataforma traduzidos, e o estado de equipamento tem uma ÚNICA fonte de verdade
+- ⚠️ PASSO OBRIGATÓRIO DO DONO: re-aplicar o schema (Admin → Base de dados → "Aplicar schema") — sem ele a constraint antiga continua e as compras VOLTAM a falhar na dedução (agora abortam com erro em vez de saírem grátis)

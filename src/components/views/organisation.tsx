@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { Empty, Loading, B64Image, VerifiedBadge } from '@/components/lms/shared'
 import type { Institution, InstitutionMember, EarningEntry } from '@/lib/types'
+import { askConfirm } from '@/components/lms/confirm'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface OrgOverview {
@@ -433,7 +434,7 @@ export function OrganisationCommunication() {
   }
   const sendAll = async () => {
     if (!title.trim() || !body.trim()) return toast.error(t('org.needTitleBody'))
-    if (!confirm(t('org.confirmAll').replace('{n}', String(list.length)))) return
+    if (!(await askConfirm({ message: t('org.confirmAll').replace('{n}', String(list.length)) }))) return
     setBusy(true)
     let ok = 0, fail = 0
     for (const p of list) {

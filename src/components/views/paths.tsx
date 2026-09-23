@@ -27,6 +27,7 @@ import { api, fmtMoney, fileToBase64 } from '@/lib/client'
 import { B64Image, Loading, Empty, RichEditor, RichContent } from '@/components/lms/shared'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
+import { askConfirm } from '@/components/lms/confirm'
 
 // ─── Tipos ───────────────────────────────────────────────────
 export interface PathCourse {
@@ -481,7 +482,7 @@ export function PathsAdmin() {
   }
 
   const removePath = async (p: AdminPath) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try {
       await api.data({ op: 'delete', table: 'learning_paths', filters: [{ op: 'eq', col: 'id', val: p.id }] })
       toast.success(t('c.saved')); load()

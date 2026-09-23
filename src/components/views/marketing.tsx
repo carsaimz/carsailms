@@ -19,6 +19,7 @@ import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
 import type { Ad } from '@/lib/types'
+import { askConfirm } from '@/components/lms/confirm'
 
 export const AD_PLACEMENTS = [
   { key: 'home_top', label: 'Home — topo' },
@@ -92,7 +93,7 @@ export function AdsAdmin() {
   }
 
   const remove = async (id: string) => {
-    if (!confirm(t('ads.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('ads.confirmDelete') }))) return
     try { await api.data({ op: 'delete', table: 'ads', filters: [{ op: 'eq', col: 'id', val: id }] }); toast.success(t('c.deleted')); load() }
     catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }

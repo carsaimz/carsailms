@@ -80,42 +80,49 @@ async function handleViews(req: NextRequest) {
   // v2.39.3: moldura equipada POR UTILIZADOR (loja v2.18) — para o avatar levar a
   // moldura a TODOS os locais: conversas, contactos, amigos, grupos, perfis e
   // páginas públicas. Map<user_id, frame>; devolve mapa vazio se a loja falhar.
-  const equippedFrameMap = async (): Promise<Map<string, AvatarFrame>> => {
+  // v2.42: item equipado por utilizador, lido das colunas de profiles
+  // (equipped_tag_id/equipped_frame_id/equipped_cover_id) — a MESMA fonte que
+  // my_cosmetics e a loja usam. Fallback à flag antiga user_cosmetics.equipped
+  // para linhas históricas onde as colunas nunca chegaram a ser escritas.
+  // Isto corrige "equipo e às vezes não aparece equipado": antes os mapas liam
+  // SÓ a flag (user_cosmetics) enquanto a loja lia as colunas — quando as duas
+  // fontes divergiam, o avatar ficava sem moldura/capa embora a loja
+  // mostrasse "equipado".
+  const equippedKindMap = async (kind: 'frame' | 'cover' | 'tag'): Promise<Map<string, AvatarFrame>> => {
     const m = new Map<string, AvatarFrame>()
     try {
-      const [cos, items] = await Promise.all([all('user_cosmetics'), all('shop_items')])
+      const [profiles, items, cos] = await Promise.all([
+        C.from('profiles').select(`id, equipped_${kind}_id`).limit(20000),
+        all('shop_items'),
+        all('user_cosmetics'),
+      ])
       const byId = new Map((items as unknown as Row[]).map((i) => [String(i.id), i]))
+      const frameOf = (it: Row | undefined): AvatarFrame | null => {
+        if (!it || it.kind !== kind) return null
+        if (kind === 'cover') return { media_url: (it.media_url as string) || null, color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48') }
+        return { color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48'), shape: (it.shape as string) || null, animation: (it.animation as string) || null, media_url: (it.media_url as string) || null }
+      }
+      // 1) fonte da verdade: colunas de profiles
+      for (const p of ((profiles.data || []) as unknown as Row[])) {
+        const fid = p[`equipped_${kind}_id`] as string | null
+        if (!fid) continue
+        const f = frameOf(byId.get(String(fid)))
+        if (f) m.set(String(p.id), f)
+      }
+      // 2) fallback: flag antiga, só para quem ainda não tem coluna preenchida
       for (const c of (cos as unknown as Row[])) {
-        if (!c.equipped) continue
-        const it = byId.get(String(c.item_id)) as Row | undefined
-        const fid = String(c.user_id)
-        if (!it || it.kind !== 'frame' || m.has(fid)) continue
-        m.set(fid, {
-          color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48'),
-          shape: (it.shape as string) || null, animation: (it.animation as string) || null,
-          media_url: (it.media_url as string) || null,
-        })
+        if (!c.equipped || m.has(String(c.user_id))) continue
+        const f = frameOf(byId.get(String(c.item_id)))
+        if (f) m.set(String(c.user_id), f)
       }
     } catch { /* loja não configurada — sem molduras */ }
     return m
   }
+  const equippedFrameMap = async (): Promise<Map<string, AvatarFrame>> => equippedKindMap('frame')
 
-  // v2.40: capa (banner) de perfil equipada da loja — Map<user_id, ProfileCover>
-  const equippedCoverMap = async (): Promise<Map<string, ProfileCover>> => {
-    const m = new Map<string, ProfileCover>()
-    try {
-      const [cos, items] = await Promise.all([all('user_cosmetics'), all('shop_items')])
-      const byId = new Map((items as unknown as Row[]).map((i) => [String(i.id), i]))
-      for (const c of (cos as unknown as Row[])) {
-        if (!c.equipped) continue
-        const it = byId.get(String(c.item_id)) as Row | undefined
-        const fid = String(c.user_id)
-        if (!it || it.kind !== 'cover' || m.has(fid)) continue
-        m.set(fid, { media_url: (it.media_url as string) || null, color_from: String(it.color_from || '#f97316'), color_to: String(it.color_to || '#e11d48') })
-      }
-    } catch { /* loja não configurada — sem capas */ }
-    return m
-  }
+  // v2.40: capa (banner) de perfil equipada da loja — v2.42: usa a mesma fonte
+  // (colunas de profiles) que my_cosmetics/loja, com fallback à flag antiga
+  const equippedCoverMap = async (): Promise<Map<string, ProfileCover>> => equippedKindMap('cover') as unknown as Map<string, ProfileCover>
 
   /** v2.40: capa efectiva de um perfil — upload próprio (VIP/verificado) tem
    *  prioridade; senão a capa equipada da loja; null = gradiente por omissão */

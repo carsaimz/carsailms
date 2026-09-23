@@ -31,6 +31,7 @@ import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSec
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
 import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion, ShopItem, ShopKind, MyCosmetics, Enrollment } from '@/lib/types'
+import { askConfirm } from '@/components/lms/confirm'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
@@ -304,6 +305,8 @@ export function UsersAdmin() {
   const [edit, setEdit] = useState<null | { id: string; full_name: string; email: string; phone: string; bio: string; role: string; status: string }>(null)
   // v2.16: ajuste manual de pontos
   const [pts, setPts] = useState<null | { user: Profile; delta: string; current: number | null }>(null)
+  // v2.42: atribuir/remover VIP (pedido do dono)
+  const [vip, setVip] = useState<null | { user: Profile; days: string }>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -356,6 +359,29 @@ export function UsersAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
+  // v2.42: VIP activo de um utilizador (null = sem VIP)
+  const vipUntil = (u: Profile): string | null => {
+    const v = (u as unknown as { vip_until?: string | null }).vip_until
+    return v && new Date(v) > new Date() ? v : null
+  }
+  // v2.42: atribui (days) ou remove VIP — vip_source='admin' para distinguir da loja/assinatura
+  const applyVip = async (remove: boolean) => {
+    if (!vip) return
+    setBusy(true)
+    try {
+      let until: string | null = null
+      if (!remove) {
+        const days = Math.max(1, Number(vip.days || 30))
+        const cur = vipUntil(vip.user)
+        const base = cur ? new Date(cur) : new Date()
+        until = new Date(base.getTime() + days * 86_400_000).toISOString()
+      }
+      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: vip.user.id }], payload: { vip_until: until, vip_source: remove ? null : 'admin' } })
+      toast.success(remove ? t('ad.vipRemoved') : t('ad.vipGranted'))
+      setVip(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
   if (!users) return <Loading />
   const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
 
@@ -390,7 +416,7 @@ export function UsersAdmin() {
           <tbody>
             {filtered.map((u) => (
               <tr key={u.id} className="border-b last:border-0 hover:bg-muted/30">
-                <td className="px-4 py-3"><p className="font-medium">{u.full_name}</p><p className="text-xs text-muted-foreground">{u.email}</p></td>
+                <td className="px-4 py-3"><p className="font-medium flex items-center gap-1.5">{vipUntil(u) && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-label="VIP" />}<span className="truncate">{u.full_name}</span></p><p className="text-xs text-muted-foreground">{u.email}</p></td>
                 <td className="px-4 py-3">
                   <Select value={u.role} onValueChange={(v) => setRole(u, v)}>
                     <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
@@ -410,6 +436,8 @@ export function UsersAdmin() {
                     {u.role === 'student' && (
                       <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-600" onClick={() => openPoints(u)} aria-label={t('ad.pointsAdjust')} title={t('ad.pointsAdjust')}><Coins className="w-4 h-4" /></Button>
                     )}
+                    {/* v2.42: atribuir/remover VIP (todos os roles) */}
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-500" onClick={() => setVip({ user: u, days: '30' })} aria-label={t('ad.vipGrant')} title={t('ad.vipGrant')} data-testid={`vip-open-${u.id}`}><Crown className="w-4 h-4" /></Button>
                     <Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>
                       {u.status === 'active' ? t('ad.suspend') : t('ad.activate')}
                     </Button>
@@ -476,6 +504,32 @@ export function UsersAdmin() {
           )}
         </DialogContent>
       </Dialog>
+      {/* v2.42: dialog atribuir/remover VIP */}
+      <Dialog open={!!vip} onOpenChange={(o) => !o && setVip(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Crown className="w-4 h-4 text-amber-500" /> {t('ad.vipTitle')}</DialogTitle></DialogHeader>
+          {vip && (() => {
+            const cur = vipUntil(vip.user)
+            return (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">{vip.user.full_name}</p>
+                <p className="text-sm text-muted-foreground">{cur ? t('pf.vipUntil').replace('{date}', fmtDate(cur)) : t('ad.vipNone')}</p>
+                <div><Label>{t('ad.vipDuration')}</Label>
+                  <Select value={vip.days} onValueChange={(v) => setVip({ ...vip, days: v })}>
+                    <SelectTrigger className="mt-1.5" data-testid="vip-days"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {['7', '30', '90', '180', '365'].map((d) => <SelectItem key={d} value={d}>{t('ad.vipDays').replace('{d}', d)}</SelectItem>)}
+                    </SelectContent>
+                  </Select></div>
+                <div className="flex gap-2">
+                  <Button className="flex-1" onClick={() => void applyVip(false)} disabled={busy} data-testid="vip-grant">{t('ad.vipGrantBtn')}</Button>
+                  {cur && <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950" onClick={() => void applyVip(true)} disabled={busy} data-testid="vip-remove">{t('ad.vipRemoveBtn')}</Button>}
+                </div>
+              </div>
+            )
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -527,7 +581,7 @@ export function CoursesAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (c: Course) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'courses', filters: [{ op: 'eq', col: 'id', val: c.id }] })
     load()
   }
@@ -692,7 +746,7 @@ export function LessonsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
   const del = async (l: Lesson) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try {
       await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: l.id }] })
       load()
@@ -888,7 +942,7 @@ export function QuizzesAdmin() {
   }
 
   const del = async (quiz: Quiz) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     setBusy(true)
     try {
       const qs = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }] })
@@ -968,7 +1022,7 @@ export function CategoriesAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (c: Category) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'categories', filters: [{ op: 'eq', col: 'id', val: c.id }] })
     load()
   }
@@ -1124,7 +1178,7 @@ export function CouponsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (c: Coupon) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'coupons', filters: [{ op: 'eq', col: 'id', val: c.id }] })
     load()
   }
@@ -1282,7 +1336,7 @@ export function PostsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (p: Post) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'posts', filters: [{ op: 'eq', col: 'id', val: p.id }] })
     load()
   }
@@ -1338,7 +1392,7 @@ export function CommentsAdmin() {
   }, [])
   useEffect(() => { load() }, [load])
   const del = async (c: Comment) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'comments', filters: [{ op: 'eq', col: 'id', val: c.id }] })
     load()
   }
@@ -2025,7 +2079,7 @@ export function ChatbotAdmin() {
           disabled={busy}
           data-testid="chatbot-clear"
           onClick={async () => {
-            if (!confirm(t('ad.clearChatConfirm'))) return
+            if (!(await askConfirm({ message: t('ad.clearChatConfirm') }))) return
             setBusy(true)
             try {
               const r = await api.adminDb<{ deleted: number }>('clear_logs', { table: 'chat_logs' })
@@ -2854,7 +2908,7 @@ export function BrandLogosAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
   const del = async (id: string) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try { await api.data({ op: 'delete', table: 'brand_logos', filters: [{ op: 'eq', col: 'id', val: id }] }); load() }
     catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
@@ -3110,7 +3164,7 @@ export function TestimonialsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (row: TestimonialRow) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'testimonials', filters: [{ op: 'eq', col: 'id', val: row.id }] })
     load()
   }
@@ -3212,7 +3266,7 @@ export function PartnersAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
   const del = async (row: PartnerRow) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'partners', filters: [{ op: 'eq', col: 'id', val: row.id }] })
     load()
   }
@@ -3373,7 +3427,7 @@ export function DonationsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (row: DonationRow) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'donations', filters: [{ op: 'eq', col: 'id', val: row.id }] })
     load()
   }
@@ -3691,7 +3745,7 @@ export function MeritAdmin() {
   }
 
   const del = async (r: MeritRule) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'merit_rules', filters: [{ op: 'eq', col: 'id', val: r.id }] })
     load()
   }

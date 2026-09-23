@@ -21,6 +21,7 @@ import {
   RankingPage, VerifyPage,
 } from '@/components/views/public'
 import { InvoicePage } from '@/components/views/invoice'
+import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
@@ -505,6 +506,8 @@ export default function AppRoot() {
   return (
     <I18nProvider>
       <RouterWithErrorReporter />
+      {/* v2.42: host dos modais de confirmação (substitui confirm()/prompt() nativos) */}
+      <ConfirmHost />
     </I18nProvider>
   )
 }

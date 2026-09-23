@@ -778,7 +778,7 @@ export function InstructorProfilePage({ id }: { id: string }) {
       <Card className="py-0 overflow-hidden mb-8">
         <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
         <CardContent className="p-6">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14">
+          <div className="flex flex-col items-start sm:flex-row sm:items-end gap-4 -mt-14">
             <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-background" frame={(ins as unknown as { frame?: AvatarFrame | null }).frame || null} />
             <div className="flex-1 min-w-0 sm:pb-1">
               <div className="flex flex-wrap items-center gap-2">

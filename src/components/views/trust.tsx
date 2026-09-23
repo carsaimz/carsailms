@@ -26,6 +26,7 @@ import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { B64Image, Empty, Loading, VerifiedBadge } from '@/components/lms/shared'
 import { downloadBase64 } from '@/components/views/materials'
 import type { KycSubmission, Institution, InstitutionMember, EarningEntry, Profile, Withdrawal } from '@/lib/types'
+import { askConfirm, askPrompt } from '@/components/lms/confirm'
 
 const KYC_STATUS: Record<string, { cls: string; key: string }> = {
   pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', key: 'ky.stPending' },
@@ -552,7 +553,7 @@ export function InstructorInstitution() {
   }
 
   const removeMember = async (m: InstitutionMember) => {
-    if (!confirm(t('ins.confirmRemove').replace('{name}', m.user_name || ''))) return
+    if (!(await askConfirm({ message: t('ins.confirmRemove').replace('{name}', m.user_name || '') }))) return
     try {
       await api.data({ op: 'update', table: 'institution_members', filters: [{ op: 'eq', col: 'id', val: m.id }], payload: { status: 'left' } })
       load()
@@ -560,7 +561,7 @@ export function InstructorInstitution() {
   }
 
   const leave = async (m: InstitutionMember) => {
-    if (!confirm(t('ins.confirmLeave'))) return
+    if (!(await askConfirm({ message: t('ins.confirmLeave') }))) return
     try {
       await api.data({ op: 'update', table: 'institution_members', filters: [{ op: 'eq', col: 'id', val: m.id }], payload: { status: 'left' } })
       toast.success(t('ins.left'))
@@ -871,8 +872,17 @@ export function WithdrawalsAdmin() {
   const review = async (w: Withdrawal, status: 'approved' | 'rejected' | 'paid') => {
     let admin_note: string | null = null
     let reference: string | null = null
-    if (status === 'rejected') { admin_note = prompt(t('wd.rejectNotePh')) || null; if (admin_note === null && !confirm(t('wd.confirmNoNote'))) return }
-    if (status === 'paid') { reference = prompt(t('wd.paidRefPh')) || null; if (reference === null && !confirm(t('wd.confirmNoNote'))) return }
+    if (status === 'rejected') {
+      // v2.42: prompt nativo → modal askPrompt (null = cancelar; vazio = sem nota)
+      const note = await askPrompt({ message: t('wd.rejectNotePh') })
+      admin_note = note || null
+      if (admin_note === null && !(await askConfirm({ message: t('wd.confirmNoNote') }))) return
+    }
+    if (status === 'paid') {
+      const ref = await askPrompt({ message: t('wd.paidRefPh') })
+      reference = ref || null
+      if (reference === null && !(await askConfirm({ message: t('wd.confirmNoNote') }))) return
+    }
     setBusyId(w.id)
     try {
       await api.data({

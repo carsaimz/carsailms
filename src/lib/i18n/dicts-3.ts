@@ -1605,6 +1605,17 @@ export const SW: Dict = {
 
   // v2.41
   'h.morePosts': 'Soma machapisho zaidi',
+
+  // v2.42
+  'ad.vipGrant': 'Toa VIP',
+  'ad.vipTitle': 'Weka VIP',
+  'ad.vipDuration': 'Muda wa VIP',
+  'ad.vipDays': 'siku {d}',
+  'ad.vipGrantBtn': 'Weka VIP',
+  'ad.vipRemoveBtn': 'Ondoa VIP',
+  'ad.vipGranted': 'VIP imewekwa kwa mafanikio',
+  'ad.vipRemoved': 'VIP imeshondwa',
+  'ad.vipNone': 'Hakuna VIP hai',
 }
 export const ZH: Dict = {
 
@@ -3208,4 +3219,15 @@ export const ZH: Dict = {
 
   // v2.41
   'h.morePosts': '阅读更多文章',
+
+  // v2.42
+  'ad.vipGrant': '赠送 VIP',
+  'ad.vipTitle': '分配 VIP',
+  'ad.vipDuration': 'VIP 时长',
+  'ad.vipDays': '{d} 天',
+  'ad.vipGrantBtn': '分配 VIP',
+  'ad.vipRemoveBtn': '移除 VIP',
+  'ad.vipGranted': 'VIP 分配成功',
+  'ad.vipRemoved': 'VIP 已移除',
+  'ad.vipNone': '无有效 VIP',
 }

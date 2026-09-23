@@ -28,6 +28,7 @@ import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
+import { askConfirm } from '@/components/lms/confirm'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -510,7 +511,7 @@ export function InstructorCourses() {
   useEffect(() => { load() }, [load])
 
   const del = async (c: ICourse) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     try {
       await api.data({ op: 'delete', table: 'courses', filters: [{ op: 'eq', col: 'id', val: c.id }] })
       toast.success(t('c.saved')); load()
@@ -679,7 +680,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   }
 
   const delLesson = async (id: string) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }] })
     loadLessons()
   }
@@ -1390,7 +1391,7 @@ export function InstructorWithdrawals() {
   }
 
   const removeMethod = async (m: PayoutMethod) => {
-    if (!confirm(t('wd.confirmDelMethod').replace('{name}', m.label || kindLabel(m.kind)))) return
+    if (!(await askConfirm({ message: t('wd.confirmDelMethod').replace('{name}', m.label || kindLabel(m.kind)) }))) return
     setBusy(true)
     try {
       await api.data({ op: 'delete', table: 'payout_methods', filters: [{ op: 'eq', col: 'id', val: m.id }] })
@@ -1651,7 +1652,7 @@ export function InstructorLessons() {
   }
 
   const delLesson = async (id: string) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: id }, { op: 'eq', col: 'course_id', val: courseId }] })
     loadAll()
   }
@@ -1808,7 +1809,7 @@ export function InstructorAssessments() {
   }
 
   const del = async (quiz: QuizRow) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     setBusy(true)
     try {
       const qs = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quiz.id }] })
@@ -1951,7 +1952,7 @@ export function InstructorLive() {
   }
 
   const del = async (r: LiveRow) => {
-    if (!confirm(t('c.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
     await api.data({ op: 'delete', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: r.id }, { op: 'eq', col: 'course_id', val: r.course_id }] })
     load()
   }

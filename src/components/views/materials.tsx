@@ -24,6 +24,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, rawFileToBase64 } from '@/lib/client'
 import { B64Image, Empty, Loading, VerifiedBadge } from '@/components/lms/shared'
 import type { Material, MaterialPurchase, MaterialType, Profile } from '@/lib/types'
+import { askConfirm, askPrompt } from '@/components/lms/confirm'
 
 const MAX_FILE_MB = 8
 
@@ -319,7 +320,7 @@ export function InstructorMaterials() {
   }
 
   const del = async (m: Material) => {
-    if (!confirm(t('mt.confirmDelete').replace('{name}', m.title))) return
+    if (!(await askConfirm({ message: t('mt.confirmDelete').replace('{name}', m.title) }))) return
     try { await api.data({ op: 'delete', table: 'materials', filters: [{ op: 'eq', col: 'id', val: m.id }] }); toast.success(t('c.deleted')); load() } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -521,7 +522,7 @@ export function MaterialsAdmin() {
                         <div className="inline-flex flex-wrap gap-1 justify-end">
                           {m.file_name && <Button size="sm" variant="ghost" className="h-8" onClick={() => void viewDoc('material', m.id, m.title)}><Eye className="w-3.5 h-3.5" /></Button>}
                           {m.status !== 'published' && <Button size="sm" variant="outline" className="h-8 text-emerald-600" disabled={busyId === m.id} onClick={() => void reviewMat(m, 'published')}><Check className="w-3.5 h-3.5 mr-1" />{t('c.approve')}</Button>}
-                          {m.status !== 'rejected' && m.status !== 'draft' && <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === m.id} onClick={() => { const note = prompt(t('mt.rejectNotePh')) || ''; if (note !== null) void reviewMat(m, 'rejected', note) }}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>}
+                          {m.status !== 'rejected' && m.status !== 'draft' && <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busyId === m.id} onClick={async () => { const note = await askPrompt({ message: t('mt.rejectNotePh') }); if (note === null) return; void reviewMat(m, 'rejected', note) }}><X className="w-3.5 h-3.5 mr-1" />{t('c.reject')}</Button>}
                         </div>
                       </td>
                     </tr>

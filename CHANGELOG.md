@@ -1,3 +1,20 @@
+## [v2.42.0] — 2026-09-23
+
+### Fixes
+- fix: **shop purchases did NOT deduct points (owner request)** — root cause in the database: the `points_ledger_action_check` constraint (closed list of actions) never included `shop`/`shop_grant`/`referral`/`path_enroll`; the `add_points` RPC violated the CHECK, the route swallowed the error and the purchase continued with the item for FREE; the constraint now accepts every action used by the app (schema v2.42 — **re-applying the schema is mandatory**) and the route checks the RPC result: if the deduction fails, the purchase aborts without delivering the item
+- fix: **round frames became rectangles/"banners" (owner request)** — the frame ring stretched inside flex/grid parents WITHOUT alignment: group messages (stretched vertically), the instructor public profile on mobile (`flex-col` → stretched horizontally like a cover) and the ranking podium; `UserAvatar` now has its own intrinsic size (`w-fit h-fit`) that no layout can stretch, and the message/profile flex parents got explicit alignment
+- fix: **equipping a tag/frame sometimes did not show (owner request)** — there were TWO sources of truth: avatars read the old `user_cosmetics.equipped` flag while the shop and `my_cosmetics` read the `profiles.equipped_tag_id/equipped_frame_id/equipped_cover_id` columns; when they diverged (old rows, manual grants), the avatar showed no cosmetic; the server maps (frames and covers in ALL views) now read the profiles columns FIRST — the same source as the shop — with a fallback to the old flag
+
+### Improvements
+- feat: **admin can grant/remove VIP (owner request)** — new crown button on each user row (Admin → Users) opens a dialog with duration (7/30/90/180/365 days, cumulative if VIP is already active) and removal; writes `vip_source='admin'` to distinguish from shop/subscription VIP; VIP users show a crown in the list
+- feat: **styled confirmation modals (owner request — "SweetAlerts or modals")** — the browser's NATIVE dialogs (ugly, English, system-looking) are replaced by a platform-styled modal with translated buttons; 30+ delete/danger confirmations converted (courses, lessons, paths, posts, coupons, users, materials, sponsors, ads, institutions, submissions…) + the 3 native `prompt()` (withdrawal notes / material rejection) become modals with a text field; new shared module `lms/confirm.tsx` (`askConfirm`/`askPrompt` with queue) mounted at app-root
+
+### Technical
+- chore: schema v2.42 — `points_ledger_action_check` recreated with `lesson, quiz, enrollment, course, certificate, review, streak, challenge, manual, shop, shop_grant, referral, path_enroll` (662 statements parsed with pglast, 24 jsonb values OK); the shop route checks `ded.error` before registering the purchase
+- chore: server — `equippedKindMap(kind)` unifies the tag/frame/cover maps read from profiles columns (flag fallback); `equippedCoverMap` now uses the same source
+- chore: i18n — 9 new keys × 8 languages (`ad.vip*`); i18n-check 0 missing; scripts/migrate_confirm_v242.py (confirm migration, kept as a record)
+- chore: bump 2.42.0 (`android-versionCode` 24200)
+
 ## [v2.41.0] — 2026-09-23
 
 ### Improvements

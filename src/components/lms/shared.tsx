@@ -215,8 +215,12 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
     const clip: React.CSSProperties | undefined = frame.shape === 'hexagon' ? { clipPath: HEXAGON_CLIP } : undefined
     const anim = COS_ANIM_CLASSES[frame.animation || ''] || ''
     return (
+      // v2.42: w-fit h-fit — o anel não pode esticar quando o pai é flex/grid
+      // SEM alinhamento (items-*): em mensagens de grupo ficava um RECTÂNGULO
+      // vertical e no perfil do formador (flex-col no telemóvel) um "banner"
+      // largo. O tamanho é sempre o do avatar interno.
       <span
-        className={cn('relative inline-flex items-center justify-center shrink-0 p-[2.5px]', shape, anim)}
+        className={cn('relative inline-flex items-center justify-center shrink-0 w-fit h-fit p-[2.5px]', shape, anim)}
         style={{ background: `linear-gradient(135deg, ${frame.color_from}, ${frame.color_to})`, ...(clip || {}) }}
         data-testid="avatar-frame"
       >

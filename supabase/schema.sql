@@ -2870,5 +2870,15 @@ create trigger trg_enforce_cover_upload
   for each row execute function public.enforce_cover_upload();
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.40
+-- v2.42: points_ledger.action aceita as acções usadas pela app.
+-- A constraint antiga NÃO inclía 'shop'/'shop_grant'/'referral'/
+-- 'path_enroll': comprar na loja violava o CHECK dentro do RPC
+-- add_points → a dedução falhava EM SILÊNCIO e o item saía de graça.
+-- ============================================================
+alter table points_ledger drop constraint if exists points_ledger_action_check;
+alter table points_ledger add constraint points_ledger_action_check
+  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+
+-- ============================================================
+-- Fim do schema — Carsai LMS v2.42
 -- ============================================================

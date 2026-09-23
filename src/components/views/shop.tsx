@@ -23,6 +23,7 @@ import { api } from '@/lib/client'
 import { UserAvatar, TagChip, Empty, Loading } from '@/components/lms/shared'
 import { cn } from '@/lib/utils'
 import type { ShopItem, ShopKind, ShopRarity, MyCosmetics } from '@/lib/types'
+import { askConfirm } from '@/components/lms/confirm'
 
 const RARITY_STYLES: Record<ShopRarity, string> = {
   common: 'bg-stone-500/15 text-stone-600 dark:text-stone-300',
@@ -116,7 +117,7 @@ export function ShopPage() {
   useEffect(() => { if (profile) void load() }, [profile, load])
 
   const buy = async (item: ShopItem) => {
-    if (!confirm(t('shop.confirmBuy').replace('{name}', item.name).replace('{price}', String(item.price_points)))) return
+    if (!(await askConfirm({ message: t('shop.confirmBuy').replace('{name}', item.name).replace('{price}', String(item.price_points)) }))) return
     setBusyId(item.id)
     try {
       await api.shop('purchase', item.id)
@@ -411,7 +412,7 @@ export function ShopAdmin() {
   }
 
   const remove = async (id: string) => {
-    if (!confirm(t('shop.confirmDelete'))) return
+    if (!(await askConfirm({ message: t('shop.confirmDelete') }))) return
     try { await api.data({ op: 'delete', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: id }] }); toast.success(t('c.deleted')); load() }
     catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }

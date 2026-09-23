@@ -60,8 +60,13 @@ export async function POST(req: NextRequest) {
     if (points < price) return NextResponse.json({ error: `Pontos insuficientes (${points}/${price})` }, { status: 402 })
 
     const purchaseId = crypto.randomUUID()
-    // deduz no ledger (idempotente por purchaseId) — permitido negativo
-    await client.rpc('add_points', { p_user: profile.id, p_action: 'shop', p_ref: purchaseId, p_points: -price })
+    // v2.42: deduz no ledger (idempotente por purchaseId) e VERIFICA o resultado —
+    // antes o erro do RPC era engolido (ex.: constraint do ledger sem 'shop') e a
+    // compra prosseguia SEM descontar pontos (itens saíam de graça)
+    const ded = await client.rpc('add_points', { p_user: profile.id, p_action: 'shop', p_ref: purchaseId, p_points: -price })
+    if (ded.error) {
+      return NextResponse.json({ error: 'Falha ao debitar pontos — tenta novamente' }, { status: 500 })
+    }
 
     const ins = await client.from('shop_purchases').insert({ id: purchaseId, user_id: profile.id, item_id: item.id, price_paid: price } as never)
     if (ins.error) {

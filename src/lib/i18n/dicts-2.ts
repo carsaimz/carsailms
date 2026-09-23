@@ -1605,6 +1605,17 @@ export const FR: Dict = {
 
   // v2.41
   'h.morePosts': 'Lire plus d\'articles',
+
+  // v2.42
+  'ad.vipGrant': 'Donner VIP',
+  'ad.vipTitle': 'Attribuer VIP',
+  'ad.vipDuration': 'Durée du VIP',
+  'ad.vipDays': '{d} jours',
+  'ad.vipGrantBtn': 'Attribuer VIP',
+  'ad.vipRemoveBtn': 'Retirer le VIP',
+  'ad.vipGranted': 'VIP attribué avec succès',
+  'ad.vipRemoved': 'VIP retiré',
+  'ad.vipNone': 'Aucun VIP actif',
 }
 export const DE: Dict = {
 
@@ -3208,6 +3219,17 @@ export const DE: Dict = {
 
   // v2.41
   'h.morePosts': 'Mehr Beiträge lesen',
+
+  // v2.42
+  'ad.vipGrant': 'VIP vergeben',
+  'ad.vipTitle': 'VIP zuweisen',
+  'ad.vipDuration': 'VIP-Dauer',
+  'ad.vipDays': '{d} Tage',
+  'ad.vipGrantBtn': 'VIP zuweisen',
+  'ad.vipRemoveBtn': 'VIP entfernen',
+  'ad.vipGranted': 'VIP erfolgreich zugewiesen',
+  'ad.vipRemoved': 'VIP entfernt',
+  'ad.vipNone': 'Kein aktiver VIP',
 }
 export const AR: Dict = {
 
@@ -4811,4 +4833,15 @@ export const AR: Dict = {
 
   // v2.41
   'h.morePosts': 'اقرأ المزيد من المقالات',
+
+  // v2.42
+  'ad.vipGrant': 'منح VIP',
+  'ad.vipTitle': 'تعيين VIP',
+  'ad.vipDuration': 'مدة VIP',
+  'ad.vipDays': '{d} أيام',
+  'ad.vipGrantBtn': 'تعيين VIP',
+  'ad.vipRemoveBtn': 'إزالة VIP',
+  'ad.vipGranted': 'تم منح VIP بنجاح',
+  'ad.vipRemoved': 'تمت إزالة VIP',
+  'ad.vipNone': 'لا يوجد VIP نشط',
 }
