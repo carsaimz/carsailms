@@ -1,4 +1,4 @@
-## [v2.45.0] — 2026-09-23
+## [v2.45.0] — 2026-09-24
 
 ### Fixes
 - fix: **clicking a learning path with a slug opened "path not found" (owner request)** — the cards navigate to `/path/<slug>` (e.g. `nova-trilha`, auto-generated from the title) but `PathDetailPage` searched the path by ID ONLY, so every path WITH a slug fell into "not found"; the lookup now accepts slug OR id — in the detail resolution, in the student-progress match and in the enrollment (which now resolves the REAL id before inserting)

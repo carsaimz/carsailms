@@ -1,4 +1,4 @@
-## [v2.45.0] — 2026-09-23
+## [v2.45.0] — 2026-09-24
 
 ### Correcções
 - fix: **clicar numa trilha com slug abria "trilha não encontrada" (pedido do dono)** — os cartões navegam para `/path/<slug>` (ex.: `nova-trilha`, gerado do título) mas a página de detalhe procurava a trilha SÓ por id, pelo que toda a trilha COM slug caía no "não encontrada"; a procura agora aceita slug OU id — na resolução do detalhe, na correspondência de progresso do estudante e na inscrição (que passa a resolver o id REAL antes de inserir)
