@@ -1299,3 +1299,23 @@ Stage Summary:
 - v2.44.1 em PRODUÇÃO (health + rodapé) com: fix da corrida do smoke, rede de segurança de deploy (verde/vermelho validados), smoke no notifications
 - Pipeline actual: push → CI (tsc/eslint/build/i18n) → deploy-vercel confirma deploy (CLI com token OU Git integration sem token) → smoke valida versão/páginas/APIs → notifications alerta falhas (SMTP se configurado)
 - Pendente do dono: re-aplicar o schema no Admin → Base de dados (10 medalhas novas, badges.shape, posts.thumbnail_base64/category — v2.43)
+
+---
+Task ID: 50
+Agent: Super Z (main)
+Task: v2.45.0 — lote U: trilha com slug não abria, logos duplicados + grelha de patrocinadores, traduções (Visão/marca/chaves em falta) e tradução instantânea Google para conteúdo manual
+
+Work Log:
+- U-1 (trilha "nova-trilha"): os cartões navegam para /path/<slug> mas PathDetailPage procurava SÓ por id → toda trilha com slug caía em "não encontrada"; procura agora aceita slug OU id no detalhe, no progresso do estudante e na inscrição (resolve o id real antes do insert)
+- U-2 (logos 2×): o marquee duplica a lista para o loop infinito — 1 logo aparecia 2×; agora dedupe por id+nome em LogoMarquee/LogoGrid; listas ≤6 renderizam fila estática (staticBelow=6 no herói)
+- U-2b (pedido explícito): PATROCINADORES deixam o slider — novo LogoGrid fixo: 4 colunas no mobile ("4x4"), 6 no tablet, 8 no desktop, centrado; SponsorsStrip passa a usar LogoGrid
+- U-3 (chaves em falta): auditoria NOVA scripts/i18n_usage_audit.mjs (chaves usadas no código vs definidas nos dicts, lacunas por língua, não usadas) — só 2 chaves usadas sem definição nenhuma: ad.achievements e r.instructors → adicionadas às 8 línguas (Conquistas/Achievements/Logros/Réalisations/Erfolge/الإنجازات/Mafanikio/成就 e Formadores/Instructors/…); lacunas por língua: 0
+- U-4 (marca + erros): "Carsai Mozambique" NUNCA traduz — SW 'Carsai Msumbiji'→'Carsai Mozambique' (ab.title/ab.text/f.projectNote/lt.b7/lt.b12), DE 'Carsai Mosambique'→, ZH 'Carsai 莫桑比克'→, AR 'كارسي موزمبيق'→; referências genéricas ao país (ex.: 'ya Msumbiji') mantêm a língua local; "Visão" tinha o SENTIDO errado em 5 línguas do lote IA v2.44: FR Vue/DE Ansicht/AR عرض/SW Angalia/ZH 查看 → Vision/Vision/الرؤية/Maono/愿景
+- U-5 (tradução instantânea, pedido do dono): novo src/components/lms/manual-translate.tsx montado no I18nProvider — contentores manuais marcados com classe carsai-mt (blog lista+post: título/excerto/conteúdo; curso: título+descrição; trilha: descrição); com língua ≠ PT traduz SÓ esses nós de texto em tempo real pelo endpoint público do Google (translate_a/single + fallback clients5), preservando HTML, cache por sessão, concorrência 4, MutationObserver para conteúdo assíncrono; PT restaura o original; o dicionário t() nunca é tocado
+- Validação: tsc 0 erros; eslint 0 erros (ficheiros alterados); npm run build OK; i18n_usage_audit 0 em falta; i18n-check 0/0
+- Bump 2.45.0 (package.json, desktop, config.xml 24500, health, rodapé ×2); CHANGELOG ×2; push 4bebb2c + tag v2.45.0 → Vercel deploy em 53 s, health/rodapé 2.45.0 CONFIRMADOS, smoke/deploy-vercel/android/windows verdes
+- ⚠️ INCIDENTE GitHub após o commit de data (4075155, só changelog): ci (job Build Web), smoke e notifications falham INSTANTANEAMENTE (2-4 s, zero steps, log BlobNotFound, sem anotações) em 4 tentativas + dispatch fresco — code-analysis/contributors/deploy-vercel passam no mesmo commit → instabilidade de shard/storage do GitHub Actions, NÃO é código; 4bebb2c (tag v2.45.0) está 100% verde
+
+Stage Summary:
+- v2.45.0 EM PRODUÇÃO (health + rodapé): trilha com slug abre, logos sem duplicação, patrocinadores em grelha fixa, tradução instantânea Google para conteúdo manual, marca fixa nas 8 línguas, Visão corrigida, chaves em falta zeradas
+- Pendente do dono: re-aplicar o schema no Admin → Base de dados (medalhas novas, badges.shape, posts.thumbnail_base64/category — v2.43)
