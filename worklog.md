@@ -1346,3 +1346,19 @@ Stage Summary:
 - v2.46.0 fecha o lote V: cursos gratuitos passam pelo checkout (só mensagem + confirmação), cupão 100% vira inscrição gratuita com FACTURA a 0 emitida pelo servidor, e a tradução instantânea do Google cobre o SITE INTEIRO (saltando o dicionário oficial, com batch de 24 textos/pedido e marca protegida)
 - Bónus descoberto no caminho: checkout automático cobrava preço cheio com cupão aplicado (corrigido server-side) e o contador de usos de cupões nunca incrementava (corrigido)
 - Sem schema novo — não é preciso re-aplicar nada desta versão (o dono continua a dever a re-aplicação do schema v2.43: medalhas, badges.shape, posts)
+
+---
+Task ID: 51-b
+Agent: Super Z (main)
+Task: Incidente de storage do GitHub Actions após o push v2.46.0 — produção CONFIRMADA, CI sob instabilidade
+
+Work Log:
+- Push 9367c5f + tag v2.46.0: TODOS os workflows falham INSTANTANEAMENTE (2-4 s, zero steps, arquivos de log VAZIOS — 302→0 bytes) em 4 tentativas de rerun + commit vazio fresco (cf4d1bf) também falha — assinatura IDÊNTICA ao incidente da Task 50 (BlobNotFound em shard de storage), afetando desta vez TODOS os workflows (incl. deploy-vercel/contributors/code-analysis que passaram na vez anterior); githubstatus sem incidente reportado
+- PRODUÇÃO NÃO FOI AFETADA: a Git integration da Vercel deployou 9367c5f em 59 s (statuses pending→success) — /api/health = 2.46.0, rodapé v2.46.0 ×2, e a rota nova /api/payments/zero-enroll responde 401 sem sessão (deploy da rota confirmado)
+- Qualidade garantida LOCALMENTE antes do push (tsc 0, eslint 0 nos alterados, build OK, i18n-check 0/0, usage_audit 0, testes fixBrand/batch-parser 7/7+3/3)
+- smoke ficou 'cancelled'/'skipped' durante o incidente; notifications 'skipped' (nada a alertar além disto); APK/AAB (android/windows-build) ficam por re-correr quando o Actions sarar — basta RERUN na UI, sem novo push
+- Lição de processo: o worklog foi SOBRESCRITO por engano durante o registo da Task 51 — recuperado de git (f89284c) e re-mesclado com a entrada nova (56 secções intactas)
+
+Stage Summary:
+- v2.46.0 EM PRODUÇÃO (health + rodapé + rota zero-enroll): checkout de preço zero (curso gratuito e cupão 100% com factura a 0), cupão aplicado no SERVIDOR no checkout automático, contador de usos dos cupões a funcionar, tradução Google SITE INTEIRO com salto do dicionário oficial/batch/marca protegida
+- CI vermelho por incidente GitHub-side (não é código) — re-correr os workflows na UI do Actions quando o serviço estabilizar; a produção confirma 2.46.0
