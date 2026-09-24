@@ -241,6 +241,7 @@ export const SW: Dict = {
   // v2.25 — Malipo ya usajili
   'ck.title': 'Maliza usajili', 'ck.summary': 'Muhtasari wa ombi',
   'ck.subtotal': 'Bei msingi', 'ck.total': 'Jumla',
+  'ck.freeInfo': 'Kozi hii ni ya bure — thibitisha usajili tu uanze kujifunza.', 'ck.couponFree': 'Kuponi inafunika 100% ya bei — thibitisha usajili na ankara itakuwa 0.', 'ck.couponFreeTitle': 'Kuponi ya 100% — usajili wa bure',
   'ck.method': 'Njia ya kulipia', 'ck.secure': 'Malipo salama — siri zinaendelea kwenye seva.',
   'ck.autoDesc': 'Thibitisha ya dharura na mtengenezaji', 'ck.manualTitle': 'Hamisha / ushuhuda',
   'ck.manualDesc': 'Inayotegemea idhini', 'ck.autoReturn': 'Baada ya kulipia, utarudiwa moja kwa moja kama imethibitishwa au imebatishwa.',
@@ -2007,6 +2008,7 @@ export const ZH: Dict = {
   // v2.25 — 报名结账
   'ck.title': '完成注册', 'ck.summary': '请求摘要',
   'ck.subtotal': '基础价格', 'ck.total': '总计',
+  'ck.freeInfo': '本课程免费——只需确认报名即可开始学习。', 'ck.couponFree': '优惠券覆盖100%的价格——确认报名后发票金额为0。', 'ck.couponFreeTitle': '100%优惠券——免费报名',
   'ck.method': '付款方式', 'ck.secure': '安全支付 — 机密信息保留在服务器上。',
   'ck.autoDesc': '提供商立即确认', 'ck.manualTitle': '转账 / 收据',
   'ck.manualDesc': '等待批准', 'ck.autoReturn': '支付后，您将自动被重定向为已批准或已取消。',

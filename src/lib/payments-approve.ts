@@ -252,12 +252,23 @@ export async function issuePathCertificate(userId: string, pathId: string): Prom
 export async function approveCoursePayment(paymentId: string): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const client = db()
   const pr = await client.from('payments').select('*').eq('id', paymentId).maybeSingle()
-  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; path_id?: string | null; status: string; prem_plan?: string | null; pay_kind?: string | null }) | null
+  const pay = pr.data as unknown as (Row & { id: string; user_id: string; course_id: string | null; path_id?: string | null; status: string; prem_plan?: string | null; pay_kind?: string | null; coupon_code?: string | null }) | null
   if (!pay) return { ok: false, error: 'Pagamento não encontrado' }
   if (pay.status === 'approved') return { ok: true, already: true }
+  const couponCode = String(pay.coupon_code || '').trim().toUpperCase()
 
   const upd = await client.from('payments').update({ status: 'approved', note: `${String(pay.note || '')} · Confirmado automaticamente`.trim().slice(0, 300) } as never).eq('id', paymentId)
   if (upd.error) return { ok: false, error: 'Falha ao aprovar' }
+
+  // v2.46: cupão usado — incrementa o contador (era nunca incrementado;
+  // só na 1.ª aprovação, o return 'already' acima já devolveu os repetidos)
+  if (couponCode) {
+    try {
+      const c = await client.from('coupons').select('uses').eq('code', couponCode).maybeSingle()
+      const uses = Number((c.data as unknown as { uses?: number } | null)?.uses || 0)
+      await client.from('coupons').update({ uses: uses + 1 } as never).eq('code', couponCode)
+    } catch { /* contador não bloqueia a aprovação */ }
+  }
 
   // v2.26: assinatura Premium — grant com quota/cupão + VIP cosmético (sem inscrição em curso)
   if (pay.prem_plan) {

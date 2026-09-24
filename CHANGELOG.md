@@ -1,3 +1,22 @@
+## [v2.46.0] — 2026-09-25
+
+### New features
+- feat: **free courses now ALSO go through checkout (owner request)** — on the course page, the enrol button of a free course no longer enrols directly: it takes you to the checkout, which shows ONLY the message "this course is free — just confirm your enrolment" with a confirm button; no payment methods, no phone, no proof upload; shop VIP / Premium quota / 100% scholarship keep their own checkout screen
+- feat: **a 100% coupon turns the checkout into a free enrolment — with a 0 invoice (owner request)** — when a coupon brings the price down to 0 in the checkout, the payment methods disappear and a confirm screen appears with the coupon summary and the TOTAL 0 MZN; on confirm, the SERVER creates the enrolment, an APPROVED 0 MZN payment and ISSUES THE INVOICE at 0 (owner: "keep 0 on the invoice"); the same behaviour reaches the My payments page ("100% coupon — free enrolment" card)
+- feat: **instant site-wide translation of Portuguese content (owner request)** — Google translation is no longer limited to the blog: while a language ≠ PT is selected, EVERY text that remains in Portuguese (posts, course/path titles and descriptions, DB data, untranslated keys, hardcoded text) is translated in real time; the OFFICIAL dictionary strings of the active language are skipped (never re-translated); new BATCH mode (1 request per ~24 texts — previously 1 per text) with per-text fallback; session cache, automatic restore in PT
+
+### Fixes
+- fix: **automatic checkout ignored the coupon (charged the full price)** — the coupon was applied in the checkout summary but Stripe/PayPal/M-Pesa/e-Mola received the amount WITHOUT the discount; the coupon is now validated and applied SERVER-side when creating the payment (the client never decides the price); exhausted/invalid coupon rejected on the server
+- fix: **coupon usage counter was never incremented** — a coupon with max_uses never ran out; `uses` now increments when a payment with a coupon is approved (automatic/manual flow) and on the free enrolment by 100% coupon
+- fix: **the pending amount of the manual flow ignored the coupon** — the admin saw the full price on payments created with a coupon applied; the pending value now reflects the discount
+- fix: **the "Carsai Mozambique" brand came out as "Msumbiji" from Google translation** — after each instant translation, variants returned by Google (Msumbiji/Mosambique/莫桑比克/موزمبيق…) are restored to "Carsai Mozambique"
+
+### Technical
+- feat: new `/api/payments/zero-enroll` route — ZERO-price enrolment validated on the server (free course OR 100% coupon; idempotent; creates an approved 0 MZN payment + invoice via `issue_invoice`); VIP/quota/scholarship keep going through the enrolments insert, whose `/api/data` guard validates the benefit and CONSUMES the quota server-side
+- fix: eslint — `react-hooks/set-state-in-effect` on the course page: the merit scholarship is now DERIVED (paid course + session + not enrolled) instead of a synchronous `setMerit(null)` in the effect
+- chore: i18n — 3 new keys × 8 languages (`ck.freeInfo`, `ck.couponFree`, `ck.couponFreeTitle`); i18n-check 0 missing
+- chore: bump 2.46.0 (`android-versionCode` 24600)
+
 ## [v2.45.0] — 2026-09-24
 
 ### Fixes

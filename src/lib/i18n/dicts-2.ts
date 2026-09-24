@@ -241,6 +241,7 @@ export const FR: Dict = {
   // v2.25 — Paiement de l'inscription
   'ck.title': 'Terminer l\'inscription', 'ck.summary': 'Résumé de la demande',
   'ck.subtotal': 'Prix de base', 'ck.total': 'Total',
+  'ck.freeInfo': 'Ce cours est gratuit — confirmez simplement votre inscription pour commencer à apprendre.', 'ck.couponFree': 'Le coupon couvre 100 % du prix — confirmez votre inscription et la facture reste à 0.', 'ck.couponFreeTitle': 'Coupon 100 % — inscription gratuite',
   'ck.method': 'Méthode de paiement', 'ck.secure': 'Paiement sécurisé — les secrets restent sur le serveur.',
   'ck.autoDesc': 'Confirmation immédiate par le fournisseur', 'ck.manualTitle': 'Transfert / justificatif',
   'ck.manualDesc': 'En attente d\'approbation', 'ck.autoReturn': 'Après paiement, vous serez automatiquement redirigé comme approuvé ou annulé.',
@@ -2007,6 +2008,7 @@ export const DE: Dict = {
   // v2.25 — Kursanmeldung: Checkout
   'ck.title': 'Einschreibung abschließen', 'ck.summary': 'Anfragezusammenfassung',
   'ck.subtotal': 'Grundpreis', 'ck.total': 'Gesamt',
+  'ck.freeInfo': 'Dieser Kurs ist kostenlos — bestätige einfach die Einschreibung, um zu starten.', 'ck.couponFree': 'Der Gutschein deckt 100 % des Preises ab — bestätige die Einschreibung, die Rechnung bleibt bei 0.', 'ck.couponFreeTitle': '100 % Gutschein — kostenlose Einschreibung',
   'ck.method': 'Zahlungsmethode', 'ck.secure': 'Sichere Zahlung — Geheimnisse bleiben auf dem Server.',
   'ck.autoDesc': 'Sofortige Bestätigung durch den Anbieter', 'ck.manualTitle': 'Überweisung / Beleg',
   'ck.manualDesc': 'Ausstehend bis zur Genehmigung', 'ck.autoReturn': 'Nach der Zahlung werden Sie automatisch als genehmigt oder storniert weitergeleitet.',
@@ -3773,6 +3775,7 @@ export const AR: Dict = {
   // v2.25 — الدفع عند التسجيل
   'ck.title': 'إكمال التسجيل', 'ck.summary': 'ملخص الطلب',
   'ck.subtotal': 'السعر الأساسي', 'ck.total': 'الإجمالي',
+  'ck.freeInfo': 'هذه الدورة مجانية — أكّد التسجيل فقط لتبدأ التعلم.', 'ck.couponFree': 'القسيمة تغطي 100% من السعر — أكّد التسجيل وستكون الفاتورة 0.', 'ck.couponFreeTitle': 'قسيمة 100% — تسجيل مجاني',
   'ck.method': 'طريقة الدفع', 'ck.secure': 'دفع آمن — الأسرار تبقى على الخادم.',
   'ck.autoDesc': 'تأكيد فوري من قبل المزود', 'ck.manualTitle': 'تحويل / إيصال',
   'ck.manualDesc': 'معلق حتى الموافقة', 'ck.autoReturn': 'بعد الدفع، سيتم توجيهك تلقائيًا كمُوافق أو مُلغى.',

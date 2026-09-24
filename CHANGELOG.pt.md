@@ -1,3 +1,22 @@
+## [v2.46.0] — 2026-09-25
+
+### Novas funcionalidades
+- feat: **cursos gratuitos passam TAMBÉM pelo checkout (pedido do dono)** — na página do curso, o botão de inscrição de um curso gratuito deixou de inscrever directamente: leva ao checkout, que mostra APENAS a mensagem "este curso é gratuito — basta confirmar a inscrição" com o botão de confirmação; sem métodos de pagamento, sem telefone, sem comprovativo; VIP da loja / quota Premium / bolsa 100% continuam a ter o seu ecrã próprio no checkout
+- feat: **cupão de 100% transforma o checkout numa inscrição gratuita — com FACTURA a 0 (pedido do dono)** — ao aplicar no checkout um cupão que reduz o preço a 0, os métodos de pagamento desaparecem e aparece a confirmação de inscrição com o resumo do cupão e o TOTAL 0 MT; ao confirmar, o SERVIDOR cria a inscrição, um pagamento APROVADO de 0 MT e EMITE A FACTURA a 0 (o dono pediu: "mantém 0 na factura"); o mesmo comportamento chega à página As minhas inscrições/pagamentos (cartão "Cupom 100% — inscrição gratuita")
+- feat: **tradução instantânea do SITE INTEIRO para conteúdo em português (pedido do dono)** — a tradução Google deixou de se limitar ao blog: enquanto uma língua ≠ PT estiver seleccionada, TODO o texto que ficar em português (posts, títulos/descrições de cursos e trilhas, dados da BD, chaves sem tradução, texto hardcoded) é traduzido em tempo real; as strings OFICIAIS do dicionário da língua activa são saltadas (nunca re-traduzidas); novo modo BATCH (1 pedido por ~24 textos — antes era 1 pedido por texto) com fallback 1-por-1; cache por sessão, restauro automático em PT
+
+### Correcções
+- fix: **o checkout automático ignorava o cupão (cobrava o preço cheio)** — o cupão era aplicado no resumo do checkout mas o Stripe/PayPal/M-Pesa/e-Mola recebiam o montante SEM desconto; o cupão é agora validado e aplicado NO SERVIDOR no momento de criar o pagamento (o cliente nunca define o preço); cupão esgotado/inválido rejeitado no servidor
+- fix: **o contador de usos dos cupões nunca era incrementado** — um cupão com max_uses nunca esgotava; agora o `uses` incrementa quando um pagamento com cupão é aprovado (fluxo automático/manual) e na inscrição gratuita por cupão 100%
+- fix: **o montante pendente do fluxo manual ignorava o cupão** — o admin via o preço cheio em pagamentos criados com cupão aplicado; agora o valor pendente reflecte o desconto
+- fix: **a marca "Carsai Mozambique" saía "Msumbiji" da tradução Google** — depois de cada tradução instantânea, as variantes devolvidas pelo Google (Msumbiji/Mosambique/莫桑比克/موزمبيق…) são restauradas para "Carsai Mozambique"
+
+### Técnico
+- feat: nova rota `/api/payments/zero-enroll` — inscrição a preço ZERO validada no servidor (curso gratuito OU cupão 100%; idempotente; cria pagamento aprovado 0 MT + factura via `issue_invoice`); VIP/quota/bolsa continuam pelo insert de inscrições, cujo guard do `/api/data` valida o benefício e CONSOME a quota no servidor
+- fix: eslint — `react-hooks/set-state-in-effect` na página do curso: a bolsa por mérito passa a DERIVAR-se (curso pago + sessão + não inscrito) em vez de `setMerit(null)` síncrono no effect
+- chore: i18n — 3 chaves novas × 8 línguas (`ck.freeInfo`, `ck.couponFree`, `ck.couponFreeTitle`); i18n-check 0 em falta
+- chore: bump 2.46.0 (`android-versionCode` 24600)
+
 ## [v2.45.0] — 2026-09-24
 
 ### Correcções

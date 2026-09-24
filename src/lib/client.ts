@@ -159,6 +159,10 @@ export const api = {
   /** v2.18: confirmação no retorno do checkout (redirect flows) */
   paymentsConfirm: (payload: { provider: string; ref: string; kind?: 'course' | 'donation'; session_id?: string; token?: string }) =>
     post<{ ok: boolean; pending?: boolean; error?: string }>('/api/payments/confirm', payload),
+  /** v2.46: inscrição a preço ZERO (curso gratuito ou cupão 100%) — servidor cria
+   *  inscrição + pagamento 0 MT aprovado + factura a 0; idempotente */
+  paymentsZeroEnroll: (payload: { course_id: string; coupon_code?: string }) =>
+    post<{ ok: boolean; already?: boolean; coupon?: string | null; error?: string }>('/api/payments/zero-enroll', payload),
   /** v2.18: loja — comprar/equipar itens com pontos */
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),

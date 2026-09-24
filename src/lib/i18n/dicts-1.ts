@@ -237,6 +237,7 @@ export const PT: Dict = {
   // v2.25 — Checkout de matrícula
   'ck.title': 'Finalizar matrícula', 'ck.summary': 'Resumo do pedido',
   'ck.subtotal': 'Preço base', 'ck.total': 'Total',
+  'ck.freeInfo': 'Este curso é gratuito — basta confirmar a inscrição para começar a aprender.', 'ck.couponFree': 'O cupom cobre 100% do preço — confirma a inscrição e a factura fica a 0.', 'ck.couponFreeTitle': 'Cupom 100% — inscrição gratuita',
   'ck.method': 'Método de pagamento', 'ck.secure': 'Pagamento seguro — os segredos ficam no servidor.',
   'ck.autoDesc': 'Confirmação imediata pelo provedor', 'ck.manualTitle': 'Transferência / comprovativo',
   'ck.manualDesc': 'Fica pendente até aprovação', 'ck.autoReturn': 'Depois de pagar, voltas automaticamente como aprovado ou cancelado.',
@@ -1961,6 +1962,7 @@ export const EN: Dict = {
   // v2.25 — Enrollment checkout
   'ck.title': 'Checkout', 'ck.summary': 'Order summary',
   'ck.subtotal': 'Base price', 'ck.total': 'Total',
+  'ck.freeInfo': 'This course is free — just confirm your enrolment to start learning.', 'ck.couponFree': 'The coupon covers 100% of the price — confirm your enrolment and the invoice stays at 0.', 'ck.couponFreeTitle': '100% coupon — free enrolment',
   'ck.method': 'Payment method', 'ck.secure': 'Secure payment — secrets stay on the server.',
   'ck.autoDesc': 'Instant confirmation by the provider', 'ck.manualTitle': 'Transfer / receipt',
   'ck.manualDesc': 'Stays pending until approval', 'ck.autoReturn': 'After paying you return automatically as approved or cancelled.',
@@ -3667,6 +3669,7 @@ export const ES: Dict = {
   // v2.25 — Pago de la inscripción
   'ck.title': 'Finalizar inscripción', 'ck.summary': 'Resumen del pedido',
   'ck.subtotal': 'Precio base', 'ck.total': 'Total',
+  'ck.freeInfo': 'Este curso es gratuito: basta confirmar la inscripción para empezar a aprender.', 'ck.couponFree': 'El cupón cubre el 100% del precio: confirma la inscripción y la factura queda a 0.', 'ck.couponFreeTitle': 'Cupón del 100%: inscripción gratuita',
   'ck.method': 'Método de pago', 'ck.secure': 'Pago seguro — los secretos quedan en el servidor.',
   'ck.autoDesc': 'Confirmación inmediata del proveedor', 'ck.manualTitle': 'Transferencia / comprobante',
   'ck.manualDesc': 'Queda pendiente hasta la aprobación', 'ck.autoReturn': 'Después de pagar vuelves automáticamente como aprobado o cancelado.',

@@ -402,9 +402,8 @@ export function CourseDetailPage({ id }: { id: string }) {
   const [notFound, setNotFound] = useState(false)
   const [myRating, setMyRating] = useState(5)
   const [myComment, setMyComment] = useState('')
-  const [enrolling, setEnrolling] = useState(false)
   // v2.23: bolsa por mérito + assinatura Premium (curso pago)
-  const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
+  const [meritRaw, setMeritRaw] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [isVip, setIsVip] = useState(false)
   const [vipSource, setVipSource] = useState<string | null>(null)
   const [quotaLeft, setQuotaLeft] = useState(0)
@@ -419,8 +418,8 @@ export function CourseDetailPage({ id }: { id: string }) {
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
-    if (!profile || !course || course.is_free || course.enrolled) { setMerit(null); return }
-    api.meritCheck(course.id).then((r) => setMerit(r)).catch(() => setMerit(null))
+    if (!profile || !course || course.is_free || course.enrolled) return
+    api.meritCheck(course.id).then((r) => setMeritRaw(r)).catch(() => setMeritRaw(null))
     api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
       .then((r) => {
         const v = r.data?.vip_until
@@ -437,6 +436,9 @@ export function CourseDetailPage({ id }: { id: string }) {
       .catch(() => setFaved(false))
   }, [profile, course?.id, course?.is_free, course?.enrolled])
 
+  // v2.46: a bolsa deriva-se (curso pago + sessão + não inscrito) — evita setState
+  // síncrono no effect (react-hooks/set-state-in-effect) e esconde valores obsoletos
+  const merit = !!profile && !!course && !course.is_free && !course.enrolled ? meritRaw : null
   const meritFree = !!merit?.eligible && merit.kind === 'free'
   // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa a quota do grant
   const shopVip = isVip && vipSource !== 'premium'
@@ -451,18 +453,6 @@ export function CourseDetailPage({ id }: { id: string }) {
   if (!course) return <Loading label={t('c.loading')} />
 
   const isOwner = profile && (profile.id === course.instructor_id || profile.role === 'admin')
-
-  const enrollFree = async () => {
-    if (!profile) return navigate('auth', { tab: 'login' })
-    setEnrolling(true)
-    try {
-      await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: course.id, student_id: profile.id, status: 'active', progress: 0 } })
-      toast.success(t('st.enrollFree'))
-      load()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('c.error'))
-    } finally { setEnrolling(false) }
-  }
 
   // v2.26: alternar favorito
   const toggleFav = async () => {
@@ -486,8 +476,9 @@ export function CourseDetailPage({ id }: { id: string }) {
   const goLearn = () => {
     if (!profile) return navigate('auth', { tab: 'login' })
     if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
-    else if (course.is_free || meritFree || shopVip || hasQuota) enrollFree()
-    else navigate('student/checkout', { course: course.id }) // v2.25: inscrever → checkout
+    // v2.46: gratuito (curso/VIP/quota/bolsa) TAMBÉM passa pelo checkout —
+    // lá aparece só a mensagem "curso gratuito, confirma a inscrição"
+    else navigate('student/checkout', { course: course.id })
   }
 
   const submitReview = async () => {
@@ -654,7 +645,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                   <p className="text-xs text-emerald-600 mt-1" data-testid="merit-badge">{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</p>
                 )}
               </div>
-              <Button className="w-full mt-5 h-12 text-base" onClick={goLearn} disabled={enrolling}
+              <Button className="w-full mt-5 h-12 text-base" onClick={goLearn}
                 data-testid={course.enrolled ? 'continue-course' : 'enroll-btn'}>
                 {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')}
                 <ArrowRight className="w-4 h-4 ml-1" />

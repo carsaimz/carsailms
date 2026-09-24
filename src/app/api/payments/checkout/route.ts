@@ -6,7 +6,7 @@
 // usd_mzn_rate (1 USD = X MT) para Stripe/PayPal; certificado com taxa 250 MT.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
+import { db, validateCoupon, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { createCheckout, providerStatus, loadPaymentSettings } from '@/lib/payments'
@@ -192,18 +192,34 @@ export async function POST(req: NextRequest) {
       const pr = await db().from('courses').select('id, title, price, discount_price, currency, is_free').eq('id', courseId).maybeSingle()
       const course = pr.data as unknown as { id: string; title: string; price: number; discount_price: number | null; currency: string; is_free: boolean } | null
       if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
-      if (course.is_free) return NextResponse.json({ error: 'Curso gratuito — inscreve-te directamente' }, { status: 400 })
+      if (course.is_free) return NextResponse.json({ ok: true, free: true, course_id: courseId })
 
       // v2.33: conversão MZN→USD no SERVIDOR (a taxa usd_mzn_rate é do admin —
       // o cliente nunca define o montante cobrado pelos provedores)
-      const amountMzn = Number(course.discount_price || course.price || 0)
+      // v2.46: cupão validado e aplicado NO SERVIDOR (antes o auto cobrava o
+      // preço cheio mesmo com cupão aplicado no checkout)
+      let amountMzn = Number(course.discount_price || course.price || 0)
+      const couponCode = String(body.coupon_code || '').trim().toUpperCase()
+      let couponApplied: string | null = null
+      if (couponCode) {
+        const chk = await validateCoupon(db(), couponCode, courseId)
+        if (!chk.ok) return NextResponse.json({ error: chk.reason || 'Cupom inválido' }, { status: 400 })
+        amountMzn = Math.max(0, Math.round((amountMzn * (100 - (chk.discount || 0))) / 100))
+        couponApplied = couponCode
+        if (amountMzn <= 0) {
+          // cupão de 100% — o checkout troca para o fluxo gratuito (zero-enroll),
+          // que cria a inscrição + pagamento 0 MT + factura a 0
+          return NextResponse.json({ ok: true, free: true, course_id: courseId, coupon: couponCode })
+        }
+      }
       const amount = toProviderAmount(amountMzn)
       const currency = inUsd ? status.currency : 'MZN'
 
       const ins = await db().from('payments').insert({
         user_id: su!.profile!.id, course_id: course.id, method: status.name,
         provider, amount, currency, status: 'pending', reference: null,
-        note: `Checkout automático ${status.name}`,
+        ...(couponApplied ? { coupon_code: couponApplied } : {}),
+        note: couponApplied ? `Checkout automático ${status.name} · cupom ${couponApplied}` : `Checkout automático ${status.name}`,
       } as never).select('id').single()
       if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
       const paymentId = (ins.data as unknown as { id: string }).id

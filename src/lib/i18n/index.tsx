@@ -1,6 +1,6 @@
 // Carsai LMS — i18n núcleo (idiomas suportados e contexto React)
 'use client'
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { DICTS } from './dicts'
 import { useApp } from '@/store/app'
 import ManualTranslateBridge from '@/components/lms/manual-translate'
@@ -86,11 +86,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     return d[key] || DICTS.pt[key] || fallback || key
   }
 
+  // v2.45: tradução instantânea do conteúdo MANUAL — v2.46: SITE INTEIRO (tudo
+  // o que estiver em PT enquanto outra língua activa), saltando as strings
+  // oficiais do dicionário da língua activa; pt restaura o texto original
+  const officialValues = useMemo(() => Object.values(DICTS[lang] || DICTS.pt), [lang])
   return (
     <Ctx.Provider value={{ lang, setLang, t, rtl: LANGS.find((l) => l.code === lang)?.rtl || false }}>
-      {/* v2.45: tradução instantânea do conteúdo MANUAL (posts, descrições) —
-          o dicionário oficial não é tocado; pt restaura o texto original */}
-      <ManualTranslateBridge lang={lang} />
+      <ManualTranslateBridge lang={lang} official={officialValues} />
       {children}
     </Ctx.Provider>
   )

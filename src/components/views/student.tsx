@@ -1040,15 +1040,27 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   const finalPrice = meritFree || shopVip || hasQuota ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
   // v2.33: total a pagar + equivalente em USD (métodos que cobram em USD)
   const payableTotal = couponInfo?.valid ? (couponInfo.final_amount ?? finalPrice) : finalPrice
+  // v2.46: cupão aplicado leva o total a ZERO → checkout vira confirmação de inscrição
+  const couponZero = !!couponInfo?.valid && payableTotal <= 0
   const showUsd = tab === 'manual'
     ? !!method && methodCurrency(method) === 'USD'
     : autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal')
 
-  const enrollFree = async () => {
+  // v2.46: confirmação de inscrição a preço ZERO — curso gratuito ou cupão 100%
+  // vão pelo servidor (inscrição validada; cupão cria pagamento 0 MT + FACTURA 0);
+  // VIP da loja / quota Premium / bolsa mantêm o insert directo (o guard de dados
+  // valida o benefício e consome a quota no servidor)
+  const confirmZero = async () => {
     if (!profile || !courseId) return
     setEnrolling(true)
     try {
-      await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: courseId, student_id: profile.id, status: 'active', progress: 0 } })
+      const useCoupon = couponInfo?.valid && !!coupon.trim() && payableTotal <= 0
+      if (course?.is_free || useCoupon) {
+        const r = await api.paymentsZeroEnroll({ course_id: courseId, ...(useCoupon ? { coupon_code: coupon.trim().toUpperCase() } : {}) })
+        if (!r.ok) throw new Error(t('c.error'))
+      } else {
+        await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: courseId, student_id: profile.id, status: 'active', progress: 0 } })
+      }
       toast.success(t('st.enrollFree'))
       setCourse((c) => (c ? { ...c, enrolled: true } : c))
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
@@ -1071,7 +1083,14 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
     if (!profile || !courseId) return
     setAutoBusy(provider)
     try {
-      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: courseId, phone: phone.trim() })
+      // v2.46: cupão vai ao SERVIDOR — o montante cobrado já vem com desconto
+      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: courseId, phone: phone.trim(), ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}) })
+      // v2.46: servidor detectou preço zero (cupão 100% / gratuito) → confirma a inscrição
+      if ((r as { free?: boolean }).free) {
+        setAutoBusy(null)
+        await confirmZero()
+        return
+      }
       if (r.redirect_url) {
         window.location.href = r.redirect_url // Stripe/PayPal: redirect → volta aprovado/cancelado
         return
@@ -1092,7 +1111,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
         op: 'insert', table: 'payments',
         payload: {
           user_id: profile.id, course_id: courseId, method, reference, proof_base64: proof,
-          amount: finalPrice, currency: course?.currency || 'MZN', status: 'pending',
+          amount: payableTotal, currency: course?.currency || 'MZN', status: 'pending',
           ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}),
         },
       })
@@ -1124,8 +1143,9 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
     )
   }
 
-  // gratuito (curso, VIP da loja, quota Premium ou bolsa 100%) → inscrição directa
-  if (course.is_free || meritFree || shopVip || hasQuota) {
+  // v2.46: preço ZERO (curso gratuito, VIP da loja, quota, bolsa 100% ou cupão
+  // que chega a 0) → checkout sem métodos: só a mensagem e a confirmação
+  if (freeAccess || couponZero) {
     return (
       <div className="max-w-lg mx-auto py-14 text-center" data-testid="checkout-free">
         <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
@@ -1133,7 +1153,19 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
         </div>
         <h1 className="text-2xl font-bold mt-5">{shopVip && !course.is_free ? t('co.vipIncluded') : hasQuota && !course.is_free ? t('co.quotaCovered') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
         <p className="text-muted-foreground mt-2">{course.title}</p>
-        <Button className="mt-6" onClick={enrollFree} disabled={enrolling} data-testid="checkout-enroll-free">
+        {couponZero && (
+          <div className="mt-5 mx-auto max-w-xs rounded-xl border bg-emerald-500/5 px-4 py-3 text-sm" data-testid="checkout-zero-summary">
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground">{t('st.coupon')} <span className="font-mono font-semibold text-foreground">{coupon.trim().toUpperCase()}</span></span>
+              <span className="text-emerald-600 font-semibold">−{couponInfo?.discount_percent}%</span>
+            </div>
+            <div className="flex justify-between gap-3 mt-1.5 pt-1.5 border-t font-bold">
+              <span>{t('ck.total')}</span><span data-testid="checkout-total-zero">{fmtMoney(0, course.currency)}</span>
+            </div>
+          </div>
+        )}
+        <p className="text-sm text-muted-foreground mt-4 max-w-sm mx-auto leading-relaxed">{couponZero ? t('ck.couponFree') : t('ck.freeInfo')}</p>
+        <Button className="mt-6" onClick={confirmZero} disabled={enrolling} data-testid="checkout-enroll-free">
           {enrolling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
           {t('co.enrollFree')} <ArrowRight className="w-4 h-4 ml-1" />
         </Button>
@@ -1396,6 +1428,19 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
   }
 
+  // v2.46: cupão 100% — inscrição gratuita pelo servidor (pagamento 0 MT + factura 0)
+  const enrollZeroCoupon = async () => {
+    if (!profile || !sel) return
+    setEnrolling(true)
+    try {
+      const r = await api.paymentsZeroEnroll({ course_id: sel, ...(coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}) })
+      if (!r.ok) throw new Error(t('c.error'))
+      toast.success(t('st.enrollFree'))
+      setCoupon(''); setCouponInfo(null); setSel('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
+  }
+
   // v2.18: retorno do checkout automático (?confirm=<id>&provider=…&session_id/token=…)
   // valida junto do provedor e aprova (server-side) — depois limpa a URL e recarrega
   const confirmKey = `${route.params.confirm || ''}|${route.params.provider || ''}`
@@ -1424,13 +1469,16 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const submit = async () => {
     if (!profile || !sel || !method || !proof) return toast.error(t('c.error'))
     const course = courses.find((c) => c.id === sel)
+    // v2.46: o montante pendente reflecte o cupão (antes ia o preço cheio)
+    const baseAmount = Number(course?.discount_price ?? course?.price ?? 0)
+    const finalAmount = couponInfo?.valid ? (couponInfo.final_amount ?? baseAmount) : baseAmount
     setBusy(true)
     try {
       await api.data({
         op: 'insert', table: 'payments',
         payload: {
           user_id: profile.id, course_id: sel, method, reference, proof_base64: proof,
-          amount: course?.discount_price || course?.price || 0, currency: course?.currency || 'MZN', status: 'pending',
+          amount: finalAmount, currency: course?.currency || 'MZN', status: 'pending',
           ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}),
         },
       })
@@ -1445,7 +1493,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
     if (!profile || !sel) return
     setAutoBusy(provider)
     try {
-      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: sel, phone: phone.trim() })
+      // v2.46: cupão vai ao SERVIDOR — montante cobrado já vem com desconto
+      const r = await api.paymentsCheckout({ provider, kind: 'course', course_id: sel, phone: phone.trim(), ...(couponInfo?.valid && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}) })
+      // v2.46: preço zero detectado no servidor (cupão 100% / gratuito) → confirma
+      if ((r as { free?: boolean }).free) {
+        setAutoBusy(null)
+        await enrollZeroCoupon()
+        return
+      }
       if (r.redirect_url) {
         window.location.href = r.redirect_url // stripe/paypal: redirect
         return
@@ -1517,6 +1572,16 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
               <p className="text-xs text-muted-foreground mt-0.5">{shopVip ? t('st.premiumIncludedHint') : String(t('st.quotaIncludedHint')).replace('{n}', String(quotaLeft))}</p>
             </div>
             <Button size="sm" onClick={enrollIncluded} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
+          </div>
+        )}
+        {/* v2.46: cupão 100% — inscrição gratuita com factura a 0 */}
+        {couponInfo?.valid && (couponInfo.final_amount ?? 0) <= 0 && sel && (
+          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="coupon-free-card">
+            <div>
+              <p className="text-sm font-semibold flex items-center gap-1.5"><TicketPercent className="w-4 h-4 text-emerald-600" /> {t('ck.couponFreeTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('ck.couponFree')}</p>
+            </div>
+            <Button size="sm" onClick={enrollZeroCoupon} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
           </div>
         )}
         {/* v2.23: bolsa por mérito aplicada automaticamente pelo servidor */}

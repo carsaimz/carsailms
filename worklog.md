@@ -1319,3 +1319,30 @@ Work Log:
 Stage Summary:
 - v2.45.0 EM PRODUÇÃO (health + rodapé): trilha com slug abre, logos sem duplicação, patrocinadores em grelha fixa, tradução instantânea Google para conteúdo manual, marca fixa nas 8 línguas, Visão corrigida, chaves em falta zeradas
 - Pendente do dono: re-aplicar o schema no Admin → Base de dados (medalhas novas, badges.shape, posts.thumbnail_base64/category — v2.43)
+---
+Task ID: 51
+Agent: Super Z (main)
+Task: v2.46.0 — lote V: inscrições a preço ZERO passam pelo checkout (curso gratuito e cupão 100% com FACTURA a 0) + tradução Google SITE INTEIRO
+
+Work Log:
+- V-1 (pedido: "mesmo curso gratuito deve levar ao checkout, só com a mensagem de confirmação; cupão que chegue a 0 → igual, mantendo 0 na factura"):
+  - public.tsx goLearn: inscrição directa de cursos gratuitos REMOVIDA — gratuito (curso/VIP/quota/bolsa) navega SEMPRE para o checkout; enrollFree + estado enrolling removidos do CourseDetailPage
+  - CheckoutPage: novo estado couponZero (cupão válido && total ≤ 0) → ecrã "checkout-free" mostra título do curso, resumo do cupão (código + −100% + TOTAL 0 MT), mensagem traduzida (ck.freeInfo / ck.couponFree) e botão de confirmação; confirmZero() unifica: is_free → zero-enroll sem cupão; cupão 100% → zero-enroll COM cupão; VIP/quota/bolsa → insert directo (guard de /api/data valida e CONSOME a quota — service-role aqui contornaria essa contabilidade)
+  - NOVA ROTA /api/payments/zero-enroll: sessão obrigatória, rate-limit, idempotente (já inscrito → ok); valida no SERVIDOR: is_free OU validateCoupon + final==0 (final>0 → 400 not_zero com final_amount); cupão 100% → insert payments APROVADO 0 MT (method 'Cupom X', coupon_code) → rpc issue_invoice (service_role) → contador uses+1 → notifyDataEvent; depois insere a inscrição (o guard de dados exige pagamento aprovado para cursos pagos)
+  - PaymentsPage (As minhas inscrições): submit manual agora envia o montante COM o cupão (antes preço cheio); payAuto passa coupon_code; cartão "Cupom 100% — inscrição gratuita" (enrollZeroCoupon)
+- V-1b (bug relacionado): checkout automático IGNORAVA o cupão (Stripe/PayPal/M-Pesa recebiam o preço cheio com cupão aplicado no checkout) — /api/payments/checkout kind=course valida o cupão NO SERVIDOR, aplica o desconto ao amountMzn, guarda coupon_code no pagamento; desconto 100% → responde 200 {free:true} e o cliente troca para zero-enroll; curso is_free → 200 {free:true} (antes 400)
+- V-1c: contador de usos dos cupões NUNCA era incrementado — approveCoursePayment incrementa uses+1 na 1.ª aprovação (após o guard 'already'); zero-enroll idem
+- V-2 (pedido: "Google translate deve traduzir tudo que estiver em português… não só blog, mas pelo site inteiro"):
+  - manual-translate.tsx reescrito: caminha TODO o body (classe carsai-mt já não é necessária); SALTA as strings oficiais do dicionário da língua activa (Set de Object.values(DICTS[lang]) passado pelo I18nProvider) — a UI traduzida nunca é re-traduzida; o resto (posts, dados da BD, chaves em falta, texto hardcoded) é traduzido em tempo real
+  - BATCH novo: POST translate_a/t?client=gtx&sl=pt&tl=X com N×q= (24 textos/4000 chars por pedido; sl=pt testado via curl — qualidade estável; formato ["t1","t2"] e [[t1,lang]] ambos aceites; desvio → fallback 1-por-1 com translate_a/single); CONCURRENCY 2, MAX_NODES 300/passe, cache por sessão, fila serializada (restauro nunca corre com aplicação a meio), visibilitychange re-aplica ao voltar do fundo
+  - BRAND: fixBrand() restaura "Carsai Mozambique" das variantes do Google (Msumbiji/Mussumbiji/Mosambique/Moçambique/Mozambik/莫桑比克/موزمبيق) — o curl PROVOU que o Google devolve "Carsai Msumbiji" (o mesmo erro que o dono reportou no dicionário); testes em scripts/test_mt_v246.mjs: 7/7 OK + parser dos 2 formatos
+  - i18n/index.tsx: officialValues = useMemo(Object.values(DICTS[lang])) → <ManualTranslateBridge lang official/>
+- V-3: eslint apanhou react-hooks/set-state-in-effect NOVO em public.tsx (setMerit(null) síncrono no effect — a remoção do enrolling mudou a análise do compiler): bolsa por mérito passa a DERIVAR-se (meritApplies ? meritRaw : null); efeito colateral positivo: valores obsoletos escondidos
+- i18n: scripts/i18n_v246.py — 3 chaves × 8 línguas (ck.freeInfo, ck.couponFree, ck.couponFreeTitle) ancoradas na N-ésima ocorrência de 'ck.subtotal'; i18n-check 0/0; usage_audit 0 em falta
+- Validação: tsc 0 erros; eslint 0 erros nos alterados (warnings pré-existentes); npm run build OK; testes do fixBrand/parser 7/7+3/3
+- Bump 2.46.0 (package.json, desktop, config.xml 24600, health, rodapé ×2); CHANGELOG ×2
+
+Stage Summary:
+- v2.46.0 fecha o lote V: cursos gratuitos passam pelo checkout (só mensagem + confirmação), cupão 100% vira inscrição gratuita com FACTURA a 0 emitida pelo servidor, e a tradução instantânea do Google cobre o SITE INTEIRO (saltando o dicionário oficial, com batch de 24 textos/pedido e marca protegida)
+- Bónus descoberto no caminho: checkout automático cobrava preço cheio com cupão aplicado (corrigido server-side) e o contador de usos de cupões nunca incrementava (corrigido)
+- Sem schema novo — não é preciso re-aplicar nada desta versão (o dono continua a dever a re-aplicação do schema v2.43: medalhas, badges.shape, posts)
