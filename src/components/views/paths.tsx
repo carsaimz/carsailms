@@ -143,7 +143,8 @@ export function PathDetailPage({ id }: { id: string }) {
     if (profile) {
       api.view<LearningPath[]>('paths_student').then((r) => {
         setEnrolledIds(new Set((r.data || []).map((p) => p.id)))
-        setMyEntry((r.data || []).find((p) => p.id === id) || null)
+        // v2.45: aceita slug OU id na URL (o cartão navega com path.slug || path.id)
+        setMyEntry((r.data || []).find((p) => p.id === id || (p.slug && p.slug === id)) || null)
       }).catch(() => { /* público sem sessão */ })
     }
   }, [profile, id])
@@ -153,7 +154,9 @@ export function PathDetailPage({ id }: { id: string }) {
     if (!profile) { navigate('auth', { tab: 'register', redirect: 'path' }); return }
     setBusy(true)
     try {
-      await api.data({ op: 'insert', table: 'learning_path_enrollments', payload: { path_id: id } })
+      // v2.45: resolve o id REAL da trilha (a URL pode ter chegado com slug)
+      const target = paths?.find((p) => p.id === id || (p.slug && p.slug === id))
+      await api.data({ op: 'insert', table: 'learning_path_enrollments', payload: { path_id: target?.id || id } })
       toast.success(t('lp.enrolledToast'))
       load()
       navigate('student/paths')
@@ -163,7 +166,9 @@ export function PathDetailPage({ id }: { id: string }) {
   }
 
   if (!paths) return <div className="max-w-7xl mx-auto px-4 py-12"><Loading /></div>
-  const path = paths.find((p) => p.id === id)
+  // v2.45: aceita slug OU id — antes procurava só por id e TODA a trilha com slug
+  // (ex.: 'nova-trilha' gerado do título) caía no "trilha não encontrada"
+  const path = paths.find((p) => p.id === id || (p.slug && p.slug === id))
   if (!path) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16">
@@ -200,7 +205,7 @@ export function PathDetailPage({ id }: { id: string }) {
             {path.is_featured ? <Badge className="bg-stone-950 text-white border-0 gap-1"><Star className="w-3 h-3" /> ★</Badge> : null}
           </div>
           <h1 className="text-3xl font-bold">{path.title}</h1>
-          {path.short_description ? <p className="text-muted-foreground">{path.short_description}</p> : null}
+          {path.short_description ? <p className="text-muted-foreground carsai-mt">{path.short_description}</p> : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {fmtDuration(path.total_duration)}</span>
             <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" /> {path.students || 0} {t('lp.students')}</span>
@@ -282,7 +287,7 @@ export function PathDetailPage({ id }: { id: string }) {
       {path.description ? (
         <div className="mt-10">
           <h2 className="text-xl font-bold mb-3">{t('lp.about')}</h2>
-          <RichContent html={path.description} className="text-sm leading-relaxed text-muted-foreground" />
+          <RichContent html={path.description} className="text-sm leading-relaxed text-muted-foreground carsai-mt" />
         </div>
       ) : null}
     </div>

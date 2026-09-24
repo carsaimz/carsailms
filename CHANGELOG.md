@@ -1,3 +1,19 @@
+## [v2.45.0] — 2026-09-23
+
+### Fixes
+- fix: **clicking a learning path with a slug opened "path not found" (owner request)** — the cards navigate to `/path/<slug>` (e.g. `nova-trilha`, auto-generated from the title) but `PathDetailPage` searched the path by ID ONLY, so every path WITH a slug fell into "not found"; the lookup now accepts slug OR id — in the detail resolution, in the student-progress match and in the enrollment (which now resolves the REAL id before inserting)
+- fix: **sponsor/collaborator logos appeared TWICE with only one entry (owner request)** — the marquee duplicates the list for the infinite loop, so a single logo showed 2×; lists are now DEDUPED (by id and name) and small lists (≤6) render as a static row WITHOUT duplication or animation
+- fix: **"Visão" mistranslated as "View/Look" in 5 languages of the About page (owner request)** — the v2.44 AI batch picked the WRONG SENSE of "Visão": FR 'Vue', DE 'Ansicht', AR 'عرض', SW 'Angalia', ZH '查看' → now FR 'Vision', DE 'Vision', AR 'الرؤية', SW 'Maono', ZH '愿景'
+- fix: **the brand "Carsai Mozambique" was being translated (owner request)** — the brand must NEVER change: SW 'Carsai Msumbiji' → 'Carsai Mozambique' (also in f.projectNote, lt.b7, lt.b12 and ab.text/ab.title), DE 'Carsai Mosambique' → 'Carsai Mozambique', ZH 'Carsai 莫桑比克' → 'Carsai Mozambique', AR 'كارسي موزمبيق' → 'Carsai Mozambique' (generic country references stay in the local language — only the BRAND is fixed)
+
+### New features
+- feat: **INSTANT translation of manual content with Google Translate — no reload (owner request)** — posts and manually-written texts (blog list + post page, course title/description, path description) get the `carsai-mt` class; choosing a non-PT language translates ONLY those text nodes in real time via Google's public translate endpoint (same engine as the old widget), preserving HTML, with per-node cache and automatic restore on PT; the platform dictionary is NOT touched (official translations keep priority); silent failure keeps the original text
+- feat: **sponsors section now uses a FIXED GRID instead of a slider (owner request)** — 4 columns on mobile ("4×4"), 6 on tablet, 8 on desktop, centered; the collaborator slider in the hero only starts when there are MORE than 6 logos
+
+### Technical
+- chore: i18n — 2 keys used but never defined (shown raw to users) added to the 8 languages: `ad.achievements` (admin nav + achievements page) and `r.instructors` (instructors stats card); new audit script `scripts/i18n_usage_audit.mjs` (used-vs-defined, per-language gaps, unused keys — 0 missing now); i18n-check 0/0
+- chore: bump 2.45.0 (`android-versionCode` 24500)
+
 ## [v2.44.1] — 2026-09-23
 
 ### Fixes

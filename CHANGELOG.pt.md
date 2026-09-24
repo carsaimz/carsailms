@@ -1,3 +1,19 @@
+## [v2.45.0] — 2026-09-23
+
+### Correcções
+- fix: **clicar numa trilha com slug abria "trilha não encontrada" (pedido do dono)** — os cartões navegam para `/path/<slug>` (ex.: `nova-trilha`, gerado do título) mas a página de detalhe procurava a trilha SÓ por id, pelo que toda a trilha COM slug caía no "não encontrada"; a procura agora aceita slug OU id — na resolução do detalhe, na correspondência de progresso do estudante e na inscrição (que passa a resolver o id REAL antes de inserir)
+- fix: **logos de patrocinadores/colaboradores apareciam 2× quando só há um (pedido do dono)** — o marquee duplica a lista para o loop infinito, logo um único logo aparecia 2×; as listas passam a ser DEDUPLICADAS (por id e nome) e listas pequenas (≤6) renderizam como fila estática SEM duplicação nem animação
+- fix: **"Visão" traduzido como "Ver/Ver algo" em 5 línguas da página Sobre (pedido do dono)** — o lote de IA da v2.44 escolheu o SENTIDO ERRADO de "Visão": FR 'Vue', DE 'Ansicht', AR 'عرض', SW 'Angalia', ZH '查看' → agora FR 'Vision', DE 'Vision', AR 'الرؤية', SW 'Maono', ZH '愿景'
+- fix: **a marca "Carsai Mozambique" estava a ser traduzida (pedido do dono)** — a marca NUNCA muda: SW 'Carsai Msumbiji' → 'Carsai Mozambique' (também em f.projectNote, lt.b7, lt.b12 e ab.text/ab.title), DE 'Carsai Mosambique' → 'Carsai Mozambique', ZH 'Carsai 莫桑比克' → 'Carsai Mozambique', AR 'كارسي موزمبيق' → 'Carsai Mozambique' (referências genéricas ao país ficam na língua local — só a MARCA é fixa)
+
+### Novas funcionalidades
+- feat: **tradução INSTANTÂNEA do conteúdo manual com o Google Translate — sem recarregar (pedido do dono)** — posts e textos escritos à mão (lista do blog + página do post, título/descrição do curso, descrição da trilha) recebem a classe `carsai-mt`; ao escolher uma língua ≠ PT, só esses nós de texto são traduzidos em tempo real pelo endpoint público do Google (o mesmo motor do widget antigo), preservando o HTML, com cache por nó e restauro automático em PT; o dicionário da plataforma NÃO é tocado (as traduções oficiais têm prioridade); falha de rede → fica o texto original
+- feat: **secção de patrocinadores agora em GRELHA FIXA em vez de slider (pedido do dono)** — 4 colunas no mobile ("4×4"), 6 no tablet, 8 no desktop, centrada; o slider de colaboradores do herói só arranca quando há MAIS de 6 logos
+
+### Técnico
+- chore: i18n — 2 chaves usadas mas nunca definidas (apareciam cruas) adicionadas às 8 línguas: `ad.achievements` (nav admin + página Conquistas) e `r.instructors` (cartão de estatísticas de formadores); novo script de auditoria `scripts/i18n_usage_audit.mjs` (usadas-vs-definidas, lacunas por língua, não usadas — 0 em falta agora); i18n-check 0/0
+- chore: bump 2.45.0 (`android-versionCode` 24500)
+
 ## [v2.44.1] — 2026-09-23
 
 ### Correcções

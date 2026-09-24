@@ -10,7 +10,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
-import { LogoMarquee, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
+import { LogoMarquee, LogoGrid, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
 import { APP_BUNDLE, API_BASE, setAppSession } from '@/lib/app-shell' // v2.27: app nativa
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -86,7 +86,8 @@ export function HomePage() {
               {collabs.length > 0 && (
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">{t('h.collabs')}</p>
-                  <LogoMarquee items={collabs} dark speedSec={30} testid="hero-collabs" />
+                  {/* v2.45: slider só quando há muitos colaboradores (≤6 = fila fixa) */}
+                  <LogoMarquee items={collabs} dark speedSec={30} testid="hero-collabs" staticBelow={6} />
                 </div>
               )}
             </div>
@@ -199,8 +200,8 @@ export function HomePage() {
                 </div>
                 <CardContent className="p-5">
                   <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)}</p>
-                  <h3 className="font-semibold mt-1.5 line-clamp-2">{p.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{p.excerpt}</p>
+                  <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
                 </CardContent>
               </Card>
             ))}
@@ -261,7 +262,8 @@ export function HomePage() {
   )
 }
 
-// v2.38: faixa de patrocinadores (slider) — usada no fundo da home e do "Sobre";
+// v2.38: faixa de patrocinadores — v2.45 (pedido do dono): GRELHA FIXA em vez de
+// slider (4 colunas no mobile, 8 no desktop) e sem duplicação de logotipos;
 // só aparece quando o admin adicionou patrocinadores activos em Colaboração.
 export function SponsorsStrip() {
   const { t } = useI18n()
@@ -272,7 +274,7 @@ export function SponsorsStrip() {
     <section className="border-t bg-muted/30 py-8" data-testid="sponsors-strip">
       <div className="max-w-7xl mx-auto px-4">
         <p className="text-[11px] uppercase tracking-widest text-muted-foreground text-center mb-4">{t('h.sponsors')}</p>
-        <LogoMarquee items={items} speedSec={38} />
+        <LogoGrid items={items} />
       </div>
     </section>
   )
@@ -528,7 +530,7 @@ export function CourseDetailPage({ id }: { id: string }) {
               <span className="flex items-center gap-1"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
             </div>
             <div className="flex items-start justify-between gap-3 mt-3">
-              <h1 className="text-3xl font-bold">{course.title}</h1>
+              <h1 className="text-3xl font-bold carsai-mt">{course.title}</h1>
               {/* v2.26: favorito (wishlist) */}
               <button
                 onClick={() => void toggleFav()}
@@ -574,7 +576,8 @@ export function CourseDetailPage({ id }: { id: string }) {
             <Card className="py-0">
               <CardContent className="p-6">
                 <h2 className="font-semibold text-lg mb-3">{t('in.fullDesc')}</h2>
-                <RichContent html={course.description} />
+                {/* v2.45: descrição manual → tradução instantânea (carsai-mt) */}
+                <RichContent html={course.description} className="carsai-mt" />
               </CardContent>
             </Card>
           )}
@@ -875,8 +878,8 @@ export function BlogPage() {
               </div>
               <CardContent className="p-5">
                 <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
-                <h3 className="font-semibold mt-1.5 line-clamp-2">{p.title}</h3>
-                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{p.excerpt}</p>
+                <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
+                <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
                 <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}</p>
               </CardContent>
             </Card>
@@ -911,12 +914,13 @@ export function PostDetailPage({ id }: { id: string }) {
   if (!post) return <Loading />
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold">{post.title}</h1>
+      <h1 className="text-3xl font-bold carsai-mt">{post.title}</h1>
       <p className="text-sm text-muted-foreground mt-2">{post.author_name} · {new Date(post.created_at).toLocaleDateString('pt-PT')}</p>
       <div className="aspect-video rounded-2xl overflow-hidden mt-6">
         <B64Image src={post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
       </div>
-      <RichContent html={post.content} className="mt-6" />
+      {/* v2.45: conteúdo manual do post → tradução instantânea (carsai-mt) */}
+      <RichContent html={post.content} className="mt-6 carsai-mt" />
 
       <div className="mt-10 pt-6 border-t">
         <h2 className="font-semibold text-lg">{t('bl.comments')} ({post.comments?.length || 0})</h2>

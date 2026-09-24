@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { DICTS } from './dicts'
 import { useApp } from '@/store/app'
+import ManualTranslateBridge from '@/components/lms/manual-translate'
 
 export interface LangInfo { code: string; name: string; native: string; rtl: boolean }
 
@@ -87,6 +88,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={{ lang, setLang, t, rtl: LANGS.find((l) => l.code === lang)?.rtl || false }}>
+      {/* v2.45: tradução instantânea do conteúdo MANUAL (posts, descrições) —
+          o dicionário oficial não é tocado; pt restaura o texto original */}
+      <ManualTranslateBridge lang={lang} />
       {children}
     </Ctx.Provider>
   )
