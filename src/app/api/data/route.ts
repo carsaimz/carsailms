@@ -39,7 +39,11 @@ const ALLOWED: Record<string, string[]> = {
   prem_grants: ['id', 'user_id', 'payment_id', 'plan', 'course_quota', 'courses_used', 'coupon_code', 'coupon_uses_total', 'coupon_uses_left', 'status', 'expires_at', 'created_at'],
   course_wishlist: ['id', 'user_id', 'course_id', 'created_at'],
   shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category'],
-  coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id'],
+  // v2.50 — S-6: cupões também para trilhas (path_id — desconto no certificado da trilha)
+  coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id', 'path_id'],
+  // v2.50 — S-1/S-2: Q&A por aula + caderno do estudante (notas privadas)
+  lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at'],
+  lesson_notes: ['id', 'user_id', 'lesson_id', 'course_id', 'content', 'updated_at'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   // v2.35: certificados de trilha + relatórios de erro (leitura/gestão admin)
   path_certificates: ['id', 'user_id', 'path_id', 'serial', 'issued_at'],
@@ -127,6 +131,44 @@ function slugifyText(s: string): string {
 }
 
 const SLUG_TABLES = new Set(['courses', 'posts', 'categories', 'learning_paths'])
+
+// ── v2.50 — S-1: notificações do Q&A por aula (best-effort) ──
+async function qaNotifyInstructor(courseId: string, lessonId: string, studentId: string, studentName: string, question: string) {
+  try {
+    const { data: c } = await db().from('courses').select('instructor_id, title').eq('id', courseId).maybeSingle()
+    const course = (c || null) as Record<string, unknown> | null
+    const instructor = String(course?.instructor_id || '')
+    if (!instructor || instructor === studentId) return
+    let lessonTitle = ''
+    try {
+      const { data: l } = await db().from('lessons').select('title').eq('id', lessonId).maybeSingle()
+      lessonTitle = String((l as Record<string, unknown> | null)?.title || '')
+    } catch { /* opcional */ }
+    await db().from('notifications').insert({
+      user_id: instructor, title: 'Nova dúvida numa aula',
+      message: `${studentName} perguntou${lessonTitle ? ` em “${lessonTitle}”` : ''}: ${question.slice(0, 140)}`,
+      link: `/instructor/lessons?course=${courseId}&lesson=${lessonId}`, type: 'info', created_by: studentId,
+      created_at: new Date().toISOString(),
+    } as never)
+  } catch { /* best-effort — nunca bloqueia a pergunta */ }
+}
+
+async function qaNotifyStudent(studentId: string, courseId: string, lessonId: string, instructorName: string) {
+  try {
+    if (!studentId) return
+    let lessonTitle = ''
+    try {
+      const { data: l } = await db().from('lessons').select('title').eq('id', lessonId).maybeSingle()
+      lessonTitle = String((l as Record<string, unknown> | null)?.title || '')
+    } catch { /* opcional */ }
+    await db().from('notifications').insert({
+      user_id: studentId, title: 'A tua dúvida tem resposta',
+      message: `${instructorName} respondeu${lessonTitle ? ` à dúvida em “${lessonTitle}”` : ' à tua dúvida'}. Abre a aula para leres a resposta.`,
+      link: `/student/learn?course=${courseId}&l=${lessonId}`, type: 'success',
+      created_at: new Date().toISOString(),
+    } as never)
+  } catch { /* best-effort — nunca bloqueia a resposta */ }
+}
 
 /** Gera/normaliza slug e garante unicidade (sufixo -2, -3, …). */
 async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string, excludeId: string | null): Promise<string> {
@@ -986,6 +1028,59 @@ async function handleData(req: NextRequest) {
         }
       }
       break
+    // ── v2.50 — S-1: Q&A por aula ────────────────────────────────
+    // Estudante inscrito pergunta (autor da pergunta sempre user_id = uid);
+    // responder é do formador DONO do curso (ou admin); autor apaga a própria
+    // pergunta enquanto sem resposta.
+    case 'lesson_qa': {
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        if (payload) {
+          payload.user_id = uid
+          payload.answer = null
+          payload.answered_by = null
+          payload.answered_at = null
+        }
+        const qCourse = String(payload?.course_id || '')
+        const qLesson = String(payload?.lesson_id || '')
+        if (!qCourse || !qLesson) return deny('Aula em falta')
+        const qEn = await db().from('enrollments').select('id').eq('course_id', qCourse).eq('student_id', uid).maybeSingle()
+        if (!qEn.data && !isAdmin && !(await isCourseOwner(user, qCourse))) return deny('Inscreve-te no curso para colocar dúvidas')
+        break
+      }
+      if (body.op === 'update') {
+        if (!uid) return deny('Sessão necessária')
+        const qId = filters.find((f) => f.col === 'id')?.val
+        const qRow = await db().from('lesson_qa').select('course_id, user_id').eq('id', String(qId)).maybeSingle()
+        const qData = (qRow.data || null) as Record<string, unknown> | null
+        if (!qData) return deny('Dúvida não encontrada')
+        if (!isAdmin && !(await isCourseOwner(user, String(qData.course_id)))) return deny('Só o formador do curso responde')
+        if (payload) { payload.answered_by = uid; payload.answered_at = new Date().toISOString() }
+        break
+      }
+      if (body.op === 'delete') {
+        if (isAdmin) break
+        if (!uid) return deny('Sessão necessária')
+        const dId = filters.find((f) => f.col === 'id')?.val
+        const dRow = await db().from('lesson_qa').select('course_id, user_id, answered_at').eq('id', String(dId)).maybeSingle()
+        const dData = (dRow.data || null) as Record<string, unknown> | null
+        if (!dData) break
+        const ownCourse = await isCourseOwner(user, String(dData.course_id))
+        if (!(String(dData.user_id) === uid && !dData.answered_at) && !ownCourse) return deny('Sem permissão')
+        break
+      }
+      break
+    }
+    // ── v2.50 — S-2: caderno do estudante — notas PRIVADAS ──────
+    case 'lesson_notes':
+      if (!uid) return deny('Sessão necessária')
+      if (body.op === 'select') {
+        filters.push({ op: 'eq', col: 'user_id', val: uid })
+      } else {
+        if (payload) payload.user_id = uid
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      }
+      break
     case 'notifications':
       if (body.op === 'select') {
         if (!uid) { filters.push({ op: 'eq', col: 'user_id', val: null }); }
@@ -1325,6 +1420,11 @@ async function handleData(req: NextRequest) {
       }
       // v2.8: gamificação — pontos por lição/quiz/inscrição/certificado/review
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
+      // v2.50 — S-1: nova dúvida → notifica o formador do curso
+      if (T === 'lesson_qa' && res.data) {
+        const row = res.data as Record<string, unknown>
+        void qaNotifyInstructor(String(row.course_id || ''), String(row.lesson_id || ''), uid || '', user?.full_name || 'Um estudante', String(row.question || '')).catch(() => {})
+      }
       // v2.43: recalcula o progresso da inscrição no servidor
       if (T === 'lesson_progress' && (payload as Record<string, unknown>)?.is_completed === true && res.data) {
         const row = res.data as Record<string, unknown>
@@ -1362,6 +1462,11 @@ async function handleData(req: NextRequest) {
         await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
         // v2.8: gamificação — conclusão de curso (is_completed)
         await awardForMutation(client, T, 'update', payload, res.data as Record<string, unknown> | null, uid)
+        // v2.50 — S-1: resposta à dúvida → notifica o autor da pergunta
+        if (T === 'lesson_qa' && res.data) {
+          const row = res.data as Record<string, unknown>
+          void qaNotifyStudent(String(row.user_id || ''), String(row.course_id || ''), String(row.lesson_id || ''), user?.full_name || 'O formador').catch(() => {})
+        }
       }
       return NextResponse.json({ data: res.data })
     }

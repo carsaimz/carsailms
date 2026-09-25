@@ -121,7 +121,7 @@ export function QuillEditor({ value, onChange, minHeight = 160, placeholder, var
 
     void boot()
     return () => { disposed = true; quillRef.current = null }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- monta uma única vez; value/onChange chegam via refs
+     
   }, [variant])
 
   // se o pai trocar o valor externamente (ex.: gerador de IA preenche a descrição),

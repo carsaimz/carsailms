@@ -45,9 +45,9 @@ export const api = {
    *  v2.26: + clear_logs (limpar logs) e apply_schema (reparar schema sem SQL Editor) */
   adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup' | 'clear_logs' | 'apply_schema', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
-  /** v2.12: validação de cupom em tempo real */
-  couponCheck: (code: string, courseId: string) =>
-    post<{ valid: boolean; reason?: string; discount_percent?: number; base_amount?: number; final_amount?: number; currency?: string }>('/api/coupon', { code, course_id: courseId }),
+  /** v2.12: validação de cupom em tempo real · v2.50 — S-6: também para TRILHAS (pathId) */
+  couponCheck: (code: string, courseId?: string, pathId?: string) =>
+    post<{ valid: boolean; reason?: string; discount_percent?: number; base_amount?: number; final_amount?: number; currency?: string; is_free?: boolean }>('/api/coupon', { code, ...(courseId ? { course_id: courseId } : {}), ...(pathId ? { path_id: pathId } : {}) }),
   /** v2.23: elegibilidade de bolsas por mérito (pré-visualização; admin pode testar outro utilizador) */
   meritCheck: (courseId: string, userId?: string) =>
     post<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null; stats?: { points: number; streak: number; completed: number }; base_amount?: number; final_amount?: number; currency?: string; error?: string }>('/api/merit', { course_id: courseId, ...(userId ? { user_id: userId } : {}) }),

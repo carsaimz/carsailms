@@ -12,6 +12,18 @@
 
 ## ✅ Concluído / Completed
 
+### v2.50 — Lote S completo + backlog parcial + conferência de traduções (2026-09-26)
+- [x] **Dúvidas & respostas por aula**: painel "Dúvidas da aula" na sala de aula (pergunta o estudante inscrito, responde o formador dono/admin no gestor de aulas), destaque sem-resposta, notificações automáticas nos dois sentidos, apagar a própria dúvida sem resposta (tabela nova `lesson_qa`)
+- [x] **Caderno do estudante**: notas privadas por aula com gravação automática + pesquisa nas notas do curso com salto para a aula (tabela nova `lesson_notes`, owner-only)
+- [x] **Calendário do estudante**: vista mensal em `student/calendar` com prazos de trabalhos e aulas ao vivo, hoje destacado, lista do dia com salto directo
+- [x] **Relatórios do formador**: `instructor/reports` com retenção por curso, resultados dos quizzes e aulas mais assistidas — tudo exportável em CSV
+- [x] **Certificados com QR → `/verify/<serial>`**: deep-link limpo nos QR de curso e trilha; certificado de trilha agora também com QR no cartão
+- [x] **Cupões para trilhas**: cupão restrito a trilha no admin, aplicado no certificado da trilha com desconto validado no servidor; 100% emite logo
+- [x] **Pesquisa global unificada**: ⌘K procura cursos, trilhas, posts e aulas (título + conteúdo via `knowledge_chunks`) com excerto
+- [x] **Recomendação "próximo curso"**: cartão no painel quando não há curso a meio (trilha → categoria → destaque)
+- [x] **Ranking por categoria**: top 50 por categoria em `/ranking` (100 × cursos + 10 × aulas concluídas)
+- [x] **Traduções conferidas**: 7 chaves da v2.47 com valores PT/EN/ES nas secções FR/DE/AR/SW/ZH repostas com as traduções correctas; i18n-check 0 faltas ×8 línguas; auditoria de uso: 0 chaves usadas-não-definidas
+
 ### v2.49 — formador declara carga horária + player melhorado (fecha o roadmap antigo) (2026-09-25)
 - [x] **Carga horária pelo formador**: o formulário do curso do formador ganha o campo "Carga horária (horas)" (antes só o admin podia definir; enviado no payload e usado em toda a plataforma)
 - [x] **Player de vídeo melhorado (fecha o último item P2)**: vídeo directo ganha barra própria — recuar/avançar 10 s, velocidade 0,75×–2× (aplicada ao elemento), mini-janela PiP e ecrã inteiro; YouTube mantém os controlos próprios; i18n +4 chaves ×8
@@ -394,36 +406,34 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (NOVO roadmap)
+## 🔜 Próximos itens / Next up (roadmap v2.50)
 
-> O roadmap anterior fechou na v2.49: todos os itens implementáveis sem credenciais do dono foram entregues.
-> Itens obsoletos fechados: re-importação de schema (periódica, só quando uma versão muda o schema — cartão "Reparar schema" no Admin), Supabase real (em produção desde sempre), conteúdo inicial (trilhas/cursos/posts em produção), câmbio MZN/USD (configurável desde a v2.33), player de vídeo (v2.49).
+> **Lote S ENTREGUE na v2.50**: Q&A por aula, caderno do estudante, calendário mensal, relatórios do formador com CSV, certificados com QR `/verify/<serial>` e cupões para trilhas — ver "Concluído".
+> **Backlog parcialmente entregue na v2.50**: pesquisa global unificada, recomendação "próximo curso" e ranking por categoria. Ficam no backlog os itens que dependem de credenciais ou são grandes demais para um lote.
+> Do roadmap anterior fechado na v2.49: re-importação de schema passou a periódica (cartão "Reparar schema" no Admin), Supabase real em produção desde sempre, conteúdo inicial em produção, câmbio MZN/USD configurável desde a v2.33, player entregue na v2.49.
 
 ### 🔑 Acções do dono (precisam das suas credenciais/dispositivo)
+- [ ] **Re-aplicar o schema v2.50** (Admin → Base de dados → "Reparar schema") — cria as tabelas `lesson_qa` e `lesson_notes` e a coluna `coupons.path_id` que activam Q&A, caderno e cupões de trilha
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e o teste fim-a-fim da recuperação de palavra-passe
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos** (a cadeia checkout/confirm/webhook está pronta desde a v2.18; cupões 100% já fazem inscrição gratuita automática)
-- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — sem isso o CarsaiBot usa o fallback configurado; dica: OpenRouter tem modelos `:free`
+- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — dica: OpenRouter tem modelos `:free`
 - [ ] Confirmar ícones no próximo build Android (depende do rerun do Actions quando o incidente de storage do GitHub acabar)
-- [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real (pedir link → abrir e-mail → definir nova senha)
+- [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote S — próxima entrega (proposta pronta a implementar)
-- [ ] **Dúvidas & respostas por aula**: perguntas dos estudantes na sala de aula com respostas do formador, destaque para sem-resposta (nova tabela `lesson_qa` + notificações)
-- [ ] **Caderno do estudante**: anotações pessoais por aula/curso com pesquisa (privadas, nunca partilhadas)
-- [ ] **Calendário do estudante**: vista mensal com prazos de trabalhos e aulas ao vivo (reaproveita `student_deadlines`)
-- [ ] **Relatórios do formador**: retenção (inscrições vs conclusões), média de notas por quiz, aulas mais assistidas, exportação CSV
-- [ ] **Certificados com QR Code**: QR aponta para `/verify/<serial>` (curso e trilha) no cartão do certificado
-- [ ] **Cupões para trilhas**: desconto no certificado de trilha (hoje os cupões só valem para cursos)
+### 📦 Lote T — proposta para a próxima entrega
+- [ ] **PWA offline shell**: service worker com cache das páginas já visitadas + página de fallback offline (instalável e navegável sem rede)
+- [ ] **Digest semanal por e-mail** (precisa de SMTP): prazos da semana, streak em risco, novidades dos cursos inscritos
+- [ ] **Painel de moderação do Q&A**: ao lado das respostas do formador, o admin vê e modera todas as dúvidas da plataforma (ocultar/apagar em massa)
+- [ ] **Certificado de trilha em PDF para descarregar** (além do cartão no perfil, com QR já incluído)
+- [ ] **Notificações do calendário**: aviso no dia e 1 hora antes de aulas ao vivo (push + notificações internas)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
-- [ ] Pesquisa global unificada (cursos + trilhas + posts + aulas via `knowledge_chunks`)
-- [ ] Recomendação "próximo curso" com base no histórico e trilhas em curso
-- [ ] Digest semanal por e-mail (precisa de SMTP): prazos da semana, streak em risco, novidades
-- [ ] PWA offline shell: navegar sem rede pelas páginas já visitadas
 - [ ] Sub-títulos automáticos por IA para vídeos directos (depende de provedor IA)
 - [ ] Gestão de contas institucionais (sub-contas/roles por turma) — continuação do bulk-enroll v2.22
 - [ ] Loja: itens sazonais/coleções limitadas com inventário (escassez real)
-- [ ] Ranking por categoria/trilha (além do global) com emblemas mensais
+- [ ] Emblemas mensais de categoria (top 3 de cada categoria por mês)
+- [ ] Respostas automáticas do CarsaiBot no Q&A (sugestão de resposta a partir de `knowledge_chunks` para o formador aprovar)
 
 ---
 

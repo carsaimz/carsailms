@@ -21,10 +21,21 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const code = String((body as { code?: string })?.code || '').trim()
   const courseId = String((body as { course_id?: string })?.course_id || '')
-  if (!code || !courseId) return NextResponse.json({ valid: false, reason: 'Dados em falta' }, { status: 400 })
+  // v2.50 — S-6: cupões também para TRILHAS (desconto na taxa do certificado)
+  const pathId = String((body as { path_id?: string })?.path_id || '')
+  if (!code || (!courseId && !pathId)) return NextResponse.json({ valid: false, reason: 'Dados em falta' }, { status: 400 })
 
-  const chk = await validateCoupon(db(), code, courseId)
+  const chk = await validateCoupon(db(), code, courseId, pathId || undefined)
   if (!chk.ok) return NextResponse.json({ valid: false, reason: chk.reason || 'Cupom inválido' })
+
+  // v2.50 — S-6: alvo TRILHA — a base é a taxa do certificado de trilha (path_cert_fee)
+  if (pathId && !courseId) {
+    const feeRow = await db().from('site_settings').select('value').eq('key', 'path_cert_fee').maybeSingle()
+    const feeMzn = Number((feeRow.data as Record<string, unknown> | null)?.value)
+    const base = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
+    const final = Math.max(0, Math.round((base * (100 - (chk.discount || 0))) / 100))
+    return NextResponse.json({ valid: true, discount_percent: chk.discount, base_amount: base, final_amount: final, currency: 'MZN' })
+  }
 
   // devolve o preço do curso para o cliente calcular o valor final
   const { data: course } = await db().from('courses').select('price, discount_price, currency, is_free').eq('id', courseId).maybeSingle()

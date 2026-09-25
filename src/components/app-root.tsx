@@ -13,7 +13,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
-  Building2, Handshake, Users, UsersRound,
+  Building2, Handshake, Users, UsersRound, CalendarDays,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -32,7 +32,7 @@ import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive,
+  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -41,7 +41,7 @@ import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
   InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
-  InstructorWithdrawals,
+  InstructorWithdrawals, InstructorReports,
 } from '@/components/views/instructor'
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
@@ -62,6 +62,7 @@ const STUDENT_NAV = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard },
   { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen },
   { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList },
+  { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays },
   { key: 'n.live', path: 'student/live', icon: Radio },
   { key: 'n.paths', path: 'student/paths', icon: Route },
   { key: 'n.shop', path: 'student/shop', icon: ShoppingBag },
@@ -228,6 +229,8 @@ function Router() {
     if (p.startsWith('post/') && p.length > 'post/'.length) return <PostDetailPage id={slugFor('post/')} />
     if (p.startsWith('path/') && p.length > 'path/'.length) return <PathDetailPage id={slugFor('path/')} />
     if (p.startsWith('u/') && p.length > 'u/'.length) return <PublicProfilePage username={slugFor('u/')} />
+    // v2.50 — S-5: QR dos certificados aponta para /verify/<serial> (deep-link directo)
+    if (p.startsWith('verify/') && p.length > 'verify/'.length) return <VerifyPage initialSerial={slugFor('verify/')} />
     switch (p) {
       // público
       case 'home': return <HomePage />
@@ -273,12 +276,14 @@ function Router() {
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
       case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
+      case 'student/calendar': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentCalendarPage /></AreaShell></RoleGuard>
       case 'student/live': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentLive /></AreaShell></RoleGuard>
       // instrutor
       case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
       case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>
       case 'instructor/lessons': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLessons /></AreaShell></RoleGuard>
       case 'instructor/assessments': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorAssessments /></AreaShell></RoleGuard>
+      case 'instructor/reports': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReports /></AreaShell></RoleGuard>
       case 'instructor/live': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLive /></AreaShell></RoleGuard>
       case 'instructor/materials': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMaterials /></AreaShell></RoleGuard>
       case 'instructor/verification': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorVerification /></AreaShell></RoleGuard>
@@ -460,7 +465,7 @@ function useOAuthCallback() {
       }
     })()
     return () => { alive = false }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])  
 }
 
 

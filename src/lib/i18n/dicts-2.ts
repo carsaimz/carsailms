@@ -188,6 +188,7 @@ export const FR: Dict = {
 
   // v2.25 — navigation et nouvelles pages du formateur
   'n.assessments': 'Notes', 'n.live': 'En direct',
+  'qa.instructorTitle': 'Questions des élèves', 'qa.unansweredBadge': '{n} sans réponse', 'qa.instructorEmpty': 'Aucune question dans ce cours.', 'qa.answerPlaceholder': 'Écris ta réponse…', 'qa.answeredToast': 'Réponse publiée — l\'élève a été notifié', 'qa.reply': 'Répondre', 'rp.title': 'Rapports du formateur', 'rp.hint': 'Rétention, résultats des quiz et leçons les plus terminées — exportable en CSV.', 'rp.error': 'Impossible de charger les rapports.', 'rp.courses': 'Cours', 'rp.students': 'Élèves', 'rp.enrollments': 'Inscriptions', 'rp.completed': 'Achevées', 'rp.retention': 'Rétention par cours', 'rp.quizzes': 'Résultats des quiz', 'rp.lessons': 'Leçons les plus terminées', 'rp.noCourses': 'Aucun cours à signaler pour l\'instant.', 'rp.noQuizzes': 'Aucun quiz dans ce cours.', 'rp.noLessons': 'Aucune leçon terminée pour l\'instant.', 'rp.thCourse': 'Cours', 'rp.thStatus': 'Statut', 'rp.thEnrollments': 'Inscriptions', 'rp.thCompleted': 'Terminés', 'rp.thRate': 'Taux d\'achèvement', 'rp.thProgress': 'Progression moyenne', 'rp.thRating': 'Note moyenne', 'rp.thQuiz': 'Quiz', 'rp.thAttempts': 'Tentatives', 'rp.thAvgScore': 'Moyenne', 'rp.thPassRate': 'Réussite', 'rp.thLesson': 'Leçon', 'rp.thCompletions': 'Achèvements',
   'ls.hint': 'Ajoute, modifie et réorganise les leçons de tes cours.', 'ls.chooseCourse': 'Choisissez le cours',
   'ls.empty': "Ce cours n'a pas encore de leçons.", 'ls.needTitleCourse': 'Choisissez le cours et écrivez le titre.', 'ls.course': 'Cours',
   'av.hint': "Quiz et devoirs de vos cours en un seul endroit.",
@@ -229,6 +230,7 @@ export const FR: Dict = {
   // v2.26 — Classement public
   'n.ranking': 'Classement', 'rank.title': 'Classement des étudiants', 'rank.sub': 'Les 50 élèves avec le plus de points sur la plateforme',
   'rank.empty': 'Aucun point enregistré pour l\'instant — participez pour apparaître ici !', 'rank.hint': 'Gagnez des points en complétant des leçons, des tests et en évaluant des cours.',
+  'rank.byCategory': 'Classement par catégorie', 'rank.pickCategory': 'Choisis la catégorie', 'rank.global': 'Global', 'rank.catEmpty': 'Aucun score dans cette catégorie.', 'rank.catCourses': 'Cours terminés', 'rank.catLessons': 'Leçons terminées', 'rank.catFormula': 'Points dans la catégorie : 100 × cours terminés + 10 × leçons terminées.',
   // v2.26 — Vérifier un certificat
   'n.verify': 'Vérifier le certificat', 'verify.title': 'Vérifier le certificat', 'verify.sub': 'Vérifiez l\'authenticité d\'un certificat par numéro de série.',
   'verify.placeholder': 'Numéro de série (par ex. : CRS-XXXX-XXXX)', 'verify.btn': 'Vérifier',
@@ -525,6 +527,7 @@ export const FR: Dict = {
   'lty.assignment': 'Devoir',
   'lty.live': 'Cours en direct',
   'n.assignments': 'Devoirs',
+  'n.calendar': 'Calendrier',
   'asg.pageTitle': 'Devoirs',
   'asg.pageSub': 'Devoirs pratiques des cours où vous êtes inscrit',
   'asg.empty': 'Aucun devoir dans vos cours pour le moment.',
@@ -751,7 +754,7 @@ export const FR: Dict = {
   'au.mailFailed': 'L’e-mail n’a pas pu être envoyé pour le moment. Réessayez ou contactez l’administrateur.',
   'bl.category': 'Catégorie', 'bl.categoryPh': 'ex : Actualités, Tutoriels…', 'bl.thumbnail': 'Miniature',
   'th.look_neon': 'Néon', 'th.look_cyberpunk': 'Cyberpunk', 'th.look_sunset': 'Coucher de soleil', 'th.look_candy': 'Candy', 'th.look_coffee': 'Café',
-  'th.look_sand': 'Areia', 'th.look_lavender': 'Lavanda', 'th.look_mint': 'Menta', 'th.look_slate': 'Ardósia',
+  'th.look_sand': 'Sable', 'th.look_lavender': 'Lavande', 'th.look_mint': 'Menthe', 'th.look_slate': 'Ardoise',
   'rep.title': 'Rapports',
   'rep.subtitle': 'KPIs, ventes et utilisateurs — exporte en PDF via l’impression.',
   'rep.printPdf': 'Exporter en PDF',
@@ -960,6 +963,7 @@ export const FR: Dict = {
   'st.finalAmount': 'Montant réduit',
   'ad.couponAny': 'Tous les cours (sans restriction)',
   'ad.couponAnyCat': 'Toutes les catégories (sans restriction)',
+  'ad.couponAnyPath': 'Tout parcours (coupons de certificat)', 'ad.couponPathLabel': 'Parcours',
   'ad.couponReport': 'Rapport d\'utilisation des coupons',
   'ad.couponNoUsage': 'Aucun coupon utilisé pour le moment',
   'qb.aiGenerate': 'Générer avec l\'IA',
@@ -1041,6 +1045,7 @@ export const FR: Dict = {
   'co.aboutInstructor': 'À propos du formateur', 'co.students': 'étudiants', 'co.notFound': 'Cours introuvable',
   'co.needEnroll': 'Vous devez vous inscrire à ce cours pour accéder aux leçons.',
   'co.free': 'Gratuit', 'co.duration': 'Durée', 'co.workload': 'Charge horaire', 'co.workloadHours': 'Charge horaire (heures)', 'co.courseIncludes': 'Ce cours comprend',
+  'cert.couponPlaceholder': 'Code du coupon', 'cert.couponApply': 'Appliquer', 'cert.couponOk': 'Coupon appliqué — {pct}% de réduction', 'cert.couponBad': 'Coupon invalide pour ce parcours', 'cert.couponFree': 'Coupon de 100 % — certificat émis !',
   'co.lifetime': 'Progression enregistrée', 'co.certIncluded': 'Certificat de fin', 'co.supportIncluded': 'Assistance du formateur',
   'co.quizIncluded': 'Quiz de connaissances',
   'bl.title': 'Blog Carsai', 'bl.sub': 'Actualités, conseils et nouveautés', 'bl.readMore': 'Lire la suite',
@@ -1075,8 +1080,9 @@ export const FR: Dict = {
   'st.uploadProof': 'Preuve de paiement', 'st.proofHint': 'Image de la preuve (PNG, JPG — max 2 Mo)',
   'st.sendPayment': 'Envoyer la preuve', 'st.noPayments': 'Aucun paiement enregistré',
   'st.reference': 'Référence', 'st.method': 'Méthode', 'st.markComplete': 'Marquer comme terminée',
-  'st.lessonDone': 'Aula concluída', 'st.globalProgress': 'Progresso global', 'st.globalProgressHint': '{done} de {total} aulas concluídas nos teus cursos',
+  'st.lessonDone': 'Leçon terminée', 'st.globalProgress': 'Progression globale', 'st.globalProgressHint': '{done} leçons terminées sur {total} dans vos cours',
   'st.speed': 'Vitesse', 'st.skipBack': 'Reculer 10 s', 'st.skipFwd': 'Avancer 10 s', 'st.pip': 'Mini-fenêtre (PiP)', 'st.fullscreen': 'Plein écran',
+  'qa.title': 'Questions de la leçon', 'qa.placeholder': 'Écris ta question sur cette leçon…', 'qa.ask': 'Demander', 'qa.sent': 'Question envoyée — le formateur a été notifié', 'qa.empty': 'Aucune question — sois le premier à demander.', 'qa.answered': 'Répondu', 'qa.waiting': 'Sans réponse', 'qa.delete': 'Supprimer la question', 'qa.needSession': 'Connecte-toi pour poser une question.', 'notes.title': 'Carnet', 'notes.placeholder': 'Écris tes notes privées pour cette leçon…', 'notes.saving': 'Enregistrement…', 'notes.saved': 'Enregistré', 'notes.save': 'Enregistrer', 'notes.privateHint': 'Toi seul vois ces notes.', 'notes.searchPlaceholder': 'Chercher dans le carnet du cours…', 'notes.empty': 'Aucune note correspondante.', 'notes.lesson': 'Leçon', 'notes.needSession': 'Connecte-toi pour utiliser le carnet.', 'cal.title': 'Calendrier d\'étude', 'cal.prev': 'Mois précédent', 'cal.next': 'Mois suivant', 'cal.d0': 'Dim', 'cal.d1': 'Lun', 'cal.d2': 'Mar', 'cal.d3': 'Mer', 'cal.d4': 'Jeu', 'cal.d5': 'Ven', 'cal.d6': 'Sam', 'cal.hasAssignment': 'Devoir à rendre ce jour', 'cal.hasLive': 'Cours en direct ce jour', 'cal.pickDay': 'Choisis un jour dans le calendrier', 'cal.noItems': 'Aucune échéance ni cours en direct ce jour.', 'rec.fromPath': 'Suivant dans le parcours : {path}', 'rec.fromCategory': 'Recommandé pour toi', 'rec.forYou': 'Suggestion pour toi', 'rec.open': 'Voir le cours',
   'co.loadMore': 'Charger plus',
   'gm.actChallenge': 'Défi terminé',
   'st.completedLesson': 'Leçon terminée', 'st.nextLesson': 'Leçon suivante', 'st.prevLesson': 'Leçon précédente',
@@ -1194,6 +1200,7 @@ export const FR: Dict = {
   // palette de commandes (⌘K)
   'cp.open': 'Ouvrir la recherche', 'cp.search': 'Rechercher…', 'cp.placeholder': 'Rechercher cours et pages…',
   'cp.noResults': 'Aucun rÃ©sultat.', 'cp.courses': 'Cours', 'cp.pages': 'Pages', 'cp.account': 'Compte',
+  'cp.searching': 'Recherche…', 'cp.paths': 'Parcours', 'cp.lessons': 'Leçons', 'cp.posts': 'Articles du blog',
   'cp.allCourses': 'Voir tous les cours',
   // export CSV
   'ad.exportCsv': 'Exporter CSV',
@@ -1958,6 +1965,7 @@ export const DE: Dict = {
 
   // v2.25 — Navigation und neue Trainer-Seiten
   'n.assessments': 'Bewertungen', 'n.live': 'Live',
+  'qa.instructorTitle': 'Fragen der Schüler', 'qa.unansweredBadge': '{n} unbeantwortet', 'qa.instructorEmpty': 'Noch keine Fragen in diesem Kurs.', 'qa.answerPlaceholder': 'Schreibe deine Antwort…', 'qa.answeredToast': 'Antwort veröffentlicht — der Schüler wurde benachrichtigt', 'qa.reply': 'Antworten', 'rp.title': 'Kursleiter-Berichte', 'rp.hint': 'Verbleib, Quiz-Ergebnisse und meistabgeschlossene Lektionen — als CSV exportierbar.', 'rp.error': 'Berichte konnten nicht geladen werden.', 'rp.courses': 'Kurse', 'rp.students': 'Schüler', 'rp.enrollments': 'Einschreibungen', 'rp.completed': 'Abgeschlossen', 'rp.retention': 'Verbleib pro Kurs', 'rp.quizzes': 'Quiz-Ergebnisse', 'rp.lessons': 'Meistabgeschlossene Lektionen', 'rp.noCourses': 'Noch keine Kurse zu berichten.', 'rp.noQuizzes': 'Keine Quizze in diesem Kurs.', 'rp.noLessons': 'Noch keine abgeschlossenen Lektionen.', 'rp.thCourse': 'Kurs', 'rp.thStatus': 'Status', 'rp.thEnrollments': 'Einschreibungen', 'rp.thCompleted': 'Abgeschlossen', 'rp.thRate': 'Abschlussquote', 'rp.thProgress': 'Ø Fortschritt', 'rp.thRating': 'Ø Bewertung', 'rp.thQuiz': 'Quiz', 'rp.thAttempts': 'Versuche', 'rp.thAvgScore': 'Ø Ergebnis', 'rp.thPassRate': 'Bestehensquote', 'rp.thLesson': 'Lektion', 'rp.thCompletions': 'Abschlüsse',
   'ls.hint': 'Füge, bearbeite und ordne die Lektionen deiner Kurse neu an.', 'ls.chooseCourse': 'Wählen Sie den Kurs',
   'ls.empty': 'Dieser Kurs hat noch keine Lektionen.', 'ls.needTitleCourse': 'Wählen Sie den Kurs und schreiben Sie den Titel.', 'ls.course': 'Kurs',
   'av.hint': 'Quiz und Aufgaben aus Ihren Kursen an einem Ort.',
@@ -1999,6 +2007,7 @@ export const DE: Dict = {
   // v2.26 — Öffentliches Ranking
   'n.ranking': 'Rangliste', 'rank.title': 'Schüler-Rangliste', 'rank.sub': 'Die 50 Schüler mit den meisten Punkten auf der Plattform',
   'rank.empty': 'Noch keine Punkte erfasst — nimm teil, um hier erscheinen!', 'rank.hint': 'Verdienen Sie Punkte durch das Abschließen von Lektionen, Tests und das Bewerten von Kursen.',
+  'rank.byCategory': 'Ranking nach Kategorie', 'rank.pickCategory': 'Kategorie wählen', 'rank.global': 'Global', 'rank.catEmpty': 'Noch keine Punkte in dieser Kategorie.', 'rank.catCourses': 'Abgeschlossene Kurse', 'rank.catLessons': 'Abgeschlossene Lektionen', 'rank.catFormula': 'Kategoriepunkte: 100 × abgeschlossene Kurse + 10 × abgeschlossene Lektionen.',
   // v2.26 — Zertifikat prüfen
   'n.verify': 'Zertifikat überprüfen', 'verify.title': 'Zertifikat überprüfen', 'verify.sub': 'Überprüfen Sie die Echtheit eines Zertifikats anhand der Seriennummer.',
   'verify.placeholder': 'Seriennummer (z.B.: CRS-XXXX-XXXX)', 'verify.btn': 'Überprüfen',
@@ -2295,6 +2304,7 @@ export const DE: Dict = {
   'lty.assignment': 'Aufgabe',
   'lty.live': 'Live-Unterricht',
   'n.assignments': 'Aufgaben',
+  'n.calendar': 'Kalender',
   'asg.pageTitle': 'Aufgaben',
   'asg.pageSub': 'Praktische Aufgaben aus deinen eingeschriebenen Kursen',
   'asg.empty': 'Noch keine Aufgaben in deinen Kursen.',
@@ -2521,7 +2531,7 @@ export const DE: Dict = {
   'au.mailFailed': 'Die E-Mail konnte gerade nicht gesendet werden. Versuche es erneut oder kontaktiere den Administrator.',
   'bl.category': 'Kategorie', 'bl.categoryPh': 'z. B. Neuigkeiten, Tutorials…', 'bl.thumbnail': 'Vorschaubild',
   'th.look_neon': 'Neon', 'th.look_cyberpunk': 'Cyberpunk', 'th.look_sunset': 'Sonnenuntergang', 'th.look_candy': 'Candy', 'th.look_coffee': 'Kaffee',
-  'th.look_sand': 'Sand', 'th.look_lavender': 'Lavender', 'th.look_mint': 'Mint', 'th.look_slate': 'Slate',
+  'th.look_sand': 'Sand', 'th.look_lavender': 'Lavendel', 'th.look_mint': 'Minze', 'th.look_slate': 'Schiefer',
   'rep.title': 'Berichte',
   'rep.subtitle': 'KPIs, Verkäufe und Nutzer — als PDF über Drucken exportieren.',
   'rep.printPdf': 'PDF exportieren',
@@ -2730,6 +2740,7 @@ export const DE: Dict = {
   'st.finalAmount': 'Reduzierter Betrag',
   'ad.couponAny': 'Alle Kurse (ohne Einschränkung)',
   'ad.couponAnyCat': 'Alle Kategorien (ohne Einschränkung)',
+  'ad.couponAnyPath': 'Beliebiger Pfad (Zertifikatsgutscheine)', 'ad.couponPathLabel': 'Pfad',
   'ad.couponReport': 'Gutschein-Nutzungsbericht',
   'ad.couponNoUsage': 'Noch kein Gutschein verwendet',
   'qb.aiGenerate': 'Mit KI generieren',
@@ -2811,6 +2822,7 @@ export const DE: Dict = {
   'co.aboutInstructor': 'Über den Trainer', 'co.students': 'Studenten', 'co.notFound': 'Kurs nicht gefunden',
   'co.needEnroll': 'Sie müssen sich in diesen Kurs einschreiben, um auf die Lektionen zuzugreifen.',
   'co.free': 'Kostenlos', 'co.duration': 'Dauer', 'co.workload': 'Zeitaufwand', 'co.workloadHours': 'Zeitaufwand (Stunden)', 'co.courseIncludes': 'Dieser Kurs enthält',
+  'cert.couponPlaceholder': 'Gutscheincode', 'cert.couponApply': 'Anwenden', 'cert.couponOk': 'Gutschein angewendet — {pct}% Rabatt', 'cert.couponBad': 'Gutschein für diesen Pfad ungültig', 'cert.couponFree': '100 %-Gutschein — Zertifikat ausgestellt!',
   'co.lifetime': 'Gespeicherter Fortschritt', 'co.certIncluded': 'Abschlusszertifikat', 'co.supportIncluded': 'Trainer-Support',
   'co.quizIncluded': 'Wissensquiz',
   'bl.title': 'Carsai Blog', 'bl.sub': 'Neuigkeiten, Tipps und Updates', 'bl.readMore': 'Mehr lesen',
@@ -2845,8 +2857,9 @@ export const DE: Dict = {
   'st.uploadProof': 'Zahlungsnachweis', 'st.proofHint': 'Nachweisbild (PNG, JPG — max. 2 MB)',
   'st.sendPayment': 'Nachweis senden', 'st.noPayments': 'Keine Zahlungen aufgezeichnet',
   'st.reference': 'Referenz', 'st.method': 'Methode', 'st.markComplete': 'Als abgeschlossen markieren',
-  'st.lessonDone': 'Lesson complete', 'st.globalProgress': 'Overall progress', 'st.globalProgressHint': '{done} of {total} lessons completed across your courses',
+  'st.lessonDone': 'Lektion abgeschlossen', 'st.globalProgress': 'Gesamtfortschritt', 'st.globalProgressHint': '{done} von {total} Lektionen in deinen Kursen abgeschlossen',
   'st.speed': 'Geschwindigkeit', 'st.skipBack': '10 s zurück', 'st.skipFwd': '10 s vor', 'st.pip': 'Mini-Fenster (PiP)', 'st.fullscreen': 'Vollbild',
+  'qa.title': 'Fragen zur Lektion', 'qa.placeholder': 'Schreibe deine Frage zu dieser Lektion…', 'qa.ask': 'Fragen', 'qa.sent': 'Frage gesendet — der Kursleiter wurde benachrichtigt', 'qa.empty': 'Noch keine Fragen — sei der Erste, der fragt.', 'qa.answered': 'Beantwortet', 'qa.waiting': 'Unbeantwortet', 'qa.delete': 'Frage löschen', 'qa.needSession': 'Melde dich an, um zu fragen.', 'notes.title': 'Notizbuch', 'notes.placeholder': 'Schreibe deine privaten Notizen zu dieser Lektion…', 'notes.saving': 'Speichern…', 'notes.saved': 'Gespeichert', 'notes.save': 'Speichern', 'notes.privateHint': 'Nur du siehst diese Notizen.', 'notes.searchPlaceholder': 'Kursnotizen durchsuchen…', 'notes.empty': 'Keine passenden Notizen.', 'notes.lesson': 'Lektion', 'notes.needSession': 'Melde dich an, um das Notizbuch zu nutzen.', 'cal.title': 'Lernkalender', 'cal.prev': 'Voriger Monat', 'cal.next': 'Nächster Monat', 'cal.d0': 'So', 'cal.d1': 'Mo', 'cal.d2': 'Di', 'cal.d3': 'Mi', 'cal.d4': 'Do', 'cal.d5': 'Fr', 'cal.d6': 'Sa', 'cal.hasAssignment': 'Aufgabe an diesem Tag fällig', 'cal.hasLive': 'Live-Lektion an diesem Tag', 'cal.pickDay': 'Wähle einen Tag im Kalender', 'cal.noItems': 'Keine Fristen oder Live-Lektionen an diesem Tag.', 'rec.fromPath': 'Nächstes im Pfad: {path}', 'rec.fromCategory': 'Für dich empfohlen', 'rec.forYou': 'Vorschlag für dich', 'rec.open': 'Kurs ansehen',
   'co.loadMore': 'Mehr laden',
   'gm.actChallenge': 'Challenge abgeschlossen',
   'st.completedLesson': 'Lektion abgeschlossen', 'st.nextLesson': 'Nächste Lektion', 'st.prevLesson': 'Vorherige Lektion',
@@ -2964,6 +2977,7 @@ export const DE: Dict = {
   // Befehlspalette (⌘K)
   'cp.open': 'Suche öffnen', 'cp.search': 'Suchen…', 'cp.placeholder': 'Kurse und Seiten suchen…',
   'cp.noResults': 'Keine Ergebnisse.', 'cp.courses': 'Kurse', 'cp.pages': 'Seiten', 'cp.account': 'Konto',
+  'cp.searching': 'Suche…', 'cp.paths': 'Pfade', 'cp.lessons': 'Lektionen', 'cp.posts': 'Blog-Beiträge',
   'cp.allCourses': 'Alle Kurse ansehen',
   // CSV-Export
   'ad.exportCsv': 'CSV exportieren',
@@ -3728,6 +3742,7 @@ export const AR: Dict = {
 
   // v2.25 — التنقل والصفحات الجديدة للمدرب
   'n.assessments': 'التقييمات', 'n.live': 'مباشر',
+  'qa.instructorTitle': 'أسئلة الطلاب', 'qa.unansweredBadge': '{n} بلا إجابة', 'qa.instructorEmpty': 'لا أسئلة في هذه الدورة بعد.', 'qa.answerPlaceholder': 'اكتب إجابتك…', 'qa.answeredToast': 'تم نشر الإجابة — تم إشعار الطالب', 'qa.reply': 'رد', 'rp.title': 'تقارير المدرب', 'rp.hint': 'الاحتفاظ ونتائج الاختبارات والدروس الأكثر إكمالاً — قابلة للتصدير CSV.', 'rp.error': 'تعذر تحميل التقارير.', 'rp.courses': 'الدورات', 'rp.students': 'الطلاب', 'rp.enrollments': 'التسجيلات', 'rp.completed': 'الإكمالات', 'rp.retention': 'الاحتفاظ حسب الدورة', 'rp.quizzes': 'نتائج الاختبارات', 'rp.lessons': 'الدروس الأكثر إكمالاً', 'rp.noCourses': 'لا دورات للتقرير بعد.', 'rp.noQuizzes': 'لا اختبارات في هذه الدورة.', 'rp.noLessons': 'لا إكمالات دروس مسجلة بعد.', 'rp.thCourse': 'الدورة', 'rp.thStatus': 'الحالة', 'rp.thEnrollments': 'التسجيلات', 'rp.thCompleted': 'مكتملة', 'rp.thRate': 'معدل الإكمال', 'rp.thProgress': 'متوسط التقدم', 'rp.thRating': 'متوسط التقييم', 'rp.thQuiz': 'اختبار', 'rp.thAttempts': 'المحاولات', 'rp.thAvgScore': 'المتوسط', 'rp.thPassRate': 'نسبة النجاح', 'rp.thLesson': 'الدرس', 'rp.thCompletions': 'الإكمالات',
   'ls.hint': 'أضف، حرر وعدّل ترتيب الدروس في أي من دوراتك.', 'ls.chooseCourse': 'اختر الدورة',
   'ls.empty': 'هذه الدورة لا تدرس بعد.', 'ls.needTitleCourse': 'اختر الدورة واكتب العنوان.', 'ls.course': 'دورة',
   'av.hint': 'الاختبارات والواجبات من دوراتك في مكان واحد.',
@@ -3769,6 +3784,7 @@ export const AR: Dict = {
   // v2.26 — الترتيب العام
   'n.ranking': 'الترتيب', 'rank.title': 'ترتيب الطلاب', 'rank.sub': 'أفضل 50 طالبًا بال نقاط على المنصة',
   'rank.empty': 'لا توجد نقمس مسجلة بعد — شارك للظهور هنا!', 'rank.hint': 'اكتسب النقاط من خلال إكمال الدروس والاختبارات وتقييم الدورات.',
+  'rank.byCategory': 'الترتيب حسب الفئة', 'rank.pickCategory': 'اختر الفئة', 'rank.global': 'عام', 'rank.catEmpty': 'لا نقاط في هذه الفئة بعد.', 'rank.catCourses': 'الدورات المكتملة', 'rank.catLessons': 'الدروس المكتملة', 'rank.catFormula': 'نقاط الفئة: 100 × الدورات المكتملة + 10 × الدروس المكتملة.',
   // v2.26 — التحقق من الشهادة
   'n.verify': 'التحقق من الشهادة', 'verify.title': 'التحقق من الشهادة', 'verify.sub': 'تحقق من صحة الشهادة بالرقم التسلسلي.',
   'verify.placeholder': 'الرمس التسلسلي (مثال: CRS-XXXX-XXXX)', 'verify.btn': 'التحقق',
@@ -4065,6 +4081,7 @@ export const AR: Dict = {
   'lty.assignment': 'واجب',
   'lty.live': 'درس مباشر',
   'n.assignments': 'الواجبات',
+  'n.calendar': 'التقويم',
   'asg.pageTitle': 'الواجبات',
   'asg.pageSub': 'واجبات عملية من الدورات المسجَّل فيها',
   'asg.empty': 'لا توجد واجبات في دوراتك بعد.',
@@ -4291,7 +4308,7 @@ export const AR: Dict = {
   'au.mailFailed': 'تعذر إرسال البريد الإلكتروني الآن. حاول مجددًا أو اتصل بالمسؤول.',
   'bl.category': 'الفئة', 'bl.categoryPh': 'مثال: أخبار، دروس…', 'bl.thumbnail': 'الصورة المصغرة',
   'th.look_neon': 'نيون', 'th.look_cyberpunk': 'سايبربانك', 'th.look_sunset': 'غروب الشمس', 'th.look_candy': 'حلوى', 'th.look_coffee': 'قهوة',
-  'th.look_sand': 'Arena', 'th.look_lavender': 'Lavanda', 'th.look_mint': 'Menta', 'th.look_slate': 'Pizarra',
+  'th.look_sand': 'الرمل', 'th.look_lavender': 'اللافندر', 'th.look_mint': 'النعناع', 'th.look_slate': 'الأردواز',
   'rep.title': 'التقارير',
   'rep.subtitle': 'مؤشرات ومبيعات ومستخدمون — صدّرها PDF عبر الطباعة.',
   'rep.printPdf': 'تصدير PDF',
@@ -4500,6 +4517,7 @@ export const AR: Dict = {
   'st.finalAmount': 'المبلغ بعد الخصم',
   'ad.couponAny': 'جميع الدورات (بدون قيود)',
   'ad.couponAnyCat': 'جميع الفئات (بدون قيود)',
+  'ad.couponAnyPath': 'أي مسار (قسائم الشهادات)', 'ad.couponPathLabel': 'المسار',
   'ad.couponReport': 'تقرير استخدام القسائم',
   'ad.couponNoUsage': 'لم تُستخدم أي قسيمة بعد',
   'qb.aiGenerate': 'التوليد بالذكاء الاصطناعي',
@@ -4581,6 +4599,7 @@ export const AR: Dict = {
   'co.aboutInstructor': 'عن المدرّب', 'co.students': 'طالب', 'co.notFound': 'الدورة غير موجودة',
   'co.needEnroll': 'يجب التسجيل في هذه الدورة للوصول إلى الدروس.',
   'co.free': 'مجاني', 'co.duration': 'المدة', 'co.workload': 'العبء الساعي', 'co.workloadHours': 'العبء الساعي (ساعات)', 'co.courseIncludes': 'تتضمن هذه الدورة',
+  'cert.couponPlaceholder': 'رمز القسيمة', 'cert.couponApply': 'تطبيق', 'cert.couponOk': 'تم تطبيق القسيمة — خصم {pct}%', 'cert.couponBad': 'القسيمة غير صالحة لهذا المسار', 'cert.couponFree': 'قسيمة 100% — تم إصدار الشهادة!',
   'au.forgotTitle': 'إعادة تعيين كلمة المرور', 'au.forgotSub': 'أدخل بريدك لاستلام رابط إعادة التعيين.',
   'au.forgotSend': 'إرسال رابط الاسترجاع', 'au.forgotSent': 'إذا كان البريد موجوداً في المنصة، أرسلنا رابط الاسترجاع.',
   'au.alreadyIn': 'أنت مسجل الدخول بالفعل.',
@@ -4615,8 +4634,9 @@ export const AR: Dict = {
   'st.uploadProof': 'إثبات الدفع', 'st.proofHint': 'صورة الإثبات (PNG، JPG — بحد أقصى 2 ميجابايت)',
   'st.sendPayment': 'إرسال الإثبات', 'st.noPayments': 'لا توجد مدفوعات مسجلة',
   'st.reference': 'المرجع', 'st.method': 'الطريقة', 'st.markComplete': 'وضع علامة مكتمل',
-  'st.lessonDone': 'Lección completada', 'st.globalProgress': 'Progreso global', 'st.globalProgressHint': '{done} de {total} lecciones completadas en tus cursos',
+  'st.lessonDone': 'تم إكمال الدرس', 'st.globalProgress': 'التقدم الإجمالي', 'st.globalProgressHint': 'أكملت {done} من {total} دروس في دوراتك',
   'st.speed': 'السرعة', 'st.skipBack': 'رجوع 10 ث', 'st.skipFwd': 'تقدم 10 ث', 'st.pip': 'نافذة مصغرة (PiP)', 'st.fullscreen': 'ملء الشاشة',
+  'qa.title': 'أسئلة الدرس', 'qa.placeholder': 'اكتب سؤالك عن هذا الدرس…', 'qa.ask': 'اسأل', 'qa.sent': 'تم إرسال السؤال — تم إشعار المدرب', 'qa.empty': 'لا أسئلة بعد — كن أول من يسأل.', 'qa.answered': 'تمت الإجابة', 'qa.waiting': 'بلا إجابة', 'qa.delete': 'حذف السؤال', 'qa.needSession': 'سجّل الدخول لطرح سؤال.', 'notes.title': 'دفتر الملاحظات', 'notes.placeholder': 'اكتب ملاحظاتك الخاصة عن هذا الدرس…', 'notes.saving': 'جارٍ الحفظ…', 'notes.saved': 'تم الحفظ', 'notes.save': 'احفظ', 'notes.privateHint': 'أنت وحده من يرى هذه الملاحظات.', 'notes.searchPlaceholder': 'ابحث في دفتر الدورة…', 'notes.empty': 'لا ملاحظات مطابقة.', 'notes.lesson': 'درس', 'notes.needSession': 'سجّل الدخول لاستخدام الدفتر.', 'cal.title': 'تقويم الدراسة', 'cal.prev': 'الشهر السابق', 'cal.next': 'الشهر التالي', 'cal.d0': 'أحد', 'cal.d1': 'إثن', 'cal.d2': 'ثلا', 'cal.d3': 'أرب', 'cal.d4': 'خمي', 'cal.d5': 'جمع', 'cal.d6': 'سبت', 'cal.hasAssignment': 'واجب يستحق في هذا اليوم', 'cal.hasLive': 'درس مباشر في هذا اليوم', 'cal.pickDay': 'اختر يوماً في التقويم', 'cal.noItems': 'لا مواعيد نهائية ولا دروس مباشرة في هذا اليوم.', 'rec.fromPath': 'التالي في المسار: {path}', 'rec.fromCategory': 'موصى به لك', 'rec.forYou': 'اقتراح لك', 'rec.open': 'عرض الدورة',
   'co.loadMore': 'تحميل المزيد',
   'gm.actChallenge': 'اكتمل التحدي',
   'st.completedLesson': 'اكتمل الدرس', 'st.nextLesson': 'الدرس التالي', 'st.prevLesson': 'الدرس السابق',
@@ -4734,6 +4754,7 @@ export const AR: Dict = {
   // لوحة الأوامر (⌘K)
   'cp.open': 'فتح البحث', 'cp.search': 'بحث…', 'cp.placeholder': 'ابحث عن الدورات والصفحات…',
   'cp.noResults': 'لا توجد نتائج.', 'cp.courses': 'الدورات', 'cp.pages': 'الصفحات', 'cp.account': 'الحساب',
+  'cp.searching': 'جارٍ البحث…', 'cp.paths': 'المسارات', 'cp.lessons': 'الدروس', 'cp.posts': 'مقالات المدونة',
   'cp.allCourses': 'عرض جميع الدورات',
   // تصدير CSV
   'ad.exportCsv': 'تصدير CSV',

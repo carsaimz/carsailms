@@ -92,9 +92,33 @@ export async function validateCoupon(
   client: SupabaseClient,
   code: string,
   courseId: string,
+  pathId?: string,
 ): Promise<CouponCheck> {
   const clean = String(code || '').trim().toUpperCase()
   if (!clean) return { ok: false, reason: 'Cupom vazio' }
+  // v2.50 — S-6: cupão de TRILHA (desconto na taxa do certificado da trilha)
+  if (pathId && !courseId) {
+    try {
+      const { data, error } = await client.from('coupons')
+        .select('id, code, discount_percent, max_uses, uses, valid_until, status, path_id')
+        .eq('code', clean).maybeSingle()
+      if (error || !data) return { ok: false, reason: 'Cupom indisponível' }
+      const c = data as unknown as Record<string, unknown>
+      if (Number(c.status) !== 1) return { ok: false, reason: 'Cupom inactivo' }
+      if (Number(c.discount_percent) <= 0) return { ok: false, reason: 'Cupom sem desconto' }
+      if (Number(c.uses) >= Number(c.max_uses)) return { ok: false, reason: 'Cupom esgotado' }
+      if (c.valid_until && new Date(String(c.valid_until)).getTime() < Date.now()) {
+        return { ok: false, reason: 'Cupom expirado' }
+      }
+      if (c.path_id && String(c.path_id) !== String(pathId)) {
+        return { ok: false, reason: 'Cupom não aplicável a esta trilha' }
+      }
+      if (!c.path_id) {
+        return { ok: false, reason: 'Cupom não aplicável a esta trilha' }
+      }
+      return { ok: true, discount: Number(c.discount_percent), coupon_id: String(c.id) }
+    } catch { return { ok: false, reason: 'Cupom indisponível' } }
+  }
   let coupon: Record<string, unknown> | null = null
   try {
     const { data, error } = await client.from('coupons')

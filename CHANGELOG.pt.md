@@ -1,3 +1,27 @@
+## [v2.50.0] — 2026-09-26
+
+### Novidades — Lote S completo (pedido do dono: "Continue com lote S e backlog")
+- feat: **dúvidas & respostas por aula (Q&A)** — a sala de aula ganha o painel "Dúvidas da aula": o estudante inscrito pergunta, o formador dono do curso (ou admin) responde no gestor de aulas (cartão "Dúvidas dos alunos" com contador de sem-resposta); a pergunta fica visível para a comunidade da aula, as respondidas em verde, as pendentes destacadas a âmbar; notificações automáticas para o formador (nova dúvida) e para o estudante (resposta publicada); o autor pode apagar a própria dúvida enquanto sem resposta (tabela nova `lesson_qa`)
+- feat: **caderno do estudante** — painel "Caderno" na sala de aula com notas PRIVADAS por aula: gravação automática (debounce 1,2 s) + botão Guardar, indicação "Guardado", e **pesquisa em todas as notas do curso** com salto directo para a aula (tabela nova `lesson_notes`, leitura/escrita restritas ao dono por RLS e pela API)
+- feat: **calendário do estudante** — página nova `student/calendar` com vista mensal (navegação anterior/seguinte, semana a começar na 2.ª feira): prazos de trabalhos (ponto laranja) e aulas ao vivo (ponto rosa), dia de hoje destacado, lista do dia com salto directo para a aula/trabalho (reaproveita prazos de `assignments` + `lessons.scheduled_at`)
+- feat: **relatórios do formador** — página nova `instructor/reports`: resumo (cursos/alunos/inscrições/conclusões), **retenção por curso** (taxa de conclusão + progresso médio + avaliação média), **resultados dos quizzes** (média, taxa de aprovação, tentativas) e **aulas mais assistidas** (top 15) — tudo com **exportação CSV** (BOM + `;`, abre direto no Excel)
+- feat: **certificados com QR Code → `/verify/<serial>`** — os QR dos certificados (curso e TRILHA) passam a apontar para o deep-link limpo `/verify/<serial>` que abre a verificação automaticamente (a rota `/verify?serial=` continua a funcionar); a trilha emitida agora também mostra QR no cartão
+- feat: **cupões para TRILHAS** — os cupões deixam de valer só para cursos: o admin cria cupões restritos a uma trilha (seletor novo no gestor de cupões) e o estudante aplica o código no pedido do certificado da trilha (desconto validado e aplicado NO SERVIDOR; cupão 100% emite o certificado logo, com pagamento a 0 MT aprovado automaticamente)
+
+### Novidades — Backlog implementado
+- feat: **pesquisa global unificada** — a pesquisa do cabeçalho (⌘K / Ctrl+K ou lupa) passa a procurar a sério: **cursos + trilhas + posts do blog + AULAS por título e conteúdo** (via `knowledge_chunks`, com excerto do trecho encontrado), agrupado e com debounce de 300 ms; aulas abrem na sala de aula
+- feat: **recomendação "próximo curso"** — quando o painel não tem curso a meio, mostra um cartão "Seguinte na trilha: X" (1.º curso por abrir da trilha activa) ou "Recomendado para ti" (melhor avaliado da categoria do último curso inscrito → destaque → mais recente), com nível, duração real e preço
+- feat: **ranking por categoria** — a página `/ranking` ganha a secção "Ranking por categoria": escolhe a categoria e vê o top 50 com pontuação própria (100 × cursos concluídos + 10 × aulas concluídas), ao lado do ranking global por pontos
+
+### Correcções de traduções (pedido do dono: "Confere traduções e suas chaves")
+- fix: **7 chaves da v2.47 tinham valores errados nas línguas FR/DE/AR/SW/ZH** (`st.lessonDone`, `st.globalProgress`, `st.globalProgressHint`, `th.look_sand/lavender/mint/slate`) — o script da v2.47 reiniciava o índice de língua por ficheiro e gravou PT/EN/ES nas secções francesa/alemã/árabe/suaíli/chinesa (ex.: francês via "Areia" em vez de "Sable"); todos os valores foram repostos nas traduções correctas; i18n-check 0 em falta nas 8 línguas e auditoria de uso: 0 chaves usadas-não-definidas
+
+### Técnico
+- feat: schema v2.50 — tabelas novas `lesson_qa` e `lesson_notes` (RLS: Q&A público-leitura/inserção pelo autor/resposta pelo dono do curso; notas owner-only) + coluna `coupons.path_id` — **RE-APLICA O SCHEMA** (Admin → Base de dados → "Reparar schema") para activar o Q&A, o caderno e os cupões de trilha
+- feat: API — políticas server-side para `lesson_qa` (inserir = inscrito; responder = dono do curso/admin; apagar = autor sem resposta ou admin) e `lesson_notes` (owner-only); notificações automáticas de Q&A; views novas: `lesson_qa_list`, `student_calendar`, `instructor_reports`, `global_search`, `next_course_rec`, `leaderboard_category`; `validateCoupon` aceita trilhas; rota `/api/coupon` valida cupão de trilha (base = `path_cert_fee`)
+- chore: i18n — +85 chaves × 8 línguas (qa.*, notes.*, cal.*, rec.*, cert.coupon*, rp.*, cp.*, rank.*, ad.coupon*, n.calendar); correção das 7 chaves v2.47; i18n-check 0 em falta
+- chore: bump 2.50.0 (`android-versionCode` 25000)
+
 ## [v2.49.0] — 2026-09-25
 
 ### Novidades

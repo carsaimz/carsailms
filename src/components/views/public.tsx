@@ -1283,7 +1283,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   // mais uma vez — garante o redirect "visitar /auth com sessão iniciada".
   useEffect(() => {
     if (sessionLoaded && !profile) refreshSession()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])  
 
   // v2.20: provedores activados no Supabase + erro do callback OAuth (se existir)
   useEffect(() => {
@@ -1295,7 +1295,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
         sessionStorage.removeItem('carsai:oauth-error')
       }
     } catch { /* ignore */ }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])  
 
   /** v2.20: inicia o fluxo OAuth do Supabase (redirect completo para o provedor).
    *  O retorno cai no useOAuthCallback (app-root) que conclui a sessão.
@@ -1927,12 +1927,31 @@ export function RankingPage() {
   const { t } = useI18n()
   const [rows, setRows] = useState<RankRow[] | null>(null)
   const { profile } = useApp()
+  // v2.50 — Backlog: ranking por categoria (além do global)
+  const [cats, setCats] = useState<{ id: string; name: string }[]>([])
+  const [catId, setCatId] = useState('global')
+  const [catRows, setCatRows] = useState<{ user_id: string; full_name: string; avatar_base64: string | null; completed_courses: number; completed_lessons: number; score: number }[] | null>(null)
+  const [catTitle, setCatTitle] = useState<string | null>(null)
 
   useEffect(() => {
     api.view<RankRow[]>('leaderboard', {})
       .then((r) => setRows(r.data || []))
       .catch(() => setRows([]))
+    api.data<{ id: string; name: string }[]>({ op: 'select', table: 'categories', order: { col: 'name' } })
+      .then((r) => setCats((r.data as unknown as { id: string; name: string }[]) || [])).catch(() => setCats([]))
   }, [])
+
+  useEffect(() => {
+    // setState diferido dentro do timeout — evita renders em cascata no efeito
+    const id = setTimeout(() => {
+      if (catId === 'global') { setCatRows(null); setCatTitle(null); return }
+      setCatRows(null)
+      api.view<{ user_id: string; full_name: string; avatar_base64: string | null; completed_courses: number; completed_lessons: number; score: number }[]>('leaderboard_category', { category_id: catId })
+        .then((r) => { setCatRows(r.data || []); setCatTitle((r as { category?: string | null }).category || null) })
+        .catch(() => setCatRows([]))
+    }, 0)
+    return () => clearTimeout(id)
+  }, [catId])
 
   if (!rows) return <Loading label={t('c.loading')} />
 
@@ -1989,6 +2008,41 @@ export function RankingPage() {
       )}
 
       <p className="text-xs text-muted-foreground text-center mt-8">{t('rank.hint')}</p>
+
+      {/* v2.50 — Backlog: ranking por CATEGORIA (100 pts/curso concluído + 10 pts/aula) */}
+      <div className="mt-10" data-testid="ranking-category">
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+          <h2 className="font-semibold">{t('rank.byCategory')}</h2>
+          <Select value={catId} onValueChange={setCatId}>
+            <SelectTrigger className="w-full sm:w-64" data-testid="ranking-cat-select"><SelectValue placeholder={t('rank.pickCategory')} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="global">{t('rank.global')}</SelectItem>
+              {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {catId !== 'global' && (
+          !catRows ? <Loading label={t('c.loading')} /> : catRows.length === 0 ? (
+            <Empty icon={Trophy} title={t('rank.catEmpty')} />
+          ) : (
+            <div className="rounded-2xl border divide-y overflow-hidden bg-card max-w-2xl mx-auto">
+              {catTitle && <p className="px-4 py-2.5 text-sm font-medium bg-secondary/40">{catTitle}</p>}
+              {catRows.map((r, i) => (
+                <div key={r.user_id} className={`flex items-center gap-3 px-4 py-3 ${profile?.id === r.user_id ? 'bg-primary/5' : ''}`} data-testid="rank-cat-row">
+                  <span className={`w-7 text-center font-bold text-sm shrink-0 ${i < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{i + 1}</span>
+                  <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-9 h-9 text-sm" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{r.full_name}</p>
+                    <p className="text-[11px] text-muted-foreground">{t('rank.catCourses')}: {r.completed_courses} · {t('rank.catLessons')}: {r.completed_lessons}</p>
+                  </div>
+                  <span className="font-bold text-primary text-sm shrink-0" dir="ltr">{r.score}</span>
+                </div>
+              ))}
+              <p className="px-4 py-2.5 text-[11px] text-muted-foreground">{t('rank.catFormula')}</p>
+            </div>
+          )
+        )}
+      </div>
     </div>
   )
 }
@@ -2005,10 +2059,10 @@ interface VerifyResult {
   kind?: 'course' | 'path'
 }
 
-export function VerifyPage() {
+export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
   const { t } = useI18n()
   const { route } = useApp()
-  const [serial, setSerial] = useState(route.params.serial || '')
+  const [serial, setSerial] = useState(initialSerial || route.params.serial || '')
   const [res, setRes] = useState<VerifyResult | null | undefined>(undefined) // undefined = ainda não pesquisou
   const [busy, setBusy] = useState(false)
 
@@ -2023,8 +2077,10 @@ export function VerifyPage() {
   }, [])
 
   // v2.26: verificação automática quando chega com ?serial= (deferida fora do efeito)
+  // v2.50 — S-5: também via deep-link /verify/<serial> (QR dos certificados)
+  const autoSerial = initialSerial || route.params.serial
   useEffect(() => {
-    const s = route.params.serial
+    const s = autoSerial
     if (!s) return
     const id = setTimeout(() => check(s), 0)
     return () => clearTimeout(id)

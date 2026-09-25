@@ -17,6 +17,18 @@
 
 ## ✅ Completed
 
+### v2.50 — Batch S complete + partial backlog + translation audit (2026-09-26)
+- [x] **Per-lesson Q&A**: "Lesson Q&A" panel in the classroom (enrolled student asks, course owner/admin answers in the lesson manager), unanswered highlighted, automatic two-way notifications, authors can delete their own unanswered question (new `lesson_qa` table)
+- [x] **Student notebook**: private per-lesson notes with autosave + search across course notes with a jump to the lesson (new `lesson_notes` table, owner-only)
+- [x] **Student calendar**: month view at `student/calendar` with assignment deadlines and live lessons, today highlighted, day list with direct jump
+- [x] **Instructor reports**: `instructor/reports` with per-course retention, quiz results and most-completed lessons — all exportable as CSV
+- [x] **QR certificates → `/verify/<serial>`**: clean deep link in course and path certificate QRs; issued path certificates now show a QR on the card too
+- [x] **Path coupons**: path-restricted coupon in the admin, applied to the path certificate with a server-validated discount; 100% issues instantly
+- [x] **Unified global search**: ⌘K searches courses, paths, posts and lessons (title + content via `knowledge_chunks`) with snippets
+- [x] **"Next course" recommendation**: dashboard card when no course is in progress (path → category → featured)
+- [x] **Ranking by category**: top 50 per category on `/ranking` (100 × courses + 10 × lessons completed)
+- [x] **Translations audited**: 7 keys from v2.47 that carried PT/EN/ES values in the FR/DE/AR/SW/ZH sections restored to the correct translations; i18n-check 0 missing ×8 languages; usage audit: 0 used-but-undefined keys
+
 ### v2.49 — instructor-declared workload + improved player (closes the old roadmap) (2026-09-25)
 - [x] **Workload by the instructor**: the instructor course form gains a "Workload (hours)" field (previously admin-only; sent in the payload and used platform-wide)
 - [x] **Improved video player (closes the last P2 item)**: direct video gets its own control bar — ±10 s skip, 0.75×–2× speed (applied to the element), PiP mini-window and fullscreen; YouTube keeps its native controls; i18n +4 keys ×8
@@ -202,12 +214,14 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (NEW roadmap)
+## 🔜 Next up (v2.50 roadmap)
 
-> The previous roadmap closed at v2.49: every item implementable without the owner's credentials has shipped.
-> Obsolete items closed: schema re-import (periodic — only when a release changes the schema; "Repair schema" card in Admin), real Supabase (in production all along), initial content (paths/courses/posts in production), MZN/USD rate (configurable since v2.33), video player (v2.49).
+> **Batch S SHIPPED in v2.50**: per-lesson Q&A, student notebook, monthly calendar, instructor reports with CSV, QR certificates at `/verify/<serial>` and path coupons — see "Completed".
+> **Backlog partially shipped in v2.50**: unified global search, "next course" recommendation and category ranking. What remains depends on credentials or is too large for one batch.
+> From the previous roadmap closed at v2.49: schema re-import became periodic ("Repair schema" card in Admin), real Supabase in production all along, initial content in production, MZN/USD rate configurable since v2.33, player shipped in v2.49.
 
 ### 🔑 Owner actions (need your credentials/device)
+- [ ] **Re-apply the v2.50 schema** (Admin → Database → "Repair schema") — creates the `lesson_qa` and `lesson_notes` tables and the `coupons.path_id` column that enable Q&A, the notebook and path coupons
 - [ ] Paste SMTP credentials (Gmail app-password) in **Settings → Email** + "Test SMTP" — unlocks transactional email and the end-to-end password-recovery test
 - [ ] Enter real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in **Settings → Payments** (checkout/confirm/webhook chain ready since v2.18; 100% coupons already grant automatic free enrolment)
 - [ ] (Optional) AI provider with your own key in **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — tip: OpenRouter has `:free` models
@@ -215,23 +229,19 @@
 - [ ] Test the password-recovery flow end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when there is an Apple Developer account
 
-### 📦 Batch S — next delivery (proposed, ready to build)
-- [ ] **Per-lesson Q&A**: student questions in the classroom answered by the instructor, unanswered highlighted (new `lesson_qa` table + notifications)
-- [ ] **Student notebook**: private per-lesson/course notes with search (never shared)
-- [ ] **Student calendar**: monthly view with assignment deadlines and live classes (reuses `student_deadlines`)
-- [ ] **Instructor reports**: retention (enrolments vs completions), average quiz grades, most-watched lessons, CSV export
-- [ ] **Certificates with QR code**: QR points to `/verify/<serial>` (course and path) on the certificate card
-- [ ] **Path coupons**: discount on the path certificate (today coupons only apply to courses)
+### 📦 Batch T — proposed next delivery
+- [ ] **PWA offline shell**: service worker caching visited pages + offline fallback page (installable and browsable without network)
+- [ ] **Weekly e-mail digest** (needs SMTP): week's deadlines, streak at risk, news from enrolled courses
+- [ ] **Q&A moderation panel**: next to the instructor's answers, the admin sees and moderates every question platform-wide (bulk hide/delete)
+- [ ] **Path certificate PDF download** (beyond the profile card, QR already included)
+- [ ] **Calendar notifications**: reminder on the day and 1 hour before live lessons (push + in-app notifications)
 
 ### 🧪 Next-phase backlog (prioritised ideas)
-- [ ] Unified global search (courses + paths + posts + lessons via `knowledge_chunks`)
-- [ ] "Next course" recommendation based on history and ongoing paths
-- [ ] Weekly e-mail digest (needs SMTP): week's deadlines, streak at risk, news
-- [ ] PWA offline shell: browse already-visited pages without network
 - [ ] AI-generated subtitles for direct videos (depends on an AI provider)
 - [ ] Institutional account management (sub-accounts/roles per class) — continuation of bulk-enroll v2.22
 - [ ] Shop: seasonal items/limited collections with real inventory (scarcity)
-- [ ] Category/path leaderboards (beyond global) with monthly badges
+- [ ] Monthly category badges (top 3 per category each month)
+- [ ] CarsaiBot suggested answers in Q&A (draft answer from `knowledge_chunks` for the instructor to approve)
 
 ---
 

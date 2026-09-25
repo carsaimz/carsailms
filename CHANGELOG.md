@@ -1,3 +1,27 @@
+## [v2.50.0] — 2026-09-26
+
+### New — Batch S complete (owner: "Continue com lote S e backlog")
+- feat: **per-lesson Q&A** — the classroom gains a "Lesson Q&A" panel: enrolled students ask, the course owner (or admin) answers from the lesson manager ("Student questions" card with an unanswered counter); questions are visible to the lesson community, answered ones in green, pending ones highlighted in amber; automatic notifications to the instructor (new question) and the student (answer published); authors can delete their own unanswered question (new `lesson_qa` table)
+- feat: **student notebook** — a "Notebook" panel in the classroom with PRIVATE per-lesson notes: autosave (1.2 s debounce) + Save button, "Saved" indicator, and **search across all course notes** with a jump straight to the lesson (new `lesson_notes` table, owner-only reads/writes enforced by RLS and the API)
+- feat: **student calendar** — new `student/calendar` page with a month view (prev/next navigation, weeks starting Monday): assignment due dates (orange dot) and live lessons (pink dot), today highlighted, day list jumps straight to the lesson/assignment (reuses `assignments` deadlines + `lessons.scheduled_at`)
+- feat: **instructor reports** — new `instructor/reports` page: summary (courses/students/enrollments/completions), **per-course retention** (completion rate + average progress + average rating), **quiz results** (average score, pass rate, attempts) and **most-completed lessons** (top 15) — all with **CSV export** (BOM + `;`, opens directly in Excel)
+- feat: **QR-code certificates → `/verify/<serial>`** — certificate QRs (course AND path) now point to the clean deep link `/verify/<serial>`, which runs verification automatically (the old `/verify?serial=` still works); issued path certificates now show a QR on the card too
+- feat: **coupons for PATHS** — coupons no longer apply to courses only: the admin can restrict a coupon to a path (new selector in the coupon manager) and students apply the code when requesting the path certificate (discount validated and applied SERVER-SIDE; a 100% coupon issues the certificate instantly with a 0 MT payment approved automatically)
+
+### New — Backlog shipped
+- feat: **unified global search** — the header search (⌘K / Ctrl+K or the magnifier) now really searches: **courses + paths + blog posts + LESSONS by title and content** (via `knowledge_chunks`, with a snippet of the match), grouped, with a 300 ms debounce; lessons open in the classroom
+- feat: **"next course" recommendation** — when the dashboard has no course in progress, a card shows "Next in path: X" (first un-enrolled course of the active path) or "Recommended for you" (best rated from the last course's category → featured → newest), with level, real duration and price
+- feat: **ranking by category** — `/ranking` gains a "Ranking by category" section: pick a category and see the top 50 with its own score (100 × completed courses + 10 × completed lessons), next to the global points ranking
+
+### Translation fixes (owner: "Confere traduções e suas chaves")
+- fix: **7 keys from v2.47 had wrong values in FR/DE/AR/SW/ZH** (`st.lessonDone`, `st.globalProgress`, `st.globalProgressHint`, `th.look_sand/lavender/mint/slate`) — the v2.47 script restarted its language index per file and wrote PT/EN/ES into the French/German/Arabic/Swahili/Chinese sections (e.g. French showed "Areia" instead of "Sable"); every value has been restored to the correct translation; i18n-check 0 missing across all 8 languages and usage audit: 0 used-but-undefined keys
+
+### Technical
+- feat: schema v2.50 — new `lesson_qa` and `lesson_notes` tables (RLS: Q&A public-read/author-insert/course-owner answer; notes owner-only) + `coupons.path_id` column — **RE-APPLY THE SCHEMA** (Admin → Database → "Repair schema") to enable Q&A, the notebook and path coupons
+- feat: API — server-side policies for `lesson_qa` (insert = enrolled; answer = course owner/admin; delete = author while unanswered or admin) and `lesson_notes` (owner-only); automatic Q&A notifications; new views: `lesson_qa_list`, `student_calendar`, `instructor_reports`, `global_search`, `next_course_rec`, `leaderboard_category`; `validateCoupon` accepts paths; `/api/coupon` validates path coupons (base = `path_cert_fee`)
+- chore: i18n — +85 keys × 8 languages (qa.*, notes.*, cal.*, rec.*, cert.coupon*, rp.*, cp.*, rank.*, ad.coupon*, n.calendar); fixed the 7 v2.47 keys; i18n-check 0 missing
+- chore: bump 2.50.0 (`android-versionCode` 25000)
+
 ## [v2.49.0] — 2026-09-25
 
 ### New

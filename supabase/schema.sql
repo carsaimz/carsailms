@@ -2955,5 +2955,75 @@ alter table points_ledger add constraint points_ledger_action_check
   check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
 
 -- ============================================================
+-- v2.50 — Lote S: Q&A por aula · Caderno do estudante · Cupões
+--         para trilhas (calendário e relatórios usam views)
+-- ============================================================
+
+-- ── S-1: Dúvidas & respostas por aula (comunidade da aula) ──
+-- Estudante pergunta (inscrição validada na API); formador dono do
+-- curso (ou admin) responde; a pergunta fica pública como conteúdo
+-- de aprendizagem (igual a reviews/comments).
+create table if not exists lesson_qa (
+  id uuid primary key default uuid_generate_v4(),
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  question text not null,
+  answer text,
+  answered_by uuid references profiles(id) on delete set null,
+  answered_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_lesson_qa_lesson on lesson_qa(lesson_id);
+create index if not exists idx_lesson_qa_course on lesson_qa(course_id);
+create index if not exists idx_lesson_qa_user on lesson_qa(user_id);
+alter table lesson_qa enable row level security;
+drop policy if exists "lqa_select" on lesson_qa;
+create policy "lqa_select" on lesson_qa for select using (true);
+drop policy if exists "lqa_insert" on lesson_qa;
+create policy "lqa_insert" on lesson_qa for insert with check (user_id = auth.uid());
+drop policy if exists "lqa_update" on lesson_qa;
+create policy "lqa_update" on lesson_qa for update using (
+  public.is_admin()
+  or exists (select 1 from courses c where c.id = lesson_qa.course_id and c.instructor_id = auth.uid())
+);
+drop policy if exists "lqa_delete" on lesson_qa;
+create policy "lqa_delete" on lesson_qa for delete using (
+  (user_id = auth.uid() and answered_at is null) or public.is_admin()
+);
+
+-- ── S-2: Caderno do estudante — notas privadas por aula ─────
+-- Nunca partilhadas: apenas o dono lê/altera (RLS owner-only e a
+-- API genérica aplica a mesma regra server-side).
+create table if not exists lesson_notes (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  content text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(user_id, lesson_id)
+);
+create index if not exists idx_lesson_notes_user on lesson_notes(user_id);
+create index if not exists idx_lesson_notes_course on lesson_notes(course_id);
+alter table lesson_notes enable row level security;
+drop policy if exists "ln_select" on lesson_notes;
+create policy "ln_select" on lesson_notes for select using (user_id = auth.uid());
+drop policy if exists "ln_insert" on lesson_notes;
+create policy "ln_insert" on lesson_notes for insert with check (user_id = auth.uid());
+drop policy if exists "ln_update" on lesson_notes;
+create policy "ln_update" on lesson_notes for update using (user_id = auth.uid());
+drop policy if exists "ln_delete" on lesson_notes;
+create policy "ln_delete" on lesson_notes for delete using (user_id = auth.uid());
+
+-- ── S-6: Cupões para TRILHAS — desconto no certificado ──────
+-- Hoje os cupões valem para cursos (course_id) e categorias
+-- (category_id); passa a valer também para a taxa do certificado
+-- de trilha (path_id). Um cupão fica exclusivo de um alvo.
+alter table coupons add column if not exists path_id uuid references learning_paths(id) on delete cascade;
+create index if not exists idx_coupons_path on coupons(path_id) where path_id is not null;
+
+-- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

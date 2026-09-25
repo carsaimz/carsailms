@@ -1,17 +1,26 @@
 // Carsai LMS — Command Palette (⌘K / Ctrl+K): pesquisa global e navegação rápida
-// Pesquisa cursos publicados (banco real) + navegação pelas páginas da plataforma.
+// v2.50 — Backlog: PESQUISA GLOBAL UNIFICADA — cursos + trilhas + posts + aulas
+// (títulos + conteúdo via knowledge_chunks), tudo numa só caixa. Sem texto,
+// mantém o comportamento antigo (páginas + últimos cursos publicados).
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search, Route, BookMarked,
   LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight, Sparkles, Crown, Trophy, BadgeCheck,
+  Loader2, Newspaper, PlayCircle,
 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { useApp } from '@/store/app'
 import { useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 
-interface CourseLite { id: string; title: string; is_free: boolean; price: number; discount_price?: number | null; currency: string }
+interface GlobalResults {
+  courses: { id: string; title: string; slug?: string | null; short_description?: string | null; is_free?: boolean; price?: number; level?: string }[]
+  paths: { id: string; title: string; slug?: string | null; short_description?: string | null }[]
+  posts: { id: string; title: string; slug?: string | null; excerpt?: string | null }[]
+  lessons: { lesson_id: string | null; title: string; course_id: string | null; course_title: string; snippet: string }[]
+}
+const EMPTY: GlobalResults = { courses: [], paths: [], posts: [], lessons: [] }
 
 export function CommandPalette({ buttonless = false }: { buttonless?: boolean } = {}) {
   const { t } = useI18n()
@@ -19,6 +28,10 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
   const profile = useApp((s) => s.profile)
   const [open, setOpen] = useState(false)
   const [courses, setCourses] = useState<CourseLite[]>([])
+  // v2.50: pesquisa global (com debounce de 300 ms)
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState<GlobalResults | null>(null)
+  const [searching, setSearching] = useState(false)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -45,6 +58,21 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
       .catch(() => {})
   }, [open, courses.length])
 
+  // v2.50: pesquisa global com debounce — cursos, trilhas, posts e aulas
+  // (setState diferido dentro do timeout — evita renders em cascata no efeito)
+  useEffect(() => {
+    const term = q.trim()
+    const id = setTimeout(() => {
+      if (!open || term.length < 2) { setResults(null); setSearching(false); return }
+      setSearching(true)
+      api.view<GlobalResults>('global_search', { q: term })
+        .then((r) => setResults(r.data || EMPTY))
+        .catch(() => setResults(EMPTY))
+        .finally(() => setSearching(false))
+    }, term.length >= 2 ? 300 : 0)
+    return () => clearTimeout(id)
+  }, [q, open])
+
   // fecha ao navegar (pushState interno, voltar/avançar do browser e links antigos #/)
   useEffect(() => {
     const close = () => setOpen(false)
@@ -60,6 +88,7 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
 
   const go = (path: string, params?: Record<string, string>) => { setOpen(false); navigate(path, params) }
   const courseIcon = <BookOpen className="w-4 h-4 text-muted-foreground" />
+  const hasResults = !!results && (results.courses.length > 0 || results.paths.length > 0 || results.posts.length > 0 || results.lessons.length > 0)
 
   const nav = [
     { key: 'n.home', path: 'home', Icon: Home },
@@ -100,11 +129,63 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
       )}
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder={t('cp.placeholder')} />
+        {/* v2.50: caixa de pesquisa — controlada para disparar a pesquisa global */}
+        <CommandInput placeholder={t('cp.placeholder')} value={q} onValueChange={setQ} data-testid="global-search-input" />
         <CommandList>
-          <CommandEmpty>{t('cp.noResults')}</CommandEmpty>
+          <CommandEmpty>
+            {q.trim().length >= 2 && !searching && !hasResults ? t('cp.noResults') : q.trim().length >= 2 && searching ? t('cp.searching') : t('cp.noResults')}
+          </CommandEmpty>
 
-          {courses.length > 0 && (
+          {/* ── resultados da pesquisa global (≥2 caracteres) ── */}
+          {results?.courses && results.courses.length > 0 && (
+            <CommandGroup heading={t('cp.courses')}>
+              {results.courses.map((c) => (
+                <CommandItem key={c.id} value={c.title} onSelect={() => go('course', { id: c.id })} className="gap-2" data-testid="gs-course">
+                  {courseIcon}
+                  <span className="truncate">{c.title}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{c.is_free ? t('co.free') : ''}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {results?.paths && results.paths.length > 0 && (
+            <CommandGroup heading={t('cp.paths')}>
+              {results.paths.map((p) => (
+                <CommandItem key={p.id} value={p.title} onSelect={() => go('path', { id: p.id })} className="gap-2" data-testid="gs-path">
+                  <Route className="w-4 h-4 text-muted-foreground" />
+                  <span className="truncate">{p.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {results?.lessons && results.lessons.length > 0 && (
+            <CommandGroup heading={t('cp.lessons')}>
+              {results.lessons.map((l, i) => (
+                <CommandItem key={`${l.lesson_id}-${i}`} value={`${l.title} ${l.course_title}`} onSelect={() => l.lesson_id && l.course_id && profile && go('student/learn', { course: l.course_id, l: l.lesson_id })} className="gap-2" data-testid="gs-lesson">
+                  <PlayCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{l.title}</span>
+                    {l.snippet
+                      ? <span className="block text-xs text-muted-foreground truncate">{l.snippet}</span>
+                      : l.course_title && <span className="block text-xs text-muted-foreground truncate">{l.course_title}</span>}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {results?.posts && results.posts.length > 0 && (
+            <CommandGroup heading={t('cp.posts')}>
+              {results.posts.map((p) => (
+                <CommandItem key={p.id} value={p.title} onSelect={() => go('post', { id: p.id })} className="gap-2" data-testid="gs-post">
+                  <Newspaper className="w-4 h-4 text-muted-foreground" />
+                  <span className="truncate">{p.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+
+          {/* ── estado por omissão (sem pesquisa): cursos recentes + páginas ── */}
+          {q.trim().length < 2 && courses.length > 0 && (
             <CommandGroup heading={t('cp.courses')}>
               {courses.slice(0, 10).map((c) => (
                 <CommandItem key={c.id} value={c.title} onSelect={() => go('course', { id: c.id })} className="gap-2">
@@ -119,15 +200,23 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
             </CommandGroup>
           )}
 
-          <CommandSeparator />
-          <CommandGroup heading={t('cp.pages')}>
-            {nav.map(({ key, path, Icon }) => (
-              <CommandItem key={path} value={`${t(key)} ${path}`} onSelect={() => go(path)} className="gap-2">
-                <Icon className="w-4 h-4 text-muted-foreground" />
-                {t(key)}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {q.trim().length >= 2 && searching && (
+            <div className="py-3 text-center"><Loader2 className="w-4 h-4 animate-spin inline-block text-muted-foreground" /></div>
+          )}
+
+          {q.trim().length < 2 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading={t('cp.pages')}>
+                {nav.map(({ key, path, Icon }) => (
+                  <CommandItem key={path} value={`${t(key)} ${path}`} onSelect={() => go(path)} className="gap-2">
+                    <Icon className="w-4 h-4 text-muted-foreground" />
+                    {t(key)}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
 
           <CommandSeparator />
           <CommandGroup heading={t('cp.account')}>
@@ -179,3 +268,5 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
     </>
   )
 }
+
+interface CourseLite { id: string; title: string; is_free: boolean; price: number; discount_price?: number | null; currency: string }

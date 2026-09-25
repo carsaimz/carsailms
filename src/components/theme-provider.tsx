@@ -89,11 +89,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const savedLook = (localStorage.getItem(LOOK_KEY) as ThemeLook) || 'classic'
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
     setModeState(savedMode)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
+     
     setAccentState(savedAccent)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
+     
     setLookState(savedLook)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- aplicação do tema guardado
+     
     apply(savedMode, savedAccent, savedLook)
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => { if ((localStorage.getItem(MODE_KEY) as ThemeMode) === 'system' || !localStorage.getItem(MODE_KEY)) apply('system', savedAccent, savedLook) }

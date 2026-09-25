@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fileToBase64 } from '@/lib/client'
+import QRCode from 'qrcode' // v2.50 — S-5: QR nos certificados de trilha
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
@@ -311,10 +312,30 @@ export function MyPathsPage() {
   const pathFee = Number(settings.path_cert_fee ?? 250)
   const [certFor, setCertFor] = useState<LearningPath | null>(null)
   const [certBusyId, setCertBusyId] = useState<string | null>(null)
+  // v2.50 — S-5: QR por certificado de trilha (deep-link /verify/<serial>)
+  const [qrMap, setQrMap] = useState<Record<string, string>>({})
 
   useEffect(() => {
     api.view<LearningPath[]>('paths_student').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
   }, [])
+
+  // v2.50 — S-5: gera o QR de cada certificado de trilha emitido
+  useEffect(() => {
+    const withSerial = (paths || []).filter((p) => p.path_cert_serial)
+    if (!withSerial.length) return
+    let alive = true
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    ;(async () => {
+      const map: Record<string, string> = {}
+      for (const p of withSerial) {
+        try {
+          map[p.path_cert_serial!] = await QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(p.path_cert_serial!)}`, { margin: 1, width: 220 })
+        } catch { /* ignore */ }
+      }
+      if (alive) setQrMap(map)
+    })()
+    return () => { alive = false }
+  }, [paths])
 
   // v2.35: emissão GRÁTIS (path_cert_fee = 0) — o servidor valida e emite
   const claimFreeCert = async (p: LearningPath) => {
@@ -393,6 +414,10 @@ export function MyPathsPage() {
                         <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('pc.issued')}</p>
                         <p className="text-xs text-muted-foreground font-mono" dir="ltr">{p.path_cert_serial}</p>
                       </div>
+                      {/* v2.50 — S-5: QR aponta para /verify/<serial> */}
+                      {qrMap[p.path_cert_serial!] && (
+                        <img src={qrMap[p.path_cert_serial!]} alt={`QR ${p.path_cert_serial}`} className="w-16 h-16 rounded-lg bg-white p-1 shrink-0" />
+                      )}
                       <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('verify', { serial: p.path_cert_serial! })}>{t('verify.btn')}</Button>
                     </div>
                   ) : (

@@ -187,6 +187,9 @@ export interface Coupon {
   status: number
   course_id?: string | null
   category_id?: string | null
+  // v2.50 — S-6: cupões também para trilhas (desconto no certificado)
+  path_id?: string | null
+  path_title?: string
   course_title?: string
   category_name?: string
   created_at: string

@@ -7,6 +7,7 @@ import {
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
+  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -412,6 +413,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen },
   { key: 'n.lessons', path: 'instructor/lessons', icon: ListVideo },
   { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck },
+  { key: 'n.reports', path: 'instructor/reports', icon: Table2 },
   { key: 'n.live', path: 'instructor/live', icon: Radio },
   { key: 'mt.nav', path: 'instructor/materials', icon: Package },
   { key: 'ky.nav', path: 'instructor/verification', icon: BadgeCheck },
@@ -1735,6 +1737,9 @@ export function InstructorLessons() {
         </div>
       )}
 
+      {/* v2.50 — S-1: dúvidas dos alunos neste curso (responder aqui) */}
+      {courseId && <InstructorQACard courseId={courseId} />}
+
       <LessonDialogShared state={lessonDialog} setState={setLessonDialog} quizzes={quizzes} subsList={subsList} setSubsList={setSubsList}
         dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date} onSave={saveLesson} t={t} />
     </div>
@@ -2177,6 +2182,237 @@ export function InstructorProfile() {
       <MyCosmeticsSection core={core} />
       <CollectionsSection certs={core.certs} pathCerts={core.pathCerts} badges={core.badges} />
       <ProfileEditCard core={core} shopHref="student/shop" />
+    </div>
+  )
+}
+
+// ─── v2.50 — S-1: dúvidas dos alunos (Q&A) — cartão no gestor de aulas ──
+type QACourseRow = {
+  id: string; lesson_id: string; lesson_title?: string; question: string
+  answer: string | null; answered_at: string | null; created_at: string
+  user_name: string; user_avatar: string | null
+}
+
+export function InstructorQACard({ courseId }: { courseId: string }) {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<QACourseRow[] | null>(null)
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback((cid: string) => {
+    if (!cid) return
+    api.view<QACourseRow[]>('lesson_qa_list', { course_id: cid }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }, [])
+  useEffect(() => { load(courseId) }, [courseId, load])
+
+  const answer = async (row: QACourseRow) => {
+    const text = (drafts[row.id] ?? row.answer ?? '').trim()
+    if (!text) return
+    setBusyId(row.id)
+    try {
+      await api.data({ op: 'update', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { answer: text } })
+      toast.success(t('qa.answeredToast'))
+      load(courseId)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  const unanswered = (rows || []).filter((r) => !r.answer).length
+
+  return (
+    <Card className="py-0" data-testid="instructor-qa">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.instructorTitle')}</h2>
+          {unanswered > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-unanswered">{t('qa.unansweredBadge').replace('{n}', String(unanswered))}</Badge>}
+        </div>
+        {rows === null ? <Loading /> : rows.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-1">{t('qa.instructorEmpty')}</p>
+        ) : (
+          <div className="space-y-3 max-h-[26rem] overflow-y-auto">
+            {rows.map((r) => (
+              <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
+                <div className="flex items-start gap-2.5">
+                  <span className="w-7 h-7 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-xs font-bold shrink-0">{(r.user_name || 'E').slice(0, 1).toUpperCase()}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground truncate">{r.user_name || 'Estudante'} · {r.lesson_title || '—'} · {fmtDate(r.created_at)}</p>
+                    <p className="text-sm mt-0.5 break-words">{r.question}</p>
+                  </div>
+                </div>
+                <Textarea
+                  value={drafts[r.id] ?? r.answer ?? ''}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}
+                  placeholder={t('qa.answerPlaceholder')}
+                  className="min-h-[56px] text-sm"
+                  data-testid={`qa-reply-${r.id}`}
+                />
+                <div className="flex items-center justify-between gap-2">
+                  {r.answer
+                    ? <p className="text-[11px] text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')} · {r.answered_at ? fmtDate(r.answered_at) : ''}</p>
+                    : <span />}
+                  <Button size="sm" variant={r.answer ? 'outline' : 'default'} disabled={busyId === r.id || !(drafts[r.id] ?? r.answer ?? '').trim()} onClick={() => answer(r)} data-testid={`qa-send-${r.id}`}>
+                    {busyId === r.id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('qa.reply')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── v2.50 — S-4: Relatórios do formador (retenção, quizzes, aulas + CSV) ──
+type RepCourse = { course_id: string; title: string; status: string; enrollments: number; completed: number; completion_rate: number; avg_progress: number; avg_rating: number | null; reviews_count: number }
+type RepQuiz = { quiz_id: string; title: string; course_title: string; attempts: number; avg_score: number | null; pass_rate: number | null }
+type RepLesson = { lesson_id: string; title: string; course_title: string; completions: number }
+type RepData = { summary: { courses: number; students: number; enrollments: number; completed: number }; perCourse: RepCourse[]; perQuiz: RepQuiz[]; perLesson: RepLesson[] }
+
+/** v2.50: exportação CSV no cliente (com BOM p/ Excel e ; como separador PT) */
+function downloadCsv(filename: string, headers: string[], rows: (string | number | null)[][]) {
+  const esc = (v: string | number | null) => {
+    const s = String(v ?? '')
+    return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows.map((r) => r.map(esc).join(';'))].join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export function InstructorReports() {
+  const { t } = useI18n()
+  const [data, setData] = useState<RepData | null>(null)
+  const [err, setErr] = useState(false)
+
+  useEffect(() => {
+    api.view<RepData>('instructor_reports').then((r) => setData(r.data || null)).catch(() => setErr(true))
+  }, [])
+
+  if (err) return <Empty icon={Table2} title={t('rp.error')} />
+  if (!data) return <Loading />
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-reports">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('rp.title')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('rp.hint')}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard icon={BookOpen} label={t('rp.courses')} value={String(data.summary.courses)} />
+        <StatCard icon={Users} label={t('rp.students')} value={String(data.summary.students)} />
+        <StatCard icon={GraduationCap} label={t('rp.enrollments')} value={String(data.summary.enrollments)} />
+        <StatCard icon={CheckCircle2} label={t('rp.completed')} value={String(data.summary.completed)} />
+      </div>
+
+      {/* retenção por curso */}
+      <Card className="py-0">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="font-semibold text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4 text-orange-500" /> {t('rp.retention')}</h2>
+            <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-cursos.csv',
+              [t('rp.thCourse'), t('rp.thStatus'), t('rp.thEnrollments'), t('rp.thCompleted'), t('rp.thRate'), t('rp.thProgress'), t('rp.thRating')],
+              data.perCourse.map((c) => [c.title, c.status, c.enrollments, c.completed, `${c.completion_rate}%`, `${c.avg_progress}%`, c.avg_rating ?? '']))}
+              data-testid="csv-courses">
+              <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
+            </Button>
+          </div>
+          {data.perCourse.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noCourses')}</p> : (
+            <div className="space-y-2">
+              {data.perCourse.map((c) => (
+                <div key={c.course_id} className="rounded-xl border p-3 flex flex-wrap items-center gap-3" data-testid="rp-course-row">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{c.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('rp.thEnrollments')}: {c.enrollments} · {t('rp.thCompleted')}: {c.completed} · ★ {c.avg_rating ?? '—'} ({c.reviews_count})
+                    </p>
+                  </div>
+                  <div className="w-40">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thRate')}</span><span className="tabular-nums">{c.completion_rate}%</span></div>
+                    <Progress value={c.completion_rate} className="h-1.5" />
+                  </div>
+                  <div className="w-40">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thProgress')}</span><span className="tabular-nums">{c.avg_progress}%</span></div>
+                    <Progress value={c.avg_progress} className="h-1.5" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        {/* médias por quiz */}
+        <Card className="py-0">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-orange-500" /> {t('rp.quizzes')}</h2>
+              <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-quizzes.csv',
+                [t('rp.thQuiz'), t('rp.thCourse'), t('rp.thAttempts'), t('rp.thAvgScore'), t('rp.thPassRate')],
+                data.perQuiz.map((q) => [q.title, q.course_title, q.attempts, q.avg_score ?? '', q.pass_rate != null ? `${q.pass_rate}%` : '']))}
+                data-testid="csv-quizzes">
+                <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
+              </Button>
+            </div>
+            {data.perQuiz.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noQuizzes')}</p> : (
+              <div className="space-y-2">
+                {data.perQuiz.map((q) => (
+                  <div key={q.quiz_id} className="rounded-xl border p-3 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{q.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">{q.course_title}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-sm font-semibold tabular-nums">{q.avg_score != null ? `${q.avg_score}%` : '—'}</p>
+                      <p className="text-[11px] text-muted-foreground">{t('rp.thAvgScore')} · {t('rp.thAttempts')}: {q.attempts}</p>
+                    </div>
+                    <div className="text-right shrink-0 w-14">
+                      <p className="text-sm font-semibold tabular-nums">{q.pass_rate != null ? `${q.pass_rate}%` : '—'}</p>
+                      <p className="text-[11px] text-muted-foreground">{t('rp.thPassRate')}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* aulas mais assistidas */}
+        <Card className="py-0">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-semibold text-sm flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('rp.lessons')}</h2>
+              <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-aulas.csv',
+                [t('rp.thLesson'), t('rp.thCourse'), t('rp.thCompletions')],
+                data.perLesson.map((l) => [l.title, l.course_title, l.completions]))}
+                data-testid="csv-lessons">
+                <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
+              </Button>
+            </div>
+            {data.perLesson.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noLessons')}</p> : (
+              <div className="space-y-2">
+                {data.perLesson.map((l, i) => (
+                  <div key={l.lesson_id} className="rounded-xl border p-3 flex items-center gap-3">
+                    <span className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${i < 3 ? 'bg-orange-500 text-white' : 'bg-secondary text-muted-foreground'}`}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{l.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">{l.course_title}</p>
+                    </div>
+                    <span className="text-sm font-semibold tabular-nums shrink-0" data-testid="rp-lesson-count">{l.completions}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

@@ -184,6 +184,7 @@ export const PT: Dict = {
 
   // v2.25 — navegação e páginas novas do formador
   'n.assessments': 'Avaliações', 'n.live': 'Ao vivo',
+  'qa.instructorTitle': 'Dúvidas dos alunos', 'qa.unansweredBadge': '{n} sem resposta', 'qa.instructorEmpty': 'Ainda sem dúvidas neste curso.', 'qa.answerPlaceholder': 'Escreve a tua resposta…', 'qa.answeredToast': 'Resposta publicada — o estudante foi notificado', 'qa.reply': 'Responder', 'rp.title': 'Relatórios do formador', 'rp.hint': 'Retenção, resultados de quizzes e aulas mais assistidas — exportável em CSV.', 'rp.error': 'Não foi possível carregar os relatórios.', 'rp.courses': 'Cursos', 'rp.students': 'Alunos', 'rp.enrollments': 'Inscrições', 'rp.completed': 'Conclusões', 'rp.retention': 'Retenção por curso', 'rp.quizzes': 'Resultados dos quizzes', 'rp.lessons': 'Aulas mais assistidas', 'rp.noCourses': 'Sem cursos para reportar ainda.', 'rp.noQuizzes': 'Sem quizzes neste curso.', 'rp.noLessons': 'Sem conclusões de aulas registadas ainda.', 'rp.thCourse': 'Curso', 'rp.thStatus': 'Estado', 'rp.thEnrollments': 'Inscrições', 'rp.thCompleted': 'Concluídos', 'rp.thRate': 'Taxa de conclusão', 'rp.thProgress': 'Progresso médio', 'rp.thRating': 'Avaliação média', 'rp.thQuiz': 'Quiz', 'rp.thAttempts': 'Tentativas', 'rp.thAvgScore': 'Média', 'rp.thPassRate': 'Aprovação', 'rp.thLesson': 'Aula', 'rp.thCompletions': 'Conclusões',
   'ls.hint': 'Adiciona, edita e reordena as aulas de qualquer curso teu.', 'ls.chooseCourse': 'Escolhe o curso',
   'ls.empty': 'Este curso ainda não tem aulas.', 'ls.needTitleCourse': 'Escolhe o curso e escreve o título.', 'ls.course': 'Curso',
   'av.hint': 'Quizzes e trabalhos dos teus cursos num só lugar.',
@@ -225,6 +226,7 @@ export const PT: Dict = {
   // v2.26 — Ranking público
   'n.ranking': 'Ranking', 'rank.title': 'Ranking de alunos', 'rank.sub': 'Os 50 alunos com mais pontos da plataforma',
   'rank.empty': 'Ainda não há pontos registados — participa para aparecer aqui!', 'rank.hint': 'Ganha pontos concluindo aulas, testes e avaliando cursos.',
+  'rank.byCategory': 'Ranking por categoria', 'rank.pickCategory': 'Escolhe a categoria', 'rank.global': 'Global', 'rank.catEmpty': 'Ainda sem pontuação nesta categoria.', 'rank.catCourses': 'Cursos concluídos', 'rank.catLessons': 'Aulas concluídas', 'rank.catFormula': 'Pontos na categoria: 100 × cursos concluídos + 10 × aulas concluídas.',
   // v2.26 — Verificar certificado
   'n.verify': 'Verificar certificado', 'verify.title': 'Verificar certificado', 'verify.sub': 'Confirma a autenticidade de um certificado pelo número de série.',
   'verify.placeholder': 'Número de série (ex.: CRS-XXXX-XXXX)', 'verify.btn': 'Verificar',
@@ -523,6 +525,7 @@ export const PT: Dict = {
   'lty.assignment': 'Trabalho',
   'lty.live': 'Aula ao vivo',
   'n.assignments': 'Trabalhos',
+  'n.calendar': 'Calendário',
   'asg.pageTitle': 'Trabalhos',
   'asg.pageSub': 'Trabalhos práticos dos cursos em que estás inscrito',
   'asg.empty': 'Ainda não há trabalhos nos teus cursos.',
@@ -958,6 +961,7 @@ export const PT: Dict = {
   'st.finalAmount': 'Valor com desconto',
   'ad.couponAny': 'Todos os cursos (sem restrição)',
   'ad.couponAnyCat': 'Todas as categorias (sem restrição)',
+  'ad.couponAnyPath': 'Qualquer trilha (cupões de certificado)', 'ad.couponPathLabel': 'Trilha',
   'ad.couponReport': 'Relatório de uso de cupons',
   'ad.couponNoUsage': 'Nenhum cupom utilizado ainda',
   'qb.aiGenerate': 'Gerar com IA',
@@ -1041,6 +1045,7 @@ export const PT: Dict = {
   'co.aboutInstructor': 'Sobre o formador', 'co.students': 'estudantes', 'co.notFound': 'Curso não encontrado',
   'co.needEnroll': 'Precisa de se inscrever neste curso para aceder às aulas.',
   'co.free': 'Grátis', 'co.duration': 'Duração', 'co.workload': 'Carga horária', 'co.workloadHours': 'Carga horária (horas)', 'co.courseIncludes': 'Este curso inclui',
+  'cert.couponPlaceholder': 'Código de cupão', 'cert.couponApply': 'Aplicar', 'cert.couponOk': 'Cupão aplicado — {pct}% de desconto', 'cert.couponBad': 'Cupão inválido para esta trilha', 'cert.couponFree': 'Cupão de 100% — certificado emitido!',
   'co.lifetime': 'Progresso guardado', 'co.certIncluded': 'Certificado de conclusão',
   'co.supportIncluded': 'Suporte do formador', 'co.quizIncluded': 'Testes de conhecimento',
   // blog
@@ -1081,6 +1086,7 @@ export const PT: Dict = {
   'st.reference': 'Referência', 'st.method': 'Método', 'st.markComplete': 'Marcar como concluída',
   'st.lessonDone': 'Aula concluída', 'st.globalProgress': 'Progresso global', 'st.globalProgressHint': '{done} de {total} aulas concluídas nos teus cursos',
   'st.speed': 'Velocidade', 'st.skipBack': 'Recuar 10 s', 'st.skipFwd': 'Avançar 10 s', 'st.pip': 'Mini-janela (PiP)', 'st.fullscreen': 'Ecrã inteiro',
+  'qa.title': 'Dúvidas da aula', 'qa.placeholder': 'Escreve a tua dúvida sobre esta aula…', 'qa.ask': 'Colocar dúvida', 'qa.sent': 'Dúvida enviada — o formador foi notificado', 'qa.empty': 'Ainda sem dúvidas — sê o primeiro a perguntar.', 'qa.answered': 'Respondido', 'qa.waiting': 'Sem resposta', 'qa.delete': 'Apagar dúvida', 'qa.needSession': 'Entra na tua conta para perguntar.', 'notes.title': 'Caderno', 'notes.placeholder': 'Escreve as tuas notas desta aula (privadas)…', 'notes.saving': 'A guardar…', 'notes.saved': 'Guardado', 'notes.save': 'Guardar', 'notes.privateHint': 'Só tu vês estas notas.', 'notes.searchPlaceholder': 'Pesquisar no caderno do curso…', 'notes.empty': 'Sem notas que correspondam.', 'notes.lesson': 'Aula', 'notes.needSession': 'Entra na tua conta para usar o caderno.', 'cal.title': 'Calendário de estudos', 'cal.prev': 'Mês anterior', 'cal.next': 'Mês seguinte', 'cal.d0': 'Dom', 'cal.d1': 'Seg', 'cal.d2': 'Ter', 'cal.d3': 'Qua', 'cal.d4': 'Qui', 'cal.d5': 'Sex', 'cal.d6': 'Sáb', 'cal.hasAssignment': 'Trabalho com prazo neste dia', 'cal.hasLive': 'Aula ao vivo neste dia', 'cal.pickDay': 'Escolhe um dia no calendário', 'cal.noItems': 'Sem prazos nem aulas ao vivo neste dia.', 'rec.fromPath': 'Seguinte na trilha: {path}', 'rec.fromCategory': 'Recomendado para ti', 'rec.forYou': 'Sugestão para ti', 'rec.open': 'Ver curso',
   'co.loadMore': 'Carregar mais',
   'gm.actChallenge': 'Desafio concluído',
   'st.completedLesson': 'Aula concluída', 'st.nextLesson': 'Próxima aula', 'st.prevLesson': 'Aula anterior',
@@ -1281,6 +1287,7 @@ export const PT: Dict = {
   // command palette (⌘K)
   'cp.open': 'Abrir pesquisa', 'cp.search': 'Pesquisar…', 'cp.placeholder': 'Pesquisar cursos e páginas…',
   'cp.noResults': 'Sem resultados.', 'cp.courses': 'Cursos', 'cp.pages': 'Páginas', 'cp.account': 'Conta',
+  'cp.searching': 'A pesquisar…', 'cp.paths': 'Trilhas', 'cp.lessons': 'Aulas', 'cp.posts': 'Posts do blog',
   'cp.allCourses': 'Ver todos os cursos',
   // exportação CSV
   'ad.exportCsv': 'Exportar CSV',
@@ -1912,6 +1919,7 @@ export const EN: Dict = {
 
   // v2.25 — instructor navigation and new pages
   'n.assessments': 'Assessments', 'n.live': 'Live',
+  'qa.instructorTitle': 'Student questions', 'qa.unansweredBadge': '{n} unanswered', 'qa.instructorEmpty': 'No questions in this course yet.', 'qa.answerPlaceholder': 'Write your answer…', 'qa.answeredToast': 'Answer published — the student was notified', 'qa.reply': 'Reply', 'rp.title': 'Instructor reports', 'rp.hint': 'Retention, quiz results and most-completed lessons — exportable as CSV.', 'rp.error': 'Reports could not be loaded.', 'rp.courses': 'Courses', 'rp.students': 'Students', 'rp.enrollments': 'Enrollments', 'rp.completed': 'Completions', 'rp.retention': 'Retention by course', 'rp.quizzes': 'Quiz results', 'rp.lessons': 'Most-completed lessons', 'rp.noCourses': 'No courses to report yet.', 'rp.noQuizzes': 'No quizzes in this course.', 'rp.noLessons': 'No lesson completions recorded yet.', 'rp.thCourse': 'Course', 'rp.thStatus': 'Status', 'rp.thEnrollments': 'Enrollments', 'rp.thCompleted': 'Completed', 'rp.thRate': 'Completion rate', 'rp.thProgress': 'Avg. progress', 'rp.thRating': 'Avg. rating', 'rp.thQuiz': 'Quiz', 'rp.thAttempts': 'Attempts', 'rp.thAvgScore': 'Avg. score', 'rp.thPassRate': 'Pass rate', 'rp.thLesson': 'Lesson', 'rp.thCompletions': 'Completions',
   'ls.hint': 'Add, edit and reorder lessons in any of your courses.', 'ls.chooseCourse': 'Choose the course',
   'ls.empty': 'This course has no lessons yet.', 'ls.needTitleCourse': 'Choose a course and type the title.', 'ls.course': 'Course',
   'av.hint': 'Quizzes and assignments from your courses in one place.',
@@ -1953,6 +1961,7 @@ export const EN: Dict = {
   // v2.26 — Public ranking
   'n.ranking': 'Ranking', 'rank.title': 'Student ranking', 'rank.sub': 'The 50 students with the most points on the platform',
   'rank.empty': 'No points recorded yet — participate to appear here!', 'rank.hint': 'Earn points by completing lessons, quizzes and reviewing courses.',
+  'rank.byCategory': 'Ranking by category', 'rank.pickCategory': 'Pick a category', 'rank.global': 'Global', 'rank.catEmpty': 'No scores in this category yet.', 'rank.catCourses': 'Completed courses', 'rank.catLessons': 'Completed lessons', 'rank.catFormula': 'Category points: 100 × completed courses + 10 × completed lessons.',
   // v2.26 — Verify certificate
   'n.verify': 'Verify certificate', 'verify.title': 'Verify certificate', 'verify.sub': 'Confirm the authenticity of a certificate by its serial number.',
   'verify.placeholder': 'Serial number (e.g. CRS-XXXX-XXXX)', 'verify.btn': 'Verify',
@@ -2249,6 +2258,7 @@ export const EN: Dict = {
   'lty.assignment': 'Assignment',
   'lty.live': 'Live lesson',
   'n.assignments': 'Assignments',
+  'n.calendar': 'Calendar',
   'asg.pageTitle': 'Assignments',
   'asg.pageSub': 'Practical assignments from the courses you\'re enrolled in',
   'asg.empty': 'No assignments in your courses yet.',
@@ -2684,6 +2694,7 @@ export const EN: Dict = {
   'st.finalAmount': 'Discounted amount',
   'ad.couponAny': 'All courses (no restriction)',
   'ad.couponAnyCat': 'All categories (no restriction)',
+  'ad.couponAnyPath': 'Any path (certificate coupons)', 'ad.couponPathLabel': 'Path',
   'ad.couponReport': 'Coupon usage report',
   'ad.couponNoUsage': 'No coupon used yet',
   'qb.aiGenerate': 'Generate with AI',
@@ -2765,6 +2776,7 @@ export const EN: Dict = {
   'co.aboutInstructor': 'About the instructor', 'co.students': 'students', 'co.notFound': 'Course not found',
   'co.needEnroll': 'You need to enroll in this course to access the lessons.',
   'co.free': 'Free', 'co.duration': 'Duration', 'co.workload': 'Workload', 'co.workloadHours': 'Workload (hours)', 'co.courseIncludes': 'This course includes',
+  'cert.couponPlaceholder': 'Coupon code', 'cert.couponApply': 'Apply', 'cert.couponOk': 'Coupon applied — {pct}% off', 'cert.couponBad': 'Coupon invalid for this path', 'cert.couponFree': '100% coupon — certificate issued!',
   'co.lifetime': 'Saved progress', 'co.certIncluded': 'Completion certificate', 'co.supportIncluded': 'Instructor support',
   'co.quizIncluded': 'Knowledge quizzes',
   'bl.title': 'Carsai Blog', 'bl.sub': 'News, tips and updates', 'bl.readMore': 'Read more',
@@ -2801,6 +2813,7 @@ export const EN: Dict = {
   'st.reference': 'Reference', 'st.method': 'Method', 'st.markComplete': 'Mark as complete',
   'st.lessonDone': 'Lesson complete', 'st.globalProgress': 'Overall progress', 'st.globalProgressHint': '{done} of {total} lessons completed across your courses',
   'st.speed': 'Speed', 'st.skipBack': 'Back 10 s', 'st.skipFwd': 'Forward 10 s', 'st.pip': 'Mini-player (PiP)', 'st.fullscreen': 'Fullscreen',
+  'qa.title': 'Lesson Q&A', 'qa.placeholder': 'Write your question about this lesson…', 'qa.ask': 'Ask', 'qa.sent': 'Question sent — the instructor was notified', 'qa.empty': 'No questions yet — be the first to ask.', 'qa.answered': 'Answered', 'qa.waiting': 'Unanswered', 'qa.delete': 'Delete question', 'qa.needSession': 'Sign in to ask a question.', 'notes.title': 'Notebook', 'notes.placeholder': 'Write your private notes for this lesson…', 'notes.saving': 'Saving…', 'notes.saved': 'Saved', 'notes.save': 'Save', 'notes.privateHint': 'Only you can see these notes.', 'notes.searchPlaceholder': 'Search course notes…', 'notes.empty': 'No matching notes.', 'notes.lesson': 'Lesson', 'notes.needSession': 'Sign in to use the notebook.', 'cal.title': 'Study calendar', 'cal.prev': 'Previous month', 'cal.next': 'Next month', 'cal.d0': 'Sun', 'cal.d1': 'Mon', 'cal.d2': 'Tue', 'cal.d3': 'Wed', 'cal.d4': 'Thu', 'cal.d5': 'Fri', 'cal.d6': 'Sat', 'cal.hasAssignment': 'Assignment due this day', 'cal.hasLive': 'Live lesson this day', 'cal.pickDay': 'Pick a day in the calendar', 'cal.noItems': 'No deadlines or live lessons this day.', 'rec.fromPath': 'Next in path: {path}', 'rec.fromCategory': 'Recommended for you', 'rec.forYou': 'Suggestion for you', 'rec.open': 'View course',
   'co.loadMore': 'Load more',
   'gm.actChallenge': 'Challenge completed',
   'st.completedLesson': 'Lesson completed', 'st.nextLesson': 'Next lesson', 'st.prevLesson': 'Previous lesson',
@@ -2991,6 +3004,7 @@ export const EN: Dict = {
   // command palette (⌘K)
   'cp.open': 'Open search', 'cp.search': 'Search…', 'cp.placeholder': 'Search courses and pages…',
   'cp.noResults': 'No results found.', 'cp.courses': 'Courses', 'cp.pages': 'Pages', 'cp.account': 'Account',
+  'cp.searching': 'Searching…', 'cp.paths': 'Paths', 'cp.lessons': 'Lessons', 'cp.posts': 'Blog posts',
   'cp.allCourses': 'See all courses',
   // CSV export
   'ad.exportCsv': 'Export CSV',
@@ -3622,6 +3636,7 @@ export const ES: Dict = {
 
   // v2.25 — navegación y páginas nuevas del instructor
   'n.assessments': 'Evaluaciones', 'n.live': 'En vivo',
+  'qa.instructorTitle': 'Preguntas de los alumnos', 'qa.unansweredBadge': '{n} sin respuesta', 'qa.instructorEmpty': 'Aún sin preguntas en este curso.', 'qa.answerPlaceholder': 'Escribe tu respuesta…', 'qa.answeredToast': 'Respuesta publicada — el estudiante fue notificado', 'qa.reply': 'Responder', 'rp.title': 'Informes del instructor', 'rp.hint': 'Retención, resultados de quizzes y lecciones más completadas — exportable en CSV.', 'rp.error': 'No se pudieron cargar los informes.', 'rp.courses': 'Cursos', 'rp.students': 'Alumnos', 'rp.enrollments': 'Inscripciones', 'rp.completed': 'Completados', 'rp.retention': 'Retención por curso', 'rp.quizzes': 'Resultados de quizzes', 'rp.lessons': 'Lecciones más completadas', 'rp.noCourses': 'Sin cursos para informar aún.', 'rp.noQuizzes': 'Sin quizzes en este curso.', 'rp.noLessons': 'Sin completaciones de lecciones aún.', 'rp.thCourse': 'Curso', 'rp.thStatus': 'Estado', 'rp.thEnrollments': 'Inscripciones', 'rp.thCompleted': 'Completados', 'rp.thRate': 'Tasa de finalización', 'rp.thProgress': 'Progreso medio', 'rp.thRating': 'Valoración media', 'rp.thQuiz': 'Quiz', 'rp.thAttempts': 'Intentos', 'rp.thAvgScore': 'Media', 'rp.thPassRate': 'Aprobación', 'rp.thLesson': 'Lección', 'rp.thCompletions': 'Completaciones',
   'ls.hint': 'Añade, edita y reordena las lecciones de cualquier curso tuyo.', 'ls.chooseCourse': 'Elige el curso',
   'ls.empty': 'Este curso todavía no tiene lecciones.', 'ls.needTitleCourse': 'Elige el curso y escribe el título.', 'ls.course': 'Curso',
   'av.hint': 'Evaluaciones y trabajos de tus cursos en un solo lugar.',
@@ -3663,6 +3678,7 @@ export const ES: Dict = {
   // v2.26 — Ranking público
   'n.ranking': 'Ranking', 'rank.title': 'Ranking de estudiantes', 'rank.sub': 'Los 50 estudiantes con más puntos de la plataforma',
   'rank.empty': 'Todavía no hay puntos — ¡participa para aparecer aquí!', 'rank.hint': 'Gana puntos completando lecciones, tests y valorando cursos.',
+  'rank.byCategory': 'Ranking por categoría', 'rank.pickCategory': 'Elige la categoría', 'rank.global': 'Global', 'rank.catEmpty': 'Aún sin puntuaciones en esta categoría.', 'rank.catCourses': 'Cursos completados', 'rank.catLessons': 'Lecciones completadas', 'rank.catFormula': 'Puntos en la categoría: 100 × cursos completados + 10 × lecciones completadas.',
   // v2.26 — Verificar certificado
   'n.verify': 'Verificar certificado', 'verify.title': 'Verificar certificado', 'verify.sub': 'Confirma la autenticidad de un certificado por su número de serie.',
   'verify.placeholder': 'Número de serie (ej.: CRS-XXXX-XXXX)', 'verify.btn': 'Verificar',
@@ -3959,6 +3975,7 @@ export const ES: Dict = {
   'lty.assignment': 'Trabajo',
   'lty.live': 'Clase en vivo',
   'n.assignments': 'Trabajos',
+  'n.calendar': 'Calendario',
   'asg.pageTitle': 'Trabajos',
   'asg.pageSub': 'Trabajos prácticos de los cursos en los que estás inscrito',
   'asg.empty': 'Todavía no hay trabajos en tus cursos.',
@@ -4394,6 +4411,7 @@ export const ES: Dict = {
   'st.finalAmount': 'Importe con descuento',
   'ad.couponAny': 'Todos los cursos (sin restricción)',
   'ad.couponAnyCat': 'Todas las categorías (sin restricción)',
+  'ad.couponAnyPath': 'Cualquier ruta (cupones de certificado)', 'ad.couponPathLabel': 'Ruta',
   'ad.couponReport': 'Informe de uso de cupones',
   'ad.couponNoUsage': 'Ningún cupón utilizado todavía',
   'qb.aiGenerate': 'Generar con IA',
@@ -4475,6 +4493,7 @@ export const ES: Dict = {
   'co.aboutInstructor': 'Sobre el instructor', 'co.students': 'estudiantes', 'co.notFound': 'Curso no encontrado',
   'co.needEnroll': 'Necesitas inscribirte en este curso para acceder a las lecciones.',
   'co.free': 'Gratis', 'co.duration': 'Duración', 'co.workload': 'Carga horaria', 'co.workloadHours': 'Carga horaria (horas)', 'co.courseIncludes': 'Este curso incluye',
+  'cert.couponPlaceholder': 'Código de cupón', 'cert.couponApply': 'Aplicar', 'cert.couponOk': 'Cupón aplicado — {pct}% de descuento', 'cert.couponBad': 'Cupón inválido para esta ruta', 'cert.couponFree': 'Cupón del 100% — ¡certificado emitido!',
   'au.forgotTitle': 'Recuperar contraseña', 'au.forgotSub': 'Introduce tu correo para recibir un enlace de restablecimiento.',
   'au.forgotSend': 'Enviar enlace de recuperación', 'au.forgotSent': 'Si el correo existe en la plataforma, enviamos un enlace de recuperación.',
   'au.alreadyIn': 'Ya tienes la sesión iniciada.',
@@ -4511,6 +4530,7 @@ export const ES: Dict = {
   'st.reference': 'Referencia', 'st.method': 'Método', 'st.markComplete': 'Marcar como completada',
   'st.lessonDone': 'Lección completada', 'st.globalProgress': 'Progreso global', 'st.globalProgressHint': '{done} de {total} lecciones completadas en tus cursos',
   'st.speed': 'Velocidad', 'st.skipBack': 'Retroceder 10 s', 'st.skipFwd': 'Avanzar 10 s', 'st.pip': 'Mini-ventana (PiP)', 'st.fullscreen': 'Pantalla completa',
+  'qa.title': 'Preguntas de la lección', 'qa.placeholder': 'Escribe tu pregunta sobre esta lección…', 'qa.ask': 'Preguntar', 'qa.sent': 'Pregunta enviada — el instructor fue notificado', 'qa.empty': 'Aún sin preguntas — sé el primero en preguntar.', 'qa.answered': 'Respondido', 'qa.waiting': 'Sin respuesta', 'qa.delete': 'Eliminar pregunta', 'qa.needSession': 'Inicia sesión para preguntar.', 'notes.title': 'Cuaderno', 'notes.placeholder': 'Escribe tus notas privadas de esta lección…', 'notes.saving': 'Guardando…', 'notes.saved': 'Guardado', 'notes.save': 'Guardar', 'notes.privateHint': 'Solo tú ves estas notas.', 'notes.searchPlaceholder': 'Buscar en el cuaderno del curso…', 'notes.empty': 'Sin notas coincidentes.', 'notes.lesson': 'Lección', 'notes.needSession': 'Inicia sesión para usar el cuaderno.', 'cal.title': 'Calendario de estudio', 'cal.prev': 'Mes anterior', 'cal.next': 'Mes siguiente', 'cal.d0': 'Dom', 'cal.d1': 'Lun', 'cal.d2': 'Mar', 'cal.d3': 'Mié', 'cal.d4': 'Jue', 'cal.d5': 'Vie', 'cal.d6': 'Sáb', 'cal.hasAssignment': 'Trabajo con plazo este día', 'cal.hasLive': 'Clase en vivo este día', 'cal.pickDay': 'Elige un día en el calendario', 'cal.noItems': 'Sin plazos ni clases en vivo este día.', 'rec.fromPath': 'Siguiente en la ruta: {path}', 'rec.fromCategory': 'Recomendado para ti', 'rec.forYou': 'Sugerencia para ti', 'rec.open': 'Ver curso',
   'co.loadMore': 'Cargar más',
   'gm.actChallenge': 'Desafío completado',
   'st.completedLesson': 'Lección completada', 'st.nextLesson': 'Siguiente lección', 'st.prevLesson': 'Lección anterior',
@@ -4628,6 +4648,7 @@ export const ES: Dict = {
   // command palette (⌘K)
   'cp.open': 'Abrir búsqueda', 'cp.search': 'Buscar…', 'cp.placeholder': 'Buscar cursos y páginas…',
   'cp.noResults': 'Sin resultados.', 'cp.courses': 'Cursos', 'cp.pages': 'Páginas', 'cp.account': 'Cuenta',
+  'cp.searching': 'Buscando…', 'cp.paths': 'Rutas', 'cp.lessons': 'Lecciones', 'cp.posts': 'Entradas del blog',
   'cp.allCourses': 'Ver todos los cursos',
   // exportación CSV
   'ad.exportCsv': 'Exportar CSV',

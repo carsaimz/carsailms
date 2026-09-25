@@ -7,6 +7,7 @@ import {
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
+  MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
-import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
@@ -45,6 +46,8 @@ export function StudentDashboard() {
   const [deadlines, setDeadlines] = useState<{ kind: string; title: string; course_title: string; course_id: string; lesson_id: string; at: string }[]>([])
   // v2.26: favoritos (wishlist)
   const [favs, setFavs] = useState<{ id: string; course_id: string; course: { id: string; title: string; slug?: string; price: number; discount_price: number | null; currency: string; is_free: boolean; short_description?: string | null } | null }[]>([])
+  // v2.50 — Backlog: recomendação "próximo curso" (trilha → categoria → destaque)
+  const [rec, setRec] = useState<{ id: string; title: string; short_description?: string | null; thumbnail_base64?: string | null; is_free: boolean; price: number; discount_price: number | null; level: string; lesson_min: number; source: string; path_title: string | null } | null | undefined>(undefined)
 
   useEffect(() => {
     if (!profile) return
@@ -55,6 +58,8 @@ export function StudentDashboard() {
     api.view<typeof deadlines>('student_deadlines').then((r) => setDeadlines(r.data || [])).catch(() => setDeadlines([]))
     // v2.26: favoritos (silencioso)
     api.view<typeof favs>('wishlist_mine').then((r) => setFavs(r.data || [])).catch(() => setFavs([]))
+    // v2.50 — Backlog: recomendação do próximo curso (silencioso)
+    api.view<NonNullable<typeof rec>>('next_course_rec').then((r) => setRec(r.data || null)).catch(() => setRec(null))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -100,6 +105,33 @@ export function StudentDashboard() {
 
       {/* v2.18: anúncio do painel do estudante (quando existir) */}
       <AdSlot placement="student_dashboard" />
+
+      {/* v2.50 — Backlog: recomendação "próximo curso" (só quando não há curso a meio) */}
+      {!active && rec && (
+        <Card className="py-0 overflow-hidden border-sky-500/30" data-testid="next-course-rec">
+          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
+            <div className="sm:w-48 aspect-video sm:aspect-auto shrink-0">
+              <B64Image src={rec.thumbnail_base64} alt={rec.title} seed={rec.id} className="w-full h-full object-cover" />
+            </div>
+            <div className="p-5 flex-1">
+              <p className="text-xs text-sky-600 font-semibold uppercase tracking-wide flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5" />
+                {rec.source === 'path' ? t('rec.fromPath').replace('{path}', rec.path_title || '') : rec.source === 'category' ? t('rec.fromCategory') : t('rec.forYou')}
+              </p>
+              <h3 className="font-semibold text-lg mt-1">{rec.title}</h3>
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{rec.short_description}</p>
+              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                <Badge variant="secondary" className="text-[10px]">{t(`lv.${rec.level}`, rec.level)}</Badge>
+                {rec.lesson_min > 0 && <span>{fmtMin(rec.lesson_min)}</span>}
+                <span className="font-semibold text-primary">{rec.is_free ? t('co.free') : fmtMoney(Number(rec.discount_price ?? (rec.price || 0)), 'MZN')}</span>
+              </div>
+              <Button variant="outline" className="mt-3 border-sky-500/40" onClick={() => navigate('course', { id: rec.id })} data-testid="rec-open">
+                {t('rec.open')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* v2.47 (lote R): progresso GLOBAL — % de aulas concluídas em todos os cursos */}
       {totalLessons > 0 && (
@@ -849,6 +881,17 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
             </CardContent>
           </Card>
 
+          {/* v2.50 — S-1 + S-2: dúvidas da aula (comunidade) + caderno privado */}
+          <div className="grid md:grid-cols-2 gap-5" data-testid="lesson-qa-notes">
+            <LessonQAPanel courseId={courseId || ''} lessonId={lesson.id} />
+            <LessonNotebook
+              courseId={courseId || ''}
+              lessonId={lesson.id}
+              lessons={data.lessons.map((l) => ({ id: l.id, title: l.title }))}
+              onJump={(lid) => setCurrentId(lid)}
+            />
+          </div>
+
           {lesson.description && lesson.lesson_type !== 'text' && lesson.lesson_type !== 'assignment' && (
             <RichContent html={lesson.description} className="text-sm text-muted-foreground" />
           )}
@@ -938,6 +981,11 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
   const [proof, setProof] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [autoBusy, setAutoBusy] = useState<string | null>(null)
+  // v2.50 — S-6: cupão de trilha — desconto validado no servidor (mostrado aqui como informação)
+  const [coupon, setCoupon] = useState('')
+  const [couponPct, setCouponPct] = useState<number | null>(null)
+  const [couponMsg, setCouponMsg] = useState<string | null>(null)
+  const [couponBusy, setCouponBusy] = useState(false)
 
   const methods = (settings.payment_methods as { name: string; details: string; currency?: string }[]) || []
   const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
@@ -951,15 +999,30 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
 
   // reset ao reabrir
   useEffect(() => {
-    if (open) { setDone(null); setMethod(''); setReference(''); setProof(null) }
+    if (open) { setDone(null); setMethod(''); setReference(''); setProof(null); setCoupon(''); setCouponPct(null); setCouponMsg(null) }
   }, [open])
+
+  // v2.50 — S-6: aplica o cupão (validação server-side; preço final é sempre do servidor)
+  const applyCoupon = async () => {
+    const code = coupon.trim().toUpperCase()
+    if (!code || (!pathId && !courseId)) return
+    setCouponBusy(true)
+    setCouponMsg(null)
+    try {
+      const r = await api.couponCheck(code, pathId ? undefined : courseId, pathId)
+      if (r.valid) { setCouponPct(r.discount_percent || 0); setCouponMsg(t('cert.couponOk').replace('{pct}', String(r.discount_percent || 0))) }
+      else { setCouponPct(null); setCouponMsg(r.reason || t('cert.couponBad')) }
+    } catch { setCouponPct(null); setCouponMsg(t('cert.couponBad')) } finally { setCouponBusy(false) }
+  }
+  const finalFee = couponPct != null ? Math.max(0, Math.round(fee * (100 - couponPct) / 100)) : fee
 
   const payAuto = async (provider: string) => {
     if (!profile) return
     setAutoBusy(provider)
     try {
-      const r = await api.paymentsCheckout({ provider, kind: 'certificate', ...(pathId ? { path_id: pathId } : { course_id: courseId }), phone: '' })
+      const r = await api.paymentsCheckout({ provider, kind: 'certificate', ...(pathId ? { path_id: pathId } : { course_id: courseId }), phone: '', ...(pathId && couponPct != null && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}) })
       if (r.redirect_url) { window.location.href = r.redirect_url; return }
+      if ((r as { free?: boolean }).free) { toast.success(t('cert.couponFree')); setDone('pending'); return }
       if (r.instruction) { toast.success(r.instruction); setDone('pending') }
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
   }
@@ -970,7 +1033,7 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
     try {
       // o preço é definido no SERVIDOR (pay_kind certificate → cert_fee / path_cert_fee)
       if (pathId) {
-        await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', path_id: pathId, method, reference, proof_base64: proof } })
+        await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', path_id: pathId, method, reference, proof_base64: proof, ...(couponPct != null && coupon.trim() ? { coupon_code: coupon.trim().toUpperCase() } : {}) } })
       } else {
         await api.data({ op: 'insert', table: 'payments', payload: { pay_kind: 'certificate', course_id: courseId, method, reference, proof_base64: proof } })
       }
@@ -997,11 +1060,26 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
             {title && <p className="text-sm text-muted-foreground -mt-1 truncate">{title}</p>}
             <div className="rounded-xl border bg-muted/40 p-3 text-center">
               <p className="text-xs text-muted-foreground">{t('cert.feeLabel')}</p>
-              <p className="text-2xl font-bold text-primary" dir="ltr">{fmtMoney(fee, 'MZN')}</p>
+              <p className="text-2xl font-bold text-primary" dir="ltr" data-testid="cert-fee">{fmtMoney(finalFee, 'MZN')}</p>
+              {couponPct != null && couponPct > 0 && (
+                <p className="text-xs text-muted-foreground line-through" dir="ltr">{fmtMoney(fee, 'MZN')}</p>
+              )}
               {autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal') && (
-                <p className="text-xs text-muted-foreground mt-1" dir="ltr">≈ {fmtUsd(toUsd(fee, usdRate))} USD ({usdRate} MT/USD)</p>
+                <p className="text-xs text-muted-foreground mt-1" dir="ltr">≈ {fmtUsd(toUsd(finalFee, usdRate))} USD ({usdRate} MT/USD)</p>
               )}
             </div>
+            {/* v2.50 — S-6: cupão de trilha (desconto no certificado da trilha) */}
+            {pathId && (
+              <div className="space-y-1.5" data-testid="cert-coupon">
+                <div className="flex gap-2">
+                  <Input value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} placeholder={t('cert.couponPlaceholder')} className="font-mono" dir="ltr" data-testid="cert-coupon-input" />
+                  <Button variant="outline" onClick={applyCoupon} disabled={couponBusy || !coupon.trim()} data-testid="cert-coupon-apply">
+                    {couponBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('cert.couponApply')}
+                  </Button>
+                </div>
+                {couponMsg && <p className={`text-xs ${couponPct != null ? 'text-emerald-600' : 'text-rose-600'}`}>{couponMsg}</p>}
+              </div>
+            )}
             {autoMethods.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('pay.autoTitle')}</p>
@@ -1803,8 +1881,9 @@ export function CertificatesPage() {
       const map: Record<string, string> = {}
       for (const c of certs) {
         try {
-          // v2.26: QR aponta para a nova página pública de verificação
-          map[c.serial] = await QRCode.toDataURL(`${origin}/verify?serial=${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
+          // v2.26: QR aponta para a página pública de verificação
+          // v2.50 — S-5: deep-link limpo /verify/<serial> (funciona em qualquer leitor de QR)
+          map[c.serial] = await QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
         } catch { /* ignore */ }
       }
       if (alive) setQrMap(map)
@@ -2503,6 +2582,306 @@ export function StudentLive() {
 
       {/* v2.29: sala Jitsi embutida */}
       <JitsiDialog open={!!embed} onClose={() => setEmbed(null)} room={embed?.room || null} displayName={profile?.full_name || null} title={embed?.title} />
+    </div>
+  )
+}
+
+// ─── v2.50 — S-1: Dúvidas & respostas da aula (Q&A) ──────────
+type QARow = {
+  id: string; lesson_id: string; course_id: string; lesson_title?: string
+  question: string; answer: string | null; answered_at: string | null; created_at: string
+  user_id: string; user_name: string; user_avatar: string | null; answered_by_name: string | null
+}
+
+export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [rows, setRows] = useState<QARow[] | null>(null)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback((lid: string) => {
+    if (!profile || !lid) return
+    api.view<QARow[]>('lesson_qa_list', { lesson_id: lid }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }, [profile])
+
+  useEffect(() => { setRows(null); setText(''); load(lessonId) }, [lessonId, load])
+
+  const ask = async () => {
+    const q = text.trim()
+    if (!q || busy) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'insert', table: 'lesson_qa', payload: { lesson_id: lessonId, course_id: courseId, question: q } })
+      setText('')
+      toast.success(t('qa.sent'))
+      load(lessonId)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const remove = async (id: string) => {
+    try {
+      await api.data({ op: 'delete', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: id }] })
+      load(lessonId)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  return (
+    <Card className="py-0" data-testid="lesson-qa">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.title')}</h3>
+          {rows && <Badge variant="secondary" className="text-[11px]" data-testid="qa-count">{rows.length}</Badge>}
+        </div>
+        {profile ? (
+          <div className="space-y-2">
+            <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t('qa.placeholder')} className="min-h-[64px] text-sm" data-testid="qa-input" />
+            <div className="flex justify-end">
+              <Button size="sm" onClick={ask} disabled={busy || !text.trim()} data-testid="qa-ask">
+                {busy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('qa.ask')}
+              </Button>
+            </div>
+          </div>
+        ) : <p className="text-xs text-muted-foreground">{t('qa.needSession')}</p>}
+        <div className="space-y-2.5 max-h-80 overflow-y-auto">
+          {rows === null && <Loading />}
+          {rows?.length === 0 && <p className="text-xs text-muted-foreground py-2" data-testid="qa-empty">{t('qa.empty')}</p>}
+          {rows?.map((r) => (
+            <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
+              <div className="flex items-start gap-2.5">
+                <UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'U'} className="w-7 h-7 text-xs" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium truncate">{r.user_name || 'Estudante'} <span className="text-muted-foreground font-normal">· {fmtDate(r.created_at)}</span></p>
+                  <p className="text-sm mt-0.5 break-words">{r.question}</p>
+                </div>
+                {r.user_id === profile?.id && !r.answer && (
+                  <button onClick={() => remove(r.id)} className="text-muted-foreground/60 hover:text-rose-600 shrink-0" title={t('qa.delete')} aria-label={t('qa.delete')}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {r.answer ? (
+                <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2.5" data-testid="qa-answer">
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')}{r.answered_by_name ? ` — ${r.answered_by_name}` : ''}</p>
+                  <p className="text-sm mt-1 break-words">{r.answer}</p>
+                </div>
+              ) : (
+                <p className="text-[11px] font-medium text-amber-600 flex items-center gap-1"><Clock className="w-3 h-3" /> {t('qa.waiting')}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── v2.50 — S-2: Caderno do estudante (notas privadas por aula) ──
+type NoteRow = { id: string; lesson_id: string; course_id: string; content: string; updated_at: string }
+
+export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
+  courseId: string; lessonId: string
+  lessons: { id: string; title: string }[]
+  onJump: (lessonId: string) => void
+}) {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  // v2.50: conteúdo por aula derivado do banco + rascunho local (sem effect de
+  // sincronização — evita renders em cascata e clobber durante a gravação)
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'err'>('idle')
+  const [all, setAll] = useState<NoteRow[]>([])
+  const [query, setQuery] = useState('')
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const loadAll = useCallback((cid: string) => {
+    if (!profile || !cid) return
+    api.data<NoteRow[]>({ op: 'select', table: 'lesson_notes', filters: [{ op: 'eq', col: 'course_id', val: cid }], order: { col: 'updated_at', ascending: false }, limit: 200 })
+      .then((r) => setAll(r.data || [])).catch(() => setAll([]))
+  }, [profile])
+
+  useEffect(() => { loadAll(courseId) }, [courseId, loadAll])
+
+  const existing = all.find((n) => n.lesson_id === lessonId) || null
+  const note = drafts[lessonId] ?? existing?.content ?? ''
+
+  const save = async (content: string) => {
+    if (!profile) return
+    setState('saving')
+    try {
+      if (existing?.id) {
+        await api.data({ op: 'update', table: 'lesson_notes', filters: [{ op: 'eq', col: 'id', val: existing.id }], payload: { content, updated_at: new Date().toISOString() } })
+      } else {
+        await api.data({ op: 'insert', table: 'lesson_notes', payload: { lesson_id: lessonId, course_id: courseId, content } })
+      }
+      setState('saved')
+      loadAll(courseId)
+    } catch { setState('err') }
+  }
+
+  // v2.50: gravação automática (debounce 1,2 s) + botão Guardar
+  const onChange = (v: string) => {
+    setDrafts((d) => ({ ...d, [lessonId]: v }))
+    setState('idle')
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => void save(v), 1200)
+  }
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+
+  const hits = query.trim().length >= 2
+    ? all.filter((n) => n.content.toLowerCase().includes(query.trim().toLowerCase()) && n.lesson_id !== lessonId)
+    : []
+
+  return (
+    <Card className="py-0" data-testid="lesson-notebook">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm flex items-center gap-2"><Notebook className="w-4 h-4 text-sky-500" /> {t('notes.title')}</h3>
+          <span className={`text-[11px] ${state === 'err' ? 'text-rose-600' : 'text-muted-foreground'}`} data-testid="notes-state">
+            {state === 'saving' ? t('notes.saving') : state === 'saved' ? `✓ ${t('notes.saved')}` : ''}
+          </span>
+        </div>
+        {profile ? (
+          <>
+            <Textarea value={note} onChange={(e) => onChange(e.target.value)} placeholder={t('notes.placeholder')} className="min-h-[96px] text-sm" data-testid="notes-input" />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] text-muted-foreground">{t('notes.privateHint')}</p>
+              <Button size="sm" variant="outline" onClick={() => { if (timer.current) clearTimeout(timer.current); void save(note) }} data-testid="notes-save">{t('notes.save')}</Button>
+            </div>
+            <div className="space-y-2 border-t pt-3">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('notes.searchPlaceholder')} className="pl-8 h-9 text-sm" data-testid="notes-search" />
+              </div>
+              {hits.map((h) => (
+                <button key={h.id} onClick={() => { setQuery(''); onJump(h.lesson_id) }} className="w-full text-left rounded-lg border p-2 hover:bg-secondary/60" data-testid="notes-hit">
+                  <p className="text-xs font-medium truncate">{lessons.find((l) => l.id === h.lesson_id)?.title || t('notes.lesson')}</p>
+                  <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{h.content}</p>
+                </button>
+              ))}
+              {hits.length === 0 && query.trim().length >= 2 && <p className="text-[11px] text-muted-foreground">{t('notes.empty')}</p>}
+            </div>
+          </>
+        ) : <p className="text-xs text-muted-foreground">{t('notes.needSession')}</p>}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── v2.50 — S-3: Calendário do estudante (vista mensal) ─────
+type CalItem = { kind: string; title: string; course_title: string; course_id: string; lesson_id: string | null; at: string }
+
+export function StudentCalendarPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [items, setItems] = useState<CalItem[] | null>(null)
+  const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
+  const [selected, setSelected] = useState<string | null>(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
+
+  useEffect(() => {
+    const now = new Date()
+    const from = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString()
+    const to = new Date(now.getFullYear(), now.getMonth() + 8, 1).toISOString()
+    api.view<CalItem[]>('student_calendar', { from, to }).then((r) => setItems(r.data || [])).catch(() => setItems([]))
+  }, [])
+
+  const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const byDay = new Map<string, CalItem[]>()
+  for (const it of items || []) {
+    const k = dayKey(new Date(it.at))
+    byDay.set(k, [...(byDay.get(k) || []), it])
+  }
+
+  const first = new Date(cursor.y, cursor.m, 1)
+  const startOffset = (first.getDay() + 6) % 7 // semana começa na 2.ª feira
+  const cells: (Date | null)[] = []
+  for (let i = 0; i < startOffset; i++) cells.push(null)
+  const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate()
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(cursor.y, cursor.m, d))
+  while (cells.length % 7 !== 0) cells.push(null)
+
+  const todayKey = dayKey(new Date())
+  const monthLabel = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const weekDays = [t('cal.d1'), t('cal.d2'), t('cal.d3'), t('cal.d4'), t('cal.d5'), t('cal.d6'), t('cal.d0')]
+  const shift = (delta: number) => {
+    const nm = cursor.m + delta
+    setCursor({ y: cursor.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 })
+  }
+  const openItem = (it: CalItem) => {
+    if (it.lesson_id) navigate('student/learn', { course: it.course_id, l: it.lesson_id })
+    else navigate('student/assignments', { course: it.course_id })
+  }
+  const selectedItems = selected ? (byDay.get(selected) || []) : []
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="student-calendar">
+      <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
+      <Card className="py-0">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between mb-3">
+            <Button variant="outline" size="sm" onClick={() => shift(-1)} aria-label={t('cal.prev')} data-testid="cal-prev"><ArrowLeft className="w-4 h-4" /></Button>
+            <p className="font-semibold capitalize" data-testid="cal-month">{monthLabel}</p>
+            <Button variant="outline" size="sm" onClick={() => shift(1)} aria-label={t('cal.next')} data-testid="cal-next"><ArrowRight className="w-4 h-4" /></Button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-muted-foreground mb-1">
+            {weekDays.map((d, i) => <span key={i}>{d}</span>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {cells.map((d, i) => {
+              if (!d) return <span key={`e${i}`} />
+              const k = dayKey(d)
+              const list = byDay.get(k) || []
+              const asg = list.filter((x) => x.kind === 'assignment').length
+              const live = list.length - asg
+              return (
+                <button
+                  key={k}
+                  onClick={() => setSelected(k)}
+                  className={`aspect-square rounded-lg border text-xs relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    k === selected ? 'border-orange-500 bg-orange-500/10 font-bold' : k === todayKey ? 'border-sky-500/60 bg-sky-500/5 font-semibold' : 'hover:bg-secondary'
+                  }`}
+                  data-testid={`cal-day-${k}`}
+                >
+                  <span className={list.length ? 'text-foreground' : 'text-muted-foreground'}>{d.getDate()}</span>
+                  {(asg > 0 || live > 0) && (
+                    <span className="flex items-center gap-0.5">
+                      {asg > 0 && <span className="w-1.5 h-1.5 rounded-full bg-orange-500" title={t('cal.hasAssignment')} />}
+                      {live > 0 && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" title={t('cal.hasLive')} />}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-4 mt-3 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-500" /> {t('lty.assignment')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> {t('lty.live')}</span>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="py-0" data-testid="cal-day-list">
+        <CardContent className="p-4">
+          <p className="font-semibold text-sm mb-2">
+            {selected ? new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : t('cal.pickDay')}
+          </p>
+          {selectedItems.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('cal.noItems')}</p> : (
+            <div className="space-y-2">
+              {selectedItems.map((it, i) => (
+                <button key={i} onClick={() => openItem(it)} className="w-full text-left rounded-xl border p-3 hover:bg-secondary/60 flex items-start gap-3" data-testid="cal-item">
+                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${it.kind === 'assignment' ? 'bg-orange-500/10 text-orange-600' : 'bg-rose-500/10 text-rose-600'}`}>
+                    {it.kind === 'assignment' ? <ClipboardList className="w-4 h-4" /> : <Radio className="w-4 h-4" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-sm font-medium block truncate">{it.title}</span>
+                    <span className="text-xs text-muted-foreground block truncate">{it.course_title} · {new Date(it.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
+                </button>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { db, validateCoupon, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { createCheckout, providerStatus, loadPaymentSettings } from '@/lib/payments'
+import { approveCoursePayment } from '@/lib/payments-approve'
 import type { ProviderId } from '@/lib/payments'
 
 export const dynamic = 'force-dynamic'
@@ -127,14 +128,38 @@ export async function POST(req: NextRequest) {
         const feeRow = await db().from('site_settings').select('value').eq('key', 'path_cert_fee').maybeSingle()
         const feeMzn = Number((feeRow.data as Record<string, unknown> | null)?.value)
         const fee = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
-        amount = toProviderAmount(fee)
+        // v2.50 — S-6: cupão de TRILHA — desconto validado e aplicado NO SERVIDOR
+        let amountMzn = fee
+        const couponCode = String(body.coupon_code || '').trim().toUpperCase()
+        let couponApplied: string | null = null
+        if (couponCode) {
+          const chk = await validateCoupon(db(), couponCode, '', pathId)
+          if (!chk.ok) return NextResponse.json({ error: chk.reason || 'Cupom inválido' }, { status: 400 })
+          amountMzn = Math.max(0, Math.round((amountMzn * (100 - (chk.discount || 0))) / 100))
+          couponApplied = couponCode
+        }
+        if (amountMzn <= 0) {
+          // cupão de 100% — certificado emitido logo (pagamento 0 MT aprovado no servidor)
+          const insFree = await db().from('payments').insert({
+            user_id: uid, path_id: path.id, course_id: null, method: `${status.name} · cupão`, provider, pay_kind: 'certificate',
+            amount: 0, currency: 'MZN', status: 'pending',
+            ...(couponApplied ? { coupon_code: couponApplied } : {}),
+            note: `Certificado de trilha grátis (cupão ${couponApplied}) — ${path.title.slice(0, 100)}`,
+          } as never).select('id').single()
+          if (insFree.error || !insFree.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
+          const freeId = (insFree.data as unknown as { id: string }).id
+          await approveCoursePayment(freeId)
+          return NextResponse.json({ ok: true, free: true, path_id: pathId, coupon: couponApplied })
+        }
+        const amount = toProviderAmount(amountMzn)
         currency = inUsd ? status.currency : 'MZN'
         description = `Carsai LMS — Certificado de trilha: ${path.title}`.slice(0, 120)
         note = `Taxa de certificado de trilha — ${path.title.slice(0, 120)}`
 
         const ins = await db().from('payments').insert({
           user_id: uid, path_id: path.id, course_id: null, method: status.name, provider, pay_kind: 'certificate',
-          amount, currency, status: 'pending', reference: null, note,
+          amount, currency, status: 'pending', reference: null,
+          ...(couponApplied ? { coupon_code: couponApplied } : {}), note,
         } as never).select('id').single()
         if (ins.error || !ins.data) return NextResponse.json({ error: 'Falha ao criar pagamento' }, { status: 500 })
         const paymentId = (ins.data as unknown as { id: string }).id

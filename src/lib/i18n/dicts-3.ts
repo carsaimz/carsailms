@@ -188,6 +188,7 @@ export const SW: Dict = {
 
   // v2.25 — urambazaji na kurasa mpya za mwalimu
   'n.assessments': 'Tathmini', 'n.live': 'Moja kwa moja',
+  'qa.instructorTitle': 'Maswali ya wanafunzi', 'qa.unansweredBadge': '{n} hazijajibiwa', 'qa.instructorEmpty': 'Hakuna maswali katika kozi hii bado.', 'qa.answerPlaceholder': 'Andika jibu lako…', 'qa.answeredToast': 'Jibu limechapishwa — mwanafunzi amefahamishwa', 'qa.reply': 'Jibu', 'rp.title': 'Ripoti za mwalimu', 'rp.hint': 'Ushikaji, matokeo ya maswali na somo zinazokamilika zaidi — inaweza kuagizwa CSV.', 'rp.error': 'Ripoti hazikuweza kupakiwa.', 'rp.courses': 'Kozi', 'rp.students': 'Wanafunzi', 'rp.enrollments': 'Usajili', 'rp.completed': 'Imekamilika', 'rp.retention': 'Ushikaji kwa kozi', 'rp.quizzes': 'Matokeo ya maswali', 'rp.lessons': 'Masomo yenye kukamilika zaidi', 'rp.noCourses': 'Hakuna kozi za kuripoti bado.', 'rp.noQuizzes': 'Hakuna maswali katika kozi hii.', 'rp.noLessons': 'Hakuna kukamilika kwa masomo kurekodiwa bado.', 'rp.thCourse': 'Kozi', 'rp.thStatus': 'Hali', 'rp.thEnrollments': 'Usajili', 'rp.thCompleted': 'Imekamilika', 'rp.thRate': 'Kiwango cha kukamilika', 'rp.thProgress': 'Wastani wa maendeleo', 'rp.thRating': 'Wastani wa tathmini', 'rp.thQuiz': 'Maswali', 'rp.thAttempts': 'Majaribio', 'rp.thAvgScore': 'Wastani', 'rp.thPassRate': 'Kiwango cha kufaulu', 'rp.thLesson': 'Somo', 'rp.thCompletions': 'Ukamilifu',
   'ls.hint': 'Ongeza, hariri na rudisha mpangilio wa darasani katika koja ya koja ya koj yako.', 'ls.chooseCourse': 'Chagua kozi',
   'ls.empty': 'Kozi hii bado hazina darasini.', 'ls.needTitleCourse': 'Chagua kozi naandika kichwa.', 'ls.course': 'Kozi',
   'av.hint': 'Mitihani na kazi za koja zako katika mahali pamoja.',
@@ -229,6 +230,7 @@ export const SW: Dict = {
   // v2.26 — Daraja la umma
   'n.ranking': 'Orodha', 'rank.title': 'Orodha ya wanafunzi', 'rank.sub': 'Wanafunzi 50 wenye pointi nyingi zaidi kwenye platform',
   'rank.empty': 'Hakuna pointi zilizorekodiwa bado — jiunge kuonekapa hapa!', 'rank.hint': 'Pata alama kufanya masomo, majaribio na kupima kozi.',
+  'rank.byCategory': 'Orodha kwa kategoria', 'rank.pickCategory': 'Chagua kategoria', 'rank.global': 'Jumla', 'rank.catEmpty': 'Hakuna alama katika kategoria hii bado.', 'rank.catCourses': 'Kozi zilizokamilika', 'rank.catLessons': 'Masomo yaliyokamilika', 'rank.catFormula': 'Alama za kategoria: 100 × kozi zilizokamilika + 10 × masomo yaliyokamilika.',
   // v2.26 — Thibitisha cheti
   'n.verify': 'Thibisha cheti', 'verify.title': 'Thibisha cheti', 'verify.sub': 'Thibithi usalama wa cheti kwa nambari ya mfuatano.',
   'verify.placeholder': 'Namba msingi (mfano: CRS-XXXX-XXXX)', 'verify.btn': 'Thibisha',
@@ -525,6 +527,7 @@ export const SW: Dict = {
   'lty.assignment': 'Kazi',
   'lty.live': 'Somo la moja kwa moja',
   'n.assignments': 'Kazi',
+  'n.calendar': 'Kalenda',
   'asg.pageTitle': 'Kazi',
   'asg.pageSub': 'Kazi za vitendo kutoka kwa kozi ulizojiandikisha',
   'asg.empty': 'Bado hakuna kazi katika kozi zako.',
@@ -751,7 +754,7 @@ export const SW: Dict = {
   'au.mailFailed': 'Barua pepe haikutumwa kwa sasa. Jaribu tena au wasiliana na msimamizi.',
   'bl.category': 'Kundi', 'bl.categoryPh': 'mf: Habari, Vifundisho…', 'bl.thumbnail': 'Picha ndogo',
   'th.look_neon': 'Neoni', 'th.look_cyberpunk': 'Sibaipanki', 'th.look_sunset': 'Machweo', 'th.look_candy': 'Kandi', 'th.look_coffee': 'Kahawa',
-  'th.look_sand': 'Areia', 'th.look_lavender': 'Lavanda', 'th.look_mint': 'Menta', 'th.look_slate': 'Ardósia',
+  'th.look_sand': 'Mchanga', 'th.look_lavender': 'Lavenda', 'th.look_mint': 'Nanasi', 'th.look_slate': 'Mawe',
   'rep.title': 'Ripoti',
   'rep.subtitle': 'KPI, mauzo na watumiaji — hamisha PDF kwa kuchapisha.',
   'rep.printPdf': 'Hamisha PDF',
@@ -960,6 +963,7 @@ export const SW: Dict = {
   'st.finalAmount': 'Kiasi baada ya punguzo',
   'ad.couponAny': 'Kozi zote (bila kikomo)',
   'ad.couponAnyCat': 'Kategoria zote (bila kikomo)',
+  'ad.couponAnyPath': 'Njia yoyote (kuponí za cheti)', 'ad.couponPathLabel': 'Njia',
   'ad.couponReport': 'Ripoti ya matumizi ya kuponi',
   'ad.couponNoUsage': 'Hakuna kuponi iliyotumika bado',
   'qb.aiGenerate': 'Tengeneza kwa AI',
@@ -1041,6 +1045,7 @@ export const SW: Dict = {
   'co.aboutInstructor': 'Kuhusu mwalimu', 'co.students': 'wanafunzi', 'co.notFound': 'Kozi haipatikani',
   'co.needEnroll': 'Unahitaji kujiandikisha kwenye kozi hii kufikia masomo.',
   'co.free': 'Bure', 'co.duration': 'Muda', 'co.workload': 'Saa za kazi', 'co.workloadHours': 'Saa za kazi (masaa)', 'co.courseIncludes': 'Kozi hii inajumuisha',
+  'cert.couponPlaceholder': 'Msimbo wa kuponí', 'cert.couponApply': 'Tumia', 'cert.couponOk': 'Kuponí imetumwa — {pct}% punguzo', 'cert.couponBad': 'Kuponí si sahihi kwa njia hii', 'cert.couponFree': 'Kuponí ya 100% — cheti kimetolewa!',
   'co.lifetime': 'Maendeleo yaliyohifadhiwa', 'co.certIncluded': 'Cheti cha kumaliza', 'co.supportIncluded': 'Msaada wa mwalimu',
   'co.quizIncluded': 'Jaribio la maarifa',
   'bl.title': 'Blogu ya Carsai', 'bl.sub': 'Habari, vidokezo na taarifa mpya', 'bl.readMore': 'Soma zaidi',
@@ -1075,8 +1080,9 @@ export const SW: Dict = {
   'st.uploadProof': 'Uthibitisho wa malipo', 'st.proofHint': 'Picha ya uthibitisho (PNG, JPG — hadi 2MB)',
   'st.sendPayment': 'Tuma uthibitisho', 'st.noPayments': 'Hakuna malipo yaliyorekodiwa',
   'st.reference': 'Rejea', 'st.method': 'Njia', 'st.markComplete': 'Weka alama ya kumaliza',
-  'st.lessonDone': 'Aula concluída', 'st.globalProgress': 'Progresso global', 'st.globalProgressHint': '{done} de {total} aulas concluídas nos teus cursos',
+  'st.lessonDone': 'Somo imekamilika', 'st.globalProgress': 'Maendeleo ya jumla', 'st.globalProgressHint': '{done} kati ya {total} somo zimekamilika katika kozi zako',
   'st.speed': 'Kasi', 'st.skipBack': 'Rudi sekunde 10', 'st.skipFwd': 'Endelea sekunde 10', 'st.pip': 'Dirisha dogo (PiP)', 'st.fullscreen': 'Skrini kamili',
+  'qa.title': 'Maswali ya somo', 'qa.placeholder': 'Andika swali lako kuhusu somo hili…', 'qa.ask': 'Uliza', 'qa.sent': 'Swali limetumwa — mwalimu amefahamishwa', 'qa.empty': 'Hakuna maswali bado — kuwa wa kwanza kuuliza.', 'qa.answered': 'Imejibiwa', 'qa.waiting': 'Haijajibiwa', 'qa.delete': 'Futa swali', 'qa.needSession': 'Ingia kwenye akaunti kuuliza.', 'notes.title': 'Kitabu cha maelezo', 'notes.placeholder': 'Andika maelezo yako ya faragha ya somo hili…', 'notes.saving': 'Inahifadhi…', 'notes.saved': 'Imehifadhiwa', 'notes.save': 'Hifadhi', 'notes.privateHint': 'Wewe mwenyewe unaona maelezo haya.', 'notes.searchPlaceholder': 'Tafuta kwenye kitabu cha kozi…', 'notes.empty': 'Hakuna maelezo yanayolingana.', 'notes.lesson': 'Somo', 'notes.needSession': 'Ingia kwenye akaunti kutumia kitabu cha maelezo.', 'cal.title': 'Kalenda ya masomo', 'cal.prev': 'Mwezi uliopita', 'cal.next': 'Mwezi ujao', 'cal.d0': 'Jpi', 'cal.d1': 'Jtt', 'cal.d2': 'Jnn', 'cal.d3': 'Jtn', 'cal.d4': 'Alh', 'cal.d5': 'Iju', 'cal.d6': 'Jms', 'cal.hasAssignment': 'Kazi ina muda siku hii', 'cal.hasLive': 'Somo la moja kwa moja siku hii', 'cal.pickDay': 'Chagua siku kalendani', 'cal.noItems': 'Hakuna makowo wala masomo ya moja kwa moja siku hii.', 'rec.fromPath': 'Ifuatayo katika njia: {path}', 'rec.fromCategory': 'Imependekezwa kwa ajili yako', 'rec.forYou': 'Pendekezo kwa ajili yako', 'rec.open': 'Angalia kozi',
   'co.loadMore': 'Pakia zaidi',
   'gm.actChallenge': 'Changamoto imekamilika',
   'st.completedLesson': 'Somo limekamilika', 'st.nextLesson': 'Somo lijalo', 'st.prevLesson': 'Somo lililopita',
@@ -1194,6 +1200,7 @@ export const SW: Dict = {
   // sehemu ya amri (⌘K)
   'cp.open': 'Fungua utafutaji', 'cp.search': 'Tafuta…', 'cp.placeholder': 'Tafuta kozi na kurasa…',
   'cp.noResults': 'Hakuna matokeo.', 'cp.courses': 'Kozi', 'cp.pages': 'Kurasa', 'cp.account': 'Akaunti',
+  'cp.searching': 'Inatafuta…', 'cp.paths': 'Njia', 'cp.lessons': 'Masomo', 'cp.posts': 'Machapisho ya blogu',
   'cp.allCourses': 'Angalia kozi zote',
   // eksporti ya CSV
   'ad.exportCsv': 'Hamisha CSV',
@@ -1958,6 +1965,7 @@ export const ZH: Dict = {
 
   // v2.25 — 讲师导航与新增页面
   'n.assessments': '评分', 'n.live': '直播',
+  'qa.instructorTitle': '学生提问', 'qa.unansweredBadge': '{n} 个待回答', 'qa.instructorEmpty': '该课程暂无提问。', 'qa.answerPlaceholder': '写下你的回答…', 'qa.answeredToast': '回答已发布 — 学生已收到通知', 'qa.reply': '回复', 'rp.title': '讲师报告', 'rp.hint': '留存、测验结果和完成最多的课时 — 可导出 CSV。', 'rp.error': '无法加载报告。', 'rp.courses': '课程', 'rp.students': '学生', 'rp.enrollments': '注册', 'rp.completed': '完成数', 'rp.retention': '各课程留存率', 'rp.quizzes': '测验结果', 'rp.lessons': '完成最多的课时', 'rp.noCourses': '暂无可报告的课程。', 'rp.noQuizzes': '该课程没有测验。', 'rp.noLessons': '尚无课时完成记录。', 'rp.thCourse': '课程', 'rp.thStatus': '状态', 'rp.thEnrollments': '注册', 'rp.thCompleted': '已完成', 'rp.thRate': '完成率', 'rp.thProgress': '平均进度', 'rp.thRating': '平均评分', 'rp.thQuiz': '测验', 'rp.thAttempts': '尝试次数', 'rp.thAvgScore': '平均分', 'rp.thPassRate': '通过率', 'rp.thLesson': '课时', 'rp.thCompletions': '完成次数',
   'ls.hint': '在您的任何课程中添加、编辑和重新排序课程。', 'ls.chooseCourse': '选择课程',
   'ls.empty': '此课程暂无课程。', 'ls.needTitleCourse': '选择课程并输入标题。', 'ls.course': '课程',
   'av.hint': '您的课程测验和作业都在一个地方。',
@@ -1999,6 +2007,7 @@ export const ZH: Dict = {
   // v2.26 — 公开排行榜
   'n.ranking': '排名', 'rank.title': '学生排名', 'rank.sub': '平台上得分最高的50名学生',
   'rank.empty': '尚未记录任何积分 — 参与即可显示在这里！', 'rank.hint': '通过完成课程、测试和评估课程来获得积分。',
+  'rank.byCategory': '按类别排名', 'rank.pickCategory': '选择类别', 'rank.global': '全球', 'rank.catEmpty': '该类别暂无积分。', 'rank.catCourses': '完成课程', 'rank.catLessons': '完成课时', 'rank.catFormula': '类别积分：100 × 完成课程 + 10 × 完成课时。',
   // v2.26 — 验证证书
   'n.verify': '验证证书', 'verify.title': '验证证书', 'verify.sub': '通过序列号验证证书的真实性。',
   'verify.placeholder': '序列号（例如：CRS-XXXX-XXXX）', 'verify.btn': '验证',
@@ -2295,6 +2304,7 @@ export const ZH: Dict = {
   'lty.assignment': '作业',
   'lty.live': '直播课',
   'n.assignments': '作业',
+  'n.calendar': '日历',
   'asg.pageTitle': '作业',
   'asg.pageSub': '你所报名课程中的实践作业',
   'asg.empty': '你的课程中还没有作业。',
@@ -2521,7 +2531,7 @@ export const ZH: Dict = {
   'au.mailFailed': '暂时无法发送邮件。请重试或联系管理员。',
   'bl.category': '分类', 'bl.categoryPh': '例如：新闻、教程…', 'bl.thumbnail': '缩略图',
   'th.look_neon': '霓虹', 'th.look_cyberpunk': '赛博朋克', 'th.look_sunset': '日落', 'th.look_candy': '糖果', 'th.look_coffee': '咖啡',
-  'th.look_sand': 'Sand', 'th.look_lavender': 'Lavender', 'th.look_mint': 'Mint', 'th.look_slate': 'Slate',
+  'th.look_sand': '沙色', 'th.look_lavender': '薰衣草', 'th.look_mint': '薄荷', 'th.look_slate': '石板',
   'rep.title': '报表',
   'rep.subtitle': '关键指标、销售与用户 — 通过打印导出 PDF。',
   'rep.printPdf': '导出 PDF',
@@ -2730,6 +2740,7 @@ export const ZH: Dict = {
   'st.finalAmount': '折后金额',
   'ad.couponAny': '所有课程（无限制）',
   'ad.couponAnyCat': '所有分类（无限制）',
+  'ad.couponAnyPath': '任意路径（证书优惠券）', 'ad.couponPathLabel': '路径',
   'ad.couponReport': '优惠券使用报告',
   'ad.couponNoUsage': '尚未使用过优惠券',
   'qb.aiGenerate': '用 AI 生成',
@@ -2811,6 +2822,7 @@ export const ZH: Dict = {
   'co.aboutInstructor': '关于讲师', 'co.students': '名学员', 'co.notFound': '课程未找到',
   'co.needEnroll': '您需要报名此课程才能访问课时。',
   'co.free': '免费', 'co.duration': '时长', 'co.workload': '学时', 'co.workloadHours': '学时（小时）', 'co.courseIncludes': '本课程包括',
+  'cert.couponPlaceholder': '优惠券代码', 'cert.couponApply': '应用', 'cert.couponOk': '优惠券已应用 — {pct}% 折扣', 'cert.couponBad': '优惠券对该路径无效', 'cert.couponFree': '100% 优惠券 — 证书已颁发！',
   'co.lifetime': '学习进度保存', 'co.certIncluded': '结业证书', 'co.supportIncluded': '讲师支持',
   'co.quizIncluded': '知识测验',
   'bl.title': 'Carsai 博客', 'bl.sub': '新闻、技巧和更新', 'bl.readMore': '阅读更多',
@@ -2845,8 +2857,9 @@ export const ZH: Dict = {
   'st.uploadProof': '付款凭证', 'st.proofHint': '凭证图片（PNG、JPG — 最大 2MB）',
   'st.sendPayment': '提交凭证', 'st.noPayments': '暂无付款记录',
   'st.reference': '参考号', 'st.method': '方式', 'st.markComplete': '标记为已完成',
-  'st.lessonDone': 'Lesson complete', 'st.globalProgress': 'Overall progress', 'st.globalProgressHint': '{done} of {total} lessons completed across your courses',
+  'st.lessonDone': '课程已完成', 'st.globalProgress': '总体进度', 'st.globalProgressHint': '已完成课程中的 {done}/{total} 节课',
   'st.speed': '倍速', 'st.skipBack': '后退 10 秒', 'st.skipFwd': '前进 10 秒', 'st.pip': '小窗播放（画中画）', 'st.fullscreen': '全屏',
+  'qa.title': '课程问答', 'qa.placeholder': '写下你对本课的问题…', 'qa.ask': '提问', 'qa.sent': '问题已发送 — 讲师已收到通知', 'qa.empty': '暂无问题 — 来提第一个问题吧。', 'qa.answered': '已回答', 'qa.waiting': '待回答', 'qa.delete': '删除问题', 'qa.needSession': '登录后即可提问。', 'notes.title': '笔记本', 'notes.placeholder': '写下本课的私人笔记…', 'notes.saving': '保存中…', 'notes.saved': '已保存', 'notes.save': '保存', 'notes.privateHint': '只有你能看到这些笔记。', 'notes.searchPlaceholder': '搜索课程笔记…', 'notes.empty': '没有匹配的笔记。', 'notes.lesson': '课时', 'notes.needSession': '登录后即可使用笔记本。', 'cal.title': '学习日历', 'cal.prev': '上个月', 'cal.next': '下个月', 'cal.d0': '日', 'cal.d1': '一', 'cal.d2': '二', 'cal.d3': '三', 'cal.d4': '四', 'cal.d5': '五', 'cal.d6': '六', 'cal.hasAssignment': '当天有作业截止', 'cal.hasLive': '当天有直播课', 'cal.pickDay': '在日历中选择一天', 'cal.noItems': '当天没有截止日期或直播课。', 'rec.fromPath': '路径中的下一课：{path}', 'rec.fromCategory': '为你推荐', 'rec.forYou': '给你的建议', 'rec.open': '查看课程',
   'co.loadMore': '加载更多',
   'gm.actChallenge': '挑战完成',
   'st.completedLesson': '课时已完成', 'st.nextLesson': '下一课', 'st.prevLesson': '上一课',
@@ -2964,6 +2977,7 @@ export const ZH: Dict = {
   // 命令面板（⌘K）
   'cp.open': '打开搜索', 'cp.search': '搜索…', 'cp.placeholder': '搜索课程和页面…',
   'cp.noResults': '没有结果。', 'cp.courses': '课程', 'cp.pages': '页面', 'cp.account': '账户',
+  'cp.searching': '搜索中…', 'cp.paths': '学习路径', 'cp.lessons': '课时', 'cp.posts': '博客文章',
   'cp.allCourses': '查看全部课程',
   // CSV 导出
   'ad.exportCsv': '导出 CSV',

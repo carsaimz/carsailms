@@ -432,6 +432,269 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data: data.slice(0, 3) })
       }
 
+      // ── v2.50 — S-1: Q&A por aula (autenticado) ───────────────
+      // params.lesson_id → dúvidas da aula; params.course_id → todas as do
+      // curso (painel do formador). Sem resposta primeiro, depois mais novas.
+      case 'lesson_qa_list': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const [qas, profiles, lessons] = await Promise.all([all('lesson_qa'), all('profiles'), all('lessons')])
+        let rows = qas as unknown as Row[]
+        if (params.lesson_id) rows = rows.filter((r) => String(r.lesson_id) === String(params.lesson_id))
+        else if (params.course_id) rows = rows.filter((r) => String(r.course_id) === String(params.course_id))
+        else return NextResponse.json({ data: [] })
+        const data = rows.map((r) => {
+          const author = (profiles as unknown as Row[]).find((p) => p.id === r.user_id)
+          const answerer = r.answered_by ? (profiles as unknown as Row[]).find((p) => p.id === r.answered_by) : null
+          return {
+            id: r.id,
+            lesson_id: r.lesson_id,
+            course_id: r.course_id,
+            lesson_title: (lessons as unknown as Row[]).find((l) => l.id === r.lesson_id)?.title || '',
+            question: r.question,
+            answer: r.answer || null,
+            answered_at: r.answered_at || null,
+            created_at: r.created_at,
+            user_id: r.user_id,
+            user_name: author?.full_name || 'Estudante',
+            user_avatar: author?.avatar_base64 || null,
+            answered_by_name: answerer?.full_name || null,
+          }
+        })
+        data.sort((a, b) => {
+          if (!!a.answer !== !!b.answer) return a.answer ? 1 : -1
+          return String(b.created_at).localeCompare(String(a.created_at))
+        })
+        return NextResponse.json({ data: data.slice(0, 200) })
+      }
+
+      // ── v2.50 — S-3: calendário do estudante (janela ampla) ───
+      // Igual ao student_deadlines mas devolve TUDO numa janela de datas
+      // (por omissão −35 d a +210 d) para a grelha mensal filtrar no cliente.
+      case 'student_calendar': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const now = Date.now()
+        const from = params.from ? new Date(String(params.from)).getTime() : now - 35 * 86400000
+        const to = params.to ? new Date(String(params.to)).getTime() : now + 210 * 86400000
+        const [asgs, enrollments, courses, lessons] = await Promise.all([
+          all('assignments'), all('enrollments'), all('courses'), all('lessons'),
+        ])
+        const myCourses = new Set((enrollments as unknown as Row[]).filter((e) => e.student_id === uid).map((e) => String(e.course_id)))
+        const data: Row[] = []
+        for (const a of asgs as unknown as Row[]) {
+          const due = a.due_date ? new Date(String(a.due_date)).getTime() : 0
+          if (!due || due < from || due > to || !myCourses.has(String(a.course_id))) continue
+          data.push({ kind: 'assignment', title: String(a.title || ''), course_title: (courses as unknown as Row[]).find((c) => c.id === a.course_id)?.title || '', course_id: a.course_id, lesson_id: a.lesson_id, at: a.due_date })
+        }
+        for (const l of lessons as unknown as Row[]) {
+          const at = l.scheduled_at ? new Date(String(l.scheduled_at)).getTime() : 0
+          if (!at || at < from || at > to || !myCourses.has(String(l.course_id))) continue
+          data.push({ kind: 'live', title: String(l.title || ''), course_title: (courses as unknown as Row[]).find((c) => c.id === l.course_id)?.title || '', course_id: l.course_id, lesson_id: l.id, at: l.scheduled_at })
+        }
+        data.sort((x, y) => String(x.at).localeCompare(String(y.at)))
+        return NextResponse.json({ data })
+      }
+
+      // ── v2.50 — S-4: relatórios do formador (dono ou admin) ──
+      case 'instructor_reports': {
+        const who = isAdmin && params.instructor_id ? String(params.instructor_id) : uid
+        if (!who || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [courses, enrollments, reviews, quizzes, attempts, progress, lessons] = await Promise.all([
+          all('courses'), all('enrollments'), all('reviews'), all('quizzes'), all('quiz_attempts'), all('lesson_progress'), all('lessons'),
+        ])
+        const myCourses = (courses as unknown as Row[]).filter((c) => String(c.instructor_id) === who)
+        const myIds = new Set(myCourses.map((c) => String(c.id)))
+        const perCourse = myCourses.map((c) => {
+          const en = (enrollments as unknown as Row[]).filter((e) => String(e.course_id) === String(c.id))
+          const completed = en.filter((e) => e.is_completed || Number(e.progress || 0) >= 100).length
+          const avgProgress = en.length ? Math.round(en.reduce((s, e) => s + Number(e.progress || 0), 0) / en.length) : 0
+          const rv = (reviews as unknown as Row[]).filter((r) => String(r.course_id) === String(c.id))
+          const avgRating = rv.length ? Math.round((rv.reduce((s, r) => s + Number(r.rating || 0), 0) / rv.length) * 10) / 10 : null
+          return {
+            course_id: c.id, title: String(c.title || ''), status: String(c.status || ''),
+            enrollments: en.length, completed, completion_rate: en.length ? Math.round((completed / en.length) * 100) : 0,
+            avg_progress: avgProgress, avg_rating: avgRating, reviews_count: rv.length,
+          }
+        }).sort((a, b) => b.enrollments - a.enrollments)
+        const myQuizzes = (quizzes as unknown as Row[]).filter((qz) => qz.course_id && myIds.has(String(qz.course_id)))
+        const perQuiz = myQuizzes.map((qz) => {
+          const at = (attempts as unknown as Row[]).filter((a) => String(a.quiz_id) === String(qz.id))
+          const scores = at.map((a) => Number(a.score || 0))
+          const pass = Number(qz.passing_score || 70)
+          return {
+            quiz_id: qz.id, title: String(qz.title || ''), lesson_id: qz.lesson_id || null,
+            course_id: qz.course_id,
+            course_title: String(myCourses.find((c) => String(c.id) === String(qz.course_id))?.title || ''),
+            attempts: at.length,
+            avg_score: at.length ? Math.round((scores.reduce((s, x) => s + x, 0) / at.length) * 10) / 10 : null,
+            pass_rate: at.length ? Math.round((scores.filter((s) => s >= pass).length / at.length) * 100) : null,
+          }
+        }).sort((a, b) => b.attempts - a.attempts).slice(0, 30)
+        const myLessons = (lessons as unknown as Row[]).filter((l) => l.course_id && myIds.has(String(l.course_id)))
+        const perLesson = myLessons.map((l) => {
+          const done = (progress as unknown as Row[]).filter((p) => String(p.lesson_id) === String(l.id) && p.is_completed).length
+          return {
+            lesson_id: l.id, title: String(l.title || ''), course_id: l.course_id,
+            course_title: String(myCourses.find((c) => String(c.id) === String(l.course_id))?.title || ''),
+            completions: done,
+          }
+        }).filter((l) => l.completions > 0).sort((a, b) => b.completions - a.completions).slice(0, 15)
+        const allEn = (enrollments as unknown as Row[]).filter((e) => myIds.has(String(e.course_id)))
+        const summary = {
+          courses: myCourses.length,
+          students: new Set(allEn.map((e) => String(e.student_id))).size,
+          enrollments: allEn.length,
+          completed: allEn.filter((e) => e.is_completed || Number(e.progress || 0) >= 100).length,
+        }
+        return NextResponse.json({ data: { summary, perCourse, perQuiz, perLesson } })
+      }
+
+      // ── v2.50 — Backlog: pesquisa global (cursos, trilhas, posts, aulas) ──
+      case 'global_search': {
+        const q = String(params.q || '').trim()
+        if (q.length < 2) return NextResponse.json({ data: { courses: [], paths: [], posts: [], lessons: [] } })
+        const like = `%${q.replace(/[%_,()]/g, ' ')}%`
+        const [courses, paths, posts, lessons, chunks] = await Promise.all([
+          C.from('courses').select('id, title, slug, short_description, thumbnail_base64, price, is_free, level, status').ilike('title', like).eq('status', 'published').limit(6),
+          C.from('learning_paths').select('id, title, slug, short_description, status').ilike('title', like).eq('status', 'published').limit(4),
+          C.from('posts').select('id, title, slug, excerpt, status').ilike('title', like).eq('status', 'published').limit(4),
+          C.from('lessons').select('id, title, course_id, courses!inner(id, title, status)').ilike('title', like).eq('courses.status', 'published').limit(6),
+          C.from('knowledge_chunks').select('lesson_id, title, content, course_id, courses!inner(id, status)').ilike('content', like).eq('courses.status', 'published').limit(8),
+        ])
+        const pubCourses = ((courses.data || []) as unknown as Row[])
+        const lessonHits: Row[] = []
+        const seenLessons = new Set<string>()
+        for (const l of ((lessons.data || []) as unknown as Row[])) {
+          const cid = l.course_id && typeof l.course_id === 'object' ? String((l.course_id as Row).id) : String(l.course_id)
+          const ctitle = l.courses && typeof l.courses === 'object' ? String((l.courses as Row).title || '') : ''
+          seenLessons.add(String(l.id))
+          lessonHits.push({ lesson_id: l.id, title: l.title, course_id: cid, course_title: ctitle, snippet: '' })
+        }
+        for (const ch of ((chunks.data || []) as unknown as Row[])) {
+          const lid = ch.lesson_id ? String(ch.lesson_id) : ''
+          if (lid && seenLessons.has(lid)) continue
+          const cs = ch.courses as Row | null
+          if (cs && String(cs.status) !== 'published') continue
+          if (lid) seenLessons.add(lid)
+          const content = String(ch.content || '')
+          const idx = content.toLowerCase().indexOf(q.toLowerCase())
+          lessonHits.push({
+            lesson_id: lid, title: String(ch.title || content.slice(0, 60)),
+            course_id: ch.course_id || (cs ? cs.id : null),
+            course_title: '',
+            snippet: content.slice(Math.max(0, idx - 40), Math.max(0, idx - 40) + 140),
+          })
+          if (lessonHits.length >= 8) break
+        }
+        const data = {
+          courses: pubCourses.map((c) => ({ id: c.id, title: c.title, slug: c.slug, short_description: c.short_description, thumbnail_base64: c.thumbnail_base64, price: c.price, is_free: c.is_free, level: c.level })),
+          paths: ((paths.data || []) as unknown as Row[]).map((p) => ({ id: p.id, title: p.title, slug: p.slug, short_description: p.short_description })),
+          posts: ((posts.data || []) as unknown as Row[]).map((p) => ({ id: p.id, title: p.title, slug: p.slug, excerpt: p.excerpt })),
+          lessons: lessonHits,
+        }
+        return NextResponse.json({ data })
+      }
+
+      // ── v2.50 — Backlog: recomendação "próximo curso" ─────────
+      // 1.º curso por abrir da trilha activa → melhor curso da categoria
+      // do último curso inscrito → em destaque → mais recente.
+      case 'next_course_rec': {
+        if (!uid) return NextResponse.json({ data: null })
+        const [enrollments, pathEn, pathItems, courses, reviews, lessons] = await Promise.all([
+          all('enrollments'), C.from('learning_path_enrollments').select('id, path_id, enrolled_at').eq('user_id', uid),
+          all('learning_path_items'), all('courses'), all('reviews'), all('lessons'),
+        ])
+        const myCourses = new Set((enrollments as unknown as Row[]).filter((e) => String(e.student_id) === uid).map((e) => String(e.course_id)))
+        const published = (courses as unknown as Row[]).filter((c) => String(c.status) === 'published')
+        const lessonMinOf = (courseId: string) => (lessons as unknown as Row[]).filter((l) => String(l.course_id) === courseId).reduce((s, l) => s + Number(l.duration || 0), 0)
+        const withMeta = (c: Row, source: string, pathTitle: string | null = null) => ({
+          id: c.id, title: c.title, slug: c.slug, short_description: c.short_description,
+          thumbnail_base64: c.thumbnail_base64, price: c.price, discount_price: c.discount_price,
+          is_free: c.is_free, level: c.level, lesson_min: lessonMinOf(String(c.id)),
+          source, path_title: pathTitle,
+        })
+        // 1) trilha activa — primeiro curso da ordem ainda não inscrito
+        const myPaths = ((pathEn.data || []) as unknown as Row[])
+          .sort((a, b) => String(b.enrolled_at).localeCompare(String(a.enrolled_at)))
+        for (const pe of myPaths) {
+          const items = (pathItems as unknown as Row[]).filter((i) => String(i.path_id) === String(pe.path_id)).sort((a, b) => Number(a.position || 0) - Number(b.position || 0))
+          for (const it of items) {
+            const c = published.find((x) => String(x.id) === String(it.course_id) && !myCourses.has(String(x.id)))
+            if (c) {
+              let pathTitle: string | null = null
+              try {
+                const r = await C.from('learning_paths').select('title').eq('id', String(pe.path_id)).maybeSingle()
+                const t = String(((r.data || null) as Row | null)?.title || '')
+                pathTitle = t || null
+              } catch { /* opcional */ }
+              return NextResponse.json({ data: withMeta(c, 'path', pathTitle) })
+            }
+          }
+        }
+        // 2) categoria do último curso inscrito — melhor avaliado que ainda não fez
+        const lastEn = (enrollments as unknown as Row[]).filter((e) => String(e.student_id) === uid)
+          .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0]
+        const lastCourse = lastEn ? published.find((c) => String(c.id) === String(lastEn.course_id)) : null
+        if (lastCourse?.category_id) {
+          const sameCat = published.filter((c) => String(c.category_id) === String(lastCourse.category_id) && !myCourses.has(String(c.id)))
+          const rated = sameCat.map((c) => {
+            const rv = (reviews as unknown as Row[]).filter((r) => String(r.course_id) === String(c.id))
+            return { c, avg: rv.length ? rv.reduce((s, r) => s + Number(r.rating || 0), 0) / rv.length : 0, n: rv.length }
+          }).sort((a, b) => (b.avg - a.avg) || (b.n - a.n))
+          if (rated.length && rated[0].avg > 0) return NextResponse.json({ data: withMeta(rated[0].c, 'category') })
+          if (sameCat.length) return NextResponse.json({ data: withMeta(sameCat[0], 'category') })
+        }
+        // 3) em destaque → 4) mais recente
+        const featured = published.filter((c) => c.is_featured && !myCourses.has(String(c.id)))
+        if (featured.length) return NextResponse.json({ data: withMeta(featured[0], 'featured') })
+        const newest = published.filter((c) => !myCourses.has(String(c.id))).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+        if (newest.length) return NextResponse.json({ data: withMeta(newest[0], 'new') })
+        return NextResponse.json({ data: null })
+      }
+
+      // ── v2.50 — Backlog: ranking por categoria ────────────────
+      // Pontos na categoria = 100 × cursos concluídos + 10 × aulas concluídas.
+      case 'leaderboard_category': {
+        const catId = String(params.category_id || '')
+        if (!catId) return NextResponse.json({ data: [] })
+        const [courses, enrollments, progress, profiles, cats] = await Promise.all([
+          all('courses'), all('enrollments'), all('lesson_progress'), all('profiles'), all('categories'),
+        ])
+        const catCourses = (courses as unknown as Row[]).filter((c) => String(c.category_id) === catId && String(c.status) === 'published')
+        const ids = new Set(catCourses.map((c) => String(c.id)))
+        const byUser = new Map<string, { lessons: number; courses: number }>()
+        for (const p of (progress as unknown as Row[])) {
+          if (!p.is_completed || !ids.has(String(p.course_id))) continue
+          const k = String(p.user_id)
+          const row = byUser.get(k) || { lessons: 0, courses: 0 }
+          row.lessons += 1
+          byUser.set(k, row)
+        }
+        for (const e of (enrollments as unknown as Row[])) {
+          if (!(e.is_completed || Number(e.progress || 0) >= 100) || !ids.has(String(e.course_id))) continue
+          const k = String(e.student_id)
+          const row = byUser.get(k) || { lessons: 0, courses: 0 }
+          row.courses += 1
+          byUser.set(k, row)
+        }
+        const data = [...byUser.entries()]
+          .map(([userId, v]) => {
+            const pr = (profiles as unknown as Row[]).find((p) => p.id === userId)
+            return {
+              user_id: userId,
+              full_name: pr?.full_name || 'Anónimo',
+              avatar_base64: pr?.avatar_base64 || null,
+              completed_courses: v.courses,
+              completed_lessons: v.lessons,
+              score: v.courses * 100 + v.lessons * 10,
+            }
+          })
+          .filter((r) => r.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 50)
+        const catTitle = (cats as unknown as Row[]).find((c) => String(c.id) === catId)?.name || null
+        return NextResponse.json({ data, category: catTitle })
+      }
+
       // contadores por curso (lista de aulas do editor: badge de entregas)
       case 'assignments_for_course': {
         const courseId = String(params.course_id || '')
@@ -1092,7 +1355,8 @@ async function handleViews(req: NextRequest) {
       // v2.12: cupões + relatório de uso (pagamentos que usaram cupom)
       case 'coupons_admin': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
-        const [coupons, pays, profiles, courses, cats] = await Promise.all([all('coupons'), all('payments'), all('profiles'), all('courses'), all('categories')])
+        // v2.50 — S-6: cupões também de trilha — devolve path_title
+        const [coupons, pays, profiles, courses, cats, paths] = await Promise.all([all('coupons'), all('payments'), all('profiles'), all('courses'), all('categories'), all('learning_paths')])
         const used = (pays as unknown as Record<string, unknown>[]).filter((p) => p.coupon_code)
         const usage = used
           .map((p) => ({
@@ -1107,6 +1371,7 @@ async function handleViews(req: NextRequest) {
           ...cp,
           course_title: cp.course_id ? (courses.find((c) => c.id === cp.course_id) as Record<string, unknown> | undefined)?.title || '' : '',
           category_name: cp.category_id ? (cats.find((c) => c.id === cp.category_id) as Record<string, unknown> | undefined)?.name || '' : '',
+          path_title: cp.path_id ? (paths.find((p) => p.id === cp.path_id) as Record<string, unknown> | undefined)?.title || '' : '',
         })) as Record<string, unknown>[]
         data.sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
         return NextResponse.json({ data: { coupons: data, usage, stats: { total_uses: used.length, approved: used.filter((p) => p.status === 'approved').length } } })

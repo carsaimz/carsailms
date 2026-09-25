@@ -1467,3 +1467,29 @@ Work Log:
 Stage Summary:
 - v2.49.0 EM PRODUÇÃO: carga horária agora também pelo formador; player de vídeo directo com controlos completos; roadmap antigo fechado e novo roadmap (Lote S + backlog) publicado em pt/en
 - Sem schema — nada a re-aplicar; CI segue vermelho pelo incidente GitHub-side
+
+---
+Task ID: 57
+Agent: Super Z (main)
+Task: v2.50.0 — "Continue com lote S e backlog (zerar roadmap e fazer outro)" + "Confere traduções e suas chaves"
+
+Work Log:
+- Lote S COMPLETO (6/6):
+  · S-1 Q&A por aula — tabela lesson_qa (RLS), políticas na API data (insert=inscrito, answer=dono do curso/admin, delete=autor sem resposta), view lesson_qa_list; painel na sala de aula (student.tsx LessonQAPanel) + cartão "Dúvidas dos alunos" no InstructorLessons (InstructorQACard) com contador de sem-resposta; notificações automáticas qaNotifyInstructor/qaNotifyStudent
+  · S-2 Caderno — tabela lesson_notes (owner-only), painel LessonNotebook com autosave debounce 1,2 s + pesquisa nas notas do curso com salto para a aula; refatorizado para derivação em render (sem setState em efeito — regra react-hooks/set-state-in-effect)
+  · S-3 Calendário — página student/calendar (StudentCalendarPage): grelha mensal, pontos laranja/rosa (trabalhos/ao vivo), hoje destacado, lista do dia; view student_calendar (janela −35 d a +210 d); nav "n.calendar"
+  · S-4 Relatórios do formador — página instructor/reports (InstructorReports): summary + retenção por curso + quizzes (média/aprovação) + aulas mais assistidas; downloadCsv no cliente (BOM + ';'); view instructor_reports; nav "n.reports" (Table2)
+  · S-5 QR certificados — rota verify/<serial> no app-root + VerifyPage initialSerial; QR de curso (student.tsx) e trilha (paths.tsx, novo import qrcode) apontam para /verify/<serial>
+  · S-6 Cupões para trilhas — coupons.path_id no schema; validateCoupon aceita pathId; checkout certificate de trilha aplica desconto no servidor (100% → pagamento 0 MT aprovado + certificado emitido via approveCoursePayment); /api/coupon estendida a trilhas (base = path_cert_fee); CouponsAdmin com seletor de trilha + path_title; CertificateDialog com campo de cupão (pathId) e preço com desconto
+- BACKLOG (3/8 implementados): pesquisa global unificada (command-palette.tsx reescrito — view global_search com cursos/trilhas/posts/aulas via ilike + knowledge_chunks, debounce 300 ms); recomendação próximo curso (view next_course_rec: trilha → categoria → destaque → novo; cartão no dashboard quando sem curso activo); ranking por categoria (view leaderboard_category, secção na /ranking); digest semanal/legendas IA/contas institucionais/loja sazonal → novo roadmap (dependem de SMTP/IA ou são grandes)
+- TRADUÇÕES CONFERIDAS (pedido do dono): i18n-check 0/0 e usage audit 0 usadas-não-definidas; DESCOBERTO E REPARADO defeito do script i18n_v247.py (índice de língua reiniciado por ficheiro): 7 chaves (st.lessonDone, st.globalProgress, st.globalProgressHint, th.look_sand/lavender/mint/slate) tinham valores PT/EN/ES nas secções FR/DE/AR/SW/ZH — corrigidas via scripts/i18n_v250.py (fix_247 com verificação); novo mapeamento (ficheiro, ocorrência)→língua correcto (d1: pt/en/es, d2: fr/de/ar, d3: sw/zh)
+- i18n: +85 chaves ×8 línguas (qa.*, notes.*, cal.*, rec.*, cert.coupon*, rp.*, cp.*, rank.*, ad.coupon*, n.calendar); nota: 'n.reports' já existia — duplicado inserido e removido na hora; n.calendar novo
+- Schema v2.50: lesson_qa + lesson_notes + coupons.path_id (idempotente; DONO precisa de "Reparar schema" — 1.ª vez desde 2.45 que há schema novo)
+- Bump 2.50.0 ×5 (versionCode 25000); CHANGELOG ×2; ROADMAP ×2 (Lote S esgotado no "Próximos", backlog actualizado, Lote T proposto)
+- Validação: i18n-check 0; usage audit 0; tsc 0; eslint 0 erros (1 warning pré-existente); build OK
+- Correções durante validação: couponCheck duplicado no client (já existia v2.12 /api/coupon) — unificado na existente com pathId; TS2322 pathTitle; ?? mixed; 2 erros set-state-in-effect (command-palette e RankingPage diferidos via setTimeout; LessonNotebook derivado em render)
+
+Stage Summary:
+- v2.50.0 PRONTA: Lote S completo + pesquisa global + recomendações + ranking por categoria + traduções reparadas
+- ACCÇÃO DO DONO obrigatória: Admin → Base de dados → "Reparar schema" (cria lesson_qa/lesson_notes/coupons.path_id)
+- CI/Actions: reruns de android/windows-build pendentes desde o incidente de storage (2.47–2.50)
