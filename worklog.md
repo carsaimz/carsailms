@@ -1421,3 +1421,29 @@ Work Log:
 Stage Summary:
 - v2.47.0 fecha o lote R: responsividade global garantida (bug da trilha), continuar no topo, progresso global, auto-avanço na sala de aula, +9 temas, conquistas com filtros — e os 4 itens restantes documentados como já entregues
 - Sem schema novo — não é preciso re-aplicar nada desta versão
+
+---
+Task ID: 55
+Agent: Super Z (main)
+Task: v2.48.0 — duração dos cursos na trilha não combina com a do curso ("há curso com apenas 8 mins", reporte do dono) + pergunta duração vs carga horária + continuar o roadmap
+
+Work Log:
+- Causa raiz PROVADA: o campo courses.duration era lido de TRÊS maneiras — editor do admin dizia "(min)" (admin.tsx 766), página do curso mostrava "${course.duration}h" (public.tsx 656) e a trilha tratava o número como MINUTOS (fmtDuration em paths.tsx) → um curso de 8 HORAS aparecia como "8 min" na trilha; a view paths_public somava as horas declaradas como se fossem minutos (total_duration)
+- Decisão de produto (responde ao dono): duração ≠ carga horária — DURAÇÃO = tempo real do conteúdo, CALCULADA da soma de lessons.duration (minutos), sempre idêntica em toda a plataforma; CARGA HORÁRIA = esforço total declarado em horas (campo existente courses.duration, agora com etiqueta certa) — aulas + exercícios + trabalhos
+- Servidor (views/route.ts paths_public): +all('lessons'); lessonMinOf(course_id) soma os minutos reais por curso; payload passa lesson_min por curso e total_lesson_min por trilha; total_duration (horas declaradas) mantido
+- shared.tsx: helper fmtMin (min → "45 min" / "2h 30min" / "—")
+- paths.tsx: tipos +lesson_min/total_lesson_min; fmtDuration local removido; durLabel() usa minutos reais com fallback para horas declaradas quando não há aulas medidas; PathCard e passos mostram duração real; cabeçalho do detalhe mostra Duração + Carga horária (Hourglass) separadas
+- public.tsx (página do curso): totalLessonMin = Σ aulas; meta mostra "Duração: <calculada>" (fallback horas declaradas) + "Carga horária: Xh" só quando declarada E há aulas medidas (evita duplicação)
+- admin.tsx: etiqueta do campo do curso → co.workloadHours "Carga horária (horas)"; editor de aulas continua em minutos (correcto)
+- i18n: co.workload + co.workloadHours ×8 línguas (pt/en/es/fr/de/ar/sw/zh) ancoradas em 'co.duration'; i18n-check 0/0
+- Tema (decisão do dono): "Tema não altera cor de texto, mas nada mal. Podemos deixar assim" — SEM alteração, registado no ROADMAP
+- Bump 2.48.0 nas 5 localizações (versionCode 24800); CHANGELOG ×2; ROADMAP ×2
+- Validação: i18n-check 0 em falta; tsc 0; eslint 0 erros (3 warnings pré-existentes); npm run build OK
+- Push 284cfbb + tag v2.48.0 → GitHub Actions: MESMO incidente de storage (ci/deploy-vercel falham em 4 s, 0 passos reais; notificações skipped) — reruns para quando o GitHub sarar (APK/AAB 2.48.0 precisam de rerun; sem novo push)
+- Vercel Git integration: success (~1 min); /api/health = 2.48.0 db ok
+- PROVA em produção (POST /api/views paths_public): trilha "Desenvolvimento web e programação" — total_lesson_min 1860 (31 h reais) vs 37 h declaradas; passos: "Programação em PHP" lesson_min 463 → "7h 43min" (era o "8 min" do dono, dur=8 h), "HTML5 e CSS3 do Zero" 607 min → "10h 7min" (era "11 min"), "Introdução ao Desenvolvimento Web" sem minutos medidos → fallback "4h" correcto
+
+Stage Summary:
+- v2.48.0 EM PRODUÇÃO: duração idêntica em trilha, cartões e página do curso (calculada das aulas); carga horária separada com etiqueta correcta; sem schema — nada a re-aplicar
+- CI continua vermelho pelo incidente GitHub-side (Task 50/51-b/52/53/55) — rerun de android-build/windows-build na UI quando estabilizar
+- Nota: formadores NÃO definem duração de curso (só o admin) — se o dono quiser que formadores declarem carga horária, é uma linha no formulário do formador (futuro)
