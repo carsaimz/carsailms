@@ -274,6 +274,7 @@ export const PT: Dict = {
   'mfa.notEnabled': 'O 2FA não está activado no teu projecto Supabase — vai a Authentication → Factors e activa o TOTP.',
   'mfa.network': 'Não foi possível contactar o servidor de autenticação — verifica a ligação e tenta novamente.',
   'mfa.sessionOld': 'Sessão expirada — volta a entrar e tenta de novo.',
+  'mfa.unavailable': '2FA indisponível neste projecto Supabase — o serviço Auth não tem as rotas MFA. Reinicia o projecto no painel Supabase (Settings → General → Restart project) e tenta de novo; se persistir, contacta o suporte Supabase.',
   // v2.24 — Backup completo
   'db.backupTitle': 'Backup completo', 'db.backupBtn': 'Exportar backup (JSON)',
   'db.backupHint': 'Todas as tabelas da plataforma em JSON (até 1000 registos por tabela) — guarda num local seguro.',
@@ -1999,6 +2000,7 @@ export const EN: Dict = {
   'mfa.notEnabled': '2FA is not enabled in your Supabase project — go to Authentication → Factors and enable TOTP.',
   'mfa.network': 'Could not reach the authentication server — check your connection and try again.',
   'mfa.sessionOld': 'Session expired — sign in again and try once more.',
+  'mfa.unavailable': '2FA unavailable on this Supabase project — the Auth service lacks the MFA routes. Restart the project in the Supabase dashboard (Settings → General → Restart project) and try again; if it persists, contact Supabase support.',
   // v2.24 — Full backup
   'db.backupTitle': 'Full backup', 'db.backupBtn': 'Export backup (JSON)',
   'db.backupHint': 'All platform tables as JSON (up to 1000 rows per table) — keep it somewhere safe.',
@@ -3706,6 +3708,7 @@ export const ES: Dict = {
   'mfa.notEnabled': 'El 2FA no está activado en tu proyecto de Supabase — ve a Authentication → Factors y activa el TOTP.',
   'mfa.network': 'No se pudo contactar el servidor de autenticación — comprueba tu conexión e inténtalo de nuevo.',
   'mfa.sessionOld': 'Sesión caducada — vuelve a entrar e inténtalo otra vez.',
+  'mfa.unavailable': '2FA no disponible en este proyecto de Supabase — el servicio Auth no tiene las rutas MFA. Reinicia el proyecto en el panel de Supabase (Settings → General → Restart project) e inténtalo de nuevo; si persiste, contacta con el soporte de Supabase.',
   // v2.24 — Copia de seguridad completa
   'db.backupTitle': 'Copia de seguridad completa', 'db.backupBtn': 'Exportar respaldo (JSON)',
   'db.backupHint': 'Todas las tablas de la plataforma en JSON (hasta 1000 filas por tabla) — guárdalo en un lugar seguro.',

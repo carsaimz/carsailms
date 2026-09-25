@@ -1,3 +1,11 @@
+## [v2.46.1] — 2026-09-25
+
+### Correcções
+- fix: **"MFA_HTTP_404: 404 page not found" ao activar o 2FA (reporte do dono)** — causa raiz: o serviço Auth (GoTrue) do projecto Supabase NÃO tem as rotas MFA (build antigo), pelo que a chamada de activação caía no 404 do router de Go ("404 page not found" em texto puro — um 404 do Kong/Vercel tem outro aspecto); a plataforma agora detecta este caso exacto no servidor e mostra uma mensagem CLARA e traduzida nas 8 línguas ("2FA indisponível neste projecto Supabase — reinicia o projecto no painel Supabase e tenta de novo") em vez do código cru, tanto nas configurações de admin (activar/verificar/desactivar) como no passo 2FA do login; o login, os pagamentos e todo o resto funcionam normalmente
+
+### Técnico
+- chore: `mfaErrFrom` mapeia um 404 ao nível do router (corpo não-JSON "404 page not found") para o código estável `MFA_UNAVAILABLE`; 404s JSON por-factor (ex.: factor desconhecido no verify) mantêm a mensagem real; chave i18n `mfa.unavailable` adicionada a pt/en/es/fr/de/ar/sw/zh; bump 2.46.1 (versionCode 24610)
+
 ## [v2.46.0] — 2026-09-25
 
 ### Novas funcionalidades

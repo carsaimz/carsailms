@@ -2793,6 +2793,7 @@ function MfaSection() {
       // v2.39.3: causas reais traduzidas (MFA_FAILED cego acabou)
       const msg = e instanceof Error ? e.message : ''
       if (msg.startsWith('MFA_DISABLED')) toast.error(t('mfa.notEnabled'))
+      else if (msg.startsWith('MFA_UNAVAILABLE') || msg.startsWith('MFA_HTTP_404')) toast.error(t('mfa.unavailable'))
       else if (msg.startsWith('MFA_NETWORK')) toast.error(t('mfa.network'))
       else if (msg.startsWith('MFA_HTTP_401') || msg.startsWith('MFA_HTTP_403')) toast.error(t('mfa.sessionOld'))
       else toast.error(msg || t('c.error'))
@@ -2811,6 +2812,7 @@ function MfaSection() {
       const msg = e instanceof Error ? e.message : ''
       if (msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg)) toast.error(t('mfa.badCode'))
       else if (msg.startsWith('MFA_DISABLED')) toast.error(t('mfa.notEnabled'))
+      else if (msg.startsWith('MFA_UNAVAILABLE') || msg.startsWith('MFA_HTTP_404')) toast.error(t('mfa.unavailable'))
       else if (msg.startsWith('MFA_NETWORK')) toast.error(t('mfa.network'))
       else toast.error(msg || t('c.error'))
     } finally { setBusy(false) }
@@ -2822,7 +2824,11 @@ function MfaSection() {
       await api.auth('mfa_disable', {})
       toast.success(t('mfa.disabledOk'))
       loadStatus()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      if (msg.startsWith('MFA_UNAVAILABLE') || msg.startsWith('MFA_HTTP_404')) toast.error(t('mfa.unavailable'))
+      else toast.error(msg || t('c.error'))
+    } finally { setBusy(false) }
   }
 
   const qrSrc = setup?.qr_code || ''

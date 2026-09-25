@@ -1,3 +1,11 @@
+## [v2.46.1] — 2026-09-25
+
+### Fixes
+- fix: **"MFA_HTTP_404: 404 page not found" when enabling 2FA (owner report)** — root cause: the Supabase project's Auth service (GoTrue) does NOT have the MFA routes (older build), so the activation call hit the Go router's 404 ("404 page not found" plain text — a Kong/Vercel 404 looks different); the platform now detects this exact case server-side and shows a CLEAR, translated message in all 8 languages ("2FA unavailable on this Supabase project — restart the project in the Supabase dashboard and try again") instead of the raw code, in the admin settings (enable/verify/disable) and in the login 2FA step; login, payments and everything else are unaffected
+
+### Technical
+- chore: `mfaErrFrom` maps a router-level 404 (non-JSON body "404 page not found") to the stable code `MFA_UNAVAILABLE`; per-factor JSON 404s (e.g. unknown factor on verify) keep their real message; i18n key `mfa.unavailable` added to pt/en/es/fr/de/ar/sw/zh; bump 2.46.1 (versionCode 24610)
+
 ## [v2.46.0] — 2026-09-25
 
 ### New features

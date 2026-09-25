@@ -1380,6 +1380,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       const msg = e instanceof Error ? e.message : ''
       // v2.39.3: causas reais em vez de códigos crus
       if (msg === 'MFA_INVALID_CODE' || /invalid/i.test(msg)) setError(t('au.mfaBadCode'))
+      else if (msg.startsWith('MFA_UNAVAILABLE') || msg.startsWith('MFA_HTTP_404')) setError(t('mfa.unavailable'))
       else if (msg.startsWith('MFA_NETWORK')) setError(t('mfa.network'))
       else if (msg.startsWith('MFA_HTTP_401') || msg.startsWith('MFA_HTTP_403')) setError(t('mfa.sessionOld'))
       else setError(msg || t('c.error'))

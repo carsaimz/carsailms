@@ -57,6 +57,10 @@ async function mfaErrFrom(r: Response | null): Promise<string> {
   const numCode = typeof j?.code === 'number' ? j.code : (typeof j?.code === 'string' && /^\d{3}$/.test(j.code) ? Number(j.code) : NaN)
   if (/invalid totp|invalid code|totp_invalid|Invalid TOTP/i.test(msg)) return 'MFA_INVALID_CODE'
   if (/mfa.?disab|not enabled|disallowed|feature.*not.*enabl/i.test(msg)) return 'MFA_DISABLED'
+  // v2.46.1: 404 do ROUTER do GoTrue ("404 page not found" em texto puro, sem JSON)
+  // = o serviço Auth deste projecto NÃO tem as rotas MFA (build antigo) —
+  // código estável para o cliente mostrar instruções claras em vez do erro cru
+  if (r.status === 404 && !j && /404 page not found/i.test(raw)) return 'MFA_UNAVAILABLE'
   const status = Number.isFinite(numCode) ? numCode : r.status
   const detail = msg || (raw && !j ? raw.slice(0, 140) : '')
   return `MFA_HTTP_${status}${detail ? `: ${detail}` : ''}`

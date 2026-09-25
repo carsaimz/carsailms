@@ -278,6 +278,7 @@ export const SW: Dict = {
   'mfa.notEnabled': '2FA haijawezeshwa katika mradi wako wa Supabase — nenda Authentication → Factors na wezesha TOTP.',
   'mfa.network': 'Haikuweza kufikia seva yauthentikesheni — angalia muunganisho na jaribu tena.',
   'mfa.sessionOld': 'Session imeshindwa — tafadhali ingia tena na jaribu tena.',
+  'mfa.unavailable': '2FA haipatikani kwenye mradi huu wa Supabase — huduma ya Auth haina njia za MFA. Anzisha upya mradi kwenye dashibodi ya Supabase (Settings → General → Restart project) kisha ujaribu tena; ikiwa itaendelea, wasiliana na usaidizi wa Supabase.',
   // v2.24 — Chelezo kamili
   'db.backupTitle': 'Upya kamili', 'db.backupBtn': 'Toa nakala ya kuokoa (JSON)',
   'db.backupHint': 'Jedwaa za mtoaji zote kwenye JSON (hadriki 1000 kila jedwaa) — hifadhi mahali salama.',
@@ -2045,6 +2046,7 @@ export const ZH: Dict = {
   'mfa.notEnabled': '您的Supabase项目中未启用2FA — 请转到身份验证 → 因子并启用TOTP。',
   'mfa.network': '无法联系认证服务器 — 检查连接并重试。',
   'mfa.sessionOld': '会话已过期 — 请重新登录并重试。',
+  'mfa.unavailable': '该 Supabase 项目无法使用双因素认证（2FA）——Auth 服务缺少 MFA 路由。请在 Supabase 控制台重启项目（Settings → General → Restart project）后重试；若仍然存在，请联系 Supabase 支持。',
   // v2.24 — 完整备份
   'db.backupTitle': '完整备份', 'db.backupBtn': '导出备份 (JSON)',
   'db.backupHint': '平台所有表格的JSON格式（每表最多1000条记录）—保存在安全位置。',

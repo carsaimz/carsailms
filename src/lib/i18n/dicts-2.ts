@@ -278,6 +278,7 @@ export const FR: Dict = {
   'mfa.notEnabled': 'Le 2FA n\'est pas activé dans votre projet Supabase — allez dans Authentication → Factors et activez le TOTP.',
   'mfa.network': 'Impossible de contacter le serveur d\'authentification — vérifiez la connexion et réessayez.',
   'mfa.sessionOld': 'Session expirée — veuillez vous reconnecter et réessayer.',
+  'mfa.unavailable': '2FA indisponible sur ce projet Supabase — le service Auth n\'a pas les routes MFA. Redémarrez le projet dans le tableau de bord Supabase (Settings → General → Restart project) et réessayez ; si cela persiste, contactez le support Supabase.',
   // v2.24 — Sauvegarde complète
   'db.backupTitle': 'Sauvegarde complète', 'db.backupBtn': 'Exporter la sauvegarde (JSON)',
   'db.backupHint': 'Toutes les tables de la plateforme en JSON (jusqu\'à 1000 enregistrements par table) — enregistrez dans un endroit sûr.',
@@ -2045,6 +2046,7 @@ export const DE: Dict = {
   'mfa.notEnabled': '2FA ist in Ihrem Supabase-Projekt nicht aktiviert — gehen Sie zu Authentication → Factors und aktivieren Sie TOTP.',
   'mfa.network': 'Konnte den Authentifizierungsserver nicht erreichen — überprüfen Sie die Verbindung und versuchen Sie es erneut.',
   'mfa.sessionOld': 'Sitzung abgelaufen — bitte melden Sie sich erneut an und versuchen Sie es erneut.',
+  'mfa.unavailable': '2FA in diesem Supabase-Projekt nicht verfügbar — der Auth-Dienst hat keine MFA-Routen. Starten Sie das Projekt im Supabase-Dashboard neu (Settings → General → Restart project) und versuchen Sie es erneut; falls es bestehen bleibt, kontaktieren Sie den Supabase-Support.',
   // v2.24 — Vollständiges Backup
   'db.backupTitle': 'Volles Backup', 'db.backupBtn': 'Backup exportieren (JSON)',
   'db.backupHint': 'Alle Plattformtabellen in JSON (bis zu 1000 Datensätze pro Tabelle) — speichern Sie an einem sicheren Ort.',
@@ -3812,6 +3814,7 @@ export const AR: Dict = {
   'mfa.notEnabled': '2FA غير مفعّل في مشروع Supabase الخاص بك — انتقل إلى Authentication → Factors وقم بتفعيل TOTP.',
   'mfa.network': 'لم يتمكن من الاتصال بخادم المصادقة — تحقق من الاتصال وحاول مرة أخرى.',
   'mfa.sessionOld': 'انتهت الجلسة — يرجى تسجيل الدخول والمحاولة مرة أخرى.',
+  'mfa.unavailable': 'المصادقة الثنائية غير متاحة في مشروع Supabase هذا — خدمة Auth تفتقر إلى مسارات MFA. أعد تشغيل المشروع من لوحة تحكم Supabase (Settings → General → Restart project) وحاول مرة أخرى؛ إذا استمرت المشكلة، تواصل مع دعم Supabase.',
   // v2.24 — نسخة احتياطية كاملة
   'db.backupTitle': 'النسخ الاحتياطي الكامل', 'db.backupBtn': 'تصدير النسخة الاحتياطية (JSON)',
   'db.backupHint': 'جميع جداول المنصة بتنسيق JSON (حتى 1000 سجل لكل جدول) — احفظ في مكان آمن.',
