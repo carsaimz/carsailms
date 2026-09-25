@@ -1447,3 +1447,23 @@ Stage Summary:
 - v2.48.0 EM PRODUÇÃO: duração idêntica em trilha, cartões e página do curso (calculada das aulas); carga horária separada com etiqueta correcta; sem schema — nada a re-aplicar
 - CI continua vermelho pelo incidente GitHub-side (Task 50/51-b/52/53/55) — rerun de android-build/windows-build na UI quando estabilizar
 - Nota: formadores NÃO definem duração de curso (só o admin) — se o dono quiser que formadores declarem carga horária, é uma linha no formulário do formador (futuro)
+
+---
+Task ID: 56
+Agent: Super Z (main)
+Task: v2.49.0 — "Continue com isso e ROADMAP completo (depois gere outro)": carga horária pelo formador + fechar roadmap antigo + novo roadmap
+
+Work Log:
+- Formador: formulário do curso ganha o campo "Carga horária (horas)" (co.workloadHours, placeholder 8, data-testid course-workload); saveMeta passa duration no payload (insert e update) — antes só o admin o definia
+- Player melhorado (fecha o último item P2 "player de vídeo melhorado"): vídeo directo da sala de aula ganha barra própria — recuar/avançar 10 s (RotateCcw/RotateCw com clamp ao duration), velocidade 0,75×–2× aplicada ao elemento (reaplicada em onLoadedMetadata; o estado rateState já reiniciava por lição), mini-janela PiP (document.pictureInPictureEnabled) e ecrã inteiro (requestFullscreen/exitFullscreen); YouTube mantém iframe com controlos próprios; botões com title + aria-label
+- i18n: st.skipBack / st.skipFwd / st.pip / st.fullscreen ×8 línguas via python (âncora 'st.speed'); i18n-check 0/0
+- ROADMAP antigo FECHADO: itens obsoletos fechados com nota (re-importação de schema → periódica com cartão "Reparar schema"; Supabase real → em produção desde sempre; conteúdo inicial → trilhas/cursos/posts já em produção; câmbio MZN/USD → configurável desde v2.33; player → v2.49); tema 'system' confirmado no theme-provider (não entrou no backlog)
+- NOVO ROADMAP gerado (pt + en): 🔑 Acções do dono (SMTP, credenciais de pagamento reais, provedor IA próprio, ícones Android, teste de recuperação fim-a-fim, iOS futuro) · 📦 Lote S proposto (Q&A por aula com lesson_qa, caderno do estudante, calendário mensal com student_deadlines, relatórios do formador com CSV, certificados com QR → /verify/<serial>, cupões para trilhas) · 🧪 Backlog (pesquisa global via knowledge_chunks, recomendação próximo curso, digest semanal, PWA offline shell, legendas IA, contas institucionais, loja sazonal, rankings por categoria)
+- Bump 2.49.0 ×5 (versionCode 24900); CHANGELOG ×2
+- Validação: i18n-check 0; tsc 0; eslint 0 erros; build OK
+- Push f295f98 + tag v2.49.0 → GitHub Actions: MESMO incidente de storage (todos os workflows falham cedo, 0 passos reais) — reruns para quando o GitHub sarar (APK/AAB 2.49.0 precisam de rerun)
+- Vercel Git integration: success (~1 min); /api/health = 2.49.0 db ok (447 ms)
+
+Stage Summary:
+- v2.49.0 EM PRODUÇÃO: carga horária agora também pelo formador; player de vídeo directo com controlos completos; roadmap antigo fechado e novo roadmap (Lote S + backlog) publicado em pt/en
+- Sem schema — nada a re-aplicar; CI segue vermelho pelo incidente GitHub-side
