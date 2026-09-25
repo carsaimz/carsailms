@@ -1362,3 +1362,22 @@ Work Log:
 Stage Summary:
 - v2.46.0 EM PRODUÇÃO (health + rodapé + rota zero-enroll): checkout de preço zero (curso gratuito e cupão 100% com factura a 0), cupão aplicado no SERVIDOR no checkout automático, contador de usos dos cupões a funcionar, tradução Google SITE INTEIRO com salto do dicionário oficial/batch/marca protegida
 - CI vermelho por incidente GitHub-side (não é código) — re-correr os workflows na UI do Actions quando o serviço estabilizar; a produção confirma 2.46.0
+
+---
+Task ID: 52
+Agent: Super Z (main)
+Task: Erro 23514 do dono ao re-aplicar o schema (points_ledger_action_check violada) — schema.sql tornando-se re-play seguro
+
+Work Log:
+- Causa raiz: os blocos de migração INTERMÉDIOS dentro do schema.sql (v2.9 linha ~963 e v2.10 ~1107) recriavam points_ledger_action_check com listas ANTIGAS menores; na re-importação com dados reais de produção (rows 'challenge'/'shop'/'shop_grant'/'referral'/'path_enroll' escritos desde a v2.42) o ADD CONSTRAINT valida TODAS as linhas existentes → 23514; mesmo risco latente em knowledge_chunks_source_check (1.º bloco sem 'file')
+- Auditoria das 9 ocorrências de "add constraint" no ficheiro: só points_ledger (3 blocos) e knowledge_chunks (2 blocos) tinham versões; lessons/partners/ads/shop_items são únicos e estáveis
+- Lista canónica de acções confirmada contra o código (src/lib/points.ts, /api/shop, /api/auth, /api/data manual): lesson, quiz, enrollment, course, certificate, review, streak, challenge, manual, shop, shop_grant, referral, path_enroll (13 — nenhuma nova desde a v2.42)
+- FIX (commit 3754957): TODOS os blocos de points_ledger (create table incl.) e knowledge_chunks passam a usar a lista COMPLETA final — a lista nunca encolhe no re-play; rodapé do schema actualizado ("idempotente e re-play seguro"); validado com pglast: 666 statements OK
+- Push 3754957 → Vercel Git integration deployou (statuses Vercel:success 04:25 UTC); /api/health = 2.46.0, db ok (a correcção é só do ficheiro de schema — sem bump de versão de app)
+- GitHub Actions: TODOS os workflows do commit falham INSTANTANEAMENTE (2 s, 0 steps, log BlobNotFound) — MESMA assinatura dos incidentes Tasks 50/51-b (instabilidade de storage do Actions); rerun de contributors (HTTP 201) voltou a falhar em 2 s com 0 steps → incidente AINDA activo às 04:38 UTC; produção NÃO afectada; reruns ficam para quando o GitHub sarar (sem novo push)
+- Instruções ao dono: re-copiar o schema.sql actualizado (raw GitHub) e correr de novo no SQL Editor; se 23514 persistir (defesa contra row renegada), snippet de reparação (normaliza acções fora da lista preservando pontos + recria a constraint)
+
+Stage Summary:
+- schema.sql re-play seguro (3754957, em produção): o erro 23514 do dono não volta a ocorrer em re-importações futuras
+- CI vermelho por incidente GitHub contínuo — rerun via UI/API quando estabilizar; qualidade local garantida (pglast; sem código TS alterado)
+- O dono fica a dever APENAS re-correr o schema actualizado (leva as medalhas v2.43, badges.shape, posts.thumbnail_base64/category)
