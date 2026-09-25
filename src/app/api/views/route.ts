@@ -1520,10 +1520,15 @@ async function handleViews(req: NextRequest) {
 
       // ─── v2.17: Trilhas de aprendizagem ─────────────────────────
       case 'paths_public': {
-        const [paths, items, courses, profiles, lpe] = await Promise.all([
+        // v2.48: duração REAL (soma das aulas) além da carga horária declarada
+        const [paths, items, courses, profiles, lpe, lessons] = await Promise.all([
           all('learning_paths'), all('learning_path_items'), all('courses'), all('profiles'),
-          all('learning_path_enrollments'),
+          all('learning_path_enrollments'), all('lessons'),
         ])
+        // v2.48: minutos reais de conteúdo de um curso (soma de lessons.duration)
+        const lessonMinOf = (courseId: string) => (lessons as Row[])
+          .filter((l) => String(l.course_id) === courseId)
+          .reduce((s, l) => s + Number(l.duration || 0), 0)
         const data = (paths as Row[])
           .filter((p) => p.status === 'published')
           .map((p): Row => {
@@ -1534,6 +1539,7 @@ async function handleViews(req: NextRequest) {
               .map((i) => courses.find((c) => c.id === i.course_id))
               .filter((c): c is Row => !!c && c.status === 'published')
             const total_duration = cs.reduce((s, c) => s + Number(c.duration || 0), 0)
+            const total_lesson_min = cs.reduce((s, c) => s + lessonMinOf(String(c.id)), 0)
             const prices = cs.map((c) => Number(c.is_free ? 0 : (c.discount_price ?? c.price ?? 0)))
             const from_price = prices.length ? Math.min(...prices) : 0
             const all_free = cs.length > 0 && cs.every((c) => !!c.is_free)
@@ -1541,6 +1547,7 @@ async function handleViews(req: NextRequest) {
               ...p,
               n_courses: cs.length,
               total_duration,
+              total_lesson_min,
               students: lpe.filter((e) => e.path_id === p.id).length,
               from_price,
               all_free,
@@ -1548,6 +1555,7 @@ async function handleViews(req: NextRequest) {
                 id: c.id, title: c.title, slug: c.slug, price: c.price, discount_price: c.discount_price,
                 is_free: c.is_free, currency: c.currency, level: c.level, thumbnail_base64: c.thumbnail_base64,
                 duration: c.duration,
+                lesson_min: lessonMinOf(String(c.id)),
                 instructor_name: (profiles as Row[]).find((pp) => pp.id === c.instructor_id)?.full_name || '',
               })),
             }

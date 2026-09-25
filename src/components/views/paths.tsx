@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
-  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award,
+  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award, Hourglass,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +24,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fileToBase64 } from '@/lib/client'
-import { B64Image, Loading, Empty, RichEditor, RichContent } from '@/components/lms/shared'
+import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
 import { askConfirm } from '@/components/lms/confirm'
@@ -35,6 +35,7 @@ export interface PathCourse {
   price?: number | null; discount_price?: number | null; is_free?: boolean
   currency?: string; level?: string; thumbnail_base64?: string | null
   duration?: number | null; instructor_name?: string
+  lesson_min?: number | null
   enrolled?: boolean; completed?: boolean; locked?: boolean
 }
 export interface LearningPath {
@@ -42,7 +43,7 @@ export interface LearningPath {
   short_description?: string | null; description?: string | null
   thumbnail_base64?: string | null; level: string
   status: string; is_featured?: boolean; sequential?: boolean
-  n_courses?: number; total_duration?: number; students?: number
+  n_courses?: number; total_duration?: number; total_lesson_min?: number | null; students?: number
   from_price?: number; all_free?: boolean
   next_course?: { id: string; title: string } | null
   completed?: number; progress?: number
@@ -50,10 +51,14 @@ export interface LearningPath {
   courses?: PathCourse[]
 }
 
-function fmtDuration(min?: number | null): string {
-  const m = Number(min || 0)
-  if (m >= 60) return `${Math.round(m / 60)} h`
-  return m > 0 ? `${m} min` : '—'
+// v2.48: etiqueta de duração — minutos REAIS das aulas (fmtMin); sem aulas
+// medidas, cai para a carga horária declarada (horas). Antes o mesmo número era
+// lido como minutos aqui e como horas na página do curso — um curso de 8 h
+// aparecia como "8 min" na trilha (bug reportado pelo dono).
+function durLabel(lessonMin?: number | null, declaredHours?: number | null): string {
+  if (Number(lessonMin || 0) > 0) return fmtMin(lessonMin)
+  const h = Number(declaredHours || 0)
+  return h > 0 ? `${h}h` : '—'
 }
 
 // ─── Cartão de trilha (reutilizado no catálogo e no painel) ──
@@ -81,7 +86,7 @@ export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: st
         <h3 className="font-bold line-clamp-1 group-hover:text-orange-600 transition-colors">{path.title}</h3>
         {path.short_description ? <p className="text-sm text-muted-foreground line-clamp-2">{path.short_description}</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {fmtDuration(path.total_duration)}</span>
+          <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {durLabel(path.total_lesson_min, path.total_duration)}</span>
           <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {path.students || 0} {t('lp.students')}</span>
           <Badge variant="outline" className="text-[10px] px-1.5 py-0">{t(`lv.${path.level || 'beginner'}`)}</Badge>
         </div>
@@ -207,7 +212,10 @@ export function PathDetailPage({ id }: { id: string }) {
           <h1 className="text-3xl font-bold">{path.title}</h1>
           {path.short_description ? <p className="text-muted-foreground carsai-mt">{path.short_description}</p> : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {fmtDuration(path.total_duration)}</span>
+            <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('co.duration')}: {durLabel(path.total_lesson_min, path.total_duration)}</span>
+            {Number(path.total_duration || 0) > 0 && (
+              <span className="inline-flex items-center gap-1.5"><Hourglass className="w-4 h-4" /> {t('co.workload')}: {path.total_duration}h</span>
+            )}
             <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" /> {path.students || 0} {t('lp.students')}</span>
             <span className="font-semibold text-orange-600">
               {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
@@ -265,7 +273,7 @@ export function PathDetailPage({ id }: { id: string }) {
                   {c.title}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {locked ? t('lp.lockHint') : `${c.instructor_name ? `${c.instructor_name} · ` : ''}${fmtDuration(c.duration)}${!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}`}
+                  {locked ? t('lp.lockHint') : `${c.instructor_name ? `${c.instructor_name} · ` : ''}${durLabel(c.lesson_min, c.duration)}${!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}`}
                 </p>
               </div>
               {locked ? (

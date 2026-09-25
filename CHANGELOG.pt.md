@@ -1,3 +1,20 @@
+## [v2.48.0] — 2026-09-25
+
+### Correcções
+- fix: **duração dos cursos na trilha não combinava com a página do curso (reporte do dono — "há curso com apenas 8 mins")** — o mesmo campo `courses.duration` era lido de TRÊS maneiras: o editor do admin dizia "(min)", a página do curso mostrava "h" e a trilha tratava o número como MINUTOS — um curso de 8 horas aparecia como "8 min" na trilha; a duração deixa de depender desse campo ambíguo (ver "Novidades")
+
+### Novidades
+- feat: **duração ≠ carga horária — os dois conceitos agora existem e são mostrados em separado** — a DURAÇÃO é o tempo real do conteúdo, CALCULADA automaticamente a partir da soma das aulas (minutos → "2h 30min"), e por isso é idêntica na trilha, no cartão e na página do curso (impossível discordar); a CARGA HORÁRIA é o esforço total declarado pelo formador/admin (horas — aulas + exercícios + trabalhos), o campo que já existia, agora com a etiqueta certa
+- feat: **página do curso** mostra "Duração: 2h 30min" (calculada das aulas) e, quando o formador declarou horas, também "Carga horária: Xh" com ícone próprio
+- feat: **detalhe da trilha** mostra "Duração: X" (soma real dos minutos de todas as aulas da trilha) + "Carga horária: Xh" (soma das horas declaradas); os PASSOS da trilha mostram a duração real de cada curso (fallback: horas declaradas quando não há aulas medidas)
+- feat: **editor do admin** — o campo passa a chamar-se "Carga horária (horas)"; os formadores nunca definiram duração de curso (só o admin), a aula continua em minutos
+
+### Técnico
+- feat: view `paths_public` calcula `lesson_min` por curso e `total_lesson_min` por trilha (soma de `lessons.duration` no servidor)
+- feat: helper partilhado `fmtMin` (minutos → "45 min" / "2h 30min") usado na trilha e na página do curso
+- chore: i18n — 2 chaves novas × 8 línguas (`co.workload`, `co.workloadHours`); i18n-check 0 em falta
+- chore: bump 2.48.0 (`android-versionCode` 24800); sem alterações de schema — nada a re-aplicar
+
 ## [v2.47.0] — 2026-09-25
 
 ### Correcções

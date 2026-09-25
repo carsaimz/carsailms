@@ -763,7 +763,7 @@ export function CoursesAdmin() {
                   <Input type="number" value={edit.discount_price ?? ''} onChange={(e) => setEdit({ ...edit, discount_price: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" disabled={edit.is_free} /></div>
                 <div><Label>{t('co.currency')}</Label>
                   <Input value={edit.currency || 'MZN'} onChange={(e) => setEdit({ ...edit, currency: e.target.value })} className="mt-1.5" maxLength={5} /></div>
-                <div><Label>{t('co.duration')} (min)</Label>
+                <div><Label>{t('co.workloadHours')}</Label>
                   <Input type="number" value={edit.duration ?? ''} onChange={(e) => setEdit({ ...edit, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" /></div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">

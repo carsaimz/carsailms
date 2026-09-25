@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.48 — real course duration + workload (owner report: "path duration doesn't match the course page — there's a course with only 8 mins") (2026-09-25)
+- [x] **Root cause**: the `courses.duration` field was read THREE ways — admin editor "(min)", course page "h", path treated it as minutes → an 8 h course appeared as "8 min"
+- [x] **Duration ≠ workload**: DURATION = real content time, computed from the sum of lessons (identical everywhere); WORKLOAD = declared hours by instructor/admin (existing field, label corrected to "Workload (hours)")
+- [x] Course page: "Duration" computed from lessons + separate "Workload: Xh"; path: real duration per course and total, + total workload; `paths_public` view returns `lesson_min`/`total_lesson_min`
+- [x] Theme (owner decision): the look not changing text colour was deemed acceptable — "we can leave it as is" (no change)
+
 ### v2.47 — batch R complete: global responsiveness, continue on top, global progress, auto-advance, +9 themes, achievements filters (2026-09-25)
 - [x] **Learning path detail image broke responsiveness (owner report)** — root cause: pages as flex items with `mx-auto` get `fit-content` width (min-content 450px > 390px screen); the route wrapper now forces `w-full` on ALL pages (scrollWidth 450→390, verified in production)
 - [x] **"Continue" at the top of the student dashboard** (R-1) + **global progress** across all enrolments (R-3)

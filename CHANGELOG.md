@@ -1,3 +1,20 @@
+## [v2.48.0] — 2026-09-25
+
+### Fixes
+- fix: **course durations on the learning path didn't match the course page (owner report — "there's a course with only 8 mins")** — the same `courses.duration` field was read THREE different ways: the admin editor said "(min)", the course page displayed "h" and the path treated the number as MINUTES — an 8-hour course showed as "8 min" on the path; durations no longer depend on that ambiguous field (see "New")
+
+### New
+- feat: **duration ≠ workload — both concepts now exist and are shown separately** — DURATION is the real content time, COMPUTED from the sum of lessons (minutes → "2h 30min"), so it is identical on the path, the card and the course page (they cannot disagree anymore); WORKLOAD is the total effort declared by the instructor/admin (hours — lessons + exercises + assignments), the existing field now with the correct label
+- feat: **course page** shows "Duration: 2h 30min" (computed from lessons) and, when hours were declared, also "Workload: Xh" with its own icon
+- feat: **path detail** shows "Duration: X" (real sum of every lesson's minutes on the path) + "Workload: Xh" (sum of declared hours); path STEPS show each course's real duration (fallback: declared hours when no measured lessons)
+- feat: **admin editor** — the field is now labelled "Workload (hours)"; instructors never set course duration (admin only), lessons stay in minutes
+
+### Technical
+- feat: `paths_public` view computes `lesson_min` per course and `total_lesson_min` per path (server-side sum of `lessons.duration`)
+- feat: shared helper `fmtMin` (minutes → "45 min" / "2h 30min") used on the path and the course page
+- chore: i18n — 2 new keys × 8 languages (`co.workload`, `co.workloadHours`); i18n-check 0 missing
+- chore: bump 2.48.0 (`android-versionCode` 24800); no schema changes — nothing to re-apply
+
 ## [v2.47.0] — 2026-09-25
 
 ### Fixes

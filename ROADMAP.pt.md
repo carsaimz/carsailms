@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.48 — duração real dos cursos + carga horária (reporte do dono: "duração na trilha não combina com a do curso — há curso com apenas 8 mins") (2026-09-25)
+- [x] **Causa raiz**: o campo `courses.duration` era lido de TRÊS maneiras — editor do admin "(min)", página do curso "h", trilha tratava como minutos → curso de 8 h aparecia como "8 min"
+- [x] **Duração ≠ carga horária**: DURAÇÃO = tempo real do conteúdo, calculada da soma das aulas (idêntica em toda a plataforma); CARGA HORÁRIA = horas declaradas pelo formador/admin (campo existente, etiqueta corrigida para "Carga horária (horas)")
+- [x] Página do curso: "Duração" calculada das aulas + "Carga horária: Xh" separada; trilha: duração real por curso e total, + carga horária total; view `paths_public` devolve `lesson_min`/`total_lesson_min`
+- [x] Tema (decisão do dono): o ambiente não mudar a cor do texto foi considerado aceitável — "podemos deixar assim" (sem alteração)
+
 ### v2.47 — lote R completo: responsividade global, continuar no topo, progresso global, auto-avanço, +9 temas, conquistas com filtros (2026-09-25)
 - [x] **Imagem da trilha nos detalhes quebrava a responsividade (reporte do dono)** — causa raiz: páginas como flex-items com `mx-auto` ficam com largura `fit-content` (min-content 450px > ecrã 390px); o wrapper de rotas força agora `w-full` em TODAS as páginas (scrollWidth 450→390, verificado em produção)
 - [x] **"Continuar" no topo do painel do estudante** (lote R-1) + **progresso global** de todas as inscrições (R-3)

@@ -39,6 +39,19 @@ export function badgeShapeStyle(shape?: string | null): React.CSSProperties {
   }
 }
 
+/** v2.48: duração REAL do conteúdo (soma das aulas em minutos) formatada —
+ *  "45 min", "2h 30min". Duração ≠ carga horária: a carga horária é o esforço
+ *  total declarado (horas), a duração é o tempo do conteúdo, calculada sempre
+ *  a partir das aulas — assim nunca difere entre a trilha e a página do curso. */
+export function fmtMin(m?: number | null): string {
+  const min = Math.round(Number(m || 0))
+  if (min <= 0) return '—'
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const r = min % 60
+  return r ? `${h}h ${r}min` : `${h}h`
+}
+
 /** Ícone de medalha resolvido — fallback Award para nomes desconhecidos. */
 export function BadgeIcon({ icon, className }: { icon?: string | null; className?: string }) {
   const Icon = (icon && BADGE_ICONS[icon]) || Award

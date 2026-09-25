@@ -5,7 +5,7 @@ import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
-  Copy, Heart, BadgeCheck, ShieldX, Medal,
+  Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -26,7 +26,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
@@ -496,6 +496,10 @@ export function CourseDetailPage({ id }: { id: string }) {
   // v2.40: prévia ÚNICA — a aula marcada is_preview no editor, ou (sem marca)
   // a PRIMEIRA aula do curso. Aulas gratuitas deixaram de ser prévias automáticas.
   const previewLesson = (course.lessons || []).find((l) => l.is_preview) || (course.lessons || [])[0]
+  // v2.48: duração REAL = soma das aulas (minutos); a carga horária é o total de
+  // horas declarado pelo formador/admin — dois conceitos distintos, mostrados em
+  // separado (a duração passa a ser idêntica em toda a plataforma)
+  const totalLessonMin = (course.lessons || []).reduce((s, l) => s + Number(l.duration || 0), 0)
 
   // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
   const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
@@ -653,7 +657,17 @@ export function CourseDetailPage({ id }: { id: string }) {
               <ul className="mt-6 space-y-3 text-sm">
                 {[
                   { icon: BookOpen, label: `${course.lessons?.length || 0} ${t('co.lessonsCount')}` },
-                  { icon: Clock, label: `${t('co.duration')}: ${course.duration || '—'}h` },
+                  {
+                    // v2.48: duração = tempo do conteúdo (soma das aulas); sem aulas medidas,
+                    // mantém as horas declaradas como fallback
+                    icon: Clock,
+                    label: totalLessonMin > 0
+                      ? `${t('co.duration')}: ${fmtMin(totalLessonMin)}`
+                      : `${t('co.duration')}: ${course.duration || '—'}h`,
+                  },
+                  ...(totalLessonMin > 0 && Number(course.duration || 0) > 0
+                    ? [{ icon: Hourglass, label: `${t('co.workload')}: ${course.duration}h` }]
+                    : []),
                   { icon: CheckCircle2, label: t('co.lifetime') },
                   { icon: Award, label: t('co.certIncluded') },
                   { icon: HelpCircle, label: t('co.quizIncluded') },
