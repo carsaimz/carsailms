@@ -749,7 +749,9 @@ update categories set slug = 'cat-' || left(replace(id::text, '-', ''), 12) wher
 create table if not exists points_ledger (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  action text not null check (action in ('lesson','quiz','enrollment','course','certificate','review','manual')),
+  -- lista completa final (v2.42) já na criação: torna o re-play do schema
+  -- seguro mesmo com dados antigos na tabela (nunca "encolhe" a lista)
+  action text not null check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll')),
   ref_id text,
   points integer not null default 0,
   created_at timestamptz not null default now()
@@ -953,10 +955,13 @@ drop policy if exists "streak_read" on study_streaks;
 create policy "streak_read" on study_streaks for select
   using (auth.uid() = user_id or public.is_admin());
 
--- v2.9: acção 'streak' entra na tabela de pontos (migração do check constraint)
+-- v2.9: acção 'streak' entra na tabela de pontos (migração do check constraint).
+-- RE-PLAY SEGURO: usa sempre a lista COMPLETA final — listas intermédias
+-- menores violavam o CHECK contra linhas já existentes (erro 23514 na
+-- re-importação quando a BD já tinha 'shop'/'referral'/'challenge'/etc.).
 alter table points_ledger drop constraint if exists points_ledger_action_check;
 alter table points_ledger add constraint points_ledger_action_check
-  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','manual'));
+  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
 
 -- RPC: actualiza o streak diário (chamada pelo servidor após concluir lição/quiz).
 -- Idempotente no mesmo dia; bónus de marcos idempotentes via points_ledger.
@@ -1097,9 +1102,10 @@ create index if not exists idx_chat_logs_created on chat_logs(created_at desc);
 alter table chat_logs enable row level security;
 
 -- 2) Acção 'challenge' entra no livro-razão de pontos (bónus semanal idempotente)
+-- RE-PLAY SEGURO: lista completa final (mesma razão do bloco v2.9 acima)
 alter table points_ledger drop constraint if exists points_ledger_action_check;
 alter table points_ledger add constraint points_ledger_action_check
-  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual'));
+  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
 
 -- 3) RPC claim_challenges: avalia os desafios da semana e atribui bónus ainda
 --    não atribuídos (idempotente via points_ledger: 1 bónus por desafio/semana).
@@ -1336,9 +1342,10 @@ drop policy if exists "lpe_read" on learning_path_enrollments;
 create policy "lpe_read" on learning_path_enrollments for select using (true);
 
 -- ── RAG institucional: chunks de páginas/blog no índice de conhecimento ──
+-- RE-PLAY SEGURO: lista completa (inclui 'file' da v2.18) desde logo
 alter table knowledge_chunks drop constraint if exists knowledge_chunks_source_check;
 alter table knowledge_chunks add constraint knowledge_chunks_source_check
-  check (source in ('lesson','course','page'));
+  check (source in ('lesson','course','page','file'));
 create index if not exists idx_kc_source on knowledge_chunks(source);
 
 -- ============================================================
@@ -2948,5 +2955,5 @@ alter table points_ledger add constraint points_ledger_action_check
   check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.42
+-- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================
