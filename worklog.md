@@ -1381,3 +1381,21 @@ Stage Summary:
 - schema.sql re-play seguro (3754957, em produção): o erro 23514 do dono não volta a ocorrer em re-importações futuras
 - CI vermelho por incidente GitHub contínuo — rerun via UI/API quando estabilizar; qualidade local garantida (pglast; sem código TS alterado)
 - O dono fica a dever APENAS re-correr o schema actualizado (leva as medalhas v2.43, badges.shape, posts.thumbnail_base64/category)
+
+---
+Task ID: 53
+Agent: Super Z (main)
+Task: "MFA_HTTP_404: 404 page not found" (reporte do dono ao activar 2FA) — diagnóstico, tratamento elegante, v2.46.1 em produção
+
+Work Log:
+- Diagnóstico: o texto SAI de mfaErrFrom (única fonte de MFA_HTTP_*) → mfa_enroll/mfa_verify/mfa_disable/mfa_login_verify contra GoTrue REST directo; o corpo "404 page not found" em TEXTO PURO é o http.NotFound do router de Go = GoTrue (Kong devolve JSON "no Route matched", Vercel devolve HTML) → o GoTrue do projecto NÃO TEM as rotas MFA (build antigo); o login funciona (routing Kong→GoTrue correcto) e MFA desligado daria 422 mfa_disabled (já mapeado) — logo, 404 do router = rotas ausentes
+- Tentativa de reprodução externa: Kong exige apikey em TODOS os paths (/auth/v1/health|settings|mfa/factors → 401 "No API key found") — anon key é server-side only, reprodução directa impossível; diagnóstico assenta na assinatura do corpo + login funcional
+- FIX (commit b5b518a, tag v2.46.1): mfaErrFrom mapeia 404 do router (corpo não-JSON) → código estável MFA_UNAVAILABLE (404 JSON por-factor preserva msg real); admin.tsx MfaSection: activar/verificar/desactivar mostram t('mfa.unavailable'); public.tsx passo 2FA do login idem; chave mfa.unavailable ×8 línguas (instrução accionável: reiniciar o projecto no painel Supabase)
+- Bump 2.46.1 nas 5 localizações (versionCode 24610); CHANGELOG ×2; tsc 0; eslint 0 erros (3 warnings pré-existentes); i18n-check 0/0; npm run build OK
+- Push b5b518a → Vercel success; /api/health = 2.46.1, db ok (747 ms) — PRODUÇÃO CONFIRMADA
+- GitHub Actions: MESMO incidente de storage (ci falha em 3 s com 0 steps; todos os push workflows + android/windows-build do tag falham igual) — reruns para quando o GitHub sarar (APK/AAB 2.46.1 precisam de rerun; sem novo push)
+
+Stage Summary:
+- v2.46.1 EM PRODUÇÃO: o erro cru "MFA_HTTP_404" deixou de aparecer — 2FA indisponível é comunicado com instruções claras nas 8 línguas; resto da plataforma ilesa
+- Caminho do dono para TER 2FA de facto: Supabase Dashboard → Settings → General → Restart project (re-puxa builds actuais dos serviços) e tentar de novo; se o 404 persistir após reinício, o serviço Auth está preso num build antigo → suporte Supabase (ou projecto novo + migração via wizard)
+- CI: incidente GitHub de storage contínuo (Task 50/51-b/52); produção sempre servida pela Git integration da Vercel
