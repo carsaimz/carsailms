@@ -1,3 +1,22 @@
+## [v2.47.0] — 2026-09-25
+
+### Fixes
+- fix: **learning path detail image "too big and wide, breaks responsiveness" (owner report)** — the root cause was NOT the image: pages are flex items of the route wrapper; with `mx-auto`, auto margins disable stretch and the width becomes `fit-content` — a single line with unbreakable text (the truncated step titles in the path steps, min-content 416px) was enough to widen the WHOLE page to 450px on a 390px screen (horizontal scroll + stretched 418px image); the route wrapper now forces `w-full` on every page (verified on the live site: scrollWidth 450 → 390)
+
+### New (batch R — roadmap)
+- feat: **"Continue" button at the TOP of the student dashboard** — the "Continue where you left off" card moved to the first position (it used to sit after the ad and favourites, out of sight on mobile); the duplicated suggestion card was removed
+- feat: **GLOBAL progress on the dashboard** — new bar with the % of lessons completed across ALL enrolled courses ("X of Y lessons completed")
+- feat: **classroom: auto-advance + clear state** — after marking a lesson complete (or finishing the video/quiz), the platform jumps straight to the next unlocked lesson; when a lesson is already complete, a green "Lesson complete" chip appears in place of the button (the button used to simply vanish)
+- feat: **+5 accent colours (Rose, Gold, Teal, Sky, Magenta) and +4 looks (Sand, Lavender, Mint, Slate)** — the theme picker now has 10 accents and 15 looks, all with light and dark variants
+- feat: **Achievements page with filters** — the badge catalogue gains All / Earned / Locked tabs with counts
+
+### Batch R notes
+- The remaining batch R items had already shipped in earlier versions: path enrolment button visible on mobile (v2.45), password reset email + admin sets password (v2.43), instructors page with stats (v2.43), blog thumbnail + category with filters (v2.43)
+
+### Technical
+- chore: i18n — 7 new keys × 8 languages (`st.lessonDone`, `st.globalProgress`, `st.globalProgressHint`, `th.look_sand`, `th.look_lavender`, `th.look_mint`, `th.look_slate`); i18n-check 0 missing
+- chore: bump 2.47.0 (`android-versionCode` 24700)
+
 ## [v2.46.1] — 2026-09-25
 
 ### Fixes

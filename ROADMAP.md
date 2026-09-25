@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.47 — batch R complete: global responsiveness, continue on top, global progress, auto-advance, +9 themes, achievements filters (2026-09-25)
+- [x] **Learning path detail image broke responsiveness (owner report)** — root cause: pages as flex items with `mx-auto` get `fit-content` width (min-content 450px > 390px screen); the route wrapper now forces `w-full` on ALL pages (scrollWidth 450→390, verified in production)
+- [x] **"Continue" at the top of the student dashboard** (R-1) + **global progress** across all enrolments (R-3)
+- [x] **Classroom**: auto-advance to the next lesson after completing + "Lesson complete" chip in the done state (R-2; the false "No permission" on completion was already fixed in v2.43 with server-side recalculation)
+- [x] **+5 accents (Rose/Gold/Teal/Sky/Magenta) + 4 looks (Sand/Lavender/Mint/Slate)** with light/dark variants (R-6)
+- [x] **Achievements: All/Earned/Locked tabs** with counts (R-9)
+- [x] Batch R items shipped earlier: path enrolment button on mobile (R-4, v2.45), password reset email + admin sets password (R-5, v2.43), instructors page with stats (R-7, v2.43), blog thumbnail+category (R-8, v2.43)
+
 ### v2.40 — profile covers (shop + VIP upload), related courses, true single preview, course page responsiveness (2026-09-23)
 - [x] **Profile cover/banner**: new `cover` kind in the shop (4 starter gradient covers + admin creation with image/GIF or gradient); **regular users pick/buy in the shop**; **active VIPs, verified instructors and admins upload their own image or GIF** (up to 1.5 MB, GIF keeps animation) from profile editing; cover on the identity card (all areas) and the public profile /u/; enforced by SQL trigger (`enforce_cover_upload`)
 - [x] **Related courses below the course**: up to 4 cards — same PATH first, then same CATEGORY — computed server-side in course_detail

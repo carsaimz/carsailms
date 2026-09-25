@@ -369,7 +369,12 @@ function Router() {
   if (isArea) {
     return (
       <div className="min-h-screen flex flex-col">
-        <div className="flex-1 flex flex-col">{content}</div>
+        {/* v2.47: [&>div]:w-full — páginas são flex-items deste wrapper; com mx-auto
+            as margens auto desligam o stretch e a largura vira fit-content — se o
+            min-content de alguma linha (texto nowrap/truncate) ultrapassar o ecrã,
+            a PÁGINA INTEIRA alarga e quebra a responsividade (ex.: imagem da trilha
+            no celular). w-full garante largura = container sempre. */}
+        <div className="flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
         <GlobalShortcuts />
       </div>
@@ -379,7 +384,7 @@ function Router() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <div className="flex-1 flex flex-col">{content}</div>
+      <div className="flex-1 flex flex-col [&>div]:w-full">{content}</div>
       <Footer />
       <ChatbotWidget />
       <GlobalShortcuts />

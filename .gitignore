@@ -69,3 +69,4 @@ tool-results/
 # v2.27: export da app nativa (gerado, nunca commitado)
 /out/
 /desktop/app/
+scripts/trilha-mobile*.png

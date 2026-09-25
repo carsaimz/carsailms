@@ -261,6 +261,8 @@ export function AchievementsPage() {
   const { t } = useI18n()
   const { profile } = useApp()
   const [mine, setMine] = useState<MyGamification | null>(null)
+  // v2.47 (lote R): filtro do catálogo — todas / conquistadas / bloqueadas
+  const [tab, setTab] = useState<'all' | 'earned' | 'locked'>('all')
 
   useEffect(() => {
     if (!profile) return
@@ -304,14 +306,29 @@ export function AchievementsPage() {
         </CardContent>
       </Card>
 
-      {/* Catálogo completo — ganhas primeiro, depois bloqueadas */}
+      {/* Catálogo completo — v2.47: filtros (todas/conquistadas/bloqueadas) com contagem */}
       <div className="space-y-3">
-        <h2 className="font-semibold text-lg">{t('ac.allBadges')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-lg">{t('ac.allBadges')}</h2>
+          <div className="flex flex-wrap gap-1.5" data-testid="achv-tabs">
+            {([
+              { k: 'all', label: `${t('shop.all')} (${mine.all_badges.length})` },
+              { k: 'earned', label: `${t('gm.earned')} (${mine.badges.length})` },
+              { k: 'locked', label: `${t('gm.locked')} (${Math.max(0, mine.all_badges.length - mine.badges.length)})` },
+            ] as const).map(({ k, label }) => (
+              <button key={k} onClick={() => setTab(k)}
+                className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${tab === k ? 'border-amber-500 bg-amber-500/10 text-amber-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         {(!mine.all_badges || mine.all_badges.length === 0) ? (
           <Empty icon={Medal} title={t('c.noData')} />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...mine.all_badges]
+              .filter((b) => tab === 'all' || (tab === 'earned' ? earnedIds.has(b.code) : !earnedIds.has(b.code)))
               .sort((a, b) => Number(earnedIds.has(b.code)) - Number(earnedIds.has(a.code)))
               .map((b) => {
                 const earned = earnedIds.has(b.code)

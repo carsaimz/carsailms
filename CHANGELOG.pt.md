@@ -1,3 +1,22 @@
+## [v2.47.0] — 2026-09-25
+
+### Correcções
+- fix: **imagem da trilha nos detalhes "muito grande e larga, quebra a responsividade" (reporte do dono)** — causa raiz NÃO era a imagem: as páginas são flex-items do wrapper de rotas; com `mx-auto`, as margens automáticas desligam o stretch e a largura passa a `fit-content` — bastava uma linha com texto não-quebrável (os títulos/linhas truncados dos passos da trilha, min-content 416px) para a PÁGINA INTEIRA alargar até 450px num ecrã de 390px (scroll horizontal + imagem esticada a 418px); o wrapper de rotas agora força `w-full` em todas as páginas (verificado no site real: scrollWidth 450 → 390)
+
+### Novidades (lote R — roadmap)
+- feat: **botão "Continuar" no TOPO do painel do estudante** — o cartão "Continue de onde parou" passou para a primeira posição (antes ficava depois do anúncio e dos favoritos, fora do campo de visão no celular); o cartão duplicado nas sugestões foi removido
+- feat: **progresso GLOBAL no painel** — nova barra com a % de aulas concluídas em TODOS os cursos inscritos ("X de Y aulas concluídas")
+- feat: **sala de aula: auto-avanço + estado claro** — ao marcar uma aula como concluída (ou terminar o vídeo/quiz), a plataforma salta directamente para a aula seguinte desbloqueada; quando a aula já está concluída, aparece um chip verde "Aula concluída" no lugar do botão (antes o botão simplesmente desaparecia)
+- feat: **+5 cores de destaque (Rosa, Dourado, Teal, Céu, Magenta) e +4 ambientes (Areia, Lavanda, Menta, Ardósia)** — o seletor de tema passa a 10 accents e 15 ambientes, todos com variantes clara e escura
+- feat: **página Conquistas com filtros** — o catálogo de medalhas ganha separadores Todas / Conquistadas / Bloqueadas com contagens
+
+### Notas do lote R
+- Os restantes itens do lote R já tinham sido entregues em versões anteriores: inscrição em trilhas visível no celular (v2.45), e-mail de recuperação de palavra-passe + admin define senha (v2.43), página de formadores com estatísticas (v2.43), miniatura + categoria no blog com filtros (v2.43)
+
+### Técnico
+- chore: i18n — 7 chaves novas × 8 línguas (`st.lessonDone`, `st.globalProgress`, `st.globalProgressHint`, `th.look_sand`, `th.look_lavender`, `th.look_mint`, `th.look_slate`); i18n-check 0 em falta
+- chore: bump 2.47.0 (`android-versionCode` 24700)
+
 ## [v2.46.1] — 2026-09-25
 
 ### Correcções

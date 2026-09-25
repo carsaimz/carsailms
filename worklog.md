@@ -1399,3 +1399,25 @@ Stage Summary:
 - v2.46.1 EM PRODUÇÃO: o erro cru "MFA_HTTP_404" deixou de aparecer — 2FA indisponível é comunicado com instruções claras nas 8 línguas; resto da plataforma ilesa
 - Caminho do dono para TER 2FA de facto: Supabase Dashboard → Settings → General → Restart project (re-puxa builds actuais dos serviços) e tentar de novo; se o 404 persistir após reinício, o serviço Auth está preso num build antigo → suporte Supabase (ou projecto novo + migração via wizard)
 - CI: incidente GitHub de storage contínuo (Task 50/51-b/52); produção sempre servida pela Git integration da Vercel
+
+---
+Task ID: 54
+Agent: Super Z (main)
+Task: v2.47.0 — lote R (roadmap) + bug novo: imagem da trilha nos detalhes "muito grande e larga, quebra a responsividade"
+
+Work Log:
+- R-IMG (bug do dono): REPRODUZIDO em produção com viewport 390px (scrollWidth 450, página alargada, imagem a 418px); causa raiz NÃO era a imagem — as páginas são flex-items do wrapper de rotas (app-root); com mx-auto as margens auto desligam o stretch → largura fit-content → o min-content das linhas truncate/nowrap dos passos da trilha (416px, medido no DOM) alarga a PÁGINA INTEIRA; fix GLOBAL: wrapper passa a `[&>div]:w-full` (duas variantes de shell) — largura = container sempre; PROVADO no site real injectando a mesma regra: scrollWidth 450→390, path-detail 390
+- R-1: cartão "Continue de onde parou" movido para o TOPO do painel do estudante (antes depois do anúncio + favoritos); cartão duplicado nas sugestões removido
+- R-2: sala de aula — auto-avanço para a aula seguinte desbloqueada após concluir (botão, vídeo 95% ou quiz aprovado) com scroll suave para o topo; chip verde "Aula concluída" (st.lessonDone) substitui o botão no estado feito (antes desaparecia sem explicação); o falso "Sem permissão" já fora corrigido na v2.43 (recálculo server-side)
+- R-3: painel com barra de PROGRESSO GLOBAL (st.globalProgress/Hint): % e "X de Y aulas concluídas" somando todas as inscrições
+- R-6: +5 accents (rose/gold/teal/sky/magenta) e +4 looks (sand/lavender/mint/slate) — theme-provider (tipos, ACCENTS, LOOKS) + globals.css (vars oklch clara/escura para cada) + 4 chaves th.look_* ×8; seletor: 10 accents, 15 ambientes
+- R-9: página Conquistas com separadores Todas/Conquistadas/Bloqueadas e contagens (filtro do catálogo)
+- R-4/R-5/R-7/R-8 verificados como JÁ ENTREGUES: inscrição em trilha visível no celular (v2.45 CTA para qualquer sessão), forgot/reset com e-mail + admin_set_password com auditoria (v2.43), InstructorsAdmin com admin_instructors/stats (v2.43), PostsAdmin + blog público com thumbnail/categoria/filtros (v2.43)
+- i18n: scripts/i18n_v247.py — 7 chaves ×8 línguas (st.lessonDone, st.globalProgress, st.globalProgressHint, th.look_sand/lavender/mint/slate) ancoradas em 'st.markComplete' e 'th.look_coffee'; i18n-check 0/0; usage_audit 0 em falta
+- Validação: tsc 0; eslint 0 erros (4 warnings pré-existentes); npm run build OK; fix provado em produção por injecção de CSS antes do push
+- Lição de ferramentas: o output do terminal engole a sequência literal "[m" (parecido com ANSI reset) — "const [mine" exibia como "const ine" e pareceu corrupção grave do ficheiro; confirmado com char codes via node que o ficheiro estava VÁLIDO; nunca diagnosticar sintaxe por output bruto do terminal
+- Bump 2.47.0 nas 5 localizações (versionCode 24700); CHANGELOG ×2; ROADMAP ×2 (secção v2.47 — lote R completo)
+
+Stage Summary:
+- v2.47.0 fecha o lote R: responsividade global garantida (bug da trilha), continuar no topo, progresso global, auto-avanço na sala de aula, +9 temas, conquistas com filtros — e os 4 itens restantes documentados como já entregues
+- Sem schema novo — não é preciso re-aplicar nada desta versão

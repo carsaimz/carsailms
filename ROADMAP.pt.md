@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.47 — lote R completo: responsividade global, continuar no topo, progresso global, auto-avanço, +9 temas, conquistas com filtros (2026-09-25)
+- [x] **Imagem da trilha nos detalhes quebrava a responsividade (reporte do dono)** — causa raiz: páginas como flex-items com `mx-auto` ficam com largura `fit-content` (min-content 450px > ecrã 390px); o wrapper de rotas força agora `w-full` em TODAS as páginas (scrollWidth 450→390, verificado em produção)
+- [x] **"Continuar" no topo do painel do estudante** (lote R-1) + **progresso global** de todas as inscrições (R-3)
+- [x] **Sala de aula**: auto-avanço para a aula seguinte após concluir + chip "Aula concluída" no estado feito (R-2; o falso "Sem permissão" ao concluir já tinha sido corrigido na v2.43 com recálculo server-side)
+- [x] **+5 accents (Rosa/Dourado/Teal/Céu/Magenta) + 4 ambientes (Areia/Lavanda/Menta/Ardósia)** com variantes clara/escura (R-6)
+- [x] **Conquistas: separadores Todas/Conquistadas/Bloqueadas** com contagens (R-9)
+- [x] Itens do lote R já entregues antes: botão de inscrição em trilhas no celular (R-4, v2.45), e-mail de recuperação + admin muda senha (R-5, v2.43), página de formadores com estatísticas (R-7, v2.43), miniatura+categoria do blog (R-8, v2.43)
+
 ### v2.40 — capas de perfil (loja + upload VIP), cursos relacionados, prévia única, responsividade do curso (2026-09-23)
 - [x] **Capa (banner) no perfil**: novo tipo `cover` na loja (4 capas gradiente iniciais + criação pelo admin com imagem/GIF ou gradiente); **utilizadores comuns escolhem/compram na loja**; **VIP activos, verificados e admin carregam a sua imagem ou GIF** (até 1,5 MB, GIF mantém animação) na edição do perfil; capa no cartão de identidade (todas as áreas) e no perfil público /u/; garantia por trigger SQL (`enforce_cover_upload`)
 - [x] **Cursos relacionados abaixo do curso**: até 4 cartões — primeiro da mesma TRILHA, depois da mesma CATEGORIA — calculados no servidor no course_detail

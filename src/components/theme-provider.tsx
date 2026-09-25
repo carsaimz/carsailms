@@ -4,12 +4,14 @@
 // v2.43: +5 ambientes IMERSIVOS (néon, cyberpunk, pôr-do-sol, candy, café) que
 // mudam TAMBÉM os textos e superfícies — pedido do dono ("mudar ambiente todo,
 // desde fundo até textos").
+// v2.47 (lote R): +5 accents (rosa, dourado, teal, céu, magenta) e +4 ambientes
+// (areia, lavanda, menta, ardósia) — pedido "mais temas".
 'use client'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
-export type ThemeAccent = 'carsai' | 'ocean' | 'forest' | 'royal' | 'mono'
-export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry' | 'neon' | 'cyberpunk' | 'sunset' | 'candy' | 'coffee'
+export type ThemeAccent = 'carsai' | 'ocean' | 'forest' | 'royal' | 'mono' | 'rose' | 'gold' | 'teal' | 'sky' | 'magenta'
+export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry' | 'neon' | 'cyberpunk' | 'sunset' | 'candy' | 'coffee' | 'sand' | 'lavender' | 'mint' | 'slate'
 
 export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'carsai', label: 'Carsai Red', swatch: '#dc2626' },
@@ -17,6 +19,11 @@ export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'forest', label: 'Forest Green', swatch: '#16a34a' },
   { key: 'royal', label: 'Royal Purple', swatch: '#7c3aed' },
   { key: 'mono', label: 'Mono', swatch: '#18181b' },
+  { key: 'rose', label: 'Rose', swatch: '#e11d48' },
+  { key: 'gold', label: 'Gold', swatch: '#d97706' },
+  { key: 'teal', label: 'Teal', swatch: '#0d9488' },
+  { key: 'sky', label: 'Sky', swatch: '#0284c7' },
+  { key: 'magenta', label: 'Magenta', swatch: '#c026d3' },
 ]
 
 /** Ambientes completos — mudam o fundo para além do claro/escuro (i18n via th.look*) */
@@ -32,6 +39,10 @@ export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[
   { key: 'sunset', lightSwatch: '#fdf3ec', darkSwatch: '#1a0f14' },
   { key: 'candy', lightSwatch: '#fdf0f7', darkSwatch: '#1c0d18' },
   { key: 'coffee', lightSwatch: '#f6f1ea', darkSwatch: '#181009' },
+  { key: 'sand', lightSwatch: '#faf5ec', darkSwatch: '#1c180e' },
+  { key: 'lavender', lightSwatch: '#f5f2fb', darkSwatch: '#161226' },
+  { key: 'mint', lightSwatch: '#effaf4', darkSwatch: '#0c1c14' },
+  { key: 'slate', lightSwatch: '#f3f5f8', darkSwatch: '#10141c' },
 ]
 
 interface ThemeCtx {

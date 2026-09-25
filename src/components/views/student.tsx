@@ -61,6 +61,10 @@ export function StudentDashboard() {
   if (!data) return <Loading />
 
   const active = data.courses.find((c) => !c.is_completed)
+  // v2.47: progresso GLOBAL do estudo — aulas concluídas / aulas totais de TODAS as inscrições
+  const doneLessons = data.courses.reduce((s, c) => s + (c.completed_lessons || 0), 0)
+  const totalLessons = data.courses.reduce((s, c) => s + (c.total_lessons || 0), 0)
+  const globalPct = totalLessons > 0 ? Math.round((doneLessons / totalLessons) * 100) : 0
   // v2.14: próxima meta de pontos (medalhas automáticas em 100/500/1000/2500)
   const nextMilestone = [100, 500, 1000, 2500].find((n) => (points ?? 0) < n)
 
@@ -70,8 +74,44 @@ export function StudentDashboard() {
         <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
         <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
       </div>
+      {/* v2.47 (lote R): o cartão "Continuar" passou para o TOPO do painel —
+          era a 3.ª secção (depois do anúncio e dos favoritos) e o botão de
+          continuar ficava fora do campo de visão no celular */}
+      {active && (
+        <Card className="py-0 overflow-hidden border-orange-500/30" data-testid="continue-hero">
+          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
+            <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
+              <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
+            </div>
+            <div className="p-5 flex-1">
+              <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
+              <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
+              <div className="flex items-center gap-3 mt-3">
+                <Progress value={active.progress} className="flex-1" />
+                <span className="text-sm font-semibold">{active.progress}%</span>
+              </div>
+              <Button className="mt-4" onClick={() => navigate('student/learn', { course: active.course_id })}>
+                <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* v2.18: anúncio do painel do estudante (quando existir) */}
       <AdSlot placement="student_dashboard" />
+
+      {/* v2.47 (lote R): progresso GLOBAL — % de aulas concluídas em todos os cursos */}
+      {totalLessons > 0 && (
+        <div className="rounded-xl border bg-card p-4 space-y-2" data-testid="global-progress">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-sm font-semibold">{t('st.globalProgress')}</p>
+            <span className="text-sm font-bold text-orange-600">{globalPct}%</span>
+          </div>
+          <Progress value={globalPct} className="h-2" />
+          <p className="text-xs text-muted-foreground">{t('st.globalProgressHint').replace('{done}', String(doneLessons)).replace('{total}', String(totalLessons))}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
@@ -117,24 +157,12 @@ export function StudentDashboard() {
         </div>
       )}
 
-      {/* v2.14: sugestões proactivas com base nos dados reais da conta */}
-      {(active || (points !== null && nextMilestone) || data.courses.length === 0 || deadlines.length > 0) && (
+      {/* v2.14: sugestões proactivas com base nos dados reais da conta
+          (v2.47: o cartão "continuar" saiu daqui — virou herói no topo) */}
+      {((points !== null && nextMilestone) || data.courses.length === 0 || deadlines.length > 0) && (
         <div>
           <h2 className="font-semibold text-lg mb-3">{t('st.sugTitle')}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="student-suggestions">
-            {active && (
-              <button onClick={() => navigate('student/learn', { course: active.course_id })}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
-                <p className="flex items-center gap-2 text-xs font-semibold text-orange-600 uppercase tracking-wide">
-                  <PlayCircle className="w-4 h-4" /> {t('st.sugContinue')}
-                </p>
-                <p className="font-medium mt-1.5 line-clamp-1">{active.course_title}</p>
-                <div className="flex items-center gap-2 mt-2.5">
-                  <Progress value={active.progress} className="flex-1 h-1.5" />
-                  <span className="text-xs font-semibold">{active.progress}%</span>
-                </div>
-              </button>
-            )}
             {points !== null && nextMilestone && (
               <button onClick={() => navigate('student/leaderboard')}
                 className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
@@ -166,27 +194,6 @@ export function StudentDashboard() {
             ))}
           </div>
         </div>
-      )}
-
-      {active && (
-        <Card className="py-0 overflow-hidden">
-          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
-            <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
-              <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
-            </div>
-            <div className="p-5 flex-1">
-              <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
-              <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
-              <div className="flex items-center gap-3 mt-3">
-                <Progress value={active.progress} className="flex-1" />
-                <span className="text-sm font-semibold">{active.progress}%</span>
-              </div>
-              <Button className="mt-4" onClick={() => navigate('student/learn', { course: active.course_id })}>
-                <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
       )}
 
       <div>
@@ -433,6 +440,23 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       } else toast.success(t('st.completedLesson'))
       const r = await api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId })
       setData(r.data)
+      // v2.47 (lote R): auto-avanço — após concluir a aula, salta directamente para
+      // a seguinte (se existir e estiver desbloqueada). Antes o estudante ficava na
+      // aula concluída e tinha de procurar o botão "Próxima" — parecia que "nada mudou".
+      const i2 = r.data.lessons.findIndex((l) => l.id === lesson.id)
+      const nxt = i2 >= 0 ? r.data.lessons[i2 + 1] : undefined
+      if (nxt) {
+        const done2 = new Set(r.data.completed)
+        let blocked2 = false
+        for (const l of r.data.lessons) {
+          if (l.id === nxt.id) break
+          if (!done2.has(l.id)) { blocked2 = true; break }
+        }
+        if (!blocked2) {
+          setCurrentId(nxt.id)
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* sem scroll */ }
+        }
+      }
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -777,8 +801,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
             <Button variant="outline" disabled={idx <= 0} onClick={() => setCurrentId(data.lessons[idx - 1].id)}>
               <ArrowLeft className="w-4 h-4 mr-2" /> {t('st.prevLesson')}
             </Button>
-            <div className="flex gap-2">
-              {!isDone && lesson.lesson_type !== 'quiz' && (
+            <div className="flex gap-2 items-center">
+              {isDone ? (
+                // v2.47 (lote R): estado CLARO — a aula já está concluída (antes o
+                // botão simplesmente desaparecia e não se percebia o estado)
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-3 py-1.5" data-testid="lesson-done-chip">
+                  <CheckCircle2 className="w-4 h-4" /> {t('st.lessonDone')}
+                </span>
+              ) : lesson.lesson_type !== 'quiz' && (
                 <Button variant="outline" onClick={markComplete} data-testid="mark-complete">
                   <CheckCircle2 className="w-4 h-4 mr-2" /> {t('st.markComplete')}
                 </Button>
