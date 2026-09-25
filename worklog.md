@@ -1493,3 +1493,5 @@ Stage Summary:
 - v2.50.0 PRONTA: Lote S completo + pesquisa global + recomendações + ranking por categoria + traduções reparadas
 - ACCÇÃO DO DONO obrigatória: Admin → Base de dados → "Reparar schema" (cria lesson_qa/lesson_notes/coupons.path_id)
 - CI/Actions: reruns de android/windows-build pendentes desde o incidente de storage (2.47–2.50)
+- PROVA EM PRODUÇÃO (cb9331b): /api/health = 2.50.0 db ok; global_search 'prog' → cursos (Programação em PHP…), trilha (Desenvolvimento web e programação), aulas com excerto do knowledge_chunks; leaderboard_category 'Programação' → top com Carimo Saide Mpinda; /verify/CAR-DEMO-123 → HTTP 200 (SPA abre VerifyPage com serial); student_calendar/next_course_rec/lesson_qa_list → vazio honesto p/ convidado, instructor_reports → "Sem permissão" (403) — nenhum 500
+- GitHub Actions (SHA cb9331b): MESMO incidente de storage (jobs com 0 steps reais a falhar cedo; ci job "Qualidade" steps: 0) — reruns de android/windows/ci para quando o GitHub sarar; Vercel Git integration fez o deploy real (~1 min)
