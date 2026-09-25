@@ -1,3 +1,16 @@
+## [v2.49.0] — 2026-09-25
+
+### New
+- feat: **instructors declare course workload too** — the instructor course form gains a "Workload (hours)" field (previously admin-only); the value ships in the payload and feeds the duration/workload shown platform-wide (v2.48)
+- feat: **improved video player** — closes the last open item of the old roadmap: direct video gets its own control bar with **±10 s skip**, **0.75×–2× speed** (applied to the element and re-applied on load), **PiP mini-window** and **fullscreen**; YouTube keeps its native controls and captions; accessible (title + aria-label)
+
+### Roadmap
+- docs: **old roadmap CLOSED and NEW roadmap generated** (pt + en) — every item implementable without the owner's credentials shipped; obsolete ones closed with a note (periodic schema, real Supabase, initial content, FX rate, player); remaining **owner actions** (SMTP, real payments, own AI key, Android icons, recovery test); new **Batch S** proposed (per-lesson Q&A, student notebook, calendar, instructor reports, QR certificates, path coupons) + idea backlog
+
+### Technical
+- chore: i18n — 4 new keys × 8 languages (`st.skipBack`, `st.skipFwd`, `st.pip`, `st.fullscreen`); i18n-check 0 missing
+- chore: bump 2.49.0 (`android-versionCode` 24900); no schema — nothing to re-apply
+
 ## [v2.48.0] — 2026-09-25
 
 ### Fixes

@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.49 — instructor-declared workload + improved player (closes the old roadmap) (2026-09-25)
+- [x] **Workload by the instructor**: the instructor course form gains a "Workload (hours)" field (previously admin-only; sent in the payload and used platform-wide)
+- [x] **Improved video player (closes the last P2 item)**: direct video gets its own control bar — ±10 s skip, 0.75×–2× speed (applied to the element), PiP mini-window and fullscreen; YouTube keeps its native controls; i18n +4 keys ×8
+
 ### v2.48 — real course duration + workload (owner report: "path duration doesn't match the course page — there's a course with only 8 mins") (2026-09-25)
 - [x] **Root cause**: the `courses.duration` field was read THREE ways — admin editor "(min)", course page "h", path treated it as minutes → an 8 h course appeared as "8 min"
 - [x] **Duration ≠ workload**: DURATION = real content time, computed from the sum of lessons (identical everywhere); WORKLOAD = declared hours by instructor/admin (existing field, label corrected to "Workload (hours)")
@@ -198,37 +202,36 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (TODO)
+## 🔜 Next up (NEW roadmap)
 
-### P0 — User actions (need your credentials/device)
-- [ ] Confirm the generated icons in the next Android build (Actions → android-build → artifact)
-- [ ] Verify the full password-recovery flow with real SMTP (request link → open email → set new password)
-- [ ] Re-import `supabase/schema.sql` (idempotent) if any v2.22–2.24 tables are still missing
+> The previous roadmap closed at v2.49: every item implementable without the owner's credentials has shipped.
+> Obsolete items closed: schema re-import (periodic — only when a release changes the schema; "Repair schema" card in Admin), real Supabase (in production all along), initial content (paths/courses/posts in production), MZN/USD rate (configurable since v2.33), video player (v2.49).
 
-### P1 — Payments & monetisation
-- [x] Automatic + manual payments, coupons, invoices, premium, merit scholarships — **done (v2.18–2.23)**
-- [ ] e-Mola/M-Pesa production credentials entered in Settings → Payments (checkout appears automatically when a provider is active)
+### 🔑 Owner actions (need your credentials/device)
+- [ ] Paste SMTP credentials (Gmail app-password) in **Settings → Email** + "Test SMTP" — unlocks transactional email and the end-to-end password-recovery test
+- [ ] Enter real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in **Settings → Payments** (checkout/confirm/webhook chain ready since v2.18; 100% coupons already grant automatic free enrolment)
+- [ ] (Optional) AI provider with your own key in **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — tip: OpenRouter has `:free` models
+- [ ] Confirm icons in the next Android build (depends on the Actions rerun once the GitHub storage incident ends)
+- [ ] Test the password-recovery flow end-to-end with real SMTP
+- [ ] (Future) iOS app (Cordova) when there is an Apple Developer account
 
-### P2 — Learning
-- [x] Institutional accounts proper (institutions with owners/members, join requests, admin verification) — **done (v2.31)**; bulk enrollment shipped in v2.22
-- [x] Learning paths: certificates per path (path-level completion certificate) — **done (v2.35)**
-- [x] Assignment **rubrics by criteria** — **done (v2.36)**: optional rubric per assignment, per-criterion grading with auto-computed grade, breakdown shown to the student
-- [x] Download offline of lesson PDFs in the Android app — **done (v2.36)**: `cordova-plugin-file` writes the PDF to the app storage; web keeps a plain download button
+### 📦 Batch S — next delivery (proposed, ready to build)
+- [ ] **Per-lesson Q&A**: student questions in the classroom answered by the instructor, unanswered highlighted (new `lesson_qa` table + notifications)
+- [ ] **Student notebook**: private per-lesson/course notes with search (never shared)
+- [ ] **Student calendar**: monthly view with assignment deadlines and live classes (reuses `student_deadlines`)
+- [ ] **Instructor reports**: retention (enrolments vs completions), average quiz grades, most-watched lessons, CSV export
+- [ ] **Certificates with QR code**: QR points to `/verify/<serial>` (course and path) on the certificate card
+- [ ] **Path coupons**: discount on the path certificate (today coupons only apply to courses)
 
-### P3 — AI (CarsaiBot)
-- [x] Voice: speak to and hear the CarsaiBot — **web/PWA done in v2.13; native app wired in v2.36** (native STT plugin + RECORD_AUDIO permission) — a real device test of the new APK remains as a user action
-- [x] Proactive suggestions, quiz generation, admin chat panel, gamification context — **done (v2.10–2.14, v2.24)**
-
-### P4 — Platform & infrastructure
-- [x] Real push notifications — **done (v2.35)**: Web Push/VAPID live on web+PWA (keys generated in admin); native-app push via FCM plugin remains optional
-- [x] Monitoring — **done (v2.35)**: `/api/health` + uptime workflow with auto-issues + client error reports panel (Admin → Errors); external Sentry remains optional
-- [x] Caching for large listings — **guest views done (v2.36)**: 8 public views cached 60 s per instance with parameter-aware keys (course detail, profiles, blog, stats, ranking); admin listings keep load-more pagination
-- [x] PDF reports, MFA, distributed rate limiting, backups + runbook, CI smoke tests — **done (v2.18, v2.24)**
-
-### P5 — Growth
-- [ ] iOS app (Cordova) when there is an Apple Developer account
-- [x] External monetisation — **materials marketplace in MT (books/manuals/slides)** — **done (v2.31)**; alongside the points shop
-- [x] Advanced SEO, hreflang ×8, referral program, points shop, premium, bulk enrollment — **done (v2.8–2.23)**
+### 🧪 Next-phase backlog (prioritised ideas)
+- [ ] Unified global search (courses + paths + posts + lessons via `knowledge_chunks`)
+- [ ] "Next course" recommendation based on history and ongoing paths
+- [ ] Weekly e-mail digest (needs SMTP): week's deadlines, streak at risk, news
+- [ ] PWA offline shell: browse already-visited pages without network
+- [ ] AI-generated subtitles for direct videos (depends on an AI provider)
+- [ ] Institutional account management (sub-accounts/roles per class) — continuation of bulk-enroll v2.22
+- [ ] Shop: seasonal items/limited collections with real inventory (scarcity)
+- [ ] Category/path leaderboards (beyond global) with monthly badges
 
 ---
 

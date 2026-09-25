@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.49 — formador declara carga horária + player melhorado (fecha o roadmap antigo) (2026-09-25)
+- [x] **Carga horária pelo formador**: o formulário do curso do formador ganha o campo "Carga horária (horas)" (antes só o admin podia definir; enviado no payload e usado em toda a plataforma)
+- [x] **Player de vídeo melhorado (fecha o último item P2)**: vídeo directo ganha barra própria — recuar/avançar 10 s, velocidade 0,75×–2× (aplicada ao elemento), mini-janela PiP e ecrã inteiro; YouTube mantém os controlos próprios; i18n +4 chaves ×8
+
 ### v2.48 — duração real dos cursos + carga horária (reporte do dono: "duração na trilha não combina com a do curso — há curso com apenas 8 mins") (2026-09-25)
 - [x] **Causa raiz**: o campo `courses.duration` era lido de TRÊS maneiras — editor do admin "(min)", página do curso "h", trilha tratava como minutos → curso de 8 h aparecia como "8 min"
 - [x] **Duração ≠ carga horária**: DURAÇÃO = tempo real do conteúdo, calculada da soma das aulas (idêntica em toda a plataforma); CARGA HORÁRIA = horas declaradas pelo formador/admin (campo existente, etiqueta corrigida para "Carga horária (horas)")
@@ -390,71 +394,36 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (TODO)
+## 🔜 Próximos itens / Next up (NOVO roadmap)
 
-### P0 — Essenciais para operação
-- [ ] **Re-importar `supabase/schema.sql`** (agora inclui v2.8 → v2.27: `prem_grants`, `course_wishlist`, `vip_source`, colunas de cosméticos + 28 itens novos da loja) — ou usar o novo cartão **"Reparar schema"** no Admin → Base de dados (sem SQL Editor) — **necessário para premium por quota/cupão, favoritos e cosméticos avançados**
-- [ ] Configurar Supabase real (wizard) — **bloqueante para dados**
-- [ ] Configurar provedor IA no admin (Configurações → Chatbot; dica: OpenRouter tem modelos **:free** — ex. `meta-llama/llama-3.3-70b-instruct:free`) ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — **sem provedor, o CarsaiBrain responde nos 8 idiomas; com provedor, respostas completas e ilimitadas**
-- [ ] Conteúdo real: categorias, primeiros cursos, professores, depoimentos e parceiros; primeiro artigo de blog para ver a página `/b/[slug]`
-- [ ] Utilizador: colar credenciais SMTP (Gmail app-password) em Configurações → Email e clicar "Testar SMTP" — necessário também para a recuperação de palavra-passe
-- [ ] Câmbio MZN/USD e arredondamentos nos preços revisados com o negócio
+> O roadmap anterior fechou na v2.49: todos os itens implementáveis sem credenciais do dono foram entregues.
+> Itens obsoletos fechados: re-importação de schema (periódica, só quando uma versão muda o schema — cartão "Reparar schema" no Admin), Supabase real (em produção desde sempre), conteúdo inicial (trilhas/cursos/posts em produção), câmbio MZN/USD (configurável desde a v2.33), player de vídeo (v2.49).
 
-### P1 — Pagamentos e monetização
-- [ ] Activar credenciais reais nos clientes v2.18: Stripe (sk_live), PayPal (client/secret), M-Pesa Vodacom (API key/public key/sp code), e-Mola (base URL/API key/wallet) em **Configurações → Pagamentos** — os clientes e a cadeia confirm/webhook já estão prontos
-- [x] Facturação automática (PDF com número fiscal, IVA) — **v2.22: facturas INV-AAAA-###### emitidas na aprovação de pagamentos/doações (manual e automática) com snapshot fiscal, página /invoice com impressão em PDF e dados da organização em Configurações → Pagamentos; v2.23: IVA com imposto incluído (subtotal + imposto) configurável em Facturação**
-- [x] Cupões com restrição por curso/categoria e relatório de uso — **v2.12: cupom aplicável no pagamento, validação server-side, consumo na aprovação, relatório em admin/coupons**
-- [x] Integrações de pagamento automático (SDKs/clients) — **v2.18: Stripe/PayPal/M-Pesa/e-Mola com checkout, confirmação no retorno e webhooks; falta colar credenciais reais**
-- [x] Bursas/descontos por mérito (regras no admin) — **v2.23: /admin/merit com regras de desconto % ou inscrição grátis por pontos/ofensiva/cursos concluídos, aplicação e elegibilidade avaliadas no servidor**
-- [x] Assinatura premium paga (acesso ilimitado por mensalidade — a base VIP por pontos existe na loja v2.18) — **v2.23: /premium com planos mensal/anual, checkout automático + manual, preços no servidor, aprovação estende vip_until, inscrição grátis em cursos pagos**
+### 🔑 Acções do dono (precisam das suas credenciais/dispositivo)
+- [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e o teste fim-a-fim da recuperação de palavra-passe
+- [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos** (a cadeia checkout/confirm/webhook está pronta desde a v2.18; cupões 100% já fazem inscrição gratuita automática)
+- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — sem isso o CarsaiBot usa o fallback configurado; dica: OpenRouter tem modelos `:free`
+- [ ] Confirmar ícones no próximo build Android (depende do rerun do Actions quando o incidente de storage do GitHub acabar)
+- [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real (pedir link → abrir e-mail → definir nova senha)
+- [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### P2 — Aprendizagem
-- [ ] Player de vídeo melhorado (marca de água ✓ v2.10, velocidade ✓ v2.10, **legendas VTT ✓ v2.18** para vídeos directos; YouTube usa as legendas do próprio vídeo)
-- [x] Download offline de PDFs das aulas na app Android — **v2.36: cordova-plugin-file grava o PDF no armazenamento da app ("Guardar no dispositivo", estado por aula); na web há botão "Descarregar PDF"**
-- [x] Editor de quiz com banco de perguntas reutilizável — **v2.9: `question_bank` + importar/guardar no editor de quiz**
-- [x] Trabalhos com prazo + rubricas de avaliação — **v2.21: trabalhos criados na aula (instruções + prazo), entrega do estudante com texto+anexo, reentrega até correcção, página "Trabalhos" do estudante, correcção com nota 0-100 + feedback + notificação; v2.36: rubricas por critérios (rubrica opcional no editor, pontos por critério na correcção com nota calculada, decomposição da nota para o estudante)**
-- [x] Trilhas de aprendizagem (learning paths) — **v2.17: catálogo público, detalhe com passos, progresso do estudante, gestão admin com reordenação; v2.22: pré-requisitos rígidos (modo sequencial com bloqueio no servidor); v2.35: certificado de trilha ao concluir todos os cursos (taxa editável, emissão no servidor, verificação pública)**
-- [x] Webinars/aulas ao vivo (integração Google Meet/Jitsi) — **v2.21: tipo de aula "Aula ao vivo" com data/hora + link de entrada (Meet/Zoom/Teams/Jitsi, sem credenciais), contagem decrescente, botão "Adicionar ao Google Calendar" e entrada activa durante a aula; v2.28: páginas "Ao vivo" dedicadas no formador (agendamento rápido + avisar alunos) e no estudante (próximas/a decorrer com entrada directa); embed Jitsi nativo dentro da plataforma fica para iteração futura**
-- [x] Página pública de perfil de formador (bio, cursos, avaliações) — **v2.8: `/t/[id]` com bio, cursos e inscrições**
-- [x] Medalhas por avaliação de formadores — **v2.24: medalha automática "Crítico Construtivo" (first_review) na primeira avaliação; +15 pontos por avaliação já existiam (v2.8)**
-- [x] Streak de dias seguidos a estudar — **v2.9: RPC touch_streak + bónus 3/7/14/30 dias + 4 medalhas de constância**
-- [x] Desafios semanais ("complete 3 lições esta semana") com recompensas de pontos — **v2.10: RPC claim_challenges + secção na gamificação**
+### 📦 Lote S — próxima entrega (proposta pronta a implementar)
+- [ ] **Dúvidas & respostas por aula**: perguntas dos estudantes na sala de aula com respostas do formador, destaque para sem-resposta (nova tabela `lesson_qa` + notificações)
+- [ ] **Caderno do estudante**: anotações pessoais por aula/curso com pesquisa (privadas, nunca partilhadas)
+- [ ] **Calendário do estudante**: vista mensal com prazos de trabalhos e aulas ao vivo (reaproveita `student_deadlines`)
+- [ ] **Relatórios do formador**: retenção (inscrições vs conclusões), média de notas por quiz, aulas mais assistidas, exportação CSV
+- [ ] **Certificados com QR Code**: QR aponta para `/verify/<serial>` (curso e trilha) no cartão do certificado
+- [ ] **Cupões para trilhas**: desconto no certificado de trilha (hoje os cupões só valem para cursos)
 
-### P3 — IA (CarsaiBot)
-- [x] Streaming de respostas (token a token) no widget — **v2.9: SSE com fallback por provedor**
-- [x] RAG sobre o conteúdo dos cursos — **v2.13: `knowledge_chunks` + embeddings (coseno) com fallback lexical tsvector; indexação em admin/knowledge; respostas citam a aula/curso; v2.17: também páginas institucionais e blog (source `page`)**
-- [x] Voz: falar e ouvir o CarsaiBot (STT/TTS) na app — **v2.13: TTS + STT no widget web/PWA (SDK Z.ai); v2.36: STT nativo na APK via cordova-plugin-speechrecognition + permissão RECORD_AUDIO (teste no dispositivo fica como acção do utilizador)**
-- [x] Sugestões proactivas: "revisar aula X", "próximo prazo Y" — **v2.14: cartão "Sugestões para hoje" (continuar curso, próxima medalha, explorar); v2.24: prazos — trabalhos a vencer em 7 dias e aulas ao vivo agendadas (vista student_deadlines)**
-- [x] Geração assistida de quizzes/planos de aula para formadores (pode usar o banco de perguntas v2.9) — **v2.12: /api/quiz-gen + botão no QuizBuilder**
-- [x] Painel de conversas no admin (qualidade, perguntas sem resposta → novos conteúdos) — **v2.10: admin/chatbot**
-- [x] CarsaiBot na Command Palette: perguntar directamente no ⌘K — **v2.9**
-- [x] CarsaiBot contextualiza gamificação: "falta-te X pontos para a próxima medalha" — **v2.12: contexto de pontos/rank/streak/medalhas no system prompt**
-
-### P0 — Acções do utilizador (precisam das suas credenciais/dispositivo)
-- [ ] Confirmar ícones gerados no próximo build Android (Actions → android-build → artefacto)
-- [ ] Verificar o fluxo completo de recuperação de palavra-passe com SMTP real (pedir link → abrir e-mail → definir nova palavra-passe)
-
-### P4 — Plataforma e infra
-- [x] Notificações push reais — **v2.35: Web Push/VAPID activo na web+PWA (chaves geradas no admin); push na app nativa via plugin FCM permanece opcional**
-- [x] Monitorização — **v2.35: `/api/health` + workflow de uptime com issues automáticas + painel de relatórios de erro (Admin → Erros); Sentry externo permanece opcional**
-- [x] Relatórios em PDF (para além do CSV: vendas, alunos, conclusões com gráficos) — **v2.18: /admin/reports com KPIs, receita mensal, top cursos e exportação via impressão (⌘P → Guardar como PDF)**
-- [x] Cache e paginação nas listagens grandes (cursos, logs) — **v2.10: load-more no catálogo e logs; v2.22: cache TTL 60s nas vistas públicas de convidados (catálogo/trilhas); v2.36: cache alargada a 8 vistas públicas (detalhe do curso, perfis públicos, blog, stats, ranking) com chaves por parâmetros + índices para logs/progresso/inscrições**
-- [x] MFA para admins (Supabase Auth factors) — **v2.24: aba Segurança com activação TOTP (QR + chave manual), 2.º passo no login e AAL2 exigido no editor SQL e operações destrutivas do gestor de BD**
-- [x] Rate limiting global distribuído (Upstash/Supabase) — **v2.24: RPC atómica `rate_limit_hit` no Postgres partilhada por todas as instâncias, aplicada em auth/checkout/chat/loja/SQL com fallback em memória**
-- [x] Backup automático do Supabase (schedule) + runbook de restauro — **v2.24: backup JSON completo no gestor de BD (1000 reg/tabela) + runbook docs/BACKUP-RESTAURO.md; backups agendados do Supabase (plano Pro) continuam recomendados**
-- [x] Monitorização: `/api/health` + alertas de uptime (workflow) + relatórios de erro do cliente — **v2.35**; Sentry externo (precisa de conta) fica opcional
-- [x] Testes no pipeline para fluxos críticos — **v2.24: smoke tests de produção no workflow `smoke` (GitHub Actions, pós-deploy + diário): versão no rodapé, páginas públicas, APIs de sessão e definições; fluxos E2E com Playwright (inscrição/pagamento com dados de teste) continuam em aberto**
-- [x] Blog SSR (`/b/[slug]`) com JSON-LD Article — **v2.8 concluído**
-- [x] Notificação in-app quando conquista medalha — **v2.12: check_badges cria notificação tipo 'badge' com ligação para a gamificação**
-
-### P5 — Crescimento
-- [x] SEO avançado: índice de cursos no sitemap com imagens — **v2.21: `/api/thumb/[id]` serve as miniaturas com cache e o sitemap inclui `<image:loc>` para os cursos com capa (Google Imagens)**
-- [x] hreflang para 8 idiomas — **v2.9: x-default + ?lang= no sitemap, reconhecido pela app**
-- [x] Programa de referências (link único por aluno com recompensa) — **v2.14 concluído: código CRS-XXXXXX, link de convite, +50/+20 pontos, notificação e página student/referrals**
-- [x] Loja de itens digitais comprados com pontos (tags/molduras/VIP) — **v2.18 concluída: /student/shop + /admin/shop; monetização externa (templates a dinheiro) continua em aberto**
-- [x] Assinatura premium paga (acesso ilimitado por mensalidade) — **v2.23 concluída (ver P1): /premium com planos mensal/anual, checkout automático + manual, preços no servidor, aprovação estende vip_until, inscrição grátis em cursos pagos**
-- [ ] App iOS (Cordova) quando houver conta Apple Developer
-- [x] Parcerias com escolas/empresas: matrícula em lote — **v2.22: /admin/bulk-enroll inscreve turmas inteiras colando e-mails, criando contas com link de acesso copiável; facturas com dados da organização; gestão de contas institucionais propriamente dita (sub-contas/roles) fica para iteração futura**
+### 🧪 Backlog da próxima fase (ideias priorizadas)
+- [ ] Pesquisa global unificada (cursos + trilhas + posts + aulas via `knowledge_chunks`)
+- [ ] Recomendação "próximo curso" com base no histórico e trilhas em curso
+- [ ] Digest semanal por e-mail (precisa de SMTP): prazos da semana, streak em risco, novidades
+- [ ] PWA offline shell: navegar sem rede pelas páginas já visitadas
+- [ ] Sub-títulos automáticos por IA para vídeos directos (depende de provedor IA)
+- [ ] Gestão de contas institucionais (sub-contas/roles por turma) — continuação do bulk-enroll v2.22
+- [ ] Loja: itens sazonais/coleções limitadas com inventário (escassez real)
+- [ ] Ranking por categoria/trilha (além do global) com emblemas mensais
 
 ---
 

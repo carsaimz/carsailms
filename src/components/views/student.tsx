@@ -6,7 +6,7 @@ import {
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
-  ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart,
+  ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -347,6 +347,36 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const isDirectVideo = !!lesson?.video_url && !isYoutubeVideo && /\.(mp4|webm|ogg|mov)(\?|$)/i.test(lesson.video_url)
   const subs = (lesson?.subtitles || []) as { lang: string; label: string; src: string }[]
 
+  // v2.49: player melhorado para vídeo directo — ±10 s, velocidade, mini-janela (PiP) e ecrã inteiro
+  // (fecha o item P2 "player de vídeo melhorado": marca de água ✓, velocidade ✓, legendas ✓ e agora os controlos)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const seekBy = (s: number) => {
+    const v = videoRef.current
+    if (!v) return
+    const max = Number.isFinite(v.duration) ? v.duration : Number.MAX_SAFE_INTEGER
+    v.currentTime = Math.min(Math.max(0, v.currentTime + s), max)
+  }
+  const setDirectRate = (r: number) => {
+    setRateState({ id: lesson?.id, rate: r })
+    if (videoRef.current) { try { videoRef.current.playbackRate = r } catch { /* ignore */ } }
+  }
+  const togglePip = async () => {
+    const v = videoRef.current
+    if (!v || !document.pictureInPictureEnabled) return
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture()
+      else await v.requestPictureInPicture()
+    } catch { /* bloqueado pelo navegador */ }
+  }
+  const toggleFullscreen = () => {
+    const v = videoRef.current
+    if (!v) return
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen()
+      else void v.requestFullscreen()
+    } catch { /* bloqueado pelo navegador */ }
+  }
+
   // v2.25: auto-conclusão de vídeo — YouTube (infoDelivery via postMessage) e <video> (timeupdate)
   const videoDoneRef = useRef(false)
   useEffect(() => { videoDoneRef.current = false }, [lesson?.id])
@@ -582,10 +612,11 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   </div>
                 </div>
               )}
-              {/* v2.18: vídeo directo com legendas (VTT) — velocidade nativa do player */}
+              {/* v2.18: vídeo directo com legendas (VTT) · v2.49: + controlos ±10 s / velocidade / PiP / ecrã inteiro */}
               {lesson.lesson_type === 'video' && lesson.video_url && isDirectVideo && (
                 <div>
-                  <video src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video"
+                  <video ref={videoRef} src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video"
+                    onLoadedMetadata={(e) => { try { e.currentTarget.playbackRate = rate } catch { /* ignore */ } }}
                     onTimeUpdate={(e) => {
                       const v = e.currentTarget
                       if (v.duration > 0 && v.currentTime / v.duration >= 0.95 && !videoDoneRef.current) {
@@ -595,6 +626,31 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     }}>
                     {subs.map((s) => <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />)}
                   </video>
+                  <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b text-xs" data-testid="direct-video-controls">
+                    <button onClick={() => seekBy(-10)} title={t('st.skipBack')} aria-label={t('st.skipBack')}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted hover:bg-secondary transition-colors">
+                      <RotateCcw className="w-3.5 h-3.5" /> 10
+                    </button>
+                    <button onClick={() => seekBy(10)} title={t('st.skipFwd')} aria-label={t('st.skipFwd')}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted hover:bg-secondary transition-colors">
+                      10 <RotateCw className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="inline-flex items-center gap-1 text-muted-foreground mx-1"><Gauge className="w-3.5 h-3.5" /> {t('st.speed')}</span>
+                    {[0.75, 1, 1.25, 1.5, 2].map((r) => (
+                      <button key={r} onClick={() => setDirectRate(r)}
+                        className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-orange-500 text-white' : 'bg-muted hover:bg-secondary'}`}>
+                        {r}×
+                      </button>
+                    ))}
+                    <button onClick={() => void togglePip()} title={t('st.pip')} aria-label={t('st.pip')}
+                      className="ml-auto inline-flex items-center px-2 py-1 rounded-md bg-muted hover:bg-secondary transition-colors">
+                      <PictureInPicture2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={toggleFullscreen} title={t('st.fullscreen')} aria-label={t('st.fullscreen')}
+                      className="inline-flex items-center px-2 py-1 rounded-md bg-muted hover:bg-secondary transition-colors">
+                      <Maximize className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   {subs.length > 0 && (
                     <p className="flex items-center gap-1.5 px-4 py-2 text-xs text-muted-foreground border-b">
                       <Captions className="w-3.5 h-3.5" /> {t('st.captionsAvailable')}: {subs.map((s) => s.label).join(' · ')}

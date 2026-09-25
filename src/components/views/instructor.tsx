@@ -652,6 +652,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         discount_price: meta.discount_price ? Number(meta.discount_price) : null,
         currency: meta.currency || 'MZN',
         level: meta.level || 'beginner',
+        duration: meta.duration ? Number(meta.duration) : null,
         is_free: !!meta.is_free,
         is_featured: !!meta.is_featured,
         thumbnail_base64: thumb,
@@ -794,6 +795,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             <Input type="number" value={meta.price ?? 0} onChange={(e) => setMeta({ ...meta, price: Number(e.target.value) })} className="mt-1.5" disabled={meta.is_free} /></div>
           <div><Label>{t('in.discountPrice')}</Label>
             <Input type="number" value={meta.discount_price ?? ''} onChange={(e) => setMeta({ ...meta, discount_price: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" disabled={meta.is_free} /></div>
+          {/* v2.49: o formador também declara a carga horária (horas) — antes só o admin */}
+          <div><Label>{t('co.workloadHours')}</Label>
+            <Input type="number" min={0} value={meta.duration ?? ''} onChange={(e) => setMeta({ ...meta, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" placeholder="8" data-testid="course-workload" /></div>
         </div>
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_free} onCheckedChange={(v) => setMeta({ ...meta, is_free: v })} /> {t('co.free')}</label>

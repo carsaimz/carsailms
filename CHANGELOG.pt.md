@@ -1,3 +1,16 @@
+## [v2.49.0] — 2026-09-25
+
+### Novidades
+- feat: **o formador também declara a carga horária do curso** — o formulário do curso do formador ganha o campo "Carga horária (horas)" (antes só o admin o tinha); o valor vai no payload e é usado pela duração/carga horária em toda a plataforma (v2.48)
+- feat: **player de vídeo melhorado** — fecha o último item aberto do roadmap antigo: o vídeo directo ganha uma barra própria com **recuar/avançar 10 s**, **velocidade 0,75×–2×** (aplicada ao elemento e reaplicada ao carregar), **mini-janela PiP** e **ecrã inteiro**; o YouTube mantém os controlos e legendas próprios; acessível (title + aria-label)
+
+### Roadmap
+- docs: **ROADMAP antigo FECHADO e NOVO roadmap gerado** (pt + en) — itens implementáveis sem credenciais do dono todos entregues; obsoletos fechados com nota (schema periódico, Supabase real, conteúdo inicial, câmbio, player); ficam as **acções do dono** (SMTP, pagamentos reais, IA própria, ícones Android, teste de recuperação); novo **Lote S** proposto (Q&A por aula, caderno do estudante, calendário, relatórios do formador, certificados com QR, cupões para trilhas) + backlog de ideias
+
+### Técnico
+- chore: i18n — 4 chaves novas × 8 línguas (`st.skipBack`, `st.skipFwd`, `st.pip`, `st.fullscreen`); i18n-check 0 em falta
+- chore: bump 2.49.0 (`android-versionCode` 24900); sem schema — nada a re-aplicar
+
 ## [v2.48.0] — 2026-09-25
 
 ### Correcções
