@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.52 — Lote U complete: calendar .ics, 👍/👎 lesson rating, study heatmap, push on the weekly digest (2026-09-26)
+- [x] **Export the calendar as .ics (U-1)**: "Add to calendar (.ics)" button on the student calendar — the server generates an iCalendar file (RFC 5545) with assignment deadlines and live lessons of enrolled courses (−35 d → +210 d), 1-hour alarm and deep-link to the lesson/assignment; opens in Google/Apple/Outlook with no external credentials
+- [x] **Quick lesson rating (U-3)**: 👍/👎 in the player (between content and Q&A) — a 2nd click removes the vote, clicking the other one switches it (one row per lesson/user, server-validated with mandatory enrolment); satisfaction (% of 👍) in the instructor reports per lesson and per course, included in the CSVs
+- [x] **Study heatmap (U-4)**: card on the student dashboard with the last 35 days in a GitHub-style grid (4 orange intensities), "{n} active days in the last 35" and legend — computed server-side from `lesson_progress.completed_at` (`study_heatmap` view)
+- [x] **Push on the weekly digest (U-2)**: the weekly summary also goes out via push (VAPID + FCM) right after the in-app notification — best-effort, with a `pushed` count in the response
+- [x] Hygiene: schema v2.52 (`lesson_ratings` with unique(lesson_id,user_id) + owner RLS), `lesson_ratings_summary`/`study_heatmap` views, `/api/ics` route, +10 i18n keys ×8 languages — i18n-check 0 missing, usage audit 0
+
 ### v2.51 — Lote T complete + backlog: PWA offline, Q&A moderation, path-certificate PDF, calendar reminders, weekly digest, institutional sub-accounts, shop inventory, monthly podium, CarsaiBot in Q&A (2026-09-26)
 - [x] **PWA offline shell (T-1)**: service worker caching visited pages (3 s SWR) + `/offline.html` fallback; cache-first statics; `/api/` never cached; registered site-wide (skips Cordova)
 - [x] **Q&A moderation (T-2)**: `admin/qa` with tabs (all/unanswered/answered/hidden), search, hide/show (`hidden` column), single and bulk delete
@@ -226,32 +233,34 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.51 roadmap)
+## 🔜 Next up (v2.52 roadmap)
 
-> **Lote T SHIPPED in v2.51**: PWA offline shell, Q&A moderation, path-certificate PDF, calendar notifications and weekly digest (each with a manual admin button) — see "Completed".
-> **Backlog shipped in v2.51**: institutional sub-accounts per cohort, shop inventory/seasonal collections, monthly category badges and CarsaiBot answer suggestions in Q&A. What remains in the backlog depends on an own AI provider.
+> **Lote U SHIPPED in v2.52**: calendar .ics export, 👍/👎 lesson rating (with instructor-report satisfaction), study heatmap and push on the weekly digest — see "Completed".
+> **Deploy status**: production is still on 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51 and v2.52 pushed but without a deployment). When the webhook recovers OR the owner does a manual Redeploy, 2.52.0 goes live in ONE shot (includes 2.51).
 > Cron note: real cron frequency depends on the Vercel plan (Hobby clamps frequency); for instant testing use the manual admin buttons (reminders, digest, close podium) — the calendar also fires reminders when opened.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Re-apply the v2.51 schema** (Admin → Database → "Repair schema") — enables Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), the monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`) and reminders
+- [ ] **Deploy 2.52.0**: Vercel (phone browser) → Deployments → Redeploy the latest commit (`5c18338`) — ships versions 2.51 + 2.52 together; alternative: wait for the GitHub→Vercel webhook to recover (then the next push triggers the deploy)
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending: Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`), reminders AND the new `lesson_ratings` table (👍/👎)
 - [ ] Paste SMTP credentials (Gmail app-password) at **Settings → Email** + "Test SMTP" — unlocks transactional emails, the weekly digest email delivery and the end-to-end password reset test
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola at **Settings → Payments** (the checkout/confirm/webhook chain has been ready since v2.18)
-- [ ] (Optional) Own AI provider at **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — unlocks automatic subtitles and richer CarsaiBot suggestions (OpenRouter has `:free` models)
-- [ ] Confirm icons on the next Android build (Actions rerun once the GitHub storage incident ends — APK/AAB 2.47–2.51 pending rerun, NO new push needed)
+- [ ] (Optional) Own AI provider at **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — unlocks automatic subtitles, richer CarsaiBot suggestions and AI Q&A moderation (OpenRouter has `:free` models)
+- [ ] Actions reruns (android-build/windows-build) to produce APK/AAB 2.47–2.52 once the GitHub storage incident ends — via UI/API, **NO new push needed**
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) once there is an Apple Developer account
 
-### 📦 Lote U — proposal for the next release
-- [ ] **Export the calendar as .ics** — "Add to calendar" button on the student calendar (server-generated file, no external credentials)
-- [ ] **Push on the weekly digest** — in addition to the in-app notification and the email
-- [ ] **Quick lesson rating** — 👍/👎 in the player, aggregated into instructor reports (satisfaction column)
-- [ ] **Study heat map** — active days of the month on the student dashboard (GitHub style)
+### 📦 Lote V — proposal for the next release
+- [ ] **Instructor digest** — weekly instructor summary (new enrolments, unanswered questions, weekly ratings) reusing the student-digest infrastructure (cron + manual admin button)
+- [ ] **Weekly study goal** — lessons-per-week target set by the student, with dashboard progress tied into the heatmap
+- [ ] **Shop bundles and rewards** — buy 2–3 cosmetics in a discounted bundle + automatic gift when unlocking milestone achievements (e.g. 1st certificate, 30-day streak)
+- [ ] **Instructor reports PDF summary** — besides the CSV, a printable page (styled after the v2.51 PDF certificate)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] Automatic AI subtitles for direct videos (depends on an AI provider)
-- [ ] AI-assisted Q&A moderation (flag sensitive content before the instructor sees it)
-- [ ] Item bundles and achievement rewards in the shop
-- [ ] Email digest for INSTRUCTORS (new enrolments, unanswered questions, weekly ratings)
+- [ ] AI-assisted Q&A moderation (flag sensitive content before the instructor sees it; depends on AI)
+- [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
+- [ ] Syllabus/curriculum import (PDF/DOCX → AI course draft)
+- [ ] Two-way calendar integrations (WebCal subscription of the .ics beyond the download)
 
 ---
 

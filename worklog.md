@@ -1518,3 +1518,26 @@ Stage Summary:
 - v2.51.0 COMPLETA E PUSHED (1a60cf6 + tag): Lote T 5/5 + backlog 4/5 + botões manuais + i18n íntegro + imagens de preview apagadas; Lote U proposto no novo roadmap
 - Produção AINDA em 2.50.0 — deploy bloqueado pelo incidente GitHub (webhooks em baixo), não por código; re-aplicar schema só APÓS o deploy
 - APK/AAB 2.47–2.51: reruns pendentes quando o GitHub sarar; CI/deploy-vercel inúteis durante o incidente
+
+---
+Task ID: 59
+Agent: Super Z (main)
+Task: v2.52.0 — "Continue" (Lote U completo + roadmap novo pt/en)
+
+Work Log:
+- Estado retomado: produção 2.50.0; v2.51.0 pushada mas SEM deploy (webhook GitHub→Vercel em baixo no incidente de storage); imagens de preview já apagadas na Task 58 (38 PNGs; restantes são assets da app)
+- Lote U COMPLETO (4/4):
+  · U-1 .ics — rota /api/ics (GET autenticado; RFC 5545: DTSTART/DTEND UTC, fold de linhas 75 octetos, VALARM −PT1H, UID estável, deep-links para aula/trabalho, janela −35 d→+210 d); botão "Adicionar ao calendário (.ics)" no cabeçalho do StudentCalendarPage (fetch com authHeaders + blob download — funciona também na app nativa)
+  · U-3 👍/👎 por aula — tabela lesson_ratings (value ±1, unique(lesson_id,user_id), índices, RLS owner); políticas em /api/data (insert exige inscrição como lesson_qa, update/delete força user_id próprio, validação de valor); view lesson_ratings_summary {up,down,mine}; componente LessonRating no player entre conteúdo e Q&A (2.º clique remove, outro botão troca); instructor_reports com satisfaction por AULA (badge verde + CSV) e por CURSO (linha do curso + CSV); aulas só-com-votos entram no top
+  · U-4 mapa de calor — view study_heatmap (últimos 35 dias de lesson_progress.is_completed/completed_at, agrupado por dia); cartão no StudentDashboard (grelha grid-flow-col grid-rows-7 estilo GitHub, 4 intensidades laranja, título, "{n} dias activos" e legenda menos/mais); só aparece com total>0
+  · U-2 push no digest — weekly-digest envia sendPushAll logo após a notificação interna (best-effort, contador pushed no JSON); toast do admin mantém ad.digestOk
+- i18n: scripts/i18n_v252.py — +10 chaves ×8 (cal.exportIcs/exportIcsOk, lr.title/thanks, hm.title/hint/less/more, rp.thSatisfaction), âncora cal.noItems [3,3,2]; nota: a 1.ª verificação do script reportava erro por contar 8 POR ficheiro — corrigida a verificação (8 no total 3+3+2); i18n-check 0 em falta; usage audit 0 usadas-não-definidas
+- Schema v2.52: lesson_ratings anexada antes do marcador final (idempotente); Reparar schema do dono cria v2.51+v2.52 numa aplicação só
+- Bump 2.52.0 ×5 (versionCode 25200); CHANGELOG ×2; ROADMAP ×2 (v2.52 no Concluído; secção pendente ZERADA e substituída por roadmap novo: acções do dono + Lote V [digest formadores, meta semanal, pacotes/brindes loja, PDF de relatórios] + backlog [legendas IA, moderação IA, offline completo, importação de sílabas, WebCal])
+- Validação: tsc 0 (1 erro reparado: su.profile possivelmente null no /api/ics); eslint 0 nos 6 ficheiros tocados; npm run build OK
+- Push 5c18338 + tag v2.52.0 → Actions falha em 21 s com 0 passos reais (MESMO incidente de storage desde 2.47 — sem novo push para isto); Vercel NÃO fez deploy do webhook (produção segue 2.50.0 às 09:42 UTC) — Redeploy manual do dono entrega 2.51+2.52 juntas
+
+Stage Summary:
+- v2.52.0 COMPLETA E PUSHED (5c18338 + tag): Lote U 4/4 + i18n íntegro + roadmap novo pt/en com secção pendente zerada
+- ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de 5c18338; (2) Admin → Base de dados → "Reparar schema" (uma vez, após o deploy); (3) reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável; o próximo deploy (manual ou webhook recuperado) traz 2.52.0 completa
