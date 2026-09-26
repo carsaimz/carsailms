@@ -3105,14 +3105,18 @@ export function EmailAdmin() {
   const smtpReady = Boolean(settings.smtp_host && settings.smtp_user) || Boolean(settings.smtp_host)
 
   // v2.51 — Lote T-5: gerar e enviar o digest semanal manualmente (teste do dono)
+  // v2.53 — Lote V-1: o mesmo endpoint também envia o digest dos FORMADORES
   const runDigest = async () => {
     setBusy(true)
     try {
       const r = await fetch('/api/cron/weekly-digest', { method: 'POST' })
-      const j = await r.json() as { error?: string; status?: string; notified?: number; emailed?: number }
+      const j = await r.json() as { error?: string; status?: string; notified?: number; emailed?: number; instructors_notified?: number; instructors_emailed?: number }
       if (j.error) throw new Error(j.error)
       if (j.status === 'smtp_not_configured') toast.warning(t('ad.digestNoSmtp'))
       else toast.success(t('ad.digestOk').replace('{n}', String(j.notified ?? 0)).replace('{e}', String(j.emailed ?? 0)))
+      if ((j.instructors_notified ?? 0) > 0) {
+        toast.info(t('ad.digestInstrOk').replace('{n}', String(j.instructors_notified ?? 0)).replace('{e}', String(j.instructors_emailed ?? 0)))
+      }
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 

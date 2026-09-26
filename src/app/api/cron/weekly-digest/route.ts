@@ -1,4 +1,8 @@
 // Carsai LMS — v2.51 (Lote T-5): digest semanal do estudante
+// v2.53 (Lote V-1): digest semanal do FORMADOR — inscrições novas, dúvidas
+// sem resposta e avaliações 👍/👎 da semana nos cursos dele. Mesma
+// infra-estrutura (cron + botão manual no admin): notificação interna com
+// dedupe por semana ISO, push best-effort e e-mail só com SMTP activo.
 // Vercel Cron (segundas 08:00 UTC) + chamada manual do admin.
 // Para cada estudante activo compõe: prazos da semana, aulas ao vivo,
 // aulas novas publicadas e aviso de streak em risco. O resumo entra
@@ -131,7 +135,85 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
+  // ── v2.53 (Lote V-1): digest semanal do FORMADOR ────────────────────
+  // Inscrições novas da semana, dúvidas sem resposta (acumuladas) e
+  // avaliações 👍/👎 recebidas nos cursos dele. Dedupe próprio
+  // (idigest_<instructor>_<weekKey>) para não interferir com o digest
+  // do estudante (um formador também pode ser estudante — recebe os dois).
+  const [instrProfs, instrCourses] = await Promise.all([
+    client.from('profiles').select('id, email, full_name, role').eq('role', 'instructor').limit(100),
+    client.from('courses').select('id, instructor_id, title'),
+  ])
+  const coursesOf = new Map<string, { id: string; title: string }[]>()
+  for (const c of ((instrCourses.data || []) as { id: string; instructor_id: string; title: string }[])) {
+    const k = String(c.instructor_id)
+    if (!coursesOf.has(k)) coursesOf.set(k, [])
+    coursesOf.get(k)!.push({ id: String(c.id), title: c.title })
+  }
+  const since = new Date(now - week).toISOString()
+  const [newEns, openQa, weekRatings] = await Promise.all([
+    client.from('enrollments').select('course_id, student_id, created_at').gte('created_at', since).limit(2000),
+    client.from('lesson_qa').select('course_id, question, created_at').is('answer', null).order('created_at', { ascending: false }).limit(500),
+    client.from('lesson_ratings').select('course_id, value, created_at').gte('created_at', since).limit(2000),
+  ])
+  let instrNotified = 0, instrEmailed = 0, instrFailed = 0
+  for (const p of ((instrProfs.data || []) as { id: string; email: string; full_name: string; role: string }[])) {
+    const mine = coursesOf.get(String(p.id)) || []
+    if (!mine.length || !p.email) continue
+    const mineIds = new Set(mine.map((c) => c.id))
+    const courseTitle = (id: unknown) => mine.find((c) => c.id === String(id))?.title || ''
+    const items: string[] = []
+    let ens = 0
+    for (const e of ((newEns.data || []) as { course_id: string; student_id: string; created_at: string }[])) {
+      if (!mineIds.has(String(e.course_id))) continue
+      ens++
+      if (items.length < 12) items.push(`👥 <b>Nova inscrição</b> em ${courseTitle(e.course_id)} — ${hhmm(new Date(e.created_at).getTime())}`)
+    }
+    if (ens > 3) items.unshift(`👥 <b>${ens} inscrições novas</b> esta semana nos teus cursos`)
+    let open = 0
+    for (const qa of ((openQa.data || []) as { course_id: string; question: string; created_at: string }[])) {
+      if (!mineIds.has(String(qa.course_id))) continue
+      open++
+      if (items.filter((i) => i.includes('❓')).length < 5) items.push(`❓ <b>Dúvida sem resposta</b> (${courseTitle(qa.course_id)}): “${String(qa.question).slice(0, 80)}”`)
+    }
+    if (open > 5) items.push(`❓ …e mais ${open - 5} dúvidas sem resposta — responde no painel do Q&A`)
+    const ups = ((weekRatings.data || []) as { course_id: string; value: number }[]).filter((r) => mineIds.has(String(r.course_id)) && r.value === 1).length
+    const downs = ((weekRatings.data || []) as { course_id: string; value: number }[]).filter((r) => mineIds.has(String(r.course_id)) && r.value === -1).length
+    if (ups || downs) items.push(`👍👎 <b>Avaliações da semana</b>: ${ups} 👍 / ${downs} 👎 nos teus cursos`)
+    if (!items.length) continue
+
+    const title = `📊 Resumo da tua semana de formador (${weekKey})`
+    const message = items.slice(0, 12).join('\n')
+    const { data: inserted } = await client
+      .from('notifications')
+      .upsert(
+        { user_id: p.id, title, message, link: 'instructor/dashboard', type: 'digest', dedupe_key: `idigest_${p.id}_${weekKey}` },
+        { onConflict: 'dedupe_key', ignoreDuplicates: true },
+      )
+      .select('id')
+    if (!Array.isArray(inserted) || !inserted.length) continue
+    instrNotified++
+
+    try {
+      const push = await sendPushAll(client, [String(p.id)], title, items[0].replace(/<[^>]+>/g, ''), `${base}/instructor/dashboard`)
+      void push // push do formador é best-effort (contador fica no digest do estudante)
+    } catch { /* nunca bloqueia */ }
+
+    if (smtpOk) {
+      try {
+        const html = brandedEmail(
+          'O teu resumo de formador',
+          `<p>Olá ${p.full_name || ''},</p><p>Estado da tua semana nos cursos:</p><ul>${items.slice(0, 12).map((i) => `<li>${i}</li>`).join('')}</ul><p><a href="${base}/instructor/dashboard">Abrir painel do formador →</a></p>`,
+          smtp!,
+          'Carsai LMS',
+        )
+        const r = await sendMail({ to: p.email, subject: 'Carsai LMS — resumo semanal do formador', html })
+        if (r.ok) instrEmailed++; else instrFailed++
+      } catch { instrFailed++ }
+    }
+  }
+
+  return NextResponse.json({ ok: true, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, instructors_notified: instrNotified, instructors_emailed: instrEmailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }
 
 export async function GET(req: NextRequest) {

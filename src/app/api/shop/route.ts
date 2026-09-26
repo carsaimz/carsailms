@@ -1,6 +1,8 @@
 // Carsai LMS — v2.18: Loja (pontos) — compra de tags, molduras, capas e VIP
 // POST { action: 'purchase', item_id } — compra com pontos (dedução no ledger)
 // POST { action: 'equip', item_id, on: true|false } — equipar/desequipar tag, moldura ou capa
+// v2.53 (V-3): POST { action: 'purchase_bundle', bundle_id } — pacote com desconto
+// (só debita os itens que o utilizador ainda NÃO possui; preço único do pacote)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -35,6 +37,60 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const action = String(body.action || '')
+
+  // ── v2.53 (V-3): compra de pacote (tratada ANTES da leitura de shop_items —
+  // o bundle_id não é um item; o fluxo original fica intocado) ─────────────
+  if (action === 'purchase_bundle') {
+    const bundleId = String(body.bundle_id || '')
+    if (!bundleId) return NextResponse.json({ error: 'bundle_id em falta' }, { status: 400 })
+    const client = db()
+    const b = await client.from('shop_bundles').select('*').eq('id', bundleId).eq('is_active', true).maybeSingle()
+    const bundle = b.data as unknown as { id: string; name: string; icon: string; item_ids: string[]; price_points: number } | null
+    if (!bundle) return NextResponse.json({ error: 'Pacote não encontrado' }, { status: 404 })
+    const ids = Array.isArray(bundle.item_ids) ? bundle.item_ids.map(String) : []
+    if (!ids.length) return NextResponse.json({ error: 'Pacote vazio' }, { status: 400 })
+    const { data: itemRows } = await client.from('shop_items').select('id, kind, name, price_points, is_active').in('id', ids)
+    const items = ((itemRows || []) as unknown as { id: string; kind: string; name: string; price_points: number; is_active: boolean }[])
+      .filter((i) => i.is_active && i.kind !== 'vip')
+    const owned = await client.from('shop_purchases').select('item_id').eq('user_id', profile.id)
+    const ownedIds = new Set(((owned.data || []) as { item_id: string }[]).map((r) => String(r.item_id)))
+    const fresh = items.filter((i) => !ownedIds.has(String(i.id)))
+    if (!fresh.length) return NextResponse.json({ error: 'Já tens todos os itens deste pacote' }, { status: 409 })
+    const price = Math.max(0, Number(bundle.price_points || 0))
+    const bal = await client.from('user_points').select('points').eq('user_id', profile.id).maybeSingle()
+    const points = Number((bal.data as unknown as { points: number } | null)?.points || 0)
+    if (points < price) return NextResponse.json({ error: `Pontos insuficientes (${points}/${price})` }, { status: 402 })
+
+    const ref = crypto.randomUUID()
+    const inserted: string[] = []
+    for (const it of fresh) {
+      const pid = crypto.randomUUID()
+      const ins = await client.from('shop_purchases').insert({ id: pid, user_id: profile.id, item_id: it.id, price_paid: 0 } as never)
+      if (ins.error) {
+        // rollback: apaga o que já foi inserido nesta compra
+        if (inserted.length) await client.from('shop_purchases').delete().in('id', inserted)
+        return NextResponse.json({ error: 'Falha ao registar compra' }, { status: 500 })
+      }
+      inserted.push(pid)
+    }
+    const ded = await client.rpc('add_points', { p_user: profile.id, p_action: 'shop', p_ref: ref, p_points: -price })
+    if (ded.error) {
+      if (inserted.length) await client.from('shop_purchases').delete().in('id', inserted)
+      return NextResponse.json({ error: 'Falha ao debitar pontos — tenta novamente' }, { status: 500 })
+    }
+    for (const it of fresh) {
+      try { await client.from('user_cosmetics').insert({ user_id: profile.id, item_id: it.id, equipped: false } as never) } catch { /* já possui — ignorado (unique user_id+item_id) */ }
+    }
+    try {
+      await client.from('notifications').insert({
+        user_id: profile.id, title: `📦 ${bundle.name}`,
+        message: `Pacote comprado por ${price} pontos — itens: ${fresh.map((i) => i.name).join(', ')}. Vai ao perfil para equipar.`,
+        link: '/student/shop', type: 'shop',
+      } as never)
+    } catch { /* notificação nunca bloqueia a compra */ }
+    return NextResponse.json({ ok: true, bundle: true, granted: fresh.length })
+  }
+
   const itemId = String(body.item_id || '')
   if (!itemId) return NextResponse.json({ error: 'item_id em falta' }, { status: 400 })
 

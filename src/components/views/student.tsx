@@ -8,6 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
+  Target, Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -51,6 +52,10 @@ export function StudentDashboard() {
   const [rec, setRec] = useState<{ id: string; title: string; short_description?: string | null; thumbnail_base64?: string | null; is_free: boolean; price: number; discount_price: number | null; level: string; lesson_min: number; source: string; path_title: string | null } | null | undefined>(undefined)
   // v2.52 — U-4: mapa de calor de estudo (últimos 35 dias)
   const [heat, setHeat] = useState<{ days: { date: string; count: number }[]; active_days: number; total: number } | null>(null)
+  // v2.53 — V-2: meta semanal de estudo (objectivo + aulas concluídas esta semana)
+  const [week, setWeek] = useState<{ target: number; done: number } | null>(null)
+  const [goalInput, setGoalInput] = useState('')
+  const [editingGoal, setEditingGoal] = useState(false)
 
   useEffect(() => {
     if (!profile) return
@@ -65,6 +70,8 @@ export function StudentDashboard() {
     api.view<NonNullable<typeof rec>>('next_course_rec').then((r) => setRec(r.data || null)).catch(() => setRec(null))
     // v2.52 — U-4: mapa de calor de estudo (silencioso)
     api.view<NonNullable<typeof heat>>('study_heatmap').then((r) => setHeat(r.data || null)).catch(() => setHeat(null))
+    // v2.53 — V-2: meta semanal de estudo (silencioso)
+    api.view<{ target: number; done: number; week_start: string }>('study_week').then((r) => setWeek({ target: Number(r.data?.target || 0), done: Number(r.data?.done || 0) })).catch(() => setWeek(null))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -77,6 +84,18 @@ export function StudentDashboard() {
   const globalPct = totalLessons > 0 ? Math.round((doneLessons / totalLessons) * 100) : 0
   // v2.14: próxima meta de pontos (medalhas automáticas em 100/500/1000/2500)
   const nextMilestone = [100, 500, 1000, 2500].find((n) => (points ?? 0) < n)
+
+  // v2.53 — V-2: guardar a meta semanal (upsert na linha própria)
+  const saveGoal = async () => {
+    const v = Math.round(Number(goalInput))
+    if (!Number.isFinite(v) || v < 1 || v > 70) { toast.error(t('wg.invalid')); return }
+    try {
+      await api.data({ op: 'upsert', table: 'study_goals', payload: { user_id: profile.id, weekly_target: v } })
+      setWeek({ target: v, done: week?.done || 0 })
+      setEditingGoal(false)
+      toast.success(t('wg.saved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
@@ -176,6 +195,43 @@ export function StudentDashboard() {
           </p>
         </div>
       )}
+
+      {/* v2.53 — V-2: meta semanal de estudo (objectivo definido pelo estudante,
+          progresso da semana ao lado do mapa de calor) */}
+      <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="weekly-goal">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-sm font-semibold flex items-center gap-1.5"><Target className="w-4 h-4 text-sky-500" /> {t('wg.title')}</p>
+          {week && week.target > 0 && !editingGoal && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setGoalInput(String(week.target)); setEditingGoal(true) }}>
+              <Pencil className="w-3 h-3 mr-1" /> {t('c.edit')}
+            </Button>
+          )}
+        </div>
+        {editingGoal || !week || !week.target ? (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Input type="number" min={1} max={70} inputMode="numeric" value={goalInput} onChange={(e) => setGoalInput(e.target.value)} placeholder="3" className="w-24 h-8 text-sm" data-testid="weekly-goal-input" />
+            <span className="text-xs text-muted-foreground">{t('wg.perWeek')}</span>
+            <Button size="sm" className="h-8 ml-auto" onClick={saveGoal} data-testid="weekly-goal-save">{t('wg.save')}</Button>
+            {editingGoal && <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditingGoal(false)}>{t('c.cancel')}</Button>}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {(() => {
+              const pct = Math.min(100, Math.round((week.done / week.target) * 100))
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-bold text-sky-600">{pct}%</span>
+                    <span className="text-xs text-muted-foreground">{t('wg.progress').replace('{done}', String(week.done)).replace('{target}', String(week.target))}</span>
+                  </div>
+                  <Progress value={pct} className="h-2" />
+                  {week.done >= week.target && <p className="text-xs font-semibold text-emerald-600">🎉 {t('wg.reached')}</p>}
+                </>
+              )
+            })()}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />

@@ -1,3 +1,19 @@
+## [v2.53.0] — 2026-09-26
+
+### Novidades — Lote V completo (pedido do dono: "Continue")
+- feat: **digest semanal do formador (V-1)** — o cron de segundas 08:00 passa a compor também um resumo para cada FORMADOR: inscrições novas da semana, dúvidas sem resposta (com extrato, acumuladas) e avaliações 👍/👎 recebidas nos cursos dele; entra como notificação interna com dedupe próprio (`idigest_…`), push best-effort e e-mail só com SMTP activo; um formador que também estuda recebe os DOIS resumos; a resposta da API passa a trazer `instructors_notified`/`instructors_emailed` e o botão manual do admin mostra um 2.º toast com os números dos formadores
+- feat: **meta semanal de estudo (V-2)** — o estudante define quantas aulas quer concluir por semana (1–70) e o painel mostra o progresso da semana (de 2.ª-feira 00:00) em barra, com "🎉 Meta da semana alcançada!" ao cumprir; cartão novo ao lado do mapa de calor de estudo; guardado em `study_goals` (uma linha por utilizador, upsert na linha própria, validado no servidor)
+- feat: **pacotes com desconto na loja (V-3)** — o admin cria pacotes de 2+ cosméticos (não-VIP) por um preço único inferior à soma; o estudante vê a secção "Pacotes" com os itens incluídos (os já possuídos riscados), a poupança e o botão de compra — o servidor só debita os itens em FALTA (o preço do pacote mantém-se), com rollback em falha; a compra entra no ledger e notifica; gestão completa (criar/editar/activar/desactivar/apagar) no gestor da loja
+- feat: **brindes automáticos por marcos (V-3)** — itens da loja podem ficar marcados com `gift_trigger`: `first_certificate` (disparado por TRIGGER na tabela `certificates` — apanha todas as vias de emissão) e `streak_30` (dentro do `touch_streak`, junto do bónus de 100 pontos); o item entra GRÁTIS no inventário de forma idempotente com notificação "🎁 Brinde desbloqueado!"
+- feat: **relatórios do formador em PDF (V-4)** — botão "Versão PDF" nos relatórios abre `/reports/print`: página imprimível sem o cromo da app (cabeçalho CARSAI LMS, resumo em 4 números e as 3 tabelas — retenção por curso com satisfação, quizzes, aulas mais assistidas — em tabelas com bordas); o botão "Imprimir / Guardar PDF" abre o diálogo do navegador e o `@media print` existente trata do resto
+
+### Técnico
+- feat: schema v2.53 — tabela `study_goals` (user_id PK, target 1–70, RLS owner), tabela `shop_bundles` (item_ids jsonb, preço ≥ 0, RLS leitura pública/escrita admin), coluna `shop_items.gift_trigger` + índice parcial, RPC `grant_milestone_gift` (idempotente), função `touch_streak` reemitida com brinde aos 30 dias e trigger `trg_cert_gift` em `certificates` — **RE-APLICA O SCHEMA** (Admin → Base de dados → "Reparar schema"; aplicação única absorve também v2.51+v2.52 se ainda pendentes)
+- feat: API — views novas `study_week` ({target, done, week_start}) e `shop_bundles` (com itens detalhados e poupança); `/api/data` com `study_goals` (upsert/update/delete só a linha própria, validação 1–70) e `shop_bundles` (escrita admin, item_ids tem de ser lista, `gift_trigger` adicionado ao `shop_items`); `/api/shop` com `purchase_bundle` (debita só itens em falta, rollback, dedução única no ledger); cliente `api.shopBundle()`
+- feat: cron weekly-digest — passe de formadores (cap 100 formadores, inscrições/dúvidas/avaliações dos últimos 7 dias, cap 12 itens)
+- chore: i18n — +22 chaves × 8 línguas (ad.digestInstrOk, wg.*, shop.bundle*, rp.print*); i18n-check 0 em falta e auditoria de uso 0 usadas-não-definidas
+- chore: bump 2.53.0 (`android-versionCode` 25300)
+
 ## [v2.52.0] — 2026-09-26
 
 ### Novidades — Lote U completo (pedido do dono: "Continue com roadmap")

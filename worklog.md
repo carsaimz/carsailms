@@ -1541,3 +1541,24 @@ Stage Summary:
 - v2.52.0 COMPLETA E PUSHED (5c18338 + tag): Lote U 4/4 + i18n íntegro + roadmap novo pt/en com secção pendente zerada
 - ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de 5c18338; (2) Admin → Base de dados → "Reparar schema" (uma vez, após o deploy); (3) reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável; o próximo deploy (manual ou webhook recuperado) traz 2.52.0 completa
+
+---
+Task ID: 60
+Agent: Super Z (main)
+Task: v2.53.0 — "Continue" (Lote V completo + roadmap novo pt/en)
+
+Work Log:
+- Estado retomado: produção 2.50.0; v2.51+v2.52 pushadas (5c18338) mas SEM deploy (webhook GitHub→Vercel em baixo no incidente de storage); imagens de preview já apagadas na Task 58; roadmap com Lote V proposto (4 itens) + backlog 5
+- V-1 digest do formador: weekly-digest/route.ts ganhou passe de formadores (cap 100): inscrições novas (7 d), dúvidas sem resposta (lesson_qa answer null, cap 5 no detalhe + linha "e mais N"), 👍/👎 da semana; dedupe idigest_<id>_<weekKey>, push best-effort, e-mail só com SMTP; resposta +instructors_notified/instructors_emailed; botão manual do admin mostra 2.º toast (ad.digestInstrOk)
+- V-2 meta semanal: schema study_goals (user_id PK, 1–70, RLS owner); view study_week {target, done, week_start} (segunda-feira 00:00 local, conta lesson_progress.is_completed+completed_at); /api/data whitelist + case study_goals (upsert/update/delete só linha própria, validação 1–70); cartão no StudentDashboard ao lado do heatmap (Target icon, Pencil edit, barra, 🎉 ao cumprir)
+- V-3 pacotes + brindes: schema shop_bundles (item_ids jsonb, preço ≥0, RLS read-all/write-admin) + shop_items.gift_trigger + índice parcial + RPC grant_milestone_gift (idempotente por shop_purchases unique) + touch_streak reemitido com brinde streak_30 + trigger trg_cert_gift em certificates; /api/shop purchase_bundle ANTES da leitura de item (debita só itens em falta, rollback dos inserts, dedução única no ledger, notificação); view shop_bundles com itens detalhados e savings; ShopPage secção "Pacotes" (itens possuídos riscados, poupança, botão); ShopAdmin cartão de gestão + diálogo com checklist de itens e hint da soma; api.shopBundle() no client
+- V-4 relatórios em PDF: InstructorReportsPrint (rota reports/print no app-root; cabeçalho CARSAI LMS, 4 números, 3 tabelas com bordas, print-area + no-print reutilizando o @media print da v2.18); botão "Versão PDF" no cabeçalho dos relatórios
+- i18n: scripts/i18n_v253.py — 22 chaves ×8 (ad.digestInstrOk, wg.* ×7, shop.bundle* ×11, rp.print* ×3), âncoras ad.digestOk/hm.more/shop.collectionPh/rp.thSatisfaction todas [3,3,2], verificação 8 ocorrências totais por chave OK; i18n-check 0; usage audit 0
+- Bump 2.53.0 ×5 (package.json, desktop, config.xml 25300, health, header-footer ×2); CHANGELOG ×2; ROADMAP ×2 (v2.53 no Concluído; secção pendente zerada → acções do dono + Lote W [WebCal, sílabas sem IA, caderno pesquisa/export, preferência de digest] + backlog)
+- Validação: tsc 0 (2 erros a meio reparados: Printer não importado em instructor.tsx, instructors_emailed em falta no tipo do admin); eslint 0 nos ficheiros tocados; npm run build OK
+- Push + tag v2.53.0: [a preencher após o push]
+
+Stage Summary:
+- v2.53.0 COMPLETA: Lote V 4/4 + i18n íntegro + roadmap novo pt/en (Lote W proposto, backlog reordenado)
+- ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy (traz 2.51+2.52+2.53 juntas); (2) Admin → Base de dados → "Reparar schema" APÓS o deploy; (3) criar 1.º pacote + marcar itens de brinde; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável; o próximo deploy (manual ou webhook recuperado) traz as 3 versões de uma vez

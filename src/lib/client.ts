@@ -166,6 +166,9 @@ export const api = {
   /** v2.18: loja — comprar/equipar itens com pontos */
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),
+  /** v2.53 — V-3: comprar um pacote de cosméticos com desconto */
+  shopBundle: (bundleId: string) =>
+    post<{ ok: boolean; bundle?: boolean; granted?: number; error?: string }>('/api/shop', { action: 'purchase_bundle', bundle_id: bundleId }),
   /** v2.31: descarrego seguro de ficheiros (material comprado / documento KYC) */
   file: (kind: 'material' | 'kyc', id: string, field?: 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo') =>
     post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id, field }),

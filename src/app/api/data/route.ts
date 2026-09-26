@@ -38,7 +38,9 @@ const ALLOWED: Record<string, string[]> = {
   // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
   prem_grants: ['id', 'user_id', 'payment_id', 'plan', 'course_quota', 'courses_used', 'coupon_code', 'coupon_uses_total', 'coupon_uses_left', 'status', 'expires_at', 'created_at'],
   course_wishlist: ['id', 'user_id', 'course_id', 'created_at'],
-  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category', 'stock_total', 'limited_until', 'collection'],
+  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category', 'stock_total', 'limited_until', 'collection', 'gift_trigger'],
+  // v2.53 — V-3: pacotes de cosméticos (escrita admin, leitura pública)
+  shop_bundles: ['id', 'name', 'description', 'icon', 'item_ids', 'price_points', 'is_active', 'created_at'],
   // v2.50 — S-6: cupões também para trilhas (path_id — desconto no certificado da trilha)
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id', 'path_id'],
   // v2.50 — S-1/S-2: Q&A por aula + caderno do estudante (notas privadas)
@@ -75,6 +77,8 @@ const ALLOWED: Record<string, string[]> = {
   points_ledger: ['id', 'user_id', 'action', 'ref_id', 'points', 'created_at'],
   question_bank: ['id', 'owner_id', 'category_id', 'difficulty', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'tags'],
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
+  // v2.53 — V-2: meta semanal de estudo (uma linha por estudante)
+  study_goals: ['user_id', 'weekly_target', 'updated_at'],
   // v2.17: trilhas de aprendizagem (v2.22: sequential = pré-requisitos rígidos)
   learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by', 'sequential'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
@@ -1114,6 +1118,47 @@ async function handleData(req: NextRequest) {
           ;(payload as Record<string, unknown>).user_id = uid
         }
         if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      }
+      break
+    }
+    // ── v2.53 — V-2: meta semanal de estudo ─────────────────────
+    // Uma linha por estudante (user_id é PK): upsert cria/troca o
+    // objectivo (1–70 aulas/semana). Ninguém toca na linha dos outros.
+    case 'study_goals': {
+      if (!uid) return deny('Sessão necessária')
+      if (body.op === 'insert' || body.op === 'upsert') {
+        if (payload) {
+          payload.user_id = uid
+          const v = Math.round(Number(payload.weekly_target))
+          if (!Number.isFinite(v) || v < 1 || v > 70) return deny('Meta inválida (1–70 aulas por semana)')
+          payload.weekly_target = v
+        } else return deny('Meta em falta')
+        break
+      }
+      if (body.op === 'update') {
+        if (payload) {
+          const v = Math.round(Number((payload as Record<string, unknown>).weekly_target))
+          if (!Number.isFinite(v) || v < 1 || v > 70) return deny('Meta inválida (1–70 aulas por semana)')
+          ;(payload as Record<string, unknown>).weekly_target = v
+        }
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'delete') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      break
+    }
+    // ── v2.53 — V-3: pacotes de cosméticos ────────────────────
+    // Leitura pública; escrita (insert/update/delete) só admin.
+    case 'shop_bundles': {
+      if (body.op !== 'select' && !isAdmin) return deny('Sem permissão')
+      if (payload && (body.op === 'insert' || body.op === 'update')) {
+        const ids = (payload as Record<string, unknown>).item_ids
+        if (ids !== undefined && !Array.isArray(ids)) return deny('item_ids tem de ser uma lista')
+        const pp = Number((payload as Record<string, unknown>).price_points)
+        if ((payload as Record<string, unknown>).price_points !== undefined && (!Number.isFinite(pp) || pp < 0)) return deny('Preço inválido')
       }
       break
     }

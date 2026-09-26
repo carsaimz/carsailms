@@ -1,3 +1,19 @@
+## [v2.53.0] — 2026-09-26
+
+### New — Lote V complete (owner request: "Continue")
+- feat: **instructor weekly digest (V-1)** — the Mondays 08:00 cron now also builds a digest for each INSTRUCTOR: new enrollments of the week, unanswered questions (with excerpt, accumulated) and 👍/👎 ratings received on their courses; delivered as an internal notification with its own dedupe key (`idigest_…`), best-effort push and email only with active SMTP; an instructor who also studies receives BOTH digests; the API response now carries `instructors_notified`/`instructors_emailed` and the admin manual button shows a second toast with instructor numbers
+- feat: **weekly study goal (V-2)** — the student sets how many lessons to complete per week (1–70) and the dashboard shows this week's progress (since Monday 00:00) on a bar, with "🎉 Weekly goal reached!" on completion; new card next to the study heatmap; stored in `study_goals` (one row per user, own-row upsert, server-validated)
+- feat: **discount bundles in the shop (V-3)** — the admin creates bundles of 2+ cosmetics (non-VIP) for a single price below the sum; the student sees a "Bundles" section with included items (owned ones struck through), the savings and the buy button — the server only charges for MISSING items (bundle price stays), with rollback on failure; the purchase enters the ledger and notifies; full management (create/edit/enable/disable/delete) in the shop manager
+- feat: **automatic milestone gifts (V-3)** — shop items can be marked with `gift_trigger`: `first_certificate` (fired by a TRIGGER on the `certificates` table — catches every issuance path) and `streak_30` (inside `touch_streak`, next to the 100-point bonus); the item enters the inventory FREE, idempotently, with a "🎁 Gift unlocked!" notification
+- feat: **instructor reports as PDF (V-4)** — a "PDF version" button on the reports opens `/reports/print`: a printable page without the app chrome (CARSAI LMS header, 4-number summary and the 3 tables — retention by course with satisfaction, quizzes, most-completed lessons — as bordered tables); "Print / Save PDF" opens the browser dialog and the existing `@media print` handles the rest
+
+### Technical
+- feat: schema v2.53 — `study_goals` table (user_id PK, target 1–70, owner RLS), `shop_bundles` table (item_ids jsonb, price ≥ 0, public read/admin write RLS), `shop_items.gift_trigger` column + partial index, `grant_milestone_gift` RPC (idempotent), `touch_streak` re-emitted with the 30-day gift and `trg_cert_gift` trigger on `certificates` — **RE-APPLY THE SCHEMA** (Admin → Database → "Repair schema"; a single application also absorbs v2.51+v2.52 if still pending)
+- feat: API — new views `study_week` ({target, done, week_start}) and `shop_bundles` (with detailed items and savings); `/api/data` with `study_goals` (own-row upsert/update/delete, 1–70 validation) and `shop_bundles` (admin write, item_ids must be a list, `gift_trigger` added to `shop_items`); `/api/shop` with `purchase_bundle` (charges only missing items, rollback, single ledger deduction); client `api.shopBundle()`
+- feat: weekly-digest cron — instructor pass (cap 100 instructors, enrollments/questions/ratings of the last 7 days, 12-item cap)
+- chore: i18n — +22 keys × 8 languages (ad.digestInstrOk, wg.*, shop.bundle*, rp.print*); i18n-check 0 missing and usage audit 0 used-not-defined
+- chore: bump 2.53.0 (`android-versionCode` 25300)
+
 ## [v2.52.0] — 2026-09-26
 
 ### New — Lote U complete (owner request: "Continue com roadmap")

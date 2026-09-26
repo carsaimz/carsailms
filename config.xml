@@ -15,7 +15,7 @@
     cordova platform add android
     cordova build android (modo release, buildConfig=build.json)
 -->
-<widget id="com.carsaimz.lms" version="2.52.0" android-versionCode="25200"
+<widget id="com.carsaimz.lms" version="2.53.0" android-versionCode="25300"
         xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android">
   <name>Carsai LMS</name>

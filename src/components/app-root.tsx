@@ -41,7 +41,7 @@ import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
   InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
-  InstructorWithdrawals, InstructorReports,
+  InstructorWithdrawals, InstructorReports, InstructorReportsPrint,
 } from '@/components/views/instructor'
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
@@ -233,6 +233,8 @@ function Router() {
     if (p.startsWith('verify/') && p.length > 'verify/'.length) return <VerifyPage initialSerial={slugFor('verify/')} />
     // v2.51 — T-3: PDF do certificado de trilha (/certificate/path/<serial>)
     if (p.startsWith('certificate/path/') && p.length > 'certificate/path/'.length) return <PathCertificatePrintPage serial={slugFor('certificate/path/')} />
+    // v2.53 — V-4: relatórios do formador em versão imprimível (/reports/print)
+    if (p === 'reports/print') return <InstructorReportsPrint />
     switch (p) {
       // público
       case 'home': return <HomePage />

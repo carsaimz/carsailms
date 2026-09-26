@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.53 — Lote V complete: instructor digest, weekly study goal, shop bundles & gifts, PDF reports (2026-09-26)
+- [x] **Instructor weekly digest (V-1)**: the Monday cron now also builds a summary for each instructor — new enrollments of the week, unanswered questions (with excerpt) and 👍/👎 ratings received; internal notification with its own dedupe key (`idigest_…`), best-effort push and email only with SMTP; an instructor who also studies gets both digests; the admin manual button shows instructor numbers in a 2nd toast
+- [x] **Weekly study goal (V-2)**: the student sets how many lessons to complete per week (1–70) and the dashboard shows this week's progress (since Monday 00:00) with a bar and celebration on completion; `study_goals` table (own-row upsert, server-side validation)
+- [x] **Discount bundles in the shop (V-3)**: admin creates bundles of 2+ non-VIP cosmetics for a single price below the sum; "Bundles" section in the shop with included items (owned ones struck through) and savings; the server only charges for missing items (rollback on failure); full CRUD in the shop manager
+- [x] **Automatic milestone gifts (V-3)**: items with `gift_trigger` enter the inventory FREE — `first_certificate` via a TRIGGER on `certificates` (catches every issuance path) and `streak_30` inside `touch_streak`; idempotent, with a "🎁 Gift unlocked!" notification
+- [x] **Instructor reports as PDF (V-4)**: a "PDF version" button opens `/reports/print` — a printable page with the CARSAI LMS header, 4-number summary and the 3 tables (retention with satisfaction, quizzes, lessons); "Print / Save PDF" uses the browser dialog
+- [x] Hygiene: schema v2.53 (`study_goals`, `shop_bundles`, `gift_trigger`, `grant_milestone_gift` RPC, `trg_cert_gift` trigger), `study_week`/`shop_bundles` views, `purchase_bundle` on `/api/shop`, +22 i18n keys ×8 languages — i18n-check 0 missing, usage audit 0
+
 ### v2.52 — Lote U complete: calendar .ics, 👍/👎 lesson rating, study heatmap, push on the weekly digest (2026-09-26)
 - [x] **Export the calendar as .ics (U-1)**: "Add to calendar (.ics)" button on the student calendar — the server generates an iCalendar file (RFC 5545) with assignment deadlines and live lessons of enrolled courses (−35 d → +210 d), 1-hour alarm and deep-link to the lesson/assignment; opens in Google/Apple/Outlook with no external credentials
 - [x] **Quick lesson rating (U-3)**: 👍/👎 in the player (between content and Q&A) — a 2nd click removes the vote, clicking the other one switches it (one row per lesson/user, server-validated with mandatory enrolment); satisfaction (% of 👍) in the instructor reports per lesson and per course, included in the CSVs
@@ -233,34 +241,35 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.52 roadmap)
+## 🔜 Next up (v2.53 roadmap)
 
-> **Lote U SHIPPED in v2.52**: calendar .ics export, 👍/👎 lesson rating (with instructor-report satisfaction), study heatmap and push on the weekly digest — see "Completed".
-> **Deploy status**: production is still on 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51 and v2.52 pushed but without a deployment). When the webhook recovers OR the owner does a manual Redeploy, 2.52.0 goes live in ONE shot (includes 2.51).
+> **Lote V SHIPPED in v2.53**: instructor digest, weekly study goal, shop bundles & milestone gifts, PDF reports — see "Completed".
+> **Deploy status**: production is still on 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51, v2.52 and v2.53 pushed but without a deployment). When the webhook recovers OR the owner does a manual Redeploy, ALL THREE versions go live in one shot.
 > Cron note: real cron frequency depends on the Vercel plan (Hobby clamps frequency); for instant testing use the manual admin buttons (reminders, digest, close podium) — the calendar also fires reminders when opened.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.52.0**: Vercel (phone browser) → Deployments → Redeploy the latest commit (`5c18338`) — ships versions 2.51 + 2.52 together; alternative: wait for the GitHub→Vercel webhook to recover (then the next push triggers the deploy)
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending: Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`), reminders AND the new `lesson_ratings` table (👍/👎)
-- [ ] Paste SMTP credentials (Gmail app-password) at **Settings → Email** + "Test SMTP" — unlocks transactional emails, the weekly digest email delivery and the end-to-end password reset test
+- [ ] **Deploy 2.51–2.53**: Vercel (phone browser) → Deployments → Redeploy the latest commit — ships all three versions together; alternative: wait for the GitHub→Vercel webhook to recover (then the next push triggers the deploy)
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending: Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles & gifts) and the `trg_cert_gift` trigger
+- [ ] **Create the first shop bundle and mark gift items**: Admin → Shop → "New bundle" (2+ non-VIP items, price below the sum); in item editing, set `gift_trigger` = `first_certificate` or `streak_30` on a dedicated gift item
+- [ ] Paste SMTP credentials (Gmail app-password) at **Settings → Email** + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (student + instructor)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola at **Settings → Payments** (the checkout/confirm/webhook chain has been ready since v2.18)
 - [ ] (Optional) Own AI provider at **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — unlocks automatic subtitles, richer CarsaiBot suggestions and AI Q&A moderation (OpenRouter has `:free` models)
-- [ ] Actions reruns (android-build/windows-build) to produce APK/AAB 2.47–2.52 once the GitHub storage incident ends — via UI/API, **NO new push needed**
+- [ ] Actions reruns (android-build/windows-build) to produce APK/AAB 2.47–2.53 once the GitHub storage incident ends — via UI/API, **NO new push needed**
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) once there is an Apple Developer account
 
-### 📦 Lote V — proposal for the next release
-- [ ] **Instructor digest** — weekly instructor summary (new enrolments, unanswered questions, weekly ratings) reusing the student-digest infrastructure (cron + manual admin button)
-- [ ] **Weekly study goal** — lessons-per-week target set by the student, with dashboard progress tied into the heatmap
-- [ ] **Shop bundles and rewards** — buy 2–3 cosmetics in a discounted bundle + automatic gift when unlocking milestone achievements (e.g. 1st certificate, 30-day streak)
-- [ ] **Instructor reports PDF summary** — besides the CSV, a printable page (styled after the v2.51 PDF certificate)
+### 📦 Lote W — proposal for the next release
+- [ ] **WebCal** — token-based calendar subscription URL (`/api/ics?token=…`) beyond the download: Google/Apple refresh on their own
+- [ ] **Syllabus import without AI** — paste the course plan (text) → the server suggests numbered modules/lessons as an editable draft before creating
+- [ ] **Notebook: search + export** — filter by course/lesson and download as Markdown/CSV
+- [ ] **Per-user digest preference** — weekly/monthly/off (student and instructor) honoured by the cron
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] Automatic AI subtitles for direct videos (depends on an AI provider)
 - [ ] AI-assisted Q&A moderation (flag sensitive content before the instructor sees it; depends on AI)
 - [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
-- [ ] Syllabus/curriculum import (PDF/DOCX → AI course draft)
-- [ ] Two-way calendar integrations (WebCal subscription of the .ics beyond the download)
+- [ ] Syllabus/curriculum import with AI (PDF/DOCX → course draft)
+- [ ] ANNUAL podium per category (besides the monthly) and cohort challenges
 
 ---
 

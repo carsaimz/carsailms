@@ -3124,5 +3124,153 @@ drop policy if exists "lr_delete" on lesson_ratings;
 create policy "lr_delete" on lesson_ratings for delete using (user_id = auth.uid());
 
 -- ============================================================
+-- v2.53 — Lote V: meta semanal, pacotes da loja, brindes por marcos
+-- ============================================================
+
+-- ── V-2: meta semanal de estudo ─────────────────────────────
+-- Objectivo de aulas por semana definido pelo estudante (uma linha
+-- por utilizador; user_id é PK — upsert cria/troca o objectivo).
+create table if not exists study_goals (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  weekly_target integer not null default 3 check (weekly_target between 1 and 70),
+  updated_at timestamptz not null default now()
+);
+alter table study_goals enable row level security;
+drop policy if exists "sg_owner" on study_goals;
+create policy "sg_owner" on study_goals for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+-- ── V-3: pacotes de cosméticos com desconto ─────────────────
+-- item_ids = array de shop_items.id (jsonb). price_points é o preço
+-- do pacote (menor que a soma dos itens — o desconto é o atractivo).
+create table if not exists shop_bundles (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  description text,
+  icon text default '📦',
+  item_ids jsonb not null default '[]'::jsonb,
+  price_points integer not null default 0 check (price_points >= 0),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table shop_bundles enable row level security;
+drop policy if exists "sb_read" on shop_bundles;
+create policy "sb_read" on shop_bundles for select using (true);
+drop policy if exists "sb_admin" on shop_bundles;
+create policy "sb_admin" on shop_bundles for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- ── V-3: brindes automáticos por marcos ─────────────────────
+-- Um item da loja pode estar marcado com gift_trigger ('first_certificate',
+-- 'streak_30'); quando o marco é desbloqueado o item entra GRÁTIS no
+-- inventário. Idempotente: shop_purchases é unique(user_id, item_id).
+alter table shop_items add column if not exists gift_trigger text;
+create index if not exists idx_shop_items_gift on shop_items(gift_trigger) where gift_trigger is not null;
+
+create or replace function public.grant_milestone_gift(p_user uuid, p_trigger text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_item uuid;
+  v_name text;
+begin
+  select id, name into v_item, v_name
+    from shop_items
+   where gift_trigger = p_trigger and is_active
+   order by created_at
+   limit 1;
+  if v_item is null then return; end if;
+  if exists (select 1 from shop_purchases where user_id = p_user and item_id = v_item) then
+    return; -- brinde já entregue
+  end if;
+  insert into shop_purchases (user_id, item_id, price_paid) values (p_user, v_item, 0);
+  insert into user_cosmetics (user_id, item_id, equipped) values (p_user, v_item, false)
+    on conflict (user_id, item_id) do nothing;
+  insert into notifications (user_id, title, message, link, type)
+  values (p_user, '🎁 Brinde desbloqueado!',
+    'Ganhaste o item "' || v_name || '" na loja por uma conquista marcante — vai ao perfil para equipar.',
+    '/student/shop', 'shop');
+end;
+$$;
+
+-- touch_streak reemitido: aos 30 dias de streak concede TAMBÉM o brinde
+-- (além do bónus de 100 pontos já existente desde a v2.9).
+create or replace function public.touch_streak(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today date := current_date;
+  v_last date;
+  v_current integer;
+  v_longest integer;
+begin
+  select last_study_date, current_streak, longest_streak
+    into v_last, v_current, v_longest
+  from study_streaks where user_id = p_user;
+
+  if v_last is null then
+    insert into study_streaks (user_id, current_streak, longest_streak, last_study_date)
+    values (p_user, 1, 1, v_today)
+    on conflict (user_id) do nothing;
+    v_current := 1;
+  elsif v_last = v_today then
+    return; -- actividade de hoje já contabilizada
+  elsif v_last = v_today - 1 then
+    v_current := v_current + 1;
+    v_longest := greatest(coalesce(v_longest, 0), v_current);
+    update study_streaks
+      set current_streak = v_current, longest_streak = v_longest,
+          last_study_date = v_today, updated_at = now()
+    where user_id = p_user;
+  else
+    v_current := 1;
+    update study_streaks
+      set current_streak = 1, longest_streak = greatest(coalesce(v_longest, 0), 1),
+          last_study_date = v_today, updated_at = now()
+    where user_id = p_user;
+  end if;
+
+  -- bónus em marcos (uma única vez por marco, idempotente)
+  if v_current = 3 then perform public.add_points(p_user, 'streak', 'streak-3', 10);
+  elsif v_current = 7 then perform public.add_points(p_user, 'streak', 'streak-7', 30);
+  elsif v_current = 14 then perform public.add_points(p_user, 'streak', 'streak-14', 50);
+  elsif v_current = 30 then
+    perform public.add_points(p_user, 'streak', 'streak-30', 100);
+    perform public.grant_milestone_gift(p_user, 'streak_30'); -- v2.53 V-3
+  end if;
+
+  perform public.check_badges(p_user);
+end;
+$$;
+
+-- Brinde no 1.º certificado: trigger na tabela certificates — apanha TODAS
+-- as vias de emissão (curso pago/grátis, manual do admin, fluxo de pagamentos).
+create or replace function public.on_certificate_issued()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from certificates where user_id = new.user_id and id <> new.id) then
+    perform public.grant_milestone_gift(new.user_id, 'first_certificate');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_cert_gift on certificates;
+create trigger trg_cert_gift
+  after insert on certificates
+  for each row execute function public.on_certificate_issued();
+
+-- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

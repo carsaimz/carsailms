@@ -5,7 +5,7 @@
 // ShopAdmin (/admin/shop): CRUD de itens + atribuição manual a utilizadores
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem, Image as ImageIcon } from 'lucide-react'
+import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem, Image as ImageIcon, Gift } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +33,11 @@ const RARITY_STYLES: Record<ShopRarity, string> = {
 }
 
 const RARITY_ORDER: Record<ShopRarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 }
+
+// v2.53 — V-3: pacotes de cosméticos (2–3 itens por preço único com desconto)
+type ShopBundle = { id: string; name: string; description: string; icon: string; price_points: number; items_total: number; savings: number; items: { id: string; name: string; icon: string; kind: string; rarity: string }[] }
+type ShopBundleRow = { id: string; name: string; description: string | null; icon: string | null; price_points: number; is_active: boolean; item_ids: string[] }
+const EMPTY_BUNDLE = { name: '', description: '', icon: '📦', price_points: 0, is_active: true, item_ids: [] as string[] }
 
 /** Pré-visualização do item (tag / moldura / capa / VIP) */
 function ItemPreview({ item }: { item: ShopItem }) {
@@ -86,6 +91,9 @@ export function ShopPage() {
   const [points, setPoints] = useState<number | null>(null)
   const [mine, setMine] = useState<MyCosmetics | null>(cosmetics)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // v2.53 — V-3: pacotes da loja
+  const [bundles, setBundles] = useState<ShopBundle[] | null>(null)
+  const [busyBundle, setBusyBundle] = useState<string | null>(null)
   // v2.29: abas + filtros (cada aba mostra só o seu tipo — sem duplicações)
   const [tab, setTab] = useState<ShopKind>('tag')
   const [q, setQ] = useState('')
@@ -116,6 +124,12 @@ export function ShopPage() {
       setPoints(Number((pt.data as unknown as { points: number } | null)?.points || 0))
       setMine(mc.data || null)
     } catch { setItems([]) }
+    // v2.53 — V-3: pacotes (fetch separado — falha silenciosa se a BD ainda
+    // não tiver o schema v2.53, para NÃO partir a loja)
+    try {
+      const bd = await api.view<ShopBundle[]>('shop_bundles')
+      setBundles(bd.data || [])
+    } catch { setBundles([]) }
   }, [profile?.id])
 
   useEffect(() => { if (profile) void load() }, [profile, load])
@@ -139,6 +153,18 @@ export function ShopPage() {
       await load()
       await loadCosmetics()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  // v2.53 — V-3: comprar um pacote (o servidor só cobra os itens em falta)
+  const buyBundle = async (b: ShopBundle) => {
+    if (!(await askConfirm({ message: t('shop.bundleConfirm').replace('{name}', b.name).replace('{price}', String(b.price_points)) }))) return
+    setBusyBundle(b.id)
+    try {
+      const r = await api.shopBundle(b.id)
+      toast.success(t('shop.bundleBought').replace('{n}', String(r.granted ?? 0)))
+      await load()
+      await loadCosmetics()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyBundle(null) }
   }
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -375,6 +401,47 @@ export function ShopPage() {
               </TabsContent>
             ))}
           </Tabs>
+
+          {/* v2.53 — V-3: pacotes com desconto (aparecem abaixo das abas) */}
+          {(bundles?.length ?? 0) > 0 && (
+            <div className="space-y-3" data-testid="shop-bundles">
+              <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')}</h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {bundles!.map((b) => {
+                  const allOwned = b.items.length > 0 && b.items.every((i) => ownedIds.has(i.id))
+                  return (
+                    <Card key={b.id} className="py-0" data-testid={`shop-bundle-${b.id}`}>
+                      <CardContent className="p-4 space-y-2">
+                        <p className="font-semibold truncate">{b.icon} {b.name}</p>
+                        {b.description && <p className="text-xs text-muted-foreground line-clamp-2">{b.description}</p>}
+                        <div className="flex flex-wrap gap-1.5 py-1">
+                          {b.items.map((i) => (
+                            <Badge key={i.id} variant="outline" className={cn('text-[10px] gap-1', ownedIds.has(i.id) && 'opacity-50 line-through')}>
+                              <span>{i.icon}</span> {i.name}
+                            </Badge>
+                          ))}
+                        </div>
+                        <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">
+                          {b.price_points} pts
+                          {b.savings > 0 && <span className="ml-2 text-[11px] font-semibold text-emerald-600">{t('shop.bundleSave').replace('{n}', String(b.savings))}</span>}
+                        </p>
+                        {allOwned ? (
+                          <Button variant="outline" size="sm" className="w-full" disabled>
+                            <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.bundleAllOwned')}
+                          </Button>
+                        ) : (
+                          <Button size="sm" className="w-full" onClick={() => void buyBundle(b)} disabled={busyBundle === b.id || (points ?? 0) < b.price_points} data-testid={`shop-bundle-buy-${b.id}`}>
+                            {busyBundle === b.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Gift className="w-4 h-4 mr-1.5" />}
+                            {(points ?? 0) < b.price_points ? t('shop.notEnough') : t('shop.bundleBuy')}
+                          </Button>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -400,11 +467,20 @@ export function ShopAdmin() {
   const [grantItem, setGrantItem] = useState<ShopItem | null>(null)
   const [userQuery, setUserQuery] = useState('')
   const [userResults, setUserResults] = useState<{ id: string; full_name: string; email: string }[]>([])
+  // v2.53 — V-3: gestão de pacotes
+  const [bundles, setBundles] = useState<ShopBundleRow[] | null>(null)
+  const [bOpen, setBOpen] = useState(false)
+  const [bEditId, setBEditId] = useState<string | null>(null)
+  const [bForm, setBForm] = useState<typeof EMPTY_BUNDLE>(EMPTY_BUNDLE)
 
   const load = useCallback(() => {
     api.data<ShopItem>({ op: 'select', table: 'shop_items', order: { col: 'price_points', ascending: true } })
       .then((r) => setItems((r.data as unknown as ShopItem[]) || []))
       .catch(() => setItems([]))
+    // v2.53 — V-3: pacotes (fetch separado — falha silenciosa p/ BD antiga)
+    api.data<ShopBundleRow>({ op: 'select', table: 'shop_bundles', order: { col: 'created_at', ascending: false } })
+      .then((r) => setBundles((r.data as unknown as ShopBundleRow[]) || []))
+      .catch(() => setBundles([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -443,6 +519,26 @@ export function ShopAdmin() {
   const remove = async (id: string) => {
     if (!(await askConfirm({ message: t('shop.confirmDelete') }))) return
     try { await api.data({ op: 'delete', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: id }] }); toast.success(t('c.deleted')); load() }
+    catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  // v2.53 — V-3: criar/actualizar pacote (item_ids = jsonb array)
+  const saveBundle = async () => {
+    if (!bForm.name.trim() || !bForm.item_ids.length) { toast.error(t('c.error')); return }
+    setBusy(true)
+    try {
+      const payload = { name: bForm.name.trim(), description: bForm.description.trim() || null, icon: bForm.icon || '📦', price_points: Math.max(0, Math.round(Number(bForm.price_points) || 0)), is_active: bForm.is_active, item_ids: bForm.item_ids }
+      if (bEditId) await api.data({ op: 'update', table: 'shop_bundles', filters: [{ op: 'eq', col: 'id', val: bEditId }], payload })
+      else await api.data({ op: 'insert', table: 'shop_bundles', payload })
+      toast.success(t('c.saved'))
+      setBOpen(false); setBEditId(null); setBForm(EMPTY_BUNDLE)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  const removeBundle = async (id: string) => {
+    if (!(await askConfirm({ message: t('shop.confirmDelete') }))) return
+    try { await api.data({ op: 'delete', table: 'shop_bundles', filters: [{ op: 'eq', col: 'id', val: id }] }); toast.success(t('c.deleted')); load() }
     catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -520,6 +616,40 @@ export function ShopAdmin() {
           ))}
         </div>
       )}
+
+      {/* v2.53 — V-3: pacotes de cosméticos com desconto */}
+      <Card className="py-0">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')} ({bundles?.length ?? 0})</h2>
+            <Button size="sm" variant="outline" onClick={() => { setBEditId(null); setBForm(EMPTY_BUNDLE); setBOpen(true) }} data-testid="shop-bundle-create">
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('shop.bundleNew')}
+            </Button>
+          </div>
+          {(bundles?.length ?? 0) === 0 ? (
+            <p className="text-xs text-muted-foreground">{t('shop.bundleNone')}</p>
+          ) : (
+            <div className="space-y-2">
+              {bundles!.map((b) => (
+                <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2" data-testid={`shop-bundle-row-${b.id}`}>
+                  <p className="text-sm font-medium truncate">
+                    {b.icon || '📦'} {b.name} · {b.price_points} pts · {Array.isArray(b.item_ids) ? b.item_ids.length : 0} itens
+                    {!b.is_active && <Badge variant="secondary" className="ml-2 text-[9px]">{t('c.inactive')}</Badge>}
+                  </p>
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => { setBEditId(b.id); setBForm({ name: b.name, description: b.description || '', icon: b.icon || '📦', price_points: Number(b.price_points) || 0, is_active: !!b.is_active, item_ids: Array.isArray(b.item_ids) ? b.item_ids.map(String) : [] }); setBOpen(true) }} aria-label={t('c.edit')}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void removeBundle(b.id)} aria-label={t('c.delete')}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* diálogo criar/editar */}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -667,6 +797,42 @@ export function ShopAdmin() {
                 ))}
               </div>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* diálogo pacote (v2.53 — V-3) */}
+      <Dialog open={bOpen} onOpenChange={setBOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{bEditId ? t('shop.bundleEdit') : t('shop.bundleNew')}</DialogTitle></DialogHeader>
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-[1fr_80px] gap-3">
+              <div><Label>{t('shop.name')}</Label><Input value={bForm.name} onChange={(e) => setBForm({ ...bForm, name: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('shop.icon')}</Label><Input value={bForm.icon} onChange={(e) => setBForm({ ...bForm, icon: e.target.value })} className="mt-1.5 text-center" maxLength={4} /></div>
+            </div>
+            <div><Label>{t('shop.description')}</Label><Textarea rows={2} value={bForm.description} onChange={(e) => setBForm({ ...bForm, description: e.target.value })} className="mt-1.5" /></div>
+            <div><Label>{t('shop.price')}</Label><Input type="number" min="0" value={bForm.price_points} onChange={(e) => setBForm({ ...bForm, price_points: Number(e.target.value) })} className="mt-1.5" /></div>
+            <div>
+              <Label>{t('shop.bundleItems')} ({bForm.item_ids.length})</Label>
+              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border p-2 space-y-1">
+                {(items || []).filter((i) => i.kind !== 'vip').map((i) => (
+                  <label key={i.id} className="flex items-center gap-2 text-sm rounded-lg px-2 py-1 hover:bg-secondary cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bForm.item_ids.includes(i.id)}
+                      onChange={(e) => setBForm((f) => ({ ...f, item_ids: e.target.checked ? [...f.item_ids, i.id] : f.item_ids.filter((x) => x !== i.id) }))}
+                      className="accent-orange-600"
+                    />
+                    <span className="truncate">{i.icon} {i.name} · {i.price_points} pts</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                {t('shop.bundleHint').replace('{n}', String(bForm.item_ids.reduce((s, id) => s + (Number((items || []).find((i) => i.id === id)?.price_points) || 0), 0)))}
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={bForm.is_active} onCheckedChange={(v) => setBForm({ ...bForm, is_active: v })} /> {t('shop.active')}</label>
+            <Button onClick={saveBundle} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -7,7 +7,7 @@ import {
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
-  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp,
+  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -2303,6 +2303,7 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
 
 export function InstructorReports() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [data, setData] = useState<RepData | null>(null)
   const [err, setErr] = useState(false)
 
@@ -2320,6 +2321,10 @@ export function InstructorReports() {
           <h1 className="text-2xl font-bold">{t('rp.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('rp.hint')}</p>
         </div>
+        {/* v2.53 — V-4: versão imprimível (PDF via Imprimir do navegador) */}
+        <Button variant="outline" onClick={() => navigate('reports/print')} data-testid="reports-print">
+          <Printer className="w-4 h-4 mr-1.5" /> {t('rp.print')}
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2436,6 +2441,103 @@ export function InstructorReports() {
             )}
           </CardContent>
         </Card>
+      </div>
+    </div>
+  )
+}
+
+// ─── v2.53 — V-4: relatórios do formador em PDF (página imprimível) ──
+// Mesma vista dos relatórios, sem o cromo da app: o botão "Imprimir"
+// abre o diálogo do navegador → Guardar como PDF. O @media print
+// (globals.css v2.18) esconde cabeçalho/aside/nav e os botões .no-print.
+export function InstructorReportsPrint() {
+  const { t } = useI18n()
+  const [data, setData] = useState<RepData | null>(null)
+  const [err, setErr] = useState(false)
+
+  useEffect(() => {
+    api.view<RepData>('instructor_reports').then((r) => setData(r.data || null)).catch(() => setErr(true))
+  }, [])
+
+  if (err) return <Empty icon={Table2} title={t('rp.error')} />
+  if (!data) return <Loading />
+
+  const box = (label: string, value: string | number) => (
+    <div className="rounded-xl border border-black/15 px-3 py-2">
+      <p className="text-[10px] uppercase tracking-wide text-black/60">{label}</p>
+      <p className="text-xl font-bold">{value}</p>
+    </div>
+  )
+  const table = (headers: string[], rows: (string | number)[][]) => (
+    <table className="w-full text-xs border-collapse">
+      <thead>
+        <tr>{headers.map((h, i) => <th key={i} className="border border-black/20 bg-black/[0.04] px-2 py-1.5 text-left font-semibold">{h}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map((r, ri) => (
+          <tr key={ri}>{r.map((c, ci) => <td key={ci} className="border border-black/15 px-2 py-1.5">{c}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  )
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="instructor-reports-print">
+      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
+        </Button>
+        <Button onClick={() => window.print()} data-testid="reports-print-btn">
+          <Printer className="w-4 h-4 mr-1.5" /> {t('rp.printNow')}
+        </Button>
+      </div>
+
+      <div className="print-area rounded-2xl border bg-white text-black shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-6 py-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
+          </div>
+          <p className="text-sm font-semibold text-right">{t('rp.title')}</p>
+        </div>
+
+        <div className="px-6 py-5 space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print-break">
+            {box(t('rp.courses'), data.summary.courses)}
+            {box(t('rp.students'), data.summary.students)}
+            {box(t('rp.enrollments'), data.summary.enrollments)}
+            {box(t('rp.completed'), data.summary.completed)}
+          </div>
+
+          <div className="space-y-2 print-break">
+            <h2 className="text-sm font-bold">{t('rp.retention')}</h2>
+            {data.perCourse.length === 0 ? <p className="text-xs text-black/60">{t('rp.noCourses')}</p> : table(
+              [t('rp.thCourse'), t('rp.thStatus'), t('rp.thEnrollments'), t('rp.thCompleted'), t('rp.thRate'), t('rp.thProgress'), t('rp.thRating'), t('rp.thSatisfaction')],
+              data.perCourse.map((c) => [c.title, c.status, c.enrollments, c.completed, `${c.completion_rate}%`, `${c.avg_progress}%`, c.avg_rating ?? '—', c.satisfaction != null ? `${c.satisfaction}%` : '—']),
+            )}
+          </div>
+
+          <div className="space-y-2 print-break">
+            <h2 className="text-sm font-bold">{t('rp.quizzes')}</h2>
+            {data.perQuiz.length === 0 ? <p className="text-xs text-black/60">{t('rp.noQuizzes')}</p> : table(
+              [t('rp.thQuiz'), t('rp.thCourse'), t('rp.thAttempts'), t('rp.thAvgScore'), t('rp.thPassRate')],
+              data.perQuiz.map((qz) => [qz.title, qz.course_title, qz.attempts, qz.avg_score != null ? `${qz.avg_score}%` : '—', qz.pass_rate != null ? `${qz.pass_rate}%` : '—']),
+            )}
+          </div>
+
+          <div className="space-y-2 print-break">
+            <h2 className="text-sm font-bold">{t('rp.lessons')}</h2>
+            {data.perLesson.length === 0 ? <p className="text-xs text-black/60">{t('rp.noLessons')}</p> : table(
+              [t('rp.thLesson'), t('rp.thCourse'), t('rp.thCompletions'), t('rp.thSatisfaction')],
+              data.perLesson.map((l) => [l.title, l.course_title, l.completions, l.satisfaction != null ? `${l.satisfaction}%` : '—']),
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-black/15 px-6 py-3 text-[10px] text-black/60 flex items-center justify-between gap-3">
+          <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
+          <span>{t('rp.printGenerated')} {new Date().toLocaleString()}</span>
+        </div>
       </div>
     </div>
   )

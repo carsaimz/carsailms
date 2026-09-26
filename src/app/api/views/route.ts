@@ -614,6 +614,31 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data: { days, active_days: active, total } })
       }
 
+      // ── v2.53 (Lote V-2): meta semanal de estudo ──────────────────────
+      // target = objectivo de aulas por semana definido pelo estudante
+      // (0 = sem meta); done = aulas concluídas desde a 2.ª-feira 00:00 local.
+      case 'study_week': {
+        if (!uid) return NextResponse.json({ data: { target: 0, done: 0, week_start: '' } })
+        const now = new Date()
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        monday.setDate(monday.getDate() - ((monday.getDay() || 7) - 1))
+        monday.setHours(0, 0, 0, 0)
+        const weekStartTs = monday.getTime()
+        const [goalRows, prog] = await Promise.all([
+          db().from('study_goals').select('weekly_target').eq('user_id', uid).maybeSingle(),
+          all('lesson_progress'),
+        ])
+        let done = 0
+        for (const p of prog as unknown as Row[]) {
+          if (String(p.user_id || '') !== String(uid) || !p.is_completed) continue
+          const at = p.completed_at ? new Date(String(p.completed_at)).getTime() : 0
+          if (at >= weekStartTs && at <= Date.now()) done++
+        }
+        const target = Number((goalRows.data as unknown as { weekly_target: number } | null)?.weekly_target || 0)
+        const key = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
+        return NextResponse.json({ data: { target, done, week_start: key } })
+      }
+
       // ── v2.50 — Backlog: pesquisa global (cursos, trilhas, posts, aulas) ──
       case 'global_search': {
         const q = String(params.q || '').trim()
@@ -2684,6 +2709,34 @@ async function handleViews(req: NextRequest) {
           counts.set(String(p.item_id), (counts.get(String(p.item_id)) || 0) + 1)
         }
         return NextResponse.json({ data: [...counts.entries()].map(([item_id, sold]) => ({ item_id, sold })) })
+      }
+
+      // ── v2.53 (Lote V-3): pacotes de cosméticos activos, com detalhe
+      // dos itens incluídos e poupança face à compra individual ──────────
+      case 'shop_bundles': {
+        const rows = await db().from('shop_bundles').select('*').eq('is_active', true).order('price_points', { ascending: true })
+        const bundles = ((rows.data || []) as unknown as Row[])
+        const itemIds = [...new Set(bundles.flatMap((b) => (Array.isArray(b.item_ids) ? (b.item_ids as unknown[]).map(String) : [])))]
+        const { data: its } = itemIds.length
+          ? await db().from('shop_items').select('id, name, icon, kind, rarity, price_points').in('id', itemIds)
+          : { data: [] as unknown[] }
+        const itemMap = new Map<string, Row>(((its || []) as unknown as Row[]).map((i) => [String(i.id), i]))
+        const data = bundles.map((b) => {
+          const list = ((Array.isArray(b.item_ids) ? (b.item_ids as unknown[]) : []).map(String).map((id) => itemMap.get(id)).filter(Boolean)) as Row[]
+          const total = list.reduce((s, i) => s + Number(i.price_points || 0), 0)
+          const price = Number(b.price_points || 0)
+          return {
+            id: String(b.id),
+            name: String(b.name || ''),
+            description: (b.description as string) || '',
+            icon: (b.icon as string) || '📦',
+            price_points: price,
+            items_total: total,
+            savings: Math.max(0, total - price),
+            items: list.map((i) => ({ id: String(i.id), name: String(i.name || ''), icon: (i.icon as string) || '', kind: String(i.kind || ''), rarity: String(i.rarity || 'common') })),
+          }
+        })
+        return NextResponse.json({ data })
       }
 
       default:
