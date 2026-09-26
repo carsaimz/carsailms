@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.54 — Lote W complete: WebCal, AI-free syllabus import, notebook export, digest preference (2026-09-26)
+- [x] **WebCal subscription (W-1)**: "Copy WebCal URL" in the calendar — personal-token URL (`/api/ics?token=…`) so Google/Apple Calendar sync on their own; DB-generated token handed only to its owner (`?info=1`), revocable in `user_prefs`
+- [x] **AI-free syllabus import (W-2)**: paste the plan (1 lesson/line) → numbering and bullets stripped → draft with "{n} lessons detected" → create the lessons in order
+- [x] **Notebook export (W-3)**: MD/CSV buttons in the student notebook — every note of the course with lesson title and date (CSV with BOM)
+- [x] **Digest preference (W-4)**: "Automatic digest" card in the profile with Weekly/Monthly/Off stored in `user_prefs`; weekly cron serves 'weekly', the new monthly run (1st, `?mode=monthly`) serves 'monthly', 'off' never receives
+- [x] Hygiene: schema v2.54 (`user_prefs` with `ics_token` + `digest_freq`, owner RLS), /api/ics ×3 modes, /api/data user_prefs, monthly cron in vercel.json, +14 i18n keys ×8 languages — i18n-check 0 missing
+
 ### v2.53 — Lote V complete: instructor digest, weekly study goal, shop bundles & gifts, PDF reports (2026-09-26)
 - [x] **Instructor weekly digest (V-1)**: the Monday cron now also builds a summary for each instructor — new enrollments of the week, unanswered questions (with excerpt) and 👍/👎 ratings received; internal notification with its own dedupe key (`idigest_…`), best-effort push and email only with SMTP; an instructor who also studies gets both digests; the admin manual button shows instructor numbers in a 2nd toast
 - [x] **Weekly study goal (V-2)**: the student sets how many lessons to complete per week (1–70) and the dashboard shows this week's progress (since Monday 00:00) with a bar and celebration on completion; `study_goals` table (own-row upsert, server-side validation)
@@ -241,37 +248,40 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.53 roadmap)
+## 🔜 Next up (v2.54 roadmap)
 
-> **Lote V SHIPPED in v2.53**: instructor digest, weekly study goal, shop bundles & milestone gifts, PDF reports — see "Completed".
-> **Deploy status**: production is still on 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51, v2.52 and v2.53 pushed but without a deployment). When the webhook recovers OR the owner does a manual Redeploy, ALL THREE versions go live in one shot.
-> Cron note: real cron frequency depends on the Vercel plan (Hobby clamps frequency); for instant testing use the manual admin buttons (reminders, digest, close podium) — the calendar also fires reminders when opened.
+> **Lote W DELIVERED in v2.54**: WebCal, AI-free syllabus import, notebook export, digest preference — see "Completed".
+> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.54 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL FOUR versions land at once.
+> Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.53**: Vercel (phone browser) → Deployments → Redeploy the latest commit — ships all three versions together; alternative: wait for the GitHub→Vercel webhook to recover (then the next push triggers the deploy)
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending: Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles & gifts) and the `trg_cert_gift` trigger
-- [ ] **Create the first shop bundle and mark gift items**: Admin → Shop → "New bundle" (2+ non-VIP items, price below the sum); in item editing, set `gift_trigger` = `first_certificate` or `streak_30` on a dedicated gift item
-- [ ] Paste SMTP credentials (Gmail app-password) at **Settings → Email** + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (student + instructor)
-- [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola at **Settings → Payments** (the checkout/confirm/webhook chain has been ready since v2.18)
-- [ ] (Optional) Own AI provider at **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — unlocks automatic subtitles, richer CarsaiBot suggestions and AI Q&A moderation (OpenRouter has `:free` models)
-- [ ] Actions reruns (android-build/windows-build) to produce APK/AAB 2.47–2.53 once the GitHub storage incident ends — via UI/API, **NO new push needed**
+- [ ] **Deploy 2.51–2.54**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all four versions together
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.54, including `user_prefs` (WebCal + digest)
+- [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
+- [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
+- [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
+- [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
+- [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.54 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
-- [ ] (Future) iOS app (Cordova) once there is an Apple Developer account
+- [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote W — proposal for the next release
-- [ ] **WebCal** — token-based calendar subscription URL (`/api/ics?token=…`) beyond the download: Google/Apple refresh on their own
-- [ ] **Syllabus import without AI** — paste the course plan (text) → the server suggests numbered modules/lessons as an editable draft before creating
-- [ ] **Notebook: search + export** — filter by course/lesson and download as Markdown/CSV
-- [ ] **Per-user digest preference** — weekly/monthly/off (student and instructor) honoured by the cron
+### 📦 Lote X — proposal for the next release
+- [ ] **WebCal token revoke/reset** — "generate new token" button in the profile (invalidates the old URL)
+- [ ] **Digest preview** — the admin previews one user's digest before sending
+- [ ] **Notebook global search** — ⌘K also searches inside notes
+- [ ] **Syllabus modules** — "Module X" lines group lessons (when the LMS gains modules)
+- [ ] **Instructor calendar subscription** — instructors also subscribe to their courses' schedule
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
-- [ ] Automatic AI subtitles for direct videos (depends on an AI provider)
-- [ ] AI-assisted Q&A moderation (flag sensitive content before the instructor sees it; depends on AI)
+- [ ] AI auto-captions for direct videos (needs an AI provider)
+- [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
 - [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
-- [ ] Syllabus/curriculum import with AI (PDF/DOCX → course draft)
-- [ ] ANNUAL podium per category (besides the monthly) and cohort challenges
+- [ ] AI syllabus import (PDF/DOCX → course draft)
+- [ ] ANNUAL category podium (besides monthly) and cohort challenges
 
 ---
+
 
 ## 🧭 Principles
 1. **Database only** — no simulated content in production; honest empty states.

@@ -79,6 +79,7 @@ const ALLOWED: Record<string, string[]> = {
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
   // v2.53 — V-2: meta semanal de estudo (uma linha por estudante)
   study_goals: ['user_id', 'weekly_target', 'updated_at'],
+  user_prefs: ['user_id', 'digest_freq'],
   // v2.17: trilhas de aprendizagem (v2.22: sequential = pré-requisitos rígidos)
   learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by', 'sequential'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
@@ -1120,6 +1121,35 @@ async function handleData(req: NextRequest) {
         if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
       }
       break
+    }
+    // ── v2.54 — W-4: preferências do utilizador (digest) ─────────
+    // Uma linha por utilizador (user_id PK): só o próprio escreve.
+    // ics_token NUNCA é aceite do cliente — só a BD gera (via /api/ics?info=1).
+    case 'user_prefs': {
+      if (!uid) return deny('Sessão necessária')
+      const VALID_FREQ = ['weekly', 'monthly', 'off']
+      if (body.op === 'insert' || body.op === 'upsert') {
+        if (payload) {
+          payload.user_id = uid
+          const f = String(payload.digest_freq || 'weekly')
+          if (!VALID_FREQ.includes(f)) return deny('Preferência de digest inválida')
+          payload.digest_freq = f
+          delete payload.ics_token
+        } else return deny('Preferência em falta')
+        break
+      }
+      if (body.op === 'update') {
+        if (payload) {
+          const f = String((payload as Record<string, unknown>).digest_freq || '')
+          if (!VALID_FREQ.includes(f)) return deny('Preferência de digest inválida')
+          ;(payload as Record<string, unknown>).digest_freq = f
+          delete (payload as Record<string, unknown>).ics_token
+        }
+        filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
+      if (body.op === 'delete') { filters.push({ op: 'eq', col: 'user_id', val: uid }); break }
+      return deny('Operação não suportada')
     }
     // ── v2.53 — V-2: meta semanal de estudo ─────────────────────
     // Uma linha por estudante (user_id é PK): upsert cria/troca o

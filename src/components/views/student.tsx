@@ -2888,14 +2888,43 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
     ? all.filter((n) => n.content.toLowerCase().includes(query.trim().toLowerCase()) && n.lesson_id !== lessonId)
     : []
 
+  // v2.54 — W-3: exportação do caderno do curso em Markdown/CSV
+  const exportNotes = (fmt: 'md' | 'csv') => {
+    if (!all.length) { toast.error(t('notes.empty')); return }
+    const titleOf = (id: string) => lessons.find((l) => l.id === id)?.title || id
+    let blob: Blob
+    if (fmt === 'md') {
+      const md = `# ${t('notes.title')}\n\n` + all.map((n) => `## ${titleOf(n.lesson_id)}\n\n${n.content}\n`).join('\n')
+      blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+    } else {
+      const esc = (s: string) => `"${String(s).replace(/"/g, '""')}"`
+      const csv = '\uFEFF' + ['aula,data,nota', ...all.map((n) => [esc(titleOf(n.lesson_id)), esc(new Date(n.updated_at).toLocaleString()), esc(n.content)].join(','))].join('\r\n')
+      blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    }
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `carsai-notas.${fmt}`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <Card className="py-0" data-testid="lesson-notebook">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><Notebook className="w-4 h-4 text-sky-500" /> {t('notes.title')}</h3>
-          <span className={`text-[11px] ${state === 'err' ? 'text-rose-600' : 'text-muted-foreground'}`} data-testid="notes-state">
-            {state === 'saving' ? t('notes.saving') : state === 'saved' ? `✓ ${t('notes.saved')}` : ''}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {all.length > 0 && (
+              <>
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => exportNotes('md')} data-testid="notes-export-md">MD</Button>
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => exportNotes('csv')} data-testid="notes-export-csv">CSV</Button>
+              </>
+            )}
+            <span className={`text-[11px] ${state === 'err' ? 'text-rose-600' : 'text-muted-foreground'}`} data-testid="notes-state">
+              {state === 'saving' ? t('notes.saving') : state === 'saved' ? `✓ ${t('notes.saved')}` : ''}
+            </span>
+          </div>
         </div>
         {profile ? (
           <>
@@ -2935,6 +2964,8 @@ export function StudentCalendarPage() {
   const [selected, setSelected] = useState<string | null>(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
   // v2.52 — U-1: exportação do calendário em .ics (abre em Google/Apple/Outlook)
   const [icsBusy, setIcsBusy] = useState(false)
+  // v2.54 — W-1: copiar o URL de subscrição WebCal (Google/Apple sincronizam sozinhos)
+  const [wcBusy, setWcBusy] = useState(false)
 
   useEffect(() => {
     const now = new Date()
@@ -2960,6 +2991,22 @@ export function StudentCalendarPage() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('c.error'))
     } finally { setIcsBusy(false) }
+  }
+
+  // v2.54 — W-1: URL de subscrição WebCal com token pessoal (o servidor gera o
+  // token à 1.ª vez; o URL cola no Google/Apple Calendar e actualiza sozinho)
+  const copyWebcal = async () => {
+    if (wcBusy) return
+    setWcBusy(true)
+    try {
+      const r = await fetch(apiUrl('/api/ics?info=1'), { headers: authHeaders() })
+      const j = await r.json()
+      if (!r.ok || !j.url) throw new Error(j.error || `HTTP ${r.status}`)
+      await navigator.clipboard.writeText(String(j.url))
+      toast.success(t('cal.webcalOk'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setWcBusy(false) }
   }
 
   const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -2994,10 +3041,16 @@ export function StudentCalendarPage() {
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-calendar">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
-        <Button variant="outline" size="sm" onClick={exportIcs} disabled={icsBusy} data-testid="cal-export-ics">
-          {icsBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
-          {t('cal.exportIcs')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={exportIcs} disabled={icsBusy} data-testid="cal-export-ics">
+            {icsBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
+            {t('cal.exportIcs')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={copyWebcal} disabled={wcBusy} data-testid="cal-webcal">
+            {wcBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
+            {t('cal.webcal')}
+          </Button>
+        </div>
       </div>
       <Card className="py-0">
         <CardContent className="p-4">

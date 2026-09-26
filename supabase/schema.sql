@@ -3271,6 +3271,23 @@ create trigger trg_cert_gift
   after insert on certificates
   for each row execute function public.on_certificate_issued();
 
+-- v2.54 — Lote W: preferências do utilizador (WebCal + digest)
+-- Uma linha por utilizador (user_id PK). ics_token é gerado pela BD e só é
+-- devolvido ao próprio dono via /api/ics?info=1 (NUNCA aceite do cliente);
+-- dá acesso só de LEITURA ao calendário pessoal — quem o tiver vê prazos
+-- e aulas ao vivo dos cursos inscritos. digest_freq controla o digest
+-- (weekly | monthly | off) e é escrito pelo próprio via /api/data.
+create table if not exists public.user_prefs (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  ics_token uuid not null default gen_random_uuid() unique,
+  digest_freq text not null default 'weekly' check (digest_freq in ('weekly','monthly','off')),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_prefs enable row level security;
+drop policy if exists "user_prefs_owner" on public.user_prefs;
+create policy "user_prefs_owner" on public.user_prefs for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

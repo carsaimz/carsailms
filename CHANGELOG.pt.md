@@ -1,3 +1,17 @@
+## [v2.54.0] — 2026-09-26
+
+### Novidades — Lote W completo (pedido do dono: "Continue")
+- feat: **subscrição WebCal do calendário (W-1)** — além do download .ics, o botão "Copiar URL WebCal" no calendário do estudante dá o URL de subscrição com token pessoal (`/api/ics?token=…`): cola no Google/Apple Calendar e os prazos e aulas ao vivo actualizam-sozinhos, sem credenciais externas; o token é gerado pela BD (uuid), entregue só ao próprio dono (`/api/ics?info=1`) e pode ser revocado limpando a linha em `user_prefs`
+- feat: **importação de sílabas sem IA (W-2)** — botão "Importar sílaba" no editor do curso: cola o plano (uma aula por linha), a limpeza local remove numeração (1., 1.2) e marcadores (-, •), o esboço mostra "{n} aulas detectadas" e "Criar {n} aulas" grava tudo por ordem (aulas de texto, reordenáveis como as outras)
+- feat: **caderno de notas: exportação (W-3)** — o caderno do estudante ganha botões MD e CSV que descarregam todas as notas do curso (título da aula + data + conteúdo; CSV com BOM para o Excel abrir acentos correctamente)
+- feat: **preferência de digest (W-4)** — novo cartão "Resumo automático" no perfil (todas as áreas): Semanal / Mensal / Desligado, guardado em `user_prefs` (uma linha por utilizador, upsert na linha própria, validação no servidor); o cron semanal entrega a quem escolheu semanal, a corrida mensal nova (`?mode=monthly`, dia 1 às 09:00) a quem escolheu mensal e "desligado" nunca recebe — sem escolha, continua semanal (compatível com todas as contas)
+
+### Técnico
+- feat: schema v2.54 — tabela `user_prefs` (user_id PK, `ics_token` uuid default gen_random_uuid() unique, `digest_freq` weekly/monthly/off com check, RLS owner) — **RE-APLICA O SCHEMA** (Admin → Base de dados → "Reparar schema")
+- feat: API — `/api/ics` com três modos (download autenticado da v2.52, `?info=1` devolve token/URL, `?token=…` subscrição sem sessão com validação na BD); `/api/data` com `user_prefs` (upsert/update/delete só a linha própria; `ics_token` NUNCA aceite do cliente); cron weekly-digest com `mode` (weekly/monthly), janela de 30 dias e dedupe por mês na corrida mensal; vercel.json com o cron mensal novo
+- chore: i18n — +14 chaves × 8 línguas (cal.webcal*, pf.digest*, in.syllabus*); i18n-check 0 em falta
+- chore: bump 2.54.0 (`android-versionCode` 25400)
+
 ## [v2.53.0] — 2026-09-26
 
 ### Novidades — Lote V completo (pedido do dono: "Continue")

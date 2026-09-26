@@ -35,18 +35,43 @@ function foldIcsLine(line: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-  const su = await verifySupabaseToken(session.t)
-  if (!su?.profile) return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 })
-  const uid = su.profile.id
-
+  // v2.54 — W-1: três modos — (a) ?token=<uuid> é a SUBSCRIÇÃO WebCal
+  // (Google/Apple/Outlook actualizam sozinhos, sem sessão); (b) ?info=1 com
+  // sessão devolve o token/URL do utilizador (cria a linha user_prefs à
+  // 1.ª vez); (c) sem parâmetros mantém o download .ics autenticado da v2.52.
+  const params = new URL(req.url).searchParams
+  const tok = params.get('token')
   const client = db()
+  let uid = ''
+  if (tok) {
+    const { data: prow } = await client.from('user_prefs').select('user_id').eq('ics_token', tok).maybeSingle()
+    if (!prow) return NextResponse.json({ error: 'Token inválido' }, { status: 401 })
+    uid = String((prow as { user_id: string }).user_id)
+  } else {
+    const jar = await cookies()
+    const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
+    if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const su = await verifySupabaseToken(session.t)
+    if (!su?.profile) return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 })
+    uid = su.profile.id
+  }
+
+  const info = params.get('info') === '1'
   const now = Date.now()
   const from = now - 35 * 86400000
   const to = now + 210 * 86400000
   const base = new URL(req.url).origin.replace(/\/$/, '')
+
+  if (info) {
+    const { data: pref } = await client.from('user_prefs').select('ics_token').eq('user_id', uid).maybeSingle()
+    let token = (pref as { ics_token: string } | null)?.ics_token || ''
+    if (!token) {
+      const ins = await client.from('user_prefs').insert({ user_id: uid }).select('ics_token').single()
+      token = (ins.data as { ics_token: string } | null)?.ics_token || ''
+    }
+    if (!token) return NextResponse.json({ error: 'Não foi possível gerar o token' }, { status: 500 })
+    return NextResponse.json({ ok: true, token, url: `${base}/api/ics?token=${token}` })
+  }
 
   const [enrollments, assignments, lessons, courses] = await Promise.all([
     client.from('enrollments').select('course_id').eq('student_id', uid),

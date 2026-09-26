@@ -1,3 +1,17 @@
+## [v2.54.0] — 2026-09-26
+
+### New — Lote W complete (owner request: "Continue")
+- feat: **WebCal calendar subscription (W-1)** — besides the .ics download, a "Copy WebCal URL" button in the student calendar returns the personal-token subscription URL (`/api/ics?token=…`): paste it into Google/Apple Calendar and deadlines plus live lessons sync on their own, no external credentials; the token is DB-generated (uuid), handed only to its owner (`/api/ics?info=1`) and revocable by clearing the `user_prefs` row
+- feat: **syllabus import without AI (W-2)** — an "Import syllabus" button in the course editor: paste the plan (one lesson per line), local cleanup strips numbering (1., 1.2) and bullets (-, •), the draft shows "{n} lessons detected" and "Create {n} lessons" saves them all in order (text lessons, reorderable like any other)
+- feat: **notebook export (W-3)** — the student notebook gains MD and CSV buttons that download every note of the course (lesson title + date + content; CSV with BOM so Excel opens accents correctly)
+- feat: **digest preference (W-4)** — a new "Automatic digest" card in the profile (all areas): Weekly / Monthly / Off, stored in `user_prefs` (one row per user, own-row upsert, server-validated); the weekly cron serves those who chose weekly, the new monthly run (`?mode=monthly`, 1st at 09:00) serves monthly and "off" never receives — no choice means weekly (compatible with all existing accounts)
+
+### Technical
+- feat: schema v2.54 — `user_prefs` table (user_id PK, `ics_token` uuid default gen_random_uuid() unique, `digest_freq` weekly/monthly/off with check, owner RLS) — **RE-APPLY THE SCHEMA** (Admin → Database → "Repair schema")
+- feat: API — `/api/ics` with three modes (v2.52 authenticated download, `?info=1` returns token/URL, `?token=…` sessionless subscription validated against the DB); `/api/data` with `user_prefs` (upsert/update/delete on the own row only; `ics_token` NEVER accepted from the client); weekly-digest cron with `mode` (weekly/monthly), 30-day window and month dedupe on the monthly run; vercel.json with the new monthly cron
+- chore: i18n — +14 keys × 8 languages (cal.webcal*, pf.digest*, in.syllabus*); i18n-check 0 missing
+- chore: bump 2.54.0 (`android-versionCode` 25400)
+
 ## [v2.53.0] — 2026-09-26
 
 ### New — Lote V complete (owner request: "Continue")

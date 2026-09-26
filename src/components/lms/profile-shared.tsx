@@ -521,6 +521,52 @@ export function ProfileEditCard({ core, shopHref }: { core: ProfileCore; shopHre
     </CardContent></Card>
     {/* v2.35: notificações push (Web Push/VAPID) — comum a todas as áreas */}
     <PushCard />
+    {/* v2.54 — W-4: preferência de digest (semanal/mensal/desligado) */}
+    <DigestPrefCard />
     </div>
+  )
+}
+
+// ─── v2.54 — W-4: preferência de digest ──────────────────────────
+// Uma linha em user_prefs (user_id PK): o cron semanal entrega a quem escolheu
+// 'weekly', a corrida mensal (dia 1, ?mode=monthly) a quem escolheu 'monthly'
+// e 'off' nunca recebe. Sem linha, continua semanal — compatível com todas as
+// contas antigas. ics_token NUNCA vem daqui (só a BD gera, via /api/ics?info=1).
+export function DigestPrefCard() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [freq, setFreq] = useState('weekly')
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!profile) return
+    api.data<{ digest_freq: string }[]>({ op: 'select', table: 'user_prefs', filters: [{ op: 'eq', col: 'user_id', val: profile.id }], limit: 1 })
+      .then((r) => { if (r.data?.[0]?.digest_freq) setFreq(r.data[0].digest_freq); setLoaded(true) })
+      .catch(() => setLoaded(true))
+  }, [profile])
+  const saveFreq = async (v: string) => {
+    setFreq(v)
+    setBusy(true)
+    try {
+      await api.data({ op: 'upsert', table: 'user_prefs', payload: { digest_freq: v } })
+      toast.success(t('c.saved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  if (!profile) return null
+  const opts = ['weekly', 'monthly', 'off'] as const
+  return (
+    <Card className="py-0" data-testid="pf-digest">
+      <CardContent className="p-4 space-y-2">
+        <h2 className="font-semibold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> {t('pf.digestPref')}</h2>
+        <div className="flex gap-2 flex-wrap">
+          {opts.map((o) => (
+            <Button key={o} size="sm" variant={freq === o ? 'default' : 'outline'} disabled={!loaded || busy} onClick={() => void saveFreq(o)} data-testid={`pf-digest-${o}`}>
+              {t(o === 'weekly' ? 'pf.digestWeekly' : o === 'monthly' ? 'pf.digestMonthly' : 'pf.digestOff')}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{t('pf.digestHint')}</p>
+      </CardContent>
+    </Card>
   )
 }

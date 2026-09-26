@@ -639,6 +639,27 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     } finally { setAiBusy(false) }
   }
 
+  // v2.54 — W-2: importação de sílabas SEM IA — cola o plano do curso (uma
+  // aula por linha); a limpeza local tira numeração/marcadores e o esboço é
+  // revisto antes de criar as aulas por ordem.
+  const [syllOpen, setSyllOpen] = useState(false)
+  const [syllText, setSyllText] = useState('')
+  const [syllBusy, setSyllBusy] = useState(false)
+  const syllTitles = syllText.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\d+(?:\.\d+)*[.)]\s*|[-–•*]\s+)/, '').trim()).filter((l) => l.length > 1)
+  const createFromSyllabus = async () => {
+    if (!savedId || !syllTitles.length || syllBusy) return
+    setSyllBusy(true)
+    try {
+      for (let i = 0; i < syllTitles.length; i++) {
+        await persistLesson(savedId, { lesson_type: 'text', title: syllTitles[i], sort_order: lessons.length + i + 1, is_free: false }, [], lessons.length + i + 1)
+      }
+      toast.success(t('in.syllabusOk').replace('{n}', String(syllTitles.length)))
+      setSyllOpen(false)
+      setSyllText('')
+      loadLessons()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setSyllBusy(false) }
+  }
+
   const saveMeta = async (silent = false) => {
     if (!profile) return
     if (!meta.title) { toast.error(t('in.courseTitle') + '?'); return }
@@ -823,10 +844,29 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
               <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }}>
                 <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
               </Button>
             </div>
+            {/* v2.54 — W-2: diálogo de importação de sílaba (esboço antes de criar) */}
+            <Dialog open={syllOpen} onOpenChange={setSyllOpen}>
+              <DialogContent className="max-w-lg" data-testid="in-syllabus">
+                <DialogHeader><DialogTitle>{t('in.syllabus')}</DialogTitle></DialogHeader>
+                <p className="text-xs text-muted-foreground">{t('in.syllabusHint')}</p>
+                <Textarea value={syllText} onChange={(e) => setSyllText(e.target.value)} placeholder={t('in.syllabusPh')} className="min-h-[180px] font-mono text-sm" data-testid="in-syllabus-text" />
+                {syllText.trim() && (
+                  <p className="text-xs font-medium text-emerald-600" data-testid="in-syllabus-count">
+                    {t('in.syllabusParsed').replace('{n}', String(syllTitles.length))}
+                  </p>
+                )}
+                <div className="flex justify-end">
+                  <Button size="sm" onClick={createFromSyllabus} disabled={syllBusy || !syllTitles.length || !savedId} data-testid="in-syllabus-create">
+                    {syllBusy ? '…' : t('in.syllabusCreate').replace('{n}', String(syllTitles.length))}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
           {lessons.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">{t('c.noData')}</p> : (
             <div className="space-y-2">

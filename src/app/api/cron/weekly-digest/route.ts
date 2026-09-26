@@ -55,17 +55,29 @@ export async function POST(req: NextRequest) {
   const weekKey = isoWeekKey(new Date(now))
   const base = new URL(req.url).origin.replace(/\/$/, '')
 
+  // v2.54 — W-4: preferência de digest (semanal/mensal/desligado). O cron
+  // semanal (segundas 08:00) entrega a quem escolheu 'weekly'; a corrida
+  // mensal (?mode=monthly, dia 1 às 09:00) entrega a quem escolheu 'monthly';
+  // 'off' nunca recebe. Sem linha em user_prefs continua semanal (compatível).
+  const mode = new URL(req.url).searchParams.get('mode') === 'monthly' ? 'monthly' : 'weekly'
+  const span = mode === 'monthly' ? 30 * 86_400_000 : week
+  const d0 = new Date(now)
+  const periodKey = mode === 'monthly' ? `${d0.getUTCFullYear()}-M${d0.getUTCMonth() + 1}` : weekKey
+  const { data: prefsRows } = await client.from('user_prefs').select('user_id, digest_freq').limit(2000)
+  const freqOf = new Map<string, string>(((prefsRows || []) as { user_id: string; digest_freq: string }[]).map((r) => [String(r.user_id), r.digest_freq]))
+  const wantsDigest = (id: string) => (freqOf.get(id) || 'weekly') === mode
+
   const smtp = await getSmtpConfig()
   const smtpOk = isSmtpConfigured(smtp)
 
   // perfis com e-mail (cap 200 por corrida — cron semanal aguenta)
   const { data: profiles } = await client.from('profiles').select('id, email, full_name').limit(200)
-  const people = ((profiles || []) as { id: string; email: string; full_name: string }[]).filter((p) => p.email)
+  const people = ((profiles || []) as { id: string; email: string; full_name: string }[]).filter((p) => p.email && wantsDigest(String(p.id)))
   if (!people.length) return NextResponse.json({ ok: true, recipients: 0, status: 'no_profiles' })
 
   const [asgs, lessons, courses, streaks] = await Promise.all([
-    client.from('assignments').select('id, course_id, title, due_date').gte('due_date', new Date(now).toISOString()).lte('due_date', new Date(now + week).toISOString()),
-    client.from('lessons').select('id, course_id, title, scheduled_at, lesson_type, created_at').gte('scheduled_at', new Date(now).toISOString()).lte('scheduled_at', new Date(now + week).toISOString()),
+    client.from('assignments').select('id, course_id, title, due_date').gte('due_date', new Date(now).toISOString()).lte('due_date', new Date(now + span).toISOString()),
+    client.from('lessons').select('id, course_id, title, scheduled_at, lesson_type, created_at').gte('scheduled_at', new Date(now).toISOString()).lte('scheduled_at', new Date(now + span).toISOString()),
     client.from('courses').select('id, title, status'),
     client.from('study_streaks').select('user_id, current_streak, last_study_date'),
   ])
@@ -107,7 +119,7 @@ export async function POST(req: NextRequest) {
     const { data: inserted } = await client
       .from('notifications')
       .upsert(
-        { user_id: p.id, title, message, link: 'student/dashboard', type: 'digest', dedupe_key: `digest_${p.id}_${weekKey}` },
+        { user_id: p.id, title, message, link: 'student/dashboard', type: 'digest', dedupe_key: `digest_${p.id}_${periodKey}` },
         { onConflict: 'dedupe_key', ignoreDuplicates: true },
       )
       .select('id')
@@ -150,7 +162,7 @@ export async function POST(req: NextRequest) {
     if (!coursesOf.has(k)) coursesOf.set(k, [])
     coursesOf.get(k)!.push({ id: String(c.id), title: c.title })
   }
-  const since = new Date(now - week).toISOString()
+  const since = new Date(now - span).toISOString()
   const [newEns, openQa, weekRatings] = await Promise.all([
     client.from('enrollments').select('course_id, student_id, created_at').gte('created_at', since).limit(2000),
     client.from('lesson_qa').select('course_id, question, created_at').is('answer', null).order('created_at', { ascending: false }).limit(500),
@@ -159,7 +171,7 @@ export async function POST(req: NextRequest) {
   let instrNotified = 0, instrEmailed = 0, instrFailed = 0
   for (const p of ((instrProfs.data || []) as { id: string; email: string; full_name: string; role: string }[])) {
     const mine = coursesOf.get(String(p.id)) || []
-    if (!mine.length || !p.email) continue
+    if (!mine.length || !p.email || !wantsDigest(String(p.id))) continue
     const mineIds = new Set(mine.map((c) => c.id))
     const courseTitle = (id: unknown) => mine.find((c) => c.id === String(id))?.title || ''
     const items: string[] = []
@@ -187,7 +199,7 @@ export async function POST(req: NextRequest) {
     const { data: inserted } = await client
       .from('notifications')
       .upsert(
-        { user_id: p.id, title, message, link: 'instructor/dashboard', type: 'digest', dedupe_key: `idigest_${p.id}_${weekKey}` },
+        { user_id: p.id, title, message, link: 'instructor/dashboard', type: 'digest', dedupe_key: `idigest_${p.id}_${periodKey}` },
         { onConflict: 'dedupe_key', ignoreDuplicates: true },
       )
       .select('id')
@@ -213,7 +225,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, instructors_notified: instrNotified, instructors_emailed: instrEmailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
+  return NextResponse.json({ ok: true, mode, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, instructors_notified: instrNotified, instructors_emailed: instrEmailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }
 
 export async function GET(req: NextRequest) {

@@ -1563,3 +1563,24 @@ Stage Summary:
 - v2.53.0 COMPLETA: Lote V 4/4 + i18n íntegro + roadmap novo pt/en (Lote W proposto, backlog reordenado)
 - ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy (traz 2.51+2.52+2.53 juntas); (2) Admin → Base de dados → "Reparar schema" APÓS o deploy; (3) criar 1.º pacote + marcar itens de brinde; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável; o próximo deploy (manual ou webhook recuperado) traz as 3 versões de uma vez
+
+---
+Task ID: 61
+Agent: Super Z (main)
+Task: v2.54.0 — "Continue" (Lote W completo + roadmap novo pt/en)
+
+Work Log:
+- Estado retomado: v2.53.0 pushada (7659a1c) mas SEM deploy (webhook GitHub→Vercel em baixo, /api/health = 2.50.0); TODAS as tarefas do resumo antigo já estavam feitas (lote S/T/U/V, imagens de preview apagadas na Task 58) — avancei para o Lote W proposto no roadmap
+- W-1 WebCal: schema user_prefs (user_id PK, ics_token uuid default gen_random_uuid() unique, digest_freq weekly/monthly/off, RLS owner); /api/ics ×3 modos — download autenticado v2.52 mantido, ?info=1 devolve {token,url} e cria a linha à 1.ª vez, ?token=<uuid> subscrição sem sessão validada na BD; botão "Copiar URL WebCal" no cabeçalho do StudentCalendarPage (fetch info=1 + clipboard)
+- W-2 sílabas sem IA: editor do curso ganhou "Importar sílaba" + diálogo — textarea (1 aula/linha), limpeza local de numeração (1./1.2) e marcadores (- – • *), contagem "{n} aulas detectadas", "Criar {n} aulas" grava por persistLesson (aulas de texto, sort_order sequencial) e recarrega
+- W-3 notas: LessonNotebook ganhou botões MD/CSV no cabeçalho (todas as notas do curso; MD com ## por aula, CSV com BOM + aula,data,nota); toast notas.empty se não houver notas
+- W-4 digest: /api/data whitelist + case user_prefs (upsert/update/delete só linha própria, ics_token NUNCA do cliente); cron weekly-digest com mode (semanal/mensal via ?mode=monthly), span 30 d na corrida mensal, periodKey (YYYY-Mn) no dedupe de estudantes E formadores, filtros wantsDigest nos dois passes; vercel.json com cron mensal novo (0 9 1 * *); DigestPrefCard no profile-shared (3 botões Semanal/Mensal/Desligado, carrega de user_prefs, upsert) renderizada a seguir ao PushCard em TODAS as áreas
+- i18n: scripts/i18n_v254.py — 14 chaves ×8 (cal.webcal/webcalOk, pf.digestPref/Weekly/Monthly/Off/Hint, in.syllabusBtn/syllabus/Hint/Ph/Parsed/Create/Ok), âncoras cal.exportIcs / pf.editProfile / in.addLesson todas [3,3,2]; i18n-check 0 em falta
+- Bump 2.54.0 ×5 (package.json, desktop, config.xml 25400, health, header-footer ×2); CHANGELOG ×2; ROADMAP ×2 (v2.54 no Concluído; pendente zerada → acções do dono + Lote X [reset do token WebCal, preview de digest, notas no ⌘K, módulos na sílaba, calendário do formador] + backlog)
+- Validação: tsc 0 erros; eslint 0 nos 6 ficheiros tocados; npm run build OK
+- Push + tag v2.54.0 → ver abaixo (Actions/Vercel dependem do incidente de storage)
+
+Stage Summary:
+- v2.54.0 COMPLETA: Lote W 4/4 (WebCal, sílabas, exportação de notas, preferência de digest) + i18n íntegro + roadmap novo pt/en
+- ACCÕES DO DONO: (1) Vercel → Redeploy (traz 2.51+2.52+2.53+2.54 juntas); (2) Admin → "Reparar schema" APÓS o deploy; (3) testar WebCal (Google Calendar → Do URL); (4) reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável; o próximo deploy entrega as QUATRO versões de uma vez
