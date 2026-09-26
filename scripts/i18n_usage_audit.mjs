@@ -55,9 +55,11 @@ for (const f of walk(join(ROOT, 'src'))) {
   const src = readFileSync(f, 'utf8')
   const lines = src.split('\n')
   lines.forEach((line, idx) => {
-    const stat = /\bt\(\s*['"]([^'"]+)['"]/.exec(line)
-    if (stat) {
-      const k = stat[1]
+    // v2.51: regex GLOBAL — antes só apanhava a 1.ª t() por linha (ternários perdiam chaves)
+    const stat = /\bt\(\s*['"]([^'"]+)['"]/g
+    let sm
+    while ((sm = stat.exec(line))) {
+      const k = sm[1]
       if (!used.has(k)) used.set(k, [])
       used.get(k).push(`${f.replace(ROOT, '')}:${idx + 1}`)
     }

@@ -7,7 +7,7 @@ import {
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
-  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send,
+  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -2198,12 +2198,25 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
   const [rows, setRows] = useState<QACourseRow[] | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
+  // v2.51 — B-5: sugestão de resposta do CarsaiBot (RAG + IA)
+  const [suggestId, setSuggestId] = useState<string | null>(null)
 
   const load = useCallback((cid: string) => {
     if (!cid) return
     api.view<QACourseRow[]>('lesson_qa_list', { course_id: cid }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
   }, [])
   useEffect(() => { load(courseId) }, [courseId, load])
+
+  const suggest = async (row: QACourseRow) => {
+    setSuggestId(row.id)
+    try {
+      const r = await fetch('/api/qa-suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ qa_id: row.id }) })
+      const j = await r.json() as { error?: string; suggestion?: string; source?: string }
+      if (!r.ok || j.error) throw new Error(j.error || t('c.error'))
+      setDrafts((d) => ({ ...d, [row.id]: j.suggestion || '' }))
+      toast.success(j.source === 'material' ? t('qa.suggestFromMaterial') : t('qa.suggestOk'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setSuggestId(null) }
+  }
 
   const answer = async (row: QACourseRow) => {
     const text = (drafts[row.id] ?? row.answer ?? '').trim()
@@ -2248,7 +2261,12 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
                 <div className="flex items-center justify-between gap-2">
                   {r.answer
                     ? <p className="text-[11px] text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')} · {r.answered_at ? fmtDate(r.answered_at) : ''}</p>
-                    : <span />}
+                    : (
+                      <Button size="sm" variant="ghost" className="h-7 text-[11px] text-orange-600" disabled={suggestId === r.id}
+                        onClick={() => void suggest(r)} data-testid={`qa-suggest-${r.id}`} title={t('qa.suggestTitle')}>
+                        {suggestId === r.id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Wand2 className="w-3 h-3 mr-1" />} {t('qa.suggest')}
+                      </Button>
+                    )}
                   <Button size="sm" variant={r.answer ? 'outline' : 'default'} disabled={busyId === r.id || !(drafts[r.id] ?? r.answer ?? '').trim()} onClick={() => answer(r)} data-testid={`qa-send-${r.id}`}>
                     {busyId === r.id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('qa.reply')}
                   </Button>

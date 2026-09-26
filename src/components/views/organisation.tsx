@@ -197,7 +197,193 @@ export function OrganisationMembers() {
       )}
 
       <MembersList institutionId={institution.id} onRemove={isOwner ? (id) => void setMember(id, 'left') : undefined} />
+
+      {/* v2.51 — B-1: sub-contas de ESTUDANTE por turma (dono/admin) */}
+      {isOwner && <OrgStudentAccounts institutionId={institution.id} />}
     </div>
+  )
+}
+
+// ─── v2.51 — B-1: sub-contas institucionais por turma ───────────
+// O dono cria contas de estudante (individual ou em lote), agrupa por
+// turma (cohort), suspende/activa, reenvia o link de palavra-passe e
+// remove membros. Contas novas recebem palavra-passe temporária + link.
+interface OrgAccountRow {
+  id: string; user_id: string; member_role: string; status: string
+  cohort: string; joined_at: string | null
+  full_name: string; email: string; avatar_base64: string | null
+  last_login: string | null
+}
+interface OrgAccountResult { email: string; name: string; status: string; detail?: string; temp_password?: string; setup_link?: string; emailed?: boolean }
+
+function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<OrgAccountRow[] | null>(null)
+  const [cohortFilter, setCohortFilter] = useState('all')
+  const [q, setQ] = useState('')
+  const [dialog, setDialog] = useState(false)
+  const [mode, setMode] = useState<'single' | 'bulk'>('single')
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [emailsText, setEmailsText] = useState('')
+  const [cohort, setCohort] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [lastResults, setLastResults] = useState<OrgAccountResult[] | null>(null)
+  const [copied, setCopied] = useState('')
+
+  const load = useCallback(() => {
+    api.view<{ data: OrgAccountRow[] }>('org_accounts', { institution_id: institutionId })
+      .then((r) => setRows(r.data?.data || [])).catch(() => setRows([]))
+  }, [institutionId])
+  useEffect(() => { load() }, [load])
+
+  const cohorts = [...new Set((rows || []).map((r) => r.cohort).filter(Boolean))]
+  const filtered = (rows || []).filter((r) =>
+    (cohortFilter === 'all' || (cohortFilter === '__none' ? !r.cohort : r.cohort === cohortFilter)) &&
+    (!q || r.full_name.toLowerCase().includes(q.toLowerCase()) || r.email.toLowerCase().includes(q.toLowerCase())))
+
+  const create = async () => {
+    setBusy(true)
+    try {
+      const payload = mode === 'single'
+        ? { action: 'create', institution_id: institutionId, name, email, cohort }
+        : { action: 'bulk', institution_id: institutionId, emails_text: emailsText, cohort }
+      const r = await fetch('/api/org-accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      const j = await r.json() as { error?: string; results?: OrgAccountResult[] }
+      if (j.error) throw new Error(j.error)
+      setLastResults(j.results || [])
+      toast.success(t('orgAcc.createdToast'))
+      setName(''); setEmail(''); setEmailsText('')
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const act = async (payload: Record<string, unknown>) => {
+    try {
+      await fetch('/api/org-accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ institution_id: institutionId, ...payload }) })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+  const copy = (text: string, key: string) => {
+    navigator.clipboard?.writeText(text).then(() => { setCopied(key); toast.success(t('c.copied')); setTimeout(() => setCopied(''), 1500) }).catch(() => { /* ignore */ })
+  }
+
+  if (rows === null) return <Loading />
+  const students = rows.filter((r) => r.member_role === 'student')
+  return (
+    <Card className="py-0" data-testid="org-student-accounts">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-violet-500" /> {t('orgAcc.title')} ({students.length})</h3>
+            <p className="text-sm text-muted-foreground mt-0.5">{t('orgAcc.sub')}</p>
+          </div>
+          <Button size="sm" onClick={() => { setDialog(true); setLastResults(null) }} data-testid="org-acc-new">
+            <GraduationCap className="w-4 h-4 mr-1.5" /> {t('orgAcc.new')}
+          </Button>
+        </div>
+
+        {students.length > 0 && (
+          <>
+            <div className="flex flex-wrap gap-2 items-center">
+              <div className="relative flex-1 min-w-40">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} className="h-8 pl-8 text-sm" placeholder={t('col.searchPh')} />
+              </div>
+              <Select value={cohortFilter} onValueChange={setCohortFilter}>
+                <SelectTrigger className="w-44 h-8 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('orgAcc.allCohorts')}</SelectItem>
+                  <SelectItem value="__none">{t('orgAcc.noCohort')}</SelectItem>
+                  {cohorts.map((ch) => <SelectItem key={ch} value={ch}>{ch}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-sm">
+                <thead><tr className="border-b bg-secondary/30 text-left">
+                  <th className="px-3 py-2 font-medium">{t('c.name')}</th>
+                  <th className="px-3 py-2 font-medium">{t('orgAcc.cohort')}</th>
+                  <th className="px-3 py-2 font-medium">{t('mt.status')}</th>
+                  <th className="px-3 py-2 font-medium text-right">{t('mt.actions')}</th>
+                </tr></thead>
+                <tbody>
+                  {filtered.map((m) => (
+                    <tr key={m.id} className="border-b last:border-0">
+                      <td className="px-3 py-2">
+                        <p className="font-medium">{m.full_name}</p>
+                        <p className="text-[11px] text-muted-foreground">{m.email}</p>
+                      </td>
+                      <td className="px-3 py-2">
+                        <Input defaultValue={m.cohort} className="h-7 w-28 text-xs" placeholder={t('orgAcc.noCohort')}
+                          onBlur={(e) => { if ((e.target.value || '') !== (m.cohort || '')) void act({ action: 'set_cohort', id: m.id, cohort: e.target.value }) }} />
+                      </td>
+                      <td className="px-3 py-2">
+                        {m.status === 'active'
+                          ? <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30" variant="outline">{t('orgAcc.active')}</Badge>
+                          : <Badge variant="outline" className="text-amber-700 border-amber-500/30 bg-amber-500/10">{t('orgAcc.suspended')}</Badge>}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" title={m.status === 'active' ? t('orgAcc.suspend') : t('orgAcc.activate')}
+                          onClick={() => void act({ action: 'set_status', id: m.id, status: m.status === 'active' ? 'pending' : 'active' })}>
+                          {m.status === 'active' ? t('orgAcc.suspend') : t('orgAcc.activate')}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => void act({ action: 'resend_invite', id: m.id })}>{t('orgAcc.resend')}</Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-rose-500" onClick={() => void act({ action: 'delete', id: m.id })}>{t('c.delete')}</Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <Dialog open={dialog} onOpenChange={setDialog}>
+          <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>{t('orgAcc.new')}</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <Tabs value={mode} onValueChange={(v) => setMode(v as 'single' | 'bulk')}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="single">{t('orgAcc.single')}</TabsTrigger>
+                  <TabsTrigger value="bulk">{t('orgAcc.bulk')}</TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {mode === 'single' ? (
+                <div className="space-y-3">
+                  <div className="space-y-1"><Label>{t('c.name')}</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ana Macuácua" /></div>
+                  <div className="space-y-1"><Label>{t('c.email')}</Label><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ana@exemplo.mz" dir="ltr" /></div>
+                </div>
+              ) : (
+                <div className="space-y-1"><Label>{t('be.emails')}</Label>
+                  <Textarea value={emailsText} onChange={(e) => setEmailsText(e.target.value)} rows={5} placeholder={'ana@exemplo.mz\njoao@exemplo.mz'} dir="ltr" />
+                </div>
+              )}
+              <div className="space-y-1"><Label>{t('orgAcc.cohort')}</Label><Input value={cohort} onChange={(e) => setCohort(e.target.value)} placeholder={t('orgAcc.cohortPh')} /></div>
+              <Button className="w-full" disabled={busy} onClick={create} data-testid="org-acc-create">
+                {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <GraduationCap className="w-4 h-4 mr-1.5" />} {t('orgAcc.createBtn')}
+              </Button>
+              {lastResults && lastResults.length > 0 && (
+                <div className="rounded-lg border p-3 space-y-2" data-testid="org-acc-results">
+                  <p className="text-xs font-semibold">{t('orgAcc.results')}</p>
+                  {lastResults.map((r, i) => (
+                    <div key={`${r.email}-${i}`} className="text-xs border-b last:border-0 pb-2 last:pb-0">
+                      <p className="font-medium">{r.name || r.email} — {r.status === 'created' ? t('orgAcc.rCreated') : r.status === 'member' ? t('orgAcc.rMember') : t('orgAcc.rFailed')}</p>
+                      {r.status === 'failed' && r.detail && <p className="text-rose-600">{r.detail}</p>}
+                      {r.temp_password && (
+                        <p className="mt-1">{t('orgAcc.tempPass')}: <code className="font-mono bg-muted px-1 rounded">{r.temp_password}</code>
+                          <Button size="sm" variant="ghost" className="h-5 ml-1 text-[10px]" onClick={() => copy(r.temp_password!, `pw-${i}`)}>{copied === `pw-${i}` ? '✓' : t('c.copy')}</Button>
+                        </p>
+                      )}
+                      {r.setup_link && (
+                        <Button size="sm" variant="ghost" className="h-5 mt-0.5 text-[10px] underline" onClick={() => copy(r.setup_link!, `lnk-${i}`)}>{copied === `lnk-${i}` ? '✓' : t('orgAcc.copyLink')}</Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
   )
 }
 

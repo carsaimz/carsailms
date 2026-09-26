@@ -436,6 +436,11 @@ export interface ShopItem {
   text_color?: string | null
   // v2.29: categoria do cosmético (alimenta os filtros por aba da loja)
   category?: string | null
+  // v2.51 — B-2: edições limitadas e sazonais (inventário real)
+  stock_total?: number | null
+  limited_until?: string | null
+  collection?: string | null
+  sold_count?: number
   created_at?: string
 }
 

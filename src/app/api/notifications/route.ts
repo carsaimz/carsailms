@@ -7,13 +7,13 @@
 // POST { action: 'register_push' } — regista token FCM OU subscrição Web Push (endpoint + chaves)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import webpush from 'web-push'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { discordAnnouncement } from '@/lib/discord'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { MAIL, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
+import { sendPushWeb, sendPushFcm } from '@/lib/push-send' // v2.51: push partilhado (também usado por lembretes/digest)
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -54,62 +54,6 @@ async function resolveRecipients(client: ReturnType<typeof db>, target: string, 
       const prefs = (p.preferences && typeof p.preferences === 'object') ? p.preferences as Record<string, unknown> : {}
       return { id: String(p.id), email: String(p.email), full_name: String(p.full_name || ''), lang: normalizeMailLang(prefs.language) }
     })
-}
-
-/** Envio push via FCM (HTTP legacy — mantido para tokens de apps nativas). */
-async function sendPushFcm(client: ReturnType<typeof db>, serverKey: string, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number }> {
-  const { data } = await client.from('push_tokens').select('token').in('user_id', userIds).eq('provider', 'fcm')
-  const tokens = ((data || []) as Record<string, unknown>[]).map((r) => String(r.token))
-  let sent = 0, failed = 0
-  for (const token of tokens) {
-    try {
-      const res = await fetch('https://fcm.googleapis.com/fcm/send', {
-        method: 'POST',
-        headers: { Authorization: `key=${serverKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: token, notification: { title, body }, data: { link } }),
-      })
-      if (res.ok) sent++; else failed++
-    } catch { failed++ }
-  }
-  return { sent, failed }
-}
-
-/** v2.35: envio Web Push real (VAPID) para as subscrições registadas —
- *  chaves lidas de site_settings (push_vapid_*) ou env PUSH_VAPID_*;
- *  subs expiradas/inválidas (410/404) são removidas. */
-async function sendPushWeb(client: ReturnType<typeof db>, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
-  let pub = '', priv = ''
-  try {
-    const s = await client.from('site_settings').select('key, value').in('key', ['push_vapid_public', 'push_vapid_private'])
-    for (const row of ((s.data || []) as Record<string, unknown>[])) {
-      if (row.key === 'push_vapid_public') pub = String(row.value ?? '')
-      if (row.key === 'push_vapid_private') priv = String(row.value ?? '')
-    }
-  } catch { /* segue para env */ }
-  pub = pub || process.env.PUSH_VAPID_PUBLIC_KEY || ''
-  priv = priv || process.env.PUSH_VAPID_PRIVATE_KEY || ''
-  if (!pub || !priv) return { sent: 0, failed: 0, status: 'vapid_not_configured' }
-
-  const { data } = await client.from('push_tokens').select('id, token, keys').in('user_id', userIds).eq('provider', 'webpush')
-  const subs = ((data || []) as unknown as { id: string; token: string; keys: { p256dh?: string; auth?: string } | null }[])
-  let sent = 0, failed = 0
-  const dead: string[] = []
-  for (const sub of subs) {
-    try {
-      await webpush.sendNotification(
-        { endpoint: sub.token, keys: { p256dh: String(sub.keys?.p256dh || ''), auth: String(sub.keys?.auth || '') } },
-        JSON.stringify({ title, body, link }),
-        { vapidDetails: { subject: 'mailto:carsaimozambique@gmail.com', publicKey: pub, privateKey: priv } },
-      )
-      sent++
-    } catch (e) {
-      failed++
-      const st = (e as { statusCode?: number }).statusCode
-      if (st === 404 || st === 410) dead.push(sub.id) // subscrição expirada — remove
-    }
-  }
-  if (dead.length) await client.from('push_tokens').delete().in('id', dead)
-  return { sent, failed, status: 'sent' }
 }
 
 export async function POST(req: NextRequest) {

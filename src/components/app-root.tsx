@@ -24,7 +24,7 @@ import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
-import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin } from '@/components/views/paths'
+import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin, PathCertificatePrintPage } from '@/components/views/paths'
 import { ShopPage, ShopAdmin } from '@/components/views/shop'
 import { StudentMaterials, InstructorMaterials, MaterialsAdmin } from '@/components/views/materials'
 import { InstructorVerification, VerificationsAdmin, InstructorInstitution, InstitutionsAdmin, CommissionsAdmin, WithdrawalsAdmin } from '@/components/views/trust'
@@ -47,7 +47,7 @@ import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
   TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
-  InstructorsAdmin, AchievementsAdmin,
+  InstructorsAdmin, AchievementsAdmin, QAModerationPage,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
 import {
@@ -231,6 +231,8 @@ function Router() {
     if (p.startsWith('u/') && p.length > 'u/'.length) return <PublicProfilePage username={slugFor('u/')} />
     // v2.50 — S-5: QR dos certificados aponta para /verify/<serial> (deep-link directo)
     if (p.startsWith('verify/') && p.length > 'verify/'.length) return <VerifyPage initialSerial={slugFor('verify/')} />
+    // v2.51 — T-3: PDF do certificado de trilha (/certificate/path/<serial>)
+    if (p.startsWith('certificate/path/') && p.length > 'certificate/path/'.length) return <PathCertificatePrintPage serial={slugFor('certificate/path/')} />
     switch (p) {
       // público
       case 'home': return <HomePage />
@@ -346,6 +348,8 @@ function Router() {
       case 'admin/knowledge': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><KnowledgeAdmin /></AreaShell></RoleGuard>
       case 'admin/posts': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
       case 'admin/comments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
+      // v2.51: moderação do Q&A — todas as dúvidas da plataforma
+      case 'admin/qa': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QAModerationPage /></AreaShell></RoleGuard>
       case 'admin/notifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
       case 'admin/tickets': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
       case 'admin/email': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><EmailAdmin /></AreaShell></RoleGuard>

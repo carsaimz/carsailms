@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -63,6 +63,7 @@ export const ADMIN_NAV = [
   { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot },
   { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit },
   { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
+  { key: 'qaMod.title', path: 'admin/qa', icon: MessageCircleQuestion },
   { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
   { key: 'n.partners', path: 'admin/partners', icon: Handshake },
   { key: 'n.posts', path: 'admin/posts', icon: FileText },
@@ -1584,6 +1585,120 @@ export function CommentsAdmin() {
   )
 }
 
+// ─── v2.51 — T-2: moderação do Q&A (admin) ───────────────────
+// O admin vê TODAS as dúvidas da plataforma, oculta/restaura e apaga
+// (individual ou em massa). Dúvidas ocultas desaparecem da aula e do
+// gestor do formador (lesson_qa_list filtra hidden server-side).
+interface QAModRow {
+  id: string; question: string; answer: string | null; hidden: boolean
+  created_at: string; answered_at: string | null
+  lesson_title: string; course_title: string
+  user_id: string; user_name: string; user_email: string
+  answered_by_name: string | null
+}
+export function QAModerationPage() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<QAModRow[] | null>(null)
+  const [stats, setStats] = useState<{ total: number; hidden: number } | null>(null)
+  const [status, setStatus] = useState<string>('all')
+  const [q, setQ] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const load = useCallback(() => {
+    api.view<{ data: QAModRow[]; stats: { total: number; hidden: number } }>('qa_moderation')
+      .then((r) => { setRows(r.data.data); setStats(r.data.stats) })
+      .catch(() => { setRows([]); setStats(null) })
+  }, [])
+  useEffect(() => { load() }, [load])
+  const setHidden = async (row: QAModRow, hidden: boolean) => {
+    await api.data({ op: 'update', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { hidden } })
+    toast.success(hidden ? t('qaMod.hiddenToast') : t('qaMod.shownToast'))
+    load()
+  }
+  const del = async (row: QAModRow) => {
+    if (!(await askConfirm({ message: t('qaMod.confirmDelete') }))) return
+    await api.data({ op: 'delete', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: row.id }] })
+    toast.success(t('qaMod.deletedToast'))
+    load()
+  }
+  const delSelected = async () => {
+    if (!selected.size) return
+    if (!(await askConfirm({ message: t('qaMod.confirmBulk').replace('{n}', String(selected.size)) }))) return
+    await api.data({ op: 'delete', table: 'lesson_qa', filters: [{ op: 'in', col: 'id', val: [...selected] }] })
+    toast.success(t('qaMod.deletedToast'))
+    setSelected(new Set())
+    load()
+  }
+  const toggleSel = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id); else next.add(id)
+    setSelected(next)
+  }
+  if (!rows) return <Loading />
+  const tabs = [
+    { key: 'all', label: t('qaMod.all') },
+    { key: 'unanswered', label: t('qaMod.unanswered') },
+    { key: 'answered', label: t('qaMod.answered') },
+    { key: 'hidden', label: `${t('qaMod.hidden')} (${stats?.hidden ?? 0})` },
+  ]
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-qa-moderation">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('qaMod.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('qaMod.desc')}</p>
+        </div>
+        {selected.size > 0 && (
+          <Button variant="destructive" size="sm" onClick={delSelected} data-testid="qa-bulk-delete">
+            <Trash2 className="w-4 h-4 mr-1" /> {t('qaMod.deleteSelected')} ({selected.size})
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tb) => (
+          <Button key={tb.key} size="sm" variant={status === tb.key ? 'default' : 'outline'} onClick={() => setStatus(tb.key)}>{tb.label}</Button>
+        ))}
+      </div>
+      <div className="relative">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('qaMod.searchPh')} className="pl-9" />
+      </div>
+      {rows.length === 0 ? <Empty title={t('qaMod.noData')} /> : (
+        <div className="space-y-3">
+          {rows.filter((r) => status === 'all' || (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden))).map((row) => (
+            <Card key={row.id} className={`py-0 ${row.hidden ? 'opacity-60' : ''}`}>
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-start gap-3">
+                  <Checkbox checked={selected.has(row.id)} onCheckedChange={() => toggleSel(row.id)} className="mt-1 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium break-words">{row.question}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {row.user_name} · {row.course_title} › {row.lesson_title} · {fmtDateTime(row.created_at)}
+                    </p>
+                    {row.answer && (
+                      <p className="text-xs mt-2 rounded-lg bg-muted/60 p-2">
+                        <span className="font-medium">{row.answered_by_name || '—'}:</span> {row.answer}
+                      </p>
+                    )}
+                    {row.hidden && <Badge className="mt-2 bg-rose-600/15 text-rose-700 border-rose-600/30" variant="outline">{t('qaMod.hidden')}</Badge>}
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-1 shrink-0">
+                    <Button size="icon" variant="ghost" title={row.hidden ? t('qaMod.show') : t('qaMod.hide')} onClick={() => setHidden(row, !row.hidden)}>
+                      {row.hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    </Button>
+                    <Button size="icon" variant="ghost" className="text-rose-600" title={t('qaMod.delete')} onClick={() => del(row)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── v2.38: lista de utilizadores com checkboxes (destinatários personalizados) ───
 // Pedido: "a seleção personalizada deve ser de lista com radio ou check para
 // seleção de destinatários" — substitui a textarea de e-mails manuais.
@@ -1668,6 +1783,17 @@ export function NotificationsAdmin() {
   const loadSent = () => {
     api.view<(Record<string, unknown>)[]>('notifications_admin_sent').then((r) => setSent(r.data || [])).catch(() => {})
   }
+  // v2.51 — Lote T-4: correr o cron dos lembretes manualmente (teste do dono)
+  const runReminders = async () => {
+    setBusy(true)
+    try {
+      const r = await fetch('/api/cron/calendar-reminders', { method: 'POST' })
+      const j = await r.json() as { error?: string; recipients?: number; created?: number; pushed?: number }
+      if (j.error) throw new Error(j.error)
+      toast.success(t('ad.cronRemindersOk').replace('{r}', String(j.recipients ?? 0)).replace('{c}', String(j.created ?? 0)).replace('{p}', String(j.pushed ?? 0)))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
 
   const send = async () => {
     if (!form.title) return toast.error(t('c.error'))
@@ -1815,6 +1941,9 @@ export function NotificationsAdmin() {
                 </span>
               </label>
             </div>
+            <Button variant="outline" onClick={() => void runReminders()} disabled={busy} data-testid="notif-run-reminders" className="w-full">
+              <Bell className="w-4 h-4 mr-1.5" /> {t('ad.cronReminders')}
+            </Button>
             <Button className="w-full" onClick={send} disabled={busy} data-testid="notif-send">
               {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} {t('c.send')}
             </Button>
@@ -2975,6 +3104,18 @@ export function EmailAdmin() {
 
   const smtpReady = Boolean(settings.smtp_host && settings.smtp_user) || Boolean(settings.smtp_host)
 
+  // v2.51 — Lote T-5: gerar e enviar o digest semanal manualmente (teste do dono)
+  const runDigest = async () => {
+    setBusy(true)
+    try {
+      const r = await fetch('/api/cron/weekly-digest', { method: 'POST' })
+      const j = await r.json() as { error?: string; status?: string; notified?: number; emailed?: number }
+      if (j.error) throw new Error(j.error)
+      if (j.status === 'smtp_not_configured') toast.warning(t('ad.digestNoSmtp'))
+      else toast.success(t('ad.digestOk').replace('{n}', String(j.notified ?? 0)).replace('{e}', String(j.emailed ?? 0)))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
   const send = async () => {
     if (!subject.trim() || !html.trim()) { toast.error(t('em.needFields')); return }
     const chosen = users.filter((u) => selected.has(u.id)).map((u) => String(u.email || '')).filter(Boolean)
@@ -3005,7 +3146,10 @@ export function EmailAdmin() {
       </div>
 
       {!smtpReady && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('em.notConfigured')} — {t('em.smtpHint')}</div>
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{t('em.notConfigured')}
+      <Button variant="outline" onClick={() => void runDigest()} disabled={busy} data-testid="email-run-digest" className="w-full">
+        <CalendarClock className="w-4 h-4 mr-1.5" /> {t('ad.digestNow')}
+      </Button> — {t('em.smtpHint')}</div>
       )}
 
       <Card className="py-0"><CardContent className="p-6 space-y-4">
@@ -3796,6 +3940,19 @@ export function AchievementsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
+  // v2.51 — B-3: fechar o pódio do mês anterior manualmente (mesma lógica do cron)
+  const [closing, setClosing] = useState(false)
+  const closeMonth = async () => {
+    setClosing(true)
+    try {
+      const r = await fetch('/api/cron/category-champions', { method: 'POST' })
+      const j = await r.json() as { error?: string; champions?: number; status?: string; period?: string }
+      if (j.error) throw new Error(j.error)
+      toast.success(j.status === 'already_closed' ? t('pod.alreadyClosed') : `${t('pod.closedToast')} (${j.champions ?? 0} · ${j.period ?? ''})`)
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setClosing(false) }
+  }
+
   if (!data) return <Loading />
 
   return (
@@ -3805,7 +3962,13 @@ export function AchievementsAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Medal className="w-6 h-6 text-amber-500" /> {t('ad.achievements')}</h1>
           <p className="text-muted-foreground mt-1">{t('ac.adminSubtitle')}</p>
         </div>
-        <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
+        <div className="flex flex-wrap gap-2">
+          {/* v2.51 — B-3: fechar o mês anterior do pódio por categoria (idempotente) */}
+          <Button variant="outline" onClick={() => void closeMonth()} disabled={closing} data-testid="podium-close-month">
+            {closing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Crown className="w-4 h-4 mr-2" />} {t('pod.closeMonthBtn')}
+          </Button>
+          <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
+        </div>
       </div>
 
       {/* Atribuição manual */}

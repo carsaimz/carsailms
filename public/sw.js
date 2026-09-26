@@ -1,14 +1,34 @@
-/* Carsai LMS — v2.35: Service Worker de notificações push (Web Push / VAPID)
-   Recebe eventos de push e mostra a notificação do sistema; clicar abre o link
-   anexado (ou a app). Sem telemetria, sem cache de páginas. */
+/* Carsai LMS — v2.51: Service Worker de push (v2.35) + PWA offline shell (Lote T-1)
+   • Push Web (VAPID): recebe push, mostra notificação; clicar abre o link.
+   • Offline shell: memoriza as páginas já visitadas (stale-while-revalidate),
+     cache-first para ficheiros estáticos imutáveis (_next/static, icons, fonts)
+     e serve /offline.html quando a rede falha e não há cópia guardada.
+     Sem telemetria. As respostas da API NUNCA são cacheadas (dados vivos). */
+
+const SHELL_CACHE = 'carsai-shell-v2'
+const STATIC_CACHE = 'carsai-static-v2'
+const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting()
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(SHELL_CACHE)
+      await cache.addAll([OFFLINE_URL])
+    } catch { /* primeiro carregamento offline falha graciosamente */ }
+    self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil((async () => {
+    // limpa caches de versões antigas
+    const names = await caches.keys()
+    await Promise.all(names.filter((n) => n !== SHELL_CACHE && n !== STATIC_CACHE).map((n) => caches.delete(n)))
+    await self.clients.claim()
+  })())
 })
+
+/* ─── Push (v2.35) ─────────────────────────────────────────── */
 
 self.addEventListener('push', (event) => {
   let payload = {}
@@ -46,4 +66,80 @@ self.addEventListener('notificationclick', (event) => {
       return self.clients.openWindow(url)
     }),
   )
+})
+
+/* ─── Offline shell (v2.51) ────────────────────────────────── */
+
+const isStaticAsset = (url) =>
+  url.pathname.startsWith('/_next/static/') ||
+  url.pathname.startsWith('/icons/') ||
+  url.pathname === '/manifest.json' ||
+  url.pathname === '/icon.svg' ||
+  url.pathname === '/icon-192.png' ||
+  url.pathname === '/icon-512.png' ||
+  url.pathname === '/apple-touch-icon.png' ||
+  /\.(woff2?|ttf|css|js|png|jpe?g|webp|svg|gif|ico)$/.test(url.pathname)
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+  if (url.origin !== self.location.origin) return
+  // dados vivos: nunca cachear (APIs, uploads, health)
+  if (url.pathname.startsWith('/api/')) return
+
+  // 1) estáticos imutáveis — cache-first
+  if (isStaticAsset(url)) {
+    event.respondWith((async () => {
+      const cached = await caches.match(req)
+      if (cached) return cached
+      try {
+        const res = await fetch(req)
+        if (res && res.ok) {
+          const cache = await caches.open(STATIC_CACHE)
+          cache.put(req, res.clone())
+        }
+        return res
+      } catch {
+        return cached || Response.error()
+      }
+    })())
+    return
+  }
+
+  // 2) navegações (HTML da SPA) — stale-while-revalidate + fallback offline
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE)
+      const cached = await cache.match(req, { ignoreSearch: true })
+      const network = fetch(req).then((res) => {
+        if (res && res.ok) cache.put(req, res.clone())
+        return res
+      }).catch(() => null)
+      try {
+        const fresh = await Promise.race([network, new Promise((r) => setTimeout(() => r(null), 3000))])
+        if (fresh) return fresh
+      } catch { /* segue para cache */ }
+      if (cached) return cached
+      try { return await network } catch { /* sem rede e sem cópia */ }
+      const offline = await cache.match(OFFLINE_URL)
+      return offline || Response.error()
+    })())
+    return
+  }
+
+  // 3) restantes recursos same-origin (imagens de BD base64 não, mas thumbs sim) — network-first
+  event.respondWith((async () => {
+    try {
+      const res = await fetch(req)
+      if (res && res.ok && (res.headers.get('content-type') || '').startsWith('image/')) {
+        const cache = await caches.open(STATIC_CACHE)
+        cache.put(req, res.clone())
+      }
+      return res
+    } catch {
+      const cached = await caches.match(req)
+      return cached || Response.error()
+    }
+  })())
 })

@@ -1,3 +1,29 @@
+## [v2.51.0] — 2026-09-26
+
+### New — Lote T complete (owner request: "Continue com roadmap")
+- feat: **PWA offline shell (T-1)** — service worker caching previously visited pages (stale-while-revalidate with 3 s timeout), cache-first for immutable statics, `/offline.html` fallback page for offline navigation; `/api/` is never cached; registered site-wide (skips the Cordova app); installable as an app
+- feat: **Q&A moderation (T-2)** — the admin sees and moderates ALL questions across the platform at `admin/qa`: tabs all/unanswered/answered/hidden (with counts), search by question/student/course/lesson, hide/show without deleting (`hidden` column), single and BULK delete (checkbox selection)
+- feat: **path certificate PDF (T-3)** — dedicated print page `certificate/path/<serial>` (landscape A4, orange frame, QR + serial + verification URL) opened by the "Download PDF" button on the path certificate card; `window.print()` no longer prints the whole page
+- feat: **calendar notifications (T-4)** — automatic reminders for live lessons and assignment deadlines: hourly cron `/api/cron/calendar-reminders` (+ trigger when the calendar opens) creates "Today: …" and "1 hour left: …" idempotently (unique `notifications.dedupe_key` index) and sends push (VAPID/FCM); "Run calendar reminders now" admin button for instant testing
+- feat: **weekly digest (T-5)** — Mondays 08:00 cron `/api/cron/weekly-digest`: week's deadlines, live lessons, newly published lessons and streak-at-risk warning; ALWAYS delivered as an in-app notification (ISO-week dedupe) and the email only goes out with SMTP configured (honest `smtp_not_configured` status); "Generate and send the weekly digest now" admin button
+
+### New — Backlog implemented
+- feat: **institutional sub-accounts per cohort (B-1)** — the institution owner (or admin) creates STUDENT accounts individually or in bulk (temporary password or setup link, invite email when SMTP is on), groups them by cohort, activates/suspends, resends invites and deletes — continuing the v2.22 bulk enrolment; new "Student accounts" panel in the organisation area
+- feat: **shop inventory and seasonal collections (B-2)** — limited stock ("{n} left"/"Sold out" badges, purchase blocked with 409 `sold_out`), seasonal collections with a deadline ("Until {date}" badge, 410 `season_over` when over) and collection label with its own shop filter; all configurable in the shop manager (stock ∞ by default)
+- feat: **monthly category badges (B-3)** — monthly podium per category: day-1 cron `/api/cron/category-champions` (or "Close previous month" admin button, idempotent) crowns each category's top 3 (completed lessons ×10 + certificates ×100) with gold/silver/bronze medals, notifies winners and grants the `cat_champ` badge to 1st place; podium with per-period history on the achievements page
+- feat: **CarsaiBot answer suggestions in Q&A (B-5)** — on the "Student questions" card, the instructor requests an answer suggestion generated from course materials (RAG via `knowledge_chunks` + AI) and approves it by editing before publishing
+
+### Fixes
+- fix: **5 TypeScript errors from the T batch repaired** (the previous session committed without validating): `getSmtpConfig()` argument removed, `rank` in podium sorting, `t()` without params (`.replace('{n}', …)` pattern), `src` prop on the podium `B64Image` and `qaMod.confirmBulk` interpolation
+- fix: **the i18n audit script only saw the 1st key per line** — the regex used `.exec()` instead of a global scan, hiding keys used inside ternaries (`t('a') : t('b')`); with the bug fixed, 65 missing keys were detected and ALL added
+
+### Technical
+- feat: schema v2.51 — `lesson_qa.hidden` + index, `notifications.dedupe_key` + partial unique index, `shop_items.stock_total/limited_until/collection` + constraint and index, `institution_members.member_role` now allows 'student' + `cohort` column + index, `category_champions` table + `cat_champ` badge — **RE-APPLY THE SCHEMA** (Admin → Database → "Repair schema")
+- feat: API — new views `qa_moderation` (admin), `category_champions` (per-period history) and `shop_stock`; extracted `src/lib/push-send.ts` (VAPID + FCM) and `src/lib/calendar-reminders.ts`; routes `/api/org-accounts` and `/api/qa-suggest` (RAG + AI); `/api/data` accepts `hidden` on `lesson_qa` (admin/course owner, without touching answered_at)
+- chore: **38 old preview images removed from the repository** (download/*.png) at the owner's request — no longer useful
+- chore: i18n — +70 keys × 8 languages (orgAcc.*, qaMod.*, qa.suggest*, pc.print*, pod.*, shop.*, ad.cron*/digest*, gm.ptsShort); i18n-check 0 missing and usage audit 0 used-but-undefined
+- chore: bump 2.51.0 (`android-versionCode` 25100)
+
 ## [v2.50.0] — 2026-09-26
 
 ### New — Batch S complete (owner: "Continue com lote S e backlog")

@@ -18,6 +18,9 @@ interface ShopItem {
   duration_days: number | null
   vip_only: boolean
   is_active: boolean
+  // v2.51 — B-2: edições limitadas e sazonais
+  stock_total: number | null
+  limited_until: string | null
 }
 
 export async function POST(req: NextRequest) {
@@ -46,6 +49,18 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'purchase') {
+    // v2.51 — B-2: coleção sazonal expirou? (fica visível no catálogo mas não comprável)
+    if (item.limited_until && new Date(item.limited_until).getTime() < Date.now()) {
+      return NextResponse.json({ error: 'Edição sazonal terminou', code: 'season_over' }, { status: 410 })
+    }
+    // v2.51 — B-2: esgotado? (stock_total null = ilimitado)
+    if (item.stock_total != null && item.stock_total > 0) {
+      const { count } = await client.from('shop_purchases').select('id', { count: 'exact', head: true }).eq('item_id', item.id)
+      if ((count ?? 0) >= item.stock_total) {
+        return NextResponse.json({ error: 'Edição esgotada', code: 'sold_out' }, { status: 409 })
+      }
+    }
+
     const price = Math.max(0, Number(item.price_points || 0))
 
     // já possui? tags/molduras são únicas por utilizador

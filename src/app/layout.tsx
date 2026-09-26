@@ -5,6 +5,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import NativeBridge from "@/components/native-bridge";
 import AnalyticsScripts from "@/components/analytics-scripts";
+import SwRegister from "@/components/sw-register"; // v2.51: offline shell + push em todas as páginas
 import Script from "next/script";
 
 /** Aplica o tema guardado antes da hidratação (evita flash de tema errado) */
@@ -95,6 +96,7 @@ export default function RootLayout({
           {isAppBundle ? <Script src="cordova.js" strategy="beforeInteractive" /> : null}
           {/* v2.44: scripts de terceiros (GA/Google Tag/Firebase…) definidos pelo admin */}
           <AnalyticsScripts />
+          {!isAppBundle ? <SwRegister /> : null}
           <Toaster />
           <Sonner position="top-right" richColors closeButton />
         </ThemeProvider>

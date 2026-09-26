@@ -12,6 +12,18 @@
 
 ## ✅ Concluído / Completed
 
+### v2.51 — Lote T completo + backlog: PWA offline, moderação do Q&A, PDF de trilha, lembretes do calendário, digest semanal, sub-contas institucionais, inventário da loja, pódio mensal, CarsaiBot no Q&A (2026-09-26)
+- [x] **PWA offline shell (T-1)**: service worker com cache das páginas visitadas (SWR 3 s) + fallback `/offline.html`; estáticos em cache-first; `/api/` nunca em cache; registado globalmente (salta Cordova)
+- [x] **Moderação do Q&A (T-2)**: `admin/qa` com abas (todas/sem resposta/respondidas/ocultas), pesquisa, ocultar/mostrar (coluna `hidden`), apagar individual e em massa
+- [x] **Certificado de trilha em PDF (T-3)**: página de impressão dedicada `certificate/path/<serial>` (A4 paisagem, QR + serial + URL de verificação)
+- [x] **Notificações do calendário (T-4)**: cron horário + gatilho ao abrir o calendário + botão manual no admin; "Hoje" / "Falta 1 hora" idempotentes (`dedupe_key`) com push
+- [x] **Digest semanal (T-5)**: cron de segundas 08:00 + botão manual; notificação interna sempre (dedupe por semana ISO), e-mail só com SMTP (estado honesto `smtp_not_configured`)
+- [x] **Sub-contas institucionais (B-1)**: criar estudantes individual/em lote, turma (cohort), activar/suspender, reenviar convite, apagar — painel "Contas de estudantes" na área da instituição
+- [x] **Loja com inventário (B-2)**: stock limitado (restantes/esgotado, 409), coleções sazonais com prazo (410) e filtro por coleção
+- [x] **Emblemas mensais de categoria (B-3)**: pódio top 3 por categoria (cron do dia 1 + botão "Fechar mês anterior"), notificação aos vencedores, emblema `cat_champ` ao 1.º
+- [x] **CarsaiBot no Q&A (B-5)**: sugestão de resposta via RAG dos materiais do curso (`knowledge_chunks` + IA), aprovada pelo formador antes de publicar
+- [x] **Higiene e qualidade**: 38 imagens de preview removidas do repo (pedido do dono); auditor i18n corrigido (varria só a 1.ª chave por linha) e 65 chaves em falta detectadas + adicionadas ×8 línguas; 5 erros de TypeScript do lote reparados
+
 ### v2.50 — Lote S completo + backlog parcial + conferência de traduções (2026-09-26)
 - [x] **Dúvidas & respostas por aula**: painel "Dúvidas da aula" na sala de aula (pergunta o estudante inscrito, responde o formador dono/admin no gestor de aulas), destaque sem-resposta, notificações automáticas nos dois sentidos, apagar a própria dúvida sem resposta (tabela nova `lesson_qa`)
 - [x] **Caderno do estudante**: notas privadas por aula com gravação automática + pesquisa nas notas do curso com salto para a aula (tabela nova `lesson_notes`, owner-only)
@@ -406,34 +418,32 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.50)
+## 🔜 Próximos itens / Next up (roadmap v2.51)
 
-> **Lote S ENTREGUE na v2.50**: Q&A por aula, caderno do estudante, calendário mensal, relatórios do formador com CSV, certificados com QR `/verify/<serial>` e cupões para trilhas — ver "Concluído".
-> **Backlog parcialmente entregue na v2.50**: pesquisa global unificada, recomendação "próximo curso" e ranking por categoria. Ficam no backlog os itens que dependem de credenciais ou são grandes demais para um lote.
-> Do roadmap anterior fechado na v2.49: re-importação de schema passou a periódica (cartão "Reparar schema" no Admin), Supabase real em produção desde sempre, conteúdo inicial em produção, câmbio MZN/USD configurável desde a v2.33, player entregue na v2.49.
+> **Lote T ENTREGUE na v2.51**: PWA offline shell, moderação do Q&A, certificado de trilha em PDF, notificações do calendário e digest semanal (cada um com botão manual no admin) — ver "Concluído".
+> **Backlog entregue na v2.51**: sub-contas institucionais por turma, loja com inventário/coleções sazonais, emblemas mensais por categoria e sugestão de resposta do CarsaiBot no Q&A. Fica no backlog o que depende de provedor de IA próprio.
+> Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
-### 🔑 Acções do dono (precisam das suas credenciais/dispositivo)
-- [ ] **Re-aplicar o schema v2.50** (Admin → Base de dados → "Reparar schema") — cria as tabelas `lesson_qa` e `lesson_notes` e a coluna `coupons.path_id` que activam Q&A, caderno e cupões de trilha
-- [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e o teste fim-a-fim da recuperação de palavra-passe
-- [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos** (a cadeia checkout/confirm/webhook está pronta desde a v2.18; cupões 100% já fazem inscrição gratuita automática)
-- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — dica: OpenRouter tem modelos `:free`
-- [ ] Confirmar ícones no próximo build Android (depende do rerun do Actions quando o incidente de storage do GitHub acabar)
+### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
+- [ ] **Re-aplicar o schema v2.51** (Admin → Base de dados → "Reparar schema") — activa a moderação do Q&A (`hidden`), o dedupe de notificações, o inventário da loja (stock/coleções), o pódio mensal (`category_champions` + `cat_champ`), as sub-contas por turma (`cohort`) e os lembretes
+- [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais, o envio do digest semanal e o teste fim-a-fim da recuperação de palavra-passe
+- [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos** (a cadeia checkout/confirm/webhook está pronta desde a v2.18)
+- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e sugestões do CarsaiBot mais ricas (OpenRouter tem modelos `:free`)
+- [ ] Confirmar ícones no próximo build Android (rerun do Actions quando o incidente de storage do GitHub acabar — APK/AAB 2.47–2.51 pendentes de rerun, SEM novo push)
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote T — proposta para a próxima entrega
-- [ ] **PWA offline shell**: service worker com cache das páginas já visitadas + página de fallback offline (instalável e navegável sem rede)
-- [ ] **Digest semanal por e-mail** (precisa de SMTP): prazos da semana, streak em risco, novidades dos cursos inscritos
-- [ ] **Painel de moderação do Q&A**: ao lado das respostas do formador, o admin vê e modera todas as dúvidas da plataforma (ocultar/apagar em massa)
-- [ ] **Certificado de trilha em PDF para descarregar** (além do cartão no perfil, com QR já incluído)
-- [ ] **Notificações do calendário**: aviso no dia e 1 hora antes de aulas ao vivo (push + notificações internas)
+### 📦 Lote U — proposta para a próxima entrega
+- [ ] **Exportar o calendário em .ics** — botão "Adicionar ao calendário" no calendário do estudante (ficheiro gerado no servidor, sem credenciais externas)
+- [ ] **Push no digest semanal** — além da notificação interna e do e-mail, enviar push com o resumo
+- [ ] **Avaliação rápida por aula** — 👍/👎 no player, agregada nos relatórios do formador (coluna de satisfação)
+- [ ] **Mapa de calor de estudo** — dias activos do mês no dashboard do estudante (estilo GitHub)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
-- [ ] Sub-títulos automáticos por IA para vídeos directos (depende de provedor IA)
-- [ ] Gestão de contas institucionais (sub-contas/roles por turma) — continuação do bulk-enroll v2.22
-- [ ] Loja: itens sazonais/coleções limitadas com inventário (escassez real)
-- [ ] Emblemas mensais de categoria (top 3 de cada categoria por mês)
-- [ ] Respostas automáticas do CarsaiBot no Q&A (sugestão de resposta a partir de `knowledge_chunks` para o formador aprovar)
+- [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
+- [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver)
+- [ ] Pacotes de itens e brindes por conquista na loja
+- [ ] Digest por e-mail para FORMADORES (inscrições novas, dúvidas sem resposta, avaliações da semana)
 
 ---
 

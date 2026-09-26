@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
-  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award, Hourglass,
+  ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award, Hourglass, Download, Printer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
-import { api, fmtMoney, fileToBase64 } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import QRCode from 'qrcode' // v2.50 — S-5: QR nos certificados de trilha
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
 import { CertificateDialog } from '@/components/views/student'
@@ -418,6 +418,10 @@ export function MyPathsPage() {
                       {qrMap[p.path_cert_serial!] && (
                         <img src={qrMap[p.path_cert_serial!]} alt={`QR ${p.path_cert_serial}`} className="w-16 h-16 rounded-lg bg-white p-1 shrink-0" />
                       )}
+                      {/* v2.51 — T-3: PDF do certificado de trilha (vista imprimível dedicada) */}
+                      <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`certificate/path/${encodeURIComponent(p.path_cert_serial!)}`)} data-testid="path-cert-pdf">
+                        <Download className="w-3.5 h-3.5 mr-1" /> PDF
+                      </Button>
                       <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('verify', { serial: p.path_cert_serial! })}>{t('verify.btn')}</Button>
                     </div>
                   ) : (
@@ -680,6 +684,100 @@ export function PathsAdmin() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+// ─── v2.51 — T-3: certificado de TRILHA em PDF (/certificate/path/<serial>) ──
+// Vista imprimível dedicada (A4 paisagem): o botão abre o diálogo de impressão
+// do browser e o utilizador escolhe "Guardar como PDF" — o mesmo fluxo dos
+// certificados de curso. Rota pública (igual a /verify/<serial>): quem tiver
+// o serial consegue verificar/imprimir. No ecrã mostra o cartão; no papel só
+// o cartão sai (html.print-cert esconde o resto via globals.css).
+interface VerifiedCert {
+  serial: string; issued_at: string; student: string
+  course: string; kind: 'course' | 'path'
+}
+export function PathCertificatePrintPage({ serial }: { serial: string }) {
+  const { t } = useI18n()
+  const [cert, setCert] = useState<VerifiedCert | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [qr, setQr] = useState('')
+
+  useEffect(() => {
+    document.documentElement.classList.add('print-cert')
+    return () => document.documentElement.classList.remove('print-cert')
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    api.view<VerifiedCert | null>('verify_certificate', { serial }).then((r) => {
+      if (!alive) return
+      if (r.data && r.data.kind === 'path') setCert(r.data)
+      else setNotFound(true)
+    }).catch(() => alive && setNotFound(true))
+    return () => { alive = false }
+  }, [serial])
+
+  useEffect(() => {
+    if (!cert) return
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 })
+      .then((d) => setQr(d)).catch(() => { /* ignore */ })
+  }, [cert])
+
+  if (notFound) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="path-cert-print-notfound">
+        <Award className="w-12 h-12 mx-auto text-muted-foreground" />
+        <h1 className="text-xl font-bold">{t('pc.printNotFound')}</h1>
+        <p className="text-sm text-muted-foreground font-mono" dir="ltr">{serial}</p>
+      </div>
+    )
+  }
+  if (!cert) return <Loading />
+  const issued = fmtDate(cert.issued_at)
+  return (
+    <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="path-cert-print">
+      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
+        </Button>
+        <Button onClick={() => window.print()} data-testid="path-cert-print-btn">
+          <Printer className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
+        </Button>
+      </div>
+
+      {/* Cartão A4 paisagem */}
+      <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
+        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-5 text-center">
+          <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
+        </div>
+        <div className="px-8 py-8 text-center space-y-4">
+          <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{cert.course}</h1>
+          <p className="text-sm">{t('pc.printAwardedTo')}</p>
+          <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBody')}</p>
+          <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>
+              <p className="font-semibold">{issued}</p>
+            </div>
+            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printSerial')}</p>
+              <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
+              <p className="text-[10px] text-[#78350f]/60 mt-1">carsailms.vercel.app/verify/{cert.serial}</p>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-orange-500/30 px-8 py-3 flex items-center justify-between text-[10px] text-[#78350f]/70">
+          <span>{t('pc.printVerifyHint')}</span>
+          <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
+        </div>
+      </div>
     </div>
   )
 }

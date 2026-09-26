@@ -10,7 +10,7 @@
 // com as secções e estatísticas específicas do papel.
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Award, Bell, BellOff, Check, Crown, Image as ImageIcon, Loader2, Pencil, ShoppingBag, Trash2, Trophy, Upload } from 'lucide-react'
+import { Award, Bell, BellOff, Check, Crown, Download, Image as ImageIcon, Loader2, Pencil, ShoppingBag, Trash2, Trophy, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -295,6 +295,10 @@ export function CollectionsSection({ certs, pathCerts, badges, empty, verifyRout
                       <p className="text-sm font-medium line-clamp-1">{c.path_title || '—'}</p>
                       <p className="text-xs text-muted-foreground font-mono">{t('st.certSerial')}: {c.serial} · {fmtDate(c.issued_at)}</p>
                     </div>
+                    {/* v2.51 — T-3: PDF do certificado de trilha */}
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`certificate/path/${encodeURIComponent(c.serial)}`)} data-testid="profile-path-cert-pdf">
+                      <Download className="w-3.5 h-3.5 mr-1" /> PDF
+                    </Button>
                     <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(verifyRoute, { serial: c.serial })}>{t('verify.btn')}</Button>
                   </CardContent>
                 </Card>

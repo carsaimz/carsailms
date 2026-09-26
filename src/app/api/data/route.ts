@@ -38,11 +38,11 @@ const ALLOWED: Record<string, string[]> = {
   // v2.26: benefícios premium (leitura própria/admin, escrita só servidor) e favoritos
   prem_grants: ['id', 'user_id', 'payment_id', 'plan', 'course_quota', 'courses_used', 'coupon_code', 'coupon_uses_total', 'coupon_uses_left', 'status', 'expires_at', 'created_at'],
   course_wishlist: ['id', 'user_id', 'course_id', 'created_at'],
-  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category'],
+  shop_items: ['id', 'kind', 'name', 'description', 'icon', 'color_from', 'color_to', 'rarity', 'price_points', 'duration_days', 'vip_only', 'is_active', 'shape', 'animation', 'media_url', 'text_color', 'category', 'stock_total', 'limited_until', 'collection'],
   // v2.50 — S-6: cupões também para trilhas (path_id — desconto no certificado da trilha)
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id', 'path_id'],
   // v2.50 — S-1/S-2: Q&A por aula + caderno do estudante (notas privadas)
-  lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at'],
+  lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at', 'hidden'],
   lesson_notes: ['id', 'user_id', 'lesson_id', 'course_id', 'content', 'updated_at'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   // v2.35: certificados de trilha + relatórios de erro (leitura/gestão admin)
@@ -1055,7 +1055,10 @@ async function handleData(req: NextRequest) {
         const qData = (qRow.data || null) as Record<string, unknown> | null
         if (!qData) return deny('Dúvida não encontrada')
         if (!isAdmin && !(await isCourseOwner(user, String(qData.course_id)))) return deny('Só o formador do curso responde')
-        if (payload) { payload.answered_by = uid; payload.answered_at = new Date().toISOString() }
+        // v2.51: moderação (ocultar/mostrar) — só altera hidden, não marca como resposta
+        const keys = payload ? Object.keys(payload as Record<string, unknown>) : []
+        const isModerationOnly = keys.length > 0 && keys.every((k) => k === 'hidden')
+        if (payload && !isModerationOnly) { payload.answered_by = uid; payload.answered_at = new Date().toISOString() }
         break
       }
       if (body.op === 'delete') {

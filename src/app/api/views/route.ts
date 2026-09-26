@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { minWithdrawalAmount } from '@/lib/withdrawals'
+import { ensureCalendarReminders } from '@/lib/calendar-reminders' // v2.51: lembretes do calendário
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion, ProfileCover } from '@/lib/types'
 import type { AvatarFrame } from '@/components/lms/shared'
 
@@ -411,6 +412,8 @@ async function handleViews(req: NextRequest) {
       // v2.24: sugestões proactivas — prazos de trabalhos + aulas ao vivo nos próximos 7 dias
       case 'student_deadlines': {
         if (!uid) return NextResponse.json({ data: [] })
+        // v2.51: garante os lembretes "Hoje" / "Falta 1 hora" quando o estudante abre a app
+        ensureCalendarReminders(uid, new URL(req.url).origin).catch(() => { /* nunca bloqueia a resposta */ })
         const [asgs, enrollments, courses, lessons] = await Promise.all([
           all('assignments'), all('enrollments'), all('courses'), all('lessons'),
         ])
@@ -438,7 +441,8 @@ async function handleViews(req: NextRequest) {
       case 'lesson_qa_list': {
         if (!uid) return NextResponse.json({ data: [] })
         const [qas, profiles, lessons] = await Promise.all([all('lesson_qa'), all('profiles'), all('lessons')])
-        let rows = qas as unknown as Row[]
+        // v2.51: dúvidas ocultadas pela moderação não aparecem nas aulas nem no gestor
+        let rows = (qas as unknown as Row[]).filter((r) => !r.hidden)
         if (params.lesson_id) rows = rows.filter((r) => String(r.lesson_id) === String(params.lesson_id))
         else if (params.course_id) rows = rows.filter((r) => String(r.course_id) === String(params.course_id))
         else return NextResponse.json({ data: [] })
@@ -472,6 +476,8 @@ async function handleViews(req: NextRequest) {
       // (por omissão −35 d a +210 d) para a grelha mensal filtrar no cliente.
       case 'student_calendar': {
         if (!uid) return NextResponse.json({ data: [] })
+        // v2.51: lembretes do calendário gerados de forma idempotente ao abrir o calendário
+        ensureCalendarReminders(uid, new URL(req.url).origin).catch(() => { /* nunca bloqueia a resposta */ })
         const now = Date.now()
         const from = params.from ? new Date(String(params.from)).getTime() : now - 35 * 86400000
         const to = params.to ? new Date(String(params.to)).getTime() : now + 210 * 86400000
@@ -2486,7 +2492,7 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
-      // lista leve de perfis (admin associa contas aos parceiros)
+      // lista leve de perfis (admin associa contas às parceiras)
       case 'users_lite': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const profiles = await all('profiles')
@@ -2494,6 +2500,130 @@ async function handleViews(req: NextRequest) {
           .map((p) => ({ id: p.id, full_name: p.full_name, email: p.email, role: p.role }))
           .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
         return NextResponse.json({ data })
+      }
+
+      // ── v2.51 — T-2: moderação do Q&A (admin) ─────────────────
+      // TODAS as dúvidas da plataforma com nomes de autor/aula/curso;
+      // params.status: unanswered | answered | hidden | '' (todas) e
+      // params.q: pesquisa no texto da pergunta/nome do autor.
+      case 'qa_moderation': {
+        if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [qas, profiles, lessons, courses] = await Promise.all([
+          all('lesson_qa'), all('profiles'), all('lessons'), all('courses'),
+        ])
+        const status = String(params.status || '')
+        const q = String(params.q || '').toLowerCase()
+        let rows = qas as unknown as Row[]
+        if (status === 'hidden') rows = rows.filter((r) => !!r.hidden)
+        else if (status === 'unanswered') rows = rows.filter((r) => !r.hidden && !r.answer)
+        else if (status === 'answered') rows = rows.filter((r) => !r.hidden && !!r.answer)
+        else rows = rows.filter((r) => !r.hidden)
+        const data = rows.map((r) => {
+          const author = (profiles as unknown as Row[]).find((p) => p.id === r.user_id)
+          const answerer = r.answered_by ? (profiles as unknown as Row[]).find((p) => p.id === r.answered_by) : null
+          return {
+            id: r.id,
+            question: r.question,
+            answer: r.answer || null,
+            hidden: !!r.hidden,
+            created_at: r.created_at,
+            answered_at: r.answered_at || null,
+            lesson_id: r.lesson_id,
+            course_id: r.course_id,
+            lesson_title: ((lessons as unknown as Row[]).find((l) => l.id === r.lesson_id) as Row | undefined)?.title || '',
+            course_title: ((courses as unknown as Row[]).find((c) => c.id === r.course_id) as Row | undefined)?.title || '',
+            user_id: r.user_id,
+            user_name: author?.full_name || 'Estudante',
+            user_email: author?.email || '',
+            answered_by_name: answerer?.full_name || null,
+          }
+        })
+        const filtered = q
+          ? data.filter((d) => String(d.question).toLowerCase().includes(q) || String(d.user_name).toLowerCase().includes(q) || String(d.course_title).toLowerCase().includes(q))
+          : data
+        filtered.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+        return NextResponse.json({ data: filtered.slice(0, 500), stats: { total: rows.length, hidden: (qas as unknown as Row[]).filter((r) => !!r.hidden).length } })
+      }
+
+      // ── v2.51 — B-4: pódio mensal por categoria ───────────────
+      // params.period: 'YYYY-MM' (por omissão o último mês fechado).
+      // Devolve campeões + nomes das categorias/utilizadores.
+      case 'category_champions': {
+        const { data: rows } = await db().from('category_champions')
+          .select('id, period_ym, category_id, user_id, rank, points, lessons_done, courses_done, awarded_at')
+          .order('period_ym', { ascending: false })
+          .limit(400)
+        let list = ((rows || []) as unknown as Row[])
+        const periods = [...new Set(list.map((r) => String(r.period_ym)))].sort().reverse()
+        const period = params.period ? String(params.period) : (periods[0] || '')
+        if (period) list = list.filter((r) => String(r.period_ym) === period)
+        const [profiles, categories] = await Promise.all([all('profiles'), all('categories')])
+        const data = list.map((r) => {
+          const u = (profiles as unknown as Row[]).find((p) => p.id === r.user_id)
+          const c = (categories as unknown as Row[]).find((x) => String(x.id) === String(r.category_id))
+          return {
+            ...r,
+            user_name: u?.full_name || '—',
+            user_avatar: u?.avatar_base64 || null,
+            category_name: c?.name || '',
+            category_icon: c?.icon || 'tag',
+          }
+        })
+        return NextResponse.json({ data: data.sort((a, b) => String(a.category_name).localeCompare(String(b.category_name)) || (Number((a as unknown as Row).rank) - Number((b as unknown as Row).rank))), periods })
+      }
+
+      // ── v2.51 — B-1: sub-contas institucionais (dono da instituição) ──
+      // Lista dos membros ESTUDANTE criados pela instituição, com turma,
+      // estado e nome. O dono vê apenas a SUA instituição (admin: params.institution_id).
+      case 'org_accounts': {
+        if (!uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const { data: insts } = await db().from('institutions').select('id, name, slug')
+        const instList = ((insts || []) as unknown as Row[])
+        let instId = ''
+        if (isAdmin && params.institution_id) instId = String(params.institution_id)
+        else {
+          const mine = instList.find((i) => String(i.owner_id) === uid)
+          if (!mine) return NextResponse.json({ error: 'Sem instituição própria' }, { status: 403 })
+          instId = String(mine.id)
+        }
+        const { data: members } = await db().from('institution_members')
+          .select('id, user_id, member_role, status, cohort, joined_at')
+          .eq('institution_id', instId)
+          .order('created_at', { ascending: false })
+          .limit(500)
+        const memberList = ((members || []) as unknown as Row[])
+        const profileIds = [...new Set(memberList.map((m) => String(m.user_id)))]
+        const { data: profiles } = profileIds.length
+          ? await db().from('profiles').select('id, full_name, email, avatar_base64, created_at, last_login').in('id', profileIds)
+          : { data: [] }
+        const data = memberList.map((m) => {
+          const p = ((profiles || []) as unknown as Row[]).find((x) => String(x.id) === String(m.user_id))
+          return {
+            id: m.id,
+            user_id: m.user_id,
+            member_role: m.member_role,
+            status: m.status,
+            cohort: m.cohort || '',
+            joined_at: m.joined_at,
+            full_name: p?.full_name || '—',
+            email: p?.email || '—',
+            avatar_base64: p?.avatar_base64 || null,
+            last_login: p?.last_login || null,
+          }
+        })
+        return NextResponse.json({ data, institution: { id: instId, name: String(instList.find((i) => String(i.id) === instId)?.name || '') } })
+      }
+
+      // ── v2.51 — B-2: inventário da loja (vendidos por item) ──
+      // Apenas contagens agregadas por item — nada de dados pessoais.
+      case 'shop_stock': {
+        const { data, error } = await db().from('shop_purchases').select('item_id')
+        if (error) return NextResponse.json({ data: [] })
+        const counts = new Map<string, number>()
+        for (const p of ((data || []) as { item_id: string }[])) {
+          counts.set(String(p.item_id), (counts.get(String(p.item_id)) || 0) + 1)
+        }
+        return NextResponse.json({ data: [...counts.entries()].map(([item_id, sold]) => ({ item_id, sold })) })
       }
 
       default:

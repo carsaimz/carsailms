@@ -1,3 +1,29 @@
+## [v2.51.0] — 2026-09-26
+
+### Novidades — Lote T completo (pedido do dono: "Continue com roadmap")
+- feat: **PWA offline shell (T-1)** — service worker com cache das páginas já visitadas (stale-while-revalidate com timeout de 3 s), cache-first para estáticos imutáveis, página de fallback `/offline.html` para navegar sem rede; `/api/` nunca é cacheada; registado globalmente no site (salta a app Cordova); instalável como app
+- feat: **moderação do Q&A (T-2)** — o admin vê e modera TODAS as dúvidas da plataforma em `admin/qa`: separadores todas/sem resposta/respondidas/ocultas (com contagem), pesquisa por dúvida/aluno/curso/aula, ocultar/mostrar sem apagar (coluna `hidden`), apagar individual e em MASSA (checkbox + seleção)
+- feat: **certificado de trilha em PDF (T-3)** — página de impressão dedicada `certificate/path/<serial>` (A4 paisagem, moldura laranja, QR + serial + URL de verificação) aberta pelo botão "Descarregar PDF" do cartão do certificado da trilha; o `window.print()` deixa de imprimir a página inteira
+- feat: **notificações do calendário (T-4)** — lembretes automáticos de aulas ao vivo e prazos de trabalhos: cron horário `/api/cron/calendar-reminders` (+ gatilho ao abrir o calendário) cria "Hoje: …" e "Falta 1 hora: …" de forma idempotente (índice único `notifications.dedupe_key`) e envia push (VAPID/FCM); botão "Correr lembretes do calendário agora" no admin para teste imediato
+- feat: **digest semanal (T-5)** — cron de segundas 08:00 `/api/cron/weekly-digest`: prazos da semana, aulas ao vivo, aulas novas publicadas e aviso de streak em risco; entra SEMPRE como notificação interna (dedupe por semana ISO) e o e-mail só sai com SMTP configurado (estado honesto `smtp_not_configured`); botão "Gerar e enviar o digest semanal agora" no admin
+
+### Novidades — Backlog implementado
+- feat: **sub-contas institucionais por turma (B-1)** — o dono da instituição (ou admin) cria contas de ESTUDANTE individualmente ou em lote (palavra-passe temporária ou link de configuração, e-mail de convite quando há SMTP), agrupa por turma (cohort), activa/suspende, reenvia convite e apaga — continuação das inscrições em lote da v2.22; painel novo "Contas de estudantes" na área da instituição
+- feat: **loja com inventário e coleções sazonais (B-2)** — stock limitado (badges "{n} restantes"/"Esgotado", compra bloqueada com 409 `sold_out`), coleções sazonais com prazo (badge "Até {data}", 410 `season_over` no fim) e etiqueta de coleção com filtro próprio na loja; tudo configurável no gestor da loja (stock ∞ por omissão)
+- feat: **emblemas mensais de categoria (B-3)** — pódio mensal por categoria: cron do dia 1 `/api/cron/category-champions` (ou botão "Fechar mês anterior" no admin, idempotente) coroa o top 3 de cada categoria (aulas concluídas ×10 + certificados ×100) com medalhas ouro/prata/bronze, notifica os vencedores e atribui o emblema `cat_champ` ao 1.º; pódio com histórico por período na página de conquistas
+- feat: **sugestão de resposta do CarsaiBot no Q&A (B-5)** — no cartão "Dúvidas dos alunos", o formador pede uma sugestão de resposta gerada a partir dos materiais do curso (RAG via `knowledge_chunks` + IA) e aprova-a editando antes de publicar
+
+### Correcções
+- fix: **5 erros de TypeScript do lote T reparados** (a sessão anterior commitou sem validar): `getSmtpConfig()` sem argumento, `rank` na ordenação do pódio, `t()` sem parâmetros (padrão `.replace('{n}', …)`), prop `src` no `B64Image` do pódio e interpolação de `qaMod.confirmBulk`
+- fix: **o script de auditoria i18n só via a 1.ª chave por linha** — o regex usava `.exec()` em vez de varrimento global e escondia chaves usadas em ternários (`t('a') : t('b')`); com o bug corrigido, 65 chaves em falta foram detectadas e TODAS adicionadas
+
+### Técnico
+- feat: schema v2.51 — `lesson_qa.hidden` + índice, `notifications.dedupe_key` + índice único parcial, `shop_items.stock_total/limited_until/collection` + constraint e índice, `institution_members.member_role` passa a aceitar 'student' + coluna `cohort` + índice, tabela `category_champions` + emblema `cat_champ` — **RE-APLICA O SCHEMA** (Admin → Base de dados → "Reparar schema")
+- feat: API — views novas `qa_moderation` (admin), `category_champions` (histórico por período) e `shop_stock`; extracção de `src/lib/push-send.ts` (VAPID + FCM) e `src/lib/calendar-reminders.ts`; rotas `/api/org-accounts` e `/api/qa-suggest` (RAG + IA); `/api/data` aceita `hidden` no `lesson_qa` (admin/dono do curso, sem tocar em answered_at)
+- chore: **38 imagens de preview antigas removidas do repositório** (download/*.png) a pedido do dono — não têm utilidade
+- chore: i18n — +70 chaves × 8 línguas (orgAcc.*, qaMod.*, qa.suggest*, pc.print*, pod.*, shop.*, ad.cron*/digest*, gm.ptsShort); i18n-check 0 em falta e auditoria de uso 0 usadas-não-definidas
+- chore: bump 2.51.0 (`android-versionCode` 25100)
+
 ## [v2.50.0] — 2026-09-26
 
 ### Novidades — Lote S completo (pedido do dono: "Continue com lote S e backlog")

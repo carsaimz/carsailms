@@ -17,6 +17,18 @@
 
 ## ✅ Completed
 
+### v2.51 — Lote T complete + backlog: PWA offline, Q&A moderation, path-certificate PDF, calendar reminders, weekly digest, institutional sub-accounts, shop inventory, monthly podium, CarsaiBot in Q&A (2026-09-26)
+- [x] **PWA offline shell (T-1)**: service worker caching visited pages (3 s SWR) + `/offline.html` fallback; cache-first statics; `/api/` never cached; registered site-wide (skips Cordova)
+- [x] **Q&A moderation (T-2)**: `admin/qa` with tabs (all/unanswered/answered/hidden), search, hide/show (`hidden` column), single and bulk delete
+- [x] **Path certificate PDF (T-3)**: dedicated print page `certificate/path/<serial>` (landscape A4, QR + serial + verification URL)
+- [x] **Calendar notifications (T-4)**: hourly cron + lazy trigger when the calendar opens + admin manual button; idempotent "Today" / "1 hour left" (`dedupe_key`) with push
+- [x] **Weekly digest (T-5)**: Mondays 08:00 cron + admin manual button; always an in-app notification (ISO-week dedupe), email only with SMTP (honest `smtp_not_configured` status)
+- [x] **Institutional sub-accounts (B-1)**: create students single/bulk, cohort grouping, activate/suspend, resend invite, delete — new "Student accounts" panel in the organisation area
+- [x] **Shop inventory (B-2)**: limited stock (left/sold out, 409), seasonal collections with deadline (410) and collection filter
+- [x] **Monthly category badges (B-3)**: top-3 podium per category (day-1 cron + "Close previous month" button), winner notifications, `cat_champ` badge for 1st place
+- [x] **CarsaiBot in Q&A (B-5)**: answer suggestion via course-material RAG (`knowledge_chunks` + AI), approved by the instructor before publishing
+- [x] **Hygiene and quality**: 38 preview images removed from the repo (owner request); i18n auditor fixed (it only scanned the 1st key per line) and 65 missing keys detected + added ×8 languages; 5 TypeScript errors from the batch repaired
+
 ### v2.50 — Batch S complete + partial backlog + translation audit (2026-09-26)
 - [x] **Per-lesson Q&A**: "Lesson Q&A" panel in the classroom (enrolled student asks, course owner/admin answers in the lesson manager), unanswered highlighted, automatic two-way notifications, authors can delete their own unanswered question (new `lesson_qa` table)
 - [x] **Student notebook**: private per-lesson notes with autosave + search across course notes with a jump to the lesson (new `lesson_notes` table, owner-only)
@@ -214,34 +226,32 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.50 roadmap)
+## 🔜 Next up (v2.51 roadmap)
 
-> **Batch S SHIPPED in v2.50**: per-lesson Q&A, student notebook, monthly calendar, instructor reports with CSV, QR certificates at `/verify/<serial>` and path coupons — see "Completed".
-> **Backlog partially shipped in v2.50**: unified global search, "next course" recommendation and category ranking. What remains depends on credentials or is too large for one batch.
-> From the previous roadmap closed at v2.49: schema re-import became periodic ("Repair schema" card in Admin), real Supabase in production all along, initial content in production, MZN/USD rate configurable since v2.33, player shipped in v2.49.
+> **Lote T SHIPPED in v2.51**: PWA offline shell, Q&A moderation, path-certificate PDF, calendar notifications and weekly digest (each with a manual admin button) — see "Completed".
+> **Backlog shipped in v2.51**: institutional sub-accounts per cohort, shop inventory/seasonal collections, monthly category badges and CarsaiBot answer suggestions in Q&A. What remains in the backlog depends on an own AI provider.
+> Cron note: real cron frequency depends on the Vercel plan (Hobby clamps frequency); for instant testing use the manual admin buttons (reminders, digest, close podium) — the calendar also fires reminders when opened.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Re-apply the v2.50 schema** (Admin → Database → "Repair schema") — creates the `lesson_qa` and `lesson_notes` tables and the `coupons.path_id` column that enable Q&A, the notebook and path coupons
-- [ ] Paste SMTP credentials (Gmail app-password) in **Settings → Email** + "Test SMTP" — unlocks transactional email and the end-to-end password-recovery test
-- [ ] Enter real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in **Settings → Payments** (checkout/confirm/webhook chain ready since v2.18; 100% coupons already grant automatic free enrolment)
-- [ ] (Optional) AI provider with your own key in **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — tip: OpenRouter has `:free` models
-- [ ] Confirm icons in the next Android build (depends on the Actions rerun once the GitHub storage incident ends)
-- [ ] Test the password-recovery flow end-to-end with real SMTP
-- [ ] (Future) iOS app (Cordova) when there is an Apple Developer account
+- [ ] **Re-apply the v2.51 schema** (Admin → Database → "Repair schema") — enables Q&A moderation (`hidden`), notification dedupe, shop inventory (stock/collections), the monthly podium (`category_champions` + `cat_champ`), institutional cohorts (`cohort`) and reminders
+- [ ] Paste SMTP credentials (Gmail app-password) at **Settings → Email** + "Test SMTP" — unlocks transactional emails, the weekly digest email delivery and the end-to-end password reset test
+- [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola at **Settings → Payments** (the checkout/confirm/webhook chain has been ready since v2.18)
+- [ ] (Optional) Own AI provider at **Settings → Chatbot** or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel — unlocks automatic subtitles and richer CarsaiBot suggestions (OpenRouter has `:free` models)
+- [ ] Confirm icons on the next Android build (Actions rerun once the GitHub storage incident ends — APK/AAB 2.47–2.51 pending rerun, NO new push needed)
+- [ ] Test password recovery end-to-end with real SMTP
+- [ ] (Future) iOS app (Cordova) once there is an Apple Developer account
 
-### 📦 Batch T — proposed next delivery
-- [ ] **PWA offline shell**: service worker caching visited pages + offline fallback page (installable and browsable without network)
-- [ ] **Weekly e-mail digest** (needs SMTP): week's deadlines, streak at risk, news from enrolled courses
-- [ ] **Q&A moderation panel**: next to the instructor's answers, the admin sees and moderates every question platform-wide (bulk hide/delete)
-- [ ] **Path certificate PDF download** (beyond the profile card, QR already included)
-- [ ] **Calendar notifications**: reminder on the day and 1 hour before live lessons (push + in-app notifications)
+### 📦 Lote U — proposal for the next release
+- [ ] **Export the calendar as .ics** — "Add to calendar" button on the student calendar (server-generated file, no external credentials)
+- [ ] **Push on the weekly digest** — in addition to the in-app notification and the email
+- [ ] **Quick lesson rating** — 👍/👎 in the player, aggregated into instructor reports (satisfaction column)
+- [ ] **Study heat map** — active days of the month on the student dashboard (GitHub style)
 
-### 🧪 Next-phase backlog (prioritised ideas)
-- [ ] AI-generated subtitles for direct videos (depends on an AI provider)
-- [ ] Institutional account management (sub-accounts/roles per class) — continuation of bulk-enroll v2.22
-- [ ] Shop: seasonal items/limited collections with real inventory (scarcity)
-- [ ] Monthly category badges (top 3 per category each month)
-- [ ] CarsaiBot suggested answers in Q&A (draft answer from `knowledge_chunks` for the instructor to approve)
+### 🧪 Backlog for the next phase (prioritised ideas)
+- [ ] Automatic AI subtitles for direct videos (depends on an AI provider)
+- [ ] AI-assisted Q&A moderation (flag sensitive content before the instructor sees it)
+- [ ] Item bundles and achievement rewards in the shop
+- [ ] Email digest for INSTRUCTORS (new enrolments, unanswered questions, weekly ratings)
 
 ---
 

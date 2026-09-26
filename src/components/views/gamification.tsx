@@ -306,6 +306,9 @@ export function AchievementsPage() {
         </CardContent>
       </Card>
 
+      {/* v2.51 — B-3: pódio mensal por categoria (top 3 do último mês fechado) */}
+      <CategoryPodium />
+
       {/* Catálogo completo — v2.47: filtros (todas/conquistadas/bloqueadas) com contagem */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -357,6 +360,79 @@ export function AchievementsPage() {
               })}
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+// ─── v2.51 — B-3: pódio mensal por categoria ────────────────────
+// Top 3 de cada categoria de cursos no último mês fechado (calculado pelo
+// cron category-champions ou pelo botão manual do admin). Mostra medalhas
+// de ouro/prata/bronze por categoria, com selector de período histórico.
+interface ChampRow {
+  id: string; period_ym: string; category_id: string; user_id: string
+  rank: number; points: number; lessons_done: number; courses_done: number
+  user_name: string; user_avatar: string | null
+  category_name: string; category_icon: string
+}
+const MEDAL_OF = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉')
+
+function CategoryPodium() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<ChampRow[] | null>(null)
+  const [periods, setPeriods] = useState<string[]>([])
+  const [period, setPeriod] = useState('')
+
+  useEffect(() => {
+    api.view<{ data: ChampRow[]; periods: string[] }>('category_champions')
+      .then((r) => {
+        setPeriods(r.data.periods || [])
+        setPeriod(r.data.periods?.[0] || '')
+        setRows(r.data.data || [])
+      })
+      .catch(() => setRows([]))
+  }, [])
+
+  if (rows === null) return <Loading />
+  if (rows.length === 0) return null // sem pódios fechados ainda — secção escondida
+  const byCat = new Map<string, ChampRow[]>()
+  for (const r of rows) {
+    if (!byCat.has(r.category_name)) byCat.set(r.category_name, [])
+    byCat.get(r.category_name)!.push(r)
+  }
+  return (
+    <div className="space-y-3" data-testid="category-podium">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-lg flex items-center gap-2"><Crown className="w-5 h-5 text-amber-500" /> {t('pod.title')}</h2>
+        {periods.length > 1 && (
+          <select value={period} onChange={(e) => setPeriod(e.target.value)}
+            className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-period">
+            {periods.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">{t('pod.hint')}</p>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[...byCat.entries()].filter(([name]) => rows.some((r) => r.category_name === name && r.period_ym === period)).map(([catName, list]) => (
+          <Card key={catName} className="py-0" data-testid={`podium-${catName}`}>
+            <CardContent className="p-4 space-y-2.5">
+              <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
+              {list
+                .filter((r) => r.period_ym === period)
+                .sort((a, b) => a.rank - b.rank)
+                .map((r) => (
+                  <div key={r.id} className="flex items-center gap-2 text-sm">
+                    <span className="w-6 text-center">{MEDAL_OF(r.rank)}</span>
+                    {r.user_avatar
+                      ? <B64Image src={r.user_avatar} alt={r.user_name} className="w-6 h-6 rounded-full object-cover" />
+                      : <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">{(r.user_name || '?').slice(0, 1).toUpperCase()}</span>}
+                    <span className="truncate flex-1 font-medium">{r.user_name}</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
+                  </div>
+                ))}
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </div>
   )

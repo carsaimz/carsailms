@@ -3025,5 +3025,77 @@ alter table coupons add column if not exists path_id uuid references learning_pa
 create index if not exists idx_coupons_path on coupons(path_id) where path_id is not null;
 
 -- ============================================================
+-- v2.51 — Lote T: moderação Q&A · inventário da loja · pódio
+--         mensal por categoria · sub-contas institucionais ·
+--         lembretes do calendário (dedupe de notificações)
+-- ============================================================
+
+-- ── T-2: Moderação do Q&A — ocultar sem apagar ──────────────
+-- Admin (ou formador dono) oculta uma dúvida: deixa de aparecer
+-- na aula e no gestor do formador; fica visível no painel de
+-- moderação para restaurar/apagar em massa.
+alter table lesson_qa add column if not exists hidden boolean not null default false;
+create index if not exists idx_lesson_qa_hidden on lesson_qa(hidden);
+
+-- ── T-4: Lembretes do calendário — dedupe de notificações ───
+-- ensureCalendarReminders cria "Hoje: aula X" / "Falta 1h: X" de
+-- forma idempotente: a chave única impede duplicados mesmo com
+-- chamadas concorrentes (lazy + cron).
+alter table notifications add column if not exists dedupe_key text;
+create unique index if not exists notifications_dedupe_key
+  on notifications(dedupe_key) where dedupe_key is not null;
+
+-- ── B-2: Loja — edições limitadas e sazonais ────────────────
+-- stock_total null = ilimitado; vendidos = count(shop_purchases).
+-- limited_until = coleção sazonal (deixa de ser comprável depois).
+-- collection = etiqueta de coleção/edição (ex.: "Natal 2026").
+alter table shop_items add column if not exists stock_total integer;
+alter table shop_items add column if not exists limited_until timestamptz;
+alter table shop_items add column if not exists collection text;
+create index if not exists idx_shop_items_collection on shop_items(collection) where collection is not null;
+alter table shop_items add constraint shop_items_stock_check check (stock_total is null or stock_total > 0);
+
+-- ── B-1: Sub-contas institucionais por turma ────────────────
+-- O dono da instituição cria contas de ESTUDANTE para as suas
+-- turmas (continuação do bulk-enroll v2.22) — member_role passa
+-- a aceitar 'student' e ganha etiqueta de turma (cohort).
+alter table institution_members drop constraint if exists institution_members_member_role_check;
+alter table institution_members add constraint institution_members_member_role_check
+  check (member_role in ('owner','instructor','student'));
+alter table institution_members add column if not exists cohort text;
+create index if not exists idx_inst_members_cohort on institution_members(institution_id, cohort);
+
+-- ── B-4: Pódio mensal por categoria (top 3 do mês) ──────────
+-- Fechado no 1.º dia do mês seguinte (cron) ou manualmente pelo
+-- admin: pontuação = aulas completadas ×10 + cursos concluídos
+-- ×100 nos cursos da categoria, durante o mês anterior.
+create table if not exists category_champions (
+  id uuid primary key default uuid_generate_v4(),
+  period_ym text not null,                 -- 'YYYY-MM' (mês a que se refere)
+  category_id uuid not null references categories(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  rank int not null check (rank in (1,2,3)),
+  points int not null default 0,
+  lessons_done int not null default 0,
+  courses_done int not null default 0,
+  awarded_at timestamptz not null default now(),
+  unique(period_ym, category_id, rank)
+);
+create index if not exists idx_cat_champ_period on category_champions(period_ym);
+create index if not exists idx_cat_champ_user on category_champions(user_id);
+alter table category_champions enable row level security;
+drop policy if exists "cc_select" on category_champions;
+create policy "cc_select" on category_champions for select using (true);
+drop policy if exists "cc_insert" on category_champions;
+create policy "cc_insert" on category_champions for insert with check (public.is_admin());
+drop policy if exists "cc_delete" on category_champions;
+create policy "cc_delete" on category_champions for delete using (public.is_admin());
+
+-- Badge do campeão mensal (concedida ao 1.º lugar de cada categoria)
+insert into badges (code, name, description, icon, points_required, auto_award)
+values ('cat_champ', 'Campeão mensal de categoria', '1.º lugar do pódio mensal de uma categoria de cursos', 'crown', 0, false)
+on conflict (code) do nothing;
+
+-- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

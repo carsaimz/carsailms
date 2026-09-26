@@ -186,6 +186,11 @@
   .print-area, .print-area * { color: #000 !important; }
   .print-area { box-shadow: none !important; border: 0 !important; }
   .print-break { break-inside: avoid; }
+  /* v2.51 — T-3: certificado de trilha — só o cartão (.cert-print) sai no PDF */
+  html.print-cert * { visibility: hidden !important; }
+  html.print-cert .cert-print, html.print-cert .cert-print * { visibility: visible !important; }
+  html.print-cert .cert-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+  html.print-cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* ─── v2.18: Anúncios (AdSlot) ──────────────────────────────── */

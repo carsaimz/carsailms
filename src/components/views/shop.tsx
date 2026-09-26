@@ -91,6 +91,8 @@ export function ShopPage() {
   const [q, setQ] = useState('')
   const [rarity, setRarity] = useState('all')
   const [category, setCategory] = useState('all')
+  // v2.51 — B-2: filtro por coleção (edições limitadas/sazonais)
+  const [collection, setCollection] = useState('all')
   const [sort, setSort] = useState('price_asc')
   const [animOnly, setAnimOnly] = useState(false)
   const [ownedOnly, setOwnedOnly] = useState(false)
@@ -103,12 +105,14 @@ export function ShopPage() {
 
   const load = useCallback(async () => {
     try {
-      const [it, pt, mc] = await Promise.all([
+      const [it, pt, mc, st] = await Promise.all([
         api.data<ShopItem>({ op: 'select', table: 'shop_items', filters: [{ op: 'eq', col: 'is_active', val: true }], order: { col: 'price_points', ascending: true } }),
         api.data<{ points: number }>({ op: 'select', table: 'user_points', filters: [{ op: 'eq', col: 'user_id', val: profile?.id || '' }], single: true }),
         api.view<MyCosmetics>('my_cosmetics'),
+        api.view<{ item_id: string; sold: number }[]>('shop_stock'),
       ])
-      setItems((it.data as unknown as ShopItem[]) || [])
+      const soldMap = new Map((st.data || []).map((s) => [String(s.item_id), Number(s.sold)]))
+      setItems((((it.data as unknown as ShopItem[]) || []).map((i) => ({ ...i, sold_count: soldMap.get(String(i.id)) || 0 }))))
       setPoints(Number((pt.data as unknown as { points: number } | null)?.points || 0))
       setMine(mc.data || null)
     } catch { setItems([]) }
@@ -156,7 +160,9 @@ export function ShopPage() {
     let list = itemsOf(kind)
     const cats = [...new Set(list.map((i) => i.category).filter(Boolean) as string[])]
     const shapes = [...new Set(list.map((i) => i.shape).filter(Boolean) as string[])]
+    const colls = [...new Set(list.map((i) => i.collection).filter(Boolean) as string[])]
     if (category !== 'all' && cats.includes(category)) list = list.filter((i) => i.category === category)
+    if (collection !== 'all' && colls.includes(collection)) list = list.filter((i) => i.collection === collection)
     if (rarity !== 'all') list = list.filter((i) => i.rarity === rarity)
     if (shapeF !== 'all' && shapes.includes(shapeF)) list = list.filter((i) => i.shape === shapeF)
     if (q.trim()) {
@@ -176,7 +182,7 @@ export function ShopPage() {
       if (sort === 'newest') return String(b.created_at || '').localeCompare(String(a.created_at || ''))
       return a.price_points - b.price_points
     })
-    return { list, cats, shapes }
+    return { list, cats, shapes, colls }
   }
 
   const grid = (list: ShopItem[]) => {
@@ -188,6 +194,11 @@ export function ShopPage() {
           {list.map((item) => {
             const owned = ownedIds.has(item.id)
             const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : item.kind === 'cover' ? mine?.equipped_cover_id === item.id : false
+            // v2.51 — B-2: inventário (stock) + janela sazonal
+            const seasonOver = !!(item.limited_until && new Date(item.limited_until).getTime() < Date.now())
+            const soldOut = item.stock_total != null && (item.stock_total <= 0 || (item.sold_count ?? 0) >= item.stock_total)
+            const left = item.stock_total != null ? Math.max(0, item.stock_total - (item.sold_count ?? 0)) : null
+            const locked = seasonOver || (soldOut && !owned)
             return (
               <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
                 <CardContent className="p-4 flex-1 flex flex-col">
@@ -202,6 +213,16 @@ export function ShopPage() {
                   </div>
                   <ItemPreview item={item} />
                   <div className="mt-auto space-y-2">
+                    {/* v2.51 — B-2: coleção + restantes/esgotado/sazonal */}
+                    {(item.collection || item.stock_total != null || item.limited_until) && (
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        {item.collection && <Badge variant="outline" className="text-[9px] px-1.5 border-orange-500/40 text-orange-600">{t('shop.collection')}: {item.collection}</Badge>}
+                        {item.limited_until && !seasonOver && <Badge variant="outline" className="text-[9px] px-1.5 border-sky-500/40 text-sky-600">{t('shop.limitedUntil')} {new Date(item.limited_until).toLocaleDateString()}</Badge>}
+                        {item.stock_total != null && !soldOut && <Badge variant="outline" className="text-[9px] px-1.5 border-rose-500/40 text-rose-600">{left} {t('shop.left')}</Badge>}
+                        {soldOut && <Badge className="text-[9px] px-1.5 bg-stone-500 text-white border-0">{t('shop.soldOut')}</Badge>}
+                        {seasonOver && <Badge className="text-[9px] px-1.5 bg-stone-500 text-white border-0">{t('shop.seasonOver')}</Badge>}
+                      </div>
+                    )}
                     {item.category && <p className="text-center text-[11px] text-muted-foreground"><Gem className="w-3 h-3 inline mr-1 -mt-0.5" />{item.category}</p>}
                     <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
                     {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
@@ -219,9 +240,9 @@ export function ShopPage() {
                         </Button>
                       )
                     ) : (
-                      <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points} data-testid={`shop-buy-${item.id}`}>
+                      <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points || locked} data-testid={`shop-buy-${item.id}`}>
                         {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
-                        {(points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
+                        {locked ? t('shop.soldOut') : (points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
                       </Button>
                     )}
                   </div>
@@ -268,6 +289,14 @@ export function ShopPage() {
                   <SelectContent>
                     <SelectItem value="all">{t('shop.all')}</SelectItem>
                     {applyFilters(tab).cats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {/* v2.51 — B-2: filtro por coleção */}
+                <Select value={collection} onValueChange={setCollection}>
+                  <SelectTrigger data-testid="shop-filter-collection"><SelectValue placeholder={t('shop.collection')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('shop.all')}</SelectItem>
+                    {applyFilters(tab).colls.map((ch) => <SelectItem key={ch} value={ch}>{ch}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={rarity} onValueChange={setRarity}>
@@ -353,7 +382,7 @@ export function ShopPage() {
 }
 
 // ─── Admin: CRUD de itens + atribuição manual ────────────────
-const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true, shape: 'pill', animation: 'none', media_url: null as string | null, text_color: null as string | null, category: '' as string }
+const EMPTY_FORM = { kind: 'tag' as ShopKind, name: '', description: '', icon: '✨', color_from: '#f97316', color_to: '#e11d48', rarity: 'common' as ShopRarity, price_points: 100, duration_days: 30, vip_only: false, is_active: true, shape: 'pill', animation: 'none', media_url: null as string | null, text_color: null as string | null, category: '' as string, stock_total: '' as string | number, limited_until: '', collection: '' }
 
 const SHAPES_TAG = ['pill', 'rounded', 'square', 'hexagon', 'shield']
 const SHAPES_FRAME = ['ring', 'square', 'hexagon']
@@ -393,7 +422,7 @@ export function ShopAdmin() {
     setBusy(true)
     try {
       const shape = form.kind === 'frame' && form.shape === 'pill' ? 'ring' : form.shape
-      const payload = { ...form, shape, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null, media_url: form.media_url || null, text_color: form.kind === 'tag' ? (form.text_color || null) : null, category: form.category?.trim() || null }
+      const payload = { ...form, shape, name: form.name.trim(), description: form.description.trim() || null, price_points: Number(form.price_points) || 0, duration_days: form.kind === 'vip' ? Number(form.duration_days) || 30 : null, media_url: form.media_url || null, text_color: form.kind === 'tag' ? (form.text_color || null) : null, category: form.category?.trim() || null, stock_total: form.stock_total === '' || form.stock_total == null ? null : Math.max(0, Number(form.stock_total)), limited_until: form.limited_until ? new Date(form.limited_until).toISOString() : null, collection: form.collection?.trim() || null }
       if (editId) await api.data({ op: 'update', table: 'shop_items', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'shop_items', payload })
       toast.success(t('c.saved'))
@@ -478,7 +507,7 @@ export function ShopAdmin() {
                     {item.media_url && <Badge variant="outline" className="text-[9px] px-1.5">GIF</Badge>}
                   </div>
                   <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null, category: item.category || '' } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
+                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null, category: item.category || '', stock_total: item.stock_total ?? '', limited_until: item.limited_until ? String(item.limited_until).slice(0, 10) : '', collection: item.collection || '' } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
@@ -530,6 +559,13 @@ export function ShopAdmin() {
             <div><Label>{t('shop.description')}</Label><Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1.5" /></div>
             {/* v2.29: categoria (ex.: "Natal", "Gaming", "Estações") — alimenta os filtros da loja */}
             <div><Label>{t('shop.category')}</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="mt-1.5" placeholder={t('shop.categoryPh')} maxLength={30} /></div>
+            {/* v2.51 — B-2: edição limitada/sazonal — inventário, prazo e coleção */}
+            <div className="grid grid-cols-3 gap-3">
+              <div><Label>{t('shop.stock')}</Label><Input type="number" min="0" value={form.stock_total} onChange={(e) => setForm({ ...form, stock_total: e.target.value === '' ? '' : Number(e.target.value) })} className="mt-1.5" placeholder="∞" data-testid="shop-stock" /></div>
+              <div><Label>{t('shop.limitedUntil')}</Label><Input type="date" value={form.limited_until} onChange={(e) => setForm({ ...form, limited_until: e.target.value })} className="mt-1.5" /></div>
+              <div><Label>{t('shop.collection')}</Label><Input value={form.collection} onChange={(e) => setForm({ ...form, collection: e.target.value })} className="mt-1.5" placeholder={t('shop.collectionPh')} maxLength={30} /></div>
+            </div>
+            <p className="text-[11px] text-muted-foreground">{t('shop.stockHint')}</p>
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label>{t('shop.colorFrom')}</Label>
