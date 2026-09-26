@@ -1495,3 +1495,26 @@ Stage Summary:
 - CI/Actions: reruns de android/windows-build pendentes desde o incidente de storage (2.47–2.50)
 - PROVA EM PRODUÇÃO (cb9331b): /api/health = 2.50.0 db ok; global_search 'prog' → cursos (Programação em PHP…), trilha (Desenvolvimento web e programação), aulas com excerto do knowledge_chunks; leaderboard_category 'Programação' → top com Carimo Saide Mpinda; /verify/CAR-DEMO-123 → HTTP 200 (SPA abre VerifyPage com serial); student_calendar/next_course_rec/lesson_qa_list → vazio honesto p/ convidado, instructor_reports → "Sem permissão" (403) — nenhum 500
 - GitHub Actions (SHA cb9331b): MESMO incidente de storage (jobs com 0 steps reais a falhar cedo; ci job "Qualidade" steps: 0) — reruns de android/windows/ci para quando o GitHub sarar; Vercel Git integration fez o deploy real (~1 min)
+
+---
+Task ID: 58
+Agent: Super Z (main)
+Task: v2.51.0 — "Continue com roadmap" + apagar imagens de preview do ambiente
+
+Work Log:
+- Estado retomado: a sessão anterior tinha commitado LOCALMENTE (2bcfbee, mensagem enganosa "docs: worklog 57", nunca pushed) TODO o Lote T + backlog B-1/B-2/B-3/B-5 (27 ficheiros, +1795 linhas: sw.js offline shell, offline.html, crons calendar-reminders/weekly-digest/category-champions, /api/org-accounts, /api/qa-suggest, QAModerationPage, PathCertificatePrintPage, stock da loja, pódio mensal, push-send.ts, calendar-reminders.ts, schema +72, vercel.json +3 crons) — mas SEM i18n (65 chaves em falta), SEM bump, SEM docs, e com 5 erros de TS não validados
+- git: origin/main = 7443b1f (v2.50.0, produção); resolução = git reset --soft origin/main + commit único limpo; 2bcfbee ficou órfão
+- IMAGENS: git rm dos 38 PNGs de preview em download/ (pedido do dono — "não têm utilidade"); ficam README.md + SQL; os restantes PNGs (assets/, public/, res/, www/, src/) são assets da app e ficam
+- AUDITOR i18n CORRIGIDO (scripts/i18n_usage_audit.mjs): regex .exec() só apanhava a 1.ª t() por linha → varrimento global; 65 chaves em falta detectadas (antes 56)
+- 5 erros de TS reparados: weekly-digest getSmtpConfig() sem argumento; views/route.ts rank no sort do pódio via cast (a as unknown as Row); admin.tsx t('qaMod.confirmBulk') → .replace('{n}', …) (t() não suporta params); gamification B64Image src em vez de data; NOTA: "const tml, setHtml" parecia corrupção mas era DISTORÇÃO DE EXIBIÇÃO do output das tools (engolia sequências tipo "[h") — hex dump provou o ficheiro correcto; usar tsc/build como verdade de terreno
+- Extra: 2 botões manuais no admin — NotificationsAdmin "Correr lembretes do calendário agora" (POST /api/cron/calendar-reminders, toast com {r}/{c}/{p}) e EmailAdmin "Gerar e enviar o digest semanal agora" (POST /api/cron/weekly-digest, aviso honesto ad.digestNoSmtp se SMTP em falta); inserção via python com âncoras + brace matching
+- i18n: scripts/i18n_v251.py — 70 chaves ×8 línguas (gm.ptsShort; pod.* ×5; orgAcc.* ×22; qa.suggest* ×4; qaMod.* ×17; pc.print* ×8; shop.* ×8; ad.cronReminders/digest* ×5), âncoras gm.actCertificate/org.action/qa.instructorTitle/cal.noItems/pc.request/shop.categoryPh/ad.couponAnyPath todas [3,3,2], mapeamento (ficheiro,ocorrência)→língua correcto; PT 2406→2476
+- Bump 2.51.0 ×5 (versionCode 25100); CHANGELOG ×2; ROADMAP ×2 (v2.51 no Concluído; nova secção pendente = acções do dono + Lote U (.ics, push no digest, 👍/👎 por aula, heatmap) + backlog)
+- Validação: i18n-check 0 em falta ×8; usage audit 0 usadas-não-definidas; tsc 0; eslint 0 erros (1 warning pré-existente); npm run build OK
+- Push 1a60cf6 + tag v2.51.0 → Actions: runs criados mas falham em segundos com 0 passos reais (MESMO incidente de storage desde 2.47) — sem novo push para isto
+- NOVO PROBLEMA: a integração Git da Vercel NÃO criou deployment para 1a60cf6 nem para o push de resgate 9a66c42 (push vazio) — webhooks GitHub→Vercel em baixo pelo mesmo incidente; /api/health continua 2.50.0 (estável); ACÇÃO DO DONO: Vercel (browser do telemóvel) → Deployments → Redeploy do commit 1a60cf6, OU GitHub app → workflow deploy-vercel → Run workflow (production=true) quando o Actions sarar; só depois: Admin → Base de dados → "Reparar schema" (v2.51)
+
+Stage Summary:
+- v2.51.0 COMPLETA E PUSHED (1a60cf6 + tag): Lote T 5/5 + backlog 4/5 + botões manuais + i18n íntegro + imagens de preview apagadas; Lote U proposto no novo roadmap
+- Produção AINDA em 2.50.0 — deploy bloqueado pelo incidente GitHub (webhooks em baixo), não por código; re-aplicar schema só APÓS o deploy
+- APK/AAB 2.47–2.51: reruns pendentes quando o GitHub sarar; CI/deploy-vercel inúteis durante o incidente
