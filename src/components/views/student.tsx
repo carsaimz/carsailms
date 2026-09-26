@@ -7,7 +7,7 @@ import {
   Upload, Download, Printer, Send, Plus, GraduationCap, TrendingUp, Trophy, Eye, Star, Gauge, TicketPercent,
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
-  MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb,
+  MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
+import { apiUrl, authHeaders } from '@/lib/app-shell'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
@@ -48,6 +49,8 @@ export function StudentDashboard() {
   const [favs, setFavs] = useState<{ id: string; course_id: string; course: { id: string; title: string; slug?: string; price: number; discount_price: number | null; currency: string; is_free: boolean; short_description?: string | null } | null }[]>([])
   // v2.50 — Backlog: recomendação "próximo curso" (trilha → categoria → destaque)
   const [rec, setRec] = useState<{ id: string; title: string; short_description?: string | null; thumbnail_base64?: string | null; is_free: boolean; price: number; discount_price: number | null; level: string; lesson_min: number; source: string; path_title: string | null } | null | undefined>(undefined)
+  // v2.52 — U-4: mapa de calor de estudo (últimos 35 dias)
+  const [heat, setHeat] = useState<{ days: { date: string; count: number }[]; active_days: number; total: number } | null>(null)
 
   useEffect(() => {
     if (!profile) return
@@ -60,6 +63,8 @@ export function StudentDashboard() {
     api.view<typeof favs>('wishlist_mine').then((r) => setFavs(r.data || [])).catch(() => setFavs([]))
     // v2.50 — Backlog: recomendação do próximo curso (silencioso)
     api.view<NonNullable<typeof rec>>('next_course_rec').then((r) => setRec(r.data || null)).catch(() => setRec(null))
+    // v2.52 — U-4: mapa de calor de estudo (silencioso)
+    api.view<NonNullable<typeof heat>>('study_heatmap').then((r) => setHeat(r.data || null)).catch(() => setHeat(null))
   }, [profile])
 
   if (!profile) return <Empty title="Sessão necessária" />
@@ -142,6 +147,33 @@ export function StudentDashboard() {
           </div>
           <Progress value={globalPct} className="h-2" />
           <p className="text-xs text-muted-foreground">{t('st.globalProgressHint').replace('{done}', String(doneLessons)).replace('{total}', String(totalLessons))}</p>
+        </div>
+      )}
+
+      {/* v2.52 — U-4: mapa de calor de estudo (dias activos nos últimos 35 dias, estilo GitHub) */}
+      {heat && heat.total > 0 && (
+        <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="study-heatmap">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-sm font-semibold flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-500" /> {t('hm.title')}</p>
+            <span className="text-xs text-muted-foreground">{t('hm.hint').replace('{n}', String(heat.active_days))}</span>
+          </div>
+          <div className="grid grid-flow-col grid-rows-7 gap-[3px] w-max" data-testid="heatmap-grid">
+            {heat.days.map((d) => (
+              <span
+                key={d.date}
+                title={`${d.date}: ${d.count}`}
+                className={`w-3 h-3 rounded-[3px] ${d.count === 0 ? 'bg-secondary' : d.count < 2 ? 'bg-orange-500/30' : d.count < 4 ? 'bg-orange-500/60' : 'bg-orange-500'}`}
+              />
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+            {t('hm.less')}
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-secondary inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500/30 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500/60 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500 inline-block" />
+            {t('hm.more')}
+          </p>
         </div>
       )}
 
@@ -880,6 +912,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               )}
             </CardContent>
           </Card>
+
+          {/* v2.52 — U-3: avaliação rápida da aula (👍/👎) */}
+          <LessonRating courseId={courseId || ''} lessonId={lesson.id} />
 
           {/* v2.50 — S-1 + S-2: dúvidas da aula (comunidade) + caderno privado */}
           <div className="grid md:grid-cols-2 gap-5" data-testid="lesson-qa-notes">
@@ -2586,6 +2621,71 @@ export function StudentLive() {
   )
 }
 
+// ─── v2.52 — U-3: avaliação rápida por aula (👍/👎 no player) ───
+// Um voto por (aula, estudante): clicar no mesmo voto REMOVE-o; clicar
+// no outro TROCA-o. O agregado aparece nos relatórios do formador.
+type RatingSummary = { up: number; down: number; mine: number | null }
+
+export function LessonRating({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [sum, setSum] = useState<RatingSummary | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback((lid: string) => {
+    if (!profile || !lid) return
+    api.view<RatingSummary>('lesson_ratings_summary', { lesson_id: lid }).then((r) => setSum(r.data || { up: 0, down: 0, mine: null })).catch(() => setSum(null))
+  }, [profile])
+
+  useEffect(() => { setSum(null); load(lessonId) }, [lessonId, load])
+
+  const vote = async (value: 1 | -1) => {
+    if (busy || !profile) return
+    setBusy(true)
+    try {
+      if (sum?.mine === value) {
+        // 2.º clique no mesmo voto → remove o voto
+        await api.data({ op: 'delete', table: 'lesson_ratings', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }, { op: 'eq', col: 'user_id', val: profile.id }] })
+      } else if (sum?.mine != null) {
+        await api.data({ op: 'update', table: 'lesson_ratings', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }, { op: 'eq', col: 'user_id', val: profile.id }], payload: { value } })
+      } else {
+        await api.data({ op: 'insert', table: 'lesson_ratings', payload: { lesson_id: lessonId, course_id: courseId, value } })
+      }
+      load(lessonId)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  if (!profile) return null
+  return (
+    <div className="rounded-xl border bg-card p-3 flex items-center justify-between gap-3 flex-wrap" data-testid="lesson-rating">
+      <p className="text-sm text-muted-foreground">{t('lr.title')}</p>
+      <div className="flex items-center gap-2">
+        <Button
+          variant={sum?.mine === 1 ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => vote(1)}
+          disabled={busy || sum === null}
+          aria-pressed={sum?.mine === 1}
+          data-testid="rate-up"
+        >
+          <ThumbsUp className={`w-4 h-4 mr-1.5 ${sum?.mine === 1 ? '' : 'text-emerald-600'}`} /> {sum?.up ?? 0}
+        </Button>
+        <Button
+          variant={sum?.mine === -1 ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => vote(-1)}
+          disabled={busy || sum === null}
+          aria-pressed={sum?.mine === -1}
+          data-testid="rate-down"
+        >
+          <ThumbsDown className={`w-4 h-4 mr-1.5 ${sum?.mine === -1 ? '' : 'text-rose-600'}`} /> {sum?.down ?? 0}
+        </Button>
+        {sum?.mine != null && <span className="text-xs text-muted-foreground" data-testid="rate-thanks">{t('lr.thanks')}</span>}
+      </div>
+    </div>
+  )
+}
+
 // ─── v2.50 — S-1: Dúvidas & respostas da aula (Q&A) ──────────
 type QARow = {
   id: string; lesson_id: string; course_id: string; lesson_title?: string
@@ -2777,6 +2877,8 @@ export function StudentCalendarPage() {
   const [items, setItems] = useState<CalItem[] | null>(null)
   const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [selected, setSelected] = useState<string | null>(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
+  // v2.52 — U-1: exportação do calendário em .ics (abre em Google/Apple/Outlook)
+  const [icsBusy, setIcsBusy] = useState(false)
 
   useEffect(() => {
     const now = new Date()
@@ -2784,6 +2886,25 @@ export function StudentCalendarPage() {
     const to = new Date(now.getFullYear(), now.getMonth() + 8, 1).toISOString()
     api.view<CalItem[]>('student_calendar', { from, to }).then((r) => setItems(r.data || [])).catch(() => setItems([]))
   }, [])
+
+  const exportIcs = async () => {
+    if (icsBusy) return
+    setIcsBusy(true)
+    try {
+      const r = await fetch(apiUrl('/api/ics'), { headers: authHeaders() })
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      const blob = await r.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'carsai-calendario.ics'
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(t('cal.exportIcsOk'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally { setIcsBusy(false) }
+  }
 
   const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const byDay = new Map<string, CalItem[]>()
@@ -2815,7 +2936,13 @@ export function StudentCalendarPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-calendar">
-      <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
+        <Button variant="outline" size="sm" onClick={exportIcs} disabled={icsBusy} data-testid="cal-export-ics">
+          {icsBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
+          {t('cal.exportIcs')}
+        </Button>
+      </div>
       <Card className="py-0">
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-3">

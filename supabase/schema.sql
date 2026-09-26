@@ -3096,6 +3096,33 @@ insert into badges (code, name, description, icon, points_required, auto_award)
 values ('cat_champ', 'Campeão mensal de categoria', '1.º lugar do pódio mensal de uma categoria de cursos', 'crown', 0, false)
 on conflict (code) do nothing;
 
+-- ── U-3 (v2.52): avaliação rápida por aula — 👍/👎 no player ──
+-- Um voto por (aula, estudante); value = 1 (gostei) ou -1 (a melhorar).
+-- A troca de voto é um UPDATE na própria linha; o agregado (satisfação)
+-- é calculado server-side na view instructor_reports.
+create table if not exists lesson_ratings (
+  id uuid primary key default uuid_generate_v4(),
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  course_id uuid not null references courses(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  value smallint not null check (value in (1, -1)),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint lesson_ratings_unique unique (lesson_id, user_id)
+);
+create index if not exists idx_lesson_ratings_lesson on lesson_ratings(lesson_id);
+create index if not exists idx_lesson_ratings_course on lesson_ratings(course_id);
+create index if not exists idx_lesson_ratings_user on lesson_ratings(user_id);
+alter table lesson_ratings enable row level security;
+drop policy if exists "lr_select" on lesson_ratings;
+create policy "lr_select" on lesson_ratings for select using (true);
+drop policy if exists "lr_insert" on lesson_ratings;
+create policy "lr_insert" on lesson_ratings for insert with check (user_id = auth.uid());
+drop policy if exists "lr_update" on lesson_ratings;
+create policy "lr_update" on lesson_ratings for update using (user_id = auth.uid());
+drop policy if exists "lr_delete" on lesson_ratings;
+create policy "lr_delete" on lesson_ratings for delete using (user_id = auth.uid());
+
 -- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

@@ -1,3 +1,18 @@
+## [v2.52.0] — 2026-09-26
+
+### Novidades — Lote U completo (pedido do dono: "Continue com roadmap")
+- feat: **exportar o calendário em .ics (U-1)** — botão "Adicionar ao calendário (.ics)" no calendário do estudante: o servidor gera um ficheiro iCalendar (RFC 5545) com prazos de trabalhos e aulas ao vivo dos cursos inscritos (janela −35 d → +210 d), com alarme de 1 hora e deep-link para a aula/trabalho; abre em Google Calendar, Apple Calendar e Outlook sem credenciais externas
+- feat: **avaliação rápida por aula (U-3)** — 👍/👎 no player (entre o conteúdo e o Q&A): o estudante inscrito vota, o 2.º clique no mesmo botão REMOVE o voto e clicar no outro TROCA-o (uma linha por aula/utilizador, validada no servidor); a satisfação (% de 👍) aparece nos relatórios do formador — por aula (coluna com badge verde) e por curso (na linha do curso), incluída nos CSV exportáveis; aulas com só votos entram no top de aulas
+- feat: **mapa de calor de estudo (U-4)** — cartão no painel do estudante com os últimos 35 dias em grelha estilo GitHub (7 linhas × 5 semanas, laranja em 4 intensidades), "{n} dias activos nos últimos 35" e legenda; calculado server-side a partir das aulas concluídas (`lesson_progress.completed_at`)
+- feat: **push no digest semanal (U-2)** — além da notificação interna e do e-mail, o resumo semanal vai também por push (Web Push VAPID + FCM legado) logo após a notificação, com o 1.º item como corpo e deep-link para o painel; best-effort (falha de push nunca bloqueia o digest); contagem `pushed` na resposta da API
+
+### Técnico
+- feat: schema v2.52 — tabela `lesson_ratings` (value ±1, constraint unique(lesson_id,user_id), índices por aula/curso/utilizador, RLS com políticas owner) — **RE-APLICA O SCHEMA** (Admin → Base de dados → "Reparar schema"; aplicação única absorve também o schema v2.51 se ainda pendente)
+- feat: API — view `lesson_ratings_summary` ({up, down, mine}), view `study_heatmap` (35 dias), `instructor_reports` com `satisfaction`/`ratings_count`/`ratings_up`/`ratings_down`, `/api/data` com políticas de `lesson_ratings` (insert exige inscrição, update/delete só a linha própria), rota nova `/api/ics` (text/calendar autenticado)
+- feat: digest semanal envia push (contagem `pushed` no JSON)
+- chore: i18n — +10 chaves × 8 línguas (cal.exportIcs*, lr.*, hm.*, rp.thSatisfaction); i18n-check 0 em falta e auditoria de uso 0 usadas-não-definidas
+- chore: bump 2.52.0 (`android-versionCode` 25200)
+
 ## [v2.51.0] — 2026-09-26
 
 ### Novidades — Lote T completo (pedido do dono: "Continue com roadmap")

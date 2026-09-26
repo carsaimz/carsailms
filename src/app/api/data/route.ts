@@ -44,6 +44,8 @@ const ALLOWED: Record<string, string[]> = {
   // v2.50 — S-1/S-2: Q&A por aula + caderno do estudante (notas privadas)
   lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at', 'hidden'],
   lesson_notes: ['id', 'user_id', 'lesson_id', 'course_id', 'content', 'updated_at'],
+  // v2.52 — U-3: avaliação rápida por aula (👍/👎 — um voto por utilizador)
+  lesson_ratings: ['id', 'lesson_id', 'course_id', 'user_id', 'value', 'created_at', 'updated_at'],
   certificates: ['id', 'user_id', 'course_id', 'serial', 'issued_at'],
   // v2.35: certificados de trilha + relatórios de erro (leitura/gestão admin)
   path_certificates: ['id', 'user_id', 'path_id', 'serial', 'issued_at'],
@@ -1084,6 +1086,37 @@ async function handleData(req: NextRequest) {
         if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
       }
       break
+    // ── v2.52 — U-3: avaliação rápida por aula (👍/👎) ───────────
+    // Um voto por (aula, utilizador): insert cria, update troca o valor,
+    // delete remove o voto próprio. Inserção exige inscrição no curso
+    // (igual ao Q&A). O agregado vai nos relatórios do formador.
+    case 'lesson_ratings': {
+      if (!uid) return deny('Sessão necessária')
+      if (body.op === 'insert') {
+        if (payload) {
+          payload.user_id = uid
+          const v = Number(payload.value)
+          if (v !== 1 && v !== -1) return deny('Voto inválido')
+          payload.value = v
+        }
+        const rCourse = String(payload?.course_id || '')
+        if (!rCourse) return deny('Curso em falta')
+        const rEn = await db().from('enrollments').select('id').eq('course_id', rCourse).eq('student_id', uid).maybeSingle()
+        if (!rEn.data && !isAdmin && !(await isCourseOwner(user, rCourse))) return deny('Inscreve-te no curso para avaliar as aulas')
+        break
+      }
+      // update/delete: só a PRÓPRIA linha (user_id enforced server-side)
+      if (body.op === 'update' || body.op === 'delete') {
+        if (payload && body.op === 'update') {
+          const v = Number((payload as Record<string, unknown>).value)
+          if (v !== 1 && v !== -1) return deny('Voto inválido')
+          ;(payload as Record<string, unknown>).value = v
+          ;(payload as Record<string, unknown>).user_id = uid
+        }
+        if (!isAdmin) filters.push({ op: 'eq', col: 'user_id', val: uid })
+      }
+      break
+    }
     case 'notifications':
       if (body.op === 'select') {
         if (!uid) { filters.push({ op: 'eq', col: 'user_id', val: null }); }

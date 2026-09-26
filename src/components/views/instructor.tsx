@@ -7,7 +7,7 @@ import {
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
-  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2,
+  MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -2281,9 +2281,9 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
 }
 
 // ─── v2.50 — S-4: Relatórios do formador (retenção, quizzes, aulas + CSV) ──
-type RepCourse = { course_id: string; title: string; status: string; enrollments: number; completed: number; completion_rate: number; avg_progress: number; avg_rating: number | null; reviews_count: number }
+type RepCourse = { course_id: string; title: string; status: string; enrollments: number; completed: number; completion_rate: number; avg_progress: number; avg_rating: number | null; reviews_count: number; ratings_count: number; satisfaction: number | null }
 type RepQuiz = { quiz_id: string; title: string; course_title: string; attempts: number; avg_score: number | null; pass_rate: number | null }
-type RepLesson = { lesson_id: string; title: string; course_title: string; completions: number }
+type RepLesson = { lesson_id: string; title: string; course_title: string; completions: number; ratings_up: number; ratings_down: number; satisfaction: number | null }
 type RepData = { summary: { courses: number; students: number; enrollments: number; completed: number }; perCourse: RepCourse[]; perQuiz: RepQuiz[]; perLesson: RepLesson[] }
 
 /** v2.50: exportação CSV no cliente (com BOM p/ Excel e ; como separador PT) */
@@ -2335,8 +2335,8 @@ export function InstructorReports() {
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-semibold text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4 text-orange-500" /> {t('rp.retention')}</h2>
             <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-cursos.csv',
-              [t('rp.thCourse'), t('rp.thStatus'), t('rp.thEnrollments'), t('rp.thCompleted'), t('rp.thRate'), t('rp.thProgress'), t('rp.thRating')],
-              data.perCourse.map((c) => [c.title, c.status, c.enrollments, c.completed, `${c.completion_rate}%`, `${c.avg_progress}%`, c.avg_rating ?? '']))}
+              [t('rp.thCourse'), t('rp.thStatus'), t('rp.thEnrollments'), t('rp.thCompleted'), t('rp.thRate'), t('rp.thProgress'), t('rp.thRating'), t('rp.thSatisfaction')],
+              data.perCourse.map((c) => [c.title, c.status, c.enrollments, c.completed, `${c.completion_rate}%`, `${c.avg_progress}%`, c.avg_rating ?? '', c.satisfaction != null ? `${c.satisfaction}%` : '']))}
               data-testid="csv-courses">
               <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
             </Button>
@@ -2349,6 +2349,7 @@ export function InstructorReports() {
                     <p className="text-sm font-medium truncate">{c.title}</p>
                     <p className="text-xs text-muted-foreground">
                       {t('rp.thEnrollments')}: {c.enrollments} · {t('rp.thCompleted')}: {c.completed} · ★ {c.avg_rating ?? '—'} ({c.reviews_count})
+                      {c.satisfaction != null && <span className="inline-flex items-center gap-0.5 text-emerald-600" title={t('rp.thSatisfaction')}> · <ThumbsUp className="w-3 h-3" /> {c.satisfaction}%</span>}
                     </p>
                   </div>
                   <div className="w-40">
@@ -2408,8 +2409,8 @@ export function InstructorReports() {
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="font-semibold text-sm flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('rp.lessons')}</h2>
               <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-aulas.csv',
-                [t('rp.thLesson'), t('rp.thCourse'), t('rp.thCompletions')],
-                data.perLesson.map((l) => [l.title, l.course_title, l.completions]))}
+                [t('rp.thLesson'), t('rp.thCourse'), t('rp.thCompletions'), t('rp.thSatisfaction')],
+                data.perLesson.map((l) => [l.title, l.course_title, l.completions, l.satisfaction != null ? `${l.satisfaction}%` : '']))}
                 data-testid="csv-lessons">
                 <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
               </Button>
@@ -2423,6 +2424,11 @@ export function InstructorReports() {
                       <p className="text-sm font-medium truncate">{l.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{l.course_title}</p>
                     </div>
+                    {l.satisfaction != null && (
+                      <span className="text-xs font-semibold text-emerald-600 tabular-nums shrink-0 inline-flex items-center gap-1" title={t('rp.thSatisfaction')} data-testid="rp-lesson-satisfaction">
+                        <ThumbsUp className="w-3 h-3" /> {l.satisfaction}%
+                      </span>
+                    )}
                     <span className="text-sm font-semibold tabular-nums shrink-0" data-testid="rp-lesson-count">{l.completions}</span>
                   </div>
                 ))}

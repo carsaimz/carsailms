@@ -2,15 +2,17 @@
 // Vercel Cron (segundas 08:00 UTC) + chamada manual do admin.
 // Para cada estudante activo compõe: prazos da semana, aulas ao vivo,
 // aulas novas publicadas e aviso de streak em risco. O resumo entra
-// SEMPRE como notificação interna (dedupe por semana ISO); o E-MAIL só
-// é enviado quando o SMTP estiver configurado (senão devolve status
-// honesto smtp_not_configured — a infra-estrutura fica pronta para o
-// dono activar em Configurações → Email).
+// SEMPRE como notificação interna (dedupe por semana ISO); o PUSH
+// (v2.52 — U-2) vai logo a seguir à notificação; o E-MAIL só é enviado
+// quando o SMTP estiver configurado (senão devolve status honesto
+// smtp_not_configured — a infra-estrutura fica pronta para o dono
+// activar em Configurações → Email).
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
+import { sendPushAll } from '@/lib/push-send'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -74,7 +76,7 @@ export async function POST(req: NextRequest) {
     byUser.get(k)!.add(String(e.course_id))
   }
 
-  let notified = 0, emailed = 0, emailsFailed = 0
+  let notified = 0, emailed = 0, emailsFailed = 0, pushed = 0
   for (const p of people) {
     const mine = byUser.get(String(p.id))
     if (!mine || !mine.size) continue
@@ -108,7 +110,13 @@ export async function POST(req: NextRequest) {
     if (!Array.isArray(inserted) || !inserted.length) continue // já notificado esta semana
     notified++
 
-    // 2) e-mail — só com SMTP configurado
+    // 2) push — v2.52 (U-2): resumo também por Web Push/FCM (silencioso em falha)
+    try {
+      const push = await sendPushAll(client, [String(p.id)], title, items[0] ? items[0].replace(/<[^>]+>/g, '') : 'Tens novidades esta semana', `${base}/student/dashboard`)
+      pushed += push.sent
+    } catch { /* push é best-effort — nunca bloqueia o digest */ }
+
+    // 3) e-mail — só com SMTP configurado
     if (smtpOk) {
       try {
         const html = brandedEmail(
@@ -123,7 +131,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, week: weekKey, recipients: people.length, notified, emailed, emails_failed: emailsFailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
+  return NextResponse.json({ ok: true, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }
 
 export async function GET(req: NextRequest) {

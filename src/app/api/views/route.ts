@@ -504,8 +504,9 @@ async function handleViews(req: NextRequest) {
       case 'instructor_reports': {
         const who = isAdmin && params.instructor_id ? String(params.instructor_id) : uid
         if (!who || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
-        const [courses, enrollments, reviews, quizzes, attempts, progress, lessons] = await Promise.all([
+        const [courses, enrollments, reviews, quizzes, attempts, progress, lessons, ratings] = await Promise.all([
           all('courses'), all('enrollments'), all('reviews'), all('quizzes'), all('quiz_attempts'), all('lesson_progress'), all('lessons'),
+          all('lesson_ratings'), // v2.52 — U-3: satisfação 👍/👎 por aula
         ])
         const myCourses = (courses as unknown as Row[]).filter((c) => String(c.instructor_id) === who)
         const myIds = new Set(myCourses.map((c) => String(c.id)))
@@ -515,10 +516,14 @@ async function handleViews(req: NextRequest) {
           const avgProgress = en.length ? Math.round(en.reduce((s, e) => s + Number(e.progress || 0), 0) / en.length) : 0
           const rv = (reviews as unknown as Row[]).filter((r) => String(r.course_id) === String(c.id))
           const avgRating = rv.length ? Math.round((rv.reduce((s, r) => s + Number(r.rating || 0), 0) / rv.length) * 10) / 10 : null
+          // v2.52 — U-3: satisfação do curso = % de 👍 sobre todos os votos das aulas do curso
+          const rt = (ratings as unknown as Row[]).filter((r) => String(r.course_id) === String(c.id))
+          const satisfaction = rt.length ? Math.round((rt.filter((r) => Number(r.value) === 1).length / rt.length) * 100) : null
           return {
             course_id: c.id, title: String(c.title || ''), status: String(c.status || ''),
             enrollments: en.length, completed, completion_rate: en.length ? Math.round((completed / en.length) * 100) : 0,
             avg_progress: avgProgress, avg_rating: avgRating, reviews_count: rv.length,
+            ratings_count: rt.length, satisfaction,
           }
         }).sort((a, b) => b.enrollments - a.enrollments)
         const myQuizzes = (quizzes as unknown as Row[]).filter((qz) => qz.course_id && myIds.has(String(qz.course_id)))
@@ -538,12 +543,18 @@ async function handleViews(req: NextRequest) {
         const myLessons = (lessons as unknown as Row[]).filter((l) => l.course_id && myIds.has(String(l.course_id)))
         const perLesson = myLessons.map((l) => {
           const done = (progress as unknown as Row[]).filter((p) => String(p.lesson_id) === String(l.id) && p.is_completed).length
+          // v2.52 — U-3: votos 👍/👎 da aula → satisfação (%, null sem votos)
+          const lr = (ratings as unknown as Row[]).filter((r) => String(r.lesson_id) === String(l.id))
+          const up = lr.filter((r) => Number(r.value) === 1).length
+          const down = lr.length - up
           return {
             lesson_id: l.id, title: String(l.title || ''), course_id: l.course_id,
             course_title: String(myCourses.find((c) => String(c.id) === String(l.course_id))?.title || ''),
             completions: done,
+            ratings_up: up, ratings_down: down,
+            satisfaction: lr.length ? Math.round((up / lr.length) * 100) : null,
           }
-        }).filter((l) => l.completions > 0).sort((a, b) => b.completions - a.completions).slice(0, 15)
+        }).filter((l) => l.completions > 0 || l.ratings_up + l.ratings_down > 0).sort((a, b) => (b.completions + b.ratings_up + b.ratings_down) - (a.completions + a.ratings_up + a.ratings_down)).slice(0, 15)
         const allEn = (enrollments as unknown as Row[]).filter((e) => myIds.has(String(e.course_id)))
         const summary = {
           courses: myCourses.length,
@@ -552,6 +563,55 @@ async function handleViews(req: NextRequest) {
           completed: allEn.filter((e) => e.is_completed || Number(e.progress || 0) >= 100).length,
         }
         return NextResponse.json({ data: { summary, perCourse, perQuiz, perLesson } })
+      }
+
+      // ── v2.52 — U-3: avaliação rápida por aula — resumo para o player ──
+      // params.lesson_id → { up, down, mine } (mine: 1 | -1 | null)
+      case 'lesson_ratings_summary': {
+        if (!uid) return NextResponse.json({ data: { up: 0, down: 0, mine: null } })
+        const lid = String(params.lesson_id || '')
+        if (!lid) return NextResponse.json({ data: { up: 0, down: 0, mine: null } })
+        const rows = await all('lesson_ratings')
+        const lr = (rows as unknown as Row[]).filter((r) => String(r.lesson_id) === lid)
+        const mine = lr.find((r) => String(r.user_id) === String(uid))
+        return NextResponse.json({
+          data: {
+            up: lr.filter((r) => Number(r.value) === 1).length,
+            down: lr.filter((r) => Number(r.value) === -1).length,
+            mine: mine ? Number(mine.value) : null,
+          },
+        })
+      }
+
+      // ── v2.52 — U-4: mapa de calor de estudo (estilo GitHub) ──
+      // Últimos 35 dias: nº de aulas concluídas por dia (lesson_progress.is_completed).
+      // Devolve { days: [{date:'YYYY-MM-DD',count}], active_days, total }
+      case 'study_heatmap': {
+        if (!uid) return NextResponse.json({ data: { days: [], active_days: 0, total: 0 } })
+        const now = Date.now()
+        const start = new Date(new Date(now).setHours(0, 0, 0, 0)).getTime() - 34 * 86400000
+        const rows = await all('lesson_progress')
+        const byDay = new Map<string, number>()
+        let total = 0
+        for (const p of rows as unknown as Row[]) {
+          if (String(p.user_id || p.student_id || '') !== String(uid) || !p.is_completed) continue
+          const at = p.completed_at ? new Date(String(p.completed_at)).getTime() : 0
+          if (!at || at < start || at > now) continue
+          const d = new Date(at)
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          byDay.set(key, (byDay.get(key) || 0) + 1)
+          total++
+        }
+        const days: { date: string; count: number }[] = []
+        let active = 0
+        for (let i = 0; i <= 34; i++) {
+          const d = new Date(start + i * 86400000)
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          const count = byDay.get(key) || 0
+          if (count > 0) active++
+          days.push({ date: key, count })
+        }
+        return NextResponse.json({ data: { days, active_days: active, total } })
       }
 
       // ── v2.50 — Backlog: pesquisa global (cursos, trilhas, posts, aulas) ──

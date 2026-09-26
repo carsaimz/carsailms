@@ -1,3 +1,18 @@
+## [v2.52.0] — 2026-09-26
+
+### New — Lote U complete (owner request: "Continue com roadmap")
+- feat: **export calendar as .ics (U-1)** — "Add to calendar (.ics)" button on the student calendar: the server generates an iCalendar file (RFC 5545) with assignment deadlines and live lessons of enrolled courses (−35 d → +210 d window), 1-hour alarm and deep-link to the lesson/assignment; opens in Google Calendar, Apple Calendar and Outlook with no external credentials
+- feat: **quick lesson rating (U-3)** — 👍/👎 in the player (between content and Q&A): the enrolled student votes, a 2nd click on the same button REMOVES the vote and clicking the other one SWITCHES it (one row per lesson/user, server-validated); satisfaction (% of 👍) shows in the instructor reports — per lesson (green badge) and per course (in the course row), included in the CSV exports; lessons with only votes now enter the top-lessons list
+- feat: **study heatmap (U-4)** — card on the student dashboard with the last 35 days in a GitHub-style grid (7 rows × 5 weeks, orange in 4 intensities), "{n} active days in the last 35" and legend; computed server-side from completed lessons (`lesson_progress.completed_at`)
+- feat: **push on the weekly digest (U-2)** — besides the in-app notification and email, the weekly digest now also goes out via push (Web Push VAPID + legacy FCM) right after the notification, with the 1st item as body and a deep-link to the dashboard; best-effort (push failure never blocks the digest); `pushed` count in the API response
+
+### Technical
+- feat: schema v2.52 — `lesson_ratings` table (value ±1, unique(lesson_id,user_id) constraint, lesson/course/user indexes, RLS with owner policies) — **RE-APPLY THE SCHEMA** (Admin → Database → "Repair schema"; a single run also absorbs the pending v2.51 schema if not applied yet)
+- feat: API — new `lesson_ratings_summary` view ({up, down, mine}), `study_heatmap` view (35 days), `instructor_reports` with `satisfaction`/`ratings_count`/`ratings_up`/`ratings_down`, `/api/data` policies for `lesson_ratings` (insert requires enrolment, update/delete own row only), new `/api/ics` route (authenticated text/calendar)
+- feat: weekly digest sends push (`pushed` count in the JSON)
+- chore: i18n — +10 keys × 8 languages (cal.exportIcs*, lr.*, hm.*, rp.thSatisfaction); i18n-check 0 missing and usage audit 0 used-not-defined
+- chore: bump 2.52.0 (`android-versionCode` 25200)
+
 ## [v2.51.0] — 2026-09-26
 
 ### New — Lote T complete (owner request: "Continue com roadmap")
