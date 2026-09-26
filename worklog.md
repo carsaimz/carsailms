@@ -1556,7 +1556,8 @@ Work Log:
 - i18n: scripts/i18n_v253.py — 22 chaves ×8 (ad.digestInstrOk, wg.* ×7, shop.bundle* ×11, rp.print* ×3), âncoras ad.digestOk/hm.more/shop.collectionPh/rp.thSatisfaction todas [3,3,2], verificação 8 ocorrências totais por chave OK; i18n-check 0; usage audit 0
 - Bump 2.53.0 ×5 (package.json, desktop, config.xml 25300, health, header-footer ×2); CHANGELOG ×2; ROADMAP ×2 (v2.53 no Concluído; secção pendente zerada → acções do dono + Lote W [WebCal, sílabas sem IA, caderno pesquisa/export, preferência de digest] + backlog)
 - Validação: tsc 0 (2 erros a meio reparados: Printer não importado em instructor.tsx, instructors_emailed em falta no tipo do admin); eslint 0 nos ficheiros tocados; npm run build OK
-- Push + tag v2.53.0: [a preencher após o push]
+- Push 7659a1c + tag v2.53.0 → Actions: MESMO incidente de storage (todos os jobs falham em 1 s com 0 passos reais; ci/deploy-vercel/contributors/android/windows/code-analysis/vercel-env-sync = failure, notifications = skipped/failure) — sem novo push para isto
+- Vercel NÃO criou deployment para 7659a1c (webhook ainda em baixo): /api/health = 2.50.0 às 11:59 UTC e view study_week "desconhecida" em produção — confirma que o código novo não chegou (não é bug do código); o deploy do dono (Redeploy) entrega 2.51+2.52+2.53 juntas
 
 Stage Summary:
 - v2.53.0 COMPLETA: Lote V 4/4 + i18n íntegro + roadmap novo pt/en (Lote W proposto, backlog reordenado)
