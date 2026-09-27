@@ -1,3 +1,18 @@
+## [v2.56.0] — 2026-09-28
+
+### New — Lote Y complete (owner request: "Continue")
+- feat: **modules in the LMS (Y-1, closes X-4)** — lessons gain a free-label `module_name` ("Module 1 — Fundamentals"): the course editor groups the list under module headers (visual only, sort order untouched), the lesson dialog gets a "Module" field, the student player shows module headers in the curriculum, and syllabus import now APPLIES headings — "Module 3: Databases" names a module that groups the lessons that follow, with the draft showing "{n} lessons in {m} modules"
+- feat: **ANNUAL category podium (Y-2)** — besides the monthly podium, `?mode=annual` closes the PREVIOUS YEAR (Jan–Dec) into `category_champions` with period 'YYYY' (never collides with months), a dedicated `cat_champ_year` badge for the 1st place and its own notifications; runs on the Jan 1 cron plus a manual "Close previous year" button in Admin → Achievements; the podium period selector labels year entries with a "year" suffix
+- feat: **cohort weekly challenges (Y-3)** — a "Weekly cohort challenge" card in the institution area: lessons completed since Monday 00:00 UTC by the institution's ACTIVE student members, aggregated per cohort (cohort label from the sub-accounts feature) with rank, medals, progress bars, active member counts and each cohort's weekly leader — computed server-side in the new `cohort_challenge` view (owner sees their own institution, admin can pass an institution)
+- feat: **course backup in JSON (Y-4)** — the course editor gains "JSON backup" and "Import backup": export downloads lessons (content, video URL, modules, subtitles, preview/free flags), quizzes with questions and assignments with rubrics/deadlines in one file (embedded PDFs excluded for weight); import recreates quizzes → lessons (modules and quiz links preserved via title mapping) → assignments into the CURRENT course — duplicate courses and share between instructors
+- fix: **`is_preview` was silently dropped on save** — the lessons payload whitelist in `/api/data` was missing `is_preview` (since v2.40), so the chosen free preview flag never persisted; now whitelisted (together with `module_name`)
+
+### Technical
+- feat: schema v2.56 — `lessons.module_name text` + `cat_champ_year` badge seed (idempotent); the annual podium reuses `category_champions` with period_ym='YYYY'
+- chore: vercel.json — new monthly cron entry `/api/cron/category-champions?mode=annual` on Jan 1 (0 9 1 1 *)
+- chore: i18n — +20 keys × 8 languages (in.module*, in.syllabusGrouped/Modules2, in.backup*/import*, pod.year/closeYearBtn/yearAlreadyClosed/yearClosedToast, orgAcc.challenge*/noChallenge/activeShort/lessonsShort, c.refresh); i18n-check 0 missing
+- chore: bump 2.56.0 (`android-versionCode` 25600)
+
 ## [v2.55.0] — 2026-09-27
 
 ### New — Lote X complete (owner request: "Continue")

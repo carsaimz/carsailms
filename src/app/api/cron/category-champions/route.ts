@@ -1,4 +1,7 @@
 // Carsai LMS — v2.51 (B-4): pódio mensal por categoria (top 3 do mês)
+// v2.56 (Y-2): pódio ANUAL — ?mode=annual fecha o ANO ANTERIOR (Jan–Dez)
+// com period_ym='YYYY' (ex.: '2026'), badge 'cat_champ_year' ao 1.º lugar e
+// notificação própria. Cron de 1 de Janeiro ou botão manual do admin.
 // Fecha o MÊS ANTERIOR: pontuação = aulas completadas ×10 + cursos
 // concluídos (certificados emitidos) ×100, nos cursos de cada categoria.
 // Grava os 3 primeiros de cada categoria em category_champions, concede a
@@ -36,10 +39,19 @@ function prevPeriod(now = new Date()): { ym: string; start: Date; end: Date } {
   return { ym, start, end }
 }
 
+// v2.56 (Y-2): janela do ANO anterior — de 1 de Jan a 1 de Jan seguinte;
+// period_ym fica só com o ano ('2026') — não colide com meses ('2026-09')
+function prevYearPeriod(now = new Date()): { ym: string; start: Date; end: Date } {
+  const start = new Date(now.getFullYear() - 1, 0, 1)
+  const end = new Date(now.getFullYear(), 0, 1) // exclusivo
+  return { ym: String(start.getFullYear()), start, end }
+}
+
 export async function POST(req: NextRequest) {
   if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  const annual = new URL(req.url).searchParams.get('mode') === 'annual'
   const client = db()
-  const { ym, start, end } = prevPeriod()
+  const { ym, start, end } = annual ? prevYearPeriod() : prevPeriod()
   const startIso = start.toISOString()
   const endIso = end.toISOString()
   const base = new URL(req.url).origin.replace(/\/$/, '')
@@ -54,7 +66,7 @@ export async function POST(req: NextRequest) {
     client.from('lesson_progress').select('user_id, lesson_id, is_completed, completed_at').eq('is_completed', true).gte('completed_at', startIso).lt('completed_at', endIso),
     client.from('certificates').select('user_id, course_id, issued_at').gte('issued_at', startIso).lt('issued_at', endIso),
     client.from('categories').select('id, name'),
-    client.from('badges').select('id, name').eq('code', 'cat_champ').maybeSingle(),
+    client.from('badges').select('id, name').eq('code', annual ? 'cat_champ_year' : 'cat_champ').maybeSingle(),
   ])
 
   const catOfCourse = new Map<string, string>()
@@ -113,11 +125,13 @@ export async function POST(req: NextRequest) {
       await client.from('notifications').upsert(
         {
           user_id: row.user_id,
-          title: `${medalOf(row.rank)} Pódio mensal: ${catName(catId)}`,
-          message: `Ficaste em ${row.rank}.º lugar do pódio de "${catName(catId)}" no mês ${ym} — parabéns!`,
+          title: `${medalOf(row.rank)} ${annual ? 'Pódio anual' : 'Pódio mensal'}: ${catName(catId)}`,
+          message: annual
+            ? `Ficaste em ${row.rank}.º lugar do pódio ANUAL de "${catName(catId)}" no ano ${ym} — parabéns!`
+            : `Ficaste em ${row.rank}.º lugar do pódio de "${catName(catId)}" no mês ${ym} — parabéns!`,
           link: 'student/achievements',
           type: 'gamification',
-          dedupe_key: `champ_${row.user_id}_${ym}_${catId}`,
+          dedupe_key: `champ_${annual ? 'year' : 'month'}_${row.user_id}_${ym}_${catId}`,
         },
         { onConflict: 'dedupe_key', ignoreDuplicates: true },
       )
@@ -132,7 +146,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, period: ym, categories: byCat.size, champions: inserted, badges_granted: badgesGranted, status: 'closed' })
+  return NextResponse.json({ ok: true, mode: annual ? 'annual' : 'monthly', period: ym, categories: byCat.size, champions: inserted, badges_granted: badgesGranted, status: 'closed' })
 }
 
 export async function GET(req: NextRequest) {

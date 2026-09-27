@@ -1,6 +1,6 @@
 // Carsai LMS — Área do instrutor
 'use client'
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, Fragment } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
   Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
@@ -89,6 +89,8 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     // aula ao vivo
     scheduled_at: dlg.lesson_type === 'live' ? dtFromInput(dlg.scheduled_input, dlg.scheduled_at) : null,
     live_url: dlg.lesson_type === 'live' ? (dlg.live_url || null) : null,
+    // v2.56 (Y-1): módulo do curso — etiqueta de agrupamento (texto livre)
+    module_name: (dlg.module_name || '').toString().trim().slice(0, 120) || null,
   }
   let lessonId = dlg.id
   if (dlg.id) {
@@ -157,6 +159,10 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
               <div><Label>{t('in.sortOrder')}</Label>
                 <Input type="number" value={state.sort_order ?? 1} onChange={(e) => setState({ ...state, sort_order: Number(e.target.value) })} className="mt-1.5" /></div>
             </div>
+            {/* v2.56 (Y-1): módulo — etiqueta livre que agrupa aulas no editor, no player e na sílaba */}
+            <div><Label>{t('in.module')}</Label>
+              <Input value={state.module_name || ''} onChange={(e) => setState({ ...state, module_name: e.target.value })} className="mt-1.5" placeholder={t('in.modulePh')} maxLength={120} data-testid="lesson-module" />
+              <p className="text-xs text-muted-foreground mt-1">{t('in.moduleHint')}</p></div>
             {state.lesson_type === 'video' && (
               <div><Label>{t('in.videoUrl')}</Label>
                 <Input value={state.video_url || ''} onChange={(e) => setState({ ...state, video_url: e.target.value })} className="mt-1.5" placeholder="https://youtube.com/watch?v=… ou https://…/aula.mp4" data-testid="lesson-video-url" /></div>
@@ -642,25 +648,37 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // v2.54 — W-2: importação de sílabas SEM IA — cola o plano do curso (uma
   // aula por linha); a limpeza local tira numeração/marcadores e o esboço é
   // revisto antes de criar as aulas por ordem.
-  // v2.55 — X-4: cabeçalhos de módulo ("Módulo 1", "Unit 2", "Capítulo 3"…)
-  // são detectados e IGNORADOS (o LMS ainda não tem módulos — quando ganhar,
-  // estas linhas passarão a agrupar as aulas). Só cai fora a linha que é
-  // APENAS o cabeçalho numerado; "Módulo 3: Bancos de dados" fica como aula.
+  // v2.56 — Y-1 (fecha o X-4): cabeçalhos de módulo ("Módulo 1", "Unit 2",
+  // "Capítulo 3: Bancos de dados"…) passam a AGRUPAR as aulas seguintes em
+  // vez de serem ignorados. Cabeçalho com título próprio ("Módulo 3: X")
+  // dá o nome ao módulo; cabeçalho só numerado usa a própria linha.
   const [syllOpen, setSyllOpen] = useState(false)
   const [syllText, setSyllText] = useState('')
   const [syllBusy, setSyllBusy] = useState(false)
   const syllLines = syllText.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\d+(?:\.\d+)*[.)]\s*|[-–•*]\s+)/, '').trim())
-  const MODULE_LINE_RE = /^\s*(?:m[oó]dulos?|modules?|unidad[ea]s?|units?|temas?|cap[ií]tulos?|chapters?|se[cç][aã]o|se[cç][õo]es|sections?|parts?|partes?)\s*(?:n?[oº]\.?\s*)?[:.\-–—]?\s*[\dIVXLCDM]+\s*[:.\-–—]?\s*$/i
-  const syllTitles = syllLines.filter((l) => l.length > 1 && !MODULE_LINE_RE.test(l))
-  const syllModules = syllLines.filter((l) => MODULE_LINE_RE.test(l)).length
+  const MODULE_LINE_RE = /^\s*(?:m[oó]dulos?|modules?|unidad[ea]s?|units?|temas?|cap[ií]tulos?|chapters?|se[cç][aã]o|se[cç][õo]es|sections?|parts?|partes?)\s*(?:n?[oº]\.?\s*)?[:.\-–—]?\s*[\dIVXLCDM]+\s*(?:[:.\-–—]\s*(.+))?$/i
+  // esboço: pares {title, module} — module vem do último cabeçalho visto
+  const syllPlan: { title: string; module: string | null }[] = []
+  {
+    let cur: string | null = null
+    for (const l of syllLines) {
+      if (!l || l.length <= 1) continue
+      const m = MODULE_LINE_RE.exec(l)
+      if (m) { cur = (m[1] && m[1].trim() ? m[1].trim() : l.replace(/[:.\-–—]+\s*$/, '')).slice(0, 120); continue }
+      syllPlan.push({ title: l, module: cur })
+    }
+  }
+  const syllModules = new Set(syllPlan.map((p) => p.module).filter(Boolean)).size
   const createFromSyllabus = async () => {
-    if (!savedId || !syllTitles.length || syllBusy) return
+    if (!savedId || !syllPlan.length || syllBusy) return
     setSyllBusy(true)
     try {
-      for (let i = 0; i < syllTitles.length; i++) {
-        await persistLesson(savedId, { lesson_type: 'text', title: syllTitles[i], sort_order: lessons.length + i + 1, is_free: false }, [], lessons.length + i + 1)
+      for (let i = 0; i < syllPlan.length; i++) {
+        await persistLesson(savedId, { lesson_type: 'text', title: syllPlan[i].title, module_name: syllPlan[i].module, sort_order: lessons.length + i + 1, is_free: false }, [], lessons.length + i + 1)
       }
-      toast.success(t('in.syllabusOk').replace('{n}', String(syllTitles.length)))
+      toast.success(syllModules > 0
+        ? t('in.syllabusGrouped').replace('{n}', String(syllPlan.length)).replace('{m}', String(syllModules))
+        : t('in.syllabusOk').replace('{n}', String(syllPlan.length)))
       setSyllOpen(false)
       setSyllText('')
       loadLessons()
@@ -765,6 +783,106 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
+  // v2.56 — Y-4: backup do curso em JSON — descarrega aulas (com módulos,
+  // legendas e conteúdo) + quizzes com perguntas + trabalhos com rubricas
+  // num único ficheiro. PDFs embutidos ficam de fora (peso); o resto é
+  // importável noutro curso — duplicar cursos e partilhar entre formadores.
+  const exportBackup = async () => {
+    if (!savedId || !meta.title) return
+    setBusy(true)
+    try {
+      const [qs, asgs] = await Promise.all([
+        api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'in', col: 'quiz_id', val: quizzes.map((q) => q.id) }], limit: 1000 }),
+        api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'course_id', val: savedId }], limit: 500 }),
+      ])
+      const questions = (qs.data as unknown as (QuizQuestion & { sort_order?: number })[]) || []
+      const assignments = (asgs.data as unknown as Assignment[]) || []
+      const lessonTitleOf = (id?: string | null) => lessons.find((l) => l.id === id)?.title || ''
+      const payload = {
+        carsai_backup: 1,
+        version: '2.56.0',
+        exported_at: new Date().toISOString(),
+        course: { title: meta.title, level: meta.level || null, duration: meta.duration || null },
+        lessons: lessons.map((l) => ({
+          title: l.title, description: l.description || '', lesson_type: l.lesson_type,
+          content: l.content || '', video_url: l.video_url || '', duration: l.duration || 15,
+          is_free: !!l.is_free, is_preview: !!l.is_preview, sort_order: l.sort_order,
+          module_name: l.module_name || null, subtitles: l.subtitles || null,
+          scheduled_at: l.scheduled_at || null, live_url: l.live_url || null,
+          quiz_title: l.quiz_id ? (quizzes.find((q) => q.id === l.quiz_id)?.title || null) : null,
+        })),
+        quizzes: quizzes.map((q) => ({
+          title: q.title, passing_score: q.passing_score, time_limit: q.time_limit ?? null,
+          questions: questions.filter((x) => x.quiz_id === q.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map((x) => ({
+            question_type: x.question_type, question_text: x.question_text, options: x.options || null,
+            correct_answer: x.correct_answer || '', points: x.points || 10,
+          })),
+        })),
+        assignments: assignments.map((a) => ({
+          lesson_title: lessonTitleOf(a.lesson_id), title: a.title, description: a.description || '',
+          due_date: a.due_date || null, rubric: a.rubric || null,
+        })),
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `carsai-curso-${String(meta.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(t('in.backupOk'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+
+  // v2.56 — Y-4: importar backup — recria quizzes → aulas (com módulos e
+  // ligações aos quizzes) → trabalhos com prazo/rubrica, no curso ACTUAL.
+  const importBackup = async (file: File) => {
+    if (!savedId || syllBusy) return
+    setSyllBusy(true)
+    try {
+      const j = JSON.parse(await file.text()) as {
+        carsai_backup?: number
+        lessons?: { title: string; description?: string; lesson_type?: string; content?: string; video_url?: string; duration?: number; is_free?: boolean; is_preview?: boolean; sort_order?: number; module_name?: string | null; subtitles?: { lang: string; label: string; src: string }[] | null; scheduled_at?: string | null; live_url?: string | null; quiz_title?: string | null }[]
+        quizzes?: { title: string; passing_score?: number; time_limit?: number | null; questions?: { question_type: string; question_text: string; options: string[] | null; correct_answer: string; points: number }[] }[]
+        assignments?: { lesson_title: string; title?: string; description?: string; due_date?: string | null; rubric?: RubricCriterion[] | null }[]
+      }
+      if (!j || j.carsai_backup !== 1 || !Array.isArray(j.lessons) || !j.lessons.length) throw new Error(t('in.importBad'))
+      // 1) quizzes primeiro — mapear título → novo id (para ligar às aulas)
+      const quizIdByTitle = new Map<string, string>()
+      for (const q of (j.quizzes || [])) {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: savedId, title: String(q.title || 'Quiz').slice(0, 200), passing_score: Number(q.passing_score) || 70, time_limit: q.time_limit ? Number(q.time_limit) : null } })
+        const qid = (r.data as unknown as Quiz)?.id
+        if (!qid) continue
+        quizIdByTitle.set(String(q.title), qid)
+        for (const [i, x] of (q.questions || []).entries()) {
+          await api.data({ op: 'insert', table: 'quiz_questions', payload: { quiz_id: qid, question_type: x.question_type === 'short_answer' ? 'short_answer' : 'multiple_choice', question_text: x.question_text, options: x.question_type === 'short_answer' ? null : (x.options || []), correct_answer: x.correct_answer || '', points: Number(x.points) || 10, sort_order: i + 1 } })
+        }
+      }
+      // 2) aulas por ordem (com módulos) — título → id para os trabalhos;
+      //    trabalhos já nascem com prazo/rubrica (persistLesson sincroniza)
+      const asgByTitle = new Map((j.assignments || []).map((a) => [String(a.lesson_title), a]))
+      const n = lessons.length
+      for (const [i, l] of j.lessons.entries()) {
+        const asg = asgByTitle.get(String(l.title))
+        await persistLesson(savedId, {
+          lesson_type: (['video', 'text', 'pdf', 'quiz', 'assignment', 'live'].includes(String(l.lesson_type)) ? l.lesson_type : 'text') as Lesson['lesson_type'],
+          title: String(l.title || `Aula ${i + 1}`).slice(0, 200),
+          description: l.description || '', content: l.content || '', video_url: l.video_url || '',
+          duration: Number(l.duration) || 15, is_free: !!l.is_free, is_preview: !!l.is_preview,
+          sort_order: n + i + 1, module_name: l.module_name || null,
+          subtitles: Array.isArray(l.subtitles) ? l.subtitles : [],
+          scheduled_input: l.scheduled_at || undefined, due_input: asg?.due_date || undefined,
+          rubric: asg?.rubric || null,
+          quiz_id: l.quiz_title ? quizIdByTitle.get(String(l.quiz_title)) || null : null,
+        }, Array.isArray(l.subtitles) ? l.subtitles : [], n + i + 1)
+      }
+      toast.success(t('in.importOk').replace('{n}', String(j.lessons.length)))
+      loadLessons()
+      api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: savedId }] })
+        .then((r) => setQuizzes((r.data as unknown as Quiz[]) || []))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('in.importBad')) } finally { setSyllBusy(false) }
+  }
+
   const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
   return (
@@ -852,6 +970,14 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
+              {/* v2.56 — Y-4: backup do curso em JSON (exportar/importar) */}
+              <Button variant="outline" size="sm" onClick={() => void exportBackup()} data-testid="in-backup-export">
+                <Download className="w-4 h-4 mr-1.5" /> {t('in.backupBtn')}
+              </Button>
+              <label className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 h-8 text-xs font-medium cursor-pointer hover:bg-secondary/60" data-testid="in-backup-import-label">
+                <Upload className="w-4 h-4" /> {t('in.importBackupBtn')}
+                <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.currentTarget.value = '' }} />
+              </label>
               <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }}>
                 <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
               </Button>
@@ -865,18 +991,20 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 {syllText.trim() && (
                   <>
                     <p className="text-xs font-medium text-emerald-600" data-testid="in-syllabus-count">
-                      {t('in.syllabusParsed').replace('{n}', String(syllTitles.length))}
+                      {syllModules > 0
+                        ? t('in.syllabusGrouped').replace('{n}', String(syllPlan.length)).replace('{m}', String(syllModules))
+                        : t('in.syllabusParsed').replace('{n}', String(syllPlan.length))}
                     </p>
                     {syllModules > 0 && (
                       <p className="text-xs text-muted-foreground" data-testid="in-syllabus-modules">
-                        {t('in.syllabusModules').replace('{m}', String(syllModules))}
+                        {t('in.syllabusModules2')}
                       </p>
                     )}
                   </>
                 )}
                 <div className="flex justify-end">
-                  <Button size="sm" onClick={createFromSyllabus} disabled={syllBusy || !syllTitles.length || !savedId} data-testid="in-syllabus-create">
-                    {syllBusy ? '…' : t('in.syllabusCreate').replace('{n}', String(syllTitles.length))}
+                  <Button size="sm" onClick={createFromSyllabus} disabled={syllBusy || !syllPlan.length || !savedId} data-testid="in-syllabus-create">
+                    {syllBusy ? '…' : t('in.syllabusCreate').replace('{n}', String(syllPlan.length))}
                   </Button>
                 </div>
               </DialogContent>
@@ -884,8 +1012,23 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           </div>
           {lessons.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">{t('c.noData')}</p> : (
             <div className="space-y-2">
-              {lessons.map((l, i) => (
-                <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
+              {lessons.map((l, i) => {
+                // v2.56 (Y-1): cabeçalho de módulo — surge quando o módulo muda
+                // (ordem = sort_order; agrupamento é APENAS visual, não reordena)
+                const mod = (l.module_name || '').trim()
+                const prev = i > 0 ? (lessons[i - 1].module_name || '').trim() : ''
+                const showHeader = !!mod && mod !== prev
+                return (
+                  <Fragment key={l.id}>
+                    {showHeader && (
+                      <div className="flex items-center gap-2 pt-2.5 first:pt-0" data-testid={`module-h-${i}`}>
+                        <BookOpen className="w-3.5 h-3.5 text-orange-500/80 shrink-0" />
+                        <span className="text-xs font-semibold uppercase tracking-wide text-orange-600 truncate">{mod}</span>
+                        <div className="flex-1 border-t border-orange-500/20" />
+                        <span className="text-[10px] text-muted-foreground shrink-0">{lessons.filter((x) => (x.module_name || '').trim() === mod).length}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
                   <div className="flex flex-col gap-0.5">
                     <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
                     <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
@@ -912,8 +1055,10 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                   })()}
                   <Button size="icon" variant="ghost" onClick={() => { setSubsList((l.subtitles as { lang: string; label: string; src: string }[] | null) || []); setLessonDialog(l) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => delLesson(l.id)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
-                </div>
-              ))}
+                    </div>
+                  </Fragment>
+                )
+              })}
             </div>
           )}
 

@@ -3289,5 +3289,24 @@ create policy "user_prefs_owner" on public.user_prefs for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ============================================================
+-- v2.56 — Lote Y: módulos nas aulas + pódio anual por categoria
+-- ============================================================
+
+-- ─── Y-1: módulos no LMS (fecha o X-4 da sílaba) ─────────────
+-- module_name agrupa aulas dentro do MESMO curso (etiqueta de texto livre,
+-- ex.: "Fundamentos" ou "Módulo 3: Bancos de dados"). Nula = aula solta
+-- (fora de módulo). A ordem continua a ser sort_order; o editor, o player
+-- e a importação de sílabas agrupam por esta coluna.
+alter table lessons add column if not exists module_name text;
+
+-- ─── Y-2: pódio ANUAL por categoria ──────────────────────────
+-- Reutiliza category_champions com period_ym = 'YYYY' (ex.: '2026') — a
+-- unique(period_ym, category_id, rank) já garante idempotência e nunca
+-- colide com os meses ('YYYY-MM'). Badge própria para o campeão do ano.
+insert into badges (code, name, description, icon, points_required, auto_award)
+values ('cat_champ_year', 'Campeão anual de categoria', '1.º lugar do pódio ANUAL de uma categoria de cursos', 'crown', 0, false)
+on conflict (code) do nothing;
+
+-- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

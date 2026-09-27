@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Building2, LayoutDashboard, Users, BookOpen, ListVideo, ScrollText, Megaphone,
   Wallet, Settings, BadgeCheck, Check, X, Search, Loader2, GraduationCap, Percent, Send, Pencil,
+  Trophy, RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -216,6 +217,55 @@ interface OrgAccountRow {
 }
 interface OrgAccountResult { email: string; name: string; status: string; detail?: string; temp_password?: string; setup_link?: string; emailed?: boolean }
 
+/** v2.56 (Y-3): desafio semanal entre turmas — aulas concluídas desde a 2.ª-feira
+ *  00:00 (UTC), calculadas no servidor sobre os membros ACTIVOS da instituição.
+ *  Mostra a classificação da semana com líder de cada turma. */
+interface CohortRow { cohort: string; label: string; lessons: number; active_members: number; leader_name: string; leader_lessons: number }
+
+function CohortChallenge({ institutionId }: { institutionId: string }) {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<CohortRow[] | null>(null)
+  const load = useCallback(() => {
+    api.view<{ data: CohortRow[] }>('cohort_challenge', { institution_id: institutionId })
+      .then((r) => setRows(r.data?.data || [])).catch(() => setRows([]))
+  }, [institutionId])
+  useEffect(() => { load() }, [load])
+  const max = Math.max(1, ...(rows || []).map((r) => r.lessons))
+  return (
+    <div className="rounded-xl border p-4 space-y-3" data-testid="org-cohort-challenge">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="font-semibold text-sm flex items-center gap-1.5"><Trophy className="w-4 h-4 text-amber-500" /> {t('orgAcc.challenge')}</h4>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('orgAcc.challengeHint')}</p>
+        </div>
+        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={load} aria-label={t('c.refresh')}><RefreshCw className="w-3.5 h-3.5" /></Button>
+      </div>
+      {!rows || rows.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t('orgAcc.noChallenge')}</p>
+      ) : (
+        <div className="space-y-2.5">
+          {rows.map((r, i) => (
+            <div key={r.label || '__none'} className="space-y-1">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="w-6 text-center shrink-0">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+                <span className="font-medium truncate flex-1">{r.label || t('orgAcc.noCohort')}</span>
+                <span className="text-xs text-muted-foreground shrink-0">{r.active_members} {t('orgAcc.activeShort')}</span>
+                <span className="font-semibold text-orange-600 shrink-0">{r.lessons} {t('orgAcc.lessonsShort')}</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-secondary overflow-hidden ml-8">
+                <div className="h-full rounded-full bg-orange-500/70 transition-all" style={{ width: `${Math.round((r.lessons / max) * 100)}%` }} />
+              </div>
+              {r.leader_lessons > 0 && (
+                <p className="text-[11px] text-muted-foreground ml-8">👑 {r.leader_name} · {r.leader_lessons} {t('orgAcc.lessonsShort')}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
   const { t } = useI18n()
   const [rows, setRows] = useState<OrgAccountRow[] | null>(null)
@@ -335,6 +385,9 @@ function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
             </div>
           </>
         )}
+
+        {/* v2.56 (Y-3): desafio semanal entre turmas */}
+        <CohortChallenge institutionId={institutionId} />
 
         <Dialog open={dialog} onOpenChange={setDialog}>
           <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">

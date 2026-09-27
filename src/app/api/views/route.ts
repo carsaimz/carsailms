@@ -2699,6 +2699,54 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data, institution: { id: instId, name: String(instList.find((i) => String(i.id) === instId)?.name || '') } })
       }
 
+      // ── v2.56 — Y-3: desafio semanal entre turmas (cohort) ──
+      // Aulas concluídas desde a 2.ª-feira 00:00 (UTC) pelos estudantes
+      // ACTIVOS da instituição, agregados por turma (cohort). Devolve a
+      // classificação da semana com membro activo e líder de cada turma.
+      // O dono vê a SUA instituição (admin pode passar institution_id).
+      case 'cohort_challenge': {
+        if (!uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const { data: insts } = await db().from('institutions').select('id, name')
+        let instId = ''
+        if (isAdmin && params.institution_id) instId = String(params.institution_id)
+        else {
+          const mine = ((insts || []) as unknown as Row[]).find((i) => String(i.owner_id) === uid)
+          if (!mine) return NextResponse.json({ error: 'Sem instituição própria' }, { status: 403 })
+          instId = String(mine.id)
+        }
+        // 2.ª-feira 00:00 da semana corrente (UTC) — igual ao critério da meta semanal
+        const now = new Date()
+        const dow = (now.getUTCDay() + 6) % 7 // segunda = 0
+        const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - dow))
+        const [membersRes, progress] = await Promise.all([
+          db().from('institution_members').select('user_id, cohort').eq('institution_id', instId).eq('member_role', 'student').eq('status', 'active').limit(1000),
+          db().from('lesson_progress').select('user_id, lesson_id').eq('is_completed', true).gte('completed_at', weekStart.toISOString()).limit(5000),
+        ])
+        const members = ((membersRes.data || []) as unknown as { user_id: string; cohort: string | null }[])
+        const ids = [...new Set(members.map((m) => String(m.user_id)))]
+        const idSet = new Set(ids)
+        const doneCount = new Map<string, number>()
+        for (const p of ((progress.data || []) as { user_id: string; lesson_id: string }[])) {
+          if (idSet.has(String(p.user_id))) doneCount.set(String(p.user_id), (doneCount.get(String(p.user_id)) || 0) + 1)
+        }
+        // agregação por turma ('' = sem turma)
+        const byCohort = new Map<string, { lessons: number; active: number; leader: string; leader_name: string; leader_lessons: number }>()
+        const profiles = ids.length ? await db().from('profiles').select('id, full_name').in('id', ids) : { data: [] as unknown[] }
+        const nameOf = new Map<string, string>(((profiles.data || []) as unknown as Row[]).map((p) => [String(p.id), String(p.full_name || '—')]))
+        for (const m of members) {
+          const key = m.cohort || ''
+          const done = doneCount.get(String(m.user_id)) || 0
+          const cur = byCohort.get(key) || { lessons: 0, active: 0, leader: '', leader_name: '—', leader_lessons: 0 }
+          if (done > 0) { cur.active++; cur.lessons += done }
+          if (done > cur.leader_lessons) { cur.leader = String(m.user_id); cur.leader_name = nameOf.get(String(m.user_id)) || '—'; cur.leader_lessons = done }
+          byCohort.set(key, cur)
+        }
+        const data = [...byCohort.entries()]
+          .map(([cohort, v]) => ({ cohort: cohort || '', label: cohort || '', lessons: v.lessons, active_members: v.active, leader_name: v.leader_name, leader_lessons: v.leader_lessons }))
+          .sort((a, b) => b.lessons - a.lessons || a.label.localeCompare(b.label))
+        return NextResponse.json({ data, week_start: weekStart.toISOString() })
+      }
+
       // ── v2.51 — B-2: inventário da loja (vendidos por item) ──
       // Apenas contagens agregadas por item — nada de dados pessoais.
       case 'shop_stock': {

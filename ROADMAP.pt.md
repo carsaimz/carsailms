@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.56 — Lote Y completo: módulos no LMS, pódio anual, desafios de turma, backup do curso em JSON (2026-09-28)
+- [x] **Módulos no LMS (Y-1, fecha o X-4)**: as aulas ganham o campo "Módulo" (etiqueta livre) — o editor agrupa a lista por cabeçalhos de módulo (só visual; a ordem de reprodução mantém-se), o player do estudante mostra os cabeçalhos no currículo e a importação de sílabas APLICA os cabeçalhos: "Módulo 3: Bancos de dados" dá nome ao módulo que agrupa as aulas seguintes, com o esboço a mostrar "{n} aulas em {m} módulos"
+- [x] **Pódio ANUAL por categoria (Y-2)**: além do mensal — corrida de Janeiro a Dezembro fechada com `?mode=annual` (período 'YYYY', badge própria `cat_champ_year` ao 1.º lugar, notificações próprias); cron de 1 de Janeiro + botão "Fechar ano anterior" no admin; o selector de períodos do pódio marca os anos
+- [x] **Desafios semanais entre turmas (Y-3)**: cartão "Desafio semanal de turmas" na área da instituição — aulas concluídas desde a 2.ª-feira por turma (cohort das sub-contas), com classificação, medalhas, barras, membros activos e líder da semana; calculado no servidor (dono vê a sua instituição, admin pode consultar outra)
+- [x] **Backup do curso em JSON (Y-4)**: botões "Backup JSON" e "Importar backup" no editor — exporta aulas (conteúdo, vídeo, módulos, legendas, prévia/gratuita), quizzes com perguntas e trabalhos com rubricas/prazos num único ficheiro; importar recria tudo no curso ACTUAL (quizzes → aulas com módulos e ligações → trabalhos) — duplicar cursos e partilhar entre formadores
+- [x] FIX: a flag da prévia única (`is_preview`) era descartada ao gravar desde a v2.40 (faltava na whitelist do `/api/data`) — a prévia escolhida volta a persistir
+- [x] Higiene: schema v2.56 (`lessons.module_name` + badge `cat_champ_year`), cron anual no vercel.json, +20 chaves i18n ×8 línguas — i18n-check 0 em falta
+
 ### v2.55 — Lote X completo: revogação do token WebCal, pré-visualização do digest, ⌘K nas notas, módulos na sílaba, calendário do formador (2026-09-27)
 - [x] **Revogar o token WebCal (X-1)**: cartão "Calendário WebCal" no perfil (todas as áreas) — "Copiar URL WebCal" e "Gerar novo token" (`/api/ics?reset=1`, rotação só com sessão; quem só tem o token não o pode substituir); confirmação antes de revogar e aviso de que o URL antigo morre
 - [x] **Pré-visualização do digest (X-2)**: cartão "Pré-visualizar digest" em Admin → Email — pesquisa o utilizador e vê EXACTAMENTE o resumo que ele receberia (estudante + formador, com a preferência actual); o modo `?preview=` reutiliza as MESMAS funções de composição do envio (refactor para helpers partilhados) e nunca envia nada; exige sessão de admin real mesmo sem CRON_SECRET
@@ -448,29 +456,29 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.55)
+## 🔜 Próximos itens / Next up (roadmap v2.56)
 
-> **Lote X ENTREGUE na v2.55**: revogação do token WebCal, pré-visualização do digest, ⌘K nas notas do caderno, cabeçalhos de módulo na sílaba, calendário do formador na subscrição — ver "Concluído".
+> **Lote Y ENTREGUE na v2.56**: módulos no LMS, pódio anual por categoria, desafios semanais entre turmas, backup do curso em JSON — ver "Concluído".
 > **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.55 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as CINCO versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.55**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as cinco versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.54 (a v2.55 não precisa de nada novo): moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift` e `user_prefs` (WebCal + digest)
+- [ ] **Deploy das 2.51–2.56**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as SEIS versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual)
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.55 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.56 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote Y — proposta para a próxima entrega
-- [ ] **Módulos no LMS (fecha o X-4)** — agrupar aulas por módulo no editor, no player e na importação de sílabas (linhas "Módulo X" passam a agrupar as aulas seguintes em vez de serem ignoradas)
-- [ ] **Pódio ANUAL por categoria** — além do mensal: corrida de Janeiro a Dezembro com emblema próprio e página de histórico
-- [ ] **Desafios entre turmas (cohort)** — as turmas da instituição competem em aulas concluídas por semana, com classificação para os membros
-- [ ] **Backup do curso em JSON** — o formador descarrega aulas + quizzes + rubricas num ficheiro e importa noutro curso (duplicar cursos e partilhar entre formadores)
+### 📦 Lote Z — proposta para a próxima entrega
+- [ ] **Estatísticas por aula** — tempo de visualização real e abandono por aula nos relatórios do formador (backlog)
+- [ ] **Módulos completos** — arrastar uma aula para dentro/fora de um módulo no editor, duração somada por módulo e contagem de progresso por módulo no player
+- [ ] **Duplicar curso num clique** — reutilizar o backup JSON (Y-4) para clonar um curso próprio com um botão
+- [ ] **Histórico do pódio** — página pública com TODOS os períodos fechados (mensais + anuais) por categoria
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

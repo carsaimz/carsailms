@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/weekly-digest?mode=monthly",
       "schedule": "0 9 1 * *"
+    },
+    {
+      "path": "/api/cron/category-champions?mode=annual",
+      "schedule": "0 9 1 1 *"
     }
   ]
 }

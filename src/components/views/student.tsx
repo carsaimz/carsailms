@@ -1,6 +1,6 @@
 // Carsai LMS — Área do estudante
 'use client'
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, Fragment } from 'react'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
@@ -1028,8 +1028,18 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               <div className="space-y-1 max-h-[60vh] overflow-y-auto">
                 {data.lessons.map((l, i) => {
                   const isLocked = locked.has(l.id)
+                  // v2.56 (Y-1): cabeçalho de módulo quando o módulo muda (só visual)
+                  const mod = (l.module_name || '').trim()
+                  const prevMod = i > 0 ? (data.lessons[i - 1].module_name || '').trim() : ''
+                  const showModule = !!mod && mod !== prevMod
                   return (
-                    <button key={l.id} onClick={() => !isLocked && setCurrentId(l.id)} disabled={isLocked}
+                    <Fragment key={l.id}>
+                      {showModule && (
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
+                          <BookOpen className="w-3 h-3 shrink-0" /> <span className="truncate">{mod}</span>
+                        </p>
+                      )}
+                    <button onClick={() => !isLocked && setCurrentId(l.id)} disabled={isLocked}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
                         l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
                       title={isLocked ? t('lk.completeFirst') : undefined}>
@@ -1042,6 +1052,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       </span>
                       <span className="sr-only">{i}</span>
                     </button>
+                    </Fragment>
                   )
                 })}
               </div>

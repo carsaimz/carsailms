@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.56 — Lote Y complete: modules in the LMS, annual podium, cohort challenges, course backup as JSON (2026-09-28)
+- [x] **Modules in the LMS (Y-1, completes X-4)**: lessons gain a "Module" field (free label) — the editor groups the list under module headers (visual only; playback order untouched), the student player shows the headers in the curriculum and syllabus import now APPLIES headings: "Module 3: Databases" names the module grouping the lessons that follow, with the draft showing "{n} lessons in {m} modules"
+- [x] **ANNUAL category podium (Y-2)**: besides the monthly one — a January-to-December race closed with `?mode=annual` (period 'YYYY', dedicated `cat_champ_year` badge for the 1st place, own notifications); Jan 1 cron + manual "Close previous year" button in the admin; the podium period selector labels years
+- [x] **Cohort weekly challenges (Y-3)**: a "Weekly cohort challenge" card in the institution area — lessons completed since Monday per cohort (sub-account cohorts) with ranking, medals, bars, active members and each cohort's weekly leader; computed server-side (owner sees their institution, admin can query another)
+- [x] **Course backup as JSON (Y-4)**: "JSON backup" and "Import backup" buttons in the editor — exports lessons (content, video, modules, subtitles, preview/free flags), quizzes with questions and assignments with rubrics/deadlines into one file; import recreates everything into the CURRENT course (quizzes → lessons with modules and links → assignments) — duplicate courses and share between instructors
+- [x] FIX: the single-preview flag (`is_preview`) was silently dropped on save since v2.40 (missing from the `/api/data` whitelist) — the chosen preview persists again
+- [x] Hygiene: schema v2.56 (`lessons.module_name` + `cat_champ_year` badge), annual cron in vercel.json, +20 i18n keys ×8 languages — i18n-check 0 missing
+
 ### v2.55 — Lote X complete: WebCal token revocation, digest preview, ⌘K in notes, syllabus modules, instructor calendar (2026-09-27)
 - [x] **WebCal token revocation (X-1)**: a "WebCal calendar" card in the profile (all areas) — "Copy WebCal URL" and "Generate new token" (`/api/ics?reset=1`, rotation requires a session; token holders cannot rotate it); confirmation dialog before revoking and a warning that the old URL dies
 - [x] **Digest preview (X-2)**: a "Preview digest" card in Admin → Email — search the user and see EXACTLY the digest they would receive (student + instructor, with the current preference); the `?preview=` mode reuses the SAME composition functions as the real send (refactored into shared helpers) and never sends anything; requires a real admin session even without CRON_SECRET
@@ -256,29 +264,29 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.55 roadmap)
+## 🔜 Next up (v2.56 roadmap)
 
-> **Lote X DELIVERED in v2.55**: WebCal token revocation, digest preview, ⌘K in notebook notes, syllabus module headings, instructor calendar in the subscription — see "Completed".
+> **Lote Y DELIVERED in v2.56**: modules in the LMS, annual category podium, cohort weekly challenges, course backup as JSON — see "Completed".
 > **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.55 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL FIVE versions land at once.
 > Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.55**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all five versions together; alternatively wait for the GitHub→Vercel webhook to recover
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.54 (v2.55 needs nothing new): Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), `trg_cert_gift` trigger and `user_prefs` (WebCal + digest)
+- [ ] **Deploy 2.51–2.56**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all SIX versions together; alternatively wait for the GitHub→Vercel webhook to recover
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium)
 - [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
 - [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
 - [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
 - [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.55 once the GitHub storage incident ends — via UI/API, NO new push
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.56 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote Y — proposal for the next release
-- [ ] **Modules in the LMS (completes X-4)** — group lessons by module in the editor, the player and the syllabus import ("Module X" lines group the following lessons instead of being ignored)
-- [ ] **ANNUAL category podium** — besides the monthly one: a January-to-December race with its own badge and a history page
-- [ ] **Cohort challenges** — institution cohorts compete on weekly completed lessons, with a ranking for members
-- [ ] **Course backup as JSON** — the instructor downloads lessons + quizzes + rubrics into a file and imports them into another course (duplicate courses, share between instructors)
+### 📦 Lote Z — proposal for the next release
+- [ ] **Per-lesson stats** — real watch time and drop-off per lesson in the instructor reports (backlog item)
+- [ ] **Full modules** — drag a lesson into/out of a module in the editor, per-module duration totals and per-module progress in the player
+- [ ] **One-click course duplication** — reuse the JSON backup (Y-4) to clone an own course with a single button
+- [ ] **Podium history** — a public page with ALL closed periods (monthly + annual) per category
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

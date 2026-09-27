@@ -4014,14 +4014,17 @@ export function AchievementsAdmin() {
   }
 
   // v2.51 — B-3: fechar o pódio do mês anterior manualmente (mesma lógica do cron)
+  // v2.56 — Y-2: o mesmo para o pódio ANUAL (ano anterior, badge própria)
   const [closing, setClosing] = useState(false)
-  const closeMonth = async () => {
+  const closePeriod = async (mode: 'monthly' | 'annual') => {
     setClosing(true)
     try {
-      const r = await fetch('/api/cron/category-champions', { method: 'POST' })
+      const r = await fetch(`/api/cron/category-champions${mode === 'annual' ? '?mode=annual' : ''}`, { method: 'POST' })
       const j = await r.json() as { error?: string; champions?: number; status?: string; period?: string }
       if (j.error) throw new Error(j.error)
-      toast.success(j.status === 'already_closed' ? t('pod.alreadyClosed') : `${t('pod.closedToast')} (${j.champions ?? 0} · ${j.period ?? ''})`)
+      toast.success(j.status === 'already_closed'
+        ? (mode === 'annual' ? t('pod.yearAlreadyClosed') : t('pod.alreadyClosed'))
+        : `${mode === 'annual' ? t('pod.yearClosedToast') : t('pod.closedToast')} (${j.champions ?? 0} · ${j.period ?? ''})`)
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setClosing(false) }
   }
@@ -4037,8 +4040,12 @@ export function AchievementsAdmin() {
         </div>
         <div className="flex flex-wrap gap-2">
           {/* v2.51 — B-3: fechar o mês anterior do pódio por categoria (idempotente) */}
-          <Button variant="outline" onClick={() => void closeMonth()} disabled={closing} data-testid="podium-close-month">
+          <Button variant="outline" onClick={() => void closePeriod('monthly')} disabled={closing} data-testid="podium-close-month">
             {closing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Crown className="w-4 h-4 mr-2" />} {t('pod.closeMonthBtn')}
+          </Button>
+          {/* v2.56 — Y-2: fechar o ANO anterior do pódio (idempotente, badge própria) */}
+          <Button variant="outline" onClick={() => void closePeriod('annual')} disabled={closing} data-testid="podium-close-year">
+            {closing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Crown className="w-4 h-4 mr-2" />} {t('pod.closeYearBtn')}
           </Button>
           <Button onClick={() => setForm({ ...EMPTY_BADGE })}><Plus className="w-4 h-4 mr-2" /> {t('ad.gamNewBadge')}</Button>
         </div>

@@ -1,3 +1,18 @@
+## [v2.56.0] — 2026-09-28
+
+### Novidades — Lote Y completo (pedido do dono: "Continue")
+- feat: **módulos no LMS (Y-1, fecha o X-4)** — as aulas ganham `module_name` (etiqueta livre, "Módulo 1 — Fundamentos"): o editor do curso agrupa a lista por cabeçalhos de módulo (APENAS visual, a ordem de reprodução mantém-se), o diálogo de aula ganha o campo "Módulo", o player do estudante mostra os cabeçalhos no currículo e a importação de sílabas passa a APLICAR os cabeçalhos — "Módulo 3: Bancos de dados" dá nome a um módulo que agrupa as aulas seguintes, com o esboço a mostrar "{n} aulas em {m} módulos"
+- feat: **pódio ANUAL por categoria (Y-2)** — além do mensal, o modo `?mode=annual` fecha o ANO ANTERIOR (Jan–Dez) em `category_champions` com período 'YYYY' (nunca colide com os meses), badge própria `cat_champ_year` para o 1.º lugar e notificações próprias; corre no cron de 1 de Janeiro e no botão manual "Fechar ano anterior" em Admin → Conquistas; o selector de períodos do pódio marca os anos com o sufixo "ano"
+- feat: **desafios semanais entre turmas (Y-3)** — cartão "Desafio semanal de turmas" na área da instituição: aulas concluídas desde a 2.ª-feira 00:00 (UTC) pelos membros ESTUDANTES activos, agregadas por turma (etiqueta do cohort das sub-contas) com classificação, medalhas, barras de progresso, membros activos e o líder da semana em cada turma — calculado no servidor na view nova `cohort_challenge` (o dono vê a SUA instituição; o admin pode passar outra)
+- feat: **backup do curso em JSON (Y-4)** — o editor do curso ganha "Backup JSON" e "Importar backup": exportar descarrega num único ficheiro as aulas (conteúdo, vídeo, módulos, legendas, flags de prévia/gratuita), os quizzes com perguntas e os trabalhos com rubricas/prazos (PDFs embutidos ficam de fora pelo peso); importar recria quizzes → aulas (módulos e ligações a quizzes preservados por mapeamento de títulos) → trabalhos, no curso ACTUAL — duplicar cursos e partilhar entre formadores
+- fix: **`is_preview` era descartada ao gravar** — a whitelist de payloads de aulas no `/api/data` não tinha `is_preview` (desde a v2.40), pelo que a prévia escolhida nunca chegava à BD; agora está na lista (junto com `module_name`)
+
+### Técnico
+- feat: schema v2.56 — `lessons.module_name text` + seed da badge `cat_champ_year` (idempotente); o pódio anual reutiliza `category_champions` com period_ym='YYYY'
+- chore: vercel.json — nova entrada de cron `/api/cron/category-champions?mode=annual` a 1 de Janeiro (0 9 1 1 *)
+- chore: i18n — +20 chaves × 8 línguas (in.module*, in.syllabusGrouped/Modules2, in.backup*/import*, pod.year/closeYearBtn/yearAlreadyClosed/yearClosedToast, orgAcc.challenge*/noChallenge/activeShort/lessonsShort, c.refresh); i18n-check 0 em falta
+- chore: bump 2.56.0 (`android-versionCode` 25600)
+
 ## [v2.55.0] — 2026-09-27
 
 ### Novidades — Lote X completo (pedido do dono: "Continue")

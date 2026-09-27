@@ -407,7 +407,8 @@ function CategoryPodium() {
         {periods.length > 1 && (
           <select value={period} onChange={(e) => setPeriod(e.target.value)}
             className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-period">
-            {periods.map((p) => <option key={p} value={p}>{p}</option>)}
+            {/* v2.56 (Y-2): períodos anuais ('2026') ficam com o sufixo "ano" */}
+            {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
           </select>
         )}
       </div>

@@ -90,6 +90,8 @@ export interface Lesson {
   // v2.21: aula ao vivo — quando começa e onde entra (Meet/Zoom/Teams/Jitsi)
   scheduled_at?: string | null
   live_url?: string | null
+  // v2.56 (Y-1): módulo do curso — etiqueta de texto livre que agrupa aulas
+  module_name?: string | null
   created_at: string
 }
 
