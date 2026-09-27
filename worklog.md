@@ -1607,3 +1607,25 @@ Stage Summary:
 - v2.55.0 COMPLETA E PUSHED (bf71375 + tag): Lote X 5/5 (X-4 parcial por design) + i18n íntegro + roadmap novo pt/en (Lote Y proposto, backlog reordenado)
 - ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de bf71375 (traz as CINCO versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy; (3) reruns APK/AAB 2.47–2.55 quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável (db ok); o próximo deploy entrega as cinco versões de uma vez
+
+---
+Task ID: 63
+Agent: Super Z (main)
+Task: v2.56.0 — "Continue" (Lote Y completo + roadmap novo pt/en)
+
+Work Log:
+- Estado retomado: v2.55.0 pushada (bf71375) mas SEM deploy (incidente de storage mantém webhooks GitHub→Vercel em baixo; /api/health = 2.50.0) — segui para o Lote Y proposto no roadmap (4 itens)
+- Y-1 módulos no LMS (fecha o X-4): schema `lessons.module_name text`; types.ts; ALLOWED do /api/data ganha module_name; persistLesson grava module_name (trim 120); LessonDialogShared ganha campo "Módulo" com hint; lista de aulas do editor agrupa por cabeçalhos de módulo (apenas visual, sort_order intacto, Fragment + contagem); currículo do player (student.tsx) mostra cabeçalhos quando o módulo muda; importação de sílabas agora APLICA cabeçalhos — MODULE_LINE_RE com grupo de título opcional ("Módulo 3: X" nomeia o módulo; só numerado usa a linha), esboço mostra "{n} aulas em {m} módulos", toast in.syllabusGrouped
+- Y-2 pódio anual: cron category-champions com ?mode=annual (prevYearPeriod: Jan–Dez do ano anterior, period_ym='YYYY' — unique(period_ym, category_id, rank) não colide com meses), badge 'cat_champ_year' ao 1.º lugar, notificações "Pódio anual" com dedupe próprio; vercel.json +cron 0 9 1 1 *; admin.tsx closePeriod('monthly'|'annual') + botão "Fechar ano anterior"; CategoryPodium marca períodos de 4 dígitos com sufixo pod.year
+- Y-3 desafios de turma: view cohort_challenge (dono vê a própria instituição, admin pode passar institution_id) — membros estudantes ACTIVOS, aulas concluídas desde segunda 00:00 UTC, agregado por cohort com rank/active_members/líder; cartão CohortChallenge no painel de contas da instituição (medalhas, barras, líder 👑, botão actualizar)
+- Y-4 backup JSON: exportBackup junta lessons (conteúdo/vídeo/módulos/legendas/flags) + quizzes com perguntas + assignments com rubricas num ficheiro carsai-curso-*.json (PDFs embutidos de fora); importBackup valida carsai_backup=1 e recria quizzes→aulas (quiz_id por mapeamento de título, módulos e legendas preservados, trabalhos com prazo/rubrica via persistLesson) no curso actual; 2 botões novos na toolbar de aulas
+- FIX: is_preview estava FORA da whitelist lessons do /api/data desde a v2.40 — a prévia única era descartada silenciosamente ao gravar; adicionada (junto com module_name)
+- i18n: scripts/i18n_v256.py — 20 chaves ×8 (in.module*/syllabusGrouped/syllabusModules2/backup*/import*, pod.year/closeYearBtn/yearAlreadyClosed/yearClosedToast, orgAcc.challenge*/noChallenge/activeShort/lessonsShort, c.refresh), âncoras in.syllabusOk/pod.closedToast/orgAcc.noCohort/c.copy todas [3,3,2]; i18n-check 0 em falta; usage audit 0 em falta
+- Bump 2.56.0 ×5 (package.json, desktop, config.xml 25600, health, header-footer ×2); CHANGELOG ×2; ROADMAP ×2 (v2.56 no Concluído; Lote Y fechado → Lote Z proposto [estatísticas por aula, módulos completos, duplicar curso num clique, histórico do pódio] + backlog)
+- Validação: tsc 0 erros; eslint 0 nos 9 ficheiros tocados; npm run build OK
+- Push 0807c14 + tag v2.56.0 → Actions: MESMO incidente de storage (runs falham em segundos / skipped: notifications failure, smoke skipped; API head_sha instável) — sem novo push para isto; Vercel NÃO criou deployment (última = 7443b1f de 25/09): /api/health = 2.50.0 às 16:50 UTC — o Redeploy manual do dono entrega 2.51–2.56 de uma vez; schema v2.56 (module_name + badge) exige "Reparar schema" APÓS o deploy
+
+Stage Summary:
+- v2.56.0 COMPLETA E PUSHED (0807c14 + tag): Lote Y 4/4 + FIX is_preview + i18n íntegro + roadmap novo pt/en (Lote Z proposto, backlog mantido)
+- ACCÕES DO DONO: (1) Vercel → Redeploy (traz as SEIS versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy (cria module_name + badge anual + pendências 2.51–2.54); (3) testar módulos/sílaba/backup no editor; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável (db ok, 582 ms); o próximo deploy entrega as seis versões de uma vez
