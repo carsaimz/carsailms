@@ -29,6 +29,7 @@ import { apiUrl, authHeaders } from '@/lib/app-shell'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
+import { MessagesChat } from '@/components/messages/chat-core'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
 
@@ -2036,153 +2037,11 @@ export function CertificatesPage() {
 }
 
 // ─── Mensagens (chat interno) ────────────────────────────────
-export function MessagesPage() {
-  const { t } = useI18n()
-  const { profile, route } = useApp()
-  const [convs, setConvs] = useState<(Record<string, unknown> & { other_name?: string; other_id?: string; last_message?: string })[]>([])
-  const [sel, setSel] = useState<string | null>(null)
-  const [msgs, setMsgs] = useState<(Record<string, unknown>)[]>([])
-  const [text, setText] = useState('')
-  const [instructors, setInstructors] = useState<(Profile & { frame?: AvatarFrame | null })[]>([])
-  const [newOpen, setNewOpen] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
-
-  const loadConvs = useCallback(() => {
-    if (!profile) return
-    api.view<Record<string, unknown>[]>('conversations_full').then((r) => setConvs(r.data || [])).catch(() => {})
-  }, [profile])
-
-  const loadMsgs = useCallback(() => {
-    if (!sel) return
-    api.view<Record<string, unknown>[]>('messages_full', { conversation_id: sel }).then((r) => setMsgs(r.data || [])).catch(() => {})
-  }, [sel])
-
-  useEffect(() => { loadConvs() }, [loadConvs])
-  useEffect(() => { loadMsgs() }, [loadMsgs])
-  // v2.39: abrir conversa por ?c=<id> (ligação das notificações de menção/amizade)
-  // padrão "ajustar estado durante o render" — evita setState em efeito
-  const wantConv = String(route.params.c || '')
-  const [lastConv, setLastConv] = useState('')
-  if (wantConv && wantConv !== lastConv && profile) {
-    setLastConv(wantConv)
-    setSel(wantConv)
-  }
-  useEffect(() => {
-    const iv = setInterval(loadMsgs, 4000)
-    return () => clearInterval(iv)
-  }, [loadMsgs])
-  useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-  }, [msgs])
-
-  const startConv = async (otherId: string) => {
-    if (!profile) return
-    try {
-      const res = await api.data<{ id: string }>({
-        op: 'insert', table: 'conversations',
-        payload: { participant1: profile.id, participant2: otherId, updated_at: new Date().toISOString() },
-      })
-      setNewOpen(false)
-      setSel(res.data?.id || null)
-      loadConvs()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
-
-  const send = async () => {
-    if (!text.trim() || !sel || !profile) return
-    try {
-      await api.data({ op: 'insert', table: 'messages', payload: { conversation_id: sel, sender_id: profile.id, body: text } })
-      setText('')
-      loadMsgs(); loadConvs()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
-  }
-
-  // v2.19: contactos elegíveis — estudante vê só formadores dos cursos inscritos;
-  // formador só alunos inscritos nos seus cursos (servidor valida de novo no /api/data)
-  const openNew = async () => {
-    try {
-      const r = await api.view<(Profile & { frame?: AvatarFrame | null })[]>('chat_contacts')
-      setInstructors(((r.data as unknown as (Profile & { frame?: AvatarFrame | null })[]) || []).filter((p) => p.id !== profile?.id))
-      setNewOpen(true)
-    } catch { setNewOpen(true) }
-  }
-
-  if (!profile) return <Empty title="Sessão necessária" />
-
-  return (
-    <div className="max-w-5xl mx-auto" data-testid="student-messages">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">{t('n.messages')}</h1>
-        <Button size="sm" onClick={openNew}><Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}</Button>
-      </div>
-      <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 16rem)', minHeight: 420 }}>
-        <div className="border-r overflow-y-auto max-md:hidden md:max-h-none max-h-40">
-          {convs.map((c) => (
-            <button key={String(c.id)} onClick={() => setSel(String(c.id))}
-              className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
-              <div className="flex items-center gap-2.5">
-                <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-9 h-9 text-sm" frame={(c.other_frame as AvatarFrame) || null} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{c.other_name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{c.last_message}</p>
-                </div>
-              </div>
-            </button>
-          ))}
-          {convs.length === 0 && <p className="text-xs text-muted-foreground p-4 text-center">{t('c.noData')}</p>}
-        </div>
-        <div className="md:col-span-2 flex flex-col">
-          {sel ? (
-            <>
-              <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
-                {msgs.map((m) => {
-                  const mine = m.sender_id === profile.id
-                  return (
-                    <div key={String(m.id)} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'bg-orange-600 text-white rounded-br-sm' : 'bg-secondary rounded-bl-sm'}`}>
-                        {!mine && <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name || '')}</p>}
-                        <MentionText body={String(m.body)} className={mine ? '[&_span]:text-amber-200 [&_span]:font-semibold' : ''} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              <div className="border-t p-3 flex gap-2">
-                <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={`${t('c.send')}…`} data-testid="message-input" />
-                <Button size="icon" onClick={send} data-testid="message-send" aria-label={t('c.send')}><Send className="w-4 h-4" /></Button>
-              </div>
-            </>
-          ) : <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t('c.noData')}</div>}
-        </div>
-      </div>
-
-      <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent className="max-w-sm">
-          {/* v2.57: título role-aware — a página não é mais "só de estudante" */}
-          <DialogHeader>
-            <DialogTitle>
-              {profile?.role === 'instructor' ? t('chat.newConvInstructor') : profile?.role === 'admin' ? t('chat.newConv') : t('st.chatWithInstructor')}
-            </DialogTitle>
-          </DialogHeader>
-          {instructors.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4 text-center">
-              {profile?.role === 'instructor' ? t('chat.emptyContactsInstructor') : profile?.role === 'admin' ? t('chat.emptyContactsAdmin') : t('chat.emptyContactsStudent')}
-            </p>
-          ) : (
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {instructors.map((i) => (
-                <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
-                  <UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" frame={i.frame || null} />
-                  <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
-                </button>
-              ))}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  )
+// ─── Mensagens (v2.58: núcleo partilhado com sabor de estudante) ──
+export function StudentMessages() {
+  return <MessagesChat area="student" testid="student-messages" />
 }
+
 
 // ─── Suporte (tickets) ───────────────────────────────────────
 export function SupportPage() {

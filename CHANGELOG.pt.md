@@ -1,3 +1,19 @@
+## [v2.58.0] — 2026-09-28
+
+### Novidades — Lote M: cada área tem a sua PRÓPRIA página de mensagens (estilo WhatsApp, com grupos)
+- feat: **três páginas distintas em vez de um componente "de estudante"** — `student/messages` renderiza `StudentMessages`, `instructor/messages` renderiza `InstructorMessages` e `admin/messages` renderiza `AdminMessages`; as três partilham um núcleo novo estilo WhatsApp (`src/components/messages/chat-core.tsx`) mas mantêm identidade própria (test ids, títulos role-aware e regras de contactos validadas no servidor)
+- feat: **layout estilo WhatsApp** — lista de conversas com avatares, prévia da última mensagem e horas; painel de chat com balões (nome do remetente nos grupos), hora HH:MM em cada balão, separadores de dia (Hoje / Ontem / data), botão voltar no telemóvel, auto-scroll e polling (DM 4 s · grupos 5 s · moderação 6 s); deep-links mantidos: `?c=<conversa>` e agora `?g=<grupo>`
+- feat: **grupos dentro das Mensagens** — um segundo separador lista os teus grupos de estudo do Social (`my_groups`) com avatar de gradiente; abre o grupo para conversar (`group_messages`), toca no cabeçalho para ver a folha de membros (dono/papel), adiciona membros (pesquisa com as mesmas regras do Social), remove membros ou sai do grupo; "Novo grupo" cria um ali mesmo (`group.create` — regras formador/admin/VIP intactas, erro de VIP visível)
+- feat: **moderação como terceiro separador** — a administração conversa E modera na mesma página: o separador de moderação lista TODAS as conversas (`conversations_admin`), abre-as em leitura com botão de apagar mensagem ao passar o rato e botão de apagar conversa no cabeçalho (os mesmos poderes da antiga página `MessagesAdmin`, agora a um separador de distância)
+
+### Novidades — admin lê os detalhes de cada notificação enviada
+- feat: **clica em qualquer linha de Admin → Notificações → Enviadas** e abre os detalhes: selo do tipo, título, mensagem COMPLETA (com quebras), destinatário (nome + e-mail ou "todos"), quem enviou, link de destino, estado dos canais com horas (in-app sempre ✓, e-mail/Push com hora de envio ou "não enviada") e a data exacta; as linhas ganham seta e hover
+
+### Técnica
+- chore: ZERO alterações de schema — os grupos reutilizam `study_groups` / `group_members` / `group_messages` / `group_candidates` e as operações sociais; a moderação reutiliza `conversations_admin`
+- chore: i18n — +20 chaves × 8 línguas (msg.tabChats/tabGroups/tabModeration, msg.emptyChats/emptyGroups/selectChat/selectGroup, msg.newGroup/groupName/groupDesc/groupCreated/viewMembers, msg.today/yesterday, nf.detMessage/detSentBy/detChannels/detApp/detNotSent/detSentAt); i18n-check 0 em falta
+- chore: bump 2.58.0 (`android-versionCode` 25800)
+
 ## [v2.57.0] — 2026-09-28
 
 ### Correcções — a página de mensagens era universalmente de estudante (bug reportado pelo dono)

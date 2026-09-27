@@ -173,6 +173,7 @@ export const SW: Dict = {
   'live.openRoom': 'Fungua chumba',
   // v2.29 — Kidirisha cha maelezo ya arifa
   'nf.openLink': 'Fungua kiungo kilichotiwa', 'nf.receivedAt': 'Iliyopokelewa tarehe', 'nf.noMessage': 'Hakuna ujumbe wa ziada.',
+  'nf.detMessage': 'Ujumbe', 'nf.detSentBy': 'Imetumwa na', 'nf.detChannels': 'Njia', 'nf.detApp': 'Ndani ya programu', 'nf.detNotSent': 'haijatumwa', 'nf.detSentAt': 'Imetumwa tarehe',
   // v2.29 — Duka: vichupo na vichujio
   'shop.search': 'Tafuta...', 'shop.all': 'Kila', 'shop.filterCategory': 'Aina', 'shop.category': 'Aina',
   'shop.categoryPh': 'k.m. Neon, Luxo, Vituo', 'shop.sortBy': 'Panga',
@@ -636,6 +637,7 @@ export const SW: Dict = {
   'chat.newConv': 'Mazungumzo mapya', 'chat.newConvInstructor': 'Zungumza na wanafunzi wangu', 'chat.emptyContactsAdmin': 'Hakuna watumiaji wengine kwa sasa — wanafunzi na waalimu wataonekana hapa.',
   'chat.moderation': 'Usimamizi wa ujumbe',
   'chat.readOnly': 'Ukaguzi — msimamizi hushiriki',
+  'msg.tabChats': 'Mazungumzo', 'msg.tabGroups': 'Makundi', 'msg.tabModeration': 'Urasimu', 'msg.emptyChats': 'Hakuna mazungumzo bado — gusa “Mazungumzo mapya” kuanza.', 'msg.emptyGroups': 'Hakuna makundi bado — unda moja au jiunge na moja kwenye Kijamii.', 'msg.selectChat': 'Chagua mazungumzo kushoto kuanza kuongea.', 'msg.selectGroup': 'Chagua kundi kushoto kuona jumbe.', 'msg.newGroup': 'Kundi jipya', 'msg.groupName': 'Jina la kundi', 'msg.groupDesc': 'Maelezo (si lazima)', 'msg.groupCreated': 'Kundi limeliundwa', 'msg.viewMembers': 'Ona wanachama', 'msg.today': 'Leo', 'msg.yesterday': 'Jana',
   'chat.deleteMsg': 'Futa ujumbe (usimamizi)',
   'chat.deleteConv': 'Futa mazungumzo',
   'chat.moderationHint': 'Chagua mazungumzo kukagua. Kama msimamizi unaweza kufuta ujumbe wa kunyanyasa au mazungumzo yote.',
@@ -1975,6 +1977,7 @@ export const ZH: Dict = {
   'live.openRoom': '打开房间',
   // v2.29 — 通知详情弹窗
   'nf.openLink': '打开链接', 'nf.receivedAt': '接收于', 'nf.noMessage': '无附加消息。',
+  'nf.detMessage': '消息', 'nf.detSentBy': '发送者', 'nf.detChannels': '渠道', 'nf.detApp': '应用内', 'nf.detNotSent': '未发送', 'nf.detSentAt': '发送时间',
   // v2.29 — 商店：带筛选的标签页
   'shop.search': '搜索...', 'shop.all': '全部', 'shop.filterCategory': '类别', 'shop.category': '类别',
   'shop.categoryPh': '例如，Neon，Luxo，站点', 'shop.sortBy': '排序',
@@ -2438,6 +2441,7 @@ export const ZH: Dict = {
   'chat.newConv': '新对话', 'chat.newConvInstructor': '与我的学生对话', 'chat.emptyContactsAdmin': '暂时没有其他用户——学生和讲师会出现在这里。',
   'chat.moderation': '消息审核',
   'chat.readOnly': '审计 — 管理员不参与',
+  'msg.tabChats': '聊天', 'msg.tabGroups': '群组', 'msg.tabModeration': '审核', 'msg.emptyChats': '还没有聊天——点“新对话”开始。', 'msg.emptyGroups': '还没有群组——创建一个或在社交区加入一个。', 'msg.selectChat': '在左侧选择一个聊天开始对话。', 'msg.selectGroup': '在左侧选择一个群组查看消息。', 'msg.newGroup': '新建群组', 'msg.groupName': '群组名称', 'msg.groupDesc': '描述（可选）', 'msg.groupCreated': '群组已创建', 'msg.viewMembers': '查看成员', 'msg.today': '今天', 'msg.yesterday': '昨天',
   'chat.deleteMsg': '删除消息（审核）',
   'chat.deleteConv': '删除对话',
   'chat.moderationHint': '选择一个对话进行审计。作为管理员，你可以删除不当消息或整个对话。',

@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
+import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.55: pré-visualização do digest
@@ -1764,6 +1765,8 @@ export function NotificationsAdmin() {
   // v2.38: destinatários personalizados (lista com checkboxes)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sent, setSent] = useState<(Record<string, unknown>)[] | null>(null)
+  // v2.58: ler (detalhes) de uma notificação enviada — a lista só mostra um resumo
+  const [detailN, setDetailN] = useState<Record<string, unknown> | null>(null)
   const [busy, setBusy] = useState(false)
   const [cfg, setCfg] = useState<{ smtp: boolean; pushKey: boolean; emailEnabled: boolean }>({ smtp: false, pushKey: false, emailEnabled: true })
 
@@ -1848,7 +1851,7 @@ export function NotificationsAdmin() {
           {!sent ? <Loading /> : sent.length === 0 ? <Empty icon={Bell} title={t('nf.emptySent')} /> : (
             <div className="space-y-2">
               {sent.map((n) => (
-                <Card key={String(n.id)} className="py-0"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                <Card key={String(n.id)} className="py-0 cursor-pointer hover:bg-secondary/40 transition-colors" onClick={() => setDetailN(n)} data-testid="notif-sent-row"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <Badge variant="outline" className="shrink-0">{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{String(n.title)}</p>
@@ -1859,6 +1862,7 @@ export function NotificationsAdmin() {
                   {channel(n)}
                   <span className="text-xs text-muted-foreground">{String(n.creator_name)}</span>
                   <span className="text-xs text-muted-foreground">{fmtDate(String(n.created_at))}</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                 </CardContent></Card>
               ))}
             </div>
@@ -1951,6 +1955,57 @@ export function NotificationsAdmin() {
           </CardContent></Card>
         </TabsContent>
       </Tabs>
+
+      {/* v2.58: detalhes da notificação enviada (ler a mensagem completa) */}
+      <Dialog open={!!detailN} onOpenChange={(v) => !v && setDetailN(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 pr-6">
+              {detailN && <Badge variant="outline" className="shrink-0">{t(`nf.type.${String(detailN.type || 'info')}`)}</Badge>}
+              <span className="truncate">{detailN ? String(detailN.title) : ''}</span>
+            </DialogTitle>
+          </DialogHeader>
+          {detailN && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1">{t('nf.detMessage')}</p>
+                <p className="text-sm whitespace-pre-wrap rounded-xl bg-secondary/60 p-3">{String(detailN.message || t('nf.noMessage'))}</p>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">{t('nf.to')}</p>
+                  <p className="truncate">{detailN.user_id ? `${String(detailN.recipient_name)}${detailN.recipient_email ? ` (${String(detailN.recipient_email)})` : ''}` : t('ad.sendToAll')}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">{t('nf.detSentBy')}</p>
+                  <p className="truncate">{String(detailN.creator_name || '—')}</p>
+                </div>
+                {detailN.link ? (
+                  <div className="sm:col-span-2">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">{t('nf.link')}</p>
+                    <p className="truncate font-mono text-xs">{String(detailN.link)}</p>
+                  </div>
+                ) : null}
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5">{t('nf.detChannels')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline" className="gap-1.5"><Bell className="w-3.5 h-3.5 text-emerald-600" /> {t('nf.detApp')}</Badge>
+                  <Badge variant="outline" className="gap-1.5">
+                    <Mail className={`w-3.5 h-3.5 ${detailN.emailed_at ? 'text-emerald-600' : 'text-muted-foreground/40'}`} />
+                    {t('c.email')} {detailN.emailed_at ? `· ${fmtDateTime(String(detailN.emailed_at))}` : `· ${t('nf.detNotSent')}`}
+                  </Badge>
+                  <Badge variant="outline" className="gap-1.5">
+                    <Smartphone className={`w-3.5 h-3.5 ${detailN.pushed_at ? 'text-emerald-600' : 'text-muted-foreground/40'}`} />
+                    Push {detailN.pushed_at ? `· ${fmtDateTime(String(detailN.pushed_at))}` : `· ${t('nf.detNotSent')}`}
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('nf.detSentAt')}: {fmtDateTime(String(detailN.created_at))}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -4364,4 +4419,9 @@ export function MeritAdmin() {
       </CardContent></Card>
     </div>
   )
+}
+
+// ─── Mensagens (v2.58: núcleo partilhado + separador de MODERAÇÃO) ──
+export function AdminMessages() {
+  return <MessagesChat area="admin" testid="admin-messages" />
 }

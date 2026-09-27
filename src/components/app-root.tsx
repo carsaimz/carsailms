@@ -32,7 +32,7 @@ import { AdsAdmin } from '@/components/views/marketing'
 import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
-  MessagesPage, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
+  StudentMessages, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -41,12 +41,12 @@ import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
   INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
   InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
-  InstructorWithdrawals, InstructorReports, InstructorReportsPrint,
+  InstructorWithdrawals, InstructorReports, InstructorReportsPrint, InstructorMessages,
 } from '@/components/views/instructor'
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, MessagesAdmin, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
+  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, AdminMessages, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
   InstructorsAdmin, AchievementsAdmin, QAModerationPage,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
@@ -274,7 +274,7 @@ function Router() {
       case 'student/shop': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ShopPage /></AreaShell></RoleGuard>
       case 'student/materials': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></AreaShell></RoleGuard>
       case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
-      case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMessages /></AreaShell></RoleGuard>
       case 'student/friends': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><FriendsPage /></AreaShell></RoleGuard>
       case 'student/groups': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
@@ -299,7 +299,7 @@ function Router() {
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       // v2.43: conquistas do formador (mesma página partilhada)
       case 'instructor/achievements': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><AchievementsPage /></AreaShell></RoleGuard>
-      case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><MessagesPage /></AreaShell></RoleGuard>
+      case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMessages /></AreaShell></RoleGuard>
       case 'instructor/groups': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
       case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
@@ -319,7 +319,7 @@ function Router() {
       case 'partner/blog': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerBlog /></AreaShell></PartnerGuard>
       case 'partner/profile': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><ProfilePage /></AreaShell></PartnerGuard>
       // admin
-      case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MessagesAdmin /></AreaShell></RoleGuard>
+      case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminMessages /></AreaShell></RoleGuard>
       case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
       case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
       case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>

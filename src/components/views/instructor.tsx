@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
+import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
@@ -871,7 +872,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       const lessonTitleOf = (id?: string | null) => lessons.find((l) => l.id === id)?.title || ''
       const payload = {
         carsai_backup: 1,
-        version: '2.57.0',
+        version: '2.58.0',
         exported_at: new Date().toISOString(),
         course: { title: meta.title, level: meta.level || null, duration: meta.duration || null },
         lessons: lessons.map((l) => ({
@@ -2811,4 +2812,9 @@ export function InstructorReportsPrint() {
       </div>
     </div>
   )
+}
+
+// ─── Mensagens (v2.58: núcleo partilhado com sabor de formador) ──
+export function InstructorMessages() {
+  return <MessagesChat area="instructor" testid="instructor-messages" />
 }

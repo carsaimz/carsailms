@@ -1,3 +1,19 @@
+## [v2.58.0] — 2026-09-28
+
+### New — Lote M: every area gets its OWN messages page (WhatsApp style, with groups)
+- feat: **three distinct pages instead of one student-flavoured component** — `student/messages` renders `StudentMessages`, `instructor/messages` renders `InstructorMessages` and `admin/messages` renders `AdminMessages`; all three share a new WhatsApp-style core (`src/components/messages/chat-core.tsx`) but keep their own identity (test ids, role-aware headings and contact rules validated server-side)
+- feat: **WhatsApp-style layout** — conversation list with avatars, last-message preview and timestamps; chat pane with bubbles (sender name inside group bubbles), HH:MM time in each bubble, day separators (Today / Yesterday / date), mobile back button, auto-scroll and polling (DM 4 s · groups 5 s · moderation 6 s); deep-links kept: `?c=<conversation>` and now `?g=<group>`
+- feat: **groups live inside Messages** — a second tab lists your Social study groups (`my_groups`) with gradient group avatars; open a group to chat (`group_messages`), tap the header to see the member sheet (owner/role labels), add members (search candidates with the same server rules as Social), remove members or leave the group; "New group" creates one in place (`group.create` — instructor/admin/VIP rules intact, VIP error surfaced)
+- feat: **admin moderation as a third tab** — admins now chat AND moderate from the same page: the moderation tab lists ALL conversations (`conversations_admin`), opens them read-only with per-message delete on hover and a delete-conversation button in the header (same powers the old `MessagesAdmin` page had, now one tab away)
+
+### New — admin can read the details of every notification sent
+- feat: **click any row in Admin → Notifications → Sent** to open a details dialog: type badge, title, FULL message (pre-wrapped), recipient (name + e-mail or "all"), sender, deep-link target, channel status with timestamps (in-app always ✓, e-mail/Push with sent time or "not sent") and the exact sent date; rows gain a chevron and hover state
+
+### Technical
+- chore: zero schema changes — groups reuse `study_groups` / `group_members` / `group_messages` / `group_candidates` and their social ops; moderation reuses `conversations_admin`
+- chore: i18n — +20 keys × 8 languages (msg.tabChats/tabGroups/tabModeration, msg.emptyChats/emptyGroups/selectChat/selectGroup, msg.newGroup/groupName/groupDesc/groupCreated/viewMembers, msg.today/yesterday, nf.detMessage/detSentBy/detChannels/detApp/detNotSent/detSentAt); i18n-check 0 missing
+- chore: bump 2.58.0 (`android-versionCode` 25800)
+
 ## [v2.57.0] — 2026-09-28
 
 ### Fixed — messages page was universally student-oriented (owner bug report)

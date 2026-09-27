@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.58 — Lote M: every area gets its OWN messages page (WhatsApp style, with groups) + notification details (2026-09-28)
+- [x] **Three distinct messages pages**: `student/messages` → `StudentMessages`, `instructor/messages` → `InstructorMessages`, `admin/messages` → `AdminMessages` — a shared WhatsApp-style core (`chat-core.tsx`) with per-area identity (test ids, role-aware headings, server-validated contact rules); the old "universally student" page is gone
+- [x] **WhatsApp-style layout**: list with avatars/last-message/timestamps, bubbles with HH:MM time and sender names inside groups, day separators (Today / Yesterday / date), mobile back button, auto-scroll and polling (4/5/6 s); deep-links `?c=<conversation>` and now `?g=<group>` kept
+- [x] **Groups inside Messages**: a "Groups" tab lists your Social study groups — chat, member sheet (add via search / remove / leave) and "New group" right there (instructor/admin/VIP rules intact, VIP error surfaced); ZERO schema changes (reuses `study_groups`/`group_members`/`group_messages`/`group_candidates`)
+- [x] **Moderation as a 3rd tab (admin)**: every conversation (`conversations_admin`) read-only with per-message delete on hover and a delete-conversation button — the old `MessagesAdmin` powers now one tab away; the admin chats AND moderates on the same page
+- [x] **Read the details of a sent notification (admin)**: clicking a Sent row opens a dialog with the FULL message, recipient (name/e-mail or everyone), sender, deep-link target, channel status with timestamps (in-app/email/push or "not sent") and the exact sent date
+- [x] Hygiene: +20 i18n keys × 8 languages — i18n-check 0 missing; NO schema changes (nothing to repair in this version)
+
 ### v2.57 — role-aware messages (owner bug) + one-click course duplication (2026-09-28)
 - [x] **Fix: the messages page is no longer "universally student"**: the new-conversation dialog had the hardcoded title "Talk to the instructor" for EVERY role — students now see "Talk to the instructor", instructors see "Talk to my students" and admins see "New conversation"
 - [x] **Admins can now START conversations**: since v2.19 the server rejected admins and the contacts view had no admin branch — the owner (who often IS the instructor) saw an empty list topped by the STUDENT empty-state text demanding a course enrollment; `chat_contacts` now lists every user for admins (capped at 300) and `/api/data` lets the moderation team message anyone; the instructor empty state was rewritten without the enrollment-gate wording
@@ -270,27 +278,28 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.57 roadmap)
+## 🔜 Next up (v2.58 roadmap)
 
-> **Lote Z STARTED in v2.57**: role-aware messages (owner bug: the messages page was universally student — hardcoded title, admin blocked) + one-click course duplication. See "Completed".
-> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.57 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL SEVEN versions land at once.
+> **Lote M SHIPPED in v2.58**: every area got its OWN messages page (WhatsApp style, Chats/Groups/Moderation tabs) + admin reads the details of sent notifications. See "Completed".
+> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.58 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL EIGHT versions land at once.
 > Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.57**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all SEVEN versions together; alternatively wait for the GitHub→Vercel webhook to recover
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium) — v2.57 adds NOTHING to the schema
+- [ ] **Deploy 2.51–2.58**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all EIGHT versions together; alternatively wait for the GitHub→Vercel webhook to recover
+- [ ] **Test the NEW messages (v2.58)**: each area has its own page — student (Talk to the instructor), instructor (Talk to my students), admin (New conversation + 3rd Moderation tab); try the Groups tab (chat, members, new group) and, in Admin → Notifications → Sent, click a row to read the full details
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium) — v2.57 and v2.58 add NOTHING to the schema
 - [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
 - [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
 - [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
 - [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.57 once the GitHub storage incident ends — via UI/API, NO new push
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.58 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote Z — continuation in the next release
-- [ ] **Test the role-aware messages**: instructor → Messages → Create (title "Talk to my students", list = students enrolled in your courses + friends); admin → Messages → Create (title "New conversation", list = every user)
-- [ ] **Per-lesson stats** — real watch time and drop-off per lesson in the instructor reports (backlog item)
+### 📦 Lote N — proposed for the next release
+- [ ] **Messages: unread counts + search** — per-conversation unread badge (mark as read on open) and search inside conversations/messages
+- [ ] **Per-lesson stats** — real watch time and drop-off per lesson in the instructor reports
 - [ ] **Full modules** — drag a lesson into/out of a module in the editor, per-module duration totals and per-module progress in the player
 - [ ] **Podium history** — a public page with ALL closed periods (monthly + annual) per category
 - [ ] **Course duplication improvements** (Z-1 shipped in 2.57): progress feedback for large course copies and an option to also copy enrollments (future)
@@ -300,7 +309,7 @@
 - [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
 - [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
 - [ ] AI syllabus import (PDF/DOCX → course draft)
-- [ ] Per-lesson access stats (real watch time, drop-off) for the instructor
+- [ ] Attachments (images/files) in direct messages and groups
 
 ---
 

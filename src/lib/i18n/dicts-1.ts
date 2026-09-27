@@ -169,6 +169,7 @@ export const PT: Dict = {
   'live.openRoom': 'Abrir sala',
   // v2.29 — Modal de detalhes da notificação
   'nf.openLink': 'Abrir link anexado', 'nf.receivedAt': 'Recebida a', 'nf.noMessage': 'Sem mensagem adicional.',
+  'nf.detMessage': 'Mensagem', 'nf.detSentBy': 'Enviada por', 'nf.detChannels': 'Canais', 'nf.detApp': 'Na aplicação', 'nf.detNotSent': 'não enviada', 'nf.detSentAt': 'Enviada em',
   // v2.29 — Loja: abas com filtros
   'shop.search': 'Procurar…', 'shop.all': 'Tudo', 'shop.filterCategory': 'Categoria', 'shop.category': 'Categoria',
   'shop.categoryPh': 'ex.: Neon, Luxo, Estações', 'shop.sortBy': 'Ordenar',
@@ -634,6 +635,7 @@ export const PT: Dict = {
   'chat.newConv': 'Nova conversa', 'chat.newConvInstructor': 'Conversar com os meus alunos', 'chat.emptyContactsAdmin': 'Sem outros utilizadores por agora — quando houver estudantes ou formadores, aparecem aqui.',
   'chat.moderation': 'Moderação de mensagens',
   'chat.readOnly': 'Auditoria — o admin não participa',
+  'msg.tabChats': 'Conversas', 'msg.tabGroups': 'Grupos', 'msg.tabModeration': 'Moderação', 'msg.emptyChats': 'Ainda sem conversas — toca em “Nova conversa” para começar.', 'msg.emptyGroups': 'Ainda sem grupos — cria um ou junta-te a um no Social.', 'msg.selectChat': 'Escolhe uma conversa à esquerda para começar a conversar.', 'msg.selectGroup': 'Escolhe um grupo à esquerda para ver as mensagens.', 'msg.newGroup': 'Novo grupo', 'msg.groupName': 'Nome do grupo', 'msg.groupDesc': 'Descrição (opcional)', 'msg.groupCreated': 'Grupo criado', 'msg.viewMembers': 'Ver membros', 'msg.today': 'Hoje', 'msg.yesterday': 'Ontem',
   'chat.deleteMsg': 'Apagar mensagem (moderação)',
   'chat.deleteConv': 'Apagar conversa',
   'chat.moderationHint': 'Selecciona uma conversa para auditar. Como administrador podes apagar mensagens abusivas ou conversas inteiras.',
@@ -1929,6 +1931,7 @@ export const EN: Dict = {
   'live.openRoom': 'Open room',
   // v2.29 — Notification details modal
   'nf.openLink': 'Open attached link', 'nf.receivedAt': 'Received on', 'nf.noMessage': 'No additional message.',
+  'nf.detMessage': 'Message', 'nf.detSentBy': 'Sent by', 'nf.detChannels': 'Channels', 'nf.detApp': 'In-app', 'nf.detNotSent': 'not sent', 'nf.detSentAt': 'Sent at',
   // v2.29 — Shop: tabs with filters
   'shop.search': 'Search…', 'shop.all': 'All', 'shop.filterCategory': 'Category', 'shop.category': 'Category',
   'shop.categoryPh': 'e.g. Neon, Luxury, Seasons', 'shop.sortBy': 'Sort by',
@@ -2392,6 +2395,7 @@ export const EN: Dict = {
   'chat.newConv': 'New conversation', 'chat.newConvInstructor': 'Talk to my students', 'chat.emptyContactsAdmin': 'No other users yet — students and instructors will appear here.',
   'chat.moderation': 'Message moderation',
   'chat.readOnly': 'Audit — admin does not participate',
+  'msg.tabChats': 'Chats', 'msg.tabGroups': 'Groups', 'msg.tabModeration': 'Moderation', 'msg.emptyChats': 'No chats yet — tap “New chat” to start.', 'msg.emptyGroups': 'No groups yet — create one or join one in the Social area.', 'msg.selectChat': 'Select a chat on the left to start messaging.', 'msg.selectGroup': 'Select a group on the left to see messages.', 'msg.newGroup': 'New group', 'msg.groupName': 'Group name', 'msg.groupDesc': 'Description (optional)', 'msg.groupCreated': 'Group created', 'msg.viewMembers': 'View members', 'msg.today': 'Today', 'msg.yesterday': 'Yesterday',
   'chat.deleteMsg': 'Delete message (moderation)',
   'chat.deleteConv': 'Delete conversation',
   'chat.moderationHint': 'Pick a conversation to audit. As administrator you can delete abusive messages or whole conversations.',
@@ -3671,6 +3675,7 @@ export const ES: Dict = {
   'live.openRoom': 'Abrir sala',
   // v2.29 — Modal de detalles de la notificación
   'nf.openLink': 'Abrir enlace adjunto', 'nf.receivedAt': 'Recibida el', 'nf.noMessage': 'Sin mensaje adicional.',
+  'nf.detMessage': 'Mensaje', 'nf.detSentBy': 'Enviada por', 'nf.detChannels': 'Canales', 'nf.detApp': 'En la aplicación', 'nf.detNotSent': 'no enviada', 'nf.detSentAt': 'Enviada el',
   // v2.29 — Tienda: pestañas con filtros
   'shop.search': 'Buscar…', 'shop.all': 'Todo', 'shop.filterCategory': 'Categoría', 'shop.category': 'Categoría',
   'shop.categoryPh': 'ej.: Neón, Lujo, Estaciones', 'shop.sortBy': 'Ordenar',
@@ -4134,6 +4139,7 @@ export const ES: Dict = {
   'chat.newConv': 'Nueva conversación', 'chat.newConvInstructor': 'Conversar con mis alumnos', 'chat.emptyContactsAdmin': 'Sin otros usuarios por ahora — los estudiantes e instructores aparecerán aquí.',
   'chat.moderation': 'Moderación de mensajes',
   'chat.readOnly': 'Auditoría — el admin no participa',
+  'msg.tabChats': 'Conversaciones', 'msg.tabGroups': 'Grupos', 'msg.tabModeration': 'Moderación', 'msg.emptyChats': 'Aún sin conversas — toca “Nueva conversa” para empezar.', 'msg.emptyGroups': 'Aún sin grupos — crea uno o únete a uno en el Social.', 'msg.selectChat': 'Elige una conversa a la izquierda para empezar a conversar.', 'msg.selectGroup': 'Elige un grupo a la izquierda para ver los mensajes.', 'msg.newGroup': 'Nuevo grupo', 'msg.groupName': 'Nombre del grupo', 'msg.groupDesc': 'Descripción (opcional)', 'msg.groupCreated': 'Grupo creado', 'msg.viewMembers': 'Ver miembros', 'msg.today': 'Hoy', 'msg.yesterday': 'Ayer',
   'chat.deleteMsg': 'Eliminar mensaje (moderación)',
   'chat.deleteConv': 'Eliminar conversación',
   'chat.moderationHint': 'Elige una conversa para auditar. Como administrador puedes eliminar mensajes abusivos o conversas enteras.',

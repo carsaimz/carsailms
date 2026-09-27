@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.58 — Lote M: cada área com a SUA página de mensagens (estilo WhatsApp, com grupos) + detalhes das notificações (2026-09-28)
+- [x] **Três páginas de mensagens distintas**: `student/messages` → `StudentMessages`, `instructor/messages` → `InstructorMessages`, `admin/messages` → `AdminMessages` — núcleo partilhado estilo WhatsApp (`chat-core.tsx`) com identidade própria por área (test ids, títulos role-aware, regras de contactos validadas no servidor); a antiga página "universal de estudante" deixa de existir
+- [x] **Layout estilo WhatsApp**: lista com avatares/prévia/horas, balões com hora HH:MM e nome do remetente nos grupos, separadores de dia (Hoje/Ontem/data), voltar no telemóvel, auto-scroll e polling (4/5/6 s); deep-links `?c=<conversa>` e `?g=<grupo>` mantidos
+- [x] **Grupos nas Mensagens**: separador "Grupos" com os grupos de estudo do Social — conversar, folha de membros (adicionar com pesquisa/remover/sair) e "Novo grupo" ali mesmo (regras formador/admin/VIP intactas, erro de VIP traduzido); ZERO schema novo (reutiliza `study_groups`/`group_members`/`group_messages`/`group_candidates`)
+- [x] **Moderação como 3.º separador (admin)**: todas as conversas (`conversations_admin`) em leitura, apagar mensagem (hover) e apagar conversa — os poderes da antiga `MessagesAdmin` agora ao lado do chat; o admin conversa E modera na mesma página
+- [x] **Detalhes da notificação enviada (admin)**: clicar numa linha de "Enviadas" abre o diálogo com mensagem COMPLETA, destinatário (nome/e-mail ou todos), quem enviou, link, estado dos canais com horas (in-app/e-mail/push ou "não enviada") e data exacta
+- [x] Higiene: +20 chaves i18n ×8 línguas — i18n-check 0 em falta; SEM alterações de schema (nada a reparar nesta versão)
+
 ### v2.57 — Mensagens role-aware (bug do dono) + duplicar curso num clique (2026-09-28)
 - [x] **Correcção: a página de mensagens deixou de ser "universalmente de estudante"**: o diálogo de nova conversa tinha o título fixo "Conversar com o formador" para TODOS — agora estudantes vêem "Conversar com o formador", formadores vêem "Conversar com os meus alunos" e a administração vê "Nova conversa"
 - [x] **A administração também inicia conversas**: desde a v2.19 o servidor recusava admins e a vista de contactos não tinha ramo para admin — o dono (que muitas vezes É o formador) via a lista vazia com o texto DO ESTUDANTE a exigir inscrição; agora `chat_contacts` lista todos os utilizadores para admins (limite 300) e o `/api/data` deixa a moderação conversar com qualquer um; estado vazio do formador reescrito sem a redacção de "porta de inscrição"
@@ -462,27 +470,28 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.57)
+## 🔜 Próximos itens / Next up (roadmap v2.58)
 
-> **Lote Z INICIADO na v2.57**: mensagens role-aware (bug do dono: a página de mensagens era universalmente de estudante — título fixo, admin bloqueado) + duplicar curso num clique. Ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.57 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as SETE versões entram de UMA vez.
+> **Lote M ENTREGUE na v2.58**: cada área com a SUA página de mensagens (estilo WhatsApp, separadores Conversas/Grupos/Moderação) + admin lê os detalhes das notificações enviadas. Ver "Concluído".
+> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.58 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as OITO versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.57**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as SETE versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — a v2.57 NÃO acrescenta nada ao schema
+- [ ] **Deploy das 2.51–2.58**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as OITO versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Testar as MENSAGENS novas (v2.58)**: cada área com página própria — estudante (Conversar com o formador), formador (Conversar com os meus alunos), administração (Nova conversa + 3.º separador de Moderação); testar separador Grupos (conversar, membros, novo grupo) e, em Admin → Notificações → Enviadas, clicar numa linha para ler os detalhes completos
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — as v2.57 e v2.58 NÃO acrescentam nada ao schema
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.57 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.58 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote Z — continuação da próxima entrega
-- [ ] **Testar as mensagens role-aware**: formador → Mensagens → Criar (título "Conversar com os meus alunos", lista = alunos inscritos nos teus cursos + amigos); administração → Mensagens → Criar (título "Nova conversa", lista = todos os utilizadores)
-- [ ] **Estatísticas por aula** — tempo de visualização real e abandono por aula nos relatórios do formador (backlog)
+### 📦 Lote N — proposta para a próxima entrega
+- [ ] **Mensagens: não lidas + pesquisa** — contador de não lidas por conversa (marcar como lidas ao abrir) e pesquisa dentro das conversas/mensagens
+- [ ] **Estatísticas por aula** — tempo de visualização real e abandono por aula nos relatórios do formador
 - [ ] **Módulos completos** — arrastar uma aula para dentro/fora de um módulo no editor, duração somada por módulo e contagem de progresso por módulo no player
 - [ ] **Histórico do pódio** — página pública com TODOS os períodos fechados (mensais + anuais) por categoria
 - [ ] **Duplicar curso — melhorias** (Z-1 entregue na 2.57): feedback de progresso durante a cópia de cursos grandes e opção de copiar também matrículas (futuro)
@@ -492,7 +501,7 @@
 - [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver; depende de IA)
 - [ ] Modo leitura offline completo na PWA (PDF e texto das aulas em cache)
 - [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
-- [ ] Estatísticas de acesso por aula (tempo de visualização real, abandono) para o formador
+- [ ] Anexos (imagens/ficheiros) nas mensagens directas e nos grupos
 
 ---
 

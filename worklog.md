@@ -1650,3 +1650,25 @@ Stage Summary:
 - v2.57.0 COMPLETA E PUSHED (81e7c22 + tag): bug das mensagens corrigido (títulos role-aware + admin inicia conversas + textos claros) + Z-1 duplicar curso + i18n íntegro + roadmaps pt/en actualizados
 - ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de 81e7c22 (traz as SETE versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy; (3) testar Mensagens como formador e como admin; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável (db ok); o próximo deploy entrega as sete versões de uma vez
+
+---
+Task ID: 65
+Agent: Super Z (main)
+Task: v2.58.0 — "Continue": cada área com a PRÓPRIA página de mensagens (grupos, estilo WhatsApp) + admin lê detalhes das notificações enviadas
+
+Work Log:
+- Pedido do dono: "cada área deve ter sua própria página de mensagens (incluindo grupos, estilo WhatsApp)" + "Deve dar para ler (detalhes) da notificação enviada (admin)"
+- Núcleo partilhado NOVO: src/components/messages/chat-core.tsx — MessagesChat({area, testid}) estilo WhatsApp: lista de conversas (avatares, prévia, hora), balões com HH:MM + nome do remetente nos grupos, separadores de dia (Hoje/Ontem/data via DayChip), voltar no telemóvel, auto-scroll, polling (DM 4 s, grupos 5 s, moderação 6 s); deep-links ?c=<conversa> mantidos e ?g=<grupo> novo
+- Três páginas distintas: student/messages → StudentMessages (wrapper em student.tsx, a antiga MessagesPage "universal" foi REMOVIDA — 148 linhas), instructor/messages → InstructorMessages (instructor.tsx), admin/messages → AdminMessages (admin.tsx); app-root actualizado (imports + 3 rotas)
+- Grupos: separador "Grupos" reutiliza TODO o Social (my_groups, group_messages, group_detail, group_candidates + group.create/message/add_member/remove_member/leave) — ZERO schema novo; folha de membros com dono/papel, adicionar com pesquisa, remover, sair; "Novo grupo" ali mesmo (erro vip_required → gr.vipNeeded)
+- Moderação (admin): 3.º separador com conversations_admin em leitura, apagar mensagem (hover) e apagar conversa — poderes da antiga MessagesAdmin agora num separador (MessagesAdmin mantém-se no código mas sai da rota)
+- Notificações: NotificationsAdmin (admin.tsx) — linhas "Enviadas" clicáveis (hover + ChevronRight) abrem diálogo com mensagem COMPLETA (whitespace-pre-wrap), destinatário, quem enviou, link, canais com horas (in-app sempre; email/push via emailed_at/pushed_at ou "não enviada") e data exacta — a view notifications_admin_sent já devolvia a linha inteira, só faltava a UI
+- i18n: scripts/i18n_v258.py — 20 chaves ×8 (msg.tabChats/tabGroups/tabModeration, emptyChats/emptyGroups/selectChat/selectGroup, newGroup/groupName/groupDesc/groupCreated/viewMembers, today/yesterday + nf.detMessage/detSentBy/detChannels/detApp/detNotSent/detSentAt), âncoras chat.readOnly/nf.noMessage ambas [3,3,2]; i18n-check 0 em falta
+- Bump 2.58.0 ×6 (package.json, desktop, config.xml 25800, health, header-footer ×2, version do payload de backup no instructor); CHANGELOG ×2; ROADMAP ×2 (v2.58 no Concluído; Lote N proposto: não lidas+pesquisa nas mensagens, stats por aula, módulos completos, histórico do pódio; backlog + anexos nas mensagens)
+- Validação: tsc 0 erros; eslint 0 nos 5 ficheiros tocados; npm run build OK; 1 fix eslint no caminho (setGdetail síncrono em efeito → só .then/.catch)
+- NOTA de sessão: o pipeline de saída das ferramentas come a sequência "[m" (ex.: "[msgs" aparece como "sgs") — o código estava CORRECTO; tsc exit 0 confirmou; nas edições escreve-se sempre o conteúdo real
+
+Stage Summary:
+- v2.58.0 COMPLETA (código + docs + i18n, validada): cada área com a sua página de mensagens estilo WhatsApp com grupos; admin lê detalhes das notificações enviadas; sem schema novo
+- Push + tag v2.58.0 a seguir; ACCÕES DO DONO: Redeploy (traz as OITO versões), reparar schema 1× após deploy, testar Mensagens nas três áreas + detalhes das notificações; reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável; o próximo deploy entrega tudo de uma vez
