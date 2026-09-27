@@ -1629,3 +1629,24 @@ Stage Summary:
 - v2.56.0 COMPLETA E PUSHED (0807c14 + tag): Lote Y 4/4 + FIX is_preview + i18n íntegro + roadmap novo pt/en (Lote Z proposto, backlog mantido)
 - ACCÕES DO DONO: (1) Vercel → Redeploy (traz as SEIS versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy (cria module_name + badge anual + pendências 2.51–2.54); (3) testar módulos/sílaba/backup no editor; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável (db ok, 582 ms); o próximo deploy entrega as seis versões de uma vez
+
+---
+Task ID: 64
+Agent: Super Z (main)
+Task: v2.57.0 — "Continue" (bug do dono: mensagens universalmente de estudante + Lote Z)
+
+Work Log:
+- Bug do dono em produção: a página de mensagens era "universalmente de estudante" — o diálogo de nova conversa tinha o título FIXO 'st.chatWithInstructor' ("Conversar com o formador") para todos os papéis; para ADMIN a vista chat_contacts não tinha ramo (lista vazia) e o servidor RECUSAVA admins ("O administrador modera conversas — não inicia novas", da v2.19); resultado: o dono (que também é formador) via o texto de estado vazio DO ESTUDANTE a exigir inscrição em curso — absurdo reportado
+- Z-0 CORRIGIDO ×3 ficheiros: (1) student.tsx MessagesPage — título role-aware (estudante=chat.newConvInstructor? não: estudante=st.chatWithInstructor, formador=chat.newConvInstructor, admin=chat.newConv) e estado vazio com ramo admin (chat.emptyContactsAdmin); (2) views/route.ts chat_contacts — ramo admin: todos os outros utilizadores (cap 300); (3) data/route.ts conversations insert — ramo admin passa (moderação conversa com qualquer um); estado vazio do FORMADOR reescrito ×8 ("Ainda sem contactos — os alunos inscritos nos teus cursos e os teus amigos aparecem aqui")
+- NOTA: formador JÁ conseguia falar com alunos dos seus cursos (v2.19/v2.39) — o bloqueio real era do ADMIN + o título fixo que fazia tudo parecer "de estudante"
+- Z-1 duplicar curso num clique: InstructorCourses ganhou duplicate() — busca curso+aulas+quizzes+perguntas+trabalhos, insere curso NOVO em RASCUNHO (título + "(cópia)" localizado, slug fresco, thumb/meta copiados), quizzes→perguntas (mapa título→id), aulas por persistLesson (módulos, legendas, PDFs embutidos, grátis/prévia ÚNICA respeitada, trabalhos com prazo/rubrica); botão Copy com Loader2 em cada cartão; i18n in.duplicate/dupOk/dupEmpty/copyTag
+- i18n: scripts/i18n_v257.py — 6 chaves novas ×8 (chat.newConv, chat.newConvInstructor, chat.emptyContactsAdmin, in.duplicate/dupOk/dupEmpty/copyTag) + UPDATE de texto de chat.emptyContactsInstructor ×8 via substituição de valor; âncoras chat.emptyContactsInstructor / in.backupOk ambas [3,3,2]; i18n-check 0 em falta; usage audit 0
+- Bump 2.57.0 ×6 (package.json, desktop, config.xml 25700, health, header-footer ×2 via bump-version.mjs, payload do backup no instructor); CHANGELOG ×2; ROADMAP ×2 (v2.57 no Concluído; pendente → acções do dono + Lote Z continuação [testar mensagens, estatísticas por aula, módulos completos, histórico do pódio] + backlog)
+- Validação: tsc 0 erros; eslint 0 nos 4 ficheiros tocados; npm run build OK
+- Push 81e7c22 + tag v2.57.0 → Actions: MESMO incidente de storage (só notifications failure/skipped e smoke skipped em segundos, ci/deploy-vercel/android nem criam runs; watch-actions 300 s sem runs pelo filtro head_sha) — sem novo push para isto
+- Vercel NÃO criou deployment (webhook em baixo): /api/health = 2.50.0 às 21:37 UTC (db ok) — o Redeploy manual do dono entrega 2.51–2.57 de uma vez; SEM schema novo nesta versão (o "Reparar schema" pós-deploy cria o pendente da 2.51–2.56)
+
+Stage Summary:
+- v2.57.0 COMPLETA E PUSHED (81e7c22 + tag): bug das mensagens corrigido (títulos role-aware + admin inicia conversas + textos claros) + Z-1 duplicar curso + i18n íntegro + roadmaps pt/en actualizados
+- ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de 81e7c22 (traz as SETE versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy; (3) testar Mensagens como formador e como admin; (4) reruns APK/AAB quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável (db ok); o próximo deploy entrega as sete versões de uma vez
