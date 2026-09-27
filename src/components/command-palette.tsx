@@ -2,12 +2,15 @@
 // v2.50 — Backlog: PESQUISA GLOBAL UNIFICADA — cursos + trilhas + posts + aulas
 // (títulos + conteúdo via knowledge_chunks), tudo numa só caixa. Sem texto,
 // mantém o comportamento antigo (páginas + últimos cursos publicados).
+// v2.55 — Lote X-3: o ⌘K procura TAMBÉM dentro das notas do caderno do
+// próprio utilizador (lesson_notes com filtro server-side user_id + ilike);
+// salto directo para a aula da nota.
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   BookOpen, Info, Mail, Award, Handshake, Heart, Wrench, Home, Search, Route, BookMarked,
   LayoutDashboard, LogIn, UserPlus, GraduationCap, MessageSquare, FileText, ScrollText, ArrowRight, Sparkles, Crown, Trophy, BadgeCheck,
-  Loader2, Newspaper, PlayCircle,
+  Loader2, Newspaper, PlayCircle, Notebook,
 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { useApp } from '@/store/app'
@@ -20,6 +23,8 @@ interface GlobalResults {
   posts: { id: string; title: string; slug?: string | null; excerpt?: string | null }[]
   lessons: { lesson_id: string | null; title: string; course_id: string | null; course_title: string; snippet: string }[]
 }
+// v2.55 — X-3: notas do caderno do utilizador (RLS: só as suas)
+interface NoteHit { id: string; lesson_id: string; course_id: string; content: string; updated_at: string }
 const EMPTY: GlobalResults = { courses: [], paths: [], posts: [], lessons: [] }
 
 export function CommandPalette({ buttonless = false }: { buttonless?: boolean } = {}) {
@@ -32,6 +37,8 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
   const [q, setQ] = useState('')
   const [results, setResults] = useState<GlobalResults | null>(null)
   const [searching, setSearching] = useState(false)
+  // v2.55 — X-3: resultados nas notas do utilizador
+  const [notes, setNotes] = useState<NoteHit[]>([])
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -60,18 +67,23 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
 
   // v2.50: pesquisa global com debounce — cursos, trilhas, posts e aulas
   // (setState diferido dentro do timeout — evita renders em cascata no efeito)
+  // v2.55 — X-3: em paralelo, notas do próprio utilizador (server força
+  // user_id na tabela lesson_notes; falha é silenciosa)
   useEffect(() => {
     const term = q.trim()
     const id = setTimeout(() => {
-      if (!open || term.length < 2) { setResults(null); setSearching(false); return }
+      if (!open || term.length < 2) { setResults(null); setNotes([]); setSearching(false); return }
       setSearching(true)
-      api.view<GlobalResults>('global_search', { q: term })
-        .then((r) => setResults(r.data || EMPTY))
-        .catch(() => setResults(EMPTY))
+      const globalQ = api.view<GlobalResults>('global_search', { q: term }).then((r) => r.data || EMPTY).catch(() => EMPTY)
+      const notesQ = profile
+        ? api.data<NoteHit[]>({ op: 'select', table: 'lesson_notes', filters: [{ op: 'ilike', col: 'content', val: `%${term}%` }], order: { col: 'updated_at', ascending: false }, limit: 6 }).then((r) => (r.data || []) as NoteHit[]).catch(() => [])
+        : Promise.resolve([] as NoteHit[])
+      Promise.all([globalQ, notesQ])
+        .then(([g, n]) => { setResults(g); setNotes(n) })
         .finally(() => setSearching(false))
     }, term.length >= 2 ? 300 : 0)
     return () => clearTimeout(id)
-  }, [q, open])
+  }, [q, open, profile])
 
   // fecha ao navegar (pushState interno, voltar/avançar do browser e links antigos #/)
   useEffect(() => {
@@ -171,6 +183,24 @@ export function CommandPalette({ buttonless = false }: { buttonless?: boolean } 
                   </span>
                 </CommandItem>
               ))}
+            </CommandGroup>
+          )}
+          {/* v2.55 — X-3: as MINHAS notas do caderno que contêm o termo */}
+          {notes.length > 0 && (
+            <CommandGroup heading={t('cp.notes')}>
+              {notes.map((n) => {
+                const idx = n.content.toLowerCase().indexOf(q.trim().toLowerCase())
+                const start = Math.max(0, (idx < 0 ? 0 : idx) - 40)
+                const snippet = `${start > 0 ? '…' : ''}${n.content.slice(start, start + 120).replace(/\s+/g, ' ').trim()}…`
+                return (
+                  <CommandItem key={n.id} value={snippet} onSelect={() => go('student/learn', { course: n.course_id, l: n.lesson_id })} className="gap-2" data-testid="gs-note">
+                    <Notebook className="w-4 h-4 text-sky-500 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-muted-foreground truncate">{snippet}</span>
+                    </span>
+                  </CommandItem>
+                )
+              })}
             </CommandGroup>
           )}
           {results?.posts && results.posts.length > 0 && (

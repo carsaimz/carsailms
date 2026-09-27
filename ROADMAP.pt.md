@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.55 — Lote X completo: revogação do token WebCal, pré-visualização do digest, ⌘K nas notas, módulos na sílaba, calendário do formador (2026-09-27)
+- [x] **Revogar o token WebCal (X-1)**: cartão "Calendário WebCal" no perfil (todas as áreas) — "Copiar URL WebCal" e "Gerar novo token" (`/api/ics?reset=1`, rotação só com sessão; quem só tem o token não o pode substituir); confirmação antes de revogar e aviso de que o URL antigo morre
+- [x] **Pré-visualização do digest (X-2)**: cartão "Pré-visualizar digest" em Admin → Email — pesquisa o utilizador e vê EXACTAMENTE o resumo que ele receberia (estudante + formador, com a preferência actual); o modo `?preview=` reutiliza as MESMAS funções de composição do envio (refactor para helpers partilhados) e nunca envia nada; exige sessão de admin real mesmo sem CRON_SECRET
+- [x] **⌘K procura no caderno (X-3)**: a pesquisa global também encontra o que está DENTRO das notas do próprio utilizador (filtro `user_id` + ilike no servidor) com excerto e salto directo para a aula
+- [x] **Cabeçalhos de módulo na sílaba (X-4, parcial)**: linhas que são APENAS "Módulo 1" / "Unit 2" / "Capítulo 3" deixam de virar aulas — o esboço mostra "{m} cabeçalhos de módulo ignorados"; cabeçalho com texto real ("Módulo 3: Bancos de dados") fica como aula; o agrupamento completo espera os módulos no LMS (Lote Y)
+- [x] **Calendário do formador na subscrição (X-5)**: o feed .ics/WebCal inclui também as aulas ao vivo e prazos dos cursos que o utilizador LECIONA (união com as inscrições) — o formador subscreve uma vez e tem a agenda toda no Google/Apple/Outlook
+- [x] Higiene: SEM alterações de schema (nada a reparar nesta versão), +15 chaves i18n ×8 línguas — i18n-check 0 em falta, auditoria de uso 0
+
 ### v2.54 — Lote W completo: WebCal, sílabas sem IA, exportação do caderno, preferência de digest (2026-09-26)
 - [x] **Subscrição WebCal (W-1)**: "Copiar URL WebCal" no calendário — URL com token pessoal (`/api/ics?token=…`) para o Google/Apple Calendar actualizar sozinho; token gerado pela BD e entregue só ao dono (`?info=1`), revocável em `user_prefs`
 - [x] **Importação de sílabas sem IA (W-2)**: colar o plano (1 aula/linha) → numeração e marcadores removidos → esboço com "{n} aulas detectadas" → criar as aulas por ordem
@@ -440,37 +448,36 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.54)
+## 🔜 Próximos itens / Next up (roadmap v2.55)
 
-> **Lote W ENTREGUE na v2.54**: WebCal, importação de sílabas sem IA, exportação do caderno, preferência de digest — ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.54 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as QUATRO versões entram de UMA vez.
+> **Lote X ENTREGUE na v2.55**: revogação do token WebCal, pré-visualização do digest, ⌘K nas notas do caderno, cabeçalhos de módulo na sílaba, calendário do formador na subscrição — ver "Concluído".
+> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.55 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as CINCO versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.54**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as quatro versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.54: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift` e `user_prefs` (WebCal + digest)
+- [ ] **Deploy das 2.51–2.55**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as cinco versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.54 (a v2.55 não precisa de nada novo): moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift` e `user_prefs` (WebCal + digest)
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.54 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.55 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote X — proposta para a próxima entrega
-- [ ] **Revogar/reset do token WebCal** — botão "gerar novo token" no perfil (invalida o URL antigo)
-- [ ] **Digest: pré-visualização** — o admin vê o resumo de um utilizador antes de enviar
-- [ ] **Caderno: pesquisa global** — ⌘K procura também dentro das notas
-- [ ] **Sílaba: módulos** — linhas "Módulo X" agrupam aulas (quando o LMS ganhar módulos)
-- [ ] **Calendário do formador em subscrição** — o formador também subscreve os horários dos seus cursos
+### 📦 Lote Y — proposta para a próxima entrega
+- [ ] **Módulos no LMS (fecha o X-4)** — agrupar aulas por módulo no editor, no player e na importação de sílabas (linhas "Módulo X" passam a agrupar as aulas seguintes em vez de serem ignoradas)
+- [ ] **Pódio ANUAL por categoria** — além do mensal: corrida de Janeiro a Dezembro com emblema próprio e página de histórico
+- [ ] **Desafios entre turmas (cohort)** — as turmas da instituição competem em aulas concluídas por semana, com classificação para os membros
+- [ ] **Backup do curso em JSON** — o formador descarrega aulas + quizzes + rubricas num ficheiro e importa noutro curso (duplicar cursos e partilhar entre formadores)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
 - [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver; depende de IA)
 - [ ] Modo leitura offline completo na PWA (PDF e texto das aulas em cache)
 - [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
-- [ ] Pódio ANUAL por categoria (além do mensal) e desafios entre turmas (`cohort`)
+- [ ] Estatísticas de acesso por aula (tempo de visualização real, abandono) para o formador
 
 ---
 

@@ -186,6 +186,7 @@ export const SW: Dict = {
   'pf.goShop': 'Nenda duka', 'pf.inProgress': 'Katika mchakato', 'pf.collections': 'Makusanyiko',
   'pf.noCollections': 'Zimisha kozi kupata sertifiki na medali.', 'pf.editProfile': 'Hariri wasifu',
   'pf.digestPref': 'Muhtasari wa kiotomatiki', 'pf.digestWeekly': 'Kila wiki', 'pf.digestMonthly': 'Kila mwezi', 'pf.digestOff': 'Imezimwa', 'pf.digestHint': 'Arifa ya ndani, push na barua pepe (ikiwa SMTP imewashwa). Cron inaheshimu chaguo lako; chaguo-msingi ni kila wiki.',
+  'pf.webcalT': 'Kalenda ya WebCal', 'pf.webcalCopy': 'Nakili URL ya WebCal', 'pf.webcalReset': 'Tengeneza tokeni mpya', 'pf.webcalResetMsg': 'Kutengeneza tokeni mpya kunafuta URL ya usajili ya sasa — utalazimu kuiweka tena kwenye Google/Apple Calendar. Uendelee?', 'pf.webcalResetOk': 'Tokeni mpya imetengenezwa — URL ya zamani haifanyi kazi; URL mpya imenakiliwa', 'pf.webcalHint': 'Jiandikishe kalenda yako (Google/Apple/Outlook) kwa URL yako ya kibinafsi: inajumuisha masomo ya moja kwa moja na muda wa mwisho wa kozi ulizojiandikisha au unayofundisha. Kutengeneza tokeni mpya kunafuta URL ya zamani.',
   'pf.vipUntil': 'MP hadi {date}', 'pf.rank': 'Nafasi ya ukurasa', 'pf.vipActive': 'VIP inayoendelea',
   'pf.noCourses': 'Bado hujasajiliwa katika koj yoyote.',
 
@@ -971,6 +972,7 @@ export const SW: Dict = {
   'ad.couponAnyPath': 'Njia yoyote (kuponí za cheti)', 'ad.couponPathLabel': 'Njia',
   'ad.cronReminders': 'Endesha vikumbusho ya kalenda sasa', 'ad.cronRemindersOk': 'Vikumbusho: {r} wapokeaji · {c} arifa · {p} push', 'ad.digestNow': 'Tengeneza na tuma muhtasari wa wiki sasa', 'ad.digestOk': 'Muhtasari wa wiki: {n} arifa · {e} barua pepe', 'ad.digestNoSmtp': 'Muhtasari umefikishwa kama arifa ya ndani — SMTP haijasanidiwa, barua pepe hazikutumwa',
   'ad.digestInstrOk': 'Muhtasari wa waalimu: {n} wamearifiwa, barua pepe {e}',
+  'ad.digestPreviewT': 'Muhtasari wa kuonyesha', 'ad.digestPreviewHint': 'Chagua mtumiaji uone muhtasari angeupokea wiki hii (mwanafunzi na mwalimu) — hakuna kitu kinachotumwa au kuhifadhiwa.', 'ad.digestPreviewSearch': 'Tafuta mtumiaji kwa jina au barua pepe…', 'ad.digestStud': 'Muhtasari wa mwanafunzi', 'ad.digestInstr': 'Muhtasari wa mwalimu', 'ad.digestPreviewNone': 'Wiki hii hakuna kitu kwenye muhtasari wa mtumiaji huyu.', 'ad.digestPreviewFoot': 'Onyesho — hakuna kitu kilichotumwa au kuhifadhiwa.',
   'ad.couponReport': 'Ripoti ya matumizi ya kuponi',
   'ad.couponNoUsage': 'Hakuna kuponi iliyotumika bado',
   'qb.aiGenerate': 'Tengeneza kwa AI',
@@ -1114,6 +1116,7 @@ export const SW: Dict = {
   'in.featured': 'Maalum', 'in.myCourses': 'Kozi zangu', 'in.lessons': 'Masomo ya kozi',
   'in.addLesson': 'Ongeza somo', 'in.lessonTitle': 'Kichwa cha somo', 'in.lessonType': 'Aina ya somo',
   'in.syllabusBtn': 'Ingiza mtaala', 'in.syllabus': 'Ingiza mtaala wa kozi', 'in.syllabusHint': 'Weka mpango wa kozi (somo moja kwa mstari). Nambari (1., 1.2) na alama (-, •) huondolewa kiotomatiki; kagua orodha kabla ya kuunda masomo kwa mpangilio.', 'in.syllabusPh': '1. Utangulizi\\n2. Usanidi\\n3. Hatua za kwanza', 'in.syllabusParsed': 'Masomo {n} yamegunduliwa — kagua na uthibitishe:', 'in.syllabusCreate': 'Unda masomo {n}', 'in.syllabusOk': 'Masomo {n} yameundwa kutoka kwa mtaala',
+  'in.syllabusModules': 'Vichwa {m} vya moduli vimepuuzwa (mfumo haujaunganisha kwa moduli bado)',
   'in.videoUrl': 'URL ya video (YouTube/Vimeo)', 'in.textContent': 'Maudhui ya maandishi', 'in.pdfFile': 'Faili la PDF (hadi 10MB)',
   'in.attachQuiz': 'Jaribio limeunganishwa', 'in.sortOrder': 'Mpangilio', 'in.saveLesson': 'Hifadhi somo',
   'in.studentsTable': 'Wanafunzi waliojiandikisha', 'in.enrolledAt': 'Alijiandikisha', 'in.totalEarnings': 'Mapato yote',
@@ -1214,6 +1217,7 @@ export const SW: Dict = {
   'cp.open': 'Fungua utafutaji', 'cp.search': 'Tafuta…', 'cp.placeholder': 'Tafuta kozi na kurasa…',
   'cp.noResults': 'Hakuna matokeo.', 'cp.courses': 'Kozi', 'cp.pages': 'Kurasa', 'cp.account': 'Akaunti',
   'cp.searching': 'Inatafuta…', 'cp.paths': 'Njia', 'cp.lessons': 'Masomo', 'cp.posts': 'Machapisho ya blogu',
+  'cp.notes': 'Maelezo yangu',
   'cp.allCourses': 'Angalia kozi zote',
   // eksporti ya CSV
   'ad.exportCsv': 'Hamisha CSV',
@@ -1978,6 +1982,7 @@ export const ZH: Dict = {
   'pf.goShop': '去商店', 'pf.inProgress': '进行中', 'pf.collections': '收藏',
   'pf.noCollections': '完成课程以获得证书和徽章。', 'pf.editProfile': '编辑个人资料',
   'pf.digestPref': '自动摘要', 'pf.digestWeekly': '每周', 'pf.digestMonthly': '每月', 'pf.digestOff': '关闭', 'pf.digestHint': '应用内通知、推送和电子邮件（若 SMTP 已启用）。系统会尊重你的选择；默认为每周。',
+  'pf.webcalT': 'WebCal 日历', 'pf.webcalCopy': '复制 WebCal 链接', 'pf.webcalReset': '生成新令牌', 'pf.webcalResetMsg': '生成新令牌会使当前的订阅链接失效 — 你需要重新粘贴到 Google/Apple 日历。要继续吗？', 'pf.webcalResetOk': '新令牌已生成 — 旧链接已失效；新链接已复制', 'pf.webcalHint': '使用个人链接订阅你的日历（Google/Apple/Outlook）：包含你注册或教授课程的直播课和截止日期。生成新令牌会使旧链接失效。',
   'pf.vipUntil': 'VIP直到{date}', 'pf.rank': '排名位置', 'pf.vipActive': '激活的VIP',
   'pf.noCourses': '您尚未注册任何课程。',
 
@@ -2763,6 +2768,7 @@ export const ZH: Dict = {
   'ad.couponAnyPath': '任意路径（证书优惠券）', 'ad.couponPathLabel': '路径',
   'ad.cronReminders': '立即运行日历提醒', 'ad.cronRemindersOk': '提醒：{r} 名接收者 · {c} 条通知 · {p} 条推送', 'ad.digestNow': '立即生成并发送每周摘要', 'ad.digestOk': '每周摘要：{n} 条通知 · {e} 封邮件', 'ad.digestNoSmtp': '摘要已作为应用内通知送达 — 未配置 SMTP，邮件未发送',
   'ad.digestInstrOk': '讲师摘要：已通知 {n} 人，{e} 封邮件',
+  'ad.digestPreviewT': '预览摘要', 'ad.digestPreviewHint': '选择一位用户，查看他本周会收到的摘要（学生和讲师）— 不会发送或保存任何内容。', 'ad.digestPreviewSearch': '按姓名或邮箱搜索用户…', 'ad.digestStud': '学生摘要', 'ad.digestInstr': '讲师摘要', 'ad.digestPreviewNone': '该用户本周的摘要没有任何内容。', 'ad.digestPreviewFoot': '预览 — 未发送或保存任何内容。',
   'ad.couponReport': '优惠券使用报告',
   'ad.couponNoUsage': '尚未使用过优惠券',
   'qb.aiGenerate': '用 AI 生成',
@@ -2906,6 +2912,7 @@ export const ZH: Dict = {
   'in.featured': '精选', 'in.myCourses': '我的课程', 'in.lessons': '课程课时',
   'in.addLesson': '添加课时', 'in.lessonTitle': '课时标题', 'in.lessonType': '课时类型',
   'in.syllabusBtn': '导入大纲', 'in.syllabus': '导入课程大纲', 'in.syllabusHint': '粘贴课程计划（每行一节课）。编号（1.、1.2）和列表符号（-、•）会自动去除；创建前请检查列表顺序。', 'in.syllabusPh': '1. 介绍\\n2. 安装\\n3. 入门', 'in.syllabusParsed': '已识别 {n} 节课 — 请检查并确认：', 'in.syllabusCreate': '创建 {n} 节课', 'in.syllabusOk': '已从大纲创建 {n} 节课',
+  'in.syllabusModules': '已忽略 {m} 个模块标题（系统尚不支持按模块分组）',
   'in.videoUrl': '视频链接（YouTube/Vimeo）', 'in.textContent': '文本内容', 'in.pdfFile': 'PDF 文件（最大 10MB）',
   'in.attachQuiz': '关联测验', 'in.sortOrder': '顺序', 'in.saveLesson': '保存课时',
   'in.studentsTable': '已报名学员', 'in.enrolledAt': '报名日期', 'in.totalEarnings': '总收益',
@@ -3006,6 +3013,7 @@ export const ZH: Dict = {
   'cp.open': '打开搜索', 'cp.search': '搜索…', 'cp.placeholder': '搜索课程和页面…',
   'cp.noResults': '没有结果。', 'cp.courses': '课程', 'cp.pages': '页面', 'cp.account': '账户',
   'cp.searching': '搜索中…', 'cp.paths': '学习路径', 'cp.lessons': '课时', 'cp.posts': '博客文章',
+  'cp.notes': '我的笔记',
   'cp.allCourses': '查看全部课程',
   // CSV 导出
   'ad.exportCsv': '导出 CSV',

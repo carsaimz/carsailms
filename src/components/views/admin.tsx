@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
+import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.55: pré-visualização do digest
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, BADGE_ICONS, BadgeIcon, BADGE_SHAPES, badgeShapeStyle, type AvatarFrame } from '@/components/lms/shared'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
@@ -3120,6 +3121,30 @@ export function EmailAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
+  // ── v2.55 — X-2: pré-visualização do digest de UM utilizador ─────
+  // O admin pesquisa o utilizador e vê o resumo (estudante + formador)
+  // ANTES de enviar — o endpoint ?preview= não grava nem envia nada.
+  const [prevQ, setPrevQ] = useState('')
+  const [prevBusy, setPrevBusy] = useState(false)
+  const [prevResult, setPrevResult] = useState<{
+    user: { id: string; name: string; role: string }
+    digest_freq?: string
+    student: { title: string; items: string[] } | null
+    instructor: { title: string; items: string[] } | null
+  } | null>(null)
+  const prevMatches = prevQ.trim().length >= 1
+    ? users.filter((u) => `${u.full_name || ''} ${u.email || ''}`.toLowerCase().includes(prevQ.trim().toLowerCase())).slice(0, 6)
+    : []
+  const previewDigest = async (uid: string) => {
+    setPrevBusy(true)
+    try {
+      const r = await fetch(apiUrl(`/api/cron/weekly-digest?preview=${encodeURIComponent(uid)}`), { headers: authHeaders() })
+      const j = await r.json() as { error?: string; user?: { id: string; name: string; role: string }; digest_freq?: string; student?: { title: string; items: string[] } | null; instructor?: { title: string; items: string[] } | null }
+      if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`)
+      setPrevResult({ user: j.user!, digest_freq: j.digest_freq, student: j.student ?? null, instructor: j.instructor ?? null })
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setPrevBusy(false) }
+  }
+
   const send = async () => {
     if (!subject.trim() || !html.trim()) { toast.error(t('em.needFields')); return }
     const chosen = users.filter((u) => selected.has(u.id)).map((u) => String(u.email || '')).filter(Boolean)
@@ -3155,6 +3180,50 @@ export function EmailAdmin() {
         <CalendarClock className="w-4 h-4 mr-1.5" /> {t('ad.digestNow')}
       </Button> — {t('em.smtpHint')}</div>
       )}
+
+      {/* v2.55 — X-2: pré-visualizar o digest de um utilizador antes de enviar */}
+      <Card className="py-0"><CardContent className="p-6 space-y-3" data-testid="digest-preview">
+        <h2 className="font-semibold flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('ad.digestPreviewT')}</h2>
+        <p className="text-xs text-muted-foreground">{t('ad.digestPreviewHint')}</p>
+        <Input value={prevQ} onChange={(e) => setPrevQ(e.target.value)} placeholder={t('ad.digestPreviewSearch')} data-testid="digest-preview-search" />
+        {prevMatches.length > 0 && (
+          <div className="rounded-lg border divide-y">
+            {prevMatches.map((u) => (
+              <button key={u.id} onClick={() => void previewDigest(u.id)} disabled={prevBusy} className="w-full text-left px-3 py-2 text-sm hover:bg-secondary/60 flex items-center gap-2 disabled:opacity-50" data-testid="digest-preview-user">
+                <UserAvatar name={u.full_name || u.email} className="w-6 h-6 text-[10px] shrink-0" />
+                <span className="truncate">{u.full_name || u.email}</span>
+                <span className="ml-auto text-xs text-muted-foreground shrink-0">{u.role}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {prevBusy && <div className="py-2 text-center"><Loader2 className="w-4 h-4 animate-spin inline-block text-muted-foreground" /></div>}
+        {prevResult && !prevBusy && (
+          <div className="rounded-lg border p-3 space-y-3" data-testid="digest-preview-result">
+            <p className="text-xs text-muted-foreground">
+              {prevResult.user.name} · {t(prevResult.digest_freq === 'monthly' ? 'pf.digestMonthly' : prevResult.digest_freq === 'off' ? 'pf.digestOff' : 'pf.digestWeekly')}
+            </p>
+            {prevResult.student && (
+              <div>
+                <p className="font-medium text-sm">{t('ad.digestStud')}</p>
+                <ul className="list-disc pl-5 text-sm space-y-1 mt-1">
+                  {prevResult.student.items.map((i, k) => <li key={k}>{i}</li>)}
+                </ul>
+              </div>
+            )}
+            {prevResult.instructor && (
+              <div>
+                <p className="font-medium text-sm">{t('ad.digestInstr')}</p>
+                <ul className="list-disc pl-5 text-sm space-y-1 mt-1">
+                  {prevResult.instructor.items.map((i, k) => <li key={k}>{i}</li>)}
+                </ul>
+              </div>
+            )}
+            {!prevResult.student && !prevResult.instructor && <p className="text-sm text-muted-foreground">{t('ad.digestPreviewNone')}</p>}
+            <p className="text-xs text-muted-foreground">{t('ad.digestPreviewFoot')}</p>
+          </div>
+        )}
+      </CardContent></Card>
 
       <Card className="py-0"><CardContent className="p-6 space-y-4">
         <h2 className="font-semibold">{t('em.composeT')}</h2>

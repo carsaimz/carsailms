@@ -1,8 +1,12 @@
 // Carsai LMS — v2.52 (Lote U-1): exportação do calendário do estudante em .ics
+// v2.55 (Lote X): o feed passa a incluir TAMBÉM os cursos que o utilizador
+// LECIONA (formador vê os horários dos seus cursos na mesma subscrição) e
+// ganha o modo ?reset=1, que revoga o token WebCal e gera outro (o URL antigo
+// deixa de funcionar) — botão no perfil.
 // Devolve um ficheiro text/calendar com os prazos de trabalhos e as aulas ao
-// vivo dos cursos em que o utilizador está inscrito (janela −35 d → +210 d,
-// igual ao calendário da app). Sem credenciais externas: o ficheiro é gerado
-// no servidor e abre em Google Calendar / Apple Calendar / Outlook.
+// vivo dos cursos em que o utilizador está inscrito OU leciona (janela
+// −35 d → +210 d, igual ao calendário da app). Sem credenciais externas: o
+// ficheiro é gerado no servidor e abre em Google/Apple/Outlook.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -43,10 +47,12 @@ export async function GET(req: NextRequest) {
   const tok = params.get('token')
   const client = db()
   let uid = ''
+  let viaToken = false
   if (tok) {
     const { data: prow } = await client.from('user_prefs').select('user_id').eq('ics_token', tok).maybeSingle()
     if (!prow) return NextResponse.json({ error: 'Token inválido' }, { status: 401 })
     uid = String((prow as { user_id: string }).user_id)
+    viaToken = true
   } else {
     const jar = await cookies()
     const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
@@ -73,13 +79,31 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, token, url: `${base}/api/ics?token=${token}` })
   }
 
+  // v2.55 — X-1: revogar o token WebCal (só com sessão — quem só tem o token
+  // não pode o substituir; o dono da conta faz isto no perfil). O URL antigo
+  // deixa de funcionar logo à primeira consulta do calendário externo.
+  if (params.get('reset') === '1') {
+    if (viaToken) return NextResponse.json({ error: 'Sessão necessária para revogar o token' }, { status: 401 })
+    const newToken = crypto.randomUUID()
+    const { data: pref } = await client.from('user_prefs').select('user_id').eq('user_id', uid).maybeSingle()
+    if (pref) await client.from('user_prefs').update({ ics_token: newToken }).eq('user_id', uid)
+    else await client.from('user_prefs').insert({ user_id: uid, ics_token: newToken })
+    return NextResponse.json({ ok: true, token: newToken, url: `${base}/api/ics?token=${newToken}` })
+  }
+
   const [enrollments, assignments, lessons, courses] = await Promise.all([
     client.from('enrollments').select('course_id').eq('student_id', uid),
     client.from('assignments').select('id, course_id, title, description, due_date').gte('due_date', new Date(from).toISOString()).lte('due_date', new Date(to).toISOString()),
     client.from('lessons').select('id, course_id, title, description, scheduled_at, lesson_type').eq('lesson_type', 'live').gte('scheduled_at', new Date(from).toISOString()).lte('scheduled_at', new Date(to).toISOString()),
-    client.from('courses').select('id, title'),
+    client.from('courses').select('id, title, instructor_id'),
   ])
+  // v2.55 — X-5: formador também subscreve os horários dos SEUS cursos —
+  // aulas ao vivo e prazos de trabalhos entram no mesmo feed (união com as
+  // inscrições; estudante puro não nota diferença).
   const myCourses = new Set(((enrollments.data || []) as Row[]).map((e) => String(e.course_id)))
+  for (const c of ((courses.data || []) as Row[])) {
+    if (c.instructor_id && String(c.instructor_id) === uid) myCourses.add(String(c.id))
+  }
   const courseTitle = (id: unknown) => String(((courses.data || []) as Row[]).find((c) => String(c.id) === String(id))?.title || '')
 
   type Ev = { uidKey: string; kind: 'live' | 'assignment'; title: string; desc: string; at: number; courseId: string; lessonId: string | null }

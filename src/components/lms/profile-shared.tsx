@@ -10,8 +10,10 @@
 // com as secções e estatísticas específicas do papel.
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Award, Bell, BellOff, Check, Crown, Download, Image as ImageIcon, Loader2, Pencil, ShoppingBag, Trash2, Trophy, Upload } from 'lucide-react'
+import { Award, Bell, BellOff, CalendarClock, Check, Copy, Crown, Download, Image as ImageIcon, Loader2, Pencil, RefreshCcw, ShoppingBag, Trash2, Trophy, Upload } from 'lucide-react'
 import { toast } from 'sonner'
+import { apiUrl, authHeaders } from '@/lib/app-shell'
+import { askConfirm } from '@/components/lms/confirm'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -523,7 +525,58 @@ export function ProfileEditCard({ core, shopHref }: { core: ProfileCore; shopHre
     <PushCard />
     {/* v2.54 — W-4: preferência de digest (semanal/mensal/desligado) */}
     <DigestPrefCard />
+    {/* v2.55 — X-1/X-5: gestão do token WebCal (copiar/revogar) — TODAS as áreas */}
+    <WebCalCard />
     </div>
+  )
+}
+
+// ─── v2.55 — X-1/X-5: cartão WebCal (todas as áreas) ─────────────
+// Copiar o URL de subscrição pessoal e REVOGAR o token (gera outro; o URL
+// antigo deixa de funcionar). O feed inclui os cursos em que o utilizador
+// está inscrito E os que leciona (X-5). Só o dono da sessão consegue revogar.
+export function WebCalCard() {
+  const { t } = useI18n()
+  const { profile } = useApp()
+  const [busy, setBusy] = useState<'copy' | 'reset' | null>(null)
+  if (!profile) return null
+  const copyUrl = async () => {
+    setBusy('copy')
+    try {
+      const r = await fetch(apiUrl('/api/ics?info=1'), { headers: authHeaders() })
+      const j = await r.json()
+      if (!r.ok || !j.url) throw new Error(j.error || `HTTP ${r.status}`)
+      await navigator.clipboard.writeText(String(j.url))
+      toast.success(t('cal.webcalOk'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(null) }
+  }
+  const resetToken = async () => {
+    const ok = await askConfirm({ title: t('pf.webcalReset'), message: t('pf.webcalResetMsg'), danger: true, confirmText: t('pf.webcalReset') })
+    if (!ok) return
+    setBusy('reset')
+    try {
+      const r = await fetch(apiUrl('/api/ics?reset=1'), { headers: authHeaders() })
+      const j = await r.json()
+      if (!r.ok || !j.url) throw new Error(j.error || `HTTP ${r.status}`)
+      try { await navigator.clipboard.writeText(String(j.url)) } catch { /* clipboard pode falhar — o toast explica */ }
+      toast.success(t('pf.webcalResetOk'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(null) }
+  }
+  return (
+    <Card className="py-0" data-testid="pf-webcal">
+      <CardContent className="p-4 space-y-2">
+        <h2 className="font-semibold text-sm flex items-center gap-2"><CalendarClock className="w-4 h-4 text-emerald-500" /> {t('pf.webcalT')}</h2>
+        <div className="flex gap-2 flex-wrap">
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void copyUrl()} data-testid="pf-webcal-copy">
+            <Copy className="w-4 h-4 mr-1.5" /> {t('pf.webcalCopy')}
+          </Button>
+          <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" disabled={!!busy} onClick={() => void resetToken()} data-testid="pf-webcal-reset">
+            <RefreshCcw className="w-4 h-4 mr-1.5" /> {t('pf.webcalReset')}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">{t('pf.webcalHint')}</p>
+      </CardContent>
+    </Card>
   )
 }
 

@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.55 — Lote X complete: WebCal token revocation, digest preview, ⌘K in notes, syllabus modules, instructor calendar (2026-09-27)
+- [x] **WebCal token revocation (X-1)**: a "WebCal calendar" card in the profile (all areas) — "Copy WebCal URL" and "Generate new token" (`/api/ics?reset=1`, rotation requires a session; token holders cannot rotate it); confirmation dialog before revoking and a warning that the old URL dies
+- [x] **Digest preview (X-2)**: a "Preview digest" card in Admin → Email — search the user and see EXACTLY the digest they would receive (student + instructor, with the current preference); the `?preview=` mode reuses the SAME composition functions as the real send (refactored into shared helpers) and never sends anything; requires a real admin session even without CRON_SECRET
+- [x] **⌘K searches the notebook (X-3)**: the global search also finds what is INSIDE the user's own notes (server-side `user_id` filter + ilike) with a snippet and a straight jump to the lesson
+- [x] **Syllabus module headings (X-4, partial)**: lines that are ONLY "Module 1" / "Unidad 2" / "Capítulo 3" no longer become lessons — the draft shows "{m} module headings ignored"; a heading with real text ("Module 3: Databases") stays as a lesson; full grouping awaits modules in the LMS (Lote Y)
+- [x] **Instructor calendar in the subscription (X-5)**: the .ics/WebCal feed also includes live lessons and deadlines of the courses the user TEACHES (union with enrollments) — an instructor subscribes once and gets the whole schedule in Google/Apple/Outlook
+- [x] Hygiene: NO schema changes (nothing to repair in this version), +15 i18n keys ×8 languages — i18n-check 0 missing, usage audit 0
+
 ### v2.54 — Lote W complete: WebCal, AI-free syllabus import, notebook export, digest preference (2026-09-26)
 - [x] **WebCal subscription (W-1)**: "Copy WebCal URL" in the calendar — personal-token URL (`/api/ics?token=…`) so Google/Apple Calendar sync on their own; DB-generated token handed only to its owner (`?info=1`), revocable in `user_prefs`
 - [x] **AI-free syllabus import (W-2)**: paste the plan (1 lesson/line) → numbering and bullets stripped → draft with "{n} lessons detected" → create the lessons in order
@@ -248,37 +256,36 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.54 roadmap)
+## 🔜 Next up (v2.55 roadmap)
 
-> **Lote W DELIVERED in v2.54**: WebCal, AI-free syllabus import, notebook export, digest preference — see "Completed".
-> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.54 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL FOUR versions land at once.
+> **Lote X DELIVERED in v2.55**: WebCal token revocation, digest preview, ⌘K in notebook notes, syllabus module headings, instructor calendar in the subscription — see "Completed".
+> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.55 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL FIVE versions land at once.
 > Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.54**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all four versions together
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.54, including `user_prefs` (WebCal + digest)
+- [ ] **Deploy 2.51–2.55**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all five versions together; alternatively wait for the GitHub→Vercel webhook to recover
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.54 (v2.55 needs nothing new): Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), `trg_cert_gift` trigger and `user_prefs` (WebCal + digest)
 - [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
 - [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
 - [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
 - [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.54 once the GitHub storage incident ends — via UI/API, NO new push
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.55 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote X — proposal for the next release
-- [ ] **WebCal token revoke/reset** — "generate new token" button in the profile (invalidates the old URL)
-- [ ] **Digest preview** — the admin previews one user's digest before sending
-- [ ] **Notebook global search** — ⌘K also searches inside notes
-- [ ] **Syllabus modules** — "Module X" lines group lessons (when the LMS gains modules)
-- [ ] **Instructor calendar subscription** — instructors also subscribe to their courses' schedule
+### 📦 Lote Y — proposal for the next release
+- [ ] **Modules in the LMS (completes X-4)** — group lessons by module in the editor, the player and the syllabus import ("Module X" lines group the following lessons instead of being ignored)
+- [ ] **ANNUAL category podium** — besides the monthly one: a January-to-December race with its own badge and a history page
+- [ ] **Cohort challenges** — institution cohorts compete on weekly completed lessons, with a ranking for members
+- [ ] **Course backup as JSON** — the instructor downloads lessons + quizzes + rubrics into a file and imports them into another course (duplicate courses, share between instructors)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)
 - [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
 - [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
 - [ ] AI syllabus import (PDF/DOCX → course draft)
-- [ ] ANNUAL category podium (besides monthly) and cohort challenges
+- [ ] Per-lesson access stats (real watch time, drop-off) for the instructor
 
 ---
 

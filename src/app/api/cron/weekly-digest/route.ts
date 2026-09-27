@@ -3,6 +3,9 @@
 // sem resposta e avaliações 👍/👎 da semana nos cursos dele. Mesma
 // infra-estrutura (cron + botão manual no admin): notificação interna com
 // dedupe por semana ISO, push best-effort e e-mail só com SMTP activo.
+// v2.55 (Lote X-2): ?preview=<userId> — o admin vê o resumo de UM utilizador
+// (estudante + formador) ANTES de enviar; não grava notificação, não faz
+// push, não envia e-mail. Exige sessão de admin (mesmo sem CRON_SECRET).
 // Vercel Cron (segundas 08:00 UTC) + chamada manual do admin.
 // Para cada estudante activo compõe: prazos da semana, aulas ao vivo,
 // aulas novas publicadas e aviso de streak em risco. O resumo entra
@@ -47,6 +50,71 @@ function hhmm(ts: number): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+// ── v2.55 — X-2: composição partilhada (envio E pré-visualização) ───────
+// As duas funções abaixo produzem EXACTAMENTE os itens que o envio entrega —
+// a pré-visualização tem de mostrar o mesmo texto que o utilizador receberia.
+type AsgRow = { id: string; course_id: string; title: string; due_date: string }
+type LessonRow = { id: string; course_id: string; title: string; scheduled_at: string; lesson_type: string }
+type StreakRow = { current_streak: number; last_study_date: string }
+function composeStudentDigest(
+  mine: Set<string> | undefined,
+  asgs: AsgRow[], lessons: LessonRow[],
+  courseTitle: (id: unknown) => string, streak: StreakRow | undefined, now: number,
+): string[] {
+  if (!mine || !mine.size) return []
+  const items: string[] = []
+  for (const a of asgs) {
+    if (!mine.has(String(a.course_id))) continue
+    items.push(`📌 <b>${a.title}</b> — prazo ${hhmm(new Date(a.due_date).getTime())} (${courseTitle(a.course_id)})`)
+  }
+  for (const l of lessons) {
+    if (!mine.has(String(l.course_id)) || l.lesson_type !== 'live') continue
+    items.push(`🎥 <b>${l.title}</b> — aula ao vivo ${hhmm(new Date(l.scheduled_at).getTime())} (${courseTitle(l.course_id)})`)
+  }
+  // streak em risco: tem streak mas não estudou hoje nem ontem
+  const risk = streak && streak.current_streak > 0 && streak.last_study_date
+    ? (now - new Date(String(streak.last_study_date)).getTime()) > 86_400_000
+    : false
+  if (risk) items.push(`🔥 <b>Streak em risco</b> — tens ${streak!.current_streak} dias seguidos; estuda hoje para não perderes!`)
+  return items
+}
+type NewEnRow = { course_id: string; created_at: string }
+type QaRow = { course_id: string; question: string; created_at: string }
+type RatingRow = { course_id: string; value: number }
+function composeInstructorDigest(
+  mineIds: Set<string>, newEns: NewEnRow[], openQa: QaRow[], weekRatings: RatingRow[],
+  courseTitle: (id: unknown) => string,
+): string[] {
+  const items: string[] = []
+  let ens = 0
+  for (const e of newEns) {
+    if (!mineIds.has(String(e.course_id))) continue
+    ens++
+    if (items.length < 12) items.push(`👥 <b>Nova inscrição</b> em ${courseTitle(e.course_id)} — ${hhmm(new Date(e.created_at).getTime())}`)
+  }
+  if (ens > 3) items.unshift(`👥 <b>${ens} inscrições novas</b> esta semana nos teus cursos`)
+  let open = 0
+  for (const qa of openQa) {
+    if (!mineIds.has(String(qa.course_id))) continue
+    open++
+    if (items.filter((i) => i.includes('❓')).length < 5) items.push(`❓ <b>Dúvida sem resposta</b> (${courseTitle(qa.course_id)}): “${String(qa.question).slice(0, 80)}”`)
+  }
+  if (open > 5) items.push(`❓ …e mais ${open - 5} dúvidas sem resposta — responde no painel do Q&A`)
+  const ups = weekRatings.filter((r) => mineIds.has(String(r.course_id)) && r.value === 1).length
+  const downs = weekRatings.filter((r) => mineIds.has(String(r.course_id)) && r.value === -1).length
+  if (ups || downs) items.push(`👍👎 <b>Avaliações da semana</b>: ${ups} 👍 / ${downs} 👎 nos teus cursos`)
+  return items
+}
+
+/** Sessão de admin REAL (independente do CRON_SECRET) — para o preview. */
+async function isAdminSession(): Promise<boolean> {
+  const jar = await cookies()
+  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
+  if (!session?.t) return false
+  const su = await verifySupabaseToken(session.t)
+  return su?.profile?.role === 'admin'
+}
+
 export async function POST(req: NextRequest) {
   if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const client = db()
@@ -69,6 +137,61 @@ export async function POST(req: NextRequest) {
 
   const smtp = await getSmtpConfig()
   const smtpOk = isSmtpConfigured(smtp)
+
+  // ── v2.55 — X-2: PRÉ-VISUALIZAÇÃO do digest de um utilizador ─────────
+  // Usa as MESMAS funções de composição do envio; não grava, não envia.
+  const previewUid = new URL(req.url).searchParams.get('preview')
+  if (previewUid) {
+    if (!(await isAdminSession())) return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
+    const [pvProfile, pvEnr, pvStreak, pvCourses] = await Promise.all([
+      client.from('profiles').select('id, full_name, role').eq('id', previewUid).maybeSingle(),
+      client.from('enrollments').select('course_id, created_at').eq('student_id', previewUid),
+      client.from('study_streaks').select('current_streak, last_study_date').eq('user_id', previewUid).maybeSingle(),
+      client.from('courses').select('id, title').eq('instructor_id', previewUid),
+    ])
+    const prof = (pvProfile.data || null) as { id: string; full_name: string; role: string } | null
+    if (!prof) return NextResponse.json({ error: 'Utilizador não encontrado' }, { status: 404 })
+    const mineIds = new Set(((pvEnr.data || []) as { course_id: string }[]).map((e) => String(e.course_id)))
+    // aluno: prazos + aulas ao vivo na janela do modo
+    const [pvAsgs, pvLessons] = await Promise.all([
+      client.from('assignments').select('id, course_id, title, due_date').gte('due_date', new Date(now).toISOString()).lte('due_date', new Date(now + span).toISOString()),
+      client.from('lessons').select('id, course_id, title, scheduled_at, lesson_type').gte('scheduled_at', new Date(now).toISOString()).lte('scheduled_at', new Date(now + span).toISOString()),
+    ])
+    // títulos dos cursos: uma query pequena para resolver nomes nos dois lados
+    const { data: pvCourseTitles } = await client.from('courses').select('id, title').limit(2000)
+    const titleOf = (id: unknown) => String((((pvCourseTitles || []) as { id: string; title: string }[]).find((c) => String(c.id) === String(id))?.title) || '')
+    const sItems = composeStudentDigest(
+      mineIds,
+      ((pvAsgs.data || []) as AsgRow[]), ((pvLessons.data || []) as LessonRow[]),
+      titleOf, (pvStreak.data || undefined) as StreakRow | undefined, now,
+    )
+    // formador: inscrições novas, dúvidas abertas e avaliações dos SEUS cursos
+    let iItems: string[] = []
+    const taught = ((pvCourses.data || []) as { id: string; title: string }[])
+    if (prof.role === 'instructor' && taught.length) {
+      const taughtIds = new Set(taught.map((c) => String(c.id)))
+      const since = new Date(now - span).toISOString()
+      const [pvNewEns, pvQa, pvRatings] = await Promise.all([
+        client.from('enrollments').select('course_id, created_at').gte('created_at', since).limit(2000),
+        client.from('lesson_qa').select('course_id, question, created_at').is('answer', null).order('created_at', { ascending: false }).limit(500),
+        client.from('lesson_ratings').select('course_id, value, created_at').gte('created_at', since).limit(2000),
+      ])
+      iItems = composeInstructorDigest(
+        taughtIds,
+        ((pvNewEns.data || []) as NewEnRow[]), ((pvQa.data || []) as QaRow[]), ((pvRatings.data || []) as RatingRow[]),
+        titleOf,
+      )
+    }
+    const { data: pvPref } = await client.from('user_prefs').select('digest_freq').eq('user_id', previewUid).maybeSingle()
+    const strip = (s: string) => s.replace(/<[^>]+>/g, '')
+    return NextResponse.json({
+      ok: true, preview: true, mode, week: weekKey,
+      digest_freq: (pvPref as { digest_freq: string } | null)?.digest_freq || 'weekly',
+      user: { id: prof.id, name: prof.full_name, role: prof.role },
+      student: sItems.length ? { title: `📰 O teu resumo da semana (${weekKey})`, items: sItems.map(strip) } : null,
+      instructor: iItems.length ? { title: `📊 Resumo da tua semana de formador (${weekKey})`, items: iItems.map(strip) } : null,
+    })
+  }
 
   // perfis com e-mail (cap 200 por corrida — cron semanal aguenta)
   const { data: profiles } = await client.from('profiles').select('id, email, full_name').limit(200)
@@ -96,21 +219,11 @@ export async function POST(req: NextRequest) {
   for (const p of people) {
     const mine = byUser.get(String(p.id))
     if (!mine || !mine.size) continue
-    const items: string[] = []
-    for (const a of ((asgs.data || []) as { id: string; course_id: string; title: string; due_date: string }[])) {
-      if (!mine.has(String(a.course_id))) continue
-      items.push(`📌 <b>${a.title}</b> — prazo ${hhmm(new Date(a.due_date).getTime())} (${courseTitle(a.course_id)})`)
-    }
-    for (const l of ((lessons.data || []) as { id: string; course_id: string; title: string; scheduled_at: string; lesson_type: string }[])) {
-      if (!mine.has(String(l.course_id)) || l.lesson_type !== 'live') continue
-      items.push(`🎥 <b>${l.title}</b> — aula ao vivo ${hhmm(new Date(l.scheduled_at).getTime())} (${courseTitle(l.course_id)})`)
-    }
-    // streak em risco: tem streak mas não estudou hoje nem ontem
-    const st = streakOf(String(p.id))
-    const risk = st && st.current_streak > 0 && st.last_study_date
-      ? (now - new Date(String(st.last_study_date)).getTime()) > 86_400_000
-      : false
-    if (risk) items.push(`🔥 <b>Streak em risco</b> — tens ${st!.current_streak} dias seguidos; estuda hoje para não perderes!`)
+    const items = composeStudentDigest(
+      mine,
+      ((asgs.data || []) as AsgRow[]), ((lessons.data || []) as LessonRow[]),
+      courseTitle, streakOf(String(p.id)), now,
+    )
     if (!items.length) continue
 
     const title = `📰 O teu resumo da semana (${weekKey})`
@@ -174,24 +287,11 @@ export async function POST(req: NextRequest) {
     if (!mine.length || !p.email || !wantsDigest(String(p.id))) continue
     const mineIds = new Set(mine.map((c) => c.id))
     const courseTitle = (id: unknown) => mine.find((c) => c.id === String(id))?.title || ''
-    const items: string[] = []
-    let ens = 0
-    for (const e of ((newEns.data || []) as { course_id: string; student_id: string; created_at: string }[])) {
-      if (!mineIds.has(String(e.course_id))) continue
-      ens++
-      if (items.length < 12) items.push(`👥 <b>Nova inscrição</b> em ${courseTitle(e.course_id)} — ${hhmm(new Date(e.created_at).getTime())}`)
-    }
-    if (ens > 3) items.unshift(`👥 <b>${ens} inscrições novas</b> esta semana nos teus cursos`)
-    let open = 0
-    for (const qa of ((openQa.data || []) as { course_id: string; question: string; created_at: string }[])) {
-      if (!mineIds.has(String(qa.course_id))) continue
-      open++
-      if (items.filter((i) => i.includes('❓')).length < 5) items.push(`❓ <b>Dúvida sem resposta</b> (${courseTitle(qa.course_id)}): “${String(qa.question).slice(0, 80)}”`)
-    }
-    if (open > 5) items.push(`❓ …e mais ${open - 5} dúvidas sem resposta — responde no painel do Q&A`)
-    const ups = ((weekRatings.data || []) as { course_id: string; value: number }[]).filter((r) => mineIds.has(String(r.course_id)) && r.value === 1).length
-    const downs = ((weekRatings.data || []) as { course_id: string; value: number }[]).filter((r) => mineIds.has(String(r.course_id)) && r.value === -1).length
-    if (ups || downs) items.push(`👍👎 <b>Avaliações da semana</b>: ${ups} 👍 / ${downs} 👎 nos teus cursos`)
+    const items = composeInstructorDigest(
+      mineIds,
+      ((newEns.data || []) as NewEnRow[]), ((openQa.data || []) as QaRow[]), ((weekRatings.data || []) as RatingRow[]),
+      courseTitle,
+    )
     if (!items.length) continue
 
     const title = `📊 Resumo da tua semana de formador (${weekKey})`

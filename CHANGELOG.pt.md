@@ -1,3 +1,17 @@
+## [v2.55.0] — 2026-09-27
+
+### Novidades — Lote X completo (pedido do dono: "Continue")
+- feat: **revogar o token WebCal (X-1)** — cartão "Calendário WebCal" no perfil (todas as áreas) com "Copiar URL WebCal" e "Gerar novo token": o novo modo `/api/ics?reset=1` roda o token no servidor (exige sessão — quem só tem o token não o pode substituir), copia o novo URL e avisa que o antigo deixa de funcionar; diálogo de confirmação antes de revogar
+- feat: **pré-visualização do digest (X-2)** — cartão "Pré-visualizar digest" em Admin → Email: pesquisa o utilizador por nome/e-mail e vê EXACTAMENTE o resumo que ele receberia esta semana (secções de estudante e formador, com a preferência actual); o novo modo `?preview=<userId>` do cron weekly-digest reutiliza as MESMAS funções de composição do envio (extraídas para helpers partilhados) mas nunca notifica, faz push nem envia e-mail; exige sessão de admin real mesmo sem CRON_SECRET
+- feat: **⌘K procura no caderno (X-3)** — a pesquisa global também olha DENTRO das notas de aula do próprio utilizador (filtro `user_id` + ilike no servidor, só com 2+ caracteres, silenciosa em falha) e mostra até 6 resultados com excerto; clicar salta directamente para a aula
+- feat: **cabeçalhos de módulo na sílaba (X-4, parcial)** — linhas que são APENAS um cabeçalho numerado de módulo ("Módulo 1", "Unidad 2", "Capítulo 3"…) são detectadas e excluídas da importação; o esboço mostra "{m} cabeçalhos de módulo ignorados" e qualquer cabeçalho com texto real ("Módulo 3: Bancos de dados") fica como aula — o agrupamento completo espera a funcionalidade de módulos no LMS
+- feat: **calendário do formador na subscrição (X-5)** — o feed .ics/WebCal passa a incluir as aulas ao vivo e os prazos de trabalhos dos cursos que o utilizador LECIONA (união com as inscrições; estudante puro não nota diferença) — o formador subscreve uma vez e recebe a agenda toda no Google/Apple/Outlook
+
+### Técnico
+- feat: API — `/api/ics` ganha `?reset=1` (rotação só com sessão via `crypto.randomUUID`) e une os cursos leccionados no feed; cron weekly-digest refactorizado em `composeStudentDigest`/`composeInstructorDigest` (envio e pré-visualização partilham exactamente o mesmo texto) com ramo de pré-visualização só-admin; SEM alterações de schema — **não é preciso "Reparar schema" nesta versão**
+- chore: i18n — +15 chaves × 8 línguas (pf.webcal*, cp.notes, ad.digestPreview*/digestStud/digestInstr, in.syllabusModules); i18n-check 0 em falta, auditoria de uso 0 usadas-não-definidas
+- chore: bump 2.55.0 (`android-versionCode` 25500)
+
 ## [v2.54.0] — 2026-09-26
 
 ### Novidades — Lote W completo (pedido do dono: "Continue")

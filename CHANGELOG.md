@@ -1,3 +1,17 @@
+## [v2.55.0] — 2026-09-27
+
+### New — Lote X complete (owner request: "Continue")
+- feat: **WebCal token revocation (X-1)** — a "WebCal calendar" card in the profile (all areas) with "Copy WebCal URL" and "Generate new token": the new `/api/ics?reset=1` mode rotates the token server-side (session required — token holders cannot rotate it), copies the new URL and warns that the old one stops working; confirmation dialog before revoking
+- feat: **digest preview (X-2)** — a "Preview digest" card in Admin → Email: search a user by name/email and see EXACTLY the digest they would receive this week (student and instructor sections, current preference shown); the new `?preview=<userId>` mode of the weekly-digest cron reuses the same composition functions as the real send (extracted into shared helpers) but never notifies, pushes or emails; requires a real admin session even when CRON_SECRET is unset
+- feat: **⌘K searches the notebook (X-3)** — the command palette now also looks inside the user's own lesson notes (server-side `user_id` filter + ilike, only 2+ chars, silent on failure) and shows up to 6 hits with a snippet; clicking jumps straight to the lesson
+- feat: **syllabus module headings (X-4, partial)** — lines that are ONLY a numbered module heading ("Module 1", "Unidad 2", "Capítulo 3"…) are detected and excluded from lesson import; the draft shows "{m} module headings ignored" and any heading with real text ("Module 3: Databases") stays as a lesson — full grouping awaits a modules feature in the LMS
+- feat: **instructor calendar in the subscription (X-5)** — the .ics/WebCal feed now includes the live lessons and assignment deadlines of the courses the user TEACHES (union with enrollments; pure students see no difference), so an instructor subscribes once and gets their whole schedule in Google/Apple/Outlook
+
+### Technical
+- feat: API — `/api/ics` gains `?reset=1` (session-only token rotation via `crypto.randomUUID`) and unions taught courses into the feed; weekly-digest cron refactored into `composeStudentDigest`/`composeInstructorDigest` (send and preview share the exact same item text) with a strictly-admin preview branch; no schema changes — **no "Repair schema" needed for this version**
+- chore: i18n — +15 keys × 8 languages (pf.webcal*, cp.notes, ad.digestPreview*/digestStud/digestInstr, in.syllabusModules); i18n-check 0 missing, usage audit 0 used-not-defined
+- chore: bump 2.55.0 (`android-versionCode` 25500)
+
 ## [v2.54.0] — 2026-09-26
 
 ### New — Lote W complete (owner request: "Continue")

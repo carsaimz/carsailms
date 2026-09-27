@@ -642,10 +642,17 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // v2.54 — W-2: importação de sílabas SEM IA — cola o plano do curso (uma
   // aula por linha); a limpeza local tira numeração/marcadores e o esboço é
   // revisto antes de criar as aulas por ordem.
+  // v2.55 — X-4: cabeçalhos de módulo ("Módulo 1", "Unit 2", "Capítulo 3"…)
+  // são detectados e IGNORADOS (o LMS ainda não tem módulos — quando ganhar,
+  // estas linhas passarão a agrupar as aulas). Só cai fora a linha que é
+  // APENAS o cabeçalho numerado; "Módulo 3: Bancos de dados" fica como aula.
   const [syllOpen, setSyllOpen] = useState(false)
   const [syllText, setSyllText] = useState('')
   const [syllBusy, setSyllBusy] = useState(false)
-  const syllTitles = syllText.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\d+(?:\.\d+)*[.)]\s*|[-–•*]\s+)/, '').trim()).filter((l) => l.length > 1)
+  const syllLines = syllText.split(/\r?\n/).map((l) => l.replace(/^\s*(?:\d+(?:\.\d+)*[.)]\s*|[-–•*]\s+)/, '').trim())
+  const MODULE_LINE_RE = /^\s*(?:m[oó]dulos?|modules?|unidad[ea]s?|units?|temas?|cap[ií]tulos?|chapters?|se[cç][aã]o|se[cç][õo]es|sections?|parts?|partes?)\s*(?:n?[oº]\.?\s*)?[:.\-–—]?\s*[\dIVXLCDM]+\s*[:.\-–—]?\s*$/i
+  const syllTitles = syllLines.filter((l) => l.length > 1 && !MODULE_LINE_RE.test(l))
+  const syllModules = syllLines.filter((l) => MODULE_LINE_RE.test(l)).length
   const createFromSyllabus = async () => {
     if (!savedId || !syllTitles.length || syllBusy) return
     setSyllBusy(true)
@@ -856,9 +863,16 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 <p className="text-xs text-muted-foreground">{t('in.syllabusHint')}</p>
                 <Textarea value={syllText} onChange={(e) => setSyllText(e.target.value)} placeholder={t('in.syllabusPh')} className="min-h-[180px] font-mono text-sm" data-testid="in-syllabus-text" />
                 {syllText.trim() && (
-                  <p className="text-xs font-medium text-emerald-600" data-testid="in-syllabus-count">
-                    {t('in.syllabusParsed').replace('{n}', String(syllTitles.length))}
-                  </p>
+                  <>
+                    <p className="text-xs font-medium text-emerald-600" data-testid="in-syllabus-count">
+                      {t('in.syllabusParsed').replace('{n}', String(syllTitles.length))}
+                    </p>
+                    {syllModules > 0 && (
+                      <p className="text-xs text-muted-foreground" data-testid="in-syllabus-modules">
+                        {t('in.syllabusModules').replace('{m}', String(syllModules))}
+                      </p>
+                    )}
+                  </>
                 )}
                 <div className="flex justify-end">
                   <Button size="sm" onClick={createFromSyllabus} disabled={syllBusy || !syllTitles.length || !savedId} data-testid="in-syllabus-create">
