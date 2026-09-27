@@ -1584,3 +1584,26 @@ Stage Summary:
 - v2.54.0 COMPLETA: Lote W 4/4 (WebCal, sílabas, exportação de notas, preferência de digest) + i18n íntegro + roadmap novo pt/en
 - ACCÕES DO DONO: (1) Vercel → Redeploy (traz 2.51+2.52+2.53+2.54 juntas); (2) Admin → "Reparar schema" APÓS o deploy; (3) testar WebCal (Google Calendar → Do URL); (4) reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável; o próximo deploy entrega as QUATRO versões de uma vez
+
+---
+Task ID: 62
+Agent: Super Z (main)
+Task: v2.55.0 — "Continue" (Lote X completo + roadmap novo pt/en)
+
+Work Log:
+- Estado retomado: v2.54.0 pushada (29a4ebb) mas SEM deploy (webhook GitHub→Vercel em baixo no incidente de storage; /api/health = 2.50.0 às 06:0x UTC) — as tarefas do resumo antigo (lote S, imagens de preview, 2.49) já estavam fechadas nas tasks 56–58; segui para o Lote X proposto no roadmap
+- X-1 revogar token WebCal: /api/ics ganhou ?reset=1 (rotação via crypto.randomUUID, SÓ com sessão — viaToken devolve 401; upsert de user_prefs) + cartão "Calendário WebCal" no perfil (profile-shared, TODAS as áreas) com Copiar URL / Gerar novo token (askConfirm danger antes, novo URL copiado, toast pf.webcalResetOk)
+- X-2 pré-visualização do digest: cron weekly-digest refactorizado — composição extraída para composeStudentDigest/composeInstructorDigest (envio e preview partilham o MESMO texto dos itens); ramo ?preview=<uid> exige sessão de admin REAL (isAdminSession, independente do CRON_SECRET), faz queries dirigidas e devolve {user, digest_freq, student, instructor} SEM gravar notificação/push/e-mail; UI: cartão "Pré-visualizar digest" no EmailAdmin (pesquisa por nome/e-mail sobre users_admin, máx 6, resultado com as duas secções + rodapé "nada foi enviado")
+- X-3 ⌘K nas notas: command-palette faz Promise.all (global_search + lesson_notes ilike com limite 6 — o /api/data força user_id no select da tabela); grupo "As minhas notas" com excerto (±40 chars à volta do termo) e salto para student/learn?course&l
+- X-4 módulos na sílaba (parcial): MODULE_LINE_RE detecta linhas que são APENAS cabeçalho numerado (módulo/module/unidade/unit/tema/capítulo/chapter/secção/section/parte/part + número/romano) e exclui-as da importação; esboço mostra "{m} cabeçalhos de módulo ignorados"; cabeçalho com texto real ("Módulo 3: X") fica como aula; agrupamento completo fica para o Lote Y (o LMS ainda não tem módulos)
+- X-5 calendário do formador: /api/ics carrega courses.instructor_id e faz união inscritos ∪ leccionados no myCourses — aulas ao vivo e prazos dos cursos que leciona entram no mesmo feed (estudante puro não nota)
+- i18n: scripts/i18n_v255.py — 15 chaves ×8 (pf.webcal* ×6, cp.notes, ad.digestPreviewT/Hint/Search/None/Foot + digestStud/digestInstr, in.syllabusModules), âncoras pf.digestHint/cp.lessons/ad.digestInstrOk/in.syllabusOk todas [3,3,2]; i18n-check 0 em falta; usage audit 0 usadas-não-definidas
+- Bump 2.55.0 ×5 (package.json, desktop, config.xml 25500, health, header-footer ×2); CHANGELOG ×2; ROADMAP ×2 (v2.55 no Concluído; pendente zerada → acções do dono + Lote Y [módulos no LMS, pódio anual, desafios de cohort, backup do curso em JSON] + backlog [2 IA, offline, IA sílabas, stats por aula])
+- Validação: tsc 0 erros; eslint 0 nos 6 ficheiros tocados; npm run build OK
+- Push bf71375 + tag v2.55.0 → Actions: MESMO incidente de storage (todos os workflows failure em ~2 s com 0 passos reais: ci/deploy-vercel/android/windows/contributors/code-analysis) — sem novo push para isto; API pública rate-limited, leitura feita pelo watch-actions.sh autenticado
+- Vercel NÃO criou deployment para bf71375 (webhook continua em baixo): /api/health = 2.50.0 às 06:09 UTC — o Redeploy manual do dono entrega 2.51+2.52+2.53+2.54+2.55 de uma vez; SEM schema novo nesta versão (o "Reparar schema" pós-deploy cria o pendente da 2.51–2.54)
+
+Stage Summary:
+- v2.55.0 COMPLETA E PUSHED (bf71375 + tag): Lote X 5/5 (X-4 parcial por design) + i18n íntegro + roadmap novo pt/en (Lote Y proposto, backlog reordenado)
+- ACCÕES DO DONO: (1) Vercel → Deployments → Redeploy de bf71375 (traz as CINCO versões); (2) Admin → Base de dados → "Reparar schema" UMA vez APÓS o deploy; (3) reruns APK/AAB 2.47–2.55 quando o GitHub sarar — sem novo push
+- Produção 2.50.0 estável (db ok); o próximo deploy entrega as cinco versões de uma vez
