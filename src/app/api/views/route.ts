@@ -865,6 +865,10 @@ async function handleViews(req: NextRequest) {
         } else if (role === 'instructor') {
           const myCourses = courses.filter((c) => String(c.instructor_id) === uid).map((c) => String(c.id))
           ids = [...new Set(enrollments.filter((e) => myCourses.includes(String(e.course_id))).map((e) => String(e.student_id)))]
+        } else if (role === 'admin') {
+          // v2.57: a administração também inicia conversas — lista todos os outros utilizadores
+          // (o site pode ser pequeno: sem a lista, o dono-formador ficava sem ninguém para contactar)
+          ids = profiles.map((p) => String(p.id)).filter((id) => id !== uid).slice(0, 300)
         }
         // v2.39: AMIGOS aceites também são contactos de conversa directa
         try {

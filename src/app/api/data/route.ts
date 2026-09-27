@@ -1243,7 +1243,9 @@ async function handleData(req: NextRequest) {
       if (body.op === 'delete' && !isAdmin) return deny('Sem permissão')
       break
     // v2.19: mensagens — estudante só conversa com formadores dos cursos inscritos,
-    // formador só com alunos inscritos nos seus cursos; admin modera (não inicia conversas)
+    // formador só com alunos inscritos nos seus cursos;
+    // v2.57: a administração TAMBÉM inicia conversas (com qualquer utilizador) —
+    // o dono-formador não pode ficar bloqueado pela porta de inscrição
     case 'conversations':
       if (body.op === 'select' && !isStaff) {
         // apenas conversas onde participa
@@ -1251,11 +1253,12 @@ async function handleData(req: NextRequest) {
       }
       if (body.op === 'insert') {
         if (!uid) return deny('Sessão necessária')
-        if (role === 'admin') return deny('O administrador modera conversas — não inicia novas')
         const other = payload?.participant1 === uid ? payload?.participant2 : payload?.participant1
         if (!other || (payload?.participant1 !== uid && payload?.participant2 !== uid)) return deny('Sem permissão')
         if (payload) { payload.participant1 = uid; payload.participant2 = other; payload.updated_at = new Date().toISOString() }
-        if (role === 'student') {
+        if (role === 'admin') {
+          // equipa de moderação: confia-se nela para conversar com qualquer utilizador
+        } else if (role === 'student') {
           // v2.39: AMIGOS aceites podem conversar directamente
           const { data: fr } = await db().from('friendships').select('status, requester_id, addressee_id')
             .or(`and(requester_id.eq.${uid},addressee_id.eq.${String(other)}),and(requester_id.eq.${String(other)},addressee_id.eq.${uid})`)

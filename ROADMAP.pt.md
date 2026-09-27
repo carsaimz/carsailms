@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.57 — Mensagens role-aware (bug do dono) + duplicar curso num clique (2026-09-28)
+- [x] **Correcção: a página de mensagens deixou de ser "universalmente de estudante"**: o diálogo de nova conversa tinha o título fixo "Conversar com o formador" para TODOS — agora estudantes vêem "Conversar com o formador", formadores vêem "Conversar com os meus alunos" e a administração vê "Nova conversa"
+- [x] **A administração também inicia conversas**: desde a v2.19 o servidor recusava admins e a vista de contactos não tinha ramo para admin — o dono (que muitas vezes É o formador) via a lista vazia com o texto DO ESTUDANTE a exigir inscrição; agora `chat_contacts` lista todos os utilizadores para admins (limite 300) e o `/api/data` deixa a moderação conversar com qualquer um; estado vazio do formador reescrito sem a redacção de "porta de inscrição"
+- [x] **Duplicar curso num clique (Z-1)**: botão em cada cartão de "Os meus cursos" — copia meta, miniatura, preço, nível e idioma para um NOVO RASCUNHO, com todas as aulas por ordem (módulos, legendas, PDFs embutidos, grátis/prévia), quizzes com perguntas e trabalhos com prazo/rubrica; reutiliza a mecânica do backup JSON (Y-4) no servidor; a prévia única é respeitada
+- [x] Higiene: +6 chaves i18n ×8 línguas + texto do formador actualizado ×8 — i18n-check 0 em falta, auditoria de uso 0; SEM alterações de schema (nada a reparar nesta versão)
+
 ### v2.56 — Lote Y completo: módulos no LMS, pódio anual, desafios de turma, backup do curso em JSON (2026-09-28)
 - [x] **Módulos no LMS (Y-1, fecha o X-4)**: as aulas ganham o campo "Módulo" (etiqueta livre) — o editor agrupa a lista por cabeçalhos de módulo (só visual; a ordem de reprodução mantém-se), o player do estudante mostra os cabeçalhos no currículo e a importação de sílabas APLICA os cabeçalhos: "Módulo 3: Bancos de dados" dá nome ao módulo que agrupa as aulas seguintes, com o esboço a mostrar "{n} aulas em {m} módulos"
 - [x] **Pódio ANUAL por categoria (Y-2)**: além do mensal — corrida de Janeiro a Dezembro fechada com `?mode=annual` (período 'YYYY', badge própria `cat_champ_year` ao 1.º lugar, notificações próprias); cron de 1 de Janeiro + botão "Fechar ano anterior" no admin; o selector de períodos do pódio marca os anos
@@ -456,29 +462,30 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.56)
+## 🔜 Próximos itens / Next up (roadmap v2.57)
 
-> **Lote Y ENTREGUE na v2.56**: módulos no LMS, pódio anual por categoria, desafios semanais entre turmas, backup do curso em JSON — ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.55 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as CINCO versões entram de UMA vez.
+> **Lote Z INICIADO na v2.57**: mensagens role-aware (bug do dono: a página de mensagens era universalmente de estudante — título fixo, admin bloqueado) + duplicar curso num clique. Ver "Concluído".
+> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.57 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as SETE versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.56**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as SEIS versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual)
+- [ ] **Deploy das 2.51–2.57**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as SETE versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — a v2.57 NÃO acrescenta nada ao schema
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.56 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.57 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote Z — proposta para a próxima entrega
+### 📦 Lote Z — continuação da próxima entrega
+- [ ] **Testar as mensagens role-aware**: formador → Mensagens → Criar (título "Conversar com os meus alunos", lista = alunos inscritos nos teus cursos + amigos); administração → Mensagens → Criar (título "Nova conversa", lista = todos os utilizadores)
 - [ ] **Estatísticas por aula** — tempo de visualização real e abandono por aula nos relatórios do formador (backlog)
 - [ ] **Módulos completos** — arrastar uma aula para dentro/fora de um módulo no editor, duração somada por módulo e contagem de progresso por módulo no player
-- [ ] **Duplicar curso num clique** — reutilizar o backup JSON (Y-4) para clonar um curso próprio com um botão
 - [ ] **Histórico do pódio** — página pública com TODOS os períodos fechados (mensais + anuais) por categoria
+- [ ] **Duplicar curso — melhorias** (Z-1 entregue na 2.57): feedback de progresso durante a cópia de cursos grandes e opção de copiar também matrículas (futuro)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

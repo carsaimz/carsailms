@@ -2158,10 +2158,15 @@ export function MessagesPage() {
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>{t('st.chatWithInstructor')}</DialogTitle></DialogHeader>
+          {/* v2.57: título role-aware — a página não é mais "só de estudante" */}
+          <DialogHeader>
+            <DialogTitle>
+              {profile?.role === 'instructor' ? t('chat.newConvInstructor') : profile?.role === 'admin' ? t('chat.newConv') : t('st.chatWithInstructor')}
+            </DialogTitle>
+          </DialogHeader>
           {instructors.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4 text-center">
-              {profile?.role === 'instructor' ? t('chat.emptyContactsInstructor') : t('chat.emptyContactsStudent')}
+              {profile?.role === 'instructor' ? t('chat.emptyContactsInstructor') : profile?.role === 'admin' ? t('chat.emptyContactsAdmin') : t('chat.emptyContactsStudent')}
             </p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto">

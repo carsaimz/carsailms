@@ -1,3 +1,15 @@
+## [v2.57.0] — 2026-09-28
+
+### Correcções — a página de mensagens era universalmente de estudante (bug reportado pelo dono)
+- fix: **o diálogo de nova conversa dizia "Conversar com o formador" para TODOS os papéis** — agora é role-aware: estudantes vêem "Conversar com o formador", formadores vêem "Conversar com os meus alunos", administração vê "Nova conversa"
+- feat: **a administração também INICIA conversas** — desde a v2.19 o servidor recusava admins ("a administração modera, não inicia") e a vista de contactos não tinha ramo para admin, por isso o dono do site (que muitas vezes É o formador) via uma lista vazia e, por cima, o texto de estado vazio DO ESTUDANTE a exigir inscrição num curso; `chat_contacts` devolve agora todos os outros utilizadores para admins (limite 300) e o `/api/data` confia na equipa de moderação para conversar com qualquer um
+- fix: **estado vazio do formador mais claro** — "Ainda sem contactos — os alunos inscritos nos teus cursos e os teus amigos aparecem aqui" substitui a redacção da porta de inscrição; os contactos elegíveis sempre foram alunos dos próprios cursos e amigos, o texto é que parecia um muro
+
+### Novidades — Lote Z começa
+- feat: **duplicar curso num clique (Z-1)** — botão "Duplicar curso" em cada cartão de curso em Os meus cursos: copia o curso inteiro (meta, miniatura, preço, nível, idioma) para um NOVO RASCUNHO com todas as aulas por ordem (módulos, legendas, PDFs embutidos, flags de grátis/prévia), quizzes com perguntas e trabalhos com rubricas/prazos — reutilizando a mecânica do backup Y-4 no servidor, sem ficheiro; a prévia única é respeitada (passe do persistLesson); a cópia fica em rascunho até o dono rever e publicar
+- feat: i18n — +6 chaves × 8 línguas (chat.newConv, chat.newConvInstructor, chat.emptyContactsAdmin, in.duplicate/dupOk/dupEmpty/copyTag) + texto de chat.emptyContactsInstructor actualizado ×8; i18n-check 0 em falta, auditoria de uso 0
+- chore: bump 2.57.0 (`android-versionCode` 25700)
+
 ## [v2.56.0] — 2026-09-28
 
 ### Novidades — Lote Y completo (pedido do dono: "Continue")

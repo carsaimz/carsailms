@@ -511,8 +511,9 @@ export function InstructorDashboard() {
 // ─── Lista de cursos ─────────────────────────────────────────
 export function InstructorCourses() {
   const { t } = useI18n()
-  const { navigate } = useApp()
+  const { navigate, profile } = useApp()
   const [courses, setCourses] = useState<ICourse[] | null>(null)
+  const [dupBusy, setDupBusy] = useState('')
 
   const load = useCallback(() => {
     api.view<ICourse[]>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
@@ -525,6 +526,73 @@ export function InstructorCourses() {
       await api.data({ op: 'delete', table: 'courses', filters: [{ op: 'eq', col: 'id', val: c.id }] })
       toast.success(t('c.saved')); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  // v2.57 — Z-1: duplicar curso num clique — reutiliza a mecânica do backup JSON
+  // (Y-4) SEM passar por ficheiro: copia meta, aulas (módulos, legendas, prévia,
+  // PDFs embutidos), quizzes com perguntas e trabalhos com prazo/rubrica para um
+  // curso novo EM RASCUNHO (revisto antes de publicar). Respeita a prévia única.
+  const duplicate = async (c: ICourse) => {
+    if (!profile || dupBusy) return
+    setDupBusy(c.id)
+    try {
+      const [full, ls, qs, asgs] = await Promise.all([
+        api.data<Course>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'id', val: c.id }], single: true }),
+        api.data<Lesson>({ op: 'select', table: 'lessons', filters: [{ op: 'eq', col: 'course_id', val: c.id }], limit: 500 }),
+        api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: c.id }], limit: 200 }),
+        api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'course_id', val: c.id }], limit: 500 }),
+      ])
+      const src = (full.data as unknown as Course | null) || (c as unknown as Course)
+      const lessonsSrc = ((ls.data as unknown as (Lesson & { subtitles?: SubtitleRow[] | null })[]) || [])
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+      if (!lessonsSrc.length) throw new Error(t('in.dupEmpty'))
+      const quizzesSrc = (qs.data as unknown as Quiz[]) || []
+      const questionsSrc = quizzesSrc.length
+        ? (((await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'in', col: 'quiz_id', val: quizzesSrc.map((q) => q.id) }], limit: 1000 })).data as unknown as QuizQuestion[]) || [])
+        : []
+      const asgSrc = (asgs.data as unknown as Assignment[]) || []
+      // 1) curso novo em rascunho — título com sufixo localizado, slug fresco
+      const title = `${src.title || c.title} (${t('in.copyTag')})`.slice(0, 200)
+      const nr = await api.data<Course>({ op: 'insert', table: 'courses', payload: {
+        title,
+        slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6),
+        short_description: src.short_description || '', description: src.description || '',
+        category_id: src.category_id || null, price: Number(src.price) || 0,
+        discount_price: src.discount_price ? Number(src.discount_price) : null,
+        currency: src.currency || 'MZN', level: src.level || 'beginner',
+        language: src.language || null, duration: src.duration ? Number(src.duration) : null,
+        is_free: !!src.is_free, is_featured: false, thumbnail_base64: src.thumbnail_base64 || null,
+        status: 'draft', instructor_id: profile.id,
+      } })
+      const newId = (nr.data as unknown as Course)?.id
+      if (!newId) throw new Error(t('c.error'))
+      // 2) quizzes primeiro — título → novo id (para ligar às aulas)
+      const quizIdByTitle = new Map<string, string>()
+      for (const q of quizzesSrc) {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: newId, title: q.title, passing_score: q.passing_score || 70, time_limit: q.time_limit ?? null } })
+        const qid = (r.data as unknown as Quiz)?.id
+        if (!qid) continue
+        quizIdByTitle.set(q.title, qid)
+        for (const [i, x] of questionsSrc.filter((x) => x.quiz_id === q.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).entries()) {
+          await api.data({ op: 'insert', table: 'quiz_questions', payload: { quiz_id: qid, question_type: x.question_type, question_text: x.question_text, options: x.options || null, correct_answer: x.correct_answer || '', points: x.points || 10, sort_order: i + 1 } })
+        }
+      }
+      // 3) aulas por ordem — persistLesson trata módulos, legendas, prévia única e trabalhos
+      for (const [i, l] of lessonsSrc.entries()) {
+        const asg = asgSrc.find((a) => a.lesson_id === l.id)
+        await persistLesson(newId, {
+          ...l,
+          id: undefined,
+          quiz_id: l.quiz_id ? quizIdByTitle.get((quizzesSrc.find((q) => q.id === l.quiz_id) || { title: '' }).title) || null : null,
+          sort_order: i + 1,
+          scheduled_input: undefined,
+          due_input: asg?.due_date || undefined,
+          rubric: asg?.rubric || null,
+        } as LessonDlg, Array.isArray(l.subtitles) ? l.subtitles : [], i + 1)
+      }
+      toast.success(t('in.dupOk'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setDupBusy('') }
   }
 
   if (!courses) return <Loading />
@@ -559,6 +627,9 @@ export function InstructorCourses() {
               <div className="flex gap-1.5">
                 <Button size="icon" variant="ghost" onClick={() => navigate(`course/${c.slug || c.id}`)} aria-label={t('c.view')}><Eye className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" onClick={() => navigate('instructor/course-editor', { id: c.id })} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" disabled={dupBusy === c.id} onClick={() => void duplicate(c)} aria-label={t('in.duplicate')} data-testid="in-duplicate">
+                  {dupBusy === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
+                </Button>
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
               </div>
             </CardContent></Card>
@@ -800,7 +871,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       const lessonTitleOf = (id?: string | null) => lessons.find((l) => l.id === id)?.title || ''
       const payload = {
         carsai_backup: 1,
-        version: '2.56.0',
+        version: '2.57.0',
         exported_at: new Date().toISOString(),
         course: { title: meta.title, level: meta.level || null, duration: meta.duration || null },
         lessons: lessons.map((l) => ({

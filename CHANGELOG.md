@@ -1,3 +1,15 @@
+## [v2.57.0] — 2026-09-28
+
+### Fixed — messages page was universally student-oriented (owner bug report)
+- fix: **the new-conversation dialog title said "Talk to the instructor" for EVERY role** — now role-aware: students see "Talk to the instructor", instructors see "Talk to my students", admins see "New conversation"
+- feat: **admins can now START conversations** — since v2.19 the server rejected admins ("the admin moderates, never initiates") and the contact view had no admin branch, so the site owner (who often IS the instructor) faced an empty list plus the STUDENT empty-state text demanding a course enrollment; `chat_contacts` now returns every other user for admins (capped at 300) and `/api/data` trusts the moderation team to message anyone
+- fix: **clearer instructor empty state** — "No contacts yet — students enrolled in your courses and your friends appear here" replaces the enrollment-gated wording; students and friends were already the eligible contacts, the copy just read like a wall
+
+### New — Lote Z begins
+- feat: **duplicate a course in one click (Z-1)** — a "Duplicate course" button on every course card in My Courses copies the whole course (meta, thumbnail, price, level, language) into a NEW DRAFT plus all lessons in order (modules, subtitles, embedded PDFs, free/preview flags), quizzes with questions and assignments with rubrics/deadlines — reusing the Y-4 backup mechanics server-side, no file needed; the unique free-preview flag is respected (persistLesson's single-preview pass); the copy stays a draft until the owner reviews and publishes it
+- feat: i18n — +6 keys × 8 languages (chat.newConv, chat.newConvInstructor, chat.emptyContactsAdmin, in.duplicate/dupOk/dupEmpty/copyTag) + updated chat.emptyContactsInstructor text ×8; i18n-check 0 missing, usage audit 0 used-not-defined
+- chore: bump 2.57.0 (`android-versionCode` 25700)
+
 ## [v2.56.0] — 2026-09-28
 
 ### New — Lote Y complete (owner request: "Continue")
