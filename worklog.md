@@ -1784,3 +1784,25 @@ Stage Summary:
 - v2.60.0 pushada (deb61f9) + tag v2.60.0 (forçada ao SHA pós-rebase; a 1.ª tentativa deixara a tag pré-rebase no remoto)
 - PRODUÇÃO CONFIRMADA EM 2.60.0: /api/health → {"ok":true,"version":"2.60.0","db":{"ok":true,"ms":806}} — o deploy Vercel entrou desta vez (webhook recuperado); watch-actions não viu runs do CI para o SHA (incidente de storage ainda afeta Actions — reruns de APK/AAB 2.47–2.60 seguem pendentes, SEM novo push)
 - Após o 1.º acesso de admin: correr "Reparar schema" 1× (cria as colunas v2.60 — agora com relatório aplicadas/ignoradas/falhadas)
+
+---
+Task ID: 68
+Agent: main (Super Z)
+Task: v2.61.0 — Lote P completo (stats de anúncios + rotação/agendamento + preview + copiar matrículas + denúncia) + cheque de TODAS as chaves i18n + FIX erro 42710 (shop_items_stock_check)
+
+Work Log:
+- 42710: os 13 `alter table … add constraint … check` do schema.sql NÃO eram idempotentes — scripts/schema_v261.py transformou cada um em bloco DO $$…$$ que verifica pg_constraint (conname + relname) antes de aplicar; pglast validou o schema (775 statements OK); reparar schema nunca mais falha com "constraint already exists" (p.sql directo, SQL Editor ou Management API)
+- Lote P-1 stats: tabela ad_stats_daily (pk ad_id+day, RLS on) alimentada pelo tracking (upsert do balde do dia); op 'ad_stats' no /api/data (parceiro = próprio, admin = tudo) devolve série 14 dias + totais + CTR; cartão "Estatísticas dos anúncios" no PartnerAds com 3 KPIs + gráfico de barras (violeta impressões, âmbar cliques, tooltip por dia)
+- Lote P-2 rotação/agendamento: AdSlot trocou sort-por-priority por sorteio PONDERADO (weight = max(priority,0)+1, empate uniforme, re-sorteia a cada load); editor do parceiro ganhou peso de rotação + starts_at/ends_at (datetime-local), lista mostra peso e período; o servidor já permitia estes campos ao parceiro (só bloqueia status/created_by/impressions/clicks)
+- Lote P-3 preview: AdPreview exportado do ad-slot.tsx — renderiza conteúdo REAL no formato (banner/native/interstitial miniatura com fundo escurecido); JS NÃO executa (mostra código); usado no editor do parceiro e substituiu o AdPreview local do admin
+- Lote P-4 copiar matrículas: op 'copy_enrollments' (valida dono de AMBOS os cursos via isCourseOwner, dedup por student_id, insere progress 0/status active); checkbox da v2.60 ACTIVADA (co.copyEnrollments), resumo "· n matrículas" + toast "{n} matrícula(s) copiada(s)"
+- Lote P-5 denúncia: tabela ad_reports (reason enum 4 valores, note ≤300, reporter opcional, RLS on); ops 'ad_report' + 'ad_reports_list' (admin); AdReportLink nos 3 formatos + AdReportDialog (motivo + nota); admin vê denúncias no topo da gestão (anúncio, motivo, nota, data)
+- Cheque de chaves: i18n-check já estava 0 em falta, mas o USUÁRIO tinha razão — os rótulos dos 10 locais (AD_PLACEMENTS) eram hardcoded em PT (apareciam em português em todas as línguas); criadas ads.place* ×10 + refactor keyI18n em marketing.tsx/partner.tsx; auditoria multi-linha nova (scripts/audit_i18n_v261.py) confirma 0 em falta
+- i18n: scripts/i18n_v261.py — 33 chaves ×8 (place* 10, stats/legendas 6, rotação/periodo/preview 3, report* 11, co.enroll 3) via âncoras em cadeia; i18n-check 0 em falta (2660 chaves PT)
+- ESLint: 2 erros PRE-EXISTENTES em instructor.tsx (react-hooks novos do dependabot) corrigidos: loadLessons passou a correr em efeito APÓS a declaração; setLoading síncrono do quiz editor adiado para microtask com guard alive
+- bump 2.61.0 (package/desktop/config 26100/health/footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (Lote P ✔️, Lote Q proposto: moderação por denúncia, digest email, orçamento simulado, ranking por anúncio, E2E de anúncios)
+- push a9de232 (inclui fe334e5 package-lock speed-insights) + tag v2.61.0
+Stage Summary:
+- PRODUÇÃO CONFIRMADA EM 2.61.0: /api/health → {"ok":true,"version":"2.61.0","db":{"ok":true,"ms":194}}
+- Actions: TODOS os runs do SHA falharam instantaneamente (incidente de storage GitHub persiste) — deploy Vercel entrou via integração própria; reruns APK/AAB 2.47–2.61 continuam pendentes SEM novo push
+- APÓS 1.º acesso de admin: correr "Reparar schema" 1× — cria ad_stats_daily + ad_reports e aplica os DO blocks idempotentes (agora sem risco de 42710)
