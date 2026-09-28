@@ -1,24 +1,20 @@
 {
   "crons": [
     {
-      "path": "/api/cron/calendar-reminders",
-      "schedule": "0 * * * *"
-    },
-    {
       "path": "/api/cron/weekly-digest",
-      "schedule": "0 8 * * 1"
+      "schedule": "0 6 * * 1"
     },
     {
       "path": "/api/cron/category-champions",
-      "schedule": "0 6 1 * *"
+      "schedule": "0 4 1 * *"
     },
     {
       "path": "/api/cron/weekly-digest?mode=monthly",
-      "schedule": "0 9 1 * *"
+      "schedule": "0 7 1 * *"
     },
     {
       "path": "/api/cron/category-champions?mode=annual",
-      "schedule": "0 9 1 1 *"
+      "schedule": "0 7 1 1 *"
     }
   ]
 }
