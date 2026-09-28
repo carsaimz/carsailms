@@ -319,12 +319,19 @@
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote P — proposed for the next release
-- [ ] **Ad stats for partners** — daily impressions/clicks time series + CTR in the partner panel (only totals today)
-- [ ] **Ad rotation & scheduling** — several ads per placement with rotation weight and campaign periods visible to the partner
-- [ ] **Ad preview** in the partner editor (banner/native/interstitial in real context before submitting)
-- [ ] **Copy enrollments when duplicating a course** — the v2.60 "coming soon" checkbox: enroll the same students into the clone (opt-in)
-- [ ] **Ad footer note** with a content report link (AdSense-style)
+### 📦 Lote P — completed in v2.61.0 ✔️
+- [x] **Ad stats for partners** — `ad_stats_daily` table + panel card with totals, CTR and a 14-day chart; the admin sees all ads
+- [x] **Ad rotation & scheduling** — weight-based random rotation (priority) in AdSlot + editable campaign period (start/end) shown in the partner list
+- [x] **Ad preview** — shared `AdPreview` in the partner and admin editors (banner/native/interstitial in real context; JS does not execute)
+- [x] **Copy enrollments when duplicating a course** — `copy_enrollments` op (opt-in, validates both owners, skips existing, zero progress) + summary/toast with count
+- [x] **Ad content reporting** — "Report" footer on all 3 formats + `ad_reports` table + admin moderation list; as a bonus, the 13 schema `add constraint` statements became idempotent (fixes the 42710 "shop_items_stock_check" error) and placement labels moved to i18n
+
+### 📦 Lote Q — proposed for the next release
+- [ ] **Report-driven moderation actions** — approve/reject an ad straight from the reports list + notify the partner
+- [ ] **Daily/weekly partner digest** — SMTP email with an impressions/clicks/CTR summary of their ads
+- [ ] **Campaign goal and simulated budget** — period + desired impression cap per ad, with end-of-campaign alert
+- [ ] **Partner ad leaderboard** — per-ad table (impressions, clicks, CTR) with sorting and a filterable period
+- [ ] **E2E tests for the ad flow** — smoke test of the partner path (create → preview → submit → admin approves → appears in placement)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

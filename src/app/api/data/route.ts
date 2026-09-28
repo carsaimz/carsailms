@@ -15,7 +15,9 @@ export const dynamic = 'force-dynamic'
 
 // v2.60 (O-2): 'reorder_modules' — op custom no table 'lessons' para reordenar
 // módulos inteiros (move todas as aulas em conjunto, recalcula sort_order)
-type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules'
+// v2.61 (Lote P): 'ad_stats'/'ad_report'/'ad_reports_list' (table 'ads') e
+// 'copy_enrollments' (table 'enrollments') — ops custom com resposta própria
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'copy_enrollments'
 type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
@@ -351,9 +353,81 @@ async function handleData(req: NextRequest) {
             if (row && Number(row[col] || 0) < 10_000_000) {
               await db().from('ads').update({ [col]: Number(row[col] || 0) + 1 } as never).eq('id', adId)
             }
+            // v2.61 (Lote P-1): série diária — +1 no balde do dia (painel do parceiro)
+            const day = new Date().toISOString().slice(0, 10)
+            const curD = await db().from('ad_stats_daily').select('impressions, clicks').eq('ad_id', adId).eq('day', day).maybeSingle()
+            const drow = curD.data as Record<string, unknown> | null
+            if (drow) {
+              await db().from('ad_stats_daily').update({
+                impressions: Number(drow.impressions || 0) + (col === 'impressions' ? 1 : 0),
+                clicks: Number(drow.clicks || 0) + (col === 'clicks' ? 1 : 0),
+              } as never).eq('ad_id', adId).eq('day', day)
+            } else {
+              await db().from('ad_stats_daily').insert({ ad_id: adId, day, impressions: col === 'impressions' ? 1 : 0, clicks: col === 'clicks' ? 1 : 0 } as never)
+            }
           } catch { /* tracking tolerante — falha silenciosa */ }
         }
         return NextResponse.json({ data: null })
+      }
+      // v2.61 (Lote P-1): estatísticas diárias + CTR — parceiro vê as PRÓPRIAS,
+      // admin vê todas; série dos últimos 14 dias + totais dos contadores
+      if (rawOp === 'ad_stats') {
+        if (!uid) return deny('Sessão necessária')
+        let q = db().from('ads').select('id, impressions, clicks')
+        if (!isAdmin) {
+          const partner = await partnerRowFor()
+          if (!partner) return deny('Apenas parceiros e administradores')
+          q = q.eq('created_by', uid)
+        }
+        const rows = (((await q).data as unknown as { id: string; impressions: number; clicks: number }[]) || [])
+        const ids = rows.map((r) => r.id)
+        const impressions = rows.reduce((s, r) => s + (Number(r.impressions) || 0), 0)
+        const clicks = rows.reduce((s, r) => s + (Number(r.clicks) || 0), 0)
+        const series: { day: string; impressions: number; clicks: number }[] = []
+        if (ids.length) {
+          const since = new Date(Date.now() - 13 * 86_400_000).toISOString().slice(0, 10)
+          const daily = await db().from('ad_stats_daily').select('day, impressions, clicks').in('ad_id', ids.slice(0, 500)).gte('day', since)
+          const byDay = new Map<string, { impressions: number; clicks: number }>()
+          for (const r of ((daily.data as unknown as { day: string; impressions: number; clicks: number }[]) || [])) {
+            const k = String(r.day).slice(0, 10)
+            const acc = byDay.get(k) || { impressions: 0, clicks: 0 }
+            acc.impressions += Number(r.impressions) || 0
+            acc.clicks += Number(r.clicks) || 0
+            byDay.set(k, acc)
+          }
+          for (let i = 13; i >= 0; i--) {
+            const d = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10)
+            const acc = byDay.get(d) || { impressions: 0, clicks: 0 }
+            series.push({ day: d, ...acc })
+          }
+        }
+        return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length } })
+      }
+      // v2.61 (Lote P-5): denúncia de anúncio (estilo AdSense) — sessão opcional
+      if (rawOp === 'ad_report') {
+        const adId = String(payload?.ad_id || '')
+        const reason = String(payload?.reason || '')
+        const note = String(payload?.note || '').slice(0, 300)
+        if (!adId || !['inappropriate', 'misleading', 'spam', 'other'].includes(reason)) {
+          return NextResponse.json({ error: 'ad_id e reason válidos são necessários' }, { status: 400 })
+        }
+        const exists = await db().from('ads').select('id').eq('id', adId).maybeSingle()
+        if (!exists.data) return NextResponse.json({ error: 'Anúncio não encontrado' }, { status: 404 })
+        await db().from('ad_reports').insert({ ad_id: adId, reporter_id: uid || null, reason, note: note || null } as never)
+        return NextResponse.json({ data: { ok: true } })
+      }
+      // v2.61: lista de denúncias para moderação (admin)
+      if (rawOp === 'ad_reports_list') {
+        if (!isAdmin) return deny('Apenas administradores')
+        const rep = await db().from('ad_reports').select('*').order('created_at', { ascending: false }).limit(60)
+        const rrows = ((rep.data as unknown as Record<string, unknown>[]) || [])
+        const adIds = [...new Set(rrows.map((r) => String(r.ad_id)))]
+        const names: Record<string, string> = {}
+        if (adIds.length) {
+          const nm = await db().from('ads').select('id, name').in('id', adIds)
+          for (const r of ((nm.data as unknown as { id: string; name: string }[]) || [])) names[r.id] = r.name
+        }
+        return NextResponse.json({ data: rrows.map((r) => ({ ...r, ad_name: names[String(r.ad_id)] || '—' })) })
       }
       // v2.34: parceiros gerem os PRÓPRIOS anúncios (com moderação do admin) —
       // submissão fica pending; admin aprova (status approved + is_active)
@@ -467,6 +541,26 @@ async function handleData(req: NextRequest) {
       else if (body.op === 'update') { if (!isStaff) return deny('Sem permissão') }
       break
     case 'enrollments':
+      // v2.61 (Lote P-4): copiar matrículas ao duplicar curso (opt-in) — dono de
+      // AMBOS os cursos; ignora pares já existentes; progresso inicia a zero
+      if (body.op === 'copy_enrollments') {
+        const fromC = String(body.payload?.from_course || '')
+        const toC = String(body.payload?.to_course || '')
+        if (!fromC || !toC || fromC === toC) return NextResponse.json({ error: 'from_course e to_course (distintos) são necessários' }, { status: 400 })
+        if (!isAdmin && (!(await isCourseOwner(user, fromC)) || !(await isCourseOwner(user, toC)))) return deny('Sem permissão sobre os cursos')
+        const { data: srcRows } = await db().from('enrollments').select('student_id').eq('course_id', fromC)
+        const students = [...new Set(((srcRows || []) as unknown as { student_id: string }[]).map((r) => r.student_id))]
+        if (!students.length) return NextResponse.json({ data: { count: 0, total: 0 } })
+        const { data: dstRows } = await db().from('enrollments').select('student_id').eq('course_id', toC)
+        const existing = new Set(((dstRows || []) as unknown as { student_id: string }[]).map((r) => r.student_id))
+        const fresh = students.filter((s) => !existing.has(s))
+        if (fresh.length) {
+          const payloadRows = fresh.map((s) => ({ course_id: toC, student_id: s, progress: 0, is_completed: false, status: 'active' }))
+          const { error: insErr } = await db().from('enrollments').insert(payloadRows as never)
+          if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 })
+        }
+        return NextResponse.json({ data: { count: fresh.length, total: students.length } })
+      }
       if (body.op === 'select') break
       if (body.op === 'insert') {
         if (!uid) return deny('Sessão necessária')

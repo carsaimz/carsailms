@@ -511,12 +511,19 @@
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote P — proposta para a próxima entrega
-- [ ] **Estatísticas de anúncios para o parceiro** — série temporal de impressões/cliques por dia + CTR no painel do parceiro (hoje só há totais)
-- [ ] **Rotação e agendamento de anúncios** — vários anúncios no mesmo local com peso de rotação e períodos de campanha visíveis ao parceiro
-- [ ] **Pré-visualização do anúncio** no editor do parceiro (banner/native/interstitial em contexto real antes de submeter)
-- [ ] **Copiar matrículas ao duplicar curso** — a caixa "em breve" da v2.60: matricular os mesmos alunos no curso clonado (opt-in)
-- [ ] **Nota de rodapé do anúncio** clicável com relatório de conteúdo (padrão AdSense de denúncia)
+### 📦 Lote P — concluído na v2.61.0 ✔️
+- [x] **Estatísticas de anúncios para o parceiro** — tabela `ad_stats_daily` + cartão no painel com totais, CTR e gráfico de 14 dias; admin vê todos os anúncios
+- [x] **Rotação e agendamento de anúncios** — sorteio ponderado por peso (priority) no AdSlot + período de campanha (início/fim) editável pelo parceiro e visível na lista
+- [x] **Pré-visualização do anúncio** — `AdPreview` partilhado no editor do parceiro e do admin (banner/native/interstitial em contexto real; JS não executa)
+- [x] **Copiar matrículas ao duplicar curso** — op `copy_enrollments` (opt-in, valida dono de ambos, ignora existentes, progresso a zero) + resumo/toast com contagem
+- [x] **Denúncia de anúncios** — rodapé "Reportar" nos 3 formatos + tabela `ad_reports` + lista de moderação no admin; de quebra, os 13 `add constraint` do schema ficaram idempotentes (corrige o erro 42710 "shop_items_stock_check") e os rótulos de locais passaram a i18n
+
+### 📦 Lote Q — proposta para a próxima entrega
+- [ ] **Moderação acção sobre denúncias** — aprovar/rejeitar anúncio directamente da lista de denúncias + notificar o parceiro
+- [ ] **Relatório diário/semanal ao parceiro** — email (SMTP) com resumo de impressões/cliques/CTR dos seus anúncios
+- [ ] **Meta de campanha e orçamento simulado** — período + limite de impressões desejado por anúncio, com alerta de fim de campanha
+- [ ] **Ranking de anúncios do parceiro** — tabela por anúncio (impressões, cliques, CTR) com ordenação e período filtrável
+- [ ] **Testes E2E do fluxo de anúncios** — smoke test do parceiro (criar → pré-visualizar → submeter → admin aprova → aparece no local)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

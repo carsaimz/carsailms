@@ -963,8 +963,14 @@ create policy "streak_read" on study_streaks for select
 -- menores violavam o CHECK contra linhas já existentes (erro 23514 na
 -- re-importação quando a BD já tinha 'shop'/'referral'/'challenge'/etc.).
 alter table points_ledger drop constraint if exists points_ledger_action_check;
-alter table points_ledger add constraint points_ledger_action_check
-  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'points_ledger_action_check' and t.relname = 'points_ledger') then
+    alter table points_ledger add constraint points_ledger_action_check check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+  end if;
+end
+$c61$;
 
 -- RPC: actualiza o streak diário (chamada pelo servidor após concluir lição/quiz).
 -- Idempotente no mesmo dia; bónus de marcos idempotentes via points_ledger.
@@ -1107,8 +1113,14 @@ alter table chat_logs enable row level security;
 -- 2) Acção 'challenge' entra no livro-razão de pontos (bónus semanal idempotente)
 -- RE-PLAY SEGURO: lista completa final (mesma razão do bloco v2.9 acima)
 alter table points_ledger drop constraint if exists points_ledger_action_check;
-alter table points_ledger add constraint points_ledger_action_check
-  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'points_ledger_action_check' and t.relname = 'points_ledger') then
+    alter table points_ledger add constraint points_ledger_action_check check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+  end if;
+end
+$c61$;
 
 -- 3) RPC claim_challenges: avalia os desafios da semana e atribui bónus ainda
 --    não atribuídos (idempotente via points_ledger: 1 bónus por desafio/semana).
@@ -1347,8 +1359,14 @@ create policy "lpe_read" on learning_path_enrollments for select using (true);
 -- ── RAG institucional: chunks de páginas/blog no índice de conhecimento ──
 -- RE-PLAY SEGURO: lista completa (inclui 'file' da v2.18) desde logo
 alter table knowledge_chunks drop constraint if exists knowledge_chunks_source_check;
-alter table knowledge_chunks add constraint knowledge_chunks_source_check
-  check (source in ('lesson','course','page','file'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'knowledge_chunks_source_check' and t.relname = 'knowledge_chunks') then
+    alter table knowledge_chunks add constraint knowledge_chunks_source_check check (source in ('lesson','course','page','file'));
+  end if;
+end
+$c61$;
 create index if not exists idx_kc_source on knowledge_chunks(source);
 
 -- ============================================================
@@ -1367,8 +1385,14 @@ create index if not exists idx_donations_checkout on donations(checkout_ref) whe
 
 -- ── RAG: ficheiros (PDF/TXT/MD) como fonte de conhecimento ──
 alter table knowledge_chunks drop constraint if exists knowledge_chunks_source_check;
-alter table knowledge_chunks add constraint knowledge_chunks_source_check
-  check (source in ('lesson','course','page','file'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'knowledge_chunks_source_check' and t.relname = 'knowledge_chunks') then
+    alter table knowledge_chunks add constraint knowledge_chunks_source_check check (source in ('lesson','course','page','file'));
+  end if;
+end
+$c61$;
 alter table knowledge_chunks add column if not exists file_name text;
 create index if not exists idx_kc_file on knowledge_chunks(file_name) where file_name is not null;
 
@@ -1563,8 +1587,14 @@ alter table lessons add column if not exists live_url text;
 
 -- o tipo 'live' passa a ser válido (constraint inline antiga chama-se lessons_lesson_type_check)
 alter table lessons drop constraint if exists lessons_lesson_type_check;
-alter table lessons add constraint lessons_lesson_type_check
-  check (lesson_type in ('video','text','pdf','quiz','assignment','live'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'lessons_lesson_type_check' and t.relname = 'lessons') then
+    alter table lessons add constraint lessons_lesson_type_check check (lesson_type in ('video','text','pdf','quiz','assignment','live'));
+  end if;
+end
+$c61$;
 
 -- correcções: quando o formador atribuiu nota (auditoria + ordenação)
 alter table assignment_submissions add column if not exists graded_at timestamptz;
@@ -2568,7 +2598,14 @@ alter table partners add column if not exists contact_email text;
 create index if not exists idx_partners_user on partners(user_id);
 -- planos válidos (sem check para não bloquear valores legados)
 alter table partners drop constraint if exists partners_plan_check;
-alter table partners add constraint partners_plan_check check (plan in ('free','basic','premium'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'partners_plan_check' and t.relname = 'partners') then
+    alter table partners add constraint partners_plan_check check (plan in ('free','basic','premium'));
+  end if;
+end
+$c61$;
 
 -- ─── Anúncios com autor + moderação (v2.34) ───────────────────
 alter table ads add column if not exists created_by uuid references profiles(id) on delete set null;
@@ -2576,7 +2613,14 @@ alter table ads add column if not exists status text not null default 'approved'
 create index if not exists idx_ads_created_by on ads(created_by);
 -- linhas existentes ficam approved; parceiros submetem pending (via API)
 alter table ads drop constraint if exists ads_status_check;
-alter table ads add constraint ads_status_check check (status in ('approved','pending','rejected'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_status_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_status_check check (status in ('approved','pending','rejected'));
+  end if;
+end
+$c61$;
 
 -- ============================================================
 -- v2.35 — lote K: certificados de trilha, push Web (VAPID) e
@@ -2911,8 +2955,14 @@ where l.is_free = true
 -- a VIP activos e formadores verificados (trigger em baixo); os restantes
 -- escolhem/compram capas na loja.
 alter table shop_items drop constraint if exists shop_items_kind_check;
-alter table shop_items add constraint shop_items_kind_check
-  check (kind in ('tag', 'frame', 'vip', 'cover'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'shop_items_kind_check' and t.relname = 'shop_items') then
+    alter table shop_items add constraint shop_items_kind_check check (kind in ('tag', 'frame', 'vip', 'cover'));
+  end if;
+end
+$c61$;
 
 alter table profiles add column if not exists equipped_cover_id uuid references shop_items(id) on delete set null;
 alter table profiles add column if not exists cover_url text;
@@ -2954,8 +3004,14 @@ create trigger trg_enforce_cover_upload
 -- add_points → a dedução falhava EM SILÊNCIO e o item saía de graça.
 -- ============================================================
 alter table points_ledger drop constraint if exists points_ledger_action_check;
-alter table points_ledger add constraint points_ledger_action_check
-  check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'points_ledger_action_check' and t.relname = 'points_ledger') then
+    alter table points_ledger add constraint points_ledger_action_check check (action in ('lesson','quiz','enrollment','course','certificate','review','streak','challenge','manual','shop','shop_grant','referral','path_enroll'));
+  end if;
+end
+$c61$;
 
 -- ============================================================
 -- v2.50 — Lote S: Q&A por aula · Caderno do estudante · Cupões
@@ -3056,15 +3112,28 @@ alter table shop_items add column if not exists stock_total integer;
 alter table shop_items add column if not exists limited_until timestamptz;
 alter table shop_items add column if not exists collection text;
 create index if not exists idx_shop_items_collection on shop_items(collection) where collection is not null;
-alter table shop_items add constraint shop_items_stock_check check (stock_total is null or stock_total > 0);
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'shop_items_stock_check' and t.relname = 'shop_items') then
+    alter table shop_items add constraint shop_items_stock_check check (stock_total is null or stock_total > 0);
+  end if;
+end
+$c61$;
 
 -- ── B-1: Sub-contas institucionais por turma ────────────────
 -- O dono da instituição cria contas de ESTUDANTE para as suas
 -- turmas (continuação do bulk-enroll v2.22) — member_role passa
 -- a aceitar 'student' e ganha etiqueta de turma (cohort).
 alter table institution_members drop constraint if exists institution_members_member_role_check;
-alter table institution_members add constraint institution_members_member_role_check
-  check (member_role in ('owner','instructor','student'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'institution_members_member_role_check' and t.relname = 'institution_members') then
+    alter table institution_members add constraint institution_members_member_role_check check (member_role in ('owner','instructor','student'));
+  end if;
+end
+$c61$;
 alter table institution_members add column if not exists cohort text;
 create index if not exists idx_inst_members_cohort on institution_members(institution_id, cohort);
 
@@ -3335,18 +3404,58 @@ alter table group_messages add column if not exists attachment_size integer;
 -- kind continua a descrever o CONTEÚDO (html/image/text/…).
 alter table ads add column if not exists format text not null default 'banner';
 alter table ads drop constraint if exists ads_format_check;
-alter table ads add constraint ads_format_check check (format in ('banner','interstitial','native'));
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_format_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_format_check check (format in ('banner','interstitial','native'));
+  end if;
+end
+$c61$;
 
 -- ─── A-2: novos locais de anúncio ─────────────────────────────
 -- blog_between_posts: entre posts da lista do blog (a cada 4)
 -- blog_in_post: entre parágrafos do post (após o 2.º e o 5.º)
 -- courses_between: entre cartões do catálogo (a cada 9, linha inteira)
 alter table ads drop constraint if exists ads_placement_check;
-alter table ads add constraint ads_placement_check check (placement in (
+do $c61$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_placement_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_placement_check check (placement in (
   'home_top','home_mid','home_bottom','courses_top','courses_between','blog_top',
   'blog_between_posts','blog_in_post','student_dashboard','instructor_dashboard'
 ));
+  end if;
+end
+$c61$;
 
 -- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================
+
+-- ============================================================
+-- @@V261@@ v2.61 — Lote P: estatísticas diárias de anúncios +
+-- relatórios de conteúdo (denúncia estilo AdSense).
+-- RLS activo sem políticas: só o servidor (service role) lê/escreve.
+-- ============================================================
+create table if not exists ad_stats_daily (
+  ad_id uuid not null references ads(id) on delete cascade,
+  day date not null,
+  impressions bigint not null default 0,
+  clicks bigint not null default 0,
+  primary key (ad_id, day)
+);
+create index if not exists idx_ad_stats_day on ad_stats_daily(day);
+alter table ad_stats_daily enable row level security;
+
+create table if not exists ad_reports (
+  id uuid primary key default uuid_generate_v4(),
+  ad_id uuid not null references ads(id) on delete cascade,
+  reporter_id uuid references profiles(id) on delete set null,
+  reason text not null check (reason in ('inappropriate','misleading','spam','other')),
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_ad_reports_ad on ad_reports(ad_id);
+alter table ad_reports enable row level security;

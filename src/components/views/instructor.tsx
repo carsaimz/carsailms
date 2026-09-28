@@ -511,7 +511,6 @@ export function InstructorDashboard() {
 
 // ─── v2.60 (O-1): passos do diálogo de duplicação (ordem real de execução) ──
 const DUP_STEPS = ['co.dupStepCourse', 'co.dupStepModules', 'co.dupStepLessons', 'co.dupStepQuizzes']
-
 // ─── Lista de cursos ─────────────────────────────────────────
 export function InstructorCourses() {
   const { t } = useI18n()
@@ -521,7 +520,9 @@ export function InstructorCourses() {
   // v2.60 (O-1): diálogo de progresso da duplicação — passos reais + contagens.
   // Progresso honesto: barra determinada quando o total é conhecido, indeterminada
   // (pulse) enquanto não; no fim, resumo com o nº de aulas copiadas.
-  const [dupDlg, setDupDlg] = useState<null | { title: string; step: number; done: number; total: number; counts: { lessons: number; quizzes: number; modules: number } | null }>(null)
+  // v2.61 (Lote P-4): counts.enroll = matrículas copiadas (opt-in no checkbox)
+  const [dupDlg, setDupDlg] = useState<null | { title: string; step: number; done: number; total: number; counts: { lessons: number; quizzes: number; modules: number; enroll?: number } | null }>(null)
+  const [dupCopyEnroll, setDupCopyEnroll] = useState(false)
   const dupDoneStep = dupDlg?.step === DUP_STEPS.length
   useEffect(() => {
     if (!dupDoneStep) return
@@ -622,8 +623,17 @@ export function InstructorCourses() {
         const qid = quizIdByTitle.get((quizzesSrc.find((q) => q.id === l.quiz_id) || { title: '' }).title)
         if (qid) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: newLessonBySrc.get(l.id) as string }], payload: { quiz_id: qid } })
       }
+      // 5) v2.61 (Lote P-4): copiar matrículas (opt-in) — mesmos alunos no clone,
+      // progresso a zero; o servidor valida dono de ambos e ignora existentes
+      let enrollCount: number | null = null
+      if (dupCopyEnroll) {
+        const er = await api.data<{ count: number; total: number }>({ op: 'copy_enrollments' as unknown as 'select', table: 'enrollments', payload: { from_course: c.id, to_course: courseNew } })
+        const ed = (er.data as unknown as { count: number; total: number }) || { count: 0, total: 0 }
+        enrollCount = ed.count
+        setDupDlg((d) => (d ? { ...d, counts: { ...(d.counts || { lessons: lessonsSrc.length, quizzes: quizzesSrc.length, modules: modulesList.length }), enroll: ed.count } } : d))
+      }
       setDupDlg((d) => (d ? { ...d, step: DUP_STEPS.length } : d))
-      toast.success(t('in.dupOk'))
+      toast.success(enrollCount !== null ? `${t('in.dupOk')} — ${t('co.enrollCopied').replace('{n}', String(enrollCount))}` : t('in.dupOk'))
       load()
     } catch (e) { setDupDlg(null); toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setDupBusy('') }
   }
@@ -694,15 +704,16 @@ export function InstructorCourses() {
               {dupDoneStep ? (
                 <p className="text-sm font-medium text-emerald-600" data-testid="in-dup-done">
                   {t('co.dupDone')} · {dupDlg.counts?.lessons ?? 0} {t('co.lessonsCount')}
+                  {typeof dupDlg.counts?.enroll === 'number' && ` · ${dupDlg.counts.enroll} ${t('co.enrollShort')}`}
                 </p>
               ) : dupDlg.total > 0 ? (
                 <Progress value={Math.round((dupDlg.done / dupDlg.total) * 100)} data-testid="in-dup-progress" />
               ) : (
                 <Progress value={0} className="animate-pulse" data-testid="in-dup-progress" />
               )}
-              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-not-allowed select-none" title={t('co.copyEnrollmentsSoon')} data-testid="in-dup-enroll-soon">
-                <input type="checkbox" disabled className="accent-orange-600" />
-                {t('co.copyEnrollmentsSoon')}
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none" data-testid="in-dup-enroll">
+                <input type="checkbox" checked={dupCopyEnroll} onChange={(e) => setDupCopyEnroll(e.target.checked)} className="accent-orange-600" />
+                {t('co.copyEnrollments')}
               </label>
             </div>
           )}
@@ -780,17 +791,18 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       api.data<Course>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'id', val: courseId }], single: true })
         .then((r) => { const c = r.data as unknown as Course; if (c) { setMeta(c); setThumb(c.thumbnail_base64 || null); setSavedId(c.id) } })
         .catch(() => {})
-      loadLessons()
       api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: courseId }] })
         .then((r) => setQuizzes((r.data as unknown as Quiz[]) || [])).catch(() => {})
     }
-     
   }, [courseId])
+  // v2.61: loadLessons passa a correr no efeito logo após a sua declaração
+  // (eslint: cannot access variable before it is declared)
 
   const loadLessons = () => {
     if (!courseId || courseId === 'new') return
     api.view<(Lesson & { quiz_title?: string | null })[]>('course_lessons_admin', { course_id: courseId }).then((r) => setLessons(r.data)).catch(() => setLessons([]))
   }
+  useEffect(() => { if (!isNew && courseId) loadLessons() }, [courseId])
   // v2.21: contadores de entregas por trabalho do curso
   const loadAsg = () => {
     if (!courseId || courseId === 'new') return
@@ -1354,12 +1366,14 @@ export function QuizBuilder({ state, setState, onSave, t }: {
 
   useEffect(() => {
     if (state?.id && state.questions.length === 0 && !loading) {
-      setLoading(true)
+      // v2.61: setLoading fora do corpo síncrono do efeito (eslint react-hooks)
+      let alive = true
+      Promise.resolve().then(() => { if (alive) setLoading(true) })
       api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: state.id }], order: { col: 'sort_order' } })
-        .then((r) => setState({ ...state, questions: (r.data as unknown as QuizQuestion[]) || [] }))
-        .finally(() => setLoading(false))
+        .then((r) => { if (alive) setState({ ...state, questions: (r.data as unknown as QuizQuestion[]) || [] }) })
+        .finally(() => { if (alive) setLoading(false) })
+      return () => { alive = false }
     }
-     
   }, [state?.id])
 
   const loadBank = () => {

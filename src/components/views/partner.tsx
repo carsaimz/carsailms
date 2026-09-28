@@ -25,12 +25,15 @@ import { QuillEditor } from '@/components/lms/quill-editor'
 import { askConfirm } from '@/components/lms/confirm'
 // v2.60: rótulos dos locais partilhados com o editor do admin
 import { AD_PLACEMENTS } from '@/components/views/marketing'
+// v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter
+import { AdPreview } from '@/components/lms/ad-slot'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface PartnerAd {
   id: string; name: string; placement: string; kind: string; content: string
   format?: string | null
   link_url?: string | null; is_active: boolean; status: string
+  priority?: number | null; starts_at?: string | null; ends_at?: string | null
   impressions: number; clicks: number; created_at: string
 }
 interface PartnerPost { id: string; title: string; excerpt?: string; content?: string; status: string; created_at: string }
@@ -142,7 +145,17 @@ export function PartnerAds() {
   const { data, reload } = usePartnerOverview()
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string } | null>(null)
+  // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string } | null>(null)
+  // v2.61 (Lote P-1): estatísticas diárias + CTR
+  const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number } | null>(null)
+
+  const loadStats = useCallback(() => {
+    api.data<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number }>({ op: 'ad_stats' as unknown as 'select', table: 'ads' })
+      .then((r) => setStats((r.data as unknown as typeof stats) || null))
+      .catch(() => setStats(null))
+  }, [])
+  useEffect(() => { loadStats() }, [loadStats])
 
   if (data === null) return <Loading />
   if (!data) return <PartnerEmpty />
@@ -154,7 +167,12 @@ export function PartnerAds() {
   const caps = PLAN_CAPS[plan] || PLAN_CAPS.free
   const planKey = plan === 'premium' ? 'pt.planPremium' : plan === 'basic' ? 'pt.planBasic' : 'pt.planFree'
   const formatLabel = (f?: string | null) => t(f === 'native' ? 'ads.formatNative' : f === 'interstitial' ? 'ads.formatInterstitial' : 'ads.formatBanner')
-  const placementLabel = (p: string) => AD_PLACEMENTS.find((x) => x.key === p)?.label || p
+  // v2.61: rótulos dos locais via i18n (AD_PLACEMENTS deixou de ter label PT)
+  const placementLabel = (p: string) => {
+    const item = AD_PLACEMENTS.find((x) => x.key === p)
+    return item ? t(item.keyI18n) : p
+  }
+  const fmtDay = (d: string) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : ''
 
   const save = async () => {
     if (!editing?.name.trim() || !editing.content.trim()) return toast.error(t('pt.needAdFields'))
@@ -167,12 +185,14 @@ export function PartnerAds() {
           name: editing.name.trim(), placement: editing.placement, kind: editing.kind,
           format: editing.format || 'banner',
           content: editing.content, link_url: editing.link_url.trim() || null,
-          priority: 5,
-          ...(editing.id ? {} : {}),
+          // v2.61 (Lote P-2): peso de rotação + período da campanha (opt-in)
+          priority: Number(editing.priority) || 0,
+          starts_at: editing.starts_at ? new Date(editing.starts_at).toISOString() : null,
+          ends_at: editing.ends_at ? new Date(editing.ends_at).toISOString() : null,
         },
       })
       toast.success(t(editing.id ? 'pt.adUpdated' : 'pt.adCreated'))
-      setDlg(false); setEditing(null); reload()
+      setDlg(false); setEditing(null); reload(); loadStats()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
@@ -200,12 +220,54 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t('pt.limitInfo').replace('{active}', String(activeCount)).replace('{limit}', String(data.plan_limit))}</p>
       {atLimit && <p className="text-xs text-amber-600 bg-amber-500/10 rounded-lg px-3 py-2">{t('pt.atLimit')}</p>}
+
+      {/* v2.61 (Lote P-1): estatísticas — série diária + CTR */}
+      <Card className="py-0 border-violet-500/30" data-testid="partner-ad-stats"><CardContent className="p-4">
+        <h3 className="font-semibold text-sm flex items-center gap-2 flex-wrap">
+          <BarChart3 className="w-4 h-4 text-violet-500" /> {t('ads.statsTitle')}
+          {stats && <Badge variant="secondary" className="text-[10px]">{t('ads.statsCtr')} {String(stats.totals.ctr).replace('.', ',')}%</Badge>}
+        </h3>
+        {stats ? (
+          <>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{fmtNum(stats.totals.impressions)}</p><p className="text-[10px] text-muted-foreground">{t('pt.impressions')}</p></div>
+              <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{fmtNum(stats.totals.clicks)}</p><p className="text-[10px] text-muted-foreground">{t('pt.clicks')}</p></div>
+              <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{stats.ads}</p><p className="text-[10px] text-muted-foreground">{t('pt.statActiveAds')}</p></div>
+            </div>
+            {stats.series.some((s) => s.impressions > 0 || s.clicks > 0) ? (
+              <div className="mt-4" data-testid="partner-stats-chart">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t('ads.stats14')}</p>
+                <div className="flex items-end gap-1 h-24">
+                  {stats.series.map((s) => {
+                    const max = Math.max(...stats.series.map((x) => Math.max(x.impressions, 1)))
+                    const hi = Math.max(4, Math.round((s.impressions / max) * 100))
+                    const hc = s.clicks > 0 ? Math.max(8, Math.round((s.clicks / max) * 100)) : 0
+                    return (
+                      <div key={s.day} className="flex-1 h-full flex flex-col justify-end items-center gap-0.5" title={`${fmtDay(s.day)}: ${s.impressions} ${t('pt.impressions')} · ${s.clicks} ${t('pt.clicks')}`}>
+                        <div className="w-full max-w-6 rounded-t bg-amber-500/80" style={{ height: `${hc}%` }} />
+                        <div className="w-full max-w-6 rounded-t bg-violet-500/70" style={{ height: `${hi}%` }} />
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="flex gap-3 text-[10px] text-muted-foreground">
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-violet-500/70" /> {t('ads.legendImp')}</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500/80" /> {t('ads.legendClicks')}</span>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">{fmtDay(stats.series[0]?.day || '')} → {fmtDay(stats.series[stats.series.length - 1]?.day || '')}</span>
+                </div>
+              </div>
+            ) : <p className="text-xs text-muted-foreground mt-3">{t('ads.statsEmpty')}</p>}
+          </>
+        ) : <p className="text-xs text-muted-foreground mt-2">{t('c.loading')}</p>}
+      </CardContent></Card>
 
       {/* v2.60: o teu plano inclui — formatos e locais disponíveis no plano actual */}
       <Card className="py-0 border-sky-500/30 bg-sky-500/5" data-testid="partner-plan-caps"><CardContent className="p-4">
@@ -245,6 +307,8 @@ export function PartnerAds() {
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
                     {placementLabel(a.placement)} · {formatLabel(a.format)} · {a.kind} · {fmtDate(a.created_at)}
+                    {typeof a.priority === 'number' ? ` · ${t('ads.priority')} ${a.priority}` : ''}
+                    {a.starts_at || a.ends_at ? ` · ${a.starts_at ? fmtDate(a.starts_at) : '…'} → ${a.ends_at ? fmtDate(a.ends_at) : '…'}` : ''}
                   </p>
                 </div>
                 <div className="text-right text-[11px] text-muted-foreground">
@@ -257,7 +321,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -283,7 +347,7 @@ export function PartnerAds() {
                       {AD_PLACEMENTS.map((p) => (
                         <SelectItem key={p.key} value={p.key} disabled={!caps.placements.includes(p.key)}
                           title={caps.placements.includes(p.key) ? undefined : t('ads.planLockedHint')}>
-                          {p.label}
+                          {t(p.keyI18n)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -318,6 +382,23 @@ export function PartnerAds() {
                   : <Textarea value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} rows={3} className="mt-1 font-mono" placeholder={editing.kind === 'image' || editing.kind === 'video' ? 'data:image/png;base64,…' : ''} />}
               </div>
               <div><Label>{t('pt.linkUrl')}</Label><Input value={editing.link_url} onChange={(e) => setEditing({ ...editing, link_url: e.target.value })} className="mt-1" dir="ltr" placeholder="https://" /></div>
+              {/* v2.61 (Lote P-2): peso de rotação + período da campanha */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <Label>{t('ads.priority')}</Label>
+                  <Input type="number" min={0} max={100} value={editing.priority} onChange={(e) => setEditing({ ...editing, priority: Number(e.target.value) })} className="mt-1" data-testid="partner-ad-priority" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.priorityHint')}</p>
+                </div>
+                <div><Label>{t('ads.starts')}</Label><Input type="datetime-local" value={editing.starts_at} onChange={(e) => setEditing({ ...editing, starts_at: e.target.value })} className="mt-1" data-testid="partner-ad-starts" /></div>
+                <div><Label>{t('ads.ends')}</Label><Input type="datetime-local" value={editing.ends_at} onChange={(e) => setEditing({ ...editing, ends_at: e.target.value })} className="mt-1" data-testid="partner-ad-ends" /></div>
+              </div>
+              <p className="text-[11px] text-muted-foreground">{t('ads.periodHint')}</p>
+              {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter */}
+              <div className="rounded-xl bg-secondary/40 p-4" data-testid="partner-ad-preview">
+                <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
+                <AdPreview kind={editing.kind as 'html'} content={editing.content} format={(editing.format || 'banner') as 'banner'} link_url={editing.link_url || null} name={editing.name} />
+                <p className="text-[10px] text-muted-foreground mt-2">{t('ads.previewHint')}</p>
+              </div>
               <p className="text-[11px] text-muted-foreground">{t('pt.moderationNote')}</p>
               <Button className="w-full" onClick={() => void save()} disabled={busy}>
                 {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Megaphone className="w-4 h-4 mr-1.5" />} {t('c.save')}

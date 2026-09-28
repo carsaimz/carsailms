@@ -1,3 +1,22 @@
+## [v2.61.0] — 2026-09-29
+
+### Novo — Lote P (completo): anúncios com estatísticas, rotação e denúncia
+- feat: **estatísticas de anúncios para o parceiro** — nova tabela `ad_stats_daily` (balde por anúncio/dia) alimentada pelo tracking existente; o painel do parceiro ganha o cartão "Estatísticas dos anúncios" com totais (impressões, cliques, anúncios), CTR e gráfico de barras dos últimos 14 dias (impressões violeta, cliques âmbar, tooltip por dia); o admin vê as mesmas séries de TODOS os anúncios
+- feat: **rotação ponderada e agendamento** — o AdSlot já não escolhe só o maior `priority`: sorteio ponderado por peso (priority maior = aparece mais vezes, iguais em sorteio uniforme, estilo AdSense, roda a cada carregamento); o editor do parceiro (e do admin) expõe peso de rotação e período da campanha (início/fim opcional — vazio roda sempre), com o período e o peso visíveis na lista de anúncios do parceiro
+- feat: **pré-visualização do anúncio em contexto real** — componente `AdPreview` partilhado: renderiza o conteúdo real no formato escolhido (banner em faixa, nativo como cartão in-feed, intersticial como miniatura do overlay com fundo escurecido); JS NÃO executa na pré-visualização (mostra o código); disponível no editor do parceiro e do admin
+- feat: **copiar matrículas ao duplicar curso** — a caixa "em breve" da v2.60 está activa (opt-in): nova operação `copy_enrollments` no servidor (valida dono de AMBOS os cursos, ignora pares já existentes, progresso a zero); o resumo do diálogo passa a mostrar "· n matrículas" e o toast confirma "{n} matrícula(s) copiada(s)"
+- feat: **denúncia de anúncios (padrão AdSense)** — rodapé discreto "Reportar" em banner, nativo e intersticial abre um diálogo com motivo (impróprio/enganoso/spam/outro) + nota opcional; nova tabela `ad_reports` (sessão opcional, nota ≤300); o admin vê as denúncias recentes no topo da gestão de anúncios com anúncio, motivo e nota
+
+### Corrigido
+- fix: **erro 42710 ao reparar/aplicar o schema** — os 13 `alter table … add constraint … check` do `schema.sql` não eram idempotentes (ex.: `shop_items_stock_check`); agora cada um corre dentro de um bloco `DO $$ … $$` que verifica `pg_constraint` antes de aplicar — reparar o schema NUNCA mais falha com "constraint already exists", no p.sql directo, no SQL Editor ou via Management API
+- fix: **rótulos dos locais de anúncio estavam hardcoded em PT** — `AD_PLACEMENTS` passou a usar chaves i18n (`ads.place*`); os selects e listas do admin e do parceiro respeitam o idioma activo
+
+### Technical
+- chore: schema (idempotente, via "Reparar schema"): tabelas novas `ad_stats_daily` (pk ad_id+day) e `ad_reports` (RLS activo, só o servidor acede); 13 constraints em blocos DO idempotentes
+- chore: ops novas no /api/data: `ad_stats` (série 14 dias + totais + CTR), `ad_report`, `ad_reports_list` e `copy_enrollments`; tracking grava agora também o balde diário
+- chore: i18n — +33 chaves × 8 idiomas (ads.place*/stats*/report*/priorityHint/periodHint/previewHint, co.copyEnrollments/enrollCopied/enrollShort); i18n-check 0 em falta
+- chore: bump 2.61.0 (android-versionCode 26100)
+
 ## [v2.60.0] — 2026-09-29
 
 ### Novo — Lote O (completo)

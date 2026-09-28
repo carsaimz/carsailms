@@ -1,3 +1,22 @@
+## [v2.61.0] — 2026-09-29
+
+### New — Lote P (complete): ad stats, rotation and reporting
+- feat: **ad statistics for partners** — new `ad_stats_daily` table (per-ad/per-day bucket) fed by the existing tracking; the partner panel gains an "Ad statistics" card with totals (impressions, clicks, ads), CTR and a 14-day bar chart (violet impressions, amber clicks, per-day tooltip); the admin sees the same series across ALL ads
+- feat: **weighted rotation and scheduling** — AdSlot no longer picks the highest `priority` only: weighted random by weight (higher priority = shown more often, ties uniform, AdSense-style, re-drawn on every load); the partner (and admin) editor exposes rotation weight and an optional campaign period (start/end — empty always runs), with period and weight shown in the partner's ad list
+- feat: **real-context ad preview** — shared `AdPreview` component: renders the actual content in the chosen format (banner strip, native in-feed card, interstitial as a mini overlay with dark backdrop); JS does NOT execute in preview (code is shown); available in both the partner and admin editors
+- feat: **copy enrollments when duplicating a course** — the v2.60 "coming soon" checkbox is now live (opt-in): new `copy_enrollments` server op (validates ownership of BOTH courses, skips existing pairs, progress starts at zero); the dialog summary now shows "· n enrollments" and the toast confirms "{n} enrollment(s) copied"
+- feat: **ad content reporting (AdSense pattern)** — a discreet "Report" footer on banner, native and interstitial opens a dialog with a reason (inappropriate/misleading/spam/other) + optional note; new `ad_reports` table (session optional, note ≤300); the admin sees recent reports at the top of ad management with ad, reason and note
+
+### Fixed
+- fix: **error 42710 when repairing/applying the schema** — the 13 `alter table … add constraint … check` statements in `schema.sql` were not idempotent (e.g. `shop_items_stock_check`); each now runs inside a `DO $$ … $$` block that checks `pg_constraint` first — repairing the schema NEVER fails with "constraint already exists" again, whether via direct p.sql, the SQL Editor or the Management API
+- fix: **ad placement labels were hardcoded in PT** — `AD_PLACEMENTS` now uses i18n keys (`ads.place*`); admin and partner selects/lists follow the active language
+
+### Technical
+- chore: schema (idempotent, via "Repair schema"): new tables `ad_stats_daily` (pk ad_id+day) and `ad_reports` (RLS on, server-only access); 13 constraints wrapped in idempotent DO blocks
+- chore: new /api/data ops: `ad_stats` (14-day series + totals + CTR), `ad_report`, `ad_reports_list` and `copy_enrollments`; tracking now also writes the daily bucket
+- chore: i18n — +33 keys × 8 languages (ads.place*/stats*/report*/priorityHint/periodHint/previewHint, co.copyEnrollments/enrollCopied/enrollShort); i18n-check 0 missing
+- chore: bump 2.61.0 (android-versionCode 26100)
+
 ## [v2.60.0] — 2026-09-29
 
 ### New — Lote O (complete)

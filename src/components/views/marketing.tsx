@@ -3,7 +3,7 @@
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, Flag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -18,20 +18,23 @@ import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
+// v2.61 (Lote P-3): pré-visualização em contexto real partilhada com o parceiro
+import { AdPreview } from '@/components/lms/ad-slot'
 import type { Ad, AdFormat } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 
+// v2.61: rótulos dos locais via i18n (antes hardcoded em PT — chaves em falta)
 export const AD_PLACEMENTS = [
-  { key: 'home_top', label: 'Home — topo' },
-  { key: 'home_mid', label: 'Home — meio' },
-  { key: 'home_bottom', label: 'Home — fundo' },
-  { key: 'courses_top', label: 'Cursos — topo' },
-  { key: 'courses_between', label: 'Cursos — entre cursos' },
-  { key: 'blog_top', label: 'Blog — topo' },
-  { key: 'blog_between_posts', label: 'Blog — entre posts' },
-  { key: 'blog_in_post', label: 'Blog — dentro do post' },
-  { key: 'student_dashboard', label: 'Painel do estudante' },
-  { key: 'instructor_dashboard', label: 'Painel do formador' },
+  { key: 'home_top', keyI18n: 'ads.placeHomeTop' },
+  { key: 'home_mid', keyI18n: 'ads.placeHomeMid' },
+  { key: 'home_bottom', keyI18n: 'ads.placeHomeBottom' },
+  { key: 'courses_top', keyI18n: 'ads.placeCoursesTop' },
+  { key: 'courses_between', keyI18n: 'ads.placeCoursesBetween' },
+  { key: 'blog_top', keyI18n: 'ads.placeBlogTop' },
+  { key: 'blog_between_posts', keyI18n: 'ads.placeBlogBetween' },
+  { key: 'blog_in_post', keyI18n: 'ads.placeBlogInPost' },
+  { key: 'student_dashboard', keyI18n: 'ads.placeStudentDash' },
+  { key: 'instructor_dashboard', keyI18n: 'ads.placeInstructorDash' },
 ] as const
 
 // v2.60: formatos de exibição (estilo AdSense)
@@ -43,30 +46,17 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
 
 const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '' }
 
+// v2.61 (Lote P-5): motivo de denúncia → chave i18n
+const REASON_KEYS: Record<string, string> = {
+  inappropriate: 'ads.reportInappropriate',
+  misleading: 'ads.reportMisleading',
+  spam: 'ads.reportSpam',
+  other: 'ads.reportOther',
+}
+
 /** conteúdo em HTML (Quill) ou texto simples legado? */
 function looksHtml(s: string): boolean {
   return /<(p|div|span|br|h[1-6]|ul|ol|li|strong|em|b|i|u|a|img|blockquote|section)[\s>/]/i.test(s)
-}
-
-/** Pré-visualização do conteúdo do anúncio */
-function AdPreview({ kind, content }: { kind: Ad['kind']; content: string }) {
-  if (!content) return <p className="text-xs text-muted-foreground text-center py-6">—</p>
-  if (kind === 'image') {
-    const src = content.startsWith('data:') ? content : `data:image/png;base64,${content}`
-    return <img src={src} alt="preview" className="max-h-40 mx-auto rounded-lg" />
-  }
-  if (kind === 'video') {
-    const src = content.startsWith('data:') ? content : `data:video/mp4;base64,${content}`
-    return <video src={src} controls className="max-h-40 mx-auto rounded-lg" />
-  }
-  // v2.30: texto vem do Quill (HTML rico); texto simples legado continua a funcionar
-  if (kind === 'text') {
-    if (!looksHtml(content)) return <p className="text-sm whitespace-pre-wrap">{content}</p>
-    const clean = content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
-    return <div className="rich-content text-sm max-h-40 overflow-y-auto" dangerouslySetInnerHTML={{ __html: clean }} />
-  }
-  const clean = kind === 'html' ? content.replace(/<script[\s\S]*?<\/script>/gi, '') : content
-  return <div className="text-xs font-mono max-h-40 overflow-y-auto whitespace-pre-wrap">{clean.slice(0, 600)}</div>
 }
 
 export function AdsAdmin() {
@@ -76,11 +66,16 @@ export function AdsAdmin() {
   const [editId, setEditId] = useState<string | null>(null)
   const [form, setForm] = useState<typeof EMPTY_AD>(EMPTY_AD)
   const [busy, setBusy] = useState(false)
+  // v2.61 (Lote P-5): denúncias de anúncios para moderação
+  const [reports, setReports] = useState<Record<string, unknown>[] | null>(null)
 
   const load = useCallback(() => {
     api.data<Ad>({ op: 'select', table: 'ads', order: { col: 'priority', ascending: false } })
       .then((r) => setAds((r.data as unknown as Ad[]) || []))
       .catch(() => setAds([]))
+    api.data<Record<string, unknown>>({ op: 'ad_reports_list' as unknown as 'select', table: 'ads' })
+      .then((r) => setReports((r.data as unknown as Record<string, unknown>[]) || []))
+      .catch(() => setReports([]))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -116,7 +111,10 @@ export function AdsAdmin() {
     setForm((f) => ({ ...f, kind: file.type.startsWith('image/') ? 'image' : 'video', content: b64 }))
   }
 
-  const placementLabel = (p: string) => AD_PLACEMENTS.find((x) => x.key === p)?.label || p
+  const placementLabel = (p: string) => {
+    const item = AD_PLACEMENTS.find((x) => x.key === p)
+    return item ? t(item.keyI18n) : p
+  }
   // v2.60: rótulo do formato (antigos sem format → banner)
   const formatLabel = (f?: string | null) => AD_FORMATS.find((x) => x.key === (f || 'banner'))?.keyI18n || 'ads.formatBanner'
 
@@ -134,6 +132,27 @@ export function AdsAdmin() {
 
       {!ads ? <Loading /> : ads.length === 0 ? <Empty icon={Megaphone} title={t('ads.empty')} /> : (
         <div className="space-y-3">
+          {/* v2.61 (Lote P-5): denúncias recebidas — moderação do admin */}
+          {reports && reports.length > 0 && (
+            <Card className="py-0 border-rose-500/30 bg-rose-500/5" data-testid="admin-ad-reports">
+              <CardContent className="p-4">
+                <h3 className="font-semibold text-sm flex items-center gap-2">
+                  <Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportsAdmin')}
+                  <Badge variant="destructive" className="text-[10px]">{reports.length}</Badge>
+                </h3>
+                <ul className="mt-2 space-y-1.5">
+                  {reports.slice(0, 8).map((r, i) => (
+                    <li key={String(r.id || i)} className="text-xs flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{String(r.ad_name || '—')}</span>
+                      <Badge variant="outline" className="text-[10px]">{t(REASON_KEYS[String(r.reason)] || 'ads.reportOther')}</Badge>
+                      {r.note ? <span className="text-muted-foreground truncate max-w-60">{String(r.note)}</span> : null}
+                      <span className="text-muted-foreground ml-auto">{new Date(String(r.created_at)).toLocaleDateString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           {ads.map((ad) => (
             <Card key={ad.id} className="py-0">
               <CardContent className="p-4 flex flex-wrap items-center gap-3">
@@ -168,7 +187,7 @@ export function AdsAdmin() {
                 <Select value={form.placement} onValueChange={(v) => setForm({ ...form, placement: v })}>
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {AD_PLACEMENTS.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}
+                    {AD_PLACEMENTS.map((p) => <SelectItem key={p.key} value={p.key}>{t(p.keyI18n)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -238,7 +257,7 @@ export function AdsAdmin() {
             </div>
             <div className="rounded-xl bg-secondary/40 p-4">
               <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
-              <AdPreview kind={form.kind} content={form.content} />
+              <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
             </div>
             <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
           </div>
