@@ -1765,3 +1765,22 @@ Work Log:
 - npx tsc --noEmit: 0 errors. Only src/lib/i18n/dicts-1.ts, dicts-2.ts, dicts-3.ts touched (+ new scripts/i18n_v260.py); no components/schema/versions/changelog, no build, no commit.
 Stage Summary:
 - All 33 v260 keys merged into all 8 languages with faithful translations (33×8 = 264 insertions); i18n-check fully green (missing/extra/empty = 0 for every language, PT ref now 2627 keys); tsc 0 errors. Task 67-e complete.
+
+---
+Task ID: 67
+Agent: main (Super Z)
+Task: v2.60.0 — Lote O completo + Anúncios estilo AdSense (formatos, novos locais, VIP sem anúncios) + planos do parceiro alinhados
+
+Work Log:
+- schema.sql: secção v2.60 idempotente — reply_to + attachment_url/name/type/size em messages/group_messages (auto-FK), ads.format + ads_format_check, ads_placement_check alargado (blog_between_posts, blog_in_post, courses_between); validate_sql OK (pglast, rc=0)
+- 67-b (anúncios/parceiro/VIP): AdSlot v2 — VIP não renderiza nada (todos os locais/formatos), formatos banner/native/interstitial (intersticial 1×/sessão por local, abre ~2,5 s, fecha com X/fundo), tracking ad_impression/ad_click (sessão opcional, sanidade limitada), locais novos no BlogPage (a cada 4 posts), PostDetailPage (PostContentWithAds entre parágrafos 2 e 5) e CoursesPage (a cada 9 cartões), marketing.tsx com formato + 10 locais, partner.tsx com PLAN_CAPS (free/basic/premium) + "O teu plano inclui", prem.bNoAds como 1.º benefício premium
+- 67-c (mensagens): anexos data-URL ≤1,9 MB (downscale canvas 1280 px/JPEG 0.75, miniatura clicável + descarga, ficha 📄, prévia "📎 nome" nas listas) + responder com citação (barra no compositor, caixa no balão, scroll suave + brilho âmbar) em DM e grupos; validação server (data route + social route: mesma conversa/grupo, corpo vazio só com anexo); views pass-through; tipos
+- 67-d (Lote O): duplicar curso com diálogo de progresso (DUP_STEPS curso→módulos→aulas→quizzes, contagens reais, fecho automático) + checkbox "Copiar matrículas (em breve)"; op reorder_modules (sort_order recalculado por módulo, aulas soltas no fim, idempotente); pódio por categoria (filtro público + deep-link ?cat= + link "Ver histórico público" nos cartões da app)
+- 67-e (i18n): scripts/i18n_v260.py — 33 chaves ×8 línguas (264 entradas, traduções reais fr/de/ar/sw/zh), i18n-check 0 em falta
+- Rebase sobre origin/main (dependabot minor+patch ×6, actions/github-script 9, Vercel Speed Insights) — limpo; npm install + tsc re-verificados
+- bump 2.60.0 (package/desktop/config 26000/health/footer ×2), CHANGELOG ×2, ROADMAP pt+en (Lote O concluído, Lote P proposto: stats de anúncios por dia/CTR, rotação e agendamento, preview no parceiro, copiar matrículas, nota de denúncia)
+
+Stage Summary:
+- v2.60.0 pushada (deb61f9) + tag v2.60.0 (forçada ao SHA pós-rebase; a 1.ª tentativa deixara a tag pré-rebase no remoto)
+- PRODUÇÃO CONFIRMADA EM 2.60.0: /api/health → {"ok":true,"version":"2.60.0","db":{"ok":true,"ms":806}} — o deploy Vercel entrou desta vez (webhook recuperado); watch-actions não viu runs do CI para o SHA (incidente de storage ainda afeta Actions — reruns de APK/AAB 2.47–2.60 seguem pendentes, SEM novo push)
+- Após o 1.º acesso de admin: correr "Reparar schema" 1× (cria as colunas v2.60 — agora com relatório aplicadas/ignoradas/falhadas)
