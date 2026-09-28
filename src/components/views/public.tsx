@@ -2043,6 +2043,64 @@ export function RankingPage() {
           )
         )}
       </div>
+
+      {/* v2.59 (N-4): histórico PÚBLICO do pódio por categoria — todos os períodos fechados */}
+      <PodiumHistory />
+    </div>
+  )
+}
+
+// ─── v2.59 (N-4): pódio fechado por categoria, com TODOS os períodos (mensais + anuais) ───
+type PodRow = { id: string; period_ym: string; rank: number; points: number; user_name: string; user_avatar: string | null; category_name: string }
+function PodiumHistory() {
+  const { t } = useI18n()
+  const [rows, setRows] = useState<PodRow[] | null>(null)
+  const [periods, setPeriods] = useState<string[]>([])
+  const [period, setPeriod] = useState('')
+  useEffect(() => {
+    api.view<{ data: PodRow[]; periods: string[] }>('category_champions')
+      .then((r) => {
+        setPeriods(r.data.periods || [])
+        setPeriod(r.data.periods?.[0] || '')
+        setRows(r.data.data || [])
+      })
+      .catch(() => setRows([]))
+  }, [])
+  if (rows === null || rows.length === 0) return null // ainda sem pódios fechados — secção escondida
+  const byCat = new Map<string, PodRow[]>()
+  for (const r of rows.filter((x) => x.period_ym === period)) {
+    if (!byCat.has(r.category_name)) byCat.set(r.category_name, [])
+    byCat.get(r.category_name)!.push(r)
+  }
+  return (
+    <div className="mt-10" data-testid="podium-history">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-6">
+        <h2 className="font-semibold text-lg flex items-center gap-2"><Crown className="w-5 h-5 text-amber-500" /> {t('rank.podHistory')}</h2>
+        {periods.length > 1 && (
+          <select value={period} onChange={(e) => setPeriod(e.target.value)}
+            className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-history-period">
+            {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
+          </select>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">{t('pod.hint')}</p>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        {[...byCat.entries()].map(([catName, list]) => (
+          <Card key={catName} className="py-0" data-testid={`podium-history-${catName}`}>
+            <CardContent className="p-4 space-y-2.5">
+              <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
+              {list.sort((a, b) => a.rank - b.rank).map((r) => (
+                <div key={r.id} className="flex items-center gap-2 text-sm">
+                  <span className="w-6 text-center">{MEDALS[r.rank - 1] || '·'}</span>
+                  <UserAvatar src={r.user_avatar} name={r.user_name} className="w-6 h-6 text-[10px]" />
+                  <span className="truncate flex-1 font-medium">{r.user_name}</span>
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

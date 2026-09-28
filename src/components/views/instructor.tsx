@@ -666,6 +666,17 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // v2.13: geração de descrições por IA
   const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
   const [aiBusy, setAiBusy] = useState(false)
+  // v2.59 (N-3): arrastar aula para dentro/fora de um módulo
+  const [dragLesson, setDragLesson] = useState<string | null>(null)
+  const moveLessonModule = async (lessonId: string | null, mod: string | null) => {
+    if (!lessonId || !savedId) return
+    setDragLesson(null)
+    try {
+      await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: lessonId }, { op: 'eq', col: 'course_id', val: savedId }], payload: { module_name: mod } })
+      setLessons((ls) => ls.map((x) => (x.id === lessonId ? { ...x, module_name: mod } : x)))
+      toast.success(t('in.moduleMoved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
 
   useEffect(() => {
     api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats(r.data || [])).catch(() => {})
@@ -872,7 +883,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       const lessonTitleOf = (id?: string | null) => lessons.find((l) => l.id === id)?.title || ''
       const payload = {
         carsai_backup: 1,
-        version: '2.58.0',
+        version: '2.59.0',
         exported_at: new Date().toISOString(),
         course: { title: meta.title, level: meta.level || null, duration: meta.duration || null },
         lessons: lessons.map((l) => ({
@@ -1084,6 +1095,17 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           </div>
           {lessons.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">{t('c.noData')}</p> : (
             <div className="space-y-2">
+              {/* v2.59 (N-3): zona de destino "sem módulo" — largar aqui para remover do módulo */}
+              {lessons.some((x) => (x.module_name || '').trim()) && (
+                <div
+                  onDragOver={(e) => { if (dragLesson) e.preventDefault() }}
+                  onDrop={() => moveLessonModule(dragLesson, null)}
+                  className={`rounded-xl border border-dashed px-3 py-1.5 text-center text-[11px] text-muted-foreground transition-colors ${dragLesson ? 'border-orange-500/60 bg-orange-500/5 text-orange-600' : ''}`}
+                  data-testid="module-none-zone"
+                >
+                  {t('in.noModule')}
+                </div>
+              )}
               {lessons.map((l, i) => {
                 // v2.56 (Y-1): cabeçalho de módulo — surge quando o módulo muda
                 // (ordem = sort_order; agrupamento é APENAS visual, não reordena)
@@ -1092,15 +1114,30 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 const showHeader = !!mod && mod !== prev
                 return (
                   <Fragment key={l.id}>
-                    {showHeader && (
-                      <div className="flex items-center gap-2 pt-2.5 first:pt-0" data-testid={`module-h-${i}`}>
-                        <BookOpen className="w-3.5 h-3.5 text-orange-500/80 shrink-0" />
-                        <span className="text-xs font-semibold uppercase tracking-wide text-orange-600 truncate">{mod}</span>
-                        <div className="flex-1 border-t border-orange-500/20" />
-                        <span className="text-[10px] text-muted-foreground shrink-0">{lessons.filter((x) => (x.module_name || '').trim() === mod).length}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
+                    {showHeader && (() => {
+                      // v2.59 (N-3): duração somada do módulo + destino de drop
+                      const grp = lessons.filter((x) => (x.module_name || '').trim() === mod)
+                      const modDur = grp.reduce((s, x) => s + (Number(x.duration) || 0), 0)
+                      return (
+                        <div
+                          className="flex items-center gap-2 pt-2.5 first:pt-0"
+                          data-testid={`module-h-${i}`}
+                          onDragOver={(e) => { if (dragLesson) e.preventDefault() }}
+                          onDrop={() => moveLessonModule(dragLesson, mod)}
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-orange-500/80 shrink-0" />
+                          <span className="text-xs font-semibold uppercase tracking-wide text-orange-600 truncate">{mod}</span>
+                          <div className="flex-1 border-t border-orange-500/20" />
+                          <span className="text-[10px] text-muted-foreground shrink-0">{grp.length} · {modDur} min</span>
+                        </div>
+                      )
+                    })()}
+                    <div
+                      className={`flex items-center gap-3 border rounded-xl px-3 py-2.5 ${dragLesson === l.id ? 'border-orange-500/60 bg-orange-500/5' : ''}`}
+                      draggable
+                      onDragStart={() => setDragLesson(l.id)}
+                      onDragEnd={() => setDragLesson(null)}
+                    >
                   <div className="flex flex-col gap-0.5">
                     <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
                     <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
@@ -2554,7 +2591,7 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
 // ─── v2.50 — S-4: Relatórios do formador (retenção, quizzes, aulas + CSV) ──
 type RepCourse = { course_id: string; title: string; status: string; enrollments: number; completed: number; completion_rate: number; avg_progress: number; avg_rating: number | null; reviews_count: number; ratings_count: number; satisfaction: number | null }
 type RepQuiz = { quiz_id: string; title: string; course_title: string; attempts: number; avg_score: number | null; pass_rate: number | null }
-type RepLesson = { lesson_id: string; title: string; course_title: string; completions: number; ratings_up: number; ratings_down: number; satisfaction: number | null }
+type RepLesson = { lesson_id: string; title: string; course_title: string; started: number; completions: number; time_total_min: number; time_avg_min: number | null; abandon: number | null; ratings_up: number; ratings_down: number; satisfaction: number | null }
 type RepData = { summary: { courses: number; students: number; enrollments: number; completed: number }; perCourse: RepCourse[]; perQuiz: RepQuiz[]; perLesson: RepLesson[] }
 
 /** v2.50: exportação CSV no cliente (com BOM p/ Excel e ; como separador PT) */
@@ -2685,8 +2722,8 @@ export function InstructorReports() {
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="font-semibold text-sm flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('rp.lessons')}</h2>
               <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-aulas.csv',
-                [t('rp.thLesson'), t('rp.thCourse'), t('rp.thCompletions'), t('rp.thSatisfaction')],
-                data.perLesson.map((l) => [l.title, l.course_title, l.completions, l.satisfaction != null ? `${l.satisfaction}%` : '']))}
+                [t('rp.thLesson'), t('rp.thCourse'), t('rp.started'), t('rp.thCompletions'), t('rp.abandon'), t('rp.timeAvg'), t('rp.thSatisfaction')],
+                data.perLesson.map((l) => [l.title, l.course_title, l.started, l.completions, l.abandon != null ? `${l.abandon}%` : '', l.time_avg_min != null ? `${l.time_avg_min} min` : '', l.satisfaction != null ? `${l.satisfaction}%` : '']))}
                 data-testid="csv-lessons">
                 <Download className="w-3.5 h-3.5 mr-1.5" /> CSV
               </Button>
@@ -2705,7 +2742,15 @@ export function InstructorReports() {
                         <ThumbsUp className="w-3 h-3" /> {l.satisfaction}%
                       </span>
                     )}
-                    <span className="text-sm font-semibold tabular-nums shrink-0" data-testid="rp-lesson-count">{l.completions}</span>
+                    {/* v2.59 (N-2): tempo real + abandono por aula */}
+                    <span className="text-right shrink-0">
+                      <span className="text-sm font-semibold tabular-nums block" data-testid="rp-lesson-count">{l.completions}</span>
+                      <span className="text-[10px] text-muted-foreground tabular-nums block" data-testid="rp-lesson-time">
+                        {t('rp.started')}: {l.started}
+                        {l.abandon != null ? ` · ${t('rp.abandon')}: ${l.abandon}%` : ''}
+                        {l.time_avg_min != null && l.time_avg_min > 0 ? ` · ${t('rp.timeAvg')}: ${l.time_avg_min} min` : ''}
+                      </span>
+                    </span>
                   </div>
                 ))}
               </div>

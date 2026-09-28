@@ -33,7 +33,7 @@ const ALLOWED: Record<string, string[]> = {
   quiz_questions: ['id', 'quiz_id', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'sort_order'],
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
-  lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at'],
+  lesson_progress: ['id', 'enrollment_id', 'lesson_id', 'user_id', 'course_id', 'is_completed', 'completed_at', 'time_spent'],
   payments: ['id', 'user_id', 'course_id', 'path_id', 'method', 'reference', 'proof_base64', 'amount', 'currency', 'status', 'note', 'coupon_code', 'prem_plan', 'pay_kind'],
   // v2.23: bolsas por mérito (leitura pública, escrita admin)
   merit_rules: ['id', 'name', 'description', 'kind', 'percent', 'min_points', 'min_streak', 'min_courses', 'scope', 'course_id', 'status', 'starts_at', 'ends_at', 'created_by'],
@@ -504,6 +504,20 @@ async function handleData(req: NextRequest) {
     case 'lesson_progress':
       if (body.op === 'select') break
       if (!uid) return deny('Sessão necessária')
+      // v2.59 (N-2): heartbeat de tempo REAL de visualização — payload.time_spent =
+      // SEGUNDOS a somar (30 em 30 s a partir do player, só com o separador visível).
+      // Upsert por (lesson_id, user_id); o utilizador é sempre a sessão actual.
+      if (body.op === 'update' && payload && typeof (payload as Record<string, unknown>).time_spent === 'number') {
+        const hbLesson = String((payload as Record<string, unknown>).lesson_id || filters.find((f) => f.col === 'lesson_id')?.val || '')
+        const hbCourse = String((payload as Record<string, unknown>).course_id || filters.find((f) => f.col === 'course_id')?.val || '')
+        if (!hbLesson || !hbCourse) return deny('lesson_id e course_id necessários')
+        const add = Math.max(0, Math.min(120, Math.round(Number((payload as Record<string, unknown>).time_spent))))
+        const { data: hbRow } = await db().from('lesson_progress').select('id, time_spent').eq('user_id', uid).eq('lesson_id', hbLesson).maybeSingle()
+        const cur = hbRow as Record<string, unknown> | null
+        if (cur) await db().from('lesson_progress').update({ time_spent: Number(cur.time_spent || 0) + add } as never).eq('id', String(cur.id))
+        else await db().from('lesson_progress').insert({ user_id: uid, lesson_id: hbLesson, course_id: hbCourse, time_spent: add } as never)
+        return NextResponse.json({ data: { ok: true } })
+      }
       if (payload && payload.user_id !== uid && !isStaff) return deny('Sem permissão')
       // v2.25: progressão sequencial — o estudante só conclui uma aula quando
       // TODAS as anteriores (por sort_order) estão concluídas; staff não é bloqueado
@@ -1314,6 +1328,27 @@ async function handleData(req: NextRequest) {
       }
       // v2.19: moderação — apenas admin apaga mensagens
       if (body.op === 'delete' && !isAdmin) return deny('Apenas administradores (moderação)')
+      // v2.59 (N-1): marcar como LIDAS — o servidor FORÇA os filtros: só mensagens
+      // RECEBIDAS (sender ≠ eu) de conversas EM QUE PARTICIPO, apenas a coluna read_at
+      if (body.op === 'update') {
+        if (!uid) return deny('Sessão necessária')
+        const stamp = new Date().toISOString()
+        const convId = filters.find((f) => f.col === 'conversation_id')?.val
+        let mq = db().from('messages').update({ read_at: stamp } as never).neq('sender_id', uid).or('read_at.is.null')
+        if (convId) {
+          const { data: conv } = await db().from('conversations').select('participant1, participant2').eq('id', String(convId)).maybeSingle()
+          const c = conv as Record<string, unknown> | null
+          if (!c || (c.participant1 !== uid && c.participant2 !== uid)) return deny('Sem permissão')
+          mq = mq.eq('conversation_id', String(convId))
+        } else {
+          const { data: mine } = await db().from('conversations').select('id').or(`participant1.eq.${uid},participant2.eq.${uid}`)
+          const ids = ((mine || []) as Record<string, unknown>[]).map((x) => String(x.id))
+          mq = mq.in('conversation_id', ids.length ? ids : ['none'])
+        }
+        const { data: done, error } = await mq.select('id')
+        if (error) return deny(error.message)
+        return NextResponse.json({ data: { ok: true, count: ((done || []) as unknown[]).length } })
+      }
       break
     case 'tickets':
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })

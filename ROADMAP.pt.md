@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.59 — Lote N: não lidas + pesquisa nas mensagens · tempo real por aula · módulos completos · histórico do pódio + FIX "Reparar schema" (2026-09-28)
+- [x] **FIX "Reparar schema" devolvia "Resposta inválida"**: os ~750 KB do `schema.sql` iam como UM `client.query()` e qualquer falha (ligação, SQL, timeout do Vercel) rebentava fora do handler → texto puro no browser; agora executa POR INSTRUÇÕES (respeita blocos `$$`), ignora "already exists" (reparação idempotente), devolve relatório (aplicadas/ignoradas/falhadas + primeiros 5 erros) e responde SEMPRE JSON com a causa real; o cartão mostra o relatório e o `client.ts` deixa de engolir respostas não-JSON (mostra o código HTTP ou o corpo real)
+- [x] **Mensagens: não lidas + pesquisa**: selo verde por conversa com mensagens recebidas por ler (`conversations_full.unread`); abrir (ou receber com a conversa aberta) marca como lidas via `messages.update` controlado NO SERVIDOR (força remetente ≠ eu, `read_at IS NULL` e participação); pesquisa com debounce — filtra contactos e, a partir de 2 caracteres, `chat_search` (texto completo nas MINHAS conversas, top 30) com resultados clicáveis; conversa aberta filtra os balões com selo "n a mostrar"
+- [x] **Estatísticas por aula**: heartbeat de 30 s no player (só com o separador visível) soma `lesson_progress.time_spent` (coluna nova, segundos — "Reparar schema" cria-a); relatórios do formador mostram por aula: Iniciadas, Concluídas, Abandono % e Tempo médio (também no CSV)
+- [x] **Módulos completos**: aulas ARRASTÁVEIS no editor — larga no cabeçalho do módulo para mover, larga na zona "sem módulo" para retirar (toast + UI instantânea); duração somada no cabeçalho ("4 · 95 min"); progresso por módulo no player ("2/5")
+- [x] **Histórico do pódio PÚBLICO**: secção na página de ranking com selector de TODOS os períodos fechados (meses + anos) e cartões por categoria com os 3 medalhados; reutiliza a vista pública `category_champions` — zero schema novo
+
 ### v2.58 — Lote M: cada área com a SUA página de mensagens (estilo WhatsApp, com grupos) + detalhes das notificações (2026-09-28)
 - [x] **Três páginas de mensagens distintas**: `student/messages` → `StudentMessages`, `instructor/messages` → `InstructorMessages`, `admin/messages` → `AdminMessages` — núcleo partilhado estilo WhatsApp (`chat-core.tsx`) com identidade própria por área (test ids, títulos role-aware, regras de contactos validadas no servidor); a antiga página "universal de estudante" deixa de existir
 - [x] **Layout estilo WhatsApp**: lista com avatares/prévia/horas, balões com hora HH:MM e nome do remetente nos grupos, separadores de dia (Hoje/Ontem/data), voltar no telemóvel, auto-scroll e polling (4/5/6 s); deep-links `?c=<conversa>` e `?g=<grupo>` mantidos
@@ -470,38 +477,38 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.58)
+## 🔜 Próximos itens / Next up (roadmap v2.59)
 
 > **Lote M ENTREGUE na v2.58**: cada área com a SUA página de mensagens (estilo WhatsApp, separadores Conversas/Grupos/Moderação) + admin lê os detalhes das notificações enviadas. Ver "Concluído".
 > **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.58 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as OITO versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.58**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as OITO versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Deploy das 2.51–2.59**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as NOVE versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
 - [ ] **Testar as MENSAGENS novas (v2.58)**: cada área com página própria — estudante (Conversar com o formador), formador (Conversar com os meus alunos), administração (Nova conversa + 3.º separador de Moderação); testar separador Grupos (conversar, membros, novo grupo) e, em Admin → Notificações → Enviadas, clicar numa linha para ler os detalhes completos
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — as v2.57 e v2.58 NÃO acrescentam nada ao schema
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — as v2.57/v2.58 não acrescentam nada; a v2.59 traz a coluna `lesson_progress.time_spent` (tempo real por aula), que esta MESMA reparação cria — e agora com relatório visível de instruções aplicadas/ignoradas/falhadas (fix do "Resposta inválida")
+- [ ] **Testar o Lote N (v2.59)**: Mensagens → selo de não lidas + pesquisa; Reparação do schema com relatório; aulas arrastadas entre módulos; relatórios por aula após heartbeat de 30 s; Histórico do pódio no ranking público
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.58 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.59 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote N — proposta para a próxima entrega
-- [ ] **Mensagens: não lidas + pesquisa** — contador de não lidas por conversa (marcar como lidas ao abrir) e pesquisa dentro das conversas/mensagens
-- [ ] **Estatísticas por aula** — tempo de visualização real e abandono por aula nos relatórios do formador
-- [ ] **Módulos completos** — arrastar uma aula para dentro/fora de um módulo no editor, duração somada por módulo e contagem de progresso por módulo no player
-- [ ] **Histórico do pódio** — página pública com TODOS os períodos fechados (mensais + anuais) por categoria
+### 📦 Lote O — proposta para a próxima entrega
 - [ ] **Duplicar curso — melhorias** (Z-1 entregue na 2.57): feedback de progresso durante a cópia de cursos grandes e opção de copiar também matrículas (futuro)
+- [ ] **Anexos nas mensagens** — imagens/ficheiros nas conversas directas e nos grupos (thumbnail + transferência)
+- [ ] **Responder com citação** — reply-to nas mensagens directas e nos grupos (balão citado acima do texto)
+- [ ] **Reordenar módulos inteiros** — arrastar cabeçalhos de módulo para reordenar blocos (move as aulas todas em conjunto)
+- [ ] **Histórico do pódio por categoria** — filtro de categoria na secção pública + link a partir do pódio dentro da app
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
 - [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver; depende de IA)
 - [ ] Modo leitura offline completo na PWA (PDF e texto das aulas em cache)
 - [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
-- [ ] Anexos (imagens/ficheiros) nas mensagens directas e nos grupos
 
 ---
 

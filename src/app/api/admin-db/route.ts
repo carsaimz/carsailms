@@ -426,6 +426,12 @@ async function handle(req: NextRequest) {
     }
 
     // ── v2.26: reaplicar o schema (repara exec_sql em falta sem SQL Editor) ──
+    // v2.59: o schema.sql cresceu para ~750 KB — executado como UM client.query()
+    // qualquer excepção (connect falhado, SQL inválido, timeout do Vercel) rebentava
+    // fora do try/catch e o Next devolvia texto puro → o browser mostrava
+    // "Resposta inválida". Agora: divisão em instruções, execução sequencial com
+    // relatório, erros "already exists" ignorados (reparação idempotente) e SEMPRE
+    // uma resposta JSON com a causa real.
     case 'apply_schema': {
       const fs = await import('fs')
       const path = await import('path')
@@ -436,34 +442,104 @@ async function handle(req: NextRequest) {
       const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
       const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
       const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
-      if (viaBody || viaEnv) {
-        const cs = viaBody || viaEnv
-        const pg = await import('pg')
-        const client = new pg.Client({
-          connectionString: cs,
-          ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
-        })
-        await client.connect()
-        await client.query(sql)
-        await client.end()
-        await logActivity(user.id, user.full_name, 'db.schema_applied', `schema v2.26 reaplicado (${viaBody ? 'db_url do pedido' : 'env'})`)
-        return NextResponse.json({ data: { ok: true, via: viaBody ? 'db_url' : 'env' } })
-      }
-      if (viaMgmt && ref) {
-        const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${viaMgmt}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: sql }),
-        })
-        if (!r.ok) {
-          const j = (await r.json().catch(() => ({}))) as { message?: string; error?: string }
-          return NextResponse.json({ error: j.message || j.error || `Management API HTTP ${r.status}` }, { status: 400 })
+      // dividir em instruções fora de blocos $$ / aspas / comentários
+      const splitSql = (src: string): string[] => {
+        const out: string[] = []
+        let cur = ''
+        let inS = false
+        let dollar: string | null = null
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i]
+          const two = src.slice(i, i + 2)
+          if (!inS && !dollar && two === '--') { const nl = src.indexOf('\n', i); cur += src.slice(i, nl === -1 ? src.length : nl); i = nl === -1 ? src.length : nl; continue }
+          if (!inS && !dollar && two === '/*') { const end = src.indexOf('*/', i + 2); i = end === -1 ? src.length : end + 1; continue }
+          if (!inS && !dollar && ch === "'" ) { inS = true; cur += ch; continue }
+          if (inS) { if (ch === "'" && src[i + 1] === "'") { cur += "''"; i++; continue } if (ch === "'") inS = false; cur += ch; continue }
+          if (!dollar && ch === '$') {
+            const m = /^(\$[A-Za-z0-9_]*\$)/.exec(src.slice(i))
+            if (m) { dollar = m[1]; cur += m[1]; i += m[1].length - 1; continue }
+          }
+          if (dollar) {
+            if (src.startsWith(dollar, i)) { cur += dollar; i += dollar.length - 1; dollar = null; continue }
+            cur += ch; continue
+          }
+          if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; continue }
+          cur += ch
         }
-        await logActivity(user.id, user.full_name, 'db.schema_applied', 'schema v2.26 reaplicado (Management API)')
-        return NextResponse.json({ data: { ok: true, via: 'management_api' } })
+        if (cur.trim()) out.push(cur.trim())
+        return out
       }
-      return NextResponse.json({ error: 'NO_DB_SOURCE' }, { status: 400 })
+      const IGNORE = new Set(['42P07', '42710', '42701', '42P06', '42723', '23505', '42P16'])
+      const statements = splitSql(sql)
+      const runStatements = async (
+        exec: (stmt: string) => Promise<void>,
+      ): Promise<{ applied: number; skipped: number; failed: number; errors: string[] }> => {
+        let applied = 0; let skipped = 0; let failed = 0
+        const errors: string[] = []
+        for (const stmt of statements) {
+          try { await exec(stmt); applied++ }
+          catch (err) {
+            const e = err as { code?: string; message?: string }
+            const code = String(e.code || '')
+            const msg = String(e.message || err)
+            if (IGNORE.has(code) || /already exists/i.test(msg)) { skipped++; continue }
+            failed++
+            if (errors.length < 5) errors.push(`${code || 'SQL'}: ${msg.slice(0, 160)}`)
+          }
+        }
+        return { applied, skipped, failed, errors }
+      }
+      try {
+        if (viaBody || viaEnv) {
+          const cs = viaBody || viaEnv
+          const pg = await import('pg')
+          const client = new pg.Client({
+            connectionString: cs,
+            ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+            connectionTimeoutMillis: 15000,
+          })
+          try {
+            await client.connect()
+            const rep = await runStatements((stmt) => client.query(stmt))
+            await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam`)
+            return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, ...rep } })
+          } finally { await client.end().catch(() => {}) }
+        }
+        if (viaMgmt && ref) {
+          // a Management API aceita apenas UMA instrução por pedido neste endpoint —
+          // enviar por blocos (limitado: erros de "already exists" contam como ignorados)
+          let applied = 0; let skipped = 0; let failed = 0
+          const errors: string[] = []
+          const list = statements.slice(0, 400) // tecto de segurança de tempo do Vercel
+          for (const stmt of list) {
+            try {
+              const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${viaMgmt}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: stmt }),
+              })
+              if (!r.ok) {
+                const j = (await r.json().catch(() => ({}))) as { message?: string; error?: string }
+                throw Object.assign(new Error(j.message || j.error || `Management API HTTP ${r.status}`), { code: '' })
+              }
+              applied++
+            } catch (err) {
+              const msg = String((err as Error).message || err)
+              if (/already exists/i.test(msg)) { skipped++; continue }
+              failed++
+              if (errors.length < 5) errors.push(msg.slice(0, 160))
+            }
+          }
+          await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado via Management API: ${applied} ok, ${skipped} já existiam, ${failed} falharam`)
+          return NextResponse.json({ data: { ok: failed === 0, via: 'management_api', statements: list.length, applied, skipped, failed, errors } })
+        }
+        return NextResponse.json({ error: 'NO_DB_SOURCE' }, { status: 400 })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        return NextResponse.json({ error: `DB_ERROR: ${msg.slice(0, 220)}` }, { status: 500 })
+      }
     }
+
 
     // ── v2.24: Backup completo em JSON (todas as tabelas geríveis) ──
     case 'backup': {

@@ -316,8 +316,11 @@ export function DatabaseAdmin() {
     if (repBusy) return
     setRepBusy(true); setRepMsg(null)
     try {
-      await api.adminDb<{ ok: boolean; via: string }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
-      setRepMsg({ ok: true, text: t('db.repairDone') })
+      // v2.59: o servidor devolve relatório por instruções (aplicadas / já existiam / falharam)
+      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[] }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
+      const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[] })
+      const counts = typeof d.applied === 'number' ? ` (${d.applied ?? 0} OK · ${d.skipped ?? 0} ✓✓ · ${d.failed ?? 0} ✗)` : ''
+      setRepMsg({ ok: d.ok !== false, text: `${d.ok !== false ? t('db.repairDone') : t('c.error')}${counts}${d.errors?.length ? ` — ${d.errors[0]}` : ''}` })
       setRepUrl('')
       loadTables()
     } catch (e) {

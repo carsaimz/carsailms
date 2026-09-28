@@ -1672,3 +1672,24 @@ Stage Summary:
 - v2.58.0 COMPLETA (código + docs + i18n, validada): cada área com a sua página de mensagens estilo WhatsApp com grupos; admin lê detalhes das notificações enviadas; sem schema novo
 - Push + tag v2.58.0 a seguir; ACCÕES DO DONO: Redeploy (traz as OITO versões), reparar schema 1× após deploy, testar Mensagens nas três áreas + detalhes das notificações; reruns APK/AAB quando o GitHub sarar — sem novo push
 - Produção 2.50.0 estável; o próximo deploy entrega tudo de uma vez
+
+---
+Task ID: 66
+Agent: Super Z (main)
+Task: v2.59.0 — "Continue com Lote N" + bug do dono: "Reparar schema" → "Resposta inválida"
+
+Work Log:
+- Bug do dono: clicar em "Reparar schema" mostrava "Resposta inválida" — o apply_schema executava os ~750 KB do schema.sql como UM client.query(); qualquer excepção (connect pg, SQL inválido, timeout do Vercel) escapava ao handler e o Next devolvia texto puro → o fallback r.json() do cliente mostrava "Resposta inválida" sem pistas
+- FIX ×3 ficheiros: (1) admin-db/route.ts — divisor de instruções (respeita blocos $$, aspas e comentários), execução sequencial com relatório applied/skipped/failed + primeiros 5 erros, IGNORE de códigos "already exists" (42P07/42710/42701/42P06/42723/23505) → reparação IDEMPOTENTE; connectionTimeoutMillis 15 s; try/catch que responde SEMPRE JSON (DB_ERROR: …); via Management API por instruções (tecto 400); (2) client.ts — post() lê o corpo como TEXTO e mostra o trecho real (HTML limpo) ou `HTTP {status}`; chatStream/knowledge.status mostram o código HTTP; (3) control.tsx — o cartão mostra o relatório "N OK · M já existiam · K falharam — 1.º erro"
+- N-1 mensagens: conversations_full devolve `unread` (recebidas sem read_at); NOVO ramo messages.update no /api/data controlado NO SERVIDOR (força sender ≠ eu, read_at IS NULL, participação validada — cliente não marca mais nada, devolve count); chat-core: markRead ao abrir e no polling, selo verde WhatsApp por conversa (zeroing optimista), campo de pesquisa com debounce (filtra contactos + view chat_search nova: texto completo nas MINHAS conversas, top 30, resultados clicáveis que abrem a conversa), conversa aberta filtra balões com selo "n a mostrar"
+- N-2 tempo por aula: schema.sql ganha lesson_progress.time_spent int default 0 + alter table add column if not exists; ALLOWED + ramo heartbeat no lesson_progress (update com time_spent = segundos a SOMAR, cap 120, upsert por lesson_id+user_id); player envia heartbeat de 30 s só com document.visibilityState visível; instructor_reports.perLesson agora devolve started/completions/time_total_min/time_avg_min/abandon (ordenado por started); relatórios mostram "Iniciadas · Abandono % · Tempo médio" + colunas novas no CSV
+- N-3 módulos completos: aulas do editor ARRASTÁVEIS (draggable + onDragStart/End); cabeçalhos de módulo são drop targets (moveLessonModule via api.data update module_name, toast in.moduleMoved, UI instantânea); zona tracejada "sem módulo" no topo da lista; cabeçalho mostra duração somada "n · X min"; player mostra progresso por módulo "2/5" (doneSet vs total do módulo)
+- N-4 histórico do pódio PÚBLICO: secção PodiumHistory na RankingPage (public.tsx) — selector de TODOS os períodos (meses + anos com sufixo pod.year), cartões por categoria com MEDALS e pontos; reutiliza a vista pública category_champions (zero schema)
+- i18n: scripts/i18n_v259.py — 11 chaves ×8 (msg.searchPh/searchResults/searchNone/filterOn, c.clear, rp.started/abandon/timeAvg, in.moduleMoved/noModule, rank.podHistory), âncoras msg.tabChats/rp.thSatisfaction/in.modulePh/rank.catFormula todas [3,3,2]; i18n-check 0 em falta
+- Bump 2.59.0 ×6 (package.json, desktop, config.xml 25900, health, header-footer ×2 via bump-version.mjs, payload do backup no instructor); CHANGELOG ×2; ROADMAP ×2 (v2.59 no Concluído; Lote O proposto [duplicar melhorias, anexos, reply com citação, reordenar módulos, histórico por categoria]; anexos promovidos do backlog)
+- Validação: tsc 0 erros; eslint 0 nos ficheiros tocados (1 fix: setHits dentro do setTimeout no efeito de pesquisa); npm run build OK
+- Push + tag v2.59.0 a seguir; ACCÕES DO DONO: Redeploy (traz as NOVE versões), "Reparar schema" 1× APÓS o deploy (agora com relatório visível — cria time_spent), testar Lote N (não lidas+pesquisa, arrastar módulos, relatórios por aula, pódio público); reruns APK/AAB quando o GitHub sarar — sem novo push
+
+Stage Summary:
+- v2.59.0 COMPLETA (código + docs + i18n, validada): bug "Resposta inválida" corrigido (reparação por instruções, idempotente, com relatório) + Lote N 4/4 (não lidas+pesquisa, tempo real/abandono por aula, módulos completos com drag&drop, histórico do pódio público); UMA coluna nova no schema (lesson_progress.time_spent)
+- Produção 2.50.0 estável; o próximo deploy entrega as nove versões de uma vez; "Reparar schema" após o deploy cria a coluna e já não falha em silêncio

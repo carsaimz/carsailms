@@ -1,3 +1,23 @@
+## [v2.59.0] — 2026-09-28
+
+### Fixed — "Repair schema" button returned "Invalid response"
+- fix: **the admin repair-schema action executed the ~750 KB `schema.sql` as ONE `client.query()`** — any failure (failed pg connect, invalid statement, Vercel timeout) escaped the handler and Next returned a plain-text error page, so the browser could only show "Invalid response" with no clue why
+- fix: **statement-level execution** — the SQL is now split into statements (dollar-quoted `$$` blocks, strings and comments respected), executed one by one with a full report: applied / skipped ("already exists" errors are ignored — the repair is idempotent) / failed with the first 5 real errors; connect timeout of 15 s and a `try/catch` that ALWAYS answers JSON with the real cause (`DB_ERROR: …`)
+- fix: **Management API path** gets the same per-statement treatment (400-statement safety cap for Vercel time budgets)
+- feat: **the repair card now shows the report** — "Schema repaired (N OK · M already existed · K failed — first error)" instead of a blind success
+- chore: `client.ts` no longer swallows non-JSON responses — it now shows the HTTP status or the actual body snippet (HTML stripped) instead of the generic "Invalid response"
+
+### New — Lote N
+- feat: **messages: unread counts + search** — every conversation shows a WhatsApp-green badge with the number of unread received messages (`conversations_full` now returns `unread`); opening a chat (or receiving while it is open) marks messages as read via a NEW server-controlled `messages.update` path that forces `sender != me`, `read_at IS NULL` and membership of the conversation — the client cannot mark anything else; a search box above the list filters contacts and, from 2 characters, queries the server (`chat_search`: full-text over the messages of MY conversations, top 30) with clickable results that jump to the conversation; with an open chat the bubble stream filters to matching messages with an "n shown" chip
+- feat: **per-lesson stats: real watch time + drop-off** — the player sends a 30 s heartbeat (only while the tab is VISIBLE) that upserts `lesson_progress.time_spent` (new int column, seconds, applied via "Repair schema" after deploy); instructor reports now show per lesson: Started, Completions, Drop-off % and Avg. time (also in the CSV export), sorted by started
+- feat: **complete modules** — lesson rows in the editor are now DRAGGABLE: drop onto a module header to move the lesson into that module, drop onto the dashed "no module" zone to remove it (instant UI update + toast); module headers show the summed duration ("4 · 95 min"); the player curriculum shows per-module progress ("2/5") next to each module header
+- feat: **public podium history** — the PUBLIC ranking page gains a "Podium history" section (hidden until the first closed period): period selector with ALL closed months + annual periods (marked "year") and per-category cards with the 3 medallists and their points; reuses the public `category_champions` view — zero schema changes
+
+### Technical
+- chore: schema — one new column only: `lesson_progress.time_spent int not null default 0` (+ `alter table … add column if not exists` for existing databases); run "Repair schema" ONCE after the deploy
+- chore: i18n — +11 keys × 8 languages (msg.searchPh/searchResults/searchNone/filterOn, c.clear, rp.started/abandon/timeAvg, in.moduleMoved/noModule, rank.podHistory); i18n-check 0 missing
+- chore: bump 2.59.0 (`android-versionCode` 25900)
+
 ## [v2.58.0] — 2026-09-28
 
 ### New — Lote M: every area gets its OWN messages page (WhatsApp style, with groups)

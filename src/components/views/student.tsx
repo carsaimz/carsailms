@@ -424,6 +424,19 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [profile, courseId])
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
+  // v2.59 (N-2): heartbeat de tempo REAL de visualização — a cada 30 s (com o
+  // separador VISÍVEL) soma 30 s ao time_spent da aula; dá aos formadores tempo
+  // médio e abandono reais por aula nos relatórios
+  const hbLessonId = lesson?.id
+  useEffect(() => {
+    if (!hbLessonId || !courseId || !profile) return
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      api.data({ op: 'update', table: 'lesson_progress', payload: { lesson_id: hbLessonId, course_id: courseId, user_id: profile.id, time_spent: 30 }, filters: [] }).catch(() => {})
+    }
+    const iv = setInterval(tick, 30000)
+    return () => clearInterval(iv)
+  }, [hbLessonId, courseId, profile])
   // v2.36: estado do PDF offline segue a aula actual (guardado em localStorage)
   useEffect(() => {
     if (!lesson) return
@@ -1035,11 +1048,17 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   const showModule = !!mod && mod !== prevMod
                   return (
                     <Fragment key={l.id}>
-                      {showModule && (
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
-                          <BookOpen className="w-3 h-3 shrink-0" /> <span className="truncate">{mod}</span>
-                        </p>
-                      )}
+                      {showModule && (() => {
+                        // v2.59 (N-3): progresso por módulo — concluídas / total do módulo
+                        const grp = data.lessons.filter((x) => (x.module_name || '').trim() === mod)
+                        const doneN = grp.filter((x) => doneSet.has(x.id)).length
+                        return (
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
+                            <BookOpen className="w-3 h-3 shrink-0" /> <span className="truncate">{mod}</span>
+                            <span className="ml-auto shrink-0 text-[9px] font-medium text-muted-foreground" data-testid="module-progress">{doneN}/{grp.length}</span>
+                          </p>
+                        )
+                      })()}
                     <button onClick={() => !isLocked && setCurrentId(l.id)} disabled={isLocked}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
                         l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}

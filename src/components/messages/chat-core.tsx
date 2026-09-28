@@ -26,8 +26,9 @@ import { Loading, UserAvatar, type AvatarFrame } from '@/components/lms/shared'
 import { MentionText } from '@/components/views/social'
 import type { Profile } from '@/lib/types'
 
-type Conv = Record<string, unknown> & { other_name?: string; other_id?: string; other_avatar?: string; other_role?: string; other_frame?: AvatarFrame | null; last_message?: string; last_at?: string }
-type Msg = Record<string, unknown> & { sender_id?: string; sender_name?: string; sender_avatar?: string; sender_frame?: AvatarFrame | null; body?: string; created_at?: string }
+type Conv = Record<string, unknown> & { other_name?: string; other_id?: string; other_avatar?: string; other_role?: string; other_frame?: AvatarFrame | null; last_message?: string; last_at?: string; unread?: number }
+type Msg = Record<string, unknown> & { sender_id?: string; sender_name?: string; sender_avatar?: string; sender_frame?: AvatarFrame | null; body?: string; created_at?: string; read_at?: string }
+type Hit = { id?: string; conversation_id?: string; body?: string; created_at?: string; sender_id?: string; sender_name?: string; other_id?: string; other_name?: string; other_avatar?: string; other_frame?: AvatarFrame | null }
 type Grp = Record<string, unknown> & { id?: string; name?: string; description?: string; members_count?: number; owner_name?: string; my_role?: string; last_message?: { body?: string; created_at?: string; user_id?: string } | null }
 type GMsg = Record<string, unknown> & { user_id?: string; user_name?: string; avatar_base64?: string; frame?: AvatarFrame | null; body?: string; created_at?: string }
 type GDetail = {
@@ -72,6 +73,9 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
   const [contacts, setContacts] = useState<Contact[]>([])
   const [newOpen, setNewOpen] = useState(false)
   const dmScrollRef = useRef<HTMLDivElement>(null)
+  // v2.59 (N-1): pesquisa + não lidas
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<Hit[] | null>(null)
 
   // ── Grupos (Social) ─────────────────────────────────────────
   const [groups, setGroups] = useState<Grp[] | null>(null)
@@ -97,10 +101,25 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
     if (!profile) return
     api.view<Conv[]>('conversations_full').then((r) => setConvs(r.data || [])).catch(() => setConvs([]))
   }, [profile])
+  // v2.59 (N-1): marcar as mensagens RECEBIDAS como lidas (servidor valida participação)
+  const markRead = useCallback((convId: string) => {
+    api.data({ op: 'update', table: 'messages', payload: { read_at: new Date().toISOString() }, filters: [{ op: 'eq', col: 'conversation_id', val: convId }] }).catch(() => {})
+  }, [])
+  const zeroUnread = useCallback((convId: string) => {
+    setConvs((cs) => (cs || []).map((c) => (String(c.id) === convId ? { ...c, unread: 0 } : c)))
+  }, [])
+  const openConv = useCallback((id: string) => {
+    setSel(id); zeroUnread(id); markRead(id)
+  }, [zeroUnread, markRead])
   const loadMsgs = useCallback(() => {
     if (!sel) return
-    api.view<Msg[]>('messages_full', { conversation_id: sel }).then((r) => setMsgs(r.data || [])).catch(() => setMsgs([]))
-  }, [sel])
+    api.view<Msg[]>('messages_full', { conversation_id: sel }).then((r) => {
+      setMsgs(r.data || [])
+      // chegou mensagem nova enquanto a conversa está aberta → lida de imediato
+      const un = (r.data || []).some((m) => m.sender_id !== profile?.id && !m.read_at)
+      if (un) { markRead(sel); zeroUnread(sel) }
+    }).catch(() => setMsgs([]))
+  }, [sel, profile, markRead, zeroUnread])
   const loadGroups = useCallback(() => {
     if (!profile) return
     api.view<Grp[]>('my_groups').then((r) => setGroups(r.data || [])).catch(() => setGroups([]))
@@ -146,6 +165,16 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
     return () => clearInterval(iv)
   }, [selMod, loadModMsgs])
 
+  // v2.59 (N-1): pesquisa nas conversas/mensagens (servidor, com debounce)
+  useEffect(() => {
+    const s = q.trim()
+    const iv = setTimeout(() => {
+      if (s.length < 2) { setHits(null); return }
+      api.view<Hit[]>('chat_search', { q: s }).then((r) => setHits(r.data || [])).catch(() => setHits([]))
+    }, s.length < 2 ? 0 : 300)
+    return () => clearTimeout(iv)
+  }, [q])
+
   // deep-links: ?c=<conversa> (notificações de menção/amizade) e ?g=<grupo>
   const wantC = String(route.params.c || '')
   const wantG = String(route.params.g || '')
@@ -153,7 +182,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
   const link = wantC ? `c:${wantC}` : wantG ? `g:${wantG}` : ''
   if (link && link !== lastLink && profile) {
     setLastLink(link)
-    if (wantC) { setTab('chats'); setSel(wantC) }
+    if (wantC) { setTab('chats'); openConv(wantC) }
     else { setTab('groups'); setSelG(wantG) }
   }
 
@@ -288,6 +317,10 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
 
   const selConvRow = (convs || []).find((x) => String(x.id) === sel)
   const selGrpRow = (groups || []).find((x) => String(x.id) === selG)
+  const q0 = q.trim().toLowerCase()
+  const convList = !convs ? null : q0.length ? convs.filter((c) => String(c.other_name || '').toLowerCase().includes(q0) || String(c.last_message || '').toLowerCase().includes(q0)) : convs
+  // com pesquisa activa na conversa aberta: mostrar apenas as mensagens correspondentes
+  const shownMsgs = q0.length >= 2 ? msgs.filter((m) => String(m.body || '').toLowerCase().includes(q0)) : msgs
 
   return (
     <div className="max-w-5xl mx-auto" data-testid={testid}>
@@ -313,11 +346,37 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
       {/* ─── CONVERSAS (DM) ─── */}
       {tab === 'chats' && (
         <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
-          <div className={`border-r overflow-y-auto ${sel ? 'max-md:hidden' : ''}`}>
-            {!convs ? <Loading /> : convs.length === 0 ? (
-              <p className="text-xs text-muted-foreground p-4 text-center">{t('msg.emptyChats')}</p>
-            ) : convs.map((c) => (
-              <button key={String(c.id)} onClick={() => setSel(String(c.id))}
+          <div className={`border-r flex flex-col ${sel ? 'max-md:hidden' : ''}`}>
+            {/* v2.59 (N-1): pesquisa de conversas e mensagens */}
+            <div className="p-2 border-b">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('msg.searchPh')} className="h-8 pl-8 pr-7 text-xs" data-testid="chat-search" />
+                {q && <button onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-label={t('c.clear')}><X className="w-3.5 h-3.5" /></button>}
+              </div>
+            </div>
+            {/* resultados da pesquisa no servidor (mensagens nas minhas conversas) */}
+            {hits && hits.length > 0 && (
+              <div className="border-b max-h-52 overflow-y-auto">
+                <p className="text-[10px] font-semibold text-muted-foreground px-4 pt-2">{t('msg.searchResults')}</p>
+                {hits.map((h) => (
+                  <button key={String(h.id)} onClick={() => openConv(String(h.conversation_id))} className="w-full text-left px-4 py-2 hover:bg-secondary/60">
+                    <div className="flex items-center gap-2">
+                      <UserAvatar src={String(h.other_avatar || '') || undefined} name={String(h.other_name || 'U')} rounded="rounded-full" className="w-6 h-6 text-[10px]" frame={h.other_frame || null} />
+                      <p className="text-xs font-medium truncate flex-1">{h.other_name}</p>
+                      <span className="text-[9px] text-muted-foreground">{hhmm(String(h.created_at || ''))}</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground truncate">{String(h.sender_id) === profile.id ? `${t('gr.you')}: ` : ''}{h.body}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+            {hits && hits.length === 0 && q0.length >= 2 && <p className="text-[11px] text-muted-foreground px-4 py-2 border-b">{t('msg.searchNone')}</p>}
+            <div className="flex-1 overflow-y-auto">
+            {!convs ? <Loading /> : (convList || []).length === 0 ? (
+              <p className="text-xs text-muted-foreground p-4 text-center">{convs.length === 0 ? t('msg.emptyChats') : t('msg.searchNone')}</p>
+            ) : (convList || []).map((c) => (
+              <button key={String(c.id)} onClick={() => openConv(String(c.id))}
                 className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
                 <div className="flex items-center gap-2.5">
                   <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-10 h-10 text-sm" frame={c.other_frame || null} />
@@ -326,11 +385,15 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                       <p className="text-sm font-medium truncate">{c.other_name}</p>
                       <span className="text-[10px] text-muted-foreground shrink-0">{hhmm(String(c.last_at || ''))}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate">{c.last_message || '—'}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-muted-foreground truncate">{c.last_message || '—'}</p>
+                      {Number(c.unread || 0) > 0 && <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center" data-testid="chat-unread">{c.unread}</span>}
+                    </div>
                   </div>
                 </div>
               </button>
             ))}
+            </div>
           </div>
           <div className="md:col-span-2 flex flex-col">
             {sel ? (
@@ -342,11 +405,12 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                     <p className="text-sm font-medium truncate">{selConvRow?.other_name || '—'}</p>
                     {selConvRow?.other_role && <p className="text-[10px] text-muted-foreground">{t(`r.${String(selConvRow.other_role)}`)}</p>}
                   </div>
+                  {q0.length >= 2 && <Badge variant="outline" className="ml-auto text-[10px] shrink-0">{shownMsgs.length} {t('msg.filterOn')}</Badge>}
                 </div>
                 <div ref={dmScrollRef} className="flex-1 overflow-y-auto p-4 space-y-1 bg-muted/20">
-                  {msgs.map((m, i) => {
+                  {shownMsgs.map((m, i) => {
                     const mine = m.sender_id === profile.id
-                    const newDay = i === 0 || dayKey(String(msgs[i - 1].created_at)) !== dayKey(String(m.created_at))
+                    const newDay = i === 0 || dayKey(String(shownMsgs[i - 1].created_at)) !== dayKey(String(m.created_at))
                     return (
                       <React.Fragment key={String(m.id)}>
                         {newDay && <DayChip iso={m.created_at} />}

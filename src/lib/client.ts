@@ -16,7 +16,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   })
-  const json = await r.json().catch(() => ({ error: 'Resposta inválida' }))
+  // v2.59: ler o corpo como TEXTO primeiro — se o servidor devolver HTML/texto
+  // puro (ex.: 502/504 do gateway ou handler que rebentou), mostrar o conteúdo
+  // real (ou o código HTTP) em vez de "Resposta inválida" sem pistas
+  const raw = await r.text().catch(() => '')
+  let json: Record<string, unknown>
+  try { json = JSON.parse(raw) as Record<string, unknown> }
+  catch { json = { error: (raw || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180) || `HTTP ${r.status}` } }
   if (!r.ok) throw new Error((json as { error?: string }).error || `HTTP ${r.status}`)
   captureSession(json)
   return json as T
@@ -64,7 +70,7 @@ export const api = {
   knowledge: {
     status: async <T = unknown>(): Promise<T> => {
       const r = await fetch(apiUrl('/api/knowledge'), { headers: authHeaders() })
-      const j = await r.json().catch(() => ({ error: 'Resposta inválida' }))
+      const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }))
       if (!r.ok) throw new Error((j as { error?: string }).error || `HTTP ${r.status}`)
       return j as unknown as T
     },
@@ -122,7 +128,7 @@ export const api = {
     const ct = res.headers.get('content-type') || ''
     if (!res.ok || !ct.includes('text/event-stream')) {
       // fallback: resposta JSON normal (ou erro)
-      const json = await res.json().catch(() => ({ error: 'Resposta inválida' }))
+      const json = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
       if (!res.ok) throw new Error((json as { error?: string }).error || `HTTP ${res.status}`)
       const reply = (json as { reply?: string }).reply || ''
       if (reply) onDelta(reply)

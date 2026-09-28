@@ -1,3 +1,23 @@
+## [v2.59.0] — 2026-09-28
+
+### Correcção — o botão "Reparar schema" devolvia "Resposta inválida"
+- fix: **a acção de reparar schema executava os ~750 KB do `schema.sql` como UM `client.query()`** — qualquer falha (ligação pg recusada, instrução inválida, timeout do Vercel) rebentava fora do handler e o Next devolvia uma página de erro em texto puro; o browser só conseguia mostrar "Resposta inválida", sem pistas
+- fix: **execução por instruções** — o SQL é agora dividido em instruções (respeitando blocos `$$` com aspas-dólar, cadeias e comentários) e executado uma a uma com relatório completo: aplicadas / ignoradas (erros "already exists" contam como ignoradas — a reparação fica idempotente) / falhadas com os primeiros 5 erros reais; timeout de ligação de 15 s e um `try/catch` que responde SEMPRE JSON com a causa real (`DB_ERROR: …`)
+- fix: **via Management API** recebe o mesmo tratamento por instruções (tecto de 400 instruções para caber no tempo do Vercel)
+- feat: **o cartão de reparação mostra o relatório** — "Schema reparado (N OK · M já existiam · K falharam — 1.º erro)" em vez de um sucesso às cegas
+- chore: o `client.ts` deixa de engolir respostas não-JSON — passa a mostrar o código HTTP ou o início do corpo real (HTML limpo) em vez do genérico "Resposta inválida"
+
+### Novidades — Lote N
+- feat: **mensagens: não lidas + pesquisa** — cada conversa mostra um selo verde estilo WhatsApp com o número de mensagens recebidas por ler (`conversations_full` devolve `unread`); abrir a conversa (ou chegar mensagem com ela aberta) marca como lidas por um caminho NOVO de `messages.update` controlado no servidor, que força `sender ≠ eu`, `read_at IS NULL` e participação na conversa — o cliente não consegue marcar mais nada; um campo de pesquisa acima da lista filtra contactos e, a partir de 2 caracteres, pergunta ao servidor (`chat_search`: texto completo nas mensagens das MINHAS conversas, top 30) com resultados clicáveis que abrem a conversa; com a conversa aberta, os balões filtram-se às correspondências com selo "n a mostrar"
+- feat: **estatísticas por aula: tempo real e abandono** — o player envia um heartbeat de 30 s (só com o separador VISÍVEL) que faz upsert de `lesson_progress.time_spent` (coluna int nova, em segundos, aplicada com "Reparar schema" após o deploy); os relatórios do formador passam a mostrar por aula: Iniciadas, Concluídas, Abandono % e Tempo médio (também no CSV), ordenadas por iniciadas
+- feat: **módulos completos** — as aulas do editor são agora ARRASTÁVEIS: larga sobre o cabeçalho de um módulo para mover a aula para lá, larga na zona tracejada "sem módulo" para a retirar (actualização instantânea + toast); os cabeçalhos mostram a duração somada ("4 · 95 min"); o currículo do player mostra o progresso por módulo ("2/5") ao lado de cada cabeçalho
+- feat: **histórico do pódio público** — a página PÚBLICA de ranking ganha a secção "Histórico do pódio" (escondida até existir o primeiro período fechado): selector com TODOS os meses fechados + períodos anuais (marcados "ano") e cartões por categoria com os 3 medalhados e os pontos; reutiliza a vista pública `category_champions` — zero schema novo
+
+### Técnica
+- chore: schema — UMA coluna nova: `lesson_progress.time_spent int not null default 0` (+ `alter table … add column if not exists` para bases existentes); correr "Reparar schema" UMA vez após o deploy
+- chore: i18n — +11 chaves × 8 línguas (msg.searchPh/searchResults/searchNone/filterOn, c.clear, rp.started/abandon/timeAvg, in.moduleMoved/noModule, rank.podHistory); i18n-check 0 em falta
+- chore: bump 2.59.0 (`android-versionCode` 25900)
+
 ## [v2.58.0] — 2026-09-28
 
 ### Novidades — Lote M: cada área tem a sua PRÓPRIA página de mensagens (estilo WhatsApp, com grupos)

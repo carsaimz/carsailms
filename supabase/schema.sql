@@ -146,8 +146,11 @@ create table if not exists lesson_progress (
   course_id uuid not null references courses(id) on delete cascade,
   is_completed boolean not null default false,
   completed_at timestamptz,
+  -- v2.59 (N-2): tempo REAL de visualização acumulado (segundos) — heartbeat do player
+  time_spent int not null default 0,
   unique(lesson_id, user_id)
 );
+alter table lesson_progress add column if not exists time_spent int not null default 0;
 
 -- ─── Pagamentos e cupons ──────────────────────────────────────
 create table if not exists payments (

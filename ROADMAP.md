@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.59 — Lote N: unread + search in messages · per-lesson watch time · full modules · podium history + FIX "Repair schema" (2026-09-28)
+- [x] **FIX "Repair schema" returned "Invalid response"**: the ~750 KB `schema.sql` ran as ONE `client.query()` — any failure (connect, SQL, Vercel timeout) escaped the handler → plain-text error in the browser; it now executes STATEMENT BY STATEMENT (dollar-quoted `$$` blocks respected), ignores "already exists" (idempotent repair), returns a report (applied/skipped/failed + first 5 errors) and ALWAYS answers JSON with the real cause; the repair card shows the report and `client.ts` no longer swallows non-JSON responses (shows the HTTP status or the real body)
+- [x] **Messages: unread counts + search**: WhatsApp-green badge per conversation with unread received messages (`conversations_full.unread`); opening a chat (or receiving while open) marks them read via a server-controlled `messages.update` path (forces sender ≠ me, `read_at IS NULL` and membership); debounced search — filters contacts and, from 2 characters, `chat_search` (full-text over MY conversations, top 30) with clickable results; an open chat filters its bubbles with an "n shown" chip
+- [x] **Per-lesson stats**: a 30 s player heartbeat (only while the tab is visible) adds to `lesson_progress.time_spent` (new column, seconds — "Repair schema" creates it); instructor reports show per lesson: Started, Completions, Drop-off % and Avg. time (also in the CSV)
+- [x] **Full modules**: lessons are DRAGGABLE in the editor — drop on a module header to move, drop on the "no module" zone to remove (toast + instant UI); summed duration in the header ("4 · 95 min"); per-module progress in the player ("2/5")
+- [x] **PUBLIC podium history**: a section on the ranking page with a selector of ALL closed periods (months + years) and per-category cards with the 3 medallists; reuses the public `category_champions` view — zero schema changes
+
 ### v2.58 — Lote M: every area gets its OWN messages page (WhatsApp style, with groups) + notification details (2026-09-28)
 - [x] **Three distinct messages pages**: `student/messages` → `StudentMessages`, `instructor/messages` → `InstructorMessages`, `admin/messages` → `AdminMessages` — a shared WhatsApp-style core (`chat-core.tsx`) with per-area identity (test ids, role-aware headings, server-validated contact rules); the old "universally student" page is gone
 - [x] **WhatsApp-style layout**: list with avatars/last-message/timestamps, bubbles with HH:MM time and sender names inside groups, day separators (Today / Yesterday / date), mobile back button, auto-scroll and polling (4/5/6 s); deep-links `?c=<conversation>` and now `?g=<group>` kept
@@ -278,38 +285,38 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.58 roadmap)
+## 🔜 Next up (v2.59 roadmap)
 
-> **Lote M SHIPPED in v2.58**: every area got its OWN messages page (WhatsApp style, Chats/Groups/Moderation tabs) + admin reads the details of sent notifications. See "Completed".
+> **Lote N SHIPPED in v2.59**: unread + search in messages, per-lesson watch time & drop-off, full modules (drag & drop), public podium history — plus the "Repair schema" fix (statement-by-statement with a visible report). See "Completed".
 > **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.58 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL EIGHT versions land at once.
 > Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.58**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all EIGHT versions together; alternatively wait for the GitHub→Vercel webhook to recover
+- [ ] **Deploy 2.51–2.59**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all NINE versions together; alternatively wait for the GitHub→Vercel webhook to recover
 - [ ] **Test the NEW messages (v2.58)**: each area has its own page — student (Talk to the instructor), instructor (Talk to my students), admin (New conversation + 3rd Moderation tab); try the Groups tab (chat, members, new group) and, in Admin → Notifications → Sent, click a row to read the full details
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium) — v2.57 and v2.58 add NOTHING to the schema
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium) — v2.57/v2.58 add nothing; v2.59 brings the `lesson_progress.time_spent` column (per-lesson watch time), which the SAME repair creates — now with a visible applied/skipped/failed report (fixes "Invalid response")
+- [ ] **Test Lote N (v2.59)**: Messages → unread badges + search; schema repair with its new report; drag lessons between modules; per-lesson reports after the 30 s heartbeat; Podium history on the public ranking page
 - [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
 - [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
 - [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
 - [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.58 once the GitHub storage incident ends — via UI/API, NO new push
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.59 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote N — proposed for the next release
-- [ ] **Messages: unread counts + search** — per-conversation unread badge (mark as read on open) and search inside conversations/messages
-- [ ] **Per-lesson stats** — real watch time and drop-off per lesson in the instructor reports
-- [ ] **Full modules** — drag a lesson into/out of a module in the editor, per-module duration totals and per-module progress in the player
-- [ ] **Podium history** — a public page with ALL closed periods (monthly + annual) per category
+### 📦 Lote O — proposed for the next release
 - [ ] **Course duplication improvements** (Z-1 shipped in 2.57): progress feedback for large course copies and an option to also copy enrollments (future)
+- [ ] **Message attachments** — images/files in direct chats and groups (thumbnail + download)
+- [ ] **Reply with quote** — reply-to in direct chats and groups (quoted bubble above the text)
+- [ ] **Reorder whole modules** — drag module headers to reorder blocks (moves all its lessons together)
+- [ ] **Podium history per category** — category filter on the public section + link from the in-app podium
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)
 - [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
 - [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
 - [ ] AI syllabus import (PDF/DOCX → course draft)
-- [ ] Attachments (images/files) in direct messages and groups
 
 ---
 

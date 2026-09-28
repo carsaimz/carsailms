@@ -542,7 +542,11 @@ async function handleViews(req: NextRequest) {
         }).sort((a, b) => b.attempts - a.attempts).slice(0, 30)
         const myLessons = (lessons as unknown as Row[]).filter((l) => l.course_id && myIds.has(String(l.course_id)))
         const perLesson = myLessons.map((l) => {
-          const done = (progress as unknown as Row[]).filter((p) => String(p.lesson_id) === String(l.id) && p.is_completed).length
+          // v2.59 (N-2): tempo real de visualização (time_spent, segundos) e abandono
+          const pset = (progress as unknown as Row[]).filter((p) => String(p.lesson_id) === String(l.id))
+          const started = pset.length
+          const done = pset.filter((p) => p.is_completed).length
+          const secs = pset.reduce((s, p) => s + Number(p.time_spent || 0), 0)
           // v2.52 — U-3: votos 👍/👎 da aula → satisfação (%, null sem votos)
           const lr = (ratings as unknown as Row[]).filter((r) => String(r.lesson_id) === String(l.id))
           const up = lr.filter((r) => Number(r.value) === 1).length
@@ -550,11 +554,15 @@ async function handleViews(req: NextRequest) {
           return {
             lesson_id: l.id, title: String(l.title || ''), course_id: l.course_id,
             course_title: String(myCourses.find((c) => String(c.id) === String(l.course_id))?.title || ''),
+            started,
             completions: done,
+            time_total_min: Math.round(secs / 60),
+            time_avg_min: started ? Math.round(secs / started / 60) : null,
+            abandon: started ? Math.round(((started - done) / started) * 100) : null,
             ratings_up: up, ratings_down: down,
             satisfaction: lr.length ? Math.round((up / lr.length) * 100) : null,
           }
-        }).filter((l) => l.completions > 0 || l.ratings_up + l.ratings_down > 0).sort((a, b) => (b.completions + b.ratings_up + b.ratings_down) - (a.completions + a.ratings_up + a.ratings_down)).slice(0, 15)
+        }).filter((l) => l.started > 0 || l.ratings_up + l.ratings_down > 0).sort((a, b) => b.started - a.started).slice(0, 15)
         const allEn = (enrollments as unknown as Row[]).filter((e) => myIds.has(String(e.course_id)))
         const summary = {
           courses: myCourses.length,
@@ -830,12 +838,42 @@ async function handleViews(req: NextRequest) {
         const fm = await equippedFrameMap()
         let list = (convs as unknown as Conversation[])
         list = list.filter((c) => c.participant1 === uid || c.participant2 === uid)
+        // v2.59 (N-1): contador de NÃO LIDAS por conversa (recebidas e sem read_at)
         const data = list.map((c) => {
           const otherId = c.participant1 === uid ? c.participant2 : c.participant1
           const other = profiles.find((p) => p.id === otherId)
-          const last = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))[0]
-          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: last?.body || '', last_at: last?.created_at || c.updated_at }
+          const mine = msgs.filter((m) => m.conversation_id === c.id)
+          const last = mine.sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))[0]
+          const unread = mine.filter((m) => (m as Row).sender_id !== uid && !(m as Row).read_at).length
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: last?.body || '', last_at: last?.created_at || c.updated_at, unread }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
+        return NextResponse.json({ data })
+      }
+
+      // ─── v2.59 (N-1): pesquisa de mensagens nas MINHAS conversas ───
+      case 'chat_search': {
+        if (!uid) return NextResponse.json({ data: [] })
+        const q0 = String(params.q || '').trim().toLowerCase()
+        if (q0.length < 2) return NextResponse.json({ data: [] })
+        const [msgs, convs, profiles] = await Promise.all([all('messages'), all('conversations'), all('profiles')])
+        const mine = (convs as Row[]).filter((c) => c.participant1 === uid || c.participant2 === uid)
+        const mineIds = new Set(mine.map((c) => String(c.id)))
+        const fm = await equippedFrameMap()
+        const data = (msgs as Row[])
+          .filter((m) => mineIds.has(String(m.conversation_id)) && String((m as Row).body || '').toLowerCase().includes(q0))
+          .sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))
+          .slice(0, 30)
+          .map((m) => {
+            const conv = mine.find((c) => String(c.id) === String(m.conversation_id))
+            const otherId = String(conv?.participant1) === uid ? conv?.participant2 : conv?.participant1
+            const other = profiles.find((p) => p.id === otherId)
+            return {
+              id: m.id, conversation_id: m.conversation_id, body: (m as Row).body || '', created_at: (m as Row).created_at,
+              sender_id: (m as Row).sender_id, sender_name: (profiles.find((p) => p.id === (m as Row).sender_id) as Row | undefined)?.full_name || '',
+              other_id: otherId, other_name: (other as Row | undefined)?.full_name || 'Utilizador',
+              other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_frame: fm.get(String(otherId)) || null,
+            }
+          })
         return NextResponse.json({ data })
       }
 
