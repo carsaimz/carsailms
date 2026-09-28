@@ -509,12 +509,25 @@ export function InstructorDashboard() {
   )
 }
 
+// ─── v2.60 (O-1): passos do diálogo de duplicação (ordem real de execução) ──
+const DUP_STEPS = ['co.dupStepCourse', 'co.dupStepModules', 'co.dupStepLessons', 'co.dupStepQuizzes']
+
 // ─── Lista de cursos ─────────────────────────────────────────
 export function InstructorCourses() {
   const { t } = useI18n()
   const { navigate, profile } = useApp()
   const [courses, setCourses] = useState<ICourse[] | null>(null)
   const [dupBusy, setDupBusy] = useState('')
+  // v2.60 (O-1): diálogo de progresso da duplicação — passos reais + contagens.
+  // Progresso honesto: barra determinada quando o total é conhecido, indeterminada
+  // (pulse) enquanto não; no fim, resumo com o nº de aulas copiadas.
+  const [dupDlg, setDupDlg] = useState<null | { title: string; step: number; done: number; total: number; counts: { lessons: number; quizzes: number; modules: number } | null }>(null)
+  const dupDoneStep = dupDlg?.step === DUP_STEPS.length
+  useEffect(() => {
+    if (!dupDoneStep) return
+    const id = setTimeout(() => setDupDlg(null), 2600)
+    return () => clearTimeout(id)
+  }, [dupDoneStep])
 
   const load = useCallback(() => {
     api.view<ICourse[]>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
@@ -565,35 +578,54 @@ export function InstructorCourses() {
         is_free: !!src.is_free, is_featured: false, thumbnail_base64: src.thumbnail_base64 || null,
         status: 'draft', instructor_id: profile.id,
       } })
-      const newId = (nr.data as unknown as Course)?.id
-      if (!newId) throw new Error(t('c.error'))
-      // 2) quizzes primeiro — título → novo id (para ligar às aulas)
-      const quizIdByTitle = new Map<string, string>()
-      for (const q of quizzesSrc) {
-        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: newId, title: q.title, passing_score: q.passing_score || 70, time_limit: q.time_limit ?? null } })
-        const qid = (r.data as unknown as Quiz)?.id
-        if (!qid) continue
-        quizIdByTitle.set(q.title, qid)
-        for (const [i, x] of questionsSrc.filter((x) => x.quiz_id === q.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).entries()) {
-          await api.data({ op: 'insert', table: 'quiz_questions', payload: { quiz_id: qid, question_type: x.question_type, question_text: x.question_text, options: x.options || null, correct_answer: x.correct_answer || '', points: x.points || 10, sort_order: i + 1 } })
-        }
-      }
-      // 3) aulas por ordem — persistLesson trata módulos, legendas, prévia única e trabalhos
+      const courseNew = (nr.data as unknown as Course)?.id
+      if (!courseNew) throw new Error(t('c.error'))
+      // 2) módulos — lista distinta pela ordem das aulas (passo rápido, contagem real)
+      const modulesList: string[] = []
+      for (const l of lessonsSrc) { const m = (l.module_name || '').trim(); if (m && !modulesList.includes(m)) modulesList.push(m) }
+      setDupDlg((d) => (d ? { ...d, step: 1, counts: { lessons: lessonsSrc.length, quizzes: quizzesSrc.length, modules: modulesList.length } } : d))
+      // 3) aulas por ordem — persistLesson trata módulos, legendas, prévia única e
+      // trabalhos. O quiz_id fica para o passo 4 (os quizzes ainda não existem no
+      // curso novo — a ligação é feita no fim pelo mapa título → novo id).
+      const newLessonBySrc = new Map<string, string>()
+      setDupDlg((d) => (d ? { ...d, step: 2, done: 0, total: lessonsSrc.length } : d))
       for (const [i, l] of lessonsSrc.entries()) {
         const asg = asgSrc.find((a) => a.lesson_id === l.id)
-        await persistLesson(newId, {
+        const newLid = await persistLesson(courseNew, {
           ...l,
           id: undefined,
-          quiz_id: l.quiz_id ? quizIdByTitle.get((quizzesSrc.find((q) => q.id === l.quiz_id) || { title: '' }).title) || null : null,
+          quiz_id: null,
           sort_order: i + 1,
           scheduled_input: undefined,
           due_input: asg?.due_date || undefined,
           rubric: asg?.rubric || null,
         } as LessonDlg, Array.isArray(l.subtitles) ? l.subtitles : [], i + 1)
+        if (newLid && l.id) newLessonBySrc.set(l.id, newLid)
+        setDupDlg((d) => (d ? { ...d, done: i + 1 } : d))
       }
+      // 4) quizzes + perguntas + ligação às aulas copiadas
+      const quizIdByTitle = new Map<string, string>()
+      setDupDlg((d) => (d ? { ...d, step: 3, done: 0, total: quizzesSrc.length } : d))
+      for (const [i, q] of quizzesSrc.entries()) {
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: courseNew, title: q.title, passing_score: q.passing_score || 70, time_limit: q.time_limit ?? null } })
+        const qid = (r.data as unknown as Quiz)?.id
+        if (qid) {
+          quizIdByTitle.set(q.title, qid)
+          for (const [j, x] of questionsSrc.filter((x) => x.quiz_id === q.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).entries()) {
+            await api.data({ op: 'insert', table: 'quiz_questions', payload: { quiz_id: qid, question_type: x.question_type, question_text: x.question_text, options: x.options || null, correct_answer: x.correct_answer || '', points: x.points || 10, sort_order: j + 1 } })
+          }
+        }
+        setDupDlg((d) => (d ? { ...d, done: i + 1 } : d))
+      }
+      for (const l of lessonsSrc) {
+        if (!l.quiz_id || !newLessonBySrc.has(l.id)) continue
+        const qid = quizIdByTitle.get((quizzesSrc.find((q) => q.id === l.quiz_id) || { title: '' }).title)
+        if (qid) await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: newLessonBySrc.get(l.id) as string }], payload: { quiz_id: qid } })
+      }
+      setDupDlg((d) => (d ? { ...d, step: DUP_STEPS.length } : d))
       toast.success(t('in.dupOk'))
       load()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setDupBusy('') }
+    } catch (e) { setDupDlg(null); toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setDupBusy('') }
   }
 
   if (!courses) return <Loading />
@@ -637,6 +669,45 @@ export function InstructorCourses() {
           ))}
         </div>
       )}
+      {/* v2.60 (O-1): progresso da duplicação — passos animados + resumo final */}
+      <Dialog open={!!dupDlg} onOpenChange={(o) => { if (!o && dupDoneStep) setDupDlg(null) }}>
+        <DialogContent className="max-w-md" data-testid="in-dup-dialog">
+          <DialogHeader><DialogTitle>{t('co.dupTitle')}</DialogTitle></DialogHeader>
+          {dupDlg && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground truncate">{dupDlg.title}</p>
+              <ol className="space-y-2">
+                {DUP_STEPS.map((k, i) => {
+                  const st = dupDlg.step > i ? 'done' : dupDlg.step === i ? 'active' : 'pending'
+                  const note = st === 'done' && dupDlg.counts ? (i === 1 ? dupDlg.counts.modules : i === 2 ? dupDlg.counts.lessons : i === 3 ? dupDlg.counts.quizzes : 0) : 0
+                  return (
+                    <li key={k} className="flex items-center gap-2 text-sm" data-testid={`in-dup-step-${i}`}>
+                      {st === 'done' ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        : st === 'active' ? <Loader2 className="w-4 h-4 animate-spin text-orange-500 shrink-0" />
+                        : <span className="w-4 h-4 rounded-full border border-muted-foreground/30 shrink-0" />}
+                      <span className={st === 'pending' ? 'text-muted-foreground' : ''}>{t(k)}</span>
+                      {note > 0 && <Badge variant="outline" className="ml-auto text-[10px]">{note}</Badge>}
+                    </li>
+                  )
+                })}
+              </ol>
+              {dupDoneStep ? (
+                <p className="text-sm font-medium text-emerald-600" data-testid="in-dup-done">
+                  {t('co.dupDone')} · {dupDlg.counts?.lessons ?? 0} {t('co.lessonsCount')}
+                </p>
+              ) : dupDlg.total > 0 ? (
+                <Progress value={Math.round((dupDlg.done / dupDlg.total) * 100)} data-testid="in-dup-progress" />
+              ) : (
+                <Progress value={0} className="animate-pulse" data-testid="in-dup-progress" />
+              )}
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-not-allowed select-none" title={t('co.copyEnrollmentsSoon')} data-testid="in-dup-enroll-soon">
+                <input type="checkbox" disabled className="accent-orange-600" />
+                {t('co.copyEnrollmentsSoon')}
+              </label>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -676,6 +747,28 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       setLessons((ls) => ls.map((x) => (x.id === lessonId ? { ...x, module_name: mod } : x)))
       toast.success(t('in.moduleMoved'))
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+  // v2.60 (O-2): reordenar MÓDULOS inteiros — largar o cabeçalho A sobre o B;
+  // todas as aulas vão em conjunto (ordem relativa preservada; aulas sem módulo
+  // ficam sempre no fim). O servidor recalcula sort_order em sequência.
+  const [dragMod, setDragMod] = useState<string | null>(null)
+  const reorderModules = async (src: string, dst: string) => {
+    setDragMod(null)
+    if (!savedId || src === dst) return
+    const mods: string[] = []
+    for (const l of lessons) { const m = (l.module_name || '').trim(); if (m && !mods.includes(m)) mods.push(m) }
+    const from = mods.indexOf(src)
+    const to = mods.indexOf(dst)
+    if (from < 0 || to < 0) return
+    mods.splice(from, 1)
+    mods.splice(to, 0, src)
+    const idxOf = new Map(mods.map((m, i) => [m, i]))
+    const rankOf = (m: string | null | undefined) => { const k = (m || '').trim(); return k && idxOf.has(k) ? (idxOf.get(k) as number) : Number.MAX_SAFE_INTEGER }
+    setLessons((ls) => [...ls].sort((a, b) => rankOf(a.module_name) - rankOf(b.module_name)))
+    try {
+      await api.data({ op: 'reorder_modules' as unknown as 'update', table: 'lessons', payload: { course_id: savedId, modules: mods } })
+      toast.success(t('in.moduleMoved'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { loadLessons() }
   }
 
   useEffect(() => {
@@ -1120,11 +1213,15 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                       const modDur = grp.reduce((s, x) => s + (Number(x.duration) || 0), 0)
                       return (
                         <div
-                          className="flex items-center gap-2 pt-2.5 first:pt-0"
+                          className={`flex items-center gap-2 pt-2.5 first:pt-0 cursor-grab active:cursor-grabbing ${dragMod === mod ? 'opacity-50' : ''}`}
                           data-testid={`module-h-${i}`}
-                          onDragOver={(e) => { if (dragLesson) e.preventDefault() }}
-                          onDrop={() => moveLessonModule(dragLesson, mod)}
+                          draggable={!dragLesson}
+                          onDragStart={(e) => { if (dragLesson) return; e.dataTransfer.effectAllowed = 'move'; setDragMod(mod) }}
+                          onDragEnd={() => setDragMod(null)}
+                          onDragOver={(e) => { if (dragLesson) e.preventDefault(); else if (dragMod && dragMod !== mod) e.preventDefault() }}
+                          onDrop={() => { if (dragLesson) moveLessonModule(dragLesson, mod); else if (dragMod && dragMod !== mod) void reorderModules(dragMod, mod) }}
                         >
+                          <GripVertical className="w-3.5 h-3.5 text-orange-500/60 shrink-0" />
                           <BookOpen className="w-3.5 h-3.5 text-orange-500/80 shrink-0" />
                           <span className="text-xs font-semibold uppercase tracking-wide text-orange-600 truncate">{mod}</span>
                           <div className="flex-1 border-t border-orange-500/20" />
@@ -1169,6 +1266,10 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 )
               })}
             </div>
+          )}
+          {/* v2.60 (O-2): dica — arrastar cabeçalhos reordena módulos inteiros */}
+          {lessons.length > 0 && lessons.some((x) => (x.module_name || '').trim()) && (
+            <p className="text-[11px] text-muted-foreground -mt-1" data-testid="in-modules-hint">{t('co.reorderModulesHint')}</p>
           )}
 
           {/* lista de quizzes */}

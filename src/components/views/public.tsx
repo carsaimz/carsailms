@@ -377,7 +377,17 @@ export function CoursesPage() {
       ) : (
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
-            {shown.map((c) => <CourseCard key={c.id} course={c} onOpen={(id) => navigate(`course/${id}`)} />)}
+            {/* v2.60: anúncio in-feed após cada 9 cursos (linha inteira da grelha) */}
+            {shown.map((c, i) => (
+              <React.Fragment key={c.id}>
+                <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+                {(i + 1) % 9 === 0 && i + 1 < shown.length && (
+                  <div className="col-span-full sm:col-span-2 lg:col-span-3">
+                    <AdSlot placement="courses_between" testid="ad-courses-between" />
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
           </div>
           {shown.length < filtered.length && (
             <div className="mt-8 text-center">
@@ -872,25 +882,59 @@ export function BlogPage() {
       )}
       {!posts ? <Loading /> : shown.length === 0 ? <Empty title={t('c.noData')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-          {shown.map((p) => (
-            <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
-              <div className="aspect-video overflow-hidden relative">
-                {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre */}
-                <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
-                {(p as unknown as { category?: string | null }).category && (
-                  <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
-                )}
-              </div>
-              <CardContent className="p-5">
-                <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
-                <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
-                <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
-                <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}</p>
-              </CardContent>
-            </Card>
+          {/* v2.60: anúncio in-feed após cada 4 posts (placement blog_between_posts) */}
+          {shown.map((p, i) => (
+            <React.Fragment key={p.id}>
+              <Card className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
+                <div className="aspect-video overflow-hidden relative">
+                  {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre */}
+                  <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                  {(p as unknown as { category?: string | null }).category && (
+                    <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
+                  )}
+                </div>
+                <CardContent className="p-5">
+                  <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
+                  <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
+                  <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}</p>
+                </CardContent>
+              </Card>
+              {(i + 1) % 4 === 0 && i + 1 < shown.length && (
+                <div className="col-span-full sm:col-span-2 lg:col-span-3">
+                  <AdSlot placement="blog_between_posts" testid="ad-blog-between" />
+                </div>
+              )}
+            </React.Fragment>
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * v2.60: conteúdo do post com anúncios in-feed — sanitiza como o RichContent,
+ * divide em blocos de parágrafos (</p>) e insere um AdSlot após o 2.º e o 5.º
+ * bloco (apenas quando existe conteúdo posterior). Texto preservado à letra.
+ */
+function PostContentWithAds({ html, className }: { html?: string | null; className?: string }) {
+  if (!html) return null
+  const clean = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
+  const chunks = clean.split(/<\/p>/i)
+  return (
+    <div className={className} data-testid="post-content">
+      {chunks.map((chunk, i) => (
+        <React.Fragment key={i}>
+          <div
+            className="prose prose-sm dark:prose-invert max-w-none"
+            dangerouslySetInnerHTML={{ __html: chunk + (i < chunks.length - 1 ? '</p>' : '') }}
+          />
+          {(i === 1 || i === 4) && i < chunks.length - 1 && (
+            <AdSlot placement="blog_in_post" className="my-6" testid="ad-blog-in-post" />
+          )}
+        </React.Fragment>
+      ))}
     </div>
   )
 }
@@ -924,8 +968,8 @@ export function PostDetailPage({ id }: { id: string }) {
       <div className="aspect-video rounded-2xl overflow-hidden mt-6">
         <B64Image src={post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
       </div>
-      {/* v2.45: conteúdo manual do post → tradução instantânea (carsai-mt) */}
-      <RichContent html={post.content} className="mt-6 carsai-mt" />
+      {/* v2.45: conteúdo manual do post → tradução instantânea (carsai-mt); v2.60: com anúncios in-feed */}
+      <PostContentWithAds html={post.content} className="mt-6 carsai-mt" />
 
       <div className="mt-10 pt-6 border-t">
         <h2 className="font-semibold text-lg">{t('bl.comments')} ({post.comments?.length || 0})</h2>
@@ -1755,7 +1799,9 @@ export function PremiumPage() {
   }
 
   // benefícios dinâmicos: números reais da configuração (v2.31: cupão com desconto configurável)
+  // v2.60: "sem anúncios" é agora o PRIMEIRO benefício (VIP não vê publicidade)
   const benefits = [
+    t('prem.bNoAds'),
     String(t('prem.bQuota')).replace('{n}', String(quotaCfg)),
     String(t('prem.bCoupon')).replace('{n}', String(couponCfg)).replace('{d}', String(couponDiscount)),
     t('prem.bVipBadge'),
@@ -2051,12 +2097,17 @@ export function RankingPage() {
 }
 
 // ─── v2.59 (N-4): pódio fechado por categoria, com TODOS os períodos (mensais + anuais) ───
-type PodRow = { id: string; period_ym: string; rank: number; points: number; user_name: string; user_avatar: string | null; category_name: string }
+// v2.60 (O-3): filtro de categoria (+ deep-link ?cat=<id> — ligação "Ver histórico
+// público" do pódio dentro da app pré-selecciona a categoria à montagem)
+type PodRow = { id: string; period_ym: string; category_id: string; rank: number; points: number; user_name: string; user_avatar: string | null; category_name: string }
 function PodiumHistory() {
   const { t } = useI18n()
+  const { route } = useApp()
   const [rows, setRows] = useState<PodRow[] | null>(null)
   const [periods, setPeriods] = useState<string[]>([])
   const [period, setPeriod] = useState('')
+  const [cats, setCats] = useState<{ id: string; name: string }[]>([])
+  const [catFilter, setCatFilter] = useState(route.params.cat || 'all')
   useEffect(() => {
     api.view<{ data: PodRow[]; periods: string[] }>('category_champions')
       .then((r) => {
@@ -2065,10 +2116,15 @@ function PodiumHistory() {
         setRows(r.data.data || [])
       })
       .catch(() => setRows([]))
+    // mesmas categorias usadas pelo ranking (tabela categories, por nome)
+    api.data<{ id: string; name: string }[]>({ op: 'select', table: 'categories', order: { col: 'name' } })
+      .then((r) => setCats((r.data as unknown as { id: string; name: string }[]) || [])).catch(() => setCats([]))
   }, [])
   if (rows === null || rows.length === 0) return null // ainda sem pódios fechados — secção escondida
+  // filtro de categoria CLIENTE (a vista devolve category_id em cada linha)
+  const activeRows = catFilter && catFilter !== 'all' ? rows.filter((r) => String(r.category_id) === String(catFilter)) : rows
   const byCat = new Map<string, PodRow[]>()
-  for (const r of rows.filter((x) => x.period_ym === period)) {
+  for (const r of activeRows.filter((x) => x.period_ym === period)) {
     if (!byCat.has(r.category_name)) byCat.set(r.category_name, [])
     byCat.get(r.category_name)!.push(r)
   }
@@ -2076,31 +2132,45 @@ function PodiumHistory() {
     <div className="mt-10" data-testid="podium-history">
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-6">
         <h2 className="font-semibold text-lg flex items-center gap-2"><Crown className="w-5 h-5 text-amber-500" /> {t('rank.podHistory')}</h2>
-        {periods.length > 1 && (
-          <select value={period} onChange={(e) => setPeriod(e.target.value)}
-            className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-history-period">
-            {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
-          </select>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground hidden sm:inline">{t('pod.filterCategory')}</span>
+          <Select value={catFilter} onValueChange={setCatFilter}>
+            <SelectTrigger className="w-full sm:w-52 h-8 text-xs" data-testid="podium-history-cat"><SelectValue placeholder={t('pod.filterCategory')} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('rank.global')}</SelectItem>
+              {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {periods.length > 1 && (
+            <select value={period} onChange={(e) => setPeriod(e.target.value)}
+              className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-history-period">
+              {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
+            </select>
+          )}
+        </div>
       </div>
       <p className="text-xs text-muted-foreground mt-1">{t('pod.hint')}</p>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-        {[...byCat.entries()].map(([catName, list]) => (
-          <Card key={catName} className="py-0" data-testid={`podium-history-${catName}`}>
-            <CardContent className="p-4 space-y-2.5">
-              <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
-              {list.sort((a, b) => a.rank - b.rank).map((r) => (
-                <div key={r.id} className="flex items-center gap-2 text-sm">
-                  <span className="w-6 text-center">{MEDALS[r.rank - 1] || '·'}</span>
-                  <UserAvatar src={r.user_avatar} name={r.user_name} className="w-6 h-6 text-[10px]" />
-                  <span className="truncate flex-1 font-medium">{r.user_name}</span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {byCat.size === 0 ? (
+        <p className="text-sm text-muted-foreground mt-4" data-testid="podium-history-empty">{t('c.noData')}</p>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+          {[...byCat.entries()].map(([catName, list]) => (
+            <Card key={catName} className="py-0" data-testid={`podium-history-${catName}`}>
+              <CardContent className="p-4 space-y-2.5">
+                <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
+                {list.sort((a, b) => a.rank - b.rank).map((r) => (
+                  <div key={r.id} className="flex items-center gap-2 text-sm">
+                    <span className="w-6 text-center">{MEDALS[r.rank - 1] || '·'}</span>
+                    <UserAvatar src={r.user_avatar} name={r.user_name} className="w-6 h-6 text-[10px]" />
+                    <span className="truncate flex-1 font-medium">{r.user_name}</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

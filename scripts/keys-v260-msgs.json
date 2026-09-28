@@ -1,0 +1,12 @@
+{
+  "msgs.reply": "Responder",
+  "msgs.replyingTo": "A responder a",
+  "msgs.attach": "Anexar ficheiro",
+  "msgs.attachTooBig": "Ficheiro demasiado grande (máx. ~1,5 MB)",
+  "msgs.removeAttach": "Remover anexo",
+  "msgs.download": "Descarregar",
+  "msgs.attachmentPreview": "Anexo",
+  "msgs.quotedGone": "Mensagem original apagada",
+  "msgs.imageMessage": "Imagem",
+  "msgs.fileMessage": "Ficheiro"
+}

@@ -845,7 +845,10 @@ async function handleViews(req: NextRequest) {
           const mine = msgs.filter((m) => m.conversation_id === c.id)
           const last = mine.sort((a, b) => (String((a as Row).created_at) < String((b as Row).created_at) ? 1 : -1))[0]
           const unread = mine.filter((m) => (m as Row).sender_id !== uid && !(m as Row).read_at).length
-          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: last?.body || '', last_at: last?.created_at || c.updated_at, unread }
+          // v2.60 (Lote O): prévia com anexo (📎 nome) quando o corpo está vazio
+          const lastBody = String((last as Row | undefined)?.body || '').trim()
+          const lastAtt = String((last as Row | undefined)?.attachment_name || '')
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: lastBody || (lastAtt ? `📎 ${lastAtt}` : ''), last_at: (last as Row | undefined)?.created_at || c.updated_at, unread }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -867,8 +870,11 @@ async function handleViews(req: NextRequest) {
             const conv = mine.find((c) => String(c.id) === String(m.conversation_id))
             const otherId = String(conv?.participant1) === uid ? conv?.participant2 : conv?.participant1
             const other = profiles.find((p) => p.id === otherId)
+            // v2.60: resultados de pesquisa mostram 📎 nome quando só há anexo
+            const sBody = String((m as Row).body || '').trim()
+            const sAtt = String((m as Row).attachment_name || '')
             return {
-              id: m.id, conversation_id: m.conversation_id, body: (m as Row).body || '', created_at: (m as Row).created_at,
+              id: m.id, conversation_id: m.conversation_id, body: sBody || (sAtt ? `📎 ${sAtt}` : ''), created_at: (m as Row).created_at,
               sender_id: (m as Row).sender_id, sender_name: (profiles.find((p) => p.id === (m as Row).sender_id) as Row | undefined)?.full_name || '',
               other_id: otherId, other_name: (other as Row | undefined)?.full_name || 'Utilizador',
               other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_frame: fm.get(String(otherId)) || null,
@@ -886,7 +892,10 @@ async function handleViews(req: NextRequest) {
           const p2 = profiles.find((p) => p.id === c.participant2)
           const mset = msgs.filter((m) => m.conversation_id === c.id).sort((a, b) => (String((a as Row).created_at) > String((b as Row).created_at) ? 1 : -1))
           const last = mset[mset.length - 1]
-          return { ...c, p1_name: p1?.full_name || '—', p2_name: p2?.full_name || '—', p1_role: p1?.role || '', p2_role: p2?.role || '', msg_count: mset.length, last_message: last ? String((last as Row).body || '') : '', last_at: (last as Row | undefined)?.created_at || c.updated_at }
+          // v2.60: prévia com anexo (📎 nome) quando o corpo está vazio
+          const lastBody = String((last as Row | undefined)?.body || '').trim()
+          const lastAtt = String((last as Row | undefined)?.attachment_name || '')
+          return { ...c, p1_name: p1?.full_name || '—', p2_name: p2?.full_name || '—', p1_role: p1?.role || '', p2_role: p2?.role || '', msg_count: mset.length, last_message: last ? (lastBody || (lastAtt ? `📎 ${lastAtt}` : '')) : '', last_at: (last as Row | undefined)?.created_at || c.updated_at }
         }).sort((a, b) => (String(a.last_at) < String(b.last_at) ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -1079,7 +1088,11 @@ async function handleViews(req: NextRequest) {
             owner_name: owner?.full_name || '',
             my_role: m.role || 'member',
             members_count: gm.length,
-            last_message: last ? { body: String(last.body).slice(0, 140), created_at: last.created_at, user_id: last.user_id } : null,
+            // v2.60: prévia com anexo (📎 nome)
+            last_message: last ? {
+              body: String(last.body || '').trim().slice(0, 140) || (last.attachment_name ? `📎 ${String(last.attachment_name)}` : ''),
+              created_at: last.created_at, user_id: last.user_id,
+            } : null,
             created_at: g.created_at,
           }
         }).filter(Boolean)
@@ -1136,6 +1149,10 @@ async function handleViews(req: NextRequest) {
             const p = profiles.find((x) => x.id === m.user_id) as Row | undefined
             return {
               id: m.id, body: m.body, user_id: m.user_id, created_at: m.created_at,
+              // v2.60 (Lote O): citação + anexos
+              reply_to: m.reply_to || null,
+              attachment_url: m.attachment_url || null, attachment_name: m.attachment_name || null,
+              attachment_type: m.attachment_type || null, attachment_size: m.attachment_size ?? null,
               user_name: p?.full_name || '', username: p?.username || null, avatar_base64: p?.avatar_base64 || null,
               frame: fm.get(String(m.user_id)) || null,
             }

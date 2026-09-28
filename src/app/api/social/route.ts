@@ -316,11 +316,33 @@ async function handle(req: NextRequest) {
     case 'group.message': {
       const gid = String(body?.group_id || '')
       const text = String(body?.body || '').trim().slice(0, 4000)
-      if (!text) return NextResponse.json({ error: 'empty' }, { status: 400 })
+      // v2.60 (Lote O): anexos + citação — validação server-side (corpo vazio SÓ com anexo)
+      const aUrl = typeof body?.attachment_url === 'string' ? body.attachment_url : ''
+      if (!text && !aUrl) return NextResponse.json({ error: 'empty' }, { status: 400 })
       const { role } = await groupIdRole(gid, uid)
       if (!role) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+      const insRow: Record<string, unknown> = { group_id: gid, user_id: uid, body: text, created_at: new Date().toISOString() }
+      if (aUrl) {
+        if (!aUrl.startsWith('data:') || aUrl.length > 2_000_000) return NextResponse.json({ error: 'invalid_attachment' }, { status: 400 })
+        const nm = typeof body?.attachment_name === 'string' ? body.attachment_name : ''
+        if (nm.length > 200) return NextResponse.json({ error: 'invalid_attachment' }, { status: 400 })
+        insRow.attachment_url = aUrl
+        insRow.attachment_name = nm
+        insRow.attachment_type = typeof body?.attachment_type === 'string' ? body.attachment_type.slice(0, 120) : null
+        const sz = body?.attachment_size === undefined || body?.attachment_size === null ? NaN : Number(body.attachment_size)
+        insRow.attachment_size = Number.isInteger(sz) && sz >= 0 && sz <= 1_900_000 ? sz : (Number.isNaN(sz) ? null : undefined)
+        if (insRow.attachment_size === undefined) return NextResponse.json({ error: 'invalid_attachment' }, { status: 400 })
+      }
+      const rt = body?.reply_to ? String(body.reply_to) : ''
+      if (rt) {
+        // a mensagem citada tem de pertencer ao MESMO grupo
+        const { data: ref } = await C().from('group_messages').select('id, group_id').eq('id', rt).maybeSingle()
+        const refRow = ref as unknown as { id: string; group_id: string } | null
+        if (!refRow || String(refRow.group_id) !== gid) return NextResponse.json({ error: 'invalid_reply' }, { status: 400 })
+        insRow.reply_to = rt
+      }
       const { data: ins, error } = await C().from('group_messages')
-        .insert({ group_id: gid, user_id: uid, body: text, created_at: new Date().toISOString() } as never)
+        .insert(insRow as never)
         .select('id, created_at')
         .single()
       if (error || !ins) return NextResponse.json({ error: 'db' }, { status: 500 })

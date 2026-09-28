@@ -12,6 +12,19 @@
 
 ## ✅ Concluído / Completed
 
+### v2.60 — Lote O completo + Anúncios estilo AdSense (formatos + novos locais + VIP sem anúncios) + planos do parceiro (2026-09-29)
+- [x] **Anexos nas mensagens (DM + grupos)**: clipe no compositor aceita imagens e ficheiros (pdf/office/zip/txt/csv); imagens são reduzidas no cliente (máx. 1280 px, JPEG 0.75) e seguem como data-URL (zero infra de storage, guarda de ~1,5 MB com aviso claro); balões mostram miniatura de imagem (abrir/descarregar) e ficha 📄 com nome + tamanho + descarregar; o servidor valida tudo (prefixo `data:`, ≤1,9 MB, nome/tipo/tamanho) e só permite corpo vazio COM anexo; prévias nas listas mostram "📎 nome"
+- [x] **Responder com citação (DM + grupos)**: "Responder" no hover do balão; barra de citação acima do compositor (remetente + excerto, cancelável); a mensagem enviada traz a caixa de citação (remetente + excerto de 90 caracteres ou 📎) e clicá-la faz scroll suave até à original com brilho âmbar; o servidor confirma que a citada pertence à MESMA conversa/grupo
+- [x] **Duplicar curso com feedback de progresso**: diálogo com passos (curso → módulos → aulas → quizzes), contagens reais por fase, progresso determinado quando o total é conhecido, "Cópia concluída · n aulas" e fecho automático; aulas copiam ANTES dos quizzes (quiz_id religado por mapa título→novo id); caixa "Copiar matrículas (em breve)" desabilitada marca o futuro
+- [x] **Reordenar módulos inteiros**: cabeçalhos de módulo com pega de arrasto — largar A sobre B move TODAS as aulas em conjunto (UI instantânea + operação nova `reorder_modules` no servidor que recalcula `sort_order` por módulo; aulas fora de módulo ficam no fim; idempotente)
+- [x] **Histórico do pódio por categoria**: filtro de categoria na secção pública (deep-link `?cat=<id>` suportado) e cada cartão de categoria na app liga ao seu histórico público
+- [x] **Anúncios estilo AdSense — formatos**: coluna `format` nos anúncios — `banner` (faixa horizontal, predefinido/legado), `native` (cartão in-feed "Conteúdo patrocinado", clicável) e `interstitial` (ecrã inteiro que abre ~2,5 s após entrar na área, 1×/sessão por local, fecha com X/fundo); o motor de conteúdo (html/js/texto/imagem/vídeo) mantém-se
+- [x] **Novos locais de anúncio**: `blog_between_posts` (a cada 4 posts), `blog_in_post` (entre parágrafos, após o 2.º e o 5.º) e `courses_between` (linha inteira a cada 9 cartões); o editor do admin expõe formato + os 10 locais
+- [x] **VIP não vê anúncios**: o AdSlot devolve vazio para VIP em TODOS os locais e formatos (incl. interstitial); "Sem anúncios (experiência limpa)" é agora o PRIMEIRO benefício premium
+- [x] **Rastreio real de anúncios**: operações `ad_impression`/`ad_click` no servidor (sessão opcional, valores limitados por sanidade) — as colunas impressões/cliques nunca eram incrementadas
+- [x] **Planos do parceiro alinhados aos formatos**: free (banner × locais de blog), basic (+native, +entre parágrafos/courses_top/home_top), premium (+interstitial, +dashboards/home_mid/home_bottom); opções fora do plano desabilitadas com dica e cartão "O teu plano inclui"; anúncios de parceiro continuam para moderação (created_by + pending)
+- [x] Higiene: +33 chaves i18n ×8 línguas — i18n-check 0 em falta; schema idempotente: `reply_to` + anexos (messages/group_messages), `ads.format` + restrição própria e 3 novos locais — reparar schema 1× após o deploy
+
 ### v2.59 — Lote N: não lidas + pesquisa nas mensagens · tempo real por aula · módulos completos · histórico do pódio + FIX "Reparar schema" (2026-09-28)
 - [x] **FIX "Reparar schema" devolvia "Resposta inválida"**: os ~750 KB do `schema.sql` iam como UM `client.query()` e qualquer falha (ligação, SQL, timeout do Vercel) rebentava fora do handler → texto puro no browser; agora executa POR INSTRUÇÕES (respeita blocos `$$`), ignora "already exists" (reparação idempotente), devolve relatório (aplicadas/ignoradas/falhadas + primeiros 5 erros) e responde SEMPRE JSON com a causa real; o cartão mostra o relatório e o `client.ts` deixa de engolir respostas não-JSON (mostra o código HTTP ou o corpo real)
 - [x] **Mensagens: não lidas + pesquisa**: selo verde por conversa com mensagens recebidas por ler (`conversations_full.unread`); abrir (ou receber com a conversa aberta) marca como lidas via `messages.update` controlado NO SERVIDOR (força remetente ≠ eu, `read_at IS NULL` e participação); pesquisa com debounce — filtra contactos e, a partir de 2 caracteres, `chat_search` (texto completo nas MINHAS conversas, top 30) com resultados clicáveis; conversa aberta filtra os balões com selo "n a mostrar"
@@ -477,32 +490,33 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.59)
+## 🔜 Próximos itens / Next up (roadmap v2.60)
 
-> **Lote M ENTREGUE na v2.58**: cada área com a SUA página de mensagens (estilo WhatsApp, separadores Conversas/Grupos/Moderação) + admin lê os detalhes das notificações enviadas. Ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.58 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as OITO versões entram de UMA vez.
+> **Lote O ENTREGUE na v2.60**: anexos + citação nas mensagens, duplicar curso com progresso, reordenar módulos inteiros, pódio por categoria — MAIS anúncios estilo AdSense (banner/interstitial/native, novos locais no blog e nos cursos, VIP sem anúncios) e planos do parceiro alinhados. Ver "Concluído".
+> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.60 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as DEZ versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.59**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as NOVE versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
+- [ ] **Deploy das 2.51–2.60**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as DEZ versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
 - [ ] **Testar as MENSAGENS novas (v2.58)**: cada área com página própria — estudante (Conversar com o formador), formador (Conversar com os meus alunos), administração (Nova conversa + 3.º separador de Moderação); testar separador Grupos (conversar, membros, novo grupo) e, em Admin → Notificações → Enviadas, clicar numa linha para ler os detalhes completos
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual) — as v2.57/v2.58 não acrescentam nada; a v2.59 traz a coluna `lesson_progress.time_spent` (tempo real por aula), que esta MESMA reparação cria — e agora com relatório visível de instruções aplicadas/ignoradas/falhadas (fix do "Resposta inválida")
+- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual); a v2.59 traz `lesson_progress.time_spent` (tempo real por aula); a v2.60 traz `reply_to` + anexos (messages/group_messages), `ads.format` (banner/interstitial/native) e os locais `blog_between_posts`/`blog_in_post`/`courses_between` — tudo criado por esta MESMA reparação, com relatório visível de instruções aplicadas/ignoradas/falhadas (fix do "Resposta inválida")
 - [ ] **Testar o Lote N (v2.59)**: Mensagens → selo de não lidas + pesquisa; Reparação do schema com relatório; aulas arrastadas entre módulos; relatórios por aula após heartbeat de 30 s; Histórico do pódio no ranking público
+- [ ] **Testar o Lote O + Anúncios (v2.60)**: Mensagens → clipe de anexos (imagem com miniatura + ficheiro com descarga) e "Responder" com citação; editor → duplicar curso com diálogo de progresso e arrastar cabeçalho de módulo; ranking público com filtro de categoria; Admin → Marketing → criar anúncio nos formatos banner/native/interstitial e nos locais novos; conferir que conta VIP NÃO vê anúncios; Área do Parceiro → planos (free/basic/premium) com formatos/locais bloqueados por plano
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
 - [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
 - [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
 - [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.59 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
+- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.60 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
 - [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
 - [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
 
-### 📦 Lote O — proposta para a próxima entrega
-- [ ] **Duplicar curso — melhorias** (Z-1 entregue na 2.57): feedback de progresso durante a cópia de cursos grandes e opção de copiar também matrículas (futuro)
-- [ ] **Anexos nas mensagens** — imagens/ficheiros nas conversas directas e nos grupos (thumbnail + transferência)
-- [ ] **Responder com citação** — reply-to nas mensagens directas e nos grupos (balão citado acima do texto)
-- [ ] **Reordenar módulos inteiros** — arrastar cabeçalhos de módulo para reordenar blocos (move as aulas todas em conjunto)
-- [ ] **Histórico do pódio por categoria** — filtro de categoria na secção pública + link a partir do pódio dentro da app
+### 📦 Lote P — proposta para a próxima entrega
+- [ ] **Estatísticas de anúncios para o parceiro** — série temporal de impressões/cliques por dia + CTR no painel do parceiro (hoje só há totais)
+- [ ] **Rotação e agendamento de anúncios** — vários anúncios no mesmo local com peso de rotação e períodos de campanha visíveis ao parceiro
+- [ ] **Pré-visualização do anúncio** no editor do parceiro (banner/native/interstitial em contexto real antes de submeter)
+- [ ] **Copiar matrículas ao duplicar curso** — a caixa "em breve" da v2.60: matricular os mesmos alunos no curso clonado (opt-in)
+- [ ] **Nota de rodapé do anúncio** clicável com relatório de conteúdo (padrão AdSense de denúncia)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

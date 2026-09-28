@@ -1,3 +1,24 @@
+## [v2.60.0] — 2026-09-29
+
+### Novo — Lote O (completo)
+- feat: **anexos nas mensagens (DM + grupos)** — clipe no compositor aceita imagens ou ficheiros (pdf/office/zip/txt/csv); imagens são reduzidas no cliente (máx. 1280 px, JPEG 0.75) e seguem como data-URL (zero infra de storage, guarda de ~1,5 MB com aviso claro); os balões mostram miniaturas de imagem (máx. 56 de altura, toque para abrir/descarregar) e fichas 📄 com nome + tamanho + descarregar; o servidor valida cada anexo (prefixo `data:`, ≤1,9 MB, limites de nome/tipo/tamanho) e só permite corpo vazio COM anexo; as prévias das conversas mostram "📎 nome"
+- feat: **responder com citação (DM + grupos)** — "Responder" no hover de qualquer balão; barra de citação acima do compositor (remetente + excerto, cancelável); a mensagem enviada traz a caixa de citação (borda à esquerda, remetente + excerto de 90 caracteres ou 📎) e clicá-la faz scroll suave até à original com brilho âmbar; o servidor confirma que a mensagem citada pertence à MESMA conversa/grupo
+- feat: **feedback de progresso ao duplicar curso** — a duplicação corre dentro de um diálogo de progresso (curso → módulos → aulas → quizzes) com contagens reais por fase, progresso determinado, resumo "Cópia concluída · n aulas" e fecho automático; as aulas agora copiam ANTES dos quizzes (quiz_id religado por mapa título→novo id); caixa desabilitada "Copiar matrículas (em breve)" marca a opção futura
+- feat: **reordenar módulos inteiros** — cabeçalhos de módulo com pega de arrasto: largar o cabeçalho A sobre o B move TODAS as aulas em conjunto (UI instantânea + operação nova `reorder_modules` no servidor que recalcula o sort_order por módulo; aulas fora de módulo ficam no fim; idempotente)
+- feat: **histórico do pódio por categoria** — a secção pública de histórico do pódio ganha filtro de categoria (deep-link `?cat=<id>` suportado) e cada cartão de categoria dentro da app liga ao seu histórico público
+
+### Novo — Anúncios estilo AdSense: formatos, locais, VIP sem anúncios, planos do parceiro
+- feat: **formatos de anúncio** — os anúncios ganham a coluna `format`: `banner` (faixa horizontal, predefinido/legado), `native` (cartão in-feed "Conteúdo patrocinado", clicável com rastreio de clique) e `interstitial` (ecrã inteiro que abre ~2,5 s depois de entrar na área, 1×/sessão por local, fecha com X/fundo); o motor de conteúdo interno (html/js/texto/imagem/vídeo) mantém-se
+- feat: **novos locais** — `blog_between_posts` (a cada 4 posts), `blog_in_post` (entre parágrafos, após o 2.º e o 5.º) e `courses_between` (linha inteira a cada 9 cartões de curso); o editor do admin expõe formato + os 10 locais
+- feat: **VIP não vê anúncios** — o AdSlot não renderiza nada para sessão VIP (qualquer local, incluindo intersticiais); "Sem anúncios (experiência limpa)" entra como o PRIMEIRO benefício premium
+- feat: **rastreio real de anúncios** — operações `ad_impression`/`ad_click` no servidor (sessão opcional, valores limitados por sanidade) — as colunas de impressões/cliques nunca eram incrementadas
+- feat: **planos do parceiro alinhados às capacidades** — free: banner × locais de blog; basic: + native + entre parágrafos/courses_top/home_top; premium: + interstitial + dashboards/home_mid/home_bottom; o editor do parceiro desabilita opções fora do plano com dica e mostra o cartão "O teu plano inclui"; anúncios de parceiro continuam para moderação (created_by + status pending)
+
+### Técnico
+- chore: schema (idempotente, via "Reparar schema"): `messages`/`group_messages` + `reply_to` (auto-FK) + `attachment_url/name/type/size`; `ads.format` + `ads_format_check`; `ads_placement_check` alargado com os 3 novos locais
+- chore: i18n — +33 chaves × 8 línguas (ads.*, msgs.*, co.dup*/reorderModulesHint, pod.*, prem.bNoAds, pt.*); i18n-check 0 em falta
+- chore: bump 2.60.0 (android-versionCode 26000)
+
 ## [v2.59.0] — 2026-09-28
 
 ### Correcção — o botão "Reparar schema" devolvia "Resposta inválida"

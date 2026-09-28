@@ -18,7 +18,7 @@ import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
-import type { Ad } from '@/lib/types'
+import type { Ad, AdFormat } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 
 export const AD_PLACEMENTS = [
@@ -26,12 +26,22 @@ export const AD_PLACEMENTS = [
   { key: 'home_mid', label: 'Home — meio' },
   { key: 'home_bottom', label: 'Home — fundo' },
   { key: 'courses_top', label: 'Cursos — topo' },
+  { key: 'courses_between', label: 'Cursos — entre cursos' },
   { key: 'blog_top', label: 'Blog — topo' },
+  { key: 'blog_between_posts', label: 'Blog — entre posts' },
+  { key: 'blog_in_post', label: 'Blog — dentro do post' },
   { key: 'student_dashboard', label: 'Painel do estudante' },
   { key: 'instructor_dashboard', label: 'Painel do formador' },
 ] as const
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '' }
+// v2.60: formatos de exibição (estilo AdSense)
+const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
+  { key: 'banner', keyI18n: 'ads.formatBanner' },
+  { key: 'interstitial', keyI18n: 'ads.formatInterstitial' },
+  { key: 'native', keyI18n: 'ads.formatNative' },
+]
+
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '' }
 
 /** conteúdo em HTML (Quill) ou texto simples legado? */
 function looksHtml(s: string): boolean {
@@ -79,7 +89,7 @@ export function AdsAdmin() {
     setBusy(true)
     try {
       const payload = {
-        name: form.name.trim(), placement: form.placement, kind: form.kind, content: form.content,
+        name: form.name.trim(), placement: form.placement, kind: form.kind, format: form.format || 'banner', content: form.content,
         link_url: form.link_url.trim() || null, is_active: form.is_active, priority: Number(form.priority) || 0,
         starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
@@ -107,6 +117,8 @@ export function AdsAdmin() {
   }
 
   const placementLabel = (p: string) => AD_PLACEMENTS.find((x) => x.key === p)?.label || p
+  // v2.60: rótulo do formato (antigos sem format → banner)
+  const formatLabel = (f?: string | null) => AD_FORMATS.find((x) => x.key === (f || 'banner'))?.keyI18n || 'ads.formatBanner'
 
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-ads">
@@ -128,7 +140,7 @@ export function AdsAdmin() {
                 <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><Megaphone className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm truncate">{ad.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{placementLabel(ad.placement)} · {t(`ads.kind_${ad.kind}`)} · prioridade {ad.priority}</p>
+                  <p className="text-xs text-muted-foreground truncate">{placementLabel(ad.placement)} · {t(formatLabel(ad.format))} · {t(`ads.kind_${ad.kind}`)} · prioridade {ad.priority}</p>
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
@@ -149,7 +161,7 @@ export function AdsAdmin() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>{editId ? t('ads.edit') : t('ads.create')}</DialogTitle></DialogHeader>
           <div className="space-y-3.5">
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><Label>{t('ads.name')}</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
               <div>
                 <Label>{t('ads.placement')}</Label>
@@ -178,6 +190,15 @@ export function AdsAdmin() {
                     <SelectItem value="text">{t('ads.kind_text')}</SelectItem>
                     <SelectItem value="image">{t('ads.kind_image')}</SelectItem>
                     <SelectItem value="video">{t('ads.kind_video')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>{t('pt.format')}</Label>
+                <Select value={form.format || 'banner'} onValueChange={(v) => setForm({ ...form, format: v as AdFormat })}>
+                  <SelectTrigger className="mt-1.5" data-testid="admin-ad-format"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {AD_FORMATS.map((f) => <SelectItem key={f.key} value={f.key}>{t(f.keyI18n)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

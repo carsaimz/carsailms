@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
-  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target, ArrowRight,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target, ArrowRight, ExternalLink,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -379,6 +379,7 @@ const MEDAL_OF = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : 
 
 function CategoryPodium() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [rows, setRows] = useState<ChampRow[] | null>(null)
   const [periods, setPeriods] = useState<string[]>([])
   const [period, setPeriod] = useState('')
@@ -431,6 +432,14 @@ function CategoryPodium() {
                     <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
                   </div>
                 ))}
+              {/* v2.60 (O-3): ligação ao histórico público com a categoria pré-seleccionada */}
+              {list[0]?.category_id && (
+                <button onClick={() => navigate('ranking', { cat: list[0].category_id })}
+                  className="flex items-center gap-1 pt-1 text-[11px] text-orange-600 hover:underline"
+                  data-testid="podium-history-link">
+                  <ExternalLink className="w-3 h-3" /> {t('pod.viewPublicHistory')}
+                </button>
+              )}
             </CardContent>
           </Card>
         ))}

@@ -17,6 +17,19 @@
 
 ## ✅ Completed
 
+### v2.60 — Lote O complete + AdSense-like ads (formats + new placements + VIP exemption) + partner plans (2026-09-29)
+- [x] **Message attachments (DM + groups)**: paperclip in the composer accepts images and files (pdf/office/zip/txt/csv); images are downscaled client-side (max edge 1280 px, JPEG 0.75) and sent as data-URLs (zero storage infra, ~1.5 MB guard with a clear toast); bubbles render image thumbnails (open/download) and 📄 file chips with name + size + download; the server validates everything (`data:` prefix, ≤1.9 MB, name/type/size caps) and only allows an empty body WITH an attachment; list previews show "📎 name"
+- [x] **Reply with quote (DM + groups)**: "Reply" on bubble hover; quoted bar above the composer (sender + snippet, cancellable); the sent bubble carries the quote box (sender + 90-char snippet or 📎) and clicking it smooth-scrolls to the original with an amber highlight; the server confirms the quoted message belongs to the SAME conversation/group
+- [x] **Course duplication with progress feedback**: step dialog (course → modules → lessons → quizzes), real per-phase counts, determinate progress when the total is known, "Copy done · n lessons" summary and auto-close; lessons now copy BEFORE quizzes (quiz_id relinked via title→new-id map); disabled "Copy enrollments (coming soon)" checkbox
+- [x] **Reorder whole modules**: module headers get a drag handle — drop A onto B and ALL its lessons move together (instant UI + new `reorder_modules` server op recomputing `sort_order` per module; unmoduled lessons stay last; idempotent)
+- [x] **Podium history by category**: category filter in the public section (deep-link `?cat=<id>` supported) and every in-app category podium card links to its public history
+- [x] **AdSense-like ads — formats**: new `format` column — `banner` (horizontal strip, default/legacy), `native` (in-feed card "Sponsored content", clickable) and `interstitial` (full-screen overlay opening ~2.5 s after entering an area, once per session per placement, close via X/backdrop); the content engine (html/js/text/image/video) is unchanged
+- [x] **New ad placements**: `blog_between_posts` (every 4 posts), `blog_in_post` (between paragraphs, after the 2nd and 5th) and `courses_between` (full-width slot every 9 course cards); the admin editor exposes format + all 10 placements
+- [x] **VIP sees NO ads**: AdSlot renders nothing for VIP in ALL placements and formats (including interstitials); "No ads (clean experience)" is now the FIRST premium benefit
+- [x] **Real ad tracking**: `ad_impression`/`ad_click` server ops (session-optional, sanity-clamped) — the impressions/clicks columns were never incremented before
+- [x] **Partner plans aligned with formats**: free (banner × blog slots), basic (+native, +post-paragraph/courses_top/home_top), premium (+interstitial, +dashboards/home_mid/home_bottom); out-of-plan options disabled with a tooltip and an "Included in your plan" card; partner ads still go to moderation (created_by + pending)
+- [x] Hygiene: +33 i18n keys × 8 languages — i18n-check 0 missing; idempotent schema: `reply_to` + attachments (messages/group_messages), `ads.format` + own constraint and 3 new placements — run Repair schema 1× after the deploy
+
 ### v2.59 — Lote N: unread + search in messages · per-lesson watch time · full modules · podium history + FIX "Repair schema" (2026-09-28)
 - [x] **FIX "Repair schema" returned "Invalid response"**: the ~750 KB `schema.sql` ran as ONE `client.query()` — any failure (connect, SQL, Vercel timeout) escaped the handler → plain-text error in the browser; it now executes STATEMENT BY STATEMENT (dollar-quoted `$$` blocks respected), ignores "already exists" (idempotent repair), returns a report (applied/skipped/failed + first 5 errors) and ALWAYS answers JSON with the real cause; the repair card shows the report and `client.ts` no longer swallows non-JSON responses (shows the HTTP status or the real body)
 - [x] **Messages: unread counts + search**: WhatsApp-green badge per conversation with unread received messages (`conversations_full.unread`); opening a chat (or receiving while open) marks them read via a server-controlled `messages.update` path (forces sender ≠ me, `read_at IS NULL` and membership); debounced search — filters contacts and, from 2 characters, `chat_search` (full-text over MY conversations, top 30) with clickable results; an open chat filters its bubbles with an "n shown" chip
@@ -285,32 +298,33 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.59 roadmap)
+## 🔜 Next up (v2.60 roadmap)
 
-> **Lote N SHIPPED in v2.59**: unread + search in messages, per-lesson watch time & drop-off, full modules (drag & drop), public podium history — plus the "Repair schema" fix (statement-by-statement with a visible report). See "Completed".
-> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.58 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL EIGHT versions land at once.
+> **Lote O SHIPPED in v2.60**: message attachments + reply-with-quote, course-duplication progress, whole-module reordering, podium by category — PLUS AdSense-like ads (banner/interstitial/native, new blog/course placements, VIP sees no ads) and partner plans aligned with formats. See "Completed".
+> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.60 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL TEN versions land at once.
 > Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
 
 ### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.59**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all NINE versions together; alternatively wait for the GitHub→Vercel webhook to recover
+- [ ] **Deploy 2.51–2.60**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all TEN versions together; alternatively wait for the GitHub→Vercel webhook to recover
 - [ ] **Test the NEW messages (v2.58)**: each area has its own page — student (Talk to the instructor), instructor (Talk to my students), admin (New conversation + 3rd Moderation tab); try the Groups tab (chat, members, new group) and, in Admin → Notifications → Sent, click a row to read the full details
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium) — v2.57/v2.58 add nothing; v2.59 brings the `lesson_progress.time_spent` column (per-lesson watch time), which the SAME repair creates — now with a visible applied/skipped/failed report (fixes "Invalid response")
+- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium); v2.59 brings `lesson_progress.time_spent` (per-lesson watch time); v2.60 brings `reply_to` + attachments (messages/group_messages), `ads.format` (banner/interstitial/native) and the `blog_between_posts`/`blog_in_post`/`courses_between` placements — all created by the SAME repair, now with a visible applied/skipped/failed report (fixes "Invalid response")
 - [ ] **Test Lote N (v2.59)**: Messages → unread badges + search; schema repair with its new report; drag lessons between modules; per-lesson reports after the 30 s heartbeat; Podium history on the public ranking page
+- [ ] **Test Lote O + Ads (v2.60)**: Messages → attachment clip (image thumbnail + file download) and "Reply" with quote; editor → duplicate course with the progress dialog and drag a module header; public ranking with the category filter; Admin → Marketing → create ads in banner/native/interstitial formats on the new placements; confirm a VIP account sees NO ads; Partner area → plans (free/basic/premium) with formats/placements locked per plan
 - [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
 - [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
 - [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
 - [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
 - [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.59 once the GitHub storage incident ends — via UI/API, NO new push
+- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.60 once the GitHub storage incident ends — via UI/API, NO new push
 - [ ] Test password recovery end-to-end with real SMTP
 - [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
 
-### 📦 Lote O — proposed for the next release
-- [ ] **Course duplication improvements** (Z-1 shipped in 2.57): progress feedback for large course copies and an option to also copy enrollments (future)
-- [ ] **Message attachments** — images/files in direct chats and groups (thumbnail + download)
-- [ ] **Reply with quote** — reply-to in direct chats and groups (quoted bubble above the text)
-- [ ] **Reorder whole modules** — drag module headers to reorder blocks (moves all its lessons together)
-- [ ] **Podium history per category** — category filter on the public section + link from the in-app podium
+### 📦 Lote P — proposed for the next release
+- [ ] **Ad stats for partners** — daily impressions/clicks time series + CTR in the partner panel (only totals today)
+- [ ] **Ad rotation & scheduling** — several ads per placement with rotation weight and campaign periods visible to the partner
+- [ ] **Ad preview** in the partner editor (banner/native/interstitial in real context before submitting)
+- [ ] **Copy enrollments when duplicating a course** — the v2.60 "coming soon" checkbox: enroll the same students into the clone (opt-in)
+- [ ] **Ad footer note** with a content report link (AdSense-style)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

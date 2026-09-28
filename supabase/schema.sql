@@ -3311,5 +3311,42 @@ values ('cat_champ_year', 'Campeão anual de categoria', '1.º lugar do pódio A
 on conflict (code) do nothing;
 
 -- ============================================================
+-- v2.60 — Lote O: anexos + citação nas mensagens · Anúncios estilo AdSense
+-- ============================================================
+
+-- ─── O: responder com citação + anexos (DM e grupos) ─────────
+-- reply_to aponta para a mensagem citada (balão de citação acima do texto).
+-- Anexos: attachment_url guarda data-URL (base64) — zero infra de storage;
+-- attachment_type = mime, attachment_name = nome original, attachment_size = bytes.
+alter table messages add column if not exists reply_to uuid references messages(id) on delete set null;
+alter table messages add column if not exists attachment_url text;
+alter table messages add column if not exists attachment_name text;
+alter table messages add column if not exists attachment_type text;
+alter table messages add column if not exists attachment_size integer;
+alter table group_messages add column if not exists reply_to uuid references group_messages(id) on delete set null;
+alter table group_messages add column if not exists attachment_url text;
+alter table group_messages add column if not exists attachment_name text;
+alter table group_messages add column if not exists attachment_type text;
+alter table group_messages add column if not exists attachment_size integer;
+
+-- ─── A-1: formatos de anúncio (estilo AdSense) ────────────────
+-- format descreve a APRESENTAÇÃO: banner (faixa horizontal), interstitial
+-- (ecrã inteiro 1×/sessão, fecha com X) e native (cartão in-feed). A coluna
+-- kind continua a descrever o CONTEÚDO (html/image/text/…).
+alter table ads add column if not exists format text not null default 'banner';
+alter table ads drop constraint if exists ads_format_check;
+alter table ads add constraint ads_format_check check (format in ('banner','interstitial','native'));
+
+-- ─── A-2: novos locais de anúncio ─────────────────────────────
+-- blog_between_posts: entre posts da lista do blog (a cada 4)
+-- blog_in_post: entre parágrafos do post (após o 2.º e o 5.º)
+-- courses_between: entre cartões do catálogo (a cada 9, linha inteira)
+alter table ads drop constraint if exists ads_placement_check;
+alter table ads add constraint ads_placement_check check (placement in (
+  'home_top','home_mid','home_bottom','courses_top','courses_between','blog_top',
+  'blog_between_posts','blog_in_post','student_dashboard','instructor_dashboard'
+));
+
+-- ============================================================
 -- Fim do schema — Carsai LMS (idempotente e re-play seguro)
 -- ============================================================

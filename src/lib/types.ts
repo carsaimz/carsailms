@@ -269,6 +269,12 @@ export interface Message {
   read_at?: string | null
   created_at: string
   sender_name?: string
+  // v2.60 (Lote O): citação (reply_to → messages.id) + anexos (data-URL — sem storage)
+  reply_to?: string | null
+  attachment_url?: string | null
+  attachment_name?: string | null
+  attachment_type?: string | null
+  attachment_size?: number | null
 }
 
 export interface Conversation {
@@ -446,11 +452,17 @@ export interface ShopItem {
   created_at?: string
 }
 
+// v2.60: formatos de anúncio estilo AdSense — banner (faixa horizontal),
+// interstitial (overlay de ecrã inteiro, 1×/sessão) e native (cartão in-feed)
+export type AdFormat = 'banner' | 'interstitial' | 'native'
+
 export interface Ad {
   id: string
   name: string
   placement: string
   kind: 'html' | 'js' | 'text' | 'image' | 'video'
+  // v2.60: formato de exibição (anúncios antigos sem format → 'banner')
+  format?: AdFormat | null
   content: string
   link_url?: string | null
   is_active: boolean

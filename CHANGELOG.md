@@ -1,3 +1,24 @@
+## [v2.60.0] — 2026-09-29
+
+### New — Lote O (complete)
+- feat: **message attachments (DM + groups)** — a paperclip in the composer accepts images or files (pdf/office/zip/txt/csv); images are downscaled client-side (max edge 1280 px, JPEG 0.75) and sent as data-URLs (zero storage infra, ~1.5 MB guard with a clear toast); bubbles render image thumbnails (max-h-56, tap to open/download) and 📄 file chips with name + size + download; the server validates every attachment (`data:` prefix, ≤1.9 MB, name/type/size caps) and only allows an empty body when an attachment is present; conversation previews show "📎 name"
+- feat: **reply with quote (DM + groups)** — hover any bubble → "Reply"; quoted bar above the composer (sender + snippet, cancellable); the sent bubble carries the quote box (border-left, sender + 90-char snippet or 📎) and clicking it smooth-scrolls to the original message with an amber highlight; the server verifies the quoted message belongs to the SAME conversation/group
+- feat: **duplicate-course progress feedback** — the duplicate action runs inside a progress dialog (curso → módulos → aulas → quizzes) with real per-phase counts, determinate progress, a "Copy done · n lessons" summary and auto-close; lessons now copy BEFORE quizzes (quiz_id relinked via a title→new-id map); a disabled "Copy enrollments (coming soon)" checkbox marks the future option
+- feat: **reorder whole modules** — module headers get a drag handle: drop header A on header B and every lesson moves together (instant UI + new server op `reorder_modules` that recomputes sort_order per module, unmoduled lessons stay last, idempotent)
+- feat: **podium history by category** — the public podium-history section gains a category filter (deep-link `?cat=<id>` supported) and every in-app category podium card links to its public history
+
+### New — Ads like AdSense: formats, placements, VIP exemption, partner plans
+- feat: **ad formats** — ads gain a `format` column: `banner` (horizontal strip, default/legacy), `native` (in-feed card "Sponsored content", clickable with click tracking) and `interstitial` (full-screen overlay that auto-opens ~2.5 s after entering an area, once per session per placement, close via X/backdrop); the inner content renderer (html/js/text/image/video) is unchanged
+- feat: **new placements** — `blog_between_posts` (after every 4 posts), `blog_in_post` (between paragraphs, after the 2nd and 5th) and `courses_between` (full-width slot after every 9 course cards); the admin editor exposes format + all 10 placements
+- feat: **VIP sees NO ads** — AdSlot renders nothing when the session is VIP (any placement, including interstitials); "No ads (clean experience)" added as the FIRST premium benefit
+- feat: **real ad tracking** — `ad_impression` / `ad_click` server ops (session-optional, sanity-clamped) — the impressions/clicks columns were never incremented before
+- feat: **partner plans match the new capabilities** — free: banner × blog slots; basic: + native + post-paragraph/courses-top/home-top; premium: + interstitial + dashboards/home-mid/bottom; the partner editor disables out-of-plan options with a tooltip and shows an "Included in your plan" card; partner ads still go to moderation (created_by + status pending)
+
+### Technical
+- chore: schema (idempotent, via "Repair schema"): `messages`/`group_messages` + `reply_to` (self-FK) + `attachment_url/name/type/size`; `ads.format` + `ads_format_check`; `ads_placement_check` extended with the 3 new placements
+- chore: i18n — +33 keys × 8 languages (ads.*, msgs.*, co.dup*/reorderModulesHint, pod.*, prem.bNoAds, pt.*); i18n-check 0 missing
+- chore: bump 2.60.0 (android-versionCode 26000)
+
 ## [v2.59.0] — 2026-09-28
 
 ### Fixed — "Repair schema" button returned "Invalid response"

@@ -13,7 +13,9 @@ import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
 
-type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete'
+// v2.60 (O-2): 'reorder_modules' — op custom no table 'lessons' para reordenar
+// módulos inteiros (move todas as aulas em conjunto, recalcula sort_order)
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules'
 type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
@@ -59,7 +61,8 @@ const ALLOWED: Record<string, string[]> = {
   comments: ['id', 'post_id', 'user_id', 'body'],
   notifications: ['id', 'user_id', 'title', 'message', 'link', 'type', 'read_at', 'created_by', 'emailed_at', 'pushed_at'],
   conversations: ['id', 'participant1', 'participant2', 'updated_at'],
-  messages: ['id', 'conversation_id', 'sender_id', 'body', 'read_at'],
+  // v2.60 (Lote O): citação (reply_to) + anexos (data-URL base64 — sem bucket de storage)
+  messages: ['id', 'conversation_id', 'sender_id', 'body', 'read_at', 'reply_to', 'attachment_url', 'attachment_name', 'attachment_type', 'attachment_size'],
   tickets: ['id', 'user_id', 'subject', 'category', 'priority', 'status'],
   ticket_replies: ['id', 'ticket_id', 'user_id', 'body', 'is_admin'],
   activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
@@ -90,7 +93,8 @@ const ALLOWED: Record<string, string[]> = {
   shop_purchases: ['id', 'user_id', 'item_id', 'price_paid', 'created_at'],
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
   // v2.34: ads com autor e moderação (parceiros submetem, admin aprova)
-  ads: ['id', 'name', 'placement', 'kind', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'created_by', 'status'],
+  // v2.60: format (banner/interstitial/native)
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'created_by', 'status'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
@@ -333,6 +337,24 @@ async function handleData(req: NextRequest) {
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores — equipar passa pela Loja')
       break
     case 'ads': {
+      // v2.60: tracking de anúncios (impressão/clique) — sessão OPCIONAL
+      // (visitantes anónimos também contam); incremento +1 com tecto de
+      // sanidade; devolve sempre OK e nunca bloqueia a renderização do anúncio
+      const rawOp = String(body.op)
+      if (rawOp === 'ad_impression' || rawOp === 'ad_click') {
+        const col = rawOp === 'ad_click' ? 'clicks' : 'impressions'
+        const adId = String(filters.find((f) => f.col === 'id')?.val || '')
+        if (adId) {
+          try {
+            const cur = await db().from('ads').select(col).eq('id', adId).maybeSingle()
+            const row = cur.data as Record<string, unknown> | null
+            if (row && Number(row[col] || 0) < 10_000_000) {
+              await db().from('ads').update({ [col]: Number(row[col] || 0) + 1 } as never).eq('id', adId)
+            }
+          } catch { /* tracking tolerante — falha silenciosa */ }
+        }
+        return NextResponse.json({ data: null })
+      }
       // v2.34: parceiros gerem os PRÓPRIOS anúncios (com moderação do admin) —
       // submissão fica pending; admin aprova (status approved + is_active)
       if (body.op === 'select') break
@@ -390,6 +412,33 @@ async function handleData(req: NextRequest) {
       }
       break
     case 'lessons': case 'quizzes': case 'quiz_questions': case 'assignments': {
+      // ── v2.60 (O-2): reordenar MÓDULOS inteiros ─────────────────
+      // payload.course_id + payload.modules = module_name list na NOVA ordem.
+      // Aulas sem módulo (null/'') ou com módulo fora da lista ficam SEMPRE no
+      // fim. sort_order recalculado em sequência: cada módulo mantém a ordem
+      // relativa das suas aulas; re-runs são idempotentes (só grava o que muda).
+      if (body.op === 'reorder_modules') {
+        const cid = body.payload?.course_id
+        const mods = Array.isArray(body.payload?.modules)
+          ? (body.payload!.modules as unknown[]).map((m) => String(m ?? '').trim()).filter(Boolean)
+          : []
+        if (!cid || mods.length === 0) return NextResponse.json({ error: 'course_id e modules necessários' }, { status: 400 })
+        if (!isAdmin && !(await isCourseOwner(user, cid))) return deny('Sem permissão sobre este curso')
+        const { data: lrows } = await db().from('lessons').select('id, module_name, sort_order').eq('course_id', String(cid)).order('sort_order')
+        const list = ((lrows || []) as unknown as { id: string; module_name: string | null; sort_order: number | null }[])
+        const rank = new Map<string, number>(mods.map((m, i) => [m, i]))
+        const modRank = (m: string | null) => { const k = (m || '').trim(); return k && rank.has(k) ? (rank.get(k) as number) : Number.MAX_SAFE_INTEGER }
+        const ordered = [...list].sort((a, b) => modRank(a.module_name) - modRank(b.module_name) || (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
+        let moved = 0
+        for (const [i, l] of ordered.entries()) {
+          const so = i + 1
+          if (Number(l.sort_order) !== so) {
+            await db().from('lessons').update({ sort_order: so } as never).eq('id', l.id)
+            moved++
+          }
+        }
+        return NextResponse.json({ data: { count: moved, lessons: ordered.length, modules: mods.length } })
+      }
       if (body.op === 'select') break
       // v2.28: o curso pode vir directo (course_id) ou por referência — quiz_id,
       // lesson_id ou o próprio id da linha (delete/update por id). Sem esta
@@ -1314,7 +1363,39 @@ async function handleData(req: NextRequest) {
         const c = conv as Record<string, unknown> | null
         // v2.19: apenas participantes enviam (admin lê, não conversa)
         if (!c || (c.participant1 !== uid && c.participant2 !== uid)) return deny('Sem permissão')
-        if (payload) payload.sender_id = uid
+        if (payload) {
+          payload.sender_id = uid
+          // v2.60 (Lote O): anexos + citação — validação server-side
+          const aUrl = typeof payload.attachment_url === 'string' ? payload.attachment_url : ''
+          const bodyText = String(payload.body ?? '').trim()
+          // corpo vazio SÓ quando há anexo (coluna body é NOT NULL → '')
+          if (!bodyText && !aUrl) return deny('Mensagem vazia')
+          if (aUrl) {
+            if (!aUrl.startsWith('data:') || aUrl.length > 2_000_000) return deny('Anexo inválido')
+            const nm = typeof payload.attachment_name === 'string' ? payload.attachment_name : ''
+            if (nm.length > 200) return deny('Nome do ficheiro demasiado longo')
+            payload.attachment_name = nm
+            const sz = payload.attachment_size === undefined || payload.attachment_size === null ? NaN : Number(payload.attachment_size)
+            if (Number.isInteger(sz) && sz >= 0 && sz <= 1_900_000) payload.attachment_size = sz
+            else if (Number.isNaN(sz)) payload.attachment_size = null
+            else return deny('Anexo inválido')
+            const ty = typeof payload.attachment_type === 'string' ? payload.attachment_type.slice(0, 120) : ''
+            payload.attachment_type = ty || null
+            payload.body = bodyText
+          } else {
+            delete payload.attachment_url
+            delete payload.attachment_name
+            delete payload.attachment_type
+            delete payload.attachment_size
+          }
+          // citação: a mensagem citada tem de pertencer à MESMA conversa
+          const rt = payload.reply_to ? String(payload.reply_to) : ''
+          if (rt) {
+            const { data: ref } = await db().from('messages').select('id, conversation_id').eq('id', rt).maybeSingle()
+            const refRow = ref as Record<string, unknown> | null
+            if (!refRow || String(refRow.conversation_id) !== String(convId)) return deny('Mensagem citada inválida')
+          } else delete payload.reply_to
+        }
         await db().from('conversations').update({ updated_at: new Date().toISOString() } as never).eq('id', String(convId)).then(() => {})
       } else if (body.op === 'select' && !isStaff) {
         // busca conversas do utilizador para filtrar mensagens
