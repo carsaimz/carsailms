@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError, validateCoupon, bestMeritFor } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { notifyDataEvent } from '@/lib/mailer'
+import { notifyDataEvent, getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
 import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, issuePathCertificate, pathCertFeeAmount, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
@@ -17,7 +17,9 @@ export const dynamic = 'force-dynamic'
 // módulos inteiros (move todas as aulas em conjunto, recalcula sort_order)
 // v2.61 (Lote P): 'ad_stats'/'ad_report'/'ad_reports_list' (table 'ads') e
 // 'copy_enrollments' (table 'enrollments') — ops custom com resposta própria
-type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'copy_enrollments'
+// v2.62 (Lote Q): 'ad_report_action' — moderação de denúncias (desactivar/
+// apagar/ignorar) com auditoria e notificação (in-app + email) ao parceiro
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'ad_report_action' | 'copy_enrollments'
 type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
@@ -96,7 +98,8 @@ const ALLOWED: Record<string, string[]> = {
   user_cosmetics: ['id', 'user_id', 'item_id', 'equipped', 'created_at'],
   // v2.34: ads com autor e moderação (parceiros submetem, admin aprova)
   // v2.60: format (banner/interstitial/native)
-  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'created_by', 'status'],
+  // v2.62 (Q-3): impressions_goal — meta de impressões da campanha
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
@@ -371,22 +374,39 @@ async function handleData(req: NextRequest) {
       }
       // v2.61 (Lote P-1): estatísticas diárias + CTR — parceiro vê as PRÓPRIAS,
       // admin vê todas; série dos últimos 14 dias + totais dos contadores
+      // v2.62 (Lote Q-4): ranking por anúncio + período filtrável (payload.period
+      // em dias: 7/30/0=todos) — devolve rows [{id,name,impressions,clicks,ctr}]
       if (rawOp === 'ad_stats') {
         if (!uid) return deny('Sessão necessária')
-        let q = db().from('ads').select('id, impressions, clicks')
+        const periodDays = Math.max(0, Math.min(365, Number(payload?.period ?? 0) || 0))
+        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at')
         if (!isAdmin) {
           const partner = await partnerRowFor()
           if (!partner) return deny('Apenas parceiros e administradores')
           q = q.eq('created_by', uid)
         }
-        const rows = (((await q).data as unknown as { id: string; impressions: number; clicks: number }[]) || [])
+        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null }[]) || [])
         const ids = rows.map((r) => r.id)
         const impressions = rows.reduce((s, r) => s + (Number(r.impressions) || 0), 0)
         const clicks = rows.reduce((s, r) => s + (Number(r.clicks) || 0), 0)
+        // ranking por anúncio — com período, usa os baldes diários; sem período
+        // (todos), usa os contadores acumulados do próprio anúncio
+        const rank: Record<string, { impressions: number; clicks: number }> = {}
+        for (const r of rows) rank[r.id] = { impressions: Number(r.impressions) || 0, clicks: Number(r.clicks) || 0 }
         const series: { day: string; impressions: number; clicks: number }[] = []
         if (ids.length) {
-          const since = new Date(Date.now() - 13 * 86_400_000).toISOString().slice(0, 10)
-          const daily = await db().from('ad_stats_daily').select('day, impressions, clicks').in('ad_id', ids.slice(0, 500)).gte('day', since)
+          const sinceAll = new Date(Date.now() - 13 * 86_400_000).toISOString().slice(0, 10)
+          const sinceRank = periodDays > 0 ? new Date(Date.now() - (periodDays - 1) * 86_400_000).toISOString().slice(0, 10) : null
+          if (sinceRank) {
+            const daily = await db().from('ad_stats_daily').select('ad_id, day, impressions, clicks').in('ad_id', ids.slice(0, 500)).gte('day', sinceRank)
+            for (const r of ((daily.data as unknown as { ad_id: string; impressions: number; clicks: number }[]) || [])) {
+              const acc = rank[String(r.ad_id)] || { impressions: 0, clicks: 0 }
+              acc.impressions += Number(r.impressions) || 0
+              acc.clicks += Number(r.clicks) || 0
+              rank[String(r.ad_id)] = acc
+            }
+          }
+          const daily = await db().from('ad_stats_daily').select('day, impressions, clicks').in('ad_id', ids.slice(0, 500)).gte('day', sinceAll)
           const byDay = new Map<string, { impressions: number; clicks: number }>()
           for (const r of ((daily.data as unknown as { day: string; impressions: number; clicks: number }[]) || [])) {
             const k = String(r.day).slice(0, 10)
@@ -401,7 +421,15 @@ async function handleData(req: NextRequest) {
             series.push({ day: d, ...acc })
           }
         }
-        return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length } })
+        const perAd = rows.map((r) => ({
+          id: r.id, name: r.name, is_active: !!r.is_active, status: String(r.status || ''),
+          starts_at: r.starts_at || null, ends_at: r.ends_at || null,
+          impressions_goal: Number(r.impressions_goal || 0) || null,
+          impressions: Number(rank[r.id]?.impressions || 0),
+          clicks: Number(rank[r.id]?.clicks || 0),
+          ctr: Number(rank[r.id]?.impressions) > 0 ? Math.round((Number(rank[r.id]?.clicks) / Number(rank[r.id]?.impressions)) * 1000) / 10 : 0,
+        })).sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks)
+        return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length, perAd, period: periodDays } })
       }
       // v2.61 (Lote P-5): denúncia de anúncio (estilo AdSense) — sessão opcional
       if (rawOp === 'ad_report') {
@@ -417,17 +445,82 @@ async function handleData(req: NextRequest) {
         return NextResponse.json({ data: { ok: true } })
       }
       // v2.61: lista de denúncias para moderação (admin)
+      // v2.62 (Q-1): enriquecida — estado do anúncio + autor (para acções e
+      // notificação do parceiro); ?payload.all=false devolve apenas abertas
       if (rawOp === 'ad_reports_list') {
         if (!isAdmin) return deny('Apenas administradores')
-        const rep = await db().from('ad_reports').select('*').order('created_at', { ascending: false }).limit(60)
+        const onlyOpen = payload?.all === false
+        let rq = db().from('ad_reports').select('*').order('created_at', { ascending: false }).limit(60)
+        if (onlyOpen) rq = rq.eq('status', 'open')
+        const rep = await rq
         const rrows = ((rep.data as unknown as Record<string, unknown>[]) || [])
         const adIds = [...new Set(rrows.map((r) => String(r.ad_id)))]
-        const names: Record<string, string> = {}
+        const adsById: Record<string, Record<string, unknown>> = {}
         if (adIds.length) {
-          const nm = await db().from('ads').select('id, name').in('id', adIds)
-          for (const r of ((nm.data as unknown as { id: string; name: string }[]) || [])) names[r.id] = r.name
+          const nm = await db().from('ads').select('id, name, is_active, status, created_by').in('id', adIds)
+          for (const r of ((nm.data as unknown as Record<string, unknown>[]) || [])) adsById[String(r.id)] = r
         }
-        return NextResponse.json({ data: rrows.map((r) => ({ ...r, ad_name: names[String(r.ad_id)] || '—' })) })
+        return NextResponse.json({ data: rrows.map((r) => {
+          const a = adsById[String(r.ad_id)] || {}
+          return { ...r, ad_name: String(a.name || '—'), ad_is_active: a.is_active === true, ad_status: String(a.status || ''), ad_created_by: a.created_by ? String(a.created_by) : null }
+        }) })
+      }
+      // v2.62 (Lote Q-1): acção de moderação sobre uma denúncia — admin decide:
+      // deactivate (desactiva o anúncio), delete (apaga), dismiss (ignora).
+      // Registra auditoria (status/action/resolved_*) e notifica o parceiro
+      // autor (notificação in-app com dedupe + email best-effort via SMTP).
+      if (rawOp === 'ad_report_action') {
+        if (!isAdmin) return deny('Apenas administradores')
+        const reportId = String(payload?.report_id || '')
+        const action = String(payload?.action || '')
+        if (!reportId || !['deactivate', 'delete', 'dismiss'].includes(action)) {
+          return NextResponse.json({ error: 'report_id e action (deactivate|delete|dismiss) são necessários' }, { status: 400 })
+        }
+        const rep = await db().from('ad_reports').select('*').eq('id', reportId).maybeSingle()
+        const report = rep.data as Record<string, unknown> | null
+        if (!report) return NextResponse.json({ error: 'Denúncia não encontrada' }, { status: 404 })
+        if (String(report.status || 'open') !== 'open') {
+          return NextResponse.json({ error: 'Denúncia já resolvida' }, { status: 409 })
+        }
+        const adId = String(report.ad_id)
+        const adCur = await db().from('ads').select('id, name, created_by').eq('id', adId).maybeSingle()
+        const ad = adCur.data as Record<string, unknown> | null
+        if (!ad) return NextResponse.json({ error: 'Anúncio não encontrado' }, { status: 404 })
+        // 1) auditoria — marca a denúncia como resolvida com a acção tomada
+        await db().from('ad_reports').update({
+          status: 'resolved', action, resolved_at: new Date().toISOString(), resolved_by: uid,
+        } as never).eq('id', reportId)
+        // 2) acção sobre o anúncio
+        if (action === 'deactivate') {
+          await db().from('ads').update({ is_active: false } as never).eq('id', adId)
+        } else if (action === 'delete') {
+          await db().from('ads').delete().eq('id', adId)
+        }
+        // 3) notificação ao parceiro (in-app, dedupe por denúncia) + email
+        const partnerUid = ad.created_by ? String(ad.created_by) : null
+        if (partnerUid) {
+          const actLabel = action === 'deactivate' ? 'desactivado' : action === 'delete' ? 'apagado' : 'mantido (denúncia ignorada)'
+          const title = 'Acção de moderação no teu anúncio'
+          const message = `O anúncio “${String(ad.name)}” foi ${actLabel} após análise de uma denúncia${action !== 'dismiss' ? ' e já não é exibido' : ''}. Report n.º ${String(reportId).slice(0, 8)}.`
+          try {
+            await db().from('notifications').upsert(
+              { user_id: partnerUid, title, message, link: 'partner/ads', type: 'ads', dedupe_key: `admod_${reportId}` },
+              { onConflict: 'dedupe_key', ignoreDuplicates: true },
+            )
+          } catch { /* notificação best-effort */ }
+          try {
+            const cfg = await getSmtpConfig()
+            if (isSmtpConfigured(cfg)) {
+              const prof = await db().from('profiles').select('email, full_name').eq('id', partnerUid).maybeSingle()
+              const pemail = String((prof.data as Record<string, unknown> | null)?.email || '')
+              if (pemail) {
+                const html = brandedEmail(title, `<p>Olá,</p><p>${message}</p><p>Pode rever os seus anúncios na Área do Parceiro.</p>`, cfg as never)
+                void sendMail({ to: pemail, subject: `[Carsai LMS] ${title}`, html }).catch(() => {})
+              }
+            }
+          } catch { /* email best-effort */ }
+        }
+        return NextResponse.json({ data: { ok: true, action } })
       }
       // v2.34: parceiros gerem os PRÓPRIOS anúncios (com moderação do admin) —
       // submissão fica pending; admin aprova (status approved + is_active)

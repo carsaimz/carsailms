@@ -326,12 +326,20 @@
 - [x] **Copy enrollments when duplicating a course** — `copy_enrollments` op (opt-in, validates both owners, skips existing, zero progress) + summary/toast with count
 - [x] **Ad content reporting** — "Report" footer on all 3 formats + `ad_reports` table + admin moderation list; as a bonus, the 13 schema `add constraint` statements became idempotent (fixes the 42710 "shop_items_stock_check" error) and placement labels moved to i18n
 
-### 📦 Lote Q — proposed for the next release
-- [ ] **Report-driven moderation actions** — approve/reject an ad straight from the reports list + notify the partner
-- [ ] **Daily/weekly partner digest** — SMTP email with an impressions/clicks/CTR summary of their ads
-- [ ] **Campaign goal and simulated budget** — period + desired impression cap per ad, with end-of-campaign alert
-- [ ] **Partner ad leaderboard** — per-ad table (impressions, clicks, CTR) with sorting and a filterable period
-- [ ] **E2E tests for the ad flow** — smoke test of the partner path (create → preview → submit → admin approves → appears in placement)
+### 📦 Lote Q — completed in v2.62.0 ✔️
+- [x] **Report-driven moderation actions** — Deactivate/Delete/Dismiss straight from the admin reports list, audited on the report (status/action/resolved_at/resolved_by) with automatic partner notification (in-app dedupe + email via SMTP); resolved reports keep a badge
+- [x] **Daily/weekly partner digest** — cron `/api/cron/partner-ad-report` (daily 05:00 UTC; weekly Mondays 06:00 UTC): impressions, clicks, CTR, top 3 ads and goal alerts via in-app notification + best-effort push + SMTP email (`?preview=<userId>` lets the admin preview without writing)
+- [x] **Campaign goal and simulated budget** — optional `ads.impressions_goal` (partner AND admin editors); once reached the ad stops being served (rotation skips it); list shows x/goal progress, "Goal reached"/"Campaign ended" badges, an ended-campaign alert and a simulated-budget note (goal × estimated CPM, nothing charged)
+- [x] **Partner ad leaderboard** — per-ad table (impressions, clicks, CTR) sortable by any column with a filterable period (7/30/all); the `ad_stats` op returns `perAd` and honours `payload.period` via daily buckets
+- [x] **Ads flow smoke test** — `scripts/ads-smoke.mjs <deploy>`: health + public pages always; with `SMOKE_EMAIL/SMOKE_PASSWORD` runs create → (admin) approve → appears in placement → tracking → report → cleanup, CI-ready exit code
+- [x] **Adaptive ads (user request)** — margins INSIDE (banner padding `p-3 sm:p-4`: text/HTML never touches or gets cut by borders) and OUTSIDE (default `my-5` on banner/native: ads never visually merge with neighbouring sections on home, courses, blog and dashboards); the preview mirrors the padding
+
+### 📦 Lote R — proposed for the next release
+- [ ] **Partner report preference** — daily/weekly/off choice in the partner area (user_prefs), honoured by the cron
+- [ ] **Simulated campaign invoice** — PDF with impressions, clicks, CTR and "simulated value" (goal × CPM) per period, in the partner area
+- [ ] **Creative A/B testing** — 2+ contents per ad with alternating rotation and CTR comparison in the ranking
+- [ ] **Reports pagination/filters in admin** — by state (open/resolved) and reason, with counters
+- [ ] **Ads panel in the native app** — ensure AdSlot/interstitial on Capacitor screens (deep-link bridge for ads)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

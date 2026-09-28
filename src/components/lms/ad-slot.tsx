@@ -7,6 +7,9 @@
 // Sem anúncio activo para o placement, não renderiza nada (zero espaços vazios).
 // v2.61 (Lote P): rotação ponderada por priority · rodapé de denúncia ·
 // AdPreview exportado para o editor do parceiro/admin (contexto real).
+// v2.62 (Lote Q): anúncios ADAPTATIVOS — margens POR DENTRO (padding interno:
+// texto/HTML nunca tocam nem são cortados pelas bordas) e POR FORA (my-5 no
+// invólucro: o anúncio não cola com as secções vizinhas em nenhum local).
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Flag } from 'lucide-react'
@@ -27,6 +30,9 @@ function isLive(ad: Ad): boolean {
   const now = Date.now()
   if (ad.starts_at && new Date(ad.starts_at).getTime() > now) return false
   if (ad.ends_at && new Date(ad.ends_at).getTime() < now) return false
+  // v2.62 (Lote Q-3): meta de impressões — campanha termina ao atingir a meta
+  const goal = Number((ad as { impressions_goal?: number | null }).impressions_goal || 0)
+  if (goal > 0 && Number(ad.impressions || 0) >= goal) return false
   return true
 }
 
@@ -257,7 +263,8 @@ export function AdSlot({ placement, className, label = true, testid }: {
   // ── NATIVO: cartão in-feed, com o estilo dos cartões à volta ──
   if (format === 'native') {
     return (
-      <div className={cn('relative', className)} data-testid={slotId}>
+      // v2.62: my-5 por fora — não colar às secções vizinhas
+      <div className={cn('relative my-5', className)} data-testid={slotId}>
         {repDlg}
         <div
           data-testid="ad-slot-native" data-ad-name={ad.name}
@@ -284,11 +291,12 @@ export function AdSlot({ placement, className, label = true, testid }: {
 
   // ── BANNER (padrão): faixa horizontal ──
   return (
-    <div className={cn('relative', className)} data-testid={slotId}>
+    // v2.62: my-5 por fora — não colar às secções vizinhas
+    <div className={cn('relative my-5', className)} data-testid={slotId}>
       {repDlg}
       <div
         data-testid="ad-slot-banner" data-ad-name={ad.name}
-        className="ad-slot relative flex min-h-[90px] items-center justify-center overflow-hidden rounded-2xl border bg-card"
+        className="ad-slot relative flex min-h-[90px] items-center justify-center overflow-hidden rounded-2xl border bg-card p-3 sm:p-4"
       >
         {label && <div className="absolute top-1.5 right-2 z-10"><AdChip /></div>}
         <div className="w-full" onClick={() => trackAd('ad_click', ad.id)}>
@@ -341,7 +349,8 @@ export function AdPreview({ kind, content, format = 'banner', link_url, name }: 
     )
   }
   return (
-    <div className="flex min-h-[70px] items-center justify-center overflow-hidden rounded-xl border bg-card relative" data-testid="ad-preview-banner">
+    // v2.62: preview espelha o adaptativo — padding interno igual ao real
+    <div className="flex min-h-[70px] items-center justify-center overflow-hidden rounded-xl border bg-card relative p-3 sm:p-4" data-testid="ad-preview-banner">
       <div className="absolute top-1.5 right-1.5 z-10"><AdChip /></div>
       <div className="w-full pointer-events-none"><AdBody ad={previewAd} /></div>
     </div>

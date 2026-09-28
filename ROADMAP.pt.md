@@ -501,6 +501,7 @@
 - [ ] **Testar as MENSAGENS novas (v2.58)**: cada área com página própria — estudante (Conversar com o formador), formador (Conversar com os meus alunos), administração (Nova conversa + 3.º separador de Moderação); testar separador Grupos (conversar, membros, novo grupo) e, em Admin → Notificações → Enviadas, clicar numa linha para ler os detalhes completos
 - [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual); a v2.59 traz `lesson_progress.time_spent` (tempo real por aula); a v2.60 traz `reply_to` + anexos (messages/group_messages), `ads.format` (banner/interstitial/native) e os locais `blog_between_posts`/`blog_in_post`/`courses_between` — tudo criado por esta MESMA reparação, com relatório visível de instruções aplicadas/ignoradas/falhadas (fix do "Resposta inválida")
 - [ ] **Testar o Lote N (v2.59)**: Mensagens → selo de não lidas + pesquisa; Reparação do schema com relatório; aulas arrastadas entre módulos; relatórios por aula após heartbeat de 30 s; Histórico do pódio no ranking público
+- [ ] **Testar o Lote Q + anúncios adaptativos (v2.62)**: Reparar schema (1×) → coluna `impressions_goal` e campos de denúncia; Parceiro → definir meta/periodo, ver ranking com filtro, alerta de campanha terminada; denunciar um anúncio → Admin → acções (desactivar/apagar/ignorar) e notificação do parceiro; conferir margens dos anúncios (não colados a outras secções, texto sem cortes); cron do relatório (botão/preview admin)
 - [ ] **Testar o Lote O + Anúncios (v2.60)**: Mensagens → clipe de anexos (imagem com miniatura + ficheiro com descarga) e "Responder" com citação; editor → duplicar curso com diálogo de progresso e arrastar cabeçalho de módulo; ranking público com filtro de categoria; Admin → Marketing → criar anúncio nos formatos banner/native/interstitial e nos locais novos; conferir que conta VIP NÃO vê anúncios; Área do Parceiro → planos (free/basic/premium) com formatos/locais bloqueados por plano
 - [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
 - [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
@@ -518,12 +519,20 @@
 - [x] **Copiar matrículas ao duplicar curso** — op `copy_enrollments` (opt-in, valida dono de ambos, ignora existentes, progresso a zero) + resumo/toast com contagem
 - [x] **Denúncia de anúncios** — rodapé "Reportar" nos 3 formatos + tabela `ad_reports` + lista de moderação no admin; de quebra, os 13 `add constraint` do schema ficaram idempotentes (corrige o erro 42710 "shop_items_stock_check") e os rótulos de locais passaram a i18n
 
-### 📦 Lote Q — proposta para a próxima entrega
-- [ ] **Moderação acção sobre denúncias** — aprovar/rejeitar anúncio directamente da lista de denúncias + notificar o parceiro
-- [ ] **Relatório diário/semanal ao parceiro** — email (SMTP) com resumo de impressões/cliques/CTR dos seus anúncios
-- [ ] **Meta de campanha e orçamento simulado** — período + limite de impressões desejado por anúncio, com alerta de fim de campanha
-- [ ] **Ranking de anúncios do parceiro** — tabela por anúncio (impressões, cliques, CTR) com ordenação e período filtrável
-- [ ] **Testes E2E do fluxo de anúncios** — smoke test do parceiro (criar → pré-visualizar → submeter → admin aprova → aparece no local)
+### 📦 Lote Q — concluído na v2.62.0 ✔️
+- [x] **Moderação com acção sobre denúncias** — Desactivar/Apagar/Ignorar directamente na lista de denúncias do admin, com auditoria (status/action/resolved_at/resolved_by) e notificação automática ao parceiro (in-app com dedupe + e-mail com SMTP); resolvidas ficam com selo
+- [x] **Relatório diário/semanal ao parceiro** — cron `/api/cron/partner-ad-report` (05:00 UTC diário; segundas 06:00 UTC semanal): impressões, cliques, CTR, top 3 anúncios e metas atingidas, via notificação interna + push best-effort + e-mail SMTP (`?preview=<userId>` para o admin pré-visualizar sem gravar)
+- [x] **Meta de campanha e orçamento simulado** — `ads.impressions_goal` opcional (editor do parceiro e do admin); ao atingir, o anúncio deixa de ser servido (rotação salta); lista com progresso x/meta, selos "Meta atingida"/"Campanha terminada", alerta de campanhas terminadas e nota de orçamento simulado (meta × CPM estimado, nada cobrado)
+- [x] **Ranking de anúncios do parceiro** — tabela por anúncio (impressões, cliques, CTR) ordenável por qualquer coluna com período filtrável (7/30/todos); op `ad_stats` devolve `perAd` e respeita `payload.period` via baldes diários
+- [x] **Smoke test do fluxo de anúncios** — `scripts/ads-smoke.mjs <deploy>`: health + páginas públicas sempre; com `SMOKE_EMAIL/SMOKE_PASSWORD` corre criar → (admin) aprovar → aparece no local → tracking → denúncia → limpeza, com exit code para CI
+- [x] **Anúncios adaptativos (pedido)** — margens POR DENTRO (padding `p-3 sm:p-4` nos banners: texto/HTML nunca tocam nem são cortados pelas bordas) e POR FORA (`my-5` por defeito em banner/nativo: o anúncio não se liga às secções vizinhas em home, cursos, blog e painéis); pré-visualização espelha o padding
+
+### 📦 Lote R — proposta para a próxima entrega
+- [ ] **Preferência de relatório do parceiro** — escolher diário/semanal/desligado nos próprios anúncios (user_prefs) e respeitar no cron
+- [ ] **Factura/recibo simulado da campanha** — PDF com impressões, cliques, CTR e "valor simulado" (meta × CPM) por período, disponível na área do parceiro
+- [ ] **Teste A/B de criativos** — 2+ conteúdos no mesmo anúncio com rotação alternada e comparação de CTR no ranking
+- [ ] **Paginação/cap de denúncias no admin** — filtros por estado (abertas/resolvidas) e por motivo, com contador
+- [ ] **Painel de anúncios no app nativo** — garantir AdSlot/interstitial nas telas Capacitor (bridge de deep-links dos anúncios)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

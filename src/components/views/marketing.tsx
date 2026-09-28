@@ -3,7 +3,7 @@
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, Flag } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -44,7 +44,7 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '' }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '' }
 
 // v2.61 (Lote P-5): motivo de denúncia → chave i18n
 const REASON_KEYS: Record<string, string> = {
@@ -88,6 +88,8 @@ export function AdsAdmin() {
         link_url: form.link_url.trim() || null, is_active: form.is_active, priority: Number(form.priority) || 0,
         starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+        // v2.62 (Q-3): meta de impressões (vazio = sem meta)
+        impressions_goal: form.impressions_goal ? (Math.max(1, Math.round(Number(form.impressions_goal) || 0)) || null) : null,
       }
       if (editId) await api.data({ op: 'update', table: 'ads', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'ads', payload })
@@ -111,6 +113,18 @@ export function AdsAdmin() {
     setForm((f) => ({ ...f, kind: file.type.startsWith('image/') ? 'image' : 'video', content: b64 }))
   }
 
+  // v2.62 (Lote Q-1): acção de moderação sobre denúncia — desactivar/apagar/
+  // ignorar o anúncio; o servidor audita e notifica o parceiro autor
+  const reportAction = async (reportId: string, action: 'deactivate' | 'delete' | 'dismiss') => {
+    const msg = action === 'delete' ? t('ads.reportConfirmDelete') : action === 'deactivate' ? t('ads.reportConfirmDeactivate') : t('ads.reportConfirmDismiss')
+    if (!(await askConfirm({ message: msg }))) return
+    try {
+      await api.data({ op: 'ad_report_action' as unknown as 'select', table: 'ads', payload: { report_id: reportId, action } })
+      toast.success(t('ads.reportResolved'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
   const placementLabel = (p: string) => {
     const item = AD_PLACEMENTS.find((x) => x.key === p)
     return item ? t(item.keyI18n) : p
@@ -132,24 +146,46 @@ export function AdsAdmin() {
 
       {!ads ? <Loading /> : ads.length === 0 ? <Empty icon={Megaphone} title={t('ads.empty')} /> : (
         <div className="space-y-3">
-          {/* v2.61 (Lote P-5): denúncias recebidas — moderação do admin */}
+          {/* v2.61 (Lote P-5): denúncias recebidas — moderação do admin
+              v2.62 (Q-1): acções directas (desactivar/apagar/ignorar) +
+              notificação automática ao parceiro; resolvidas ficam com selo */}
           {reports && reports.length > 0 && (
             <Card className="py-0 border-rose-500/30 bg-rose-500/5" data-testid="admin-ad-reports">
               <CardContent className="p-4">
                 <h3 className="font-semibold text-sm flex items-center gap-2">
                   <Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportsAdmin')}
-                  <Badge variant="destructive" className="text-[10px]">{reports.length}</Badge>
+                  <Badge variant="destructive" className="text-[10px]">{reports.filter((r) => String(r.status || 'open') === 'open').length}</Badge>
                 </h3>
-                <ul className="mt-2 space-y-1.5">
-                  {reports.slice(0, 8).map((r, i) => (
-                    <li key={String(r.id || i)} className="text-xs flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{String(r.ad_name || '—')}</span>
-                      <Badge variant="outline" className="text-[10px]">{t(REASON_KEYS[String(r.reason)] || 'ads.reportOther')}</Badge>
-                      {r.note ? <span className="text-muted-foreground truncate max-w-60">{String(r.note)}</span> : null}
-                      <span className="text-muted-foreground ml-auto">{new Date(String(r.created_at)).toLocaleDateString()}</span>
-                    </li>
-                  ))}
+                <ul className="mt-2 space-y-2">
+                  {reports.slice(0, 12).map((r, i) => {
+                    const resolved = String(r.status || 'open') !== 'open'
+                    return (
+                      <li key={String(r.id || i)} className="text-xs rounded-lg border border-rose-500/20 bg-background/60 px-2.5 py-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{String(r.ad_name || '—')}</span>
+                          <Badge variant="outline" className="text-[10px]">{t(REASON_KEYS[String(r.reason)] || 'ads.reportOther')}</Badge>
+                          {r.note ? <span className="text-muted-foreground truncate max-w-60">{String(r.note)}</span> : null}
+                          {resolved && <Badge variant="secondary" className="text-[10px]">{t(String(r.action) === 'deactivate' ? 'ads.actDeactivated' : String(r.action) === 'delete' ? 'ads.actDeleted' : 'ads.actDismissed')}</Badge>}
+                          <span className="text-muted-foreground ml-auto">{new Date(String(r.created_at)).toLocaleDateString()}</span>
+                        </div>
+                        {!resolved && (
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            <Button size="sm" variant="outline" className="h-7 text-[11px] text-amber-600 border-amber-500/40" disabled={r.ad_is_active === false} onClick={() => void reportAction(String(r.id), 'deactivate')} data-testid="ad-report-deactivate">
+                              <EyeOff className="w-3 h-3 mr-1" /> {t('ads.reportDeactivate')}
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 text-[11px] text-rose-600 border-rose-500/40" onClick={() => void reportAction(String(r.id), 'delete')} data-testid="ad-report-delete">
+                              <Trash2 className="w-3 h-3 mr-1" /> {t('ads.reportDelete')}
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => void reportAction(String(r.id), 'dismiss')} data-testid="ad-report-dismiss">
+                              {t('ads.reportDismiss')}
+                            </Button>
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
+                <p className="text-[10px] text-muted-foreground mt-2">{t('ads.reportNotifyHint')}</p>
               </CardContent>
             </Card>
           )}
@@ -163,7 +199,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '' } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '' } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -254,6 +290,12 @@ export function AdsAdmin() {
             <div className="grid sm:grid-cols-2 gap-3">
               <div><Label>{t('ads.starts')}</Label><Input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('ads.ends')}</Label><Input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} className="mt-1.5" /></div>
+            </div>
+            {/* v2.62 (Q-3): meta de impressões da campanha — ao atingir, deixa de ser servido */}
+            <div>
+              <Label>{t('ads.goal')}</Label>
+              <Input type="number" min={1} value={form.impressions_goal} onChange={(e) => setForm({ ...form, impressions_goal: e.target.value })} className="mt-1.5" placeholder={t('ads.goalHint')} data-testid="admin-ad-goal" />
+              <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
             </div>
             <div className="rounded-xl bg-secondary/40 p-4">
               <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>

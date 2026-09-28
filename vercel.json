@@ -15,6 +15,14 @@
     {
       "path": "/api/cron/category-champions?mode=annual",
       "schedule": "0 7 1 1 *"
+    },
+    {
+      "path": "/api/cron/partner-ad-report",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/partner-ad-report?mode=weekly",
+      "schedule": "0 6 * * 1"
     }
   ]
 }

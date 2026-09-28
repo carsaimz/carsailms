@@ -3459,3 +3459,14 @@ create table if not exists ad_reports (
 );
 create index if not exists idx_ad_reports_ad on ad_reports(ad_id);
 alter table ad_reports enable row level security;
+
+-- v2.62 (Lote Q-3): meta de impressões da campanha por anúncio (null = sem
+-- meta; ao atingir, o AdSlot deixa de servir e o parceiro recebe alerta)
+alter table ads add column if not exists impressions_goal integer;
+-- v2.62 (Lote Q-1): ciclo de vida da denúncia — moderação do admin com
+-- acção (deactivate/delete/dismiss), auditoria e notificação do parceiro
+alter table ad_reports add column if not exists status text not null default 'open';
+alter table ad_reports add column if not exists action text;
+alter table ad_reports add column if not exists resolved_at timestamptz;
+alter table ad_reports add column if not exists resolved_by uuid references profiles(id) on delete set null;
+create index if not exists idx_ad_reports_status on ad_reports(status);

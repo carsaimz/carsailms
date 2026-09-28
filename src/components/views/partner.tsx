@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Handshake, LayoutDashboard, Megaphone, Newspaper, BadgeCheck, Plus, Pencil, Trash2,
-  Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3,
+  Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3, Trophy, AlertTriangle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -34,7 +34,10 @@ interface PartnerAd {
   format?: string | null
   link_url?: string | null; is_active: boolean; status: string
   priority?: number | null; starts_at?: string | null; ends_at?: string | null
-  impressions: number; clicks: number; created_at: string
+  impressions: number; clicks: number
+  // v2.62 (Q-3): meta de impressões da campanha (null = sem meta)
+  impressions_goal?: number | null
+  created_at: string
 }
 interface PartnerPost { id: string; title: string; excerpt?: string; content?: string; status: string; created_at: string }
 interface PartnerOverview {
@@ -146,16 +149,20 @@ export function PartnerAds() {
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string } | null>(null)
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string } | null>(null)
   // v2.61 (Lote P-1): estatísticas diárias + CTR
-  const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number } | null>(null)
+  // v2.62 (Q-4): ranking por anúncio + período filtrável
+  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null }
+  const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] } | null>(null)
+  const [rankPeriod, setRankPeriod] = useState('0')
+  const [rankSort, setRankSort] = useState<'impressions' | 'clicks' | 'ctr'>('impressions')
 
-  const loadStats = useCallback(() => {
-    api.data<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number }>({ op: 'ad_stats' as unknown as 'select', table: 'ads' })
+  const loadStats = useCallback((period: string) => {
+    api.data<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] }>({ op: 'ad_stats' as unknown as 'select', table: 'ads', payload: { period: Number(period) || 0 } })
       .then((r) => setStats((r.data as unknown as typeof stats) || null))
       .catch(() => setStats(null))
   }, [])
-  useEffect(() => { loadStats() }, [loadStats])
+  useEffect(() => { loadStats(rankPeriod) }, [loadStats, rankPeriod])
 
   if (data === null) return <Loading />
   if (!data) return <PartnerEmpty />
@@ -189,10 +196,13 @@ export function PartnerAds() {
           priority: Number(editing.priority) || 0,
           starts_at: editing.starts_at ? new Date(editing.starts_at).toISOString() : null,
           ends_at: editing.ends_at ? new Date(editing.ends_at).toISOString() : null,
+          // v2.62 (Q-3): meta de impressões (vazio = sem meta) — ao atingir,
+          // o anúncio deixa de ser servido automaticamente
+          impressions_goal: editing.impressions_goal ? Math.max(1, Math.round(Number(editing.impressions_goal) || 0)) || null : null,
         },
       })
       toast.success(t(editing.id ? 'pt.adUpdated' : 'pt.adCreated'))
-      setDlg(false); setEditing(null); reload(); loadStats()
+      setDlg(false); setEditing(null); reload(); loadStats(rankPeriod)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
@@ -220,12 +230,25 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t('pt.limitInfo').replace('{active}', String(activeCount)).replace('{limit}', String(data.plan_limit))}</p>
       {atLimit && <p className="text-xs text-amber-600 bg-amber-500/10 rounded-lg px-3 py-2">{t('pt.atLimit')}</p>}
+
+      {/* v2.62 (Q-3): alerta de fim de campanha — meta atingida ou período expirado */}
+      {(() => {
+        const now = Date.now()
+        const ended = data.ads.filter((a) => (a.impressions_goal ? Number(a.impressions) >= Number(a.impressions_goal) : false) || (a.ends_at ? new Date(a.ends_at).getTime() < now : false))
+        if (!ended.length) return null
+        return (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-400" data-testid="partner-campaign-alert">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{t('ads.campaignEndedAlert').replace('{count}', String(ended.length)).replace('{names}', ended.slice(0, 3).map((a) => a.name).join(', '))}</span>
+          </div>
+        )
+      })()}
 
       {/* v2.61 (Lote P-1): estatísticas — série diária + CTR */}
       <Card className="py-0 border-violet-500/30" data-testid="partner-ad-stats"><CardContent className="p-4">
@@ -269,6 +292,47 @@ export function PartnerAds() {
         ) : <p className="text-xs text-muted-foreground mt-2">{t('c.loading')}</p>}
       </CardContent></Card>
 
+      {/* v2.62 (Q-4): ranking de anúncios — por impressões/cliques/CTR, período filtrável */}
+      {stats?.perAd && stats.perAd.length > 0 && (
+        <Card className="py-0 border-amber-500/30" data-testid="partner-ad-ranking"><CardContent className="p-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="font-semibold text-sm flex items-center gap-2"><Trophy className="w-4 h-4 text-amber-500" /> {t('ads.rankTitle')}</h3>
+            <Select value={rankPeriod} onValueChange={(v) => setRankPeriod(v)}>
+              <SelectTrigger className="h-8 w-36 text-xs" data-testid="partner-rank-period"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">{t('ads.rank7')}</SelectItem>
+                <SelectItem value="30">{t('ads.rank30')}</SelectItem>
+                <SelectItem value="0">{t('ads.rankAll')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-xs" data-testid="partner-rank-table">
+              <thead>
+                <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b">
+                  <th className="py-1.5 pr-2 font-semibold">#</th>
+                  <th className="py-1.5 pr-2 font-semibold">{t('ads.colAd')}</th>
+                  <th className="py-1.5 pr-2 font-semibold text-right cursor-pointer hover:text-foreground" onClick={() => setRankSort('impressions')}>{t('ads.colImp')}{rankSort === 'impressions' ? ' ↓' : ''}</th>
+                  <th className="py-1.5 pr-2 font-semibold text-right cursor-pointer hover:text-foreground" onClick={() => setRankSort('clicks')}>{t('ads.colClicks')}{rankSort === 'clicks' ? ' ↓' : ''}</th>
+                  <th className="py-1.5 font-semibold text-right cursor-pointer hover:text-foreground" onClick={() => setRankSort('ctr')}>{t('ads.colCtr')}{rankSort === 'ctr' ? ' ↓' : ''}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...stats.perAd].sort((x, y) => y[rankSort] - x[rankSort]).map((r, i) => (
+                  <tr key={r.id} className="border-b last:border-0" data-testid="partner-rank-row">
+                    <td className="py-1.5 pr-2 font-bold text-muted-foreground">{i + 1}</td>
+                    <td className="py-1.5 pr-2 max-w-48 truncate font-medium" title={r.name}>{r.name}</td>
+                    <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
+                    <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
+                    <td className="py-1.5 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent></Card>
+      )}
+
       {/* v2.60: o teu plano inclui — formatos e locais disponíveis no plano actual */}
       <Card className="py-0 border-sky-500/30 bg-sky-500/5" data-testid="partner-plan-caps"><CardContent className="p-4">
         <h3 className="font-semibold text-sm flex items-center gap-2 flex-wrap">
@@ -309,7 +373,14 @@ export function PartnerAds() {
                     {placementLabel(a.placement)} · {formatLabel(a.format)} · {a.kind} · {fmtDate(a.created_at)}
                     {typeof a.priority === 'number' ? ` · ${t('ads.priority')} ${a.priority}` : ''}
                     {a.starts_at || a.ends_at ? ` · ${a.starts_at ? fmtDate(a.starts_at) : '…'} → ${a.ends_at ? fmtDate(a.ends_at) : '…'}` : ''}
+                    {a.impressions_goal ? ` · ${t('ads.goal')}: ${fmtNum(a.impressions)}/${fmtNum(a.impressions_goal)}` : ''}
                   </p>
+                  {/* v2.62 (Q-3): estado da campanha — meta atingida / período terminado */}
+                  {((a.impressions_goal ? Number(a.impressions) >= Number(a.impressions_goal) : false) || (a.ends_at ? new Date(a.ends_at).getTime() < Date.now() : false)) && (
+                    <p className="mt-1 flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                      <AlertTriangle className="w-3 h-3" /> {a.impressions_goal && Number(a.impressions) >= Number(a.impressions_goal) ? t('ads.goalReached') : t('ads.campaignEnded')}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right text-[11px] text-muted-foreground">
                   <p>{fmtNum(a.impressions)} {t('pt.impressions')}</p>
@@ -321,7 +392,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '', impressions_goal: a.impressions_goal ? String(a.impressions_goal) : '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -393,6 +464,16 @@ export function PartnerAds() {
                 <div><Label>{t('ads.ends')}</Label><Input type="datetime-local" value={editing.ends_at} onChange={(e) => setEditing({ ...editing, ends_at: e.target.value })} className="mt-1" data-testid="partner-ad-ends" /></div>
               </div>
               <p className="text-[11px] text-muted-foreground">{t('ads.periodHint')}</p>
+              {/* v2.62 (Q-3): meta de impressões da campanha (opt-in) — ao atingir,
+                  o anúncio deixa de ser servido e o parceiro recebe alerta */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>{t('ads.goal')}</Label>
+                  <Input type="number" min={1} value={editing.impressions_goal} onChange={(e) => setEditing({ ...editing, impressions_goal: e.target.value })} className="mt-1" placeholder={t('ads.goalHint')} data-testid="partner-ad-goal" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
+                </div>
+                <div className="self-end pb-1 text-[11px] text-muted-foreground">{t('ads.budgetNote')}</div>
+              </div>
               {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter */}
               <div className="rounded-xl bg-secondary/40 p-4" data-testid="partner-ad-preview">
                 <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>

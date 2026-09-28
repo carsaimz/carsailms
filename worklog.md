@@ -1806,3 +1806,23 @@ Stage Summary:
 - PRODUÇÃO CONFIRMADA EM 2.61.0: /api/health → {"ok":true,"version":"2.61.0","db":{"ok":true,"ms":194}}
 - Actions: TODOS os runs do SHA falharam instantaneamente (incidente de storage GitHub persiste) — deploy Vercel entrou via integração própria; reruns APK/AAB 2.47–2.61 continuam pendentes SEM novo push
 - APÓS 1.º acesso de admin: correr "Reparar schema" 1× — cria ad_stats_daily + ad_reports e aplica os DO blocks idempotentes (agora sem risco de 42710)
+
+---
+Task ID: 69
+Agent: main (Super Z)
+Task: v2.62.0 — Lote Q completo (moderação de denúncias + relatório ao parceiro + meta/orçamento simulado + ranking + smoke test) + ANÚNCIOS ADAPTATIVOS (margens por dentro e por fora, pedido do utilizador)
+
+Work Log:
+- Adaptativos (pedido): banner com padding interno p-3 sm:p-4 (texto/HTML nunca toca nem é cortado pelas bordas) + margem externa por defeito my-5 em banner/nativo (anúncio não se liga às secções vizinhas em home/courses/blog/dashboards); AdPreview do banner espelha o padding; interstitial/nativo já tinham padding
+- Q-1 moderação: schema v2.62 (ad_reports.status default 'open' + action + resolved_at + resolved_by + idx status); op 'ad_report_action' no /api/data (admin; deactivate/delete/dismiss; audita a denúncia; notifica o parceiro autor com dedupe admod_<report> + email brandedEmail best-effort); ad_reports_list enriquecida (ad_is_active/ad_status/ad_created_by, filtro all=false); marketing.tsx: botões por denúncia aberta com askConfirm + selo na resolvida + badge conta só abertas
+- Q-2 relatório: /api/cron/partner-ad-report (GET=POST; CRON_SECRET ou sessão admin; ?mode=weekly; ?preview=<uid> sem gravar) — por parceiro activo: ad_stats_daily na janela (ontem / 7 dias), totais + CTR, top 3, metas atingidas; entrega notificação (dedupe adreport_<partner>_<mode>_<period>) + push best-effort + email SMTP (profile.email ou contact_email); vercel.json: 05:00 UTC diário + segundas 06:00 UTC semanal
+- Q-3 meta: ads.impressions_goal (schema idempotente + ALLOWED ads); isLive() do AdSlot devolve false quando impressions >= goal (deixa de ser servido); editor do parceiro e do admin com campo "Meta de impressões" (vazio = sem meta); lista do parceiro mostra x/meta, selo Meta atingida / Campanha terminada e alerta banner com contagem + nomes; nota de orçamento simulado (meta × CPM estimado, nada cobrado)
+- Q-4 ranking: op 'ad_stats' devolve perAd [{id,name,is_active,status,starts_at,ends_at,impressions_goal,impressions,clicks,ctr}] ordenado por impressões e respeita payload.period (7/30/0=todos) via baldes diários; PartnerAds: cartão Ranking (Trophy) com Select de período + colunas clicáveis (impressions/clicks/ctr) com indicador ↓
+- Q-5 smoke: scripts/ads-smoke.mjs — health + /, /courses, /blog sempre; com SMOKE_EMAIL/SMOKE_PASSWORD: login → criar ad (pending/approved) → admin aprova → select confirma local → ad_impression → ad_report → delete; exit code 0/1 para CI
+- i18n: 25 chaves novas ×8 (ads.goal/goalHint/goalReached/campaignEnded/campaignEndedAlert/rank*/col*/budgetNote/reportDeactivate/reportDelete/reportDismiss/reportResolved/reportConfirm*/reportNotifyHint/act*) — i18n-check 0 em falta (2685 chaves PT); fix typos sw (Tangazo limefutwa) e fr (Toute la période)
+- Validação: tsc --noEmit limpo (4 erros iniciais corrigidos: MailResult.ok, import EyeOff, loadStats(rankPeriod) ×2, edit-init com impressions_goal); eslint limpo; npm run build OK
+- bump 2.62.0 ×5 (package/desktop/config.xml 26200/health/header-footer ×2) + CHANGELOG ×2 (v2.62.0 no topo) + ROADMAP pt/en (Lote Q ✔️ com 6 itens, Lote R proposto: preferência de relatório, factura simulada, A/B de criativos, filtros de denúncias, painel de anúncios no app)
+Stage Summary:
+- v2.62.0 pronta para push; schema v2.62 exige "Reparar schema" 1× após o deploy (ads.impressions_goal + campos de auditoria das denúncias)
+- Anúncios adaptativos entregues conforme pedido: margens por dentro (não corta texto) e por fora (não cola com secções)
+- Crons novos exigem redeploy da Vercel para registarem (vercel.json); continuam honestos sem SMTP (smtp_not_configured)

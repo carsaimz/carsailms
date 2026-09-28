@@ -1,3 +1,22 @@
+## [v2.62.0] — 2026-09-29
+
+### Novo — Lote Q (completo): moderação de denúncias, relatórios ao parceiro, metas de campanha e ranking
+- feat: **acções de moderação sobre denúncias (Q-1)** — cada denúncia aberta em Admin → Anúncios passa a ter acções directas: Desactivar anúncio, Apagar anúncio ou Ignorar; qualquer acção fica auditada na denúncia (status/action/resolved_at/resolved_by) e o parceiro autor é notificado automaticamente (notificação in-app com dedupe por denúncia + e-mail com SMTP activo); as resolvidas continuam visíveis com selo
+- feat: **relatório diário/semanal ao parceiro (Q-2)** — novo cron `/api/cron/partner-ad-report` (diário 05:00 UTC, semanal segundas 06:00 UTC com `?mode=weekly`): impressões, cliques, CTR, top 3 anúncios e alertas de meta atingida por período, entregues como notificação interna (dedupe por parceiro+período), Web Push best-effort e e-mail via SMTP (senão `smtp_not_configured` honesto); `?preview=<userId>` deixa o admin pré-visualizar o relatório de um parceiro sem gravar
+- feat: **meta de campanha e orçamento simulado (Q-3)** — nova coluna `ads.impressions_goal`: meta opcional de impressões por anúncio no editor do parceiro E do admin; ao atingir, o anúncio deixa de ser servido automaticamente (a rotação salta-o); a lista do parceiro mostra o progresso (x/meta), selo "Meta atingida" / "Campanha terminada" e um alerta lista as campanhas terminadas; a nota de orçamento simulado explica meta × CPM estimado sem cobrar nada
+- feat: **ranking de anúncios do parceiro (Q-4)** — novo cartão de ranking em Parceiro → Anúncios: impressões, cliques e CTR por anúncio, ordenável por qualquer coluna, com filtro de período (7 dias / 30 dias / todo o período); a op `ad_stats` do servidor passou a devolver linhas `perAd` e respeita `payload.period` via baldes diários
+- feat: **smoke test do fluxo de anúncios (Q-5)** — `scripts/ads-smoke.mjs <deploy>` valida health + páginas públicas e, com `SMOKE_EMAIL/SMOKE_PASSWORD`, corre o fluxo E2E via API: criar → (admin) aprovar → aparece no local certo → tracking de impressão → denúncia → limpeza; sai com código não-zero em falha (pronto para CI)
+
+### Novo — Anúncios adaptativos
+- feat: **slots de anúncio adaptativos (margens por dentro e por fora)** — os banners passam a ter padding interno (`p-3 sm:p-4`) para o texto/HTML nunca tocar nem ser cortado pelas bordas, e todos os slots banner/nativo têm margem externa por defeito (`my-5`) para o anúncio nunca se ligar visualmente às secções vizinhas, em qualquer local (home, cursos, blog, painéis); a pré-visualização do banner espelha o mesmo padding interno
+
+### Técnico
+- chore: schema (idempotente, via "Reparar schema"): `ads.impressions_goal`, `ad_reports.status/action/resolved_at/resolved_by` + índice em status
+- chore: nova op `ad_report_action` no /api/data (admin): desactivar/apagar/ignorar com auditoria + notificação do parceiro; `ad_reports_list` devolve agora estado do anúncio e autor
+- chore: i18n — +25 chaves × 8 idiomas (goal/campanha/ranking/acções de denúncia); i18n-check 0 em falta
+- chore: vercel.json — dois crons novos (partner-ad-report diário + semanal)
+- chore: bump 2.62.0 (android-versionCode 26200)
+
 ## [v2.61.0] — 2026-09-29
 
 ### Novo — Lote P (completo): anúncios com estatísticas, rotação e denúncia

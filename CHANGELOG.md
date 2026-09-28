@@ -1,3 +1,22 @@
+## [v2.62.0] — 2026-09-29
+
+### New — Lote Q (complete): report moderation, partner reports, campaign goals, ranking
+- feat: **moderation actions on ad reports (Q-1)** — each open report in Admin → Ads now offers direct actions: Deactivate ad, Delete ad or Dismiss; every action is audited on the report (status/action/resolved_at/resolved_by) and the partner author is automatically notified (in-app notification with per-report dedupe + email when SMTP is active); resolved reports stay visible with a badge
+- feat: **daily/weekly report to the partner (Q-2)** — new cron `/api/cron/partner-ad-report` (daily 05:00 UTC, weekly Mondays 06:00 UTC with `?mode=weekly`): impressions, clicks, CTR, top 3 ads and goal-reached alerts per period, delivered as an in-app notification (deduped per partner+period), Web Push best-effort and email via SMTP (honest `smtp_not_configured` otherwise); `?preview=<userId>` lets the admin preview one partner's report without writing
+- feat: **campaign goal and simulated budget (Q-3)** — new `ads.impressions_goal` column: optional per-ad impression goal in the partner AND admin editors; once reached, the ad stops being served automatically (rotation skips it); the partner list shows the progress (x/goal), a "Goal reached" / "Campaign ended" badge and an alert banner listing ended campaigns; the simulated-budget note explains goal × estimated CPM with nothing charged
+- feat: **partner ad ranking (Q-4)** — new ranking card in Partner → Ads: per-ad impressions, clicks and CTR, sortable by any column, with a period filter (7 days / 30 days / all time); the server `ad_stats` op now returns `perAd` rows and honours `payload.period` using the daily buckets
+- feat: **ads flow smoke test (Q-5)** — `scripts/ads-smoke.mjs <deploy>` checks health + public pages, and with `SMOKE_EMAIL/SMOKE_PASSWORD` runs the API flow end-to-end: create → (admin) approve → appears with the right placement → impression tracking → report → cleanup; exits non-zero on failure (CI-ready)
+
+### New — Adaptive ads
+- feat: **adaptive ad slots (margins inside and outside)** — banner slots now have inner padding (`p-3 sm:p-4`) so text/HTML never touches or gets cut by the borders, and every banner/native slot carries a default outer margin (`my-5`) so ads never visually merge with the surrounding sections, anywhere they appear (home, courses, blog, dashboards); the banner preview mirrors the same inner padding
+
+### Technical
+- chore: schema (idempotent, via "Repair schema"): `ads.impressions_goal`, `ad_reports.status/action/resolved_at/resolved_by` + index on status
+- chore: new /api/data op `ad_report_action` (admin): deactivate/delete/dismiss with audit + partner notification; `ad_reports_list` now returns ad state and author
+- chore: i18n — +25 keys × 8 languages (goal/campaign/ranking/report-action strings); i18n-check 0 missing
+- chore: vercel.json — two new crons (partner-ad-report daily + weekly)
+- chore: bump 2.62.0 (android-versionCode 26200)
+
 ## [v2.61.0] — 2026-09-29
 
 ### New — Lote P (complete): ad stats, rotation and reporting

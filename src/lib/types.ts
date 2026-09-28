@@ -471,6 +471,9 @@ export interface Ad {
   ends_at?: string | null
   impressions: number
   clicks: number
+  // v2.62 (Lote Q-3): meta de impressões da campanha (null = sem meta) —
+  // ao atingir, o anúncio deixa de ser servido e o parceiro recebe alerta
+  impressions_goal?: number | null
   created_at?: string
 }
 
