@@ -7,6 +7,7 @@ import NativeBridge from "@/components/native-bridge";
 import AnalyticsScripts from "@/components/analytics-scripts";
 import SwRegister from "@/components/sw-register"; // v2.51: offline shell + push em todas as páginas
 import Script from "next/script";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 /** Aplica o tema guardado antes da hidratação (evita flash de tema errado) */
 const themeInit = `(function(){try{var m=localStorage.getItem('carsai_theme_mode')||'system';var a=localStorage.getItem('carsai_theme_accent');var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;if(d){e.classList.add('dark');e.style.colorScheme='dark'}if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}}catch(_){}})()`;
@@ -99,6 +100,7 @@ export default function RootLayout({
           {!isAppBundle ? <SwRegister /> : null}
           <Toaster />
           <Sonner position="top-right" richColors closeButton />
+          <SpeedInsights />
         </ThemeProvider>
       </body>
     </html>
