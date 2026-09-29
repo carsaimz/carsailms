@@ -9,6 +9,7 @@ import {
   Handshake, LayoutDashboard, Megaphone, Newspaper, BadgeCheck, Plus, Pencil, Trash2,
   Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3, Trophy, AlertTriangle,
   Receipt, Printer, FlaskConical,
+  Globe, Download, Crown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -24,6 +25,10 @@ import { api, fmtMoney, fmtDate, fmtNum } from '@/lib/client'
 import { Empty, Loading, B64Image } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
 import { askConfirm } from '@/components/lms/confirm'
+import { toCSV, downloadCSV } from '@/lib/csv'
+
+// v2.64 (S-4): letra da variante — 0 = A, 1 = B, … 19 = T
+const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : String(i + 1) }
 // v2.60: rótulos dos locais partilhados com o editor do admin
 import { AD_PLACEMENTS } from '@/components/views/marketing'
 // v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter
@@ -38,8 +43,15 @@ interface PartnerAd {
   impressions: number; clicks: number
   // v2.62 (Q-3): meta de impressões da campanha (null = sem meta)
   impressions_goal?: number | null
-  // v2.63 (R-3): criativo B do teste A/B
-  variants?: { content: string; link_url?: string | null }[] | null
+  // v2.63 (R-3): criativos alternativos do teste A/B
+  // v2.64 (S-4): cada variante tem peso de rotação (sem peso = 1)
+  variants?: { content: string; link_url?: string | null; weight?: number | null }[] | null
+  // v2.64 (Lote S): segmentação idioma/país + cap da intersticial + A/B multi
+  target_langs?: string | null
+  target_countries?: string | null
+  frequency_cap?: number | null
+  ab_weight?: number | null
+  winner_variant?: number | null
   created_at: string
 }
 interface PartnerPost { id: string; title: string; excerpt?: string; content?: string; status: string; created_at: string }
@@ -156,11 +168,11 @@ export function PartnerAds() {
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
-  // v2.63 (R-3): variante B do teste A/B (vcontent/vlink)
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; vcontent: string; vlink: string } | null>(null)
+  // v2.64 (S): segmentação + cap da intersticial + A/B MULTI (lista de variantes)
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; frequency_cap: string; target_langs: string; target_countries: string; abw: string; vlist: { content: string; link: string; weight: string }[] } | null>(null)
   // v2.61 (Lote P-1): estatísticas diárias + CTR
   // v2.62 (Q-4): ranking por anúncio + período filtrável
-  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
+  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; winner_variant?: number | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
   const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] } | null>(null)
   const [rankPeriod, setRankPeriod] = useState('0')
   const [rankSort, setRankSort] = useState<'impressions' | 'clicks' | 'ctr'>('impressions')
@@ -185,6 +197,37 @@ export function PartnerAds() {
       .catch(() => setStats(null))
   }, [])
   useEffect(() => { loadStats(rankPeriod) }, [loadStats, rankPeriod])
+
+  // v2.64 (S-3): exportação CSV — série diária (cartão de estatísticas) e
+  // ranking por anúncio (com linhas A/B… por variante)
+  const exportStatsCsv = () => {
+    if (!stats?.series?.length) return
+    downloadCSV(`carsai-ads-diaria-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(
+      stats.series.map((s) => ({ ...s, ctr: Number(s.impressions) > 0 ? Math.round((s.clicks / s.impressions) * 1000) / 10 : 0 })),
+      [{ key: 'day', label: t('ads.csvDay') }, { key: 'impressions', label: t('ads.colImp') }, { key: 'clicks', label: t('ads.colClicks') }, { key: 'ctr', label: t('ads.colCtr') }],
+    ))
+  }
+  const exportRankCsv = () => {
+    if (!stats?.perAd?.length) return
+    const rows = stats.perAd.flatMap((r) => [
+      { ad: r.name, variant: '-', impressions: r.impressions, clicks: r.clicks, ctr: r.ctr, goal: r.impressions_goal || '' },
+      ...(r.variants || []).map((v) => ({
+        ad: r.name, variant: vLabel(v.variant), impressions: v.impressions, clicks: v.clicks, ctr: v.ctr, goal: '',
+      })),
+    ])
+    downloadCSV(`carsai-ads-ranking-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, [
+      { key: 'ad', label: t('ads.colAd') }, { key: 'variant', label: t('ads.abVariantRow') },
+      { key: 'impressions', label: t('ads.colImp') }, { key: 'clicks', label: t('ads.colClicks') },
+      { key: 'ctr', label: t('ads.colCtr') }, { key: 'goal', label: t('ads.goal') },
+    ]))
+  }
+
+  // v2.64 (S-4): declarar/remover o vencedor do teste A/B (0 = A, 1 = B, …)
+  const declareWinner = (adId: string, idx: number | null) => {
+    api.data({ op: 'update', table: 'ads', filters: [{ op: 'eq', col: 'id', val: adId }], payload: { winner_variant: idx } })
+      .then(() => { toast.success(t('c.saved')); loadStats(rankPeriod) })
+      .catch((e) => toast.error(e instanceof Error ? e.message : t('c.error')))
+  }
 
   if (data === null) return <Loading />
   if (!data) return <PartnerEmpty />
@@ -221,8 +264,17 @@ export function PartnerAds() {
           // v2.62 (Q-3): meta de impressões (vazio = sem meta) — ao atingir,
           // o anúncio deixa de ser servido automaticamente
           impressions_goal: editing.impressions_goal ? Math.max(1, Math.round(Number(editing.impressions_goal) || 0)) || null : null,
-          // v2.63 (R-3): variante B do teste A/B (vazio = só criativo A)
-          variants: editing.vcontent.trim() ? [{ content: editing.vcontent, link_url: editing.vlink.trim() || null }] : [],
+          // v2.64 (S-2): limite diário da intersticial (0 = sem limite)
+          frequency_cap: Math.max(0, Math.round(Number(editing.frequency_cap) || 0)),
+          // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
+          target_langs: editing.target_langs.trim(),
+          target_countries: editing.target_countries.trim().toUpperCase(),
+          // v2.64 (S-4): A/B MULTI — peso do A + variantes B…E com peso
+          ab_weight: Math.max(1, Math.round(Number(editing.abw) || 1)),
+          variants: editing.vlist.filter((v) => v.content.trim()).map((v) => ({
+            content: v.content, link_url: v.link.trim() || null,
+            weight: Math.max(1, Math.round(Number(v.weight) || 1)),
+          })),
         },
       })
       toast.success(t(editing.id ? 'pt.adUpdated' : 'pt.adCreated'))
@@ -254,7 +306,7 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', vcontent: '', vlink: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '3', target_langs: '', target_countries: '', abw: '1', vlist: [] }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
@@ -274,11 +326,15 @@ export function PartnerAds() {
         )
       })()}
 
-      {/* v2.61 (Lote P-1): estatísticas — série diária + CTR */}
+      {/* v2.61 (Lote P-1): estatísticas — série diária + CTR
+          v2.64 (S-3): exportação da série diária em CSV */}
       <Card className="py-0 border-violet-500/30" data-testid="partner-ad-stats"><CardContent className="p-4">
         <h3 className="font-semibold text-sm flex items-center gap-2 flex-wrap">
           <BarChart3 className="w-4 h-4 text-violet-500" /> {t('ads.statsTitle')}
           {stats && <Badge variant="secondary" className="text-[10px]">{t('ads.statsCtr')} {String(stats.totals.ctr).replace('.', ',')}%</Badge>}
+          <Button size="sm" variant="ghost" className="h-7 ml-auto text-[11px]" onClick={exportStatsCsv} disabled={!stats?.series?.length} data-testid="partner-stats-csv">
+            <Download className="w-3.5 h-3.5 mr-1" /> {t('ads.exportCsv')}
+          </Button>
         </h3>
         {stats ? (
           <>
@@ -321,7 +377,12 @@ export function PartnerAds() {
         <Card className="py-0 border-amber-500/30" data-testid="partner-ad-ranking"><CardContent className="p-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h3 className="font-semibold text-sm flex items-center gap-2"><Trophy className="w-4 h-4 text-amber-500" /> {t('ads.rankTitle')}</h3>
-            <Select value={rankPeriod} onValueChange={(v) => setRankPeriod(v)}>
+            <div className="flex items-center gap-2">
+              {/* v2.64 (S-3): exportar o ranking (por anúncio + variantes) em CSV */}
+              <Button size="sm" variant="ghost" className="h-8 text-[11px]" onClick={exportRankCsv} disabled={!stats.perAd?.length} data-testid="partner-rank-csv">
+                <Download className="w-3.5 h-3.5 mr-1" /> {t('ads.exportCsv')}
+              </Button>
+              <Select value={rankPeriod} onValueChange={(v) => setRankPeriod(v)}>
               <SelectTrigger className="h-8 w-36 text-xs" data-testid="partner-rank-period"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="7">{t('ads.rank7')}</SelectItem>
@@ -329,6 +390,7 @@ export function PartnerAds() {
                 <SelectItem value="0">{t('ads.rankAll')}</SelectItem>
               </SelectContent>
             </Select>
+            </div>
           </div>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-xs" data-testid="partner-rank-table">
@@ -351,19 +413,37 @@ export function PartnerAds() {
                       <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
                       <td className="py-1.5 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
                     </tr>
-                    {/* v2.63 (R-3): comparação A/B por anúncio (CTR por variante) */}
-                    {(r.variants || []).length > 0 && (r.variants || []).map((v) => (
-                      <tr key={`${r.id}-${v.variant}`} className="border-b last:border-0 bg-secondary/30 text-muted-foreground" data-testid="partner-rank-variant">
-                        <td className="py-1 pr-2" />
-                        <td className="py-1 pr-2 text-[11px]">
-                          <Badge variant="secondary" className="mr-1 text-[9px]">{v.variant === '0' ? 'A' : 'B'}</Badge>
-                          {t('ads.abVariantRow')}
-                        </td>
-                        <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.impressions)}</td>
-                        <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.clicks)}</td>
-                        <td className="py-1 text-right tabular-nums text-[11px]">{String(v.ctr).replace('.', ',')}%</td>
-                      </tr>
-                    ))}
+                    {/* v2.63 (R-3): comparação A/B por anúncio (CTR por variante)
+                        v2.64 (S-4): letras A/B/C… · vencedor com selo e botões
+                        para declarar/remover (o AdSlot passa a servir o vencedor) */}
+                    {(r.variants || []).map((v) => {
+                      const vi = Number(v.variant)
+                      const isWin = r.winner_variant !== null && r.winner_variant !== undefined && r.winner_variant === vi
+                      return (
+                        <tr key={`${r.id}-${v.variant}`} className="border-b last:border-0 bg-secondary/30 text-muted-foreground" data-testid="partner-rank-variant">
+                          <td className="py-1 pr-2" />
+                          <td className="py-1 pr-2 text-[11px]">
+                            <Badge variant="secondary" className="mr-1 text-[9px]">{vLabel(v.variant)}</Badge>
+                            {t('ads.abVariantRow')}
+                            {isWin && (
+                              <Badge className="ml-1.5 text-[9px] bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/40" data-testid="partner-rank-winner-badge">
+                                <Crown className="w-2.5 h-2.5 mr-0.5" />{t('ads.winnerIs')}
+                              </Badge>
+                            )}
+                          </td>
+                          <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.impressions)}</td>
+                          <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.clicks)}</td>
+                          <td className="py-1 text-right tabular-nums text-[11px]">
+                            {String(v.ctr).replace('.', ',')}%
+                            {isWin ? (
+                              <button type="button" className="ml-1.5 text-[10px] underline text-muted-foreground hover:text-rose-600" onClick={() => declareWinner(r.id, null)} data-testid="partner-rank-winner-clear">{t('ads.winnerClear')}</button>
+                            ) : (r.variants || []).length > 1 && (
+                              <button type="button" className="ml-1.5 text-[10px] underline text-muted-foreground hover:text-amber-600" onClick={() => declareWinner(r.id, vi)} data-testid="partner-rank-winner">{t('ads.declareWinner')}</button>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </React.Fragment>
                 ))}
               </tbody>
@@ -511,7 +591,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const vb = (a.variants || [])[0]; setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '', impressions_goal: a.impressions_goal ? String(a.impressions_goal) : '', vcontent: vb?.content || '', vlink: vb?.link_url || '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const a2 = a; setEditing({ id: a2.id, name: a2.name, placement: a2.placement, format: a2.format || 'banner', kind: a2.kind, content: a2.content, link_url: a2.link_url || '', priority: Number(a2.priority) || 0, starts_at: a2.starts_at ? String(a2.starts_at).slice(0, 16) : '', ends_at: a2.ends_at ? String(a2.ends_at).slice(0, 16) : '', impressions_goal: a2.impressions_goal ? String(a2.impressions_goal) : '', frequency_cap: String(a2.frequency_cap ?? 3), target_langs: a2.target_langs || '', target_countries: a2.target_countries || '', abw: String(a2.ab_weight ?? 1), vlist: (a2.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -583,38 +663,85 @@ export function PartnerAds() {
                 <div><Label>{t('ads.ends')}</Label><Input type="datetime-local" value={editing.ends_at} onChange={(e) => setEditing({ ...editing, ends_at: e.target.value })} className="mt-1" data-testid="partner-ad-ends" /></div>
               </div>
               <p className="text-[11px] text-muted-foreground">{t('ads.periodHint')}</p>
-              {/* v2.62 (Q-3): meta de impressões da campanha (opt-in) — ao atingir,
-                  o anúncio deixa de ser servido e o parceiro recebe alerta */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              {/* v2.62 (Q-3) + v2.64 (S-2): meta de impressões + limite diário
+                  da intersticial (respiro estilo AdSense, 0 = sem limite) */}
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <Label>{t('ads.goal')}</Label>
                   <Input type="number" min={1} value={editing.impressions_goal} onChange={(e) => setEditing({ ...editing, impressions_goal: e.target.value })} className="mt-1" placeholder={t('ads.goalHint')} data-testid="partner-ad-goal" />
                   <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
                 </div>
+                <div>
+                  <Label>{t('ads.freqCap')}</Label>
+                  <Input type="number" min={0} value={editing.frequency_cap} onChange={(e) => setEditing({ ...editing, frequency_cap: e.target.value })} className="mt-1" data-testid="partner-ad-freqcap" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.freqCapHint')}</p>
+                </div>
                 <div className="self-end pb-1 text-[11px] text-muted-foreground">{t('ads.budgetNote')}</div>
               </div>
-              {/* v2.63 (R-3): teste A/B — criativo B alternativo, rotação 50/50 */}
-              <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="partner-ad-ab">
-                <p className="text-xs font-semibold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5 text-amber-500" /> {t('ads.abTitle')}</p>
-                <p className="text-[10px] text-muted-foreground">{t('ads.abHint')}</p>
-                <div>
-                  <Label className="text-[11px]">{t('ads.abVariantB')}</Label>
-                  {editing.kind === 'text' || editing.kind === 'html'
-                    ? <div className="mt-1"><QuillEditor value={editing.vcontent} onChange={(v) => setEditing({ ...editing, vcontent: v })} variant="full" /></div>
-                    : <Textarea value={editing.vcontent} onChange={(e) => setEditing({ ...editing, vcontent: e.target.value })} rows={3} className="mt-1 font-mono" placeholder={editing.kind === 'image' || editing.kind === 'video' ? 'data:image/png;base64,…' : ''} />}
+              {/* v2.64 (S-1): segmentação por idioma/país — vazio = servir a todos */}
+              <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="partner-ad-targeting">
+                <p className="text-xs font-semibold flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-sky-500" /> {t('ads.targetTitle')}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label className="text-[11px]">{t('ads.targetLangs')}</Label>
+                    <Input value={editing.target_langs} onChange={(e) => setEditing({ ...editing, target_langs: e.target.value })} className="mt-1" dir="ltr" placeholder="pt, en" data-testid="partner-ad-langs" />
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetLangsHint')}</p>
+                  </div>
+                  <div>
+                    <Label className="text-[11px]">{t('ads.targetCountries')}</Label>
+                    <Input value={editing.target_countries} onChange={(e) => setEditing({ ...editing, target_countries: e.target.value })} className="mt-1" dir="ltr" placeholder="MZ, PT" data-testid="partner-ad-countries" />
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetCountriesHint')}</p>
+                  </div>
                 </div>
-                <div><Label className="text-[11px]">{t('ads.abLinkB')}</Label><Input value={editing.vlink} onChange={(e) => setEditing({ ...editing, vlink: e.target.value })} className="mt-1" dir="ltr" placeholder="https://" /></div>
+              </div>
+              {/* v2.63 (R-3) + v2.64 (S-4): teste A/B MULTI — criativo A com peso
+                  e até 4 variantes (B…E) com conteúdo, link e peso próprios;
+                  a distribuição segue os pesos e o vencedor declara-se no ranking */}
+              <div className="rounded-xl border border-dashed p-3 space-y-3" data-testid="partner-ad-ab">
+                <p className="text-xs font-semibold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5 text-amber-500" /> {t('ads.abTitle')}</p>
+                <p className="text-[10px] text-muted-foreground">{t('ads.abHintMulti')}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label className="text-[11px]">{t('ads.abWeightA')}</Label>
+                    <Input type="number" min={1} value={editing.abw} onChange={(e) => setEditing({ ...editing, abw: e.target.value })} className="mt-1" data-testid="partner-ad-abweight" />
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('ads.abWeightHint')}</p>
+                  </div>
+                  <div className="flex items-end pb-1 text-[11px] text-muted-foreground">{t('ads.abWeightsNote')}</div>
+                </div>
+                {editing.vlist.map((v, i) => (
+                  <div key={i} className="rounded-lg bg-secondary/40 p-2.5 space-y-2" data-testid={`partner-ad-variant-${i}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-[11px]">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</Label>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                          <Label className="text-[10px] text-muted-foreground">{t('ads.abWeight')}</Label>
+                          <Input type="number" min={1} value={v.weight} onChange={(e) => setEditing({ ...editing, vlist: editing.vlist.map((x, j) => j === i ? { ...x, weight: e.target.value } : x) })} className="w-16 h-7 text-xs" />
+                        </div>
+                        <Button type="button" size="icon" variant="ghost" className="w-7 h-7 text-rose-500" onClick={() => setEditing({ ...editing, vlist: editing.vlist.filter((_, j) => j !== i) })} aria-label={t('ads.abRemove')} data-testid={`partner-ad-variant-del-${i}`}><Trash2 className="w-3.5 h-3.5" /></Button>
+                      </div>
+                    </div>
+                    {editing.kind === 'text' || editing.kind === 'html'
+                      ? <QuillEditor value={v.content} onChange={(val) => setEditing({ ...editing, vlist: editing.vlist.map((x, j) => j === i ? { ...x, content: val } : x) })} variant="full" />
+                      : <Textarea value={v.content} onChange={(e) => setEditing({ ...editing, vlist: editing.vlist.map((x, j) => j === i ? { ...x, content: e.target.value } : x) })} rows={3} className="font-mono" placeholder={editing.kind === 'image' || editing.kind === 'video' ? 'data:image/png;base64,…' : ''} />}
+                    <Input value={v.link} onChange={(e) => setEditing({ ...editing, vlist: editing.vlist.map((x, j) => j === i ? { ...x, link: e.target.value } : x) })} dir="ltr" placeholder="https://" />
+                  </div>
+                ))}
+                {editing.vlist.length < 4 && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditing({ ...editing, vlist: [...editing.vlist, { content: '', link: '', weight: '1' }] })} data-testid="partner-ad-variant-add">
+                    <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('ads.abAdd')}
+                  </Button>
+                )}
               </div>
               {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter */}
               <div className="rounded-xl bg-secondary/40 p-4" data-testid="partner-ad-preview">
                 <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
                 <AdPreview kind={editing.kind as 'html'} content={editing.content} format={(editing.format || 'banner') as 'banner'} link_url={editing.link_url || null} name={editing.name} />
-                {editing.vcontent.trim() && (
-                  <div className="mt-3">
-                    <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantB')}</p>
-                    <AdPreview kind={editing.kind as 'html'} content={editing.vcontent} format={(editing.format || 'banner') as 'banner'} link_url={editing.vlink || null} name={editing.name} />
+                {editing.vlist.map((v, i) => v.content.trim() ? (
+                  <div className="mt-3" key={i}>
+                    <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</p>
+                    <AdPreview kind={editing.kind as 'html'} content={v.content} format={(editing.format || 'banner') as 'banner'} link_url={v.link || null} name={editing.name} />
                   </div>
-                )}
+                ) : null)}
                 <p className="text-[10px] text-muted-foreground mt-2">{t('ads.previewHint')}</p>
               </div>
               <p className="text-[11px] text-muted-foreground">{t('pt.moderationNote')}</p>

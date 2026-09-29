@@ -1,3 +1,19 @@
+## [v2.64.0] — 2026-09-29
+
+### New — Lote S (complete): ad targeting, interstitial cap, CSV export, multi-variant A/B and course certificate with QR
+- feat: **ad targeting by language/country (S-1, as requested)** — new `ads.target_langs`/`ads.target_countries` columns (comma-separated lists; EMPTY = serve everyone); AdSlot compares them against the interface language and the visitor's country (new `/api/geo` reads `x-vercel-ip-country`/`cf-ipcountry`, cached per session) and only serves matching ads — unknown country only sees ads WITHOUT a country filter; both the partner and admin editors gain an "Ad targeting" section with the two fields and hints
+- feat: **interstitial frequency cap (S-2, as requested)** — new `ads.frequency_cap` column (default 3, 0 = unlimited): at most N interstitials per user/day, counted on-device per ad+day — an AdSense-style breather; "Interstitial daily cap" field in the partner/admin editor
+- feat: **CSV export of statistics (S-3, as requested)** — partner: "Export CSV" button on the stats card (daily series with impressions/clicks/CTR per day) and on the ranking (one row per ad + A/B… variant rows); admin: "Export CSV" button on the management page downloads the ENTIRE ad list (placement, format, status, impressions, clicks, CTR, goal, variants, winner, targeting); files use UTF-8 BOM and `;` (PT-Excel friendly)
+- feat: **A/B testing with more variants (S-4, as requested)** — creative B expanded to UP TO 4 VARIANTS (B…E), each with its own content, link and WEIGHT, plus a relative weight for creative A (`ads.ab_weight`): distribution follows the weight sum (e.g. A=2, B=1 serves A 2× more); per-variant tracking (`variant_stats`) supports indexes 0–19; the ranking shows rows with A/B/C… letters and the "Declare winner" button sets `ads.winner_variant` — AdSlot then ALWAYS serves the winner (clearable)
+- feat: **course certificate with QR in the PDF (S-5, as requested)** — the course certificate "Download PDF" button no longer prints the whole page and opens the dedicated view `/certificate/course/<serial>` (A4 landscape, CARSAI LMS header, name, course, date, serial and a verifiable QR pointing to `/verify/<serial>`), same as the path certificate; public route
+
+### Technical
+- chore: schema v2.64 (idempotent, via "Reparar schema"): `ads.target_langs`, `ads.target_countries`, `ads.frequency_cap` (check ≥0), `ads.ab_weight` (check ≥1), `ads.winner_variant`; schema.sql header now carries `-- Schema version: 2.64`
+- chore: new `/api/geo` endpoint (visitor country from Vercel headers; empty when no header is present — honest degraded behaviour)
+- chore: `/api/data` — `ads` ALLOWED columns widened (target_langs/target_countries/frequency_cap/ab_weight/winner_variant); `ad_impression`/`ad_click` accept variants 0–19; `ad_stats.perAd` returns `winner_variant` and up to 20 variant rows
+- chore: i18n — +22 keys × 8 languages (targeting, cap, CSV, multi A/B, course certificate); i18n-check 0 missing (2734 PT keys)
+- chore: bump 2.64.0 (android-versionCode 26400)
+
 ## [v2.63.0] — 2026-09-29
 
 ### New — Lote R (complete): report preference, simulated receipt, A/B testing, report filters and native app

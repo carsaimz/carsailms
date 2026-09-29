@@ -2,7 +2,7 @@
 -- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
--- Schema version: 2.63
+-- Schema version: 2.64
 -- ============================================================
 
 -- ─── Extensões ────────────────────────────────────────────────
@@ -3497,3 +3497,37 @@ begin
   end if;
 end
 $v263$;
+
+-- ─── S: segmentação de anúncios por idioma/país + limite de frequência ──
+-- target_langs/target_countries: listas separadas por vírgula ('pt,en' /
+-- 'MZ,PT'); VAZIO = servir a todos (sem restrição). O AdSlot compara com o
+-- idioma da interface (lang) e o país do visitante (header x-vercel-ip-country
+-- via /api/geo). frequency_cap: máximo de intersticiais por utilizador/dia
+-- (0 = sem limite; predefinição 3 — "respiro" estilo AdSense).
+alter table ads add column if not exists target_langs text not null default '';
+alter table ads add column if not exists target_countries text not null default '';
+alter table ads add column if not exists frequency_cap integer not null default 3;
+do $v264$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_frequency_cap_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_frequency_cap_check check (frequency_cap >= 0);
+  end if;
+end
+$v264$;
+
+-- ─── S: A/B com mais variantes — peso do criativo A + vencedor declarado ──
+-- ab_weight: peso relativo do criativo A na rotação (cada variante B… tem o
+-- seu peso dentro de variants[i].weight; sem peso = 1, distribuição uniforme).
+-- winner_variant: índice da variante vencedora declarada (0 = A, 1 = B, …);
+-- NULL = teste a decorrer — o AdSlot serve a variante sorteada pelos pesos.
+alter table ads add column if not exists ab_weight integer not null default 1;
+alter table ads add column if not exists winner_variant integer;
+do $v264b$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_ab_weight_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_ab_weight_check check (ab_weight >= 1);
+  end if;
+end
+$v264b$;

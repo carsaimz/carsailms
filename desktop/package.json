@@ -1,7 +1,7 @@
 {
   "name": "carsai-lms-desktop",
   "productName": "Carsai LMS",
-  "version": "2.63.0",
+  "version": "2.64.0",
   "description": "Carsai LMS — Desktop app (Windows) — UI completa embutida — projecto independente Carsai Mozambique",
   "main": "main.js",
   "private": true,

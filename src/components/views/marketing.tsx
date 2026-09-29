@@ -3,7 +3,7 @@
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag, Globe, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
+import { toCSV, downloadCSV } from '@/lib/csv'
 import { useI18n } from '@/lib/i18n'
 import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
@@ -44,7 +45,10 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', vcontent: '', vlink: '' }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '3', target_langs: '', target_countries: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
+
+// v2.64 (S-4): letra da variante — 0 = A, 1 = B, … 19 = T
+const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : String(i + 1) }
 
 // v2.61 (Lote P-5): motivo de denúncia → chave i18n
 const REASON_KEYS: Record<string, string> = {
@@ -95,6 +99,32 @@ export function AdsAdmin() {
   useEffect(() => { load() }, [load])
   useEffect(() => { loadReports(repStatus, repReason, 0, false) }, [loadReports, repStatus, repReason])
 
+  // v2.64 (S-3): exportação CSV da LISTA de anúncios (admin vê tudo) —
+  // uma linha por anúncio com impressões, cliques, CTR, meta e estado
+  const exportAdsCsv = () => {
+    if (!ads?.length) return
+    const rows = ads.map((a) => ({
+      name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind,
+      active: a.is_active ? 'sim' : 'não', status: String((a as { status?: string }).status || ''),
+      impressions: a.impressions, clicks: a.clicks,
+      ctr: Number(a.impressions) > 0 ? Math.round((Number(a.clicks) / Number(a.impressions)) * 1000) / 10 : 0,
+      goal: (a as { impressions_goal?: number | null }).impressions_goal || '',
+      variants: (a.variants || []).length,
+      winner: (a as { winner_variant?: number | null }).winner_variant ?? '',
+      langs: (a as { target_langs?: string | null }).target_langs || '',
+      countries: (a as { target_countries?: string | null }).target_countries || '',
+    }))
+    downloadCSV(`carsai-ads-admin-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, [
+      { key: 'name', label: t('ads.name') }, { key: 'placement', label: t('ads.placement') },
+      { key: 'format', label: t('ads.format') }, { key: 'kind', label: t('ads.kind') },
+      { key: 'active', label: t('c.active') }, { key: 'status', label: 'status' },
+      { key: 'impressions', label: t('ads.colImp') }, { key: 'clicks', label: t('ads.colClicks') },
+      { key: 'ctr', label: t('ads.colCtr') }, { key: 'goal', label: t('ads.goal') },
+      { key: 'variants', label: t('ads.abVariantRow') }, { key: 'winner', label: t('ads.winnerIs') },
+      { key: 'langs', label: t('ads.targetLangs') }, { key: 'countries', label: t('ads.targetCountries') },
+    ]))
+  }
+
   const save = async () => {
     if (!form.name.trim() || !form.content.trim()) return toast.error(t('c.error'))
     setBusy(true)
@@ -106,8 +136,17 @@ export function AdsAdmin() {
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
         // v2.62 (Q-3): meta de impressões (vazio = sem meta)
         impressions_goal: form.impressions_goal ? (Math.max(1, Math.round(Number(form.impressions_goal) || 0)) || null) : null,
-        // v2.63 (R-3): variante B do teste A/B (vazio = só criativo A)
-        variants: form.vcontent.trim() ? [{ content: form.vcontent, link_url: form.vlink.trim() || null }] : [],
+        // v2.64 (S-2): limite diário da intersticial (0 = sem limite)
+        frequency_cap: Math.max(0, Math.round(Number(form.frequency_cap) || 0)),
+        // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
+        target_langs: form.target_langs.trim(),
+        target_countries: form.target_countries.trim().toUpperCase(),
+        // v2.64 (S-4): A/B MULTI — peso do A + variantes B…E com peso
+        ab_weight: Math.max(1, Math.round(Number(form.abw) || 1)),
+        variants: form.vlist.filter((v) => v.content.trim()).map((v) => ({
+          content: v.content, link_url: v.link.trim() || null,
+          weight: Math.max(1, Math.round(Number(v.weight) || 1)),
+        })),
       }
       if (editId) await api.data({ op: 'update', table: 'ads', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'ads', payload })
@@ -157,9 +196,15 @@ export function AdsAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-orange-500" /> {t('ads.title')}</h1>
           <p className="text-muted-foreground mt-1">{t('ads.subtitle')}</p>
         </div>
-        <Button onClick={() => { setEditId(null); setForm(EMPTY_AD); setOpen(true) }} data-testid="ads-create">
-          <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* v2.64 (S-3): exportar a lista de anúncios em CSV */}
+          <Button variant="outline" onClick={exportAdsCsv} disabled={!ads?.length} data-testid="admin-ads-csv">
+            <Download className="w-4 h-4 mr-1.5" /> {t('ads.exportCsv')}
+          </Button>
+          <Button onClick={() => { setEditId(null); setForm(EMPTY_AD); setOpen(true) }} data-testid="ads-create">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
+          </Button>
+        </div>
       </div>
 
       {!ads ? <Loading /> : ads.length === 0 ? <Empty icon={Megaphone} title={t('ads.empty')} /> : (
@@ -248,7 +293,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { const vb = (ad.variants || [])[0]; setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', vcontent: vb?.content || '', vlink: vb?.link_url || '' } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 3), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -340,32 +385,79 @@ export function AdsAdmin() {
               <div><Label>{t('ads.starts')}</Label><Input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('ads.ends')}</Label><Input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} className="mt-1.5" /></div>
             </div>
-            {/* v2.62 (Q-3): meta de impressões da campanha — ao atingir, deixa de ser servido */}
-            <div>
-              <Label>{t('ads.goal')}</Label>
-              <Input type="number" min={1} value={form.impressions_goal} onChange={(e) => setForm({ ...form, impressions_goal: e.target.value })} className="mt-1.5" placeholder={t('ads.goalHint')} data-testid="admin-ad-goal" />
-              <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
-            </div>
-            {/* v2.63 (R-3): teste A/B — criativo B alternativo (rotação 50/50) */}
-            <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="admin-ad-ab">
-              <p className="text-xs font-semibold">{t('ads.abTitle')}</p>
-              <p className="text-[10px] text-muted-foreground">{t('ads.abHint')}</p>
+            {/* v2.62 (Q-3) + v2.64 (S-2): meta + limite diário da intersticial */}
+            <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-[11px]">{t('ads.abVariantB')}</Label>
-                <Textarea rows={3} value={form.vcontent} onChange={(e) => setForm({ ...form, vcontent: e.target.value })} className="mt-1.5 font-mono text-xs"
-                  placeholder={form.kind === 'js' ? '// código JavaScript…' : form.kind === 'text' || form.kind === 'html' ? '<p>criativo B…</p>' : 'data:image/png;base64,…'} />
+                <Label>{t('ads.goal')}</Label>
+                <Input type="number" min={1} value={form.impressions_goal} onChange={(e) => setForm({ ...form, impressions_goal: e.target.value })} className="mt-1.5" placeholder={t('ads.goalHint')} data-testid="admin-ad-goal" />
+                <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
               </div>
-              <div><Label className="text-[11px]">{t('ads.abLinkB')}</Label><Input value={form.vlink} onChange={(e) => setForm({ ...form, vlink: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
+              <div>
+                <Label>{t('ads.freqCap')}</Label>
+                <Input type="number" min={0} value={form.frequency_cap} onChange={(e) => setForm({ ...form, frequency_cap: e.target.value })} className="mt-1.5" data-testid="admin-ad-freqcap" />
+                <p className="text-[10px] text-muted-foreground mt-1">{t('ads.freqCapHint')}</p>
+              </div>
+            </div>
+            {/* v2.64 (S-1): segmentação por idioma/país — vazio = servir a todos */}
+            <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="admin-ad-targeting">
+              <p className="text-xs font-semibold flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-sky-500" /> {t('ads.targetTitle')}</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-[11px]">{t('ads.targetLangs')}</Label>
+                  <Input value={form.target_langs} onChange={(e) => setForm({ ...form, target_langs: e.target.value })} className="mt-1.5" dir="ltr" placeholder="pt, en" data-testid="admin-ad-langs" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetLangsHint')}</p>
+                </div>
+                <div>
+                  <Label className="text-[11px]">{t('ads.targetCountries')}</Label>
+                  <Input value={form.target_countries} onChange={(e) => setForm({ ...form, target_countries: e.target.value })} className="mt-1.5" dir="ltr" placeholder="MZ, PT" data-testid="admin-ad-countries" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetCountriesHint')}</p>
+                </div>
+              </div>
+            </div>
+            {/* v2.63 (R-3) + v2.64 (S-4): teste A/B MULTI — peso do A + variantes */}
+            <div className="rounded-xl border border-dashed p-3 space-y-3" data-testid="admin-ad-ab">
+              <p className="text-xs font-semibold">{t('ads.abTitle')}</p>
+              <p className="text-[10px] text-muted-foreground">{t('ads.abHintMulti')}</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-[11px]">{t('ads.abWeightA')}</Label>
+                  <Input type="number" min={1} value={form.abw} onChange={(e) => setForm({ ...form, abw: e.target.value })} className="mt-1.5" data-testid="admin-ad-abweight" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.abWeightHint')}</p>
+                </div>
+                <div className="flex items-end pb-1 text-[11px] text-muted-foreground">{t('ads.abWeightsNote')}</div>
+              </div>
+              {form.vlist.map((v, i) => (
+                <div key={i} className="rounded-lg bg-secondary/40 p-2.5 space-y-2" data-testid={`admin-ad-variant-${i}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[11px]">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</Label>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <Label className="text-[10px] text-muted-foreground">{t('ads.abWeight')}</Label>
+                        <Input type="number" min={1} value={v.weight} onChange={(e) => setForm({ ...form, vlist: form.vlist.map((x, j) => j === i ? { ...x, weight: e.target.value } : x) })} className="w-16 h-7 text-xs" />
+                      </div>
+                      <Button type="button" size="icon" variant="ghost" className="w-7 h-7 text-rose-500" onClick={() => setForm({ ...form, vlist: form.vlist.filter((_, j) => j !== i) })} aria-label={t('ads.abRemove')} data-testid={`admin-ad-variant-del-${i}`}><Trash2 className="w-3.5 h-3.5" /></Button>
+                    </div>
+                  </div>
+                  <Textarea rows={3} value={v.content} onChange={(e) => setForm({ ...form, vlist: form.vlist.map((x, j) => j === i ? { ...x, content: e.target.value } : x) })} className="font-mono text-xs"
+                    placeholder={form.kind === 'js' ? '// código JavaScript…' : form.kind === 'text' || form.kind === 'html' ? '<p>criativo…</p>' : 'data:image/png;base64,…'} />
+                  <Input value={v.link} onChange={(e) => setForm({ ...form, vlist: form.vlist.map((x, j) => j === i ? { ...x, link: e.target.value } : x) })} placeholder="https://…" />
+                </div>
+              ))}
+              {form.vlist.length < 4 && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, vlist: [...form.vlist, { content: '', link: '', weight: '1' }] })} data-testid="admin-ad-variant-add">
+                  <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('ads.abAdd')}
+                </Button>
+              )}
             </div>
             <div className="rounded-xl bg-secondary/40 p-4">
               <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
               <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
-              {form.vcontent.trim() && (
-                <div className="mt-3">
-                  <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantB')}</p>
-                  <AdPreview kind={form.kind} content={form.vcontent} format={form.format || 'banner'} link_url={form.vlink || null} />
+              {form.vlist.map((v, i) => v.content.trim() ? (
+                <div className="mt-3" key={i}>
+                  <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</p>
+                  <AdPreview kind={form.kind} content={v.content} format={form.format || 'banner'} link_url={v.link || null} />
                 </div>
-              )}
+              ) : null)}
             </div>
             <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
           </div>

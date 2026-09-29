@@ -1,3 +1,19 @@
+## [v2.64.0] — 2026-09-29
+
+### Novo — Lote S (completo): segmentação de anúncios, cap da intersticial, CSV, A/B multi-variante e certificado de curso com QR
+- feat: **segmentação de anúncios por idioma/país (S-1, pedido)** — novas colunas `ads.target_langs`/`ads.target_countries` (listas separadas por vírgula; VAZIO = servir a todos); o AdSlot compara com o idioma da interface e com o país do visitante (novo `/api/geo` lê `x-vercel-ip-country`/`cf-ipcountry`, cache por sessão) e só serve anúncios que correspondam — país desconhecido só vê anúncios SEM filtro de país; o editor do parceiro E do admin ganham a secção "Segmentação de anúncios" com os dois campos e dicas
+- feat: **limite de frequência da intersticial (S-2, pedido)** — nova coluna `ads.frequency_cap` (predefinição 3, 0 = sem limite): no máximo N intersticiais por utilizador/dia, contados no dispositivo por anúncio+dia — "respiro" estilo AdSense; campo "Limite diário da intersticial" no editor do parceiro/admin
+- feat: **exportação CSV das estatísticas (S-3, pedido)** — parceiro: botão "Exportar CSV" no cartão de estatísticas (série diária com impressões/cliques/CTR por dia) e no ranking (linha por anúncio + linhas A/B… por variante); admin: botão "Exportar CSV" na gestão que descarrega TODA a lista de anúncios (local, formato, estado, impressões, cliques, CTR, meta, variantes, vencedor, segmentação); ficheiros com BOM UTF-8 e `;` (Excel PT amigável)
+- feat: **teste A/B com mais variantes (S-4, pedido)** — o criativo B alargou-se a ATÉ 4 VARIANTES (B…E) com conteúdo, link e PESO próprios + peso relativo do criativo A (`ads.ab_weight`): a distribuição segue a soma dos pesos (ex.: A=2, B=1 serve A 2× mais); o tracking por variante (`variant_stats`) suporta índices 0–19; o ranking mostra as linhas com letras A/B/C… e o botão "Declarar vencedor" fixa `ads.winner_variant` — o AdSlot passa a servir SEMPRE o vencedor (removível)
+- feat: **certificado de curso com QR no PDF (S-5, pedido)** — o botão "Descarregar PDF" do certificado de curso deixa de imprimir a página toda e abre a vista dedicada `/certificate/course/<serial>` (A4 paisagem, cabeçalho CARSAI LMS, nome, curso, data, serial e QR verificável que aponta para `/verify/<serial>`), igual ao certificado de trilha; rota pública
+
+### Técnico
+- chore: schema v2.64 (idempotente, via "Reparar schema"): `ads.target_langs`, `ads.target_countries`, `ads.frequency_cap` (check ≥0), `ads.ab_weight` (check ≥1), `ads.winner_variant`; cabeçalho do schema.sql com `-- Schema version: 2.64`
+- chore: novo endpoint `/api/geo` (país do visitante a partir dos headers da Vercel; sem header devolve vazio — comportamento degradado honesto)
+- chore: `/api/data` — colunas ALLOWED de `ads` alargadas (target_langs/target_countries/frequency_cap/ab_weight/winner_variant); `ad_impression`/`ad_click` aceitam variantes 0–19; `ad_stats.perAd` devolve `winner_variant` e até 20 linhas de variante
+- chore: i18n — +22 chaves × 8 idiomas (segmentação, cap, CSV, A/B multi, certificado de curso); i18n-check 0 em falta (2734 chaves PT)
+- chore: bump 2.64.0 (android-versionCode 26400)
+
 ## [v2.63.0] — 2026-09-29
 
 ### Novo — Lote R (completo): preferência de relatório, recibo simulado, teste A/B, filtros de denúncias e app nativo

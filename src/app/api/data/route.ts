@@ -101,7 +101,9 @@ const ALLOWED: Record<string, string[]> = {
   // v2.62 (Q-3): impressions_goal — meta de impressões da campanha
   // v2.63 (R-3): variants — criativos alternativos para teste A/B
   // (variant_stats NÃO é escrita por clientes — só pelo tracking no servidor)
-  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants'],
+  // v2.64 (S): segmentação idioma/país + cap da intersticial + A/B multi
+  // (ab_weight/winner_variant — o vencedor só o dono/admin declaram)
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'frequency_cap', 'ab_weight', 'winner_variant'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
@@ -374,9 +376,9 @@ async function handleData(req: NextRequest) {
             } else {
               await db().from('ad_stats_daily').insert({ ad_id: adId, day, impressions: col === 'impressions' ? 1 : 0, clicks: col === 'clicks' ? 1 : 0 } as never)
             }
-            // v2.63 (R-3): teste A/B — contagem por variante em ads.variant_stats
-            // ("0" = criativo A, "1" = criativo B; cap de sanidade 10M)
-            const vIdx = Math.max(0, Math.min(1, Number(rp.variant ?? 0) || 0))
+            // v2.63 (R-3): contagem por variante em ads.variant_stats
+            // v2.64 (S-4): A/B MULTI — índices 0..19 (cap de sanidade por variante 10M)
+            const vIdx = Math.max(0, Math.min(19, Number(rp.variant ?? 0) || 0))
             const curV = await db().from('ads').select('variant_stats').eq('id', adId).maybeSingle()
             const vstats: Record<string, { imp: number; clk: number }> = { ...(((curV.data as { variant_stats?: Record<string, { imp: number; clk: number }> } | null)?.variant_stats) || {}) }
             const v0 = vstats[String(vIdx)] || { imp: 0, clk: 0 }
@@ -396,13 +398,13 @@ async function handleData(req: NextRequest) {
       if (rawOp === 'ad_stats') {
         if (!uid) return deny('Sessão necessária')
         const periodDays = Math.max(0, Math.min(365, Number(rp.period ?? 0) || 0))
-        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at, variant_stats')
+        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at, variant_stats, winner_variant')
         if (!isAdmin) {
           const partner = await partnerRowFor()
           if (!partner) return deny('Apenas parceiros e administradores')
           q = q.eq('created_by', uid)
         }
-        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null; variant_stats?: Record<string, { imp: number; clk: number }> | null }[]) || [])
+        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null; variant_stats?: Record<string, { imp: number; clk: number }> | null; winner_variant?: number | null }[]) || [])
         const ids = rows.map((r) => r.id)
         const impressions = rows.reduce((s, r) => s + (Number(r.impressions) || 0), 0)
         const clicks = rows.reduce((s, r) => s + (Number(r.clicks) || 0), 0)
@@ -446,8 +448,10 @@ async function handleData(req: NextRequest) {
           clicks: Number(rank[r.id]?.clicks || 0),
           ctr: Number(rank[r.id]?.impressions) > 0 ? Math.round((Number(rank[r.id]?.clicks) / Number(rank[r.id]?.impressions)) * 1000) / 10 : 0,
           // v2.63 (R-3): comparação A/B — imp/clk por variante + CTR de cada
+          // v2.64 (S-4): até 20 variantes (0 = A, 1 = B, …) + vencedor declarado
+          winner_variant: r.winner_variant ?? null,
           variants: r.variant_stats && Object.keys(r.variant_stats).length
-            ? Object.entries(r.variant_stats).slice(0, 2).map(([k, v]) => ({
+            ? Object.entries(r.variant_stats).slice(0, 20).map(([k, v]) => ({
                 variant: k, impressions: Number(v?.imp || 0), clicks: Number(v?.clk || 0),
                 ctr: Number(v?.imp) > 0 ? Math.round((Number(v?.clk || 0) / Number(v?.imp)) * 1000) / 10 : 0,
               }))

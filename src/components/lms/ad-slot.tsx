@@ -10,6 +10,9 @@
 // v2.62 (Lote Q): anúncios ADAPTATIVOS — margens POR DENTRO (padding interno:
 // texto/HTML nunca tocam nem são cortados pelas bordas) e POR FORA (my-5 no
 // invólucro: o anúncio não cola com as secções vizinhas em nenhum local).
+// v2.64 (Lote S): segmentação por idioma/país (target_langs/target_countries
+// via /api/geo) · limite de frequência da intersticial (N/dia por utilizador) ·
+// A/B MULTI (3+ criativos com pesos e vencedor declarado).
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Flag } from 'lucide-react'
@@ -117,6 +120,40 @@ function AdChip({ sponsored = false }: { sponsored?: boolean }) {
   )
 }
 
+/** v2.64 (S-1): correspondência de segmentação — listas separadas por vírgula
+ *  ('pt,en' / 'MZ,PT'); VAZIO = sem restrição (serve a todos). Idioma: código
+ *  da interface, comparado também pela base ('pt' cobre 'pt-BR'); país: ISO 2
+ *  letras, case-insensitive — país desconhecido só vê anúncios SEM filtro. */
+function matchesTargeting(ad: Ad, lang: string, country: string): boolean {
+  const langs = String(ad.target_langs || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  if (langs.length > 0) {
+    const loc = (lang || '').toLowerCase()
+    const base = loc.split('-')[0]
+    if (!loc || !langs.some((l) => l === loc || l === base || l.split('-')[0] === base)) return false
+  }
+  const cts = String(ad.target_countries || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
+  if (cts.length > 0 && (!country || !cts.includes(country.toUpperCase()))) return false
+  return true
+}
+
+/** v2.64 (S-4): escolha da variante do criativo — vencedor declarado serve
+ *  sempre (0 = A, 1 = B, …); caso contrário, sorteio PONDERADO entre A
+ *  (peso ab_weight) e as variantes com conteúdo (peso de cada item; sem
+ *  peso = 1 → distribuição uniforme, compatível com o 50/50 antigo). */
+function pickVariant(chosen: Ad): number {
+  const vs = chosen.variants || []
+  const winner = chosen.winner_variant === null || chosen.winner_variant === undefined ? null : Number(chosen.winner_variant)
+  if (winner !== null && Number.isInteger(winner) && winner >= 0 && winner <= vs.length
+    && (winner === 0 || !!vs[winner - 1]?.content)) return winner
+  const pool: { idx: number; weight: number }[] = [{ idx: 0, weight: Math.max(1, Math.round(Number(chosen.ab_weight) || 1)) }]
+  vs.forEach((v, i) => { if (v && v.content) pool.push({ idx: i + 1, weight: Math.max(1, Math.round(Number(v.weight) || 1)) }) })
+  if (pool.length === 1) return 0
+  const total = pool.reduce((s, p) => s + p.weight, 0)
+  let rnd = Math.random() * total
+  for (const p of pool) { rnd -= p.weight; if (rnd < 0) return p.idx }
+  return 0
+}
+
 /** v2.61 (Lote P-5): diálogo de denúncia de anúncio — motivo + nota opcional */
 function AdReportDialog({ adId, open, onClose }: { adId: string; open: boolean; onClose: () => void }) {
   const { t } = useI18n()
@@ -177,7 +214,7 @@ function AdReportLink({ onReport }: { onReport: () => void }) {
 export function AdSlot({ placement, className, label = true, testid }: {
   placement: string; className?: string; label?: boolean; testid?: string
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { cosmetics } = useApp()
   // v2.60: VIP nunca vê anúncios — para qualquer local e qualquer formato
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
@@ -185,29 +222,56 @@ export function AdSlot({ placement, className, label = true, testid }: {
   const [interOpen, setInterOpen] = useState(false)
   const [repOpen, setRepOpen] = useState(false)
   const shownFor = useRef<string | null>(null)
-  // v2.63 (R-3): variante A/B escolhida — 0 = criativo A, 1 = criativo B
+  // v2.63 (R-3): variante A/B escolhida — 0 = criativo A, 1 = B, … (v2.64: multi)
   const [variant, setVariant] = useState(0)
+  // v2.64 (S-1): país do visitante via /api/geo (cache por sessão) — os
+  // anúncios só são buscados DEPOIS da tentativa de geo (para o filtro de
+  // país valer à primeira; sem header de geo o país fica '' = sem filtro)
+  const [country, setCountry] = useState('')
+  const [geoReady, setGeoReady] = useState(false)
+  useEffect(() => {
+    let alive = true
+    // leitura síncrona do storage adiada para microtask (react-hooks/set-state-in-effect)
+    Promise.resolve().then(() => {
+      if (!alive) return
+      try {
+        const c = sessionStorage.getItem('carsai_geo_country')
+        if (c !== null) { setCountry(c); setGeoReady(true); return }
+      } catch { /* storage indisponível */ }
+      fetch('/api/geo').then((r) => r.json()).then((j) => {
+        if (!alive) return
+        const c = String((j as { country?: string }).country || '').toUpperCase().slice(0, 2)
+        try { sessionStorage.setItem('carsai_geo_country', c) } catch { /* ignora */ }
+        setCountry(c)
+      }).catch(() => { /* geo é best-effort */ }).finally(() => { if (alive) setGeoReady(true) })
+    })
+    return () => { alive = false }
+  }, [])
 
   // anúncios antigos sem format → 'banner'
   const format: 'banner' | 'interstitial' | 'native' =
     ad?.format === 'interstitial' || ad?.format === 'native' ? ad.format : 'banner'
 
-  // criativo efectivo conforme a variante (A = linha, B = variants[0])
+  // criativo efectivo conforme a variante (0 = A = linha; 1+ = variants[i-1])
   const creative: Ad = React.useMemo(() => {
     if (!ad) return ad as unknown as Ad
-    const vb = (ad.variants || [])[0]
-    if (variant === 1 && vb && vb.content) return { ...ad, content: vb.content, link_url: vb.link_url ?? ad.link_url }
+    const vb = variant > 0 ? (ad.variants || [])[variant - 1] : null
+    if (vb && vb.content) return { ...ad, content: vb.content, link_url: vb.link_url ?? ad.link_url }
     return ad
   }, [ad, variant])
 
   useEffect(() => {
     // v2.60: VIP não busca anúncios (o guard de render abaixo esconde tudo)
-    if (isVip) return
+    // v2.64 (S-1): espera o geo (país) para o filtro de segmentação valer à
+    // primeira; um anúncio segmentado por idioma/país não desperdiça impressão
+    if (isVip || !geoReady) return
     let alive = true
     api.data<Ad[]>({ op: 'select', table: 'ads', filters: [{ op: 'eq', col: 'placement', val: placement }], limit: 20 })
       .then((r) => {
         if (!alive) return
-        const live = ((r.data as unknown as Ad[]) || []).filter(isLive)
+        const live = ((r.data as unknown as Ad[]) || [])
+          .filter(isLive)
+          .filter((a) => matchesTargeting(a, lang, country)) // v2.64 (S-1)
         // v2.61 (Lote P-2): rotação ponderada — priority maior aparece mais vezes;
         // entre iguais, sorteio uniforme (estilo AdSense, roda a cada carregamento)
         const weights = live.map((a) => Math.max(0, Number(a.priority) || 0) + 1)
@@ -218,14 +282,14 @@ export function AdSlot({ placement, className, label = true, testid }: {
           for (let i = 0; i < live.length; i++) { rnd -= weights[i]; if (rnd < 0) { pick = live[i]; break } }
         }
         const chosen = pick || live[live.length - 1] || null
-        // v2.63 (R-3): teste A/B — com criativo B definido, divide 50/50
-        const hasB = !!(chosen && (chosen.variants || [])[0]?.content)
-        setVariant(hasB ? (Math.random() < 0.5 ? 0 : 1) : 0)
+        // v2.64 (S-4): A/B MULTI — vencedor declarado serve sempre; caso
+        // contrário, sorteio ponderado entre A (ab_weight) e variantes (peso)
+        setVariant(chosen ? pickVariant(chosen) : 0)
         setAd(chosen)
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [placement, isVip])
+  }, [placement, isVip, geoReady, country, lang])
 
   // impressão: banner/native contam ao montar; interstitial conta ao ABRIR
   useEffect(() => {
@@ -237,12 +301,22 @@ export function AdSlot({ placement, className, label = true, testid }: {
   }, [ad, format, isVip, variant])
 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s
+  // v2.64 (S-2): LIMITE DE FREQUÊNCIA — máximo frequency_cap por utilizador/dia
+  // (0 = sem limite; predefinição 3), contagem local por anúncio+dia — "respiro"
+  // estilo AdSense: ao atingir o cap, a intersticial não abre mais nesse dia
   useEffect(() => {
     if (!ad || isVip || format !== 'interstitial') return
-    const key = `ad_interstitial_seen_${placement}`
-    try { if (sessionStorage.getItem(key)) return } catch { /* storage indisponível */ }
+    const cap = Math.max(0, Math.round(Number(ad.frequency_cap ?? 3)))
+    const dayKey = `ad_intst_${ad.id}_${new Date().toISOString().slice(0, 10)}`
+    try {
+      if (cap > 0 && Number(localStorage.getItem(dayKey) || 0) >= cap) return
+      if (sessionStorage.getItem(`ad_interstitial_seen_${placement}`)) return
+    } catch { /* storage indisponível */ }
     const timer = setTimeout(() => {
-      try { sessionStorage.setItem(key, '1') } catch { /* ignora */ }
+      try {
+        sessionStorage.setItem(`ad_interstitial_seen_${placement}`, '1')
+        localStorage.setItem(dayKey, String(Number(localStorage.getItem(dayKey) || 0) + 1))
+      } catch { /* ignora */ }
       setInterOpen(true)
       trackAd('ad_impression', ad.id, variant)
     }, 2500)

@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.64 — Lote S complete: ad targeting, interstitial cap, CSV export, multi-variant A/B and course certificate with QR (2026-09-29)
+- [x] **Ad targeting by language/country (S-1)**: `ads.target_langs`/`target_countries` (empty = everyone); AdSlot cross-checks the interface language and the visitor's country (`/api/geo` → `x-vercel-ip-country`, session-cached); unknown country only sees ads without a country filter; fields in the partner and admin editors
+- [x] **Interstitial frequency cap (S-2)**: `ads.frequency_cap` (default 3, 0 = unlimited) — at most N per user/day, counted on-device per ad+day (AdSense-style breather); field in the editor
+- [x] **CSV export (S-3)**: partner exports the daily series and the ranking (with variants); admin exports the full ad list (impressions, clicks, CTR, goal, winner, targeting); UTF-8 BOM + `;` for Excel
+- [x] **Multi-variant A/B (S-4)**: up to 4 variants (B…E) with content/link/weight + creative A weight; distribution follows the weight sum; per-variant tracking 0–19; ranking with A/B/C… letters and "Declare winner" (AdSlot then always serves the winner, clearable)
+- [x] **Course certificate with QR in the PDF (S-5)**: "Download PDF" opens `/certificate/course/<serial>` (A4 landscape, verifiable QR → `/verify/<serial>`) instead of printing the whole page; public route
+- [x] i18n: 22 new keys × 8 languages — 0 missing (2734 PT keys)
+
 ### v2.63 — Lote R complete + Repair schema fetches from the repo + analytics charts fixed (2026-09-29)
 - [x] **Repair schema fetches from the REPO (owner request)**: `apply_schema` now tries the GitHub `supabase/schema.sql` FIRST (main branch; optional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configurable) and only falls back to the deploy bundle — the applied schema can no longer be stale; the response and the Admin → DB card show the SOURCE and VERSION ("From the repository (GitHub) · v2.63") and the new `schema_info` op reports the state without writing
 - [x] **Analytics charts fixed ("não vejo gráficos")**: the `analytics` op used `Promise.all` over 10 tables — ONE missing table killed ALL charts; now each query fails in isolation and the page shows the real cause
@@ -353,12 +361,19 @@
 - [x] **Admin report filters/pagination** — status (all/open/resolved) × reason (4) + filter counter + "Show more" (20 per page)
 - [x] **Ads in the native app** — ad links open in the system browser via the Cordova InAppBrowser; interstitial/report/tracking already work in the app screens
 
-### 📦 Lote S — proposed for the next release
-- [ ] **Ad targeting by language/country** — serve ads according to the visitor's interface language/country (langs/countries field on the ad)
-- [ ] **Interstitial frequency cap** — at most N per user/day (user breathing room, AdSense-style)
-- [ ] **CSV export of statistics** — partner and admin download the daily/perAd series as CSV
-- [ ] **A/B with more variants** — 3+ creatives with configurable distribution and a winner toggle
-- [ ] **Certificates with QR in the PDF** — verifiable QR on the downloaded certificate (beyond the serial at /verify)
+### 📦 Lote S — completed in v2.64.0 ✔️
+- [x] **Ad targeting by language/country** — `target_langs`/`target_countries` on the ad, cross-checked with the interface language and the visitor's country via `/api/geo`
+- [x] **Interstitial frequency cap** — at most N per user/day (`frequency_cap`, default 3, counted on-device)
+- [x] **CSV export of statistics** — partner (daily series + ranking with variants) and admin (full list)
+- [x] **A/B with more variants** — up to 4 variants with configurable weights and a declarable winner
+- [x] **Certificates with QR in the PDF** — `/certificate/course/<serial>` with verifiable QR
+
+### 📦 Lote T — proposed for the next release
+- [ ] **Device/platform targeting** — serve ads only in the native app (Cordova) or only in the browser
+- [ ] **Monthly partner report in PDF** — printable summary with a 30-day chart (beyond email/notification)
+- [ ] **Segmented preview** — admin/partner simulate "what an MZ visitor sees in en" before approving
+- [ ] **Frequency cap for banner/native too** — per-user/day limit per ad beyond the interstitial
+- [ ] **Public certificate verification with course data** — `/verify/<serial>` shows workload and final grades (instructor opt-in)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

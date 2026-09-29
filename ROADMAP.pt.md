@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.64 — Lote S completo: segmentação de anúncios, cap da intersticial, CSV, A/B multi-variante e certificado de curso com QR (2026-09-29)
+- [x] **Segmentação por idioma/país (S-1)**: `ads.target_langs`/`target_countries` (vazio = todos); o AdSlot cruza com o idioma da interface e o país do visitante (`/api/geo` → `x-vercel-ip-country`, cache por sessão); país desconhecido só vê anúncios sem filtro de país; campos no editor do parceiro e do admin
+- [x] **Limite de frequência da intersticial (S-2)**: `ads.frequency_cap` (predefinição 3, 0 = sem limite) — no máximo N por utilizador/dia, contados no dispositivo por anúncio+dia (respiro estilo AdSense); campo no editor
+- [x] **Exportação CSV (S-3)**: parceiro exporta a série diária e o ranking (com variantes); admin exporta a lista completa de anúncios (impressões, cliques, CTR, meta, vencedor, segmentação); BOM UTF-8 + `;` para Excel
+- [x] **A/B multi-variante (S-4)**: até 4 variantes (B…E) com conteúdo/link/peso + peso do criativo A; distribuição pela soma dos pesos; tracking por variante 0–19; ranking com letras A/B/C… e "Declarar vencedor" (o AdSlot passa a servir sempre o vencedor, removível)
+- [x] **Certificado de curso com QR no PDF (S-5)**: botão "Descarregar PDF" abre `/certificate/course/<serial>` (A4 paisagem, QR verificável → `/verify/<serial>`) em vez de imprimir a página toda; rota pública
+- [x] i18n: 22 chaves novas × 8 idiomas — 0 em falta (2734 chaves PT)
+
 ### v2.63 — Lote R completo + Reparar schema busca do repo + gráficos das analíticas corrigidos (2026-09-29)
 - [x] **Reparar schema busca do REPO (pedido do dono)**: o `apply_schema` tenta PRIMEIRO o `supabase/schema.sql` do GitHub (main; token opcional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configuráveis) e só cai no bundle do deploy como fallback — o schema aplicado nunca mais fica velho; a resposta e o cartão Admin → BD mostram a FONTE e a VERSÃO ("Do repositório (GitHub) · v2.63") e a op `schema_info` dá o estado sem escrever nada
 - [x] **Gráficos das analíticas corrigidos (pedido "não vejo gráficos")**: a op `analytics` usava `Promise.all` sobre 10 tabelas — UMA em falta derrubava TODOS os gráficos; agora cada consulta falha isoladamente e a página mostra a causa real
@@ -545,12 +553,19 @@
 - [x] **Filtros/paginação de denúncias no admin** — estado (todas/abertas/resolvidas) × motivo (4) + contador do filtro + "Mostrar mais" (20/página)
 - [x] **Painel de anúncios no app nativo** — links dos anúncios abrem no browser do sistema via InAppBrowser do Cordova; interstitial/denúncia/tracking já funcionam nas telas da app
 
-### 📦 Lote S — proposta para a próxima entrega
-- [ ] **Segmentação de anúncios por idioma/país** — servir anúncios conforme o idioma da interface/país do visitante (campo langs/países no anúncio)
-- [ ] **Limite de frequência da intersticial** — no máximo N por utilizador/dia (respiro ao utilizador, style AdSense)
-- [ ] **Exportação CSV das estatísticas** — parceiro e admin descarregam as séries diárias/perAd em CSV
-- [ ] **A/B com mais variantes** — 3+ criativos com distribuição configurável e declarar vencedor
-- [ ] **Certificados com QR no PDF** — QR verificável no certificado descarregado (além do serial em /verify)
+### 📦 Lote S — concluído na v2.64.0 ✔️
+- [x] **Segmentação de anúncios por idioma/país** — `target_langs`/`target_countries` no anúncio, cruzados com o idioma da interface e o país do visitante via `/api/geo`
+- [x] **Limite de frequência da intersticial** — máximo N por utilizador/dia (`frequency_cap`, predefinição 3, contagem no dispositivo)
+- [x] **Exportação CSV das estatísticas** — parceiro (série diária + ranking com variantes) e admin (lista completa)
+- [x] **A/B com mais variantes** — até 4 variantes com pesos configuráveis e vencedor declarável
+- [x] **Certificados com QR no PDF** — `/certificate/course/<serial>` com QR verificável
+
+### 📦 Lote T — proposta para a próxima entrega
+- [ ] **Segmentação por dispositivo/plataforma** — servir anúncios só na app nativa (Cordova) ou só no navegador
+- [ ] **Relatório mensal do parceiro em PDF** — resumo imprimível com gráfico de 30 dias (além do e-mail/notificação)
+- [ ] **Pré-visualização segmentada** — o admin/parceiro simula "o que vê um visitante de MZ em en" antes de aprovar
+- [ ] **Cap de frequência também em banner/nativo** — limite por utilizador/dia por anúncio além da intersticial
+- [ ] **Verificação pública do certificado com dados do curso** — `/verify/<serial>` mostra carga horária e notas finais (opt-in do formador)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

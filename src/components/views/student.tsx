@@ -1985,7 +1985,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
 // ─── Certificados ────────────────────────────────────────────
 export function CertificatesPage() {
   const { t } = useI18n()
-  const { profile } = useApp()
+  const { profile, navigate } = useApp()
   const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
 
@@ -2043,7 +2043,9 @@ export function CertificatesPage() {
                     </div>
                   </div>
                 )}
-                <Button variant="outline" size="sm" className="w-full" onClick={() => window.print()}>
+                {/* v2.64 (S-5): PDF dedicado — abre a vista imprimível A4 paisagem
+                    com QR verificável (igual ao certificado de trilha) */}
+                <Button variant="outline" size="sm" className="w-full" onClick={() => navigate(`certificate/course/${encodeURIComponent(c.serial)}`)} data-testid="student-cert-pdf">
                   <Printer className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
                 </Button>
               </CardContent>
@@ -2051,6 +2053,95 @@ export function CertificatesPage() {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ─── v2.64 — S-5: certificado de CURSO em PDF (/certificate/course/<serial>) ──
+// Vista imprimível dedicada (A4 paisagem) com QR verificável — o mesmo fluxo
+// do certificado de trilha (T-3): o botão "Descarregar" abre esta página e o
+// utilizador escolhe "Guardar como PDF" no diálogo do browser. Rota pública
+// (igual a /verify/<serial>): quem tiver o serial consegue verificar/imprimir.
+export function CourseCertificatePrintPage({ serial }: { serial: string }) {
+  const { t } = useI18n()
+  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string } | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [qr, setQr] = useState('')
+
+  useEffect(() => {
+    document.documentElement.classList.add('print-cert')
+    return () => document.documentElement.classList.remove('print-cert')
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string } | null>('verify_certificate', { serial }).then((r) => {
+      if (!alive) return
+      if (r.data && r.data.kind === 'course') setCert(r.data)
+      else setNotFound(true)
+    }).catch(() => alive && setNotFound(true))
+    return () => { alive = false }
+  }, [serial])
+
+  useEffect(() => {
+    if (!cert) return
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 })
+      .then((d) => setQr(d)).catch(() => { /* ignore */ })
+  }, [cert])
+
+  if (notFound) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="course-cert-print-notfound">
+        <Award className="w-12 h-12 mx-auto text-muted-foreground" />
+        <h1 className="text-xl font-bold">{t('pc.printNotFound')}</h1>
+        <p className="text-sm text-muted-foreground font-mono" dir="ltr">{serial}</p>
+      </div>
+    )
+  }
+  if (!cert) return <Loading />
+  const issued = fmtDate(cert.issued_at)
+  return (
+    <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="course-cert-print">
+      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
+        </Button>
+        <Button onClick={() => window.print()} data-testid="course-cert-print-btn">
+          <Printer className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
+        </Button>
+      </div>
+
+      {/* Cartão A4 paisagem */}
+      <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
+        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-5 text-center">
+          <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
+        </div>
+        <div className="px-8 py-8 text-center space-y-4">
+          <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{cert.course}</h1>
+          <p className="text-sm">{t('pc.printAwardedTo')}</p>
+          <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBodyCourse')}</p>
+          <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>
+              <p className="font-semibold">{issued}</p>
+            </div>
+            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printSerial')}</p>
+              <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
+              <p className="text-[10px] text-[#78350f]/60 mt-1">carsailms.vercel.app/verify/{cert.serial}</p>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-orange-500/30 px-8 py-3 flex items-center justify-between text-[10px] text-[#78350f]/70">
+          <span>{t('pc.printVerifyHint')}</span>
+          <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
+        </div>
+      </div>
     </div>
   )
 }

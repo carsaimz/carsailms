@@ -474,11 +474,21 @@ export interface Ad {
   // v2.62 (Lote Q-3): meta de impressões da campanha (null = sem meta) —
   // ao atingir, o anúncio deixa de ser servido e o parceiro recebe alerta
   impressions_goal?: number | null
-  // v2.63 (R-3): teste A/B — criativos alternativos (B) do mesmo anúncio;
+  // v2.63 (R-3): teste A/B — criativos alternativos (B…) do mesmo anúncio;
   // a variante A é o content/link_url da própria linha
-  variants?: { content: string; link_url?: string | null }[] | null
+  // v2.64 (S-4): cada variante tem peso de rotação (sem peso = 1)
+  variants?: { content: string; link_url?: string | null; weight?: number | null }[] | null
   // contagens por variante mantidas pelo servidor ({"0":{imp,clk},"1":{…}})
   variant_stats?: Record<string, { imp: number; clk: number }> | null
+  // v2.64 (Lote S): segmentação por idioma/país ('pt,en' / 'MZ,PT'; vazio = todos)
+  target_langs?: string | null
+  target_countries?: string | null
+  // v2.64 (S-2): máximo de intersticiais por utilizador/dia (0 = sem limite)
+  frequency_cap?: number | null
+  // v2.64 (S-4): peso relativo do criativo A na rotação + vencedor declarado
+  // (índice 0 = A, 1 = B, …; null = teste a decorrer)
+  ab_weight?: number | null
+  winner_variant?: number | null
   created_at?: string
 }
 

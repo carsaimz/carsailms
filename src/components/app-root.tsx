@@ -33,6 +33,7 @@ import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
   StudentMessages, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
+  CourseCertificatePrintPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
@@ -233,6 +234,8 @@ function Router() {
     if (p.startsWith('verify/') && p.length > 'verify/'.length) return <VerifyPage initialSerial={slugFor('verify/')} />
     // v2.51 — T-3: PDF do certificado de trilha (/certificate/path/<serial>)
     if (p.startsWith('certificate/path/') && p.length > 'certificate/path/'.length) return <PathCertificatePrintPage serial={slugFor('certificate/path/')} />
+    // v2.64 — S-5: PDF do certificado de CURSO (/certificate/course/<serial>)
+    if (p.startsWith('certificate/course/') && p.length > 'certificate/course/'.length) return <CourseCertificatePrintPage serial={slugFor('certificate/course/')} />
     // v2.53 — V-4: relatórios do formador em versão imprimível (/reports/print)
     if (p === 'reports/print') return <InstructorReportsPrint />
     switch (p) {
