@@ -577,6 +577,7 @@ export function InstructorCourses() {
         currency: src.currency || 'MZN', level: src.level || 'beginner',
         language: src.language || null, duration: src.duration ? Number(src.duration) : null,
         is_free: !!src.is_free, is_featured: false, thumbnail_base64: src.thumbnail_base64 || null,
+        show_grades_on_verify: !!src.show_grades_on_verify,
         status: 'draft', instructor_id: profile.id,
       } })
       const courseNew = (nr.data as unknown as Course)?.id
@@ -891,6 +892,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         duration: meta.duration ? Number(meta.duration) : null,
         is_free: !!meta.is_free,
         is_featured: !!meta.is_featured,
+        show_grades_on_verify: !!meta.show_grades_on_verify,
         thumbnail_base64: thumb,
         status: meta.status || 'draft',
         instructor_id: profile.id,
@@ -1138,6 +1140,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_free} onCheckedChange={(v) => setMeta({ ...meta, is_free: v })} /> {t('co.free')}</label>
           <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_featured} onCheckedChange={(v) => setMeta({ ...meta, is_featured: v })} /> {t('in.featured')}</label>
+          {/* v2.65 (T-5): opt-in do formador — verificação pública mostra carga horária + nota final */}
+          <label className="flex items-center gap-2 text-sm" title={t('co.showGradesHint')}><Switch checked={!!meta.show_grades_on_verify} onCheckedChange={(v) => setMeta({ ...meta, show_grades_on_verify: v })} data-testid="course-show-grades" /> {t('co.showGradesOnVerify')}</label>
         </div>
         <div><Label>{t('in.courseThumb')}</Label>
           <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">

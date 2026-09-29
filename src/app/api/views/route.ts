@@ -2148,16 +2148,43 @@ async function handleViews(req: NextRequest) {
           }
           const [pr, cr] = await Promise.all([
             C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
-            C.from('courses').select('title, slug').eq('id', cert.course_id).maybeSingle(),
+            C.from('courses').select('title, slug, duration, show_grades_on_verify').eq('id', cert.course_id).maybeSingle(),
           ])
+          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null } | null) || null
+          // v2.65 (T-5): dados do curso na verificação pública — carga horária
+          // (horas declaradas) e nota final (média das MELHORES tentativas de
+          // quiz do curso) APENAS quando o formador/admin activou o opt-in
+          let workload: number | null = null
+          let final_grade: number | null = null
+          if (course) {
+            const dur = Number(course.duration || 0)
+            if (dur > 0) workload = dur
+            if (course.show_grades_on_verify) {
+              try {
+                const qz = await C.from('quizzes').select('id').eq('course_id', cert.course_id)
+                const qids = ((qz.data as unknown as { id: string }[]) || []).map((q) => q.id)
+                if (qids.length) {
+                  const at = await C.from('quiz_attempts').select('quiz_id, score').eq('user_id', cert.user_id).in('quiz_id', qids)
+                  const best = new Map<string, number>()
+                  for (const a of ((at.data as unknown as { quiz_id: string; score: number }[]) || [])) {
+                    const s = Number(a.score || 0)
+                    if (!best.has(a.quiz_id) || s > (best.get(a.quiz_id) || 0)) best.set(a.quiz_id, s)
+                  }
+                  if (best.size) final_grade = Math.round((Array.from(best.values()).reduce((s, v) => s + v, 0) / best.size) * 10) / 10
+                }
+              } catch { /* nota é best-effort — nunca derruba a verificação */ }
+            }
+          }
           return NextResponse.json({
             data: {
               serial: cert.serial,
               issued_at: cert.issued_at,
               student: (pr.data as unknown as { full_name: string } | null)?.full_name || '—',
-              course: (cr.data as unknown as { title: string } | null)?.title || '—',
-              course_slug: (cr.data as unknown as { slug: string } | null)?.slug || null,
+              course: course?.title || '—',
+              course_slug: course?.slug || null,
               kind: 'course',
+              workload,
+              final_grade,
             },
           })
         } catch { return NextResponse.json({ data: null }) }

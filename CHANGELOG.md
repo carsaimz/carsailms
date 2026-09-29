@@ -1,4 +1,20 @@
-## [v2.64.0] — 2026-09-29
+## [v2.65.0] — 2026-09-30
+
+### New — Lote T (complete): device targeting, monthly partner report, segmented preview, banner/native cap and richer public certificate verification
+- feat: **ad targeting by device/platform (T-1)** — new `ads.target_device` column (empty = all devices, `native` = Android app only via Cordova, `web` = browser only); the AdSlot detects the platform and only serves matching ads; the partner and admin editors gain a "Device" selector in the targeting section
+- feat: **monthly partner report in PDF (T-2)** — new card in Partner → Ads: pick any of the last 6 months and get a printable summary (`/api/data` `ad_stats` now accepts `payload.month = 'YYYY-MM'` and returns the month's daily series, totals and per-ad ranking from the `ad_stats_daily` buckets) — daily chart (impressions + clicks), totals with CTR, per-ad table and the simulated value (CPM 50 MT); "Print / Save PDF" prints ONLY the report area (shared `body[data-print-target]` print CSS with the invoice)
+- feat: **segmented preview (T-3)** — before submitting, the partner/admin can simulate "what a visitor sees": pick a language (any of the 8 or ANY), a country (2 letters, empty = unknown) and a device (any/native/web); the simulation mirrors the AdSlot rules (new exported `matchesSim`) and shows a green "This visitor WOULD see the ad" or amber "would NOT see" verdict
+- feat: **frequency cap now also for banner/native (T-4)** — `ads.frequency_cap` now applies to the ad's OWN format: banner and native count impressions/day on-device (`ad_fmt_<id>_<date>`) and stop being served when the cap is reached; the interstitial keeps its session+daily gating; idempotent normalisation converts legacy default 3 on banner/native ads to 0 (no limit) and the column default becomes 0 — the daily cap is now opt-in in the editor (labels/hints updated ×8)
+- feat: **public certificate verification with course data (T-5)** — when the instructor/admin enables the new opt-in ("Show workload and grade on public verification" in both course editors), `/verify/<serial>` now also shows the course WORKLOAD (declared hours) and the student's FINAL GRADE (average of the BEST quiz attempt per quiz); without the opt-in the page stays as before — nothing leaks
+- feat: repo hygiene confirmed at the owner's request — the 12 stale `dependabot/*` branches that still carried the 38 old preview images (deleted from main in v2.51) no longer exist; main and every remaining branch have ZERO preview images
+
+### Technical
+- chore: schema v2.65 (idempotent, via "Reparar schema"): `ads.target_device` (check in ('','native','web')), `courses.show_grades_on_verify` (boolean, default false), `frequency_cap` normalisation + default 0; schema.sql header now carries `-- Schema version: 2.65`
+- chore: `/api/data` — `ads` ALLOWED widened (`target_device`), `courses` ALLOWED widened (`show_grades_on_verify`); `ad_stats` gains optional `month` response block (series/totals/perAd for the chosen month)
+- chore: `/api/views` `verify_certificate` — course branch now returns `workload` and `final_grade` (grade computed only when opted in, best-attempt average, fail-safe)
+- chore: i18n — +22 keys × 8 languages (device targeting, segmented preview, monthly report, verification data) + 2 updated values (freqCap/freqCapHint); i18n-check 0 missing (2756 PT keys)
+- chore: bump 2.65.0 (android-versionCode 26500)
+
 
 ### New — Lote S (complete): ad targeting, interstitial cap, CSV export, multi-variant A/B and course certificate with QR
 - feat: **ad targeting by language/country (S-1, as requested)** — new `ads.target_langs`/`ads.target_countries` columns (comma-separated lists; EMPTY = serve everyone); AdSlot compares them against the interface language and the visitor's country (new `/api/geo` reads `x-vercel-ip-country`/`cf-ipcountry`, cached per session) and only serves matching ads — unknown country only sees ads WITHOUT a country filter; both the partner and admin editors gain an "Ad targeting" section with the two fields and hints

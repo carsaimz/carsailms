@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import {
   Handshake, LayoutDashboard, Megaphone, Newspaper, BadgeCheck, Plus, Pencil, Trash2,
   Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3, Trophy, AlertTriangle,
-  Receipt, Printer, FlaskConical,
+  Receipt, Printer, FlaskConical, CalendarDays,
   Globe, Download, Crown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,7 +32,8 @@ const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0
 // v2.60: rótulos dos locais partilhados com o editor do admin
 import { AD_PLACEMENTS } from '@/components/views/marketing'
 // v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter
-import { AdPreview } from '@/components/lms/ad-slot'
+// v2.65 (T-3): simulação de segmentação partilhada com o editor do admin
+import { AdPreview, matchesSim, SIM_LANGS } from '@/components/lms/ad-slot'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface PartnerAd {
@@ -49,6 +50,8 @@ interface PartnerAd {
   // v2.64 (Lote S): segmentação idioma/país + cap da intersticial + A/B multi
   target_langs?: string | null
   target_countries?: string | null
+  // v2.65 (T-1): segmentação por dispositivo ('' = todos | native | web)
+  target_device?: string | null
   frequency_cap?: number | null
   ab_weight?: number | null
   winner_variant?: number | null
@@ -163,13 +166,22 @@ export function PartnerDashboard() {
 
 // ─── Anúncios do parceiro ────────────────────────────────────────
 export function PartnerAds() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { data, reload } = usePartnerOverview()
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
   // v2.64 (S): segmentação + cap da intersticial + A/B MULTI (lista de variantes)
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; frequency_cap: string; target_langs: string; target_countries: string; abw: string; vlist: { content: string; link: string; weight: string }[] } | null>(null)
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; frequency_cap: string; target_langs: string; target_countries: string; device: string; abw: string; vlist: { content: string; link: string; weight: string }[] } | null>(null)
+  // v2.65 (T-3): pré-visualização segmentada — simula o que um visitante vê
+  const [segLang, setSegLang] = useState('*')
+  const [segCountry, setSegCountry] = useState('')
+  const [segDevice, setSegDevice] = useState('*')
+  // v2.65 (T-2): relatório mensal imprimível (série diária + totais + ranking)
+  type MonthData = { series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; perAd: { id: string; name: string; impressions: number; clicks: number; ctr: number }[] }
+  const [repMonth, setRepMonth] = useState(() => new Date().toISOString().slice(0, 7))
+  const [repStats, setRepStats] = useState<MonthData | null>(null)
+  const [repBusy, setRepBusy] = useState(false)
   // v2.61 (Lote P-1): estatísticas diárias + CTR
   // v2.62 (Q-4): ranking por anúncio + período filtrável
   type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; winner_variant?: number | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
@@ -189,6 +201,29 @@ export function PartnerAds() {
     api.data({ op: 'upsert', table: 'user_prefs', payload: { ad_report_freq: v } })
       .then(() => toast.success(t('c.saved')))
       .catch((e) => toast.error(e instanceof Error ? e.message : t('c.error')))
+  }
+
+  // v2.65 (T-2): carrega os baldes diários do mês escolhido (ad_stats.month)
+  const loadReport = useCallback((m: string) => {
+    setRepBusy(true)
+    api.data({ op: 'ad_stats' as unknown as 'select', table: 'ads', payload: { period: 0, month: m } })
+      .then((r) => setRepStats(((r.data as unknown as { month?: MonthData | null })?.month) || null))
+      .catch(() => setRepStats(null))
+      .finally(() => setRepBusy(false))
+  }, [])
+  useEffect(() => { loadReport(repMonth) }, [loadReport, repMonth])
+  // últimos 6 meses (mês corrente primeiro)
+  const monthOptions = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i)
+    return d.toISOString().slice(0, 7)
+  })
+  const monthLabel = (m: string) => {
+    const [y, mo] = m.split('-').map(Number)
+    return new Date(Date.UTC(y, (mo || 1) - 1, 1)).toLocaleDateString(lang || undefined, { month: 'long', year: 'numeric' })
+  }
+  const printMonthly = () => {
+    try { (document.body as { dataset: Record<string, string> }).dataset.printTarget = 'monthly' } catch { /* ignora */ }
+    window.print()
   }
 
   const loadStats = useCallback((period: string) => {
@@ -269,6 +304,8 @@ export function PartnerAds() {
           // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
           target_langs: editing.target_langs.trim(),
           target_countries: editing.target_countries.trim().toUpperCase(),
+          // v2.65 (T-1): segmentação por dispositivo ('' = todos)
+          target_device: editing.device === 'native' || editing.device === 'web' ? editing.device : '',
           // v2.64 (S-4): A/B MULTI — peso do A + variantes B…E com peso
           ab_weight: Math.max(1, Math.round(Number(editing.abw) || 1)),
           variants: editing.vlist.filter((v) => v.content.trim()).map((v) => ({
@@ -306,7 +343,7 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '3', target_langs: '', target_countries: '', abw: '1', vlist: [] }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', abw: '1', vlist: [] }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
@@ -468,13 +505,97 @@ export function PartnerAds() {
         </Select>
       </CardContent></Card>
 
+      {/* v2.65 (T-2): relatório mensal imprimível — resumo do mês escolhido com
+          gráfico diário, totais, ranking por anúncio e valor simulado; PDF via
+          "Guardar como PDF" (só esta área aparece no @media print) */}
+      <Card className="py-0 border-violet-500/30" data-testid="partner-monthly-report"><CardContent className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm flex items-center gap-2"><CalendarDays className="w-4 h-4 text-violet-500" /> {t('ads.monthlyTitle')}</h3>
+          <div className="flex items-center gap-2">
+            <Select value={repMonth} onValueChange={setRepMonth}>
+              <SelectTrigger className="h-8 w-44 text-xs" data-testid="partner-monthly-select"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {monthOptions.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" onClick={printMonthly} data-testid="partner-monthly-print">
+              <Printer className="w-3.5 h-3.5 mr-1.5" /> {t('ads.monthlyPrint')}
+            </Button>
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-1">{t('ads.monthlyHint')}</p>
+        <div id="ad-monthly-print" className="mt-3 rounded-xl border p-4 text-xs space-y-3">
+          <div className="flex items-center justify-between gap-2 border-b pb-2">
+            <div>
+              <p className="font-bold text-sm">Carsai LMS</p>
+              <p className="text-muted-foreground">{t('ads.monthlySub')}</p>
+            </div>
+            <div className="text-right">
+              <p className="font-semibold">{data.partner.name}</p>
+              <p className="text-muted-foreground">{monthLabel(repMonth)}</p>
+            </div>
+          </div>
+          {repBusy ? (
+            <p className="text-center text-muted-foreground py-4"><Loader2 className="w-4 h-4 animate-spin inline-block mr-1.5" />{t('c.loading')}</p>
+          ) : !repStats || (repStats.totals.impressions === 0 && repStats.totals.clicks === 0) ? (
+            <p className="text-center text-muted-foreground py-4">{t('ads.monthlyEmpty')}</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{fmtNum(repStats.totals.impressions)}</p><p className="text-[10px] text-muted-foreground">{t('pt.impressions')}</p></div>
+                <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{fmtNum(repStats.totals.clicks)}</p><p className="text-[10px] text-muted-foreground">{t('pt.clicks')}</p></div>
+                <div className="rounded-lg bg-secondary/50 p-2 text-center"><p className="text-base font-bold">{String(repStats.totals.ctr).replace('.', ',')}%</p><p className="text-[10px] text-muted-foreground">{t('ads.colCtr')}</p></div>
+              </div>
+              {/* gráfico diário do mês (impressões + cliques) */}
+              <div className="flex items-end gap-0.5 h-20" data-testid="partner-monthly-chart">
+                {repStats.series.map((s) => {
+                  const max = Math.max(...repStats.series.map((x) => Math.max(x.impressions, 1)))
+                  const hi = Math.max(3, Math.round((s.impressions / max) * 100))
+                  const hc = s.clicks > 0 ? Math.max(8, Math.round((s.clicks / max) * 100)) : 0
+                  return (
+                    <div key={s.day} className="flex-1 h-full flex flex-col justify-end items-center gap-0.5" title={`${s.day.slice(8, 10)}: ${s.impressions} · ${s.clicks}`}>
+                      <div className="w-full max-w-5 rounded-t bg-amber-500/80" style={{ height: `${hc}%` }} />
+                      <div className="w-full max-w-5 rounded-t bg-violet-500/70" style={{ height: `${hi}%` }} />
+                    </div>
+                  )
+                })}
+              </div>
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b">
+                    <th className="py-1 pr-2 font-semibold">{t('ads.colAd')}</th>
+                    <th className="py-1 pr-2 font-semibold text-right">{t('ads.colImp')}</th>
+                    <th className="py-1 pr-2 font-semibold text-right">{t('ads.colClicks')}</th>
+                    <th className="py-1 font-semibold text-right">{t('ads.colCtr')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {repStats.perAd.filter((r) => r.impressions > 0 || r.clicks > 0).map((r) => (
+                    <tr key={r.id} className="border-b last:border-0">
+                      <td className="py-1 pr-2 max-w-40 truncate">{r.name}</td>
+                      <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
+                      <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
+                      <td className="py-1 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
+                    </tr>
+                  ))}
+                  {!repStats.perAd.some((r) => r.impressions > 0 || r.clicks > 0) && (
+                    <tr><td colSpan={4} className="py-2 text-center text-muted-foreground">{t('ads.monthlyEmpty')}</td></tr>
+                  )}
+                </tbody>
+              </table>
+              <p className="text-[10px] text-muted-foreground border-t pt-2">{t('ads.monthlyValue').replace('{value}', fmtMoney(Math.round((repStats.totals.impressions / 1000) * INVOICE_CPM), 'MZN')).replace('{cpm}', fmtMoney(INVOICE_CPM, 'MZN'))}</p>
+            </>
+          )}
+        </div>
+      </CardContent></Card>
+
       {/* v2.63 (R-2): recibo/factura SIMULADA da campanha — imprimível (PDF via
           "Guardar como PDF" do sistema); nada é cobrado, valores estimados */}
       {stats && (
         <Card className="py-0" data-testid="partner-invoice"><CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-sm flex items-center gap-2"><Receipt className="w-4 h-4 text-sky-500" /> {t('ads.invoiceTitle')}</h3>
-            <Button size="sm" variant="outline" onClick={() => window.print()} data-testid="partner-invoice-print">
+            <Button size="sm" variant="outline" onClick={() => { try { (document.body as { dataset: Record<string, string> }).dataset.printTarget = 'invoice' } catch { /* ignora */ } window.print() }} data-testid="partner-invoice-print">
               <Printer className="w-3.5 h-3.5 mr-1.5" /> {t('ads.invoicePrint')}
             </Button>
           </div>
@@ -591,7 +712,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const a2 = a; setEditing({ id: a2.id, name: a2.name, placement: a2.placement, format: a2.format || 'banner', kind: a2.kind, content: a2.content, link_url: a2.link_url || '', priority: Number(a2.priority) || 0, starts_at: a2.starts_at ? String(a2.starts_at).slice(0, 16) : '', ends_at: a2.ends_at ? String(a2.ends_at).slice(0, 16) : '', impressions_goal: a2.impressions_goal ? String(a2.impressions_goal) : '', frequency_cap: String(a2.frequency_cap ?? 3), target_langs: a2.target_langs || '', target_countries: a2.target_countries || '', abw: String(a2.ab_weight ?? 1), vlist: (a2.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const a2 = a; setEditing({ id: a2.id, name: a2.name, placement: a2.placement, format: a2.format || 'banner', kind: a2.kind, content: a2.content, link_url: a2.link_url || '', priority: Number(a2.priority) || 0, starts_at: a2.starts_at ? String(a2.starts_at).slice(0, 16) : '', ends_at: a2.ends_at ? String(a2.ends_at).slice(0, 16) : '', impressions_goal: a2.impressions_goal ? String(a2.impressions_goal) : '', frequency_cap: String(a2.frequency_cap ?? 0), target_langs: a2.target_langs || '', target_countries: a2.target_countries || '', device: a2.target_device || '', abw: String(a2.ab_weight ?? 1), vlist: (a2.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -693,6 +814,19 @@ export function PartnerAds() {
                     <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetCountriesHint')}</p>
                   </div>
                 </div>
+                {/* v2.65 (T-1): segmentação por dispositivo/plataforma */}
+                <div>
+                  <Label className="text-[11px]">{t('ads.targetDevice')}</Label>
+                  <Select value={editing.device || 'all'} onValueChange={(v) => setEditing({ ...editing, device: v === 'all' ? '' : v })}>
+                    <SelectTrigger className="mt-1" data-testid="partner-ad-device"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('ads.deviceAll')}</SelectItem>
+                      <SelectItem value="native">{t('ads.deviceNative')}</SelectItem>
+                      <SelectItem value="web">{t('ads.deviceWeb')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetDeviceHint')}</p>
+                </div>
               </div>
               {/* v2.63 (R-3) + v2.64 (S-4): teste A/B MULTI — criativo A com peso
                   e até 4 variantes (B…E) com conteúdo, link e peso próprios;
@@ -732,7 +866,9 @@ export function PartnerAds() {
                   </Button>
                 )}
               </div>
-              {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter */}
+              {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter
+                  v2.65 (T-3): pré-visualização SEGMENTADA — simula o que um visitante
+                  do idioma/país/dispositivo escolhido veria (espelha o AdSlot) */}
               <div className="rounded-xl bg-secondary/40 p-4" data-testid="partner-ad-preview">
                 <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
                 <AdPreview kind={editing.kind as 'html'} content={editing.content} format={(editing.format || 'banner') as 'banner'} link_url={editing.link_url || null} name={editing.name} />
@@ -742,6 +878,45 @@ export function PartnerAds() {
                     <AdPreview kind={editing.kind as 'html'} content={v.content} format={(editing.format || 'banner') as 'banner'} link_url={v.link || null} name={editing.name} />
                   </div>
                 ) : null)}
+                <div className="mt-3 rounded-lg border bg-background/60 p-3 space-y-2" data-testid="partner-ad-segpreview">
+                  <p className="text-xs font-semibold">{t('ads.segPrevTitle')}</p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <div>
+                      <Label className="text-[10px]">{t('ads.segPrevLang')}</Label>
+                      <Select value={segLang} onValueChange={setSegLang}>
+                        <SelectTrigger className="mt-1 h-8 text-xs" data-testid="partner-seg-lang"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="*">{t('ads.segPrevAny')}</SelectItem>
+                          {SIM_LANGS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-[10px]">{t('ads.segPrevCountry')}</Label>
+                      <Input value={segCountry} onChange={(e) => setSegCountry(e.target.value)} className="mt-1 h-8 text-xs uppercase" maxLength={2} dir="ltr" placeholder="MZ" data-testid="partner-seg-country" />
+                    </div>
+                    <div>
+                      <Label className="text-[10px]">{t('ads.segPrevDevice')}</Label>
+                      <Select value={segDevice} onValueChange={setSegDevice}>
+                        <SelectTrigger className="mt-1 h-8 text-xs" data-testid="partner-seg-device"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="*">{t('ads.segPrevAny')}</SelectItem>
+                          <SelectItem value="native">{t('ads.deviceNative')}</SelectItem>
+                          <SelectItem value="web">{t('ads.deviceWeb')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {(() => {
+                    const ok = matchesSim({ ...editing, target_device: editing.device }, segLang, segCountry, segDevice)
+                    return (
+                      <p className={`text-[11px] font-medium flex items-center gap-1.5 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`} data-testid="partner-seg-verdict">
+                        <span className={`w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        {ok ? t('ads.segPrevSee') : t('ads.segPrevHide')}
+                      </p>
+                    )
+                  })()}
+                </div>
                 <p className="text-[10px] text-muted-foreground mt-2">{t('ads.previewHint')}</p>
               </div>
               <p className="text-[11px] text-muted-foreground">{t('pt.moderationNote')}</p>

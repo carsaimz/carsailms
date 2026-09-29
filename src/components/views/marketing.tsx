@@ -20,7 +20,8 @@ import { api, fileToBase64 } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
 // v2.61 (Lote P-3): pré-visualização em contexto real partilhada com o parceiro
-import { AdPreview } from '@/components/lms/ad-slot'
+// v2.65 (T-3): simulação de segmentação partilhada com o editor do parceiro
+import { AdPreview, matchesSim, SIM_LANGS } from '@/components/lms/ad-slot'
 import type { Ad, AdFormat } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 
@@ -45,7 +46,7 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '3', target_langs: '', target_countries: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
 
 // v2.64 (S-4): letra da variante — 0 = A, 1 = B, … 19 = T
 const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : String(i + 1) }
@@ -70,6 +71,10 @@ export function AdsAdmin() {
   const [editId, setEditId] = useState<string | null>(null)
   const [form, setForm] = useState<typeof EMPTY_AD>(EMPTY_AD)
   const [busy, setBusy] = useState(false)
+  // v2.65 (T-3): pré-visualização segmentada — simula o que um visitante vê
+  const [segLang, setSegLang] = useState('*')
+  const [segCountry, setSegCountry] = useState('')
+  const [segDevice, setSegDevice] = useState('*')
   // v2.61 (Lote P-5): denúncias de anúncios para moderação
   // v2.63 (R-4): filtros por estado/motivo + paginação com contador
   const [reports, setReports] = useState<Record<string, unknown>[] | null>(null)
@@ -141,6 +146,8 @@ export function AdsAdmin() {
         // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
         target_langs: form.target_langs.trim(),
         target_countries: form.target_countries.trim().toUpperCase(),
+        // v2.65 (T-1): segmentação por dispositivo ('' = todos)
+        target_device: form.device === 'native' || form.device === 'web' ? form.device : '',
         // v2.64 (S-4): A/B MULTI — peso do A + variantes B…E com peso
         ab_weight: Math.max(1, Math.round(Number(form.abw) || 1)),
         variants: form.vlist.filter((v) => v.content.trim()).map((v) => ({
@@ -293,7 +300,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 3), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -413,6 +420,19 @@ export function AdsAdmin() {
                   <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetCountriesHint')}</p>
                 </div>
               </div>
+              {/* v2.65 (T-1): segmentação por dispositivo/plataforma */}
+              <div>
+                <Label className="text-[11px]">{t('ads.targetDevice')}</Label>
+                <Select value={form.device || 'all'} onValueChange={(v) => setForm({ ...form, device: v === 'all' ? '' : v })}>
+                  <SelectTrigger className="mt-1.5" data-testid="admin-ad-device"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('ads.deviceAll')}</SelectItem>
+                    <SelectItem value="native">{t('ads.deviceNative')}</SelectItem>
+                    <SelectItem value="web">{t('ads.deviceWeb')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetDeviceHint')}</p>
+              </div>
             </div>
             {/* v2.63 (R-3) + v2.64 (S-4): teste A/B MULTI — peso do A + variantes */}
             <div className="rounded-xl border border-dashed p-3 space-y-3" data-testid="admin-ad-ab">
@@ -458,6 +478,47 @@ export function AdsAdmin() {
                   <AdPreview kind={form.kind} content={v.content} format={form.format || 'banner'} link_url={v.link || null} />
                 </div>
               ) : null)}
+              {/* v2.65 (T-3): pré-visualização SEGMENTADA — simula o que um visitante
+                  do idioma/país/dispositivo escolhido veria (espelha o AdSlot) */}
+              <div className="mt-3 rounded-lg border bg-background/60 p-3 space-y-2" data-testid="admin-ad-segpreview">
+                <p className="text-xs font-semibold">{t('ads.segPrevTitle')}</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div>
+                    <Label className="text-[10px]">{t('ads.segPrevLang')}</Label>
+                    <Select value={segLang} onValueChange={setSegLang}>
+                      <SelectTrigger className="mt-1 h-8 text-xs" data-testid="admin-seg-lang"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="*">{t('ads.segPrevAny')}</SelectItem>
+                        {SIM_LANGS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">{t('ads.segPrevCountry')}</Label>
+                    <Input value={segCountry} onChange={(e) => setSegCountry(e.target.value)} className="mt-1 h-8 text-xs uppercase" maxLength={2} dir="ltr" placeholder="MZ" data-testid="admin-seg-country" />
+                  </div>
+                  <div>
+                    <Label className="text-[10px]">{t('ads.segPrevDevice')}</Label>
+                    <Select value={segDevice} onValueChange={setSegDevice}>
+                      <SelectTrigger className="mt-1 h-8 text-xs" data-testid="admin-seg-device"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="*">{t('ads.segPrevAny')}</SelectItem>
+                        <SelectItem value="native">{t('ads.deviceNative')}</SelectItem>
+                        <SelectItem value="web">{t('ads.deviceWeb')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                {(() => {
+                  const ok = matchesSim({ ...form, target_device: form.device }, segLang, segCountry, segDevice)
+                  return (
+                    <p className={`text-[11px] font-medium flex items-center gap-1.5 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`} data-testid="admin-seg-verdict">
+                      <span className={`w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                      {ok ? t('ads.segPrevSee') : t('ads.segPrevHide')}
+                    </p>
+                  )
+                })()}
+              </div>
             </div>
             <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
           </div>

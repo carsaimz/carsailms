@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.65 — Lote T completo: segmentação por dispositivo, relatório mensal do parceiro, pré-visualização segmentada, cap em banner/nativo e verificação pública com dados do curso (2026-09-30)
+- [x] **Segmentação por dispositivo (T-1)**: `ads.target_device` (vazio = todos, `native` = só app Android via Cordova, `web` = só navegador); o AdSlot detecta a plataforma e filtra; selector "Dispositivo" no editor do parceiro e do admin
+- [x] **Relatório mensal do parceiro em PDF (T-2)**: cartão com selector dos últimos 6 meses; `ad_stats` aceita `payload.month` e devolve série diária + totais + ranking por anúncio do mês (`ad_stats_daily`); gráfico diário + CTR + valor simulado (CPM 50 MT); "Imprimir / Guardar PDF" imprime só a área do relatório
+- [x] **Pré-visualização segmentada (T-3)**: antes de submeter, o parceiro/admin simula o que um visitante vê (idioma/país/dispositivo, com "Qualquer"); novo `matchesSim` espelha as regras do AdSlot; veredicto verde "VERIA" / âmbar "NÃO veria"
+- [x] **Cap de frequência também em banner/nativo (T-4)**: `frequency_cap` passa a aplicar-se ao formato do próprio anúncio — banner/nativo contam impressões/dia no dispositivo e saem da rotação ao atingir o cap; intersticial mantém sessão+dia; normalização: default antigo (3) dos banner/nativo → 0 e default da coluna passa a 0 (opt-in)
+- [x] **Verificação pública com dados do curso (T-5)**: opt-in "Mostrar carga horária e nota na verificação pública" nos editores de curso (formador + admin); `/verify/<serial>` mostra carga horária (horas declaradas) e nota final (média da melhor tentativa de cada quiz) só com opt-in
+- [x] **Repo sem imagens de preview**: as 12 branches dependabot antigas que ainda tinham as 38 imagens já não existem — main e restantes branches com ZERO imagens
+- [x] i18n: 22 chaves novas × 8 idiomas + 2 valores actualizados (freqCap) — 0 em falta (2756 chaves PT)
+
 ### v2.64 — Lote S completo: segmentação de anúncios, cap da intersticial, CSV, A/B multi-variante e certificado de curso com QR (2026-09-29)
 - [x] **Segmentação por idioma/país (S-1)**: `ads.target_langs`/`target_countries` (vazio = todos); o AdSlot cruza com o idioma da interface e o país do visitante (`/api/geo` → `x-vercel-ip-country`, cache por sessão); país desconhecido só vê anúncios sem filtro de país; campos no editor do parceiro e do admin
 - [x] **Limite de frequência da intersticial (S-2)**: `ads.frequency_cap` (predefinição 3, 0 = sem limite) — no máximo N por utilizador/dia, contados no dispositivo por anúncio+dia (respiro estilo AdSense); campo no editor
@@ -560,12 +569,19 @@
 - [x] **A/B com mais variantes** — até 4 variantes com pesos configuráveis e vencedor declarável
 - [x] **Certificados com QR no PDF** — `/certificate/course/<serial>` com QR verificável
 
-### 📦 Lote T — proposta para a próxima entrega
-- [ ] **Segmentação por dispositivo/plataforma** — servir anúncios só na app nativa (Cordova) ou só no navegador
-- [ ] **Relatório mensal do parceiro em PDF** — resumo imprimível com gráfico de 30 dias (além do e-mail/notificação)
-- [ ] **Pré-visualização segmentada** — o admin/parceiro simula "o que vê um visitante de MZ em en" antes de aprovar
-- [ ] **Cap de frequência também em banner/nativo** — limite por utilizador/dia por anúncio além da intersticial
-- [ ] **Verificação pública do certificado com dados do curso** — `/verify/<serial>` mostra carga horária e notas finais (opt-in do formador)
+### 📦 Lote T — concluído na v2.65.0 ✔️
+- [x] **Segmentação por dispositivo/plataforma** — anúncios servidos só na app nativa (Cordova) ou só no navegador (`ads.target_device`)
+- [x] **Relatório mensal do parceiro em PDF** — resumo imprimível do mês com gráfico diário, totais, ranking e valor simulado (além do e-mail/notificação)
+- [x] **Pré-visualização segmentada** — o admin/parceiro simula "o que vê um visitante de MZ em en" antes de aprovar (`matchesSim`)
+- [x] **Cap de frequência também em banner/nativo** — limite por utilizador/dia por anúncio além da intersticial (contagem no dispositivo)
+- [x] **Verificação pública do certificado com dados do curso** — `/verify/<serial>` mostra carga horária e nota final (opt-in do formador)
+
+### 📦 Lote U — proposta para a próxima entrega
+- [ ] **Teste A/B com relatório de significância** — indicar quando a diferença de CTR entre variantes é relevante (nº mínimo de impressões)
+- [ ] **Exportação do relatório mensal em CSV** — além do PDF, série diária do mês descarregável
+- [ ] **Segmentação por categoria de curso/página** — servir anúncios só em páginas de uma categoria (ex.: informática)
+- [ ] **Pré-visualização da campanha na app nativa** — captura do anúncio como aparece no Android
+- [ ] **Nota do certificado também no PDF** — o certificado imprimível mostra a nota final quando o opt-in está activo
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

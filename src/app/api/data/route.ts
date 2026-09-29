@@ -31,7 +31,7 @@ interface DataReq {
 const ALLOWED: Record<string, string[]> = {
   profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id', 'verified', 'verified_at', 'verification_doc', 'username'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
-  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status'],
+  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify'],
   // v2.56 (Y-1): module_name (módulos nas aulas) + is_preview (correcção: a
   // flag da prévia única ficava de fora da lista e era descartada no save)
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'is_preview', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url', 'module_name'],
@@ -103,7 +103,7 @@ const ALLOWED: Record<string, string[]> = {
   // (variant_stats NÃO é escrita por clientes — só pelo tracking no servidor)
   // v2.64 (S): segmentação idioma/país + cap da intersticial + A/B multi
   // (ab_weight/winner_variant — o vencedor só o dono/admin declaram)
-  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'frequency_cap', 'ab_weight', 'winner_variant'],
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'target_device', 'frequency_cap', 'ab_weight', 'winner_variant'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
@@ -457,7 +457,47 @@ async function handleData(req: NextRequest) {
               }))
             : [],
         })).sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks)
-        return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length, perAd, period: periodDays } })
+        // v2.65 (T-2): relatório mensal do parceiro — payload.month ('YYYY-MM')
+        // devolve month { série diária do mês, totais, ranking por anúncio do
+        // mês } a partir dos baldes ad_stats_daily; os campos de sempre ficam
+        // intactos (o cartão de estatísticas/ranking não muda de comportamento)
+        let month: { series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; perAd: { id: string; name: string; impressions: number; clicks: number; ctr: number }[] } | null = null
+        const mReq = /^\d{4}-\d{2}$/.test(String(rp.month || '')) ? String(rp.month) : ''
+        if (mReq && ids.length) {
+          const y = Number(mReq.slice(0, 4)); const mo = Number(mReq.slice(5, 7))
+          const start = `${mReq}-01`
+          const end = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10) // último dia do mês
+          const daily = await db().from('ad_stats_daily').select('ad_id, day, impressions, clicks').in('ad_id', ids.slice(0, 500)).gte('day', start).lte('day', end)
+          const mByDay = new Map<string, { impressions: number; clicks: number }>()
+          const mByAd = new Map<string, { impressions: number; clicks: number }>()
+          for (const r of ((daily.data as unknown as { ad_id: string; day: string; impressions: number; clicks: number }[]) || [])) {
+            const k = String(r.day).slice(0, 10)
+            const acc = mByDay.get(k) || { impressions: 0, clicks: 0 }
+            acc.impressions += Number(r.impressions) || 0; acc.clicks += Number(r.clicks) || 0
+            mByDay.set(k, acc)
+            const accA = mByAd.get(String(r.ad_id)) || { impressions: 0, clicks: 0 }
+            accA.impressions += Number(r.impressions) || 0; accA.clicks += Number(r.clicks) || 0
+            mByAd.set(String(r.ad_id), accA)
+          }
+          const mSeries: { day: string; impressions: number; clicks: number }[] = []
+          const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate()
+          for (let d = 1; d <= dim; d++) {
+            const k = `${mReq}-${String(d).padStart(2, '0')}`
+            const acc = mByDay.get(k) || { impressions: 0, clicks: 0 }
+            mSeries.push({ day: k, ...acc })
+          }
+          const mImp = mSeries.reduce((s, x) => s + x.impressions, 0)
+          const mClk = mSeries.reduce((s, x) => s + x.clicks, 0)
+          month = {
+            series: mSeries,
+            totals: { impressions: mImp, clicks: mClk, ctr: mImp > 0 ? Math.round((mClk / mImp) * 1000) / 10 : 0 },
+            perAd: rows.map((r) => {
+              const acc = mByAd.get(String(r.id)) || { impressions: 0, clicks: 0 }
+              return { id: r.id, name: r.name, impressions: acc.impressions, clicks: acc.clicks, ctr: acc.impressions > 0 ? Math.round((acc.clicks / acc.impressions) * 1000) / 10 : 0 }
+            }).sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks),
+          }
+        }
+        return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length, perAd, period: periodDays, month } })
       }
       // v2.61 (Lote P-5): denúncia de anúncio (estilo AdSense) — sessão opcional
       // v2.63: lê o payload RAW (ad_id/reason/note eram descartados pelo filtro

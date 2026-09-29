@@ -59,6 +59,9 @@ export interface Course {
   duration?: number | null
   is_featured: boolean
   is_free: boolean
+  // v2.65 (T-5): opt-in do formador/admin — /verify/<serial> mostra carga
+  // horária e nota final do estudante (média dos quizzes)
+  show_grades_on_verify?: boolean | null
   status: CourseStatus
   created_at: string
   // agregados (join calculado)
@@ -483,6 +486,9 @@ export interface Ad {
   // v2.64 (Lote S): segmentação por idioma/país ('pt,en' / 'MZ,PT'; vazio = todos)
   target_langs?: string | null
   target_countries?: string | null
+  // v2.65 (T-1): segmentação por dispositivo — '' = todos, 'native' = só na
+  // app Android (Cordova), 'web' = só no navegador
+  target_device?: string | null
   // v2.64 (S-2): máximo de intersticiais por utilizador/dia (0 = sem limite)
   frequency_cap?: number | null
   // v2.64 (S-4): peso relativo do criativo A na rotação + vencedor declarado

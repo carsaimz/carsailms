@@ -2,7 +2,7 @@
 -- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
--- Schema version: 2.64
+-- Schema version: 2.65
 -- ============================================================
 
 -- ─── Extensões ────────────────────────────────────────────────
@@ -3531,3 +3531,34 @@ begin
   end if;
 end
 $v264b$;
+
+-- ═══ v2.65 (Lote T) ═════════════════════════════════════════
+-- ─── T-1: segmentação por dispositivo/plataforma ────────────
+-- target_device: '' = servir em qualquer plataforma (predefinição);
+-- 'native' = só na app Android (Cordova); 'web' = só no navegador.
+-- O AdSlot detecta a plataforma por window.cordova.
+alter table ads add column if not exists target_device text not null default '';
+do $v265$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_target_device_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_target_device_check
+      check (target_device in ('', 'native', 'web'));
+  end if;
+end
+$v265$;
+
+-- ─── T-4: limite de frequência também em banner/nativo ──────
+-- O frequency_cap (v2.64) passou a aplicar-se ao FORMATO do próprio anúncio:
+-- banner e nativo contam impressões/dia no dispositivo do utilizador.
+-- Normalização idempotente: anúncios banner/nativo com o default antigo (3)
+-- passam a 0 = sem limite (evita cortar anúncios existentes sem intenção);
+-- intersticiais mantêm o 3. O default da coluna passa a 0 — o limite diário
+-- passa a opt-in no editor (a intersticial continua limitada 1× por sessão).
+update ads set frequency_cap = 0 where format in ('banner', 'native') and frequency_cap = 3;
+alter table ads alter column frequency_cap set default 0;
+
+-- ─── T-5: verificação pública do certificado com dados do curso ──
+-- Opt-in do formador/admin: quando activo, /verify/<serial> mostra também a
+-- carga horária do curso e a nota final do estudante (média dos quizzes).
+alter table courses add column if not exists show_grades_on_verify boolean not null default false;

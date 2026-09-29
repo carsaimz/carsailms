@@ -690,6 +690,7 @@ export function CoursesAdmin() {
         currency: edit.currency || 'MZN', level: edit.level || 'beginner', language: edit.language || 'pt',
         duration: edit.duration ? Number(edit.duration) : null,
         is_featured: !!edit.is_featured, is_free: !!edit.is_free, status: edit.status || 'draft',
+        show_grades_on_verify: !!edit.show_grades_on_verify,
         short_description: edit.short_description || '', description: edit.description || '',
       }
       if (thumb) payload.thumbnail_base64 = thumb
@@ -769,6 +770,8 @@ export function CoursesAdmin() {
                 <div><Label>{t('co.workloadHours')}</Label>
                   <Input type="number" value={edit.duration ?? ''} onChange={(e) => setEdit({ ...edit, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" /></div>
               </div>
+              {/* v2.65 (T-5): opt-in do formador/admin — verificação pública mostra carga horária + nota final */}
+              <label className="flex items-center gap-2 text-sm" title={t('co.showGradesHint')}><Switch checked={!!edit.show_grades_on_verify} onCheckedChange={(v) => setEdit({ ...edit, show_grades_on_verify: v })} data-testid="admin-course-show-grades" /> {t('co.showGradesOnVerify')}</label>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div><Label>{t('in.courseLevel')}</Label>
                   <Select value={edit.level || 'beginner'} onValueChange={(v) => setEdit({ ...edit, level: v as Course['level'] })}>

@@ -1,4 +1,20 @@
-## [v2.64.0] — 2026-09-29
+## [v2.65.0] — 2026-09-30
+
+### Novo — Lote T (completo): segmentação por dispositivo, relatório mensal do parceiro, pré-visualização segmentada, cap em banner/nativo e verificação pública com dados do curso
+- feat: **segmentação de anúncios por dispositivo/plataforma (T-1, pedido)** — nova coluna `ads.target_device` (vazio = todos os dispositivos, `native` = só na app Android via Cordova, `web` = só no navegador); o AdSlot detecta a plataforma e só serve anúncios que correspondam; o editor do parceiro e do admin ganham o selector "Dispositivo" na secção de segmentação
+- feat: **relatório mensal do parceiro em PDF (T-2, pedido)** — novo cartão no Parceiro → Anúncios: escolhe qualquer um dos últimos 6 meses e obtém um resumo imprimível (o `ad_stats` do `/api/data` aceita agora `payload.month = 'AAAA-MM'` e devolve a série diária do mês, totais e ranking por anúncio a partir dos baldes `ad_stats_daily`) — gráfico diário (impressões + cliques), totais com CTR, tabela por anúncio e valor simulado (CPM 50 MT); "Imprimir / Guardar PDF" imprime SÓ a área do relatório (CSS de impressão partilhado com a factura via `body[data-print-target]`)
+- feat: **pré-visualização segmentada (T-3, pedido)** — antes de submeter, o parceiro/admin simula "o que vê um visitante": escolhe o idioma (os 8 ou QUALQUER), o país (2 letras, vazio = desconhecido) e o dispositivo (qualquer/nativo/web); a simulação espelha as regras do AdSlot (novo `matchesSim` exportado) e mostra o veredicto verde "Este visitante VERIA o anúncio" ou âmbar "NÃO veria"
+- feat: **limite de frequência também em banner/nativo (T-4, pedido)** — o `ads.frequency_cap` passa a aplicar-se ao FORMATO do próprio anúncio: banner e nativo contam impressões/dia no dispositivo (`ad_fmt_<id>_<data>`) e deixam de ser servidos ao atingir o cap; a intersticial mantém o seu gating de sessão+dia; normalização idempotente converte o default antigo (3) dos banner/nativo para 0 (sem limite) e o default da coluna passa a 0 — o limite diário é agora opt-in no editor (rótulos/dicas actualizados ×8)
+- feat: **verificação pública do certificado com dados do curso (T-5, pedido)** — quando o formador/admin activa o novo opt-in ("Mostrar carga horária e nota na verificação pública" nos dois editores de curso), a `/verify/<serial>` mostra também a CARGA HORÁRIA do curso (horas declaradas) e a NOTA FINAL do estudante (média da MELHOR tentativa de cada quiz); sem opt-in a página fica como estava — nada vaza
+- feat: higiene do repo confirmada a pedido do dono — as 12 branches `dependabot/*` antigas que ainda tinham as 38 imagens de preview (removidas do main na v2.51) já não existem; o main e todas as branches restantes têm ZERO imagens de preview
+
+### Técnico
+- chore: schema v2.65 (idempotente, via "Reparar schema"): `ads.target_device` (check in ('','native','web')), `courses.show_grades_on_verify` (boolean, default false), normalização do `frequency_cap` + default 0; cabeçalho do schema.sql com `-- Schema version: 2.65`
+- chore: `/api/data` — ALLOWED de `ads` alargado (`target_device`), ALLOWED de `courses` alargado (`show_grades_on_verify`); `ad_stats` ganha o bloco opcional `month` (série/totais/perAd do mês escolhido)
+- chore: `/api/views` `verify_certificate` — o ramo de curso devolve agora `workload` e `final_grade` (nota só calculada com opt-in, média da melhor tentativa, à prova de falhas)
+- chore: i18n — +22 chaves × 8 idiomas (segmentação por dispositivo, pré-visualização segmentada, relatório mensal, dados da verificação) + 2 valores actualizados (freqCap/freqCapHint); i18n-check 0 em falta (2756 chaves PT)
+- chore: bump 2.65.0 (android-versionCode 26500)
+
 
 ### Novo — Lote S (completo): segmentação de anúncios, cap da intersticial, CSV, A/B multi-variante e certificado de curso com QR
 - feat: **segmentação de anúncios por idioma/país (S-1, pedido)** — novas colunas `ads.target_langs`/`ads.target_countries` (listas separadas por vírgula; VAZIO = servir a todos); o AdSlot compara com o idioma da interface e com o país do visitante (novo `/api/geo` lê `x-vercel-ip-country`/`cf-ipcountry`, cache por sessão) e só serve anúncios que correspondam — país desconhecido só vê anúncios SEM filtro de país; o editor do parceiro E do admin ganham a secção "Segmentação de anúncios" com os dois campos e dicas

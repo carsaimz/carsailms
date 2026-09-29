@@ -13,6 +13,9 @@
 // v2.64 (Lote S): segmentação por idioma/país (target_langs/target_countries
 // via /api/geo) · limite de frequência da intersticial (N/dia por utilizador) ·
 // A/B MULTI (3+ criativos com pesos e vencedor declarado).
+// v2.65 (Lote T): segmentação por dispositivo (target_device: app nativa vs
+// navegador) · limite diário TAMBÉM em banner/nativo · matchesTargeting
+// exportado para a pré-visualização segmentada do editor.
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { X, Flag } from 'lucide-react'
@@ -123,8 +126,10 @@ function AdChip({ sponsored = false }: { sponsored?: boolean }) {
 /** v2.64 (S-1): correspondência de segmentação — listas separadas por vírgula
  *  ('pt,en' / 'MZ,PT'); VAZIO = sem restrição (serve a todos). Idioma: código
  *  da interface, comparado também pela base ('pt' cobre 'pt-BR'); país: ISO 2
- *  letras, case-insensitive — país desconhecido só vê anúncios SEM filtro. */
-function matchesTargeting(ad: Ad, lang: string, country: string): boolean {
+ *  letras, case-insensitive — país desconhecido só vê anúncios SEM filtro.
+ *  v2.65 (T-1): device ('native' | 'web') vs target_device ('' = todos) —
+ *  EXPORTADO para a pré-visualização segmentada do editor (T-3). */
+export function matchesTargeting(ad: Ad, lang: string, country: string, device: 'native' | 'web' = 'web'): boolean {
   const langs = String(ad.target_langs || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
   if (langs.length > 0) {
     const loc = (lang || '').toLowerCase()
@@ -133,7 +138,62 @@ function matchesTargeting(ad: Ad, lang: string, country: string): boolean {
   }
   const cts = String(ad.target_countries || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
   if (cts.length > 0 && (!country || !cts.includes(country.toUpperCase()))) return false
+  const dev = String((ad as { target_device?: string | null }).target_device || '').trim().toLowerCase()
+  if (dev === 'native' || dev === 'web') { if (dev !== device) return false }
   return true
+}
+
+/** v2.65 (T-1): plataforma actual — app nativa (Cordova) vs navegador. */
+export function currentDevice(): 'native' | 'web' {
+  try { if (typeof window !== 'undefined' && (window as { cordova?: unknown }).cordova) return 'native' } catch { /* ignora */ }
+  return 'web'
+}
+
+/** v2.65 (T-3): simulação de segmentação para a pré-visualização segmentada
+ *  do editor — espelha matchesTargeting mas aceita '*' numa dimensão para a
+ *  SALTAR (idioma/dispositivo "qualquer"); país vazio = desconhecido (só vê
+ *  anúncios sem filtro de país), tal como no AdSlot real. */
+export function matchesSim(
+  ad: { target_langs?: string | null; target_countries?: string | null; target_device?: string | null },
+  lang: string, country: string, device: string,
+): boolean {
+  const langs = String(ad.target_langs || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  if (langs.length > 0 && lang !== '*') {
+    const loc = (lang || '').toLowerCase()
+    const base = loc.split('-')[0]
+    if (!loc || !langs.some((l) => l === loc || l === base || l.split('-')[0] === base)) return false
+  }
+  const cts = String(ad.target_countries || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
+  if (cts.length > 0 && !cts.includes(country.trim().toUpperCase())) return false
+  const dev = String(ad.target_device || '').trim().toLowerCase()
+  if ((dev === 'native' || dev === 'web') && device !== '*' && dev !== device) return false
+  return true
+}
+
+/** v2.65 (T-3): idiomas da interface para a simulação (os 8 da plataforma). */
+export const SIM_LANGS = ['pt', 'en', 'es', 'fr', 'de', 'ar', 'sw', 'zh'] as const
+
+/** v2.65 (T-4): limite diário TAMBÉM em banner/nativo — contagem por
+ *  anúncio+dia no dispositivo (estilo AdSense); 0 = sem limite. A intersticial
+ *  mantém o seu próprio gating de sessão/dia (v2.64 S-2). */
+function capKey(ad: Ad): string | null {
+  const fmt = ad.format === 'interstitial' || ad.format === 'native' ? ad.format : 'banner'
+  if (fmt === 'interstitial') return null // intersticial tem gating próprio
+  const cap = Math.max(0, Math.round(Number(ad.frequency_cap ?? 0)))
+  if (cap === 0) return null
+  return `ad_fmt_${ad.id}_${new Date().toISOString().slice(0, 10)}`
+}
+
+function underDailyCap(ad: Ad): boolean {
+  const k = capKey(ad)
+  if (!k) return true
+  try { return Number(localStorage.getItem(k) || 0) < Math.max(0, Math.round(Number(ad.frequency_cap ?? 0))) } catch { return true }
+}
+
+function countDailyCap(ad: Ad) {
+  const k = capKey(ad)
+  if (!k) return
+  try { localStorage.setItem(k, String(Number(localStorage.getItem(k) || 0) + 1)) } catch { /* ignora */ }
 }
 
 /** v2.64 (S-4): escolha da variante do criativo — vencedor declarado serve
@@ -271,7 +331,8 @@ export function AdSlot({ placement, className, label = true, testid }: {
         if (!alive) return
         const live = ((r.data as unknown as Ad[]) || [])
           .filter(isLive)
-          .filter((a) => matchesTargeting(a, lang, country)) // v2.64 (S-1)
+          .filter((a) => matchesTargeting(a, lang, country, currentDevice())) // v2.64 (S-1) + v2.65 (T-1)
+          .filter(underDailyCap) // v2.65 (T-4): cap diário também em banner/nativo
         // v2.61 (Lote P-2): rotação ponderada — priority maior aparece mais vezes;
         // entre iguais, sorteio uniforme (estilo AdSense, roda a cada carregamento)
         const weights = live.map((a) => Math.max(0, Number(a.priority) || 0) + 1)
@@ -298,6 +359,7 @@ export function AdSlot({ placement, className, label = true, testid }: {
     if (shownFor.current === key) return
     shownFor.current = key
     trackAd('ad_impression', ad.id, variant)
+    countDailyCap(ad) // v2.65 (T-4): conta para o limite diário de banner/nativo
   }, [ad, format, isVip, variant])
 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s

@@ -2185,6 +2185,10 @@ interface VerifyResult {
   course: string
   course_slug: string | null
   kind?: 'course' | 'path'
+  // v2.65 (T-5): dados do curso (opt-in do formador) — carga horária em horas
+  // e nota final (média das melhores tentativas de quiz); null = não mostrado
+  workload?: number | null
+  final_grade?: number | null
 }
 
 export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
@@ -2264,6 +2268,13 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.course')}</span><span className="font-semibold text-right">{res.course}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.kind')}</span><span className="font-semibold">{res.kind === 'path' ? t('verify.kindPath') : t('verify.kindCourse')}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.date')}</span><span className="font-semibold">{new Date(res.issued_at).toLocaleDateString()}</span></div>
+              {/* v2.65 (T-5): carga horária e nota final (opt-in do formador/admin) */}
+              {res.workload ? (
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.workload')}</span><span className="font-semibold">{res.workload}h</span></div>
+              ) : null}
+              {res.final_grade !== null && res.final_grade !== undefined ? (
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.finalGrade')}</span><span className="font-semibold">{String(res.final_grade).replace('.', ',')}%</span></div>
+              ) : null}
             </div>
           </CardContent>
         </Card>

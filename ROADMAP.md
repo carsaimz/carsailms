@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.65 — Lote T complete: device targeting, monthly partner report, segmented preview, banner/native cap and public verification with course data (2026-09-30)
+- [x] **Device targeting (T-1)**: `ads.target_device` (empty = all, `native` = Android app only via Cordova, `web` = browser only); the AdSlot detects the platform and filters; "Device" selector in the partner and admin editors
+- [x] **Monthly partner report in PDF (T-2)**: card with a picker for the last 6 months; `ad_stats` accepts `payload.month` and returns the month's daily series + totals + per-ad ranking (`ad_stats_daily`); daily chart + CTR + simulated value (CPM 50 MT); "Print / Save PDF" prints only the report area
+- [x] **Segmented preview (T-3)**: before submitting, partner/admin simulate what a visitor sees (language/country/device, with ANY); new `matchesSim` mirrors the AdSlot rules; green "WOULD see" / amber "would NOT" verdict
+- [x] **Frequency cap for banner/native too (T-4)**: `frequency_cap` now applies to the ad's own format — banner/native count impressions/day on-device and leave the rotation at the cap; interstitial keeps session+daily gating; normalisation: legacy default (3) of banner/native → 0 and the column default becomes 0 (opt-in)
+- [x] **Public verification with course data (T-5)**: opt-in "Show workload and grade on public verification" in both course editors (instructor + admin); `/verify/<serial>` shows the workload (declared hours) and the final grade (best-attempt quiz average) only when opted in
+- [x] **Repo without preview images**: the 12 old dependabot branches that still carried the 38 images no longer exist — main and all remaining branches have ZERO preview images
+- [x] i18n: 22 new keys × 8 languages + 2 updated values (freqCap) — 0 missing (2756 PT keys)
+
 ### v2.64 — Lote S complete: ad targeting, interstitial cap, CSV export, multi-variant A/B and course certificate with QR (2026-09-29)
 - [x] **Ad targeting by language/country (S-1)**: `ads.target_langs`/`target_countries` (empty = everyone); AdSlot cross-checks the interface language and the visitor's country (`/api/geo` → `x-vercel-ip-country`, session-cached); unknown country only sees ads without a country filter; fields in the partner and admin editors
 - [x] **Interstitial frequency cap (S-2)**: `ads.frequency_cap` (default 3, 0 = unlimited) — at most N per user/day, counted on-device per ad+day (AdSense-style breather); field in the editor
@@ -368,12 +377,19 @@
 - [x] **A/B with more variants** — up to 4 variants with configurable weights and a declarable winner
 - [x] **Certificates with QR in the PDF** — `/certificate/course/<serial>` with verifiable QR
 
-### 📦 Lote T — proposed for the next release
-- [ ] **Device/platform targeting** — serve ads only in the native app (Cordova) or only in the browser
-- [ ] **Monthly partner report in PDF** — printable summary with a 30-day chart (beyond email/notification)
-- [ ] **Segmented preview** — admin/partner simulate "what an MZ visitor sees in en" before approving
-- [ ] **Frequency cap for banner/native too** — per-user/day limit per ad beyond the interstitial
-- [ ] **Public certificate verification with course data** — `/verify/<serial>` shows workload and final grades (instructor opt-in)
+### 📦 Lote T — completed in v2.65.0 ✔️
+- [x] **Device/platform targeting** — ads served only in the native app (Cordova) or only in the browser (`ads.target_device`)
+- [x] **Monthly partner report in PDF** — printable month summary with a daily chart, totals, ranking and simulated value (beyond email/notification)
+- [x] **Segmented preview** — admin/partner simulate "what an MZ visitor sees in en" before approving (`matchesSim`)
+- [x] **Frequency cap for banner/native too** — per-user/day limit per ad beyond the interstitial (on-device counting)
+- [x] **Public certificate verification with course data** — `/verify/<serial>` shows workload and final grade (instructor opt-in)
+
+### 📦 Lote U — proposed for the next release
+- [ ] **A/B test with significance report** — flag when the CTR difference between variants is meaningful (minimum impressions)
+- [ ] **Monthly report CSV export** — besides the PDF, downloadable daily series of the month
+- [ ] **Course-category/page targeting** — serve ads only on pages of one category (e.g. IT)
+- [ ] **Campaign preview in the native app** — screenshot of the ad as it appears on Android
+- [ ] **Grade also on the certificate PDF** — the printable certificate shows the final grade when the opt-in is on
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

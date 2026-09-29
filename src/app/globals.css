@@ -416,11 +416,17 @@ pre {
 }
 
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
-   #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF") */
+   #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
+   v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-
+   se com body[data-print-target] para os dois botões imprimirem só a sua área */
 @media print {
   body * { visibility: hidden !important; }
-  #ad-invoice-print, #ad-invoice-print * { visibility: visible !important; }
-  #ad-invoice-print {
+  body[data-print-target="invoice"] #ad-invoice-print,
+  body[data-print-target="invoice"] #ad-invoice-print *,
+  body[data-print-target="monthly"] #ad-monthly-print,
+  body[data-print-target="monthly"] #ad-monthly-print * { visibility: visible !important; }
+  body[data-print-target="invoice"] #ad-invoice-print,
+  body[data-print-target="monthly"] #ad-monthly-print {
     position: absolute !important; left: 0; top: 0; width: 100%;
     border: none !important; border-radius: 0 !important; padding: 0 !important;
   }
