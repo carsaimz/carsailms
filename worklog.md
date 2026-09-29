@@ -1890,3 +1890,26 @@ Stage Summary:
 - PRODUÇÃO CONFIRMADA EM 2.64.0: /api/health → {"ok":true,"version":"2.64.0","db":{"ok":true,"ms":884}} · / 200 · /courses 200 · /api/geo 200 (novo)
 - Actions: watch-actions.sh excedeu 10 min (incidente de storage GitHub persiste — padrão 2.61–2.63); deploy Vercel entrou via integração própria; reruns APK/AAB continuam pendentes SEM novo push
 - APÓS 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_langs/target_countries/frequency_cap/ab_weight/winner_variant (agora lido do repo quando GITHUB_TOKEN está definido)
+
+---
+Task ID: 72
+Agent: main (Super Z)
+Task: v2.65.0 — Lote T completo (segmentação por dispositivo + relatório mensal do parceiro em PDF + pré-visualização segmentada + cap em banner/nativo + verificação pública com dados do curso) + imagens de preview no repo investigadas
+
+Work Log:
+- IMAGENS DE PREVIEW (pedido "apague aqui e no repo também"): verificação exaustiva — download/ local limpo, main limpo, READMEs sem referências; as imagens só existiam nas 12 branches dependabot antigas (forkadas do main ANTES da remoção da v2.51; 4-35 imagens cada) — foi isso que o dono viu ao sincronizar. As branches já tinham sido removidas do remoto (dependabot housekeeping): após fetch --prune restam só main + dependabot/eslint-10.11.0 + vercel/install-… (todas com ZERO imagens). Nada a apagar — repo confirmado limpo
+- T-1 segmentação por dispositivo: ads.target_device ('' = todos | 'native' | 'web', check constraint idempotente $v265$); currentDevice() detecta window.cordova; matchesTargeting recebe device; selector "Dispositivo" na caixa de segmentação do editor do parceiro e do admin (valor 'all' ↔ '' na gravação); ALLOWED de ads + target_device
+- T-2 relatório mensal: /api/data ad_stats aceita payload.month ('YYYY-MM' validado por regex) → devolve month {series diária do mês completa (dias 1..fim, UTC), totals, perAd do mês} dos baldes ad_stats_daily (gte/lte no dia); campos existentes intactos; cartão "Relatório mensal (PDF)" no Parceiro → Anúncios (Select dos últimos 6 meses, Loader, gráfico de barras diárias imp+clk, tabela por anúncio, valor simulado CPM 50 MT, vazio honesto); #ad-monthly-print + @media print partilhado por body[data-print-target] (invoice/monthly) — botão da factura também passa a marcar o alvo
+- T-3 pré-visualização segmentada: matchesSim + SIM_LANGS exportados do ad-slot (espelha as regras com '*' = salta a dimensão; país vazio = desconhecido); caixa na pré-visualização do editor do parceiro e do admin: idioma (8 + Qualquer), país (2 letras) e dispositivo (Qualquer/nativa/web) + veredicto verde "VERIA" / âmbar "NÃO veria"; FIX: passa { ...editing, target_device: editing.device } ao matchesSim (o estado usa device)
+- T-4 cap em banner/nativo: capKey()/underDailyCap()/countDailyCap() no ad-slot — banner/nativo com frequency_cap>0 contam impressões/dia no dispositivo (ad_fmt_<id>_<dia>) e são filtrados ANTES da rotação; intersticial mantém o gating sessão+dia (S-2); schema: update idempotente banner/nativo cap 3→0 + alter column set default 0 (limite diário passa a opt-in); editor: default do novo anúncio '0' e ?? 0 no prefill; ads.freqCap/freqCapHint com valores novos ×8 (rótulo "Limite diário por anúncio")
+- T-5 verificação com dados do curso: courses.show_grades_on_verify (boolean default false, idempotente); opt-in Switch nos formulários de curso do formador E do admin (payload + ALLOWED de courses; duplicar curso copia a flag); /api/views verify_certificate devolve workload (courses.duration > 0) e final_grade (só com opt-in: média da MELHOR tentativa por quiz do curso, best-effort à prova de falhas); VerifyPage mostra "Carga horária: Xh" e "Nota final: NN,NN%"
+- i18n: scripts/i18n_v265.py — 22 chaves ×8 (device 5, segPrev 7, monthly 6, co.showGrades* 2, verify.workload/finalGrade 2) via âncoras ads.winnerClear/co.workloadHours/verify.kindPath + 8+8 actualizações literais de freqCap/freqCapHint; FIX pós-run: fr freqCap tinha apóstrofo escapado (l\'interstitiel) — substituído à parte; i18n-check 0 em falta (2756 chaves PT)
+- bump 2.65.0 ×5 (package/desktop/config.xml 26500/health/header-footer ×2) + CHANGELOG ×2 (v2.65.0 no topo) + ROADMAP pt/en (v2.65 no topo, Lote T ✔️, Lote U proposto: significância A/B, CSV do relatório mensal, segmentação por categoria, preview na app, nota no certificado PDF)
+- Validação: tsc --noEmit limpo; eslint 0 erros (1 warning pré-existente no public.tsx); npm run build OK; pglast 797 statements (python3.13)
+- push 639ac83 + tag v2.65.0; watch-actions.sh excedeu 10 min (incidente de storage GitHub persiste — padrão 2.61–2.64); gh CLI indisponível no ambiente
+
+Stage Summary:
+- PRODUÇÃO CONFIRMADA EM 2.65.0: /api/health → {"ok":true,"version":"2.65.0","db":{"ok":true,"ms":923}} · / 200 · /courses 200 (deploy Vercel via integração própria)
+- APÓS o 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_device (check) + courses.show_grades_on_verify, normaliza frequency_cap de banner/nativo (3→0) e fixa o default 0; o cartão mostra a FONTE/VERSÃO (schema v2.65)
+- IMAGENS DE PREVIEW: repo 100% limpo (main + todas as branches); nada mais a apagar — se o dono voltar a vê-las, é cache do browser/GitHub ou cópia local desactualizada no dispositivo dele
+- Reruns APK/AAB 2.47–2.65 continuam pendentes SEM novo push (aguardar recuperação do incidente de storage)
