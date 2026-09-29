@@ -1850,3 +1850,20 @@ Stage Summary:
 - v2.63.0 pronta para push; schema v2.63 exige "Reparar schema" 1× após o deploy (ads.variants/variant_stats + user_prefs.ad_report_freq)
 - Reparar schema agora busca o schema do repo — recomendo definir GITHUB_TOKEN (contents:read) nas env vars da Vercel para repo privado; sem token usa o bundle (que já viaja com o deploy)
 - NOTA: denúncia de anúncios estava silenciosamente quebrada desde a v2.61 (payload filtrado) — corrigida nesta versão
+
+---
+Task ID: 70-b
+Agent: main (Super Z)
+Task: Verificação pós-push v2.63.0
+
+Work Log:
+- push 3d8231e + tag v2.63.0 (forçada ao SHA do commit)
+- watch-actions.sh excedeu 10 min (incidente de storage GitHub persiste — padrão das versões 2.61/2.62); gh run list sem output para o SHA
+- VERIFICAÇÃO DE PRODUÇÃO: /api/health → {"ok":true,"version":"2.63.0","db":{"ok":true,"ms":593}} · / 200 · /courses 200
+
+Stage Summary:
+- PRODUÇÃO CONFIRMADA EM 2.63.0 (deploy Vercel via integração própria)
+- APÓS o 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.variants/variant_stats + user_prefs.ad_report_freq; o cartão passa a mostrar a FONTE (repo GitHub vs bundle) e a VERSÃO
+- Recomendado: definir GITHUB_TOKEN (fine-grained, contents:read) nas env vars da Vercel — assim o "Reparar schema" lê SEMPRE o schema do repo (privado); sem token cai no bundle (também actual, mas só do deploy corrente)
+- Denúncia de anúncios (quebrada silenciosamente desde a v2.61 pelo payload filtrado) volta a funcionar nesta versão
+- Reruns APK/AAB 2.47–2.63 continuam pendentes SEM novo push (aguardar recuperação do incidente de storage)
