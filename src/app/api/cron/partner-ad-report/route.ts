@@ -91,9 +91,19 @@ export async function POST(req: NextRequest) {
   const { data: profiles } = await client.from('profiles').select('id, email, full_name').limit(500)
   const emailOf = new Map<string, string>(((profiles || []) as { id: string; email: string; full_name: string }[]).map((p) => [String(p.id), String(p.email || '')]))
 
-  let notified = 0, emailed = 0, emailsFailed = 0, pushed = 0
+  // v2.63 (R-1): preferência do parceiro em user_prefs.ad_report_freq —
+  // 'daily' recebe diário+semanal · 'weekly' só semanal · 'off' nenhum.
+  // Sem linha segue o comportamento anterior (tudo) — compatível.
+  const { data: adPrefsRows } = await client.from('user_prefs').select('user_id, ad_report_freq').limit(2000)
+  const adFreqOf = new Map<string, string>(((adPrefsRows || []) as { user_id: string; ad_report_freq: string }[]).map((r) => [String(r.user_id), String(r.ad_report_freq || 'daily')]))
+
+  let notified = 0, emailed = 0, emailsFailed = 0, pushed = 0, skipped = 0
   for (const p of partners) {
     const uid = String(p.user_id)
+    // v2.63 (R-1): respeitar a preferência de frequência do parceiro
+    const freq = adFreqOf.get(uid) || 'daily'
+    if (freq === 'off') { skipped++; continue }
+    if (mode === 'daily' && freq === 'weekly') { skipped++; continue }
     const rep = await buildPartnerReport(client, uid, since.toISOString().slice(0, 10))
     if (!rep || !rep.perAd.length) continue // sem anúncios — nada a reportar
 
@@ -125,7 +135,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, mode, period: periodKey, recipients: partners.length, notified, emailed, emails_failed: emailsFailed, pushed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
+  return NextResponse.json({ ok: true, mode, period: periodKey, recipients: partners.length, notified, emailed, emails_failed: emailsFailed, pushed, skipped_prefs: skipped, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }
 
 /** Composição por parceiro: totais do período, por anúncio e metas atingidas. */

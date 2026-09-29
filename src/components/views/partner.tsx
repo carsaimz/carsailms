@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import {
   Handshake, LayoutDashboard, Megaphone, Newspaper, BadgeCheck, Plus, Pencil, Trash2,
   Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3, Trophy, AlertTriangle,
+  Receipt, Printer, FlaskConical,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -37,6 +38,8 @@ interface PartnerAd {
   impressions: number; clicks: number
   // v2.62 (Q-3): meta de impressões da campanha (null = sem meta)
   impressions_goal?: number | null
+  // v2.63 (R-3): criativo B do teste A/B
+  variants?: { content: string; link_url?: string | null }[] | null
   created_at: string
 }
 interface PartnerPost { id: string; title: string; excerpt?: string; content?: string; status: string; created_at: string }
@@ -71,6 +74,10 @@ const PLAN_CAPS: Record<string, { formats: string[]; placements: string[] }> = {
   },
 }
 const AD_KINDS = ['html', 'text', 'image', 'video', 'js']
+
+// v2.63 (R-2): CPM de REFERÊNCIA para o recibo simulado — nada é cobrado;
+// valor estimado = impressões / 1000 × CPM (meticais)
+const INVOICE_CPM = 50
 
 const AD_ST: Record<string, { cls: string; key: string }> = {
   approved: { cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', key: 'pt.stApproved' },
@@ -149,13 +156,28 @@ export function PartnerAds() {
   const [dlg, setDlg] = useState(false)
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string } | null>(null)
+  // v2.63 (R-3): variante B do teste A/B (vcontent/vlink)
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; vcontent: string; vlink: string } | null>(null)
   // v2.61 (Lote P-1): estatísticas diárias + CTR
   // v2.62 (Q-4): ranking por anúncio + período filtrável
-  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null }
+  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
   const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] } | null>(null)
   const [rankPeriod, setRankPeriod] = useState('0')
   const [rankSort, setRankSort] = useState<'impressions' | 'clicks' | 'ctr'>('impressions')
+  // v2.63 (R-1): preferência de relatório do parceiro (diário/semanal/desligado)
+  const [repFreq, setRepFreq] = useState('daily')
+  useEffect(() => {
+    // o servidor força user_id = sessão — não é preciso enviar uid
+    api.data<{ ad_report_freq?: string }[]>({ op: 'select', table: 'user_prefs', limit: 1 })
+      .then((r) => { if (r.data?.[0]?.ad_report_freq) setRepFreq(r.data[0].ad_report_freq) })
+      .catch(() => {})
+  }, [])
+  const saveFreq = (v: string) => {
+    setRepFreq(v)
+    api.data({ op: 'upsert', table: 'user_prefs', payload: { ad_report_freq: v } })
+      .then(() => toast.success(t('c.saved')))
+      .catch((e) => toast.error(e instanceof Error ? e.message : t('c.error')))
+  }
 
   const loadStats = useCallback((period: string) => {
     api.data<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] }>({ op: 'ad_stats' as unknown as 'select', table: 'ads', payload: { period: Number(period) || 0 } })
@@ -199,6 +221,8 @@ export function PartnerAds() {
           // v2.62 (Q-3): meta de impressões (vazio = sem meta) — ao atingir,
           // o anúncio deixa de ser servido automaticamente
           impressions_goal: editing.impressions_goal ? Math.max(1, Math.round(Number(editing.impressions_goal) || 0)) || null : null,
+          // v2.63 (R-3): variante B do teste A/B (vazio = só criativo A)
+          variants: editing.vcontent.trim() ? [{ content: editing.vcontent, link_url: editing.vlink.trim() || null }] : [],
         },
       })
       toast.success(t(editing.id ? 'pt.adUpdated' : 'pt.adCreated'))
@@ -230,7 +254,7 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', vcontent: '', vlink: '' }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
@@ -319,16 +343,111 @@ export function PartnerAds() {
               </thead>
               <tbody>
                 {[...stats.perAd].sort((x, y) => y[rankSort] - x[rankSort]).map((r, i) => (
-                  <tr key={r.id} className="border-b last:border-0" data-testid="partner-rank-row">
-                    <td className="py-1.5 pr-2 font-bold text-muted-foreground">{i + 1}</td>
-                    <td className="py-1.5 pr-2 max-w-48 truncate font-medium" title={r.name}>{r.name}</td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
-                    <td className="py-1.5 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
-                  </tr>
+                  <React.Fragment key={r.id}>
+                    <tr className="border-b last:border-0" data-testid="partner-rank-row">
+                      <td className="py-1.5 pr-2 font-bold text-muted-foreground">{i + 1}</td>
+                      <td className="py-1.5 pr-2 max-w-48 truncate font-medium" title={r.name}>{r.name}</td>
+                      <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
+                      <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
+                      <td className="py-1.5 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
+                    </tr>
+                    {/* v2.63 (R-3): comparação A/B por anúncio (CTR por variante) */}
+                    {(r.variants || []).length > 0 && (r.variants || []).map((v) => (
+                      <tr key={`${r.id}-${v.variant}`} className="border-b last:border-0 bg-secondary/30 text-muted-foreground" data-testid="partner-rank-variant">
+                        <td className="py-1 pr-2" />
+                        <td className="py-1 pr-2 text-[11px]">
+                          <Badge variant="secondary" className="mr-1 text-[9px]">{v.variant === '0' ? 'A' : 'B'}</Badge>
+                          {t('ads.abVariantRow')}
+                        </td>
+                        <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.impressions)}</td>
+                        <td className="py-1 pr-2 text-right tabular-nums text-[11px]">{fmtNum(v.clicks)}</td>
+                        <td className="py-1 text-right tabular-nums text-[11px]">{String(v.ctr).replace('.', ',')}%</td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
+          </div>
+        </CardContent></Card>
+      )}
+
+      {/* v2.63 (R-1): preferência de relatório — diário/semanal/desligado */}
+      <Card className="py-0 border-emerald-500/30" data-testid="partner-report-pref"><CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
+        <div className="min-w-0">
+          <h3 className="font-semibold text-sm">{t('ads.repPrefTitle')}</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{t('ads.repPrefHint')}</p>
+        </div>
+        <Select value={repFreq} onValueChange={saveFreq}>
+          <SelectTrigger className="h-8 w-40 text-xs" data-testid="partner-report-freq"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="daily">{t('ads.repFreqDaily')}</SelectItem>
+            <SelectItem value="weekly">{t('ads.repFreqWeekly')}</SelectItem>
+            <SelectItem value="off">{t('ads.repFreqOff')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </CardContent></Card>
+
+      {/* v2.63 (R-2): recibo/factura SIMULADA da campanha — imprimível (PDF via
+          "Guardar como PDF" do sistema); nada é cobrado, valores estimados */}
+      {stats && (
+        <Card className="py-0" data-testid="partner-invoice"><CardContent className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-sm flex items-center gap-2"><Receipt className="w-4 h-4 text-sky-500" /> {t('ads.invoiceTitle')}</h3>
+            <Button size="sm" variant="outline" onClick={() => window.print()} data-testid="partner-invoice-print">
+              <Printer className="w-3.5 h-3.5 mr-1.5" /> {t('ads.invoicePrint')}
+            </Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">{t('ads.invoiceHint').replace('{period}', rankPeriod === '7' ? t('ads.rank7') : rankPeriod === '30' ? t('ads.rank30') : t('ads.rankAll'))}</p>
+          {/* área de impressão: só ela aparece no PDF (@media print em ad-invoice.css) */}
+          <div id="ad-invoice-print" className="mt-3 rounded-xl border p-4 text-xs space-y-2">
+            <div className="flex items-center justify-between gap-2 border-b pb-2">
+              <div>
+                <p className="font-bold text-sm">Carsai LMS</p>
+                <p className="text-muted-foreground">{t('ads.invoiceSimulated')}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-semibold">{data.partner.name}</p>
+                <p className="text-muted-foreground">{new Date().toLocaleDateString()}</p>
+              </div>
+            </div>
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground border-b">
+                  <th className="py-1 pr-2 font-semibold">{t('ads.colAd')}</th>
+                  <th className="py-1 pr-2 font-semibold text-right">{t('ads.colImp')}</th>
+                  <th className="py-1 pr-2 font-semibold text-right">{t('ads.colClicks')}</th>
+                  <th className="py-1 pr-2 font-semibold text-right">{t('ads.colCtr')}</th>
+                  <th className="py-1 font-semibold text-right">{t('ads.invoiceValue')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(stats.perAd || []).map((r) => (
+                  <tr key={r.id} className="border-b last:border-0">
+                    <td className="py-1 pr-2 max-w-40 truncate">{r.name}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
+                    <td className="py-1 text-right tabular-nums">{fmtMoney(Math.round((r.impressions / 1000) * INVOICE_CPM), 'MZN')}</td>
+                  </tr>
+                ))}
+                {(stats.perAd || []).length === 0 && (
+                  <tr><td colSpan={5} className="py-2 text-center text-muted-foreground">{t('ads.invoiceEmpty')}</td></tr>
+                )}
+              </tbody>
+              {(stats.perAd || []).length > 0 && (
+                <tbody>
+                  <tr className="font-bold">
+                    <td className="py-1 pr-2">{t('ads.invoiceTotal')}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(stats.totals.impressions)}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{fmtNum(stats.totals.clicks)}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{String(stats.totals.ctr).replace('.', ',')}%</td>
+                    <td className="py-1 text-right tabular-nums">{fmtMoney(Math.round((stats.totals.impressions / 1000) * INVOICE_CPM), 'MZN')}</td>
+                  </tr>
+                </tbody>
+              )}
+            </table>
+            <p className="text-[10px] text-muted-foreground border-t pt-2">{t('ads.invoiceFootnote').replace('{cpm}', fmtMoney(INVOICE_CPM, 'MZN'))}</p>
           </div>
         </CardContent></Card>
       )}
@@ -392,7 +511,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '', impressions_goal: a.impressions_goal ? String(a.impressions_goal) : '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const vb = (a.variants || [])[0]; setEditing({ id: a.id, name: a.name, placement: a.placement, format: a.format || 'banner', kind: a.kind, content: a.content, link_url: a.link_url || '', priority: Number(a.priority) || 0, starts_at: a.starts_at ? String(a.starts_at).slice(0, 16) : '', ends_at: a.ends_at ? String(a.ends_at).slice(0, 16) : '', impressions_goal: a.impressions_goal ? String(a.impressions_goal) : '', vcontent: vb?.content || '', vlink: vb?.link_url || '' }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -474,10 +593,28 @@ export function PartnerAds() {
                 </div>
                 <div className="self-end pb-1 text-[11px] text-muted-foreground">{t('ads.budgetNote')}</div>
               </div>
+              {/* v2.63 (R-3): teste A/B — criativo B alternativo, rotação 50/50 */}
+              <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="partner-ad-ab">
+                <p className="text-xs font-semibold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5 text-amber-500" /> {t('ads.abTitle')}</p>
+                <p className="text-[10px] text-muted-foreground">{t('ads.abHint')}</p>
+                <div>
+                  <Label className="text-[11px]">{t('ads.abVariantB')}</Label>
+                  {editing.kind === 'text' || editing.kind === 'html'
+                    ? <div className="mt-1"><QuillEditor value={editing.vcontent} onChange={(v) => setEditing({ ...editing, vcontent: v })} variant="full" /></div>
+                    : <Textarea value={editing.vcontent} onChange={(e) => setEditing({ ...editing, vcontent: e.target.value })} rows={3} className="mt-1 font-mono" placeholder={editing.kind === 'image' || editing.kind === 'video' ? 'data:image/png;base64,…' : ''} />}
+                </div>
+                <div><Label className="text-[11px]">{t('ads.abLinkB')}</Label><Input value={editing.vlink} onChange={(e) => setEditing({ ...editing, vlink: e.target.value })} className="mt-1" dir="ltr" placeholder="https://" /></div>
+              </div>
               {/* v2.61 (Lote P-3): pré-visualização em contexto real antes de submeter */}
               <div className="rounded-xl bg-secondary/40 p-4" data-testid="partner-ad-preview">
                 <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
                 <AdPreview kind={editing.kind as 'html'} content={editing.content} format={(editing.format || 'banner') as 'banner'} link_url={editing.link_url || null} name={editing.name} />
+                {editing.vcontent.trim() && (
+                  <div className="mt-3">
+                    <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantB')}</p>
+                    <AdPreview kind={editing.kind as 'html'} content={editing.vcontent} format={(editing.format || 'banner') as 'banner'} link_url={editing.vlink || null} name={editing.name} />
+                  </div>
+                )}
                 <p className="text-[10px] text-muted-foreground mt-2">{t('ads.previewHint')}</p>
               </div>
               <p className="text-[11px] text-muted-foreground">{t('pt.moderationNote')}</p>

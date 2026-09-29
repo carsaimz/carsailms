@@ -49,7 +49,7 @@ export const api = {
   chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql
    *  v2.26: + clear_logs (limpar logs) e apply_schema (reparar schema sem SQL Editor) */
-  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup' | 'clear_logs' | 'apply_schema', payload: Record<string, unknown> = {}) =>
+  adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup' | 'clear_logs' | 'apply_schema' | 'schema_info', payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/admin-db', { action, ...payload }),
   /** v2.12: validação de cupom em tempo real · v2.50 — S-6: também para TRILHAS (pathId) */
   couponCheck: (code: string, courseId?: string, pathId?: string) =>

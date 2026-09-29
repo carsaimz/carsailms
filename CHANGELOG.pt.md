@@ -1,3 +1,23 @@
+## [v2.63.0] — 2026-09-29
+
+### Novo — Lote R (completo): preferência de relatório, recibo simulado, teste A/B, filtros de denúncias e app nativo
+- feat: **preferência do relatório do parceiro (R-1)** — o parceiro escolhe em Parceiro → Anúncios a frequência do relatório: Diário (e semanal), Só semanal ou Desligado; guardado em `user_prefs.ad_report_freq` e respeitado pelo cron `/api/cron/partner-ad-report` (sem linha, comportamento anterior — compatível); a resposta do cron passa a contar `skipped_prefs`
+- feat: **recibo/factura simulada da campanha (R-2)** — novo cartão no parceiro com o resumo por anúncio (impressões, cliques, CTR e valor simulado = impressões ÷ 1000 × CPM de referência 50 MT) do período seleccionado; botão "Imprimir / Guardar PDF" com CSS de impressão dedicado (só a área do recibo sai no PDF); nota clara: documento simulado, a plataforma NÃO cobra nada
+- feat: **teste A/B de criativos (R-3)** — nova coluna `ads.variants`: o editor do parceiro e do admin aceita um criativo B (conteúdo + link opcional); o AdSlot alterna 50/50 entre A e B a cada exibição e o tracking registra a variante exibida em `ads.variant_stats` (escrita só pelo servidor); o ranking do parceiro mostra linhas A/B com impressões, cliques e CTR por variante para comparar
+- feat: **filtros e paginação de denúncias no admin (R-4)** — Admin → Anúncios: filtro por estado (todas/abertas/resolvidas) e por motivo (impróprio/enganoso/spam/outro) + contador com o total do filtro + "Mostrar mais N" (páginas de 20 via `ad_reports_list` paginada com `count: 'exact'`)
+- feat: **anúncios na app nativa (R-5)** — os links dos anúncios abrem no browser do sistema via InAppBrowser do Cordova quando corrido na app (`openAdLink`), mantendo `window.open` no navegador
+
+### Correcções
+- fix: **"Reparar schema" busca o schema do REPO (pedido)** — o `apply_schema` passou a tentar PRIMEIRO o `supabase/schema.sql` do GitHub (branch main; token opcional via `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configuráveis) e só usa o bundle do deploy como fallback — o schema aplicado deixa de poder ficar velho; a resposta e o cartão no Admin → BD mostram a FONTE e a VERSÃO aplicada ("Do repositório (GitHub) · v2.63"), e a nova op `schema_info` dá o estado sem escrever nada
+- fix: **gráficos das analíticas já não desaparecem (pedido "não vejo gráficos")** — a op `analytics` usava `Promise.all` sobre 10 tabelas: UMA tabela em falta (schema parcial) derrubava TODOS os gráficos; agora cada consulta falha isoladamente (`.catch(() => [])`) e a página mostra a causa real quando falha de verdade
+- fix: **denúncia de anúncios e moderação rebentavam (payload filtrado)** — as ops especiais `ad_report`/`ad_report_action`/`ad_stats` liam o payload DEPOIS do filtro ALLOWED: `ad_id`, `reason`, `report_id`, `action` e `period` eram descartados (a denúncia devolvia sempre 400 "ad_id e reason válidos são necessários" e o filtro de período do ranking era ignorado); agora leem o payload cru
+- fix: **upsert de preferências já não apisa o digest** — o upsert de `user_prefs` só escreve as preferências que vêm no pedido (guardar a frequência do relatório não rebenta o digest semanal) e o SELECT passa a devolver só as preferências do próprio
+
+### Técnico
+- chore: schema (idempotente, via "Reparar schema" — agora alimentado pelo repo): `ads.variants` + `ads.variant_stats` (jsonb), `user_prefs.ad_report_freq` (check daily/weekly/off); cabeçalho do schema.sql com `-- Schema version: 2.63`
+- chore: i18n — +27 chaves × 8 idiomas (A/B, recibo, preferência, filtros, fonte do schema); i18n-check 0 em falta
+- chore: bump 2.63.0 (android-versionCode 26300)
+
 ## [v2.62.0] — 2026-09-29
 
 ### Novo — Lote Q (completo): moderação de denúncias, relatórios ao parceiro, metas de campanha e ranking

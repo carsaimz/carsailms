@@ -61,13 +61,16 @@ function kindOf(col: string, v: unknown): FieldKind {
 export function AnalyticsPage() {
   const { t } = useI18n()
   const [data, setData] = useState<AnalyticsData | null>(null)
-  const [err, setErr] = useState(false)
+  // v2.63: mostra a CAUSA real quando as analíticas falham (antes: só "sem dados")
+  const [err, setErr] = useState('')
+  const loadAnalytics = () => {
+    api.view<AnalyticsData>('analytics')
+      .then((r) => { setData(r.data); setErr('') })
+      .catch((e) => setErr(e instanceof Error ? e.message : 'error'))
+  }
+  useEffect(() => { loadAnalytics() }, [])
 
-  useEffect(() => {
-    api.view<AnalyticsData>('analytics').then((r) => setData(r.data)).catch(() => setErr(true))
-  }, [])
-
-  if (err) return <Empty icon={BarChart3} title={t('an.noData')} />
+  if (err) return <Empty icon={BarChart3} title={t('an.noData')} action={<p className="text-xs text-muted-foreground max-w-md break-words">{err}</p>} />
   if (!data) return <Loading />
 
   const cur = data.revenue_currency || 'MZN'
@@ -81,7 +84,7 @@ export function AnalyticsPage() {
           <h1 className="text-2xl font-bold">{t('an.title')}</h1>
           <p className="text-muted-foreground mt-1">{t('an.subtitle')}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => { setData(null); setErr(false); api.view<AnalyticsData>('analytics').then((r) => setData(r.data)).catch(() => setErr(true)) }}>
+        <Button variant="outline" size="sm" onClick={loadAnalytics}>
           <RefreshCw className="w-4 h-4 mr-1.5" /> {t('db.refresh')}
         </Button>
       </div>
@@ -292,6 +295,14 @@ export function DatabaseAdmin() {
   const [repBusy, setRepBusy] = useState(false)
   const [repUrl, setRepUrl] = useState('')
   const [repMsg, setRepMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // v2.63: estado do schema — fonte/versão que o "Reparar schema" vai aplicar
+  type SchemaInfo = { bundled_version?: string | null; apply_source?: string; apply_version?: string | null; apply_bytes?: number; repo_status?: number | null; repo_error?: string | null; github_token_set?: boolean }
+  const [schemaInfo, setSchemaInfo] = useState<SchemaInfo | null>(null)
+  useEffect(() => {
+    let alive = true
+    api.adminDb<SchemaInfo>('schema_info', {}).then((r) => { if (alive) setSchemaInfo(r.data) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => { setSqlText(localStorage.getItem('carsai:sql-editor') || '') }, [])
 
@@ -317,10 +328,12 @@ export function DatabaseAdmin() {
     setRepBusy(true); setRepMsg(null)
     try {
       // v2.59: o servidor devolve relatório por instruções (aplicadas / já existiam / falharam)
-      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[] }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
-      const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[] })
+      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; repo_error?: string | null }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
+      const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null })
       const counts = typeof d.applied === 'number' ? ` (${d.applied ?? 0} OK · ${d.skipped ?? 0} ✓✓ · ${d.failed ?? 0} ✗)` : ''
-      setRepMsg({ ok: d.ok !== false, text: `${d.ok !== false ? t('db.repairDone') : t('c.error')}${counts}${d.errors?.length ? ` — ${d.errors[0]}` : ''}` })
+      const src = d.schema_source ? ` · ${d.schema_source === 'github' || d.schema_source === 'custom_url' ? t('db.repairFromRepo') : t('db.repairFromBundle')}${d.schema_version ? ` v${d.schema_version}` : ''}` : ''
+      setRepMsg({ ok: d.ok !== false, text: `${d.ok !== false ? t('db.repairDone') : t('c.error')}${counts}${src}${d.errors?.length ? ` — ${d.errors[0]}` : ''}` })
+      api.adminDb<SchemaInfo>('schema_info', {}).then((rr) => setSchemaInfo(rr.data)).catch(() => {})
       setRepUrl('')
       loadTables()
     } catch (e) {
@@ -507,6 +520,17 @@ export function DatabaseAdmin() {
             </Button>
           </div>
           <p className="text-[11px] text-muted-foreground">{t('db.repairHint')}</p>
+          {schemaInfo && (
+            <p className="text-[11px] flex flex-wrap items-center gap-1.5" data-testid="db-repair-info">
+              <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-mono">
+                {schemaInfo.apply_source === 'github' || schemaInfo.apply_source === 'custom_url'
+                  ? <>{t('db.repairFromRepo')}{schemaInfo.apply_version ? ` · v${schemaInfo.apply_version}` : ''}</>
+                  : <>{t('db.repairFromBundle')}{schemaInfo.apply_version ? ` · v${schemaInfo.apply_version}` : ''}</>}
+              </span>
+              {schemaInfo.bundled_version && <span className="text-muted-foreground">{t('db.repairBundleVer')}: v{schemaInfo.bundled_version}</span>}
+              {schemaInfo.repo_error && <span className="text-amber-600" title={schemaInfo.repo_error}>⚠ {schemaInfo.repo_error.slice(0, 80)}</span>}
+            </p>
+          )}
           {repMsg && (
             <p className={`text-xs font-medium ${repMsg.ok ? 'text-emerald-600' : 'text-rose-600'}`} data-testid="db-repair-result">{repMsg.text}</p>
           )}

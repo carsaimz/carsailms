@@ -1,3 +1,23 @@
+## [v2.63.0] — 2026-09-29
+
+### New — Lote R (complete): report preference, simulated receipt, A/B testing, report filters and native app
+- feat: **partner report preference (R-1)** — the partner now picks the report frequency in Partner → Ads: Daily (and weekly), Weekly only or Off; stored in `user_prefs.ad_report_freq` and honoured by the `/api/cron/partner-ad-report` cron (no row = previous behaviour — compatible); the cron response now counts `skipped_prefs`
+- feat: **simulated campaign receipt/invoice (R-2)** — new partner card with a per-ad summary (impressions, clicks, CTR and simulated value = impressions ÷ 1000 × reference CPM 50 MZN) for the selected period; "Print / Save PDF" button with dedicated print CSS (only the receipt area goes to the PDF); clear note: simulated document, the platform charges NOTHING
+- feat: **A/B creative testing (R-3)** — new `ads.variants` column: the partner and admin editors accept a creative B (content + optional link); AdSlot alternates 50/50 between A and B on each serve and tracking records the shown variant into `ads.variant_stats` (server-only writes); the partner ranking shows A/B rows with impressions, clicks and CTR per variant for comparison
+- feat: **admin report filters and pagination (R-4)** — Admin → Ads: filter by status (all/open/resolved) and by reason (inappropriate/misleading/spam/other) + a counter with the filter total + "Show N more" (20-per-page via the paginated `ad_reports_list` with `count: 'exact'`)
+- feat: **ads in the native app (R-5)** — ad links open in the system browser via the Cordova InAppBrowser when running inside the app (`openAdLink`), keeping `window.open` on the web
+
+### Fixes
+- fix: **"Reparar schema" now fetches the schema from the REPO (as requested)** — `apply_schema` first tries the GitHub `supabase/schema.sql` (main branch; optional token via `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configurable) and only falls back to the deploy bundle — the applied schema can no longer be stale; the response and the Admin → DB card show the SOURCE and VERSION applied ("From the repository (GitHub) · v2.63"), and the new `schema_info` op reports the state without writing anything
+- fix: **analytics charts no longer vanish (requested "não vejo gráficos")** — the `analytics` op used `Promise.all` over 10 tables: ONE missing table (partial schema) killed ALL the charts; now each query fails in isolation (`.catch(() => [])`) and the page shows the real cause when it truly fails
+- fix: **ad reporting and moderation were broken (filtered payload)** — the special ops `ad_report`/`ad_report_action`/`ad_stats` read the payload AFTER the ALLOWED filter: `ad_id`, `reason`, `report_id`, `action` and `period` were stripped (reporting always answered 400 "ad_id e reason válidos são necessários" and the ranking period filter was ignored); they now read the raw payload
+- fix: **prefs upsert no longer clobbers the digest** — the `user_prefs` upsert only writes the preferences present in the request (saving the report frequency no longer resets the weekly digest) and SELECT now returns only the caller's own prefs
+
+### Technical
+- chore: schema (idempotent, via "Reparar schema" — now fed from the repo): `ads.variants` + `ads.variant_stats` (jsonb), `user_prefs.ad_report_freq` (daily/weekly/off check); schema.sql header now carries `-- Schema version: 2.63`
+- chore: i18n — +27 keys × 8 languages (A/B, receipt, preference, filters, schema source); i18n-check 0 missing
+- chore: bump 2.63.0 (android-versionCode 26300)
+
 ## [v2.62.0] — 2026-09-29
 
 ### New — Lote Q (complete): report moderation, partner reports, campaign goals, ranking

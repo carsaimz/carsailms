@@ -1814,10 +1814,12 @@ async function handleViews(req: NextRequest) {
       // ─── v2.11: analíticas avançadas da plataforma (admin) ───
       case 'analytics': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        // v2.63: .catch(() => []) por consulta — uma tabela em falta (schema
+        // antigo/parcial) já NÃO derruba TODOS os gráficos da página
         const [profiles, enrollments, payments, courses, lessonProg, quizAtt, certs, chats, streaks, donations] = await Promise.all([
           all('profiles'), all('enrollments'), all('payments'), all('courses'), all('lesson_progress'),
           all('quiz_attempts'), all('certificates'), all('chat_logs'), all('study_streaks'), all('donations'),
-        ])
+        ].map((p) => p.catch(() => [] as Record<string, unknown>[])))
         const prof = profiles as unknown as { created_at?: string; role?: string; status?: string }[]
         const enr = enrollments as unknown as { created_at?: string; course_id?: string; is_completed?: boolean }[]
         const pay = payments as unknown as { created_at?: string; amount?: number | string; status?: string; method?: string; currency?: string }[]

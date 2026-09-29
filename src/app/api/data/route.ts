@@ -88,7 +88,7 @@ const ALLOWED: Record<string, string[]> = {
   study_streaks: ['user_id', 'current_streak', 'longest_streak', 'last_study_date'],
   // v2.53 — V-2: meta semanal de estudo (uma linha por estudante)
   study_goals: ['user_id', 'weekly_target', 'updated_at'],
-  user_prefs: ['user_id', 'digest_freq'],
+  user_prefs: ['user_id', 'digest_freq', 'ad_report_freq'],
   // v2.17: trilhas de aprendizagem (v2.22: sequential = pré-requisitos rígidos)
   learning_paths: ['id', 'title', 'slug', 'short_description', 'description', 'thumbnail_base64', 'level', 'status', 'is_featured', 'created_by', 'sequential'],
   learning_path_items: ['id', 'path_id', 'course_id', 'position'],
@@ -99,7 +99,9 @@ const ALLOWED: Record<string, string[]> = {
   // v2.34: ads com autor e moderação (parceiros submetem, admin aprova)
   // v2.60: format (banner/interstitial/native)
   // v2.62 (Q-3): impressions_goal — meta de impressões da campanha
-  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status'],
+  // v2.63 (R-3): variants — criativos alternativos para teste A/B
+  // (variant_stats NÃO é escrita por clientes — só pelo tracking no servidor)
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões
@@ -345,6 +347,10 @@ async function handleData(req: NextRequest) {
       // v2.60: tracking de anúncios (impressão/clique) — sessão OPCIONAL
       // (visitantes anónimos também contam); incremento +1 com tecto de
       // sanidade; devolve sempre OK e nunca bloqueia a renderização do anúncio
+      // v2.63: ops especiais leem o payload RAW (o `payload` de escrita é
+      // filtrado por ALLOWED — ad_id/reason/variant não são colunas e eram
+      // descartados, o que rebentava a denúncia e o tracking de variantes)
+      const rp = (body.payload || {}) as Record<string, unknown>
       const rawOp = String(body.op)
       if (rawOp === 'ad_impression' || rawOp === 'ad_click') {
         const col = rawOp === 'ad_click' ? 'clicks' : 'impressions'
@@ -368,6 +374,17 @@ async function handleData(req: NextRequest) {
             } else {
               await db().from('ad_stats_daily').insert({ ad_id: adId, day, impressions: col === 'impressions' ? 1 : 0, clicks: col === 'clicks' ? 1 : 0 } as never)
             }
+            // v2.63 (R-3): teste A/B — contagem por variante em ads.variant_stats
+            // ("0" = criativo A, "1" = criativo B; cap de sanidade 10M)
+            const vIdx = Math.max(0, Math.min(1, Number(rp.variant ?? 0) || 0))
+            const curV = await db().from('ads').select('variant_stats').eq('id', adId).maybeSingle()
+            const vstats: Record<string, { imp: number; clk: number }> = { ...(((curV.data as { variant_stats?: Record<string, { imp: number; clk: number }> } | null)?.variant_stats) || {}) }
+            const v0 = vstats[String(vIdx)] || { imp: 0, clk: 0 }
+            vstats[String(vIdx)] = {
+              imp: Math.min(10_000_000, v0.imp + (col === 'impressions' ? 1 : 0)),
+              clk: Math.min(10_000_000, v0.clk + (col === 'clicks' ? 1 : 0)),
+            }
+            await db().from('ads').update({ variant_stats: vstats } as never).eq('id', adId)
           } catch { /* tracking tolerante — falha silenciosa */ }
         }
         return NextResponse.json({ data: null })
@@ -378,14 +395,14 @@ async function handleData(req: NextRequest) {
       // em dias: 7/30/0=todos) — devolve rows [{id,name,impressions,clicks,ctr}]
       if (rawOp === 'ad_stats') {
         if (!uid) return deny('Sessão necessária')
-        const periodDays = Math.max(0, Math.min(365, Number(payload?.period ?? 0) || 0))
-        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at')
+        const periodDays = Math.max(0, Math.min(365, Number(rp.period ?? 0) || 0))
+        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at, variant_stats')
         if (!isAdmin) {
           const partner = await partnerRowFor()
           if (!partner) return deny('Apenas parceiros e administradores')
           q = q.eq('created_by', uid)
         }
-        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null }[]) || [])
+        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null; variant_stats?: Record<string, { imp: number; clk: number }> | null }[]) || [])
         const ids = rows.map((r) => r.id)
         const impressions = rows.reduce((s, r) => s + (Number(r.impressions) || 0), 0)
         const clicks = rows.reduce((s, r) => s + (Number(r.clicks) || 0), 0)
@@ -428,14 +445,23 @@ async function handleData(req: NextRequest) {
           impressions: Number(rank[r.id]?.impressions || 0),
           clicks: Number(rank[r.id]?.clicks || 0),
           ctr: Number(rank[r.id]?.impressions) > 0 ? Math.round((Number(rank[r.id]?.clicks) / Number(rank[r.id]?.impressions)) * 1000) / 10 : 0,
+          // v2.63 (R-3): comparação A/B — imp/clk por variante + CTR de cada
+          variants: r.variant_stats && Object.keys(r.variant_stats).length
+            ? Object.entries(r.variant_stats).slice(0, 2).map(([k, v]) => ({
+                variant: k, impressions: Number(v?.imp || 0), clicks: Number(v?.clk || 0),
+                ctr: Number(v?.imp) > 0 ? Math.round((Number(v?.clk || 0) / Number(v?.imp)) * 1000) / 10 : 0,
+              }))
+            : [],
         })).sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks)
         return NextResponse.json({ data: { series, totals: { impressions, clicks, ctr: impressions > 0 ? Math.round((clicks / impressions) * 1000) / 10 : 0 }, ads: ids.length, perAd, period: periodDays } })
       }
       // v2.61 (Lote P-5): denúncia de anúncio (estilo AdSense) — sessão opcional
+      // v2.63: lê o payload RAW (ad_id/reason/note eram descartados pelo filtro
+      // ALLOWED — a denúncia devolvia sempre 400 "ad_id e reason válidos…")
       if (rawOp === 'ad_report') {
-        const adId = String(payload?.ad_id || '')
-        const reason = String(payload?.reason || '')
-        const note = String(payload?.note || '').slice(0, 300)
+        const adId = String(rp.ad_id || '')
+        const reason = String(rp.reason || '')
+        const note = String(rp.note || '').slice(0, 300)
         if (!adId || !['inappropriate', 'misleading', 'spam', 'other'].includes(reason)) {
           return NextResponse.json({ error: 'ad_id e reason válidos são necessários' }, { status: 400 })
         }
@@ -447,23 +473,33 @@ async function handleData(req: NextRequest) {
       // v2.61: lista de denúncias para moderação (admin)
       // v2.62 (Q-1): enriquecida — estado do anúncio + autor (para acções e
       // notificação do parceiro); ?payload.all=false devolve apenas abertas
+      // v2.63 (R-4): filtros por estado e motivo + paginação com contador
+      // (payload: { all?, status?: 'open'|'resolved', reason?, page?, page_size? })
+      // — devolve { rows, total, page, page_size } em vez de array simples
       if (rawOp === 'ad_reports_list') {
         if (!isAdmin) return deny('Apenas administradores')
-        const onlyOpen = payload?.all === false
-        let rq = db().from('ad_reports').select('*').order('created_at', { ascending: false }).limit(60)
-        if (onlyOpen) rq = rq.eq('status', 'open')
+        const onlyOpen = payload?.all === false || String(rp.status || '') === 'open'
+        const fStatus = String(rp.status || (onlyOpen ? 'open' : '')) // '' = todas
+        const fReason = String(rp.reason || '') // '' = todos os motivos
+        const pageNum = Math.max(0, Math.min(50, Number(rp.page ?? 0) || 0))
+        const pageSize = Math.max(5, Math.min(60, Number(rp.page_size ?? 20) || 20))
+        let rq = db().from('ad_reports').select('*', { count: 'exact' }).order('created_at', { ascending: false })
+        if (fStatus === 'open' || fStatus === 'resolved') rq = rq.eq('status', fStatus)
+        if (['inappropriate', 'misleading', 'spam', 'other'].includes(fReason)) rq = rq.eq('reason', fReason)
+        rq = rq.range(pageNum * pageSize, pageNum * pageSize + pageSize - 1)
         const rep = await rq
         const rrows = ((rep.data as unknown as Record<string, unknown>[]) || [])
+        const total = Number((rep.count as number | null) ?? rrows.length)
         const adIds = [...new Set(rrows.map((r) => String(r.ad_id)))]
         const adsById: Record<string, Record<string, unknown>> = {}
         if (adIds.length) {
           const nm = await db().from('ads').select('id, name, is_active, status, created_by').in('id', adIds)
           for (const r of ((nm.data as unknown as Record<string, unknown>[]) || [])) adsById[String(r.id)] = r
         }
-        return NextResponse.json({ data: rrows.map((r) => {
+        return NextResponse.json({ data: { total, page: pageNum, page_size: pageSize, rows: rrows.map((r) => {
           const a = adsById[String(r.ad_id)] || {}
           return { ...r, ad_name: String(a.name || '—'), ad_is_active: a.is_active === true, ad_status: String(a.status || ''), ad_created_by: a.created_by ? String(a.created_by) : null }
-        }) })
+        }) } })
       }
       // v2.62 (Lote Q-1): acção de moderação sobre uma denúncia — admin decide:
       // deactivate (desactiva o anúncio), delete (apaga), dismiss (ignora).
@@ -471,8 +507,9 @@ async function handleData(req: NextRequest) {
       // autor (notificação in-app com dedupe + email best-effort via SMTP).
       if (rawOp === 'ad_report_action') {
         if (!isAdmin) return deny('Apenas administradores')
-        const reportId = String(payload?.report_id || '')
-        const action = String(payload?.action || '')
+        // v2.63: payload RAW (report_id/action eram descartados pelo filtro ALLOWED)
+        const reportId = String(rp.report_id || '')
+        const action = String(rp.action || '')
         if (!reportId || !['deactivate', 'delete', 'dismiss'].includes(action)) {
           return NextResponse.json({ error: 'report_id e action (deactivate|delete|dismiss) são necessários' }, { status: 400 })
         }
@@ -1380,22 +1417,44 @@ async function handleData(req: NextRequest) {
     case 'user_prefs': {
       if (!uid) return deny('Sessão necessária')
       const VALID_FREQ = ['weekly', 'monthly', 'off']
+      // v2.63 (R-1): preferência do relatório de anúncios do parceiro
+      const VALID_AD_FREQ = ['daily', 'weekly', 'off']
+      if (body.op === 'select') {
+        // cada um lê apenas as próprias preferências
+        filters.push({ op: 'eq', col: 'user_id', val: uid })
+        break
+      }
       if (body.op === 'insert' || body.op === 'upsert') {
-        if (payload) {
-          payload.user_id = uid
+        if (!payload) return deny('Preferência em falta')
+        payload.user_id = uid
+        // v2.63: só escreve cada preferência se vier no pedido — o upsert de
+        // ad_report_freq já NÃO rebenta o digest_freq existente (e vice-versa)
+        if (payload.digest_freq !== undefined) {
           const f = String(payload.digest_freq || 'weekly')
           if (!VALID_FREQ.includes(f)) return deny('Preferência de digest inválida')
           payload.digest_freq = f
-          delete payload.ics_token
-        } else return deny('Preferência em falta')
+        }
+        if (payload.ad_report_freq !== undefined) {
+          const af = String(payload.ad_report_freq || 'daily')
+          if (!VALID_AD_FREQ.includes(af)) return deny('Preferência de relatório inválida')
+          payload.ad_report_freq = af
+        }
+        delete payload.ics_token
         break
       }
       if (body.op === 'update') {
         if (payload) {
-          const f = String((payload as Record<string, unknown>).digest_freq || '')
-          if (!VALID_FREQ.includes(f)) return deny('Preferência de digest inválida')
-          ;(payload as Record<string, unknown>).digest_freq = f
-          delete (payload as Record<string, unknown>).ics_token
+          if (payload.digest_freq !== undefined) {
+            const f = String(payload.digest_freq || '')
+            if (!VALID_FREQ.includes(f)) return deny('Preferência de digest inválida')
+            payload.digest_freq = f
+          }
+          if (payload.ad_report_freq !== undefined) {
+            const af = String(payload.ad_report_freq || '')
+            if (!VALID_AD_FREQ.includes(af)) return deny('Preferência de relatório inválida')
+            payload.ad_report_freq = af
+          }
+          delete payload.ics_token
         }
         filters.push({ op: 'eq', col: 'user_id', val: uid })
         break

@@ -214,6 +214,58 @@ async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: 
   }
 }
 
+// v2.63: fonte do schema para 'apply_schema'/'schema_info' — PRIMEIRO o repo
+// (GitHub main, sempre a versão mais recente; o bundle do deploy pode ficar
+// velho), fallback para o schema.sql embarcado. Repo privado funciona com
+// GITHUB_TOKEN/GH_TOKEN; SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH permitem
+// apontar para outra fonte. Validação de conteúdo evita aplicar um 404/HTML.
+type SchemaSource = {
+  sql: string
+  origin: 'github' | 'custom_url' | 'bundled'
+  version: string | null
+  bytes: number
+  repo_status: number | null
+  repo_error: string | null
+}
+function parseSchemaVersion(sql: string): string | null {
+  const m = /--\s*Schema version:\s*([0-9][\w.]*)/i.exec(sql)
+  return m ? m[1] : null
+}
+async function loadSchemaSource(): Promise<SchemaSource> {
+  const fs = await import('fs')
+  const path = await import('path')
+  const sqlPath = path.join(process.cwd(), 'supabase', 'schema.sql')
+  const bundled = fs.existsSync(sqlPath) ? fs.readFileSync(sqlPath, 'utf8') : ''
+  const bundledInfo = { ok: !!bundled, version: parseSchemaVersion(bundled), bytes: bundled.length }
+  void bundledInfo
+  const useCustom = !!String(process.env.SCHEMA_URL || '').trim()
+  const url = String(process.env.SCHEMA_URL || '').trim() ||
+    `https://raw.githubusercontent.com/${String(process.env.SCHEMA_REPO || 'carsaimz/carsailms')}/${String(process.env.SCHEMA_BRANCH || 'main')}/supabase/schema.sql`
+  const ctl = new AbortController()
+  const to = setTimeout(() => ctl.abort(), 12_000)
+  try {
+    const tok = String(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
+    const r = await fetch(url, {
+      signal: ctl.signal,
+      cache: 'no-store',
+      headers: {
+        'User-Agent': 'carsai-lms-schema',
+        ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+      },
+    })
+    if (!r.ok) {
+      return { sql: bundled, origin: 'bundled', version: parseSchemaVersion(bundled), bytes: bundled.length, repo_status: r.status, repo_error: `HTTP ${r.status}${r.status === 404 && !tok ? ' — repo privado: defina GITHUB_TOKEN nas env vars' : ''}` }
+    }
+    const txt = await r.text()
+    if (txt.length < 1000 || !/create\s+table/i.test(txt)) {
+      return { sql: bundled, origin: 'bundled', version: parseSchemaVersion(bundled), bytes: bundled.length, repo_status: r.status, repo_error: 'conteúdo inválido (não parece SQL do schema)' }
+    }
+    return { sql: txt, origin: useCustom ? 'custom_url' : 'github', version: parseSchemaVersion(txt), bytes: txt.length, repo_status: r.status, repo_error: null }
+  } catch (e) {
+    return { sql: bundled, origin: 'bundled', version: parseSchemaVersion(bundled), bytes: bundled.length, repo_status: null, repo_error: String((e as Error).message || e).slice(0, 120) }
+  } finally { clearTimeout(to) }
+}
+
 export async function POST(req: NextRequest) {
   const limited = await guardGlobal(req, 'admin-db', 90, 60_000)
   if (limited) return limited
@@ -425,6 +477,21 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ data: { ok: true, deleted: count ?? 0 } })
     }
 
+    // ── v2.63: estado do schema (o que o "Reparar schema" vai aplicar) ──
+    // versão do bundle vs versão no repo GitHub — sem escrever nada na BD
+    case 'schema_info': {
+      const src = await loadSchemaSource()
+      return NextResponse.json({ data: {
+        bundled_version: parseSchemaVersion(await (async () => { const fs = await import('fs'); const path = await import('path'); const p = path.join(process.cwd(), 'supabase', 'schema.sql'); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '' })()),
+        apply_source: src.origin,
+        apply_version: src.version,
+        apply_bytes: src.bytes,
+        repo_status: src.repo_status,
+        repo_error: src.repo_error,
+        github_token_set: !!String(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim(),
+      } })
+    }
+
     // ── v2.26: reaplicar o schema (repara exec_sql em falta sem SQL Editor) ──
     // v2.59: o schema.sql cresceu para ~750 KB — executado como UM client.query()
     // qualquer excepção (connect falhado, SQL inválido, timeout do Vercel) rebentava
@@ -432,12 +499,14 @@ async function handle(req: NextRequest) {
     // "Resposta inválida". Agora: divisão em instruções, execução sequencial com
     // relatório, erros "already exists" ignorados (reparação idempotente) e SEMPRE
     // uma resposta JSON com a causa real.
+    // v2.63: o SQL vem PRIMEIRO do repo (GitHub main — sempre actual, mesmo que
+    // o bundle do deploy esteja velho) com fallback para o bundle; a resposta
+    // indica a fonte e a versão ("-- Schema version: X") do que foi aplicado.
     case 'apply_schema': {
-      const fs = await import('fs')
-      const path = await import('path')
-      const sqlPath = path.join(process.cwd(), 'supabase', 'schema.sql')
-      if (!fs.existsSync(sqlPath)) return NextResponse.json({ error: 'schema.sql não encontrado no servidor' }, { status: 500 })
-      const sql = fs.readFileSync(sqlPath, 'utf8')
+      const src = await loadSchemaSource()
+      const sql = src.sql
+      if (!sql) return NextResponse.json({ error: 'schema.sql não encontrado (repo indisponível e bundle vazio)' }, { status: 500 })
+      const repoMeta = { schema_source: src.origin, schema_version: src.version, schema_bytes: src.bytes, repo_status: src.repo_status, repo_error: src.repo_error }
       const viaBody = String(body.db_url || '').trim()
       const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
       const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
@@ -501,8 +570,8 @@ async function handle(req: NextRequest) {
           try {
             await client.connect()
             const rep = await runStatements((stmt) => client.query(stmt))
-            await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam`)
-            return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, ...rep } })
+            await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}; fonte ${src.origin} ${src.version || '?'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam`)
+            return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, ...repoMeta, ...rep } })
           } finally { await client.end().catch(() => {}) }
         }
         if (viaMgmt && ref) {
@@ -530,8 +599,8 @@ async function handle(req: NextRequest) {
               if (errors.length < 5) errors.push(msg.slice(0, 160))
             }
           }
-          await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado via Management API: ${applied} ok, ${skipped} já existiam, ${failed} falharam`)
-          return NextResponse.json({ data: { ok: failed === 0, via: 'management_api', statements: list.length, applied, skipped, failed, errors } })
+          await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado via Management API (fonte ${src.origin} ${src.version || '?'}): ${applied} ok, ${skipped} já existiam, ${failed} falharam`)
+          return NextResponse.json({ data: { ok: failed === 0, via: 'management_api', statements: list.length, ...repoMeta, applied, skipped, failed, errors } })
         }
         return NextResponse.json({ error: 'NO_DB_SOURCE' }, { status: 400 })
       } catch (err) {

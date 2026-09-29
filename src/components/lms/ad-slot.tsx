@@ -37,9 +37,19 @@ function isLive(ad: Ad): boolean {
 }
 
 /** v2.60: tracking de anúncios — +1 no servidor (sessão opcional; anónimos contam) */
-function trackAd(kind: 'ad_impression' | 'ad_click', adId: string) {
-  api.data({ op: kind as unknown as 'select', table: 'ads', filters: [{ op: 'eq', col: 'id', val: adId }] })
+function trackAd(kind: 'ad_impression' | 'ad_click', adId: string, variant = 0) {
+  api.data({ op: kind as unknown as 'select', table: 'ads', filters: [{ op: 'eq', col: 'id', val: adId }], payload: { variant } })
     .catch(() => {})
+}
+
+/** v2.63 (R-5): abre o link do anúncio — na app nativa usa o InAppBrowser
+ *  do Cordova (browser do sistema); no navegador mantém window.open. */
+export function openAdLink(url: string) {
+  try {
+    const cordova = (window as { cordova?: { InAppBrowser?: { open: (u: string, t: string, o?: string) => void } } }).cordova
+    if (cordova?.InAppBrowser?.open) { cordova.InAppBrowser.open(url, '_system'); return }
+  } catch { /* fora da app nativa */ }
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 /** Renderiza o conteúdo do anúncio conforme o tipo. */
@@ -175,10 +185,20 @@ export function AdSlot({ placement, className, label = true, testid }: {
   const [interOpen, setInterOpen] = useState(false)
   const [repOpen, setRepOpen] = useState(false)
   const shownFor = useRef<string | null>(null)
+  // v2.63 (R-3): variante A/B escolhida — 0 = criativo A, 1 = criativo B
+  const [variant, setVariant] = useState(0)
 
   // anúncios antigos sem format → 'banner'
   const format: 'banner' | 'interstitial' | 'native' =
     ad?.format === 'interstitial' || ad?.format === 'native' ? ad.format : 'banner'
+
+  // criativo efectivo conforme a variante (A = linha, B = variants[0])
+  const creative: Ad = React.useMemo(() => {
+    if (!ad) return ad as unknown as Ad
+    const vb = (ad.variants || [])[0]
+    if (variant === 1 && vb && vb.content) return { ...ad, content: vb.content, link_url: vb.link_url ?? ad.link_url }
+    return ad
+  }, [ad, variant])
 
   useEffect(() => {
     // v2.60: VIP não busca anúncios (o guard de render abaixo esconde tudo)
@@ -197,7 +217,11 @@ export function AdSlot({ placement, className, label = true, testid }: {
           let rnd = Math.random() * total
           for (let i = 0; i < live.length; i++) { rnd -= weights[i]; if (rnd < 0) { pick = live[i]; break } }
         }
-        setAd(pick || live[live.length - 1] || null)
+        const chosen = pick || live[live.length - 1] || null
+        // v2.63 (R-3): teste A/B — com criativo B definido, divide 50/50
+        const hasB = !!(chosen && (chosen.variants || [])[0]?.content)
+        setVariant(hasB ? (Math.random() < 0.5 ? 0 : 1) : 0)
+        setAd(chosen)
       })
       .catch(() => {})
     return () => { alive = false }
@@ -206,10 +230,11 @@ export function AdSlot({ placement, className, label = true, testid }: {
   // impressão: banner/native contam ao montar; interstitial conta ao ABRIR
   useEffect(() => {
     if (!ad || isVip || format === 'interstitial') return
-    if (shownFor.current === ad.id) return
-    shownFor.current = ad.id
-    trackAd('ad_impression', ad.id)
-  }, [ad, format, isVip])
+    const key = `${ad.id}:${variant}`
+    if (shownFor.current === key) return
+    shownFor.current = key
+    trackAd('ad_impression', ad.id, variant)
+  }, [ad, format, isVip, variant])
 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s
   useEffect(() => {
@@ -219,15 +244,17 @@ export function AdSlot({ placement, className, label = true, testid }: {
     const timer = setTimeout(() => {
       try { sessionStorage.setItem(key, '1') } catch { /* ignora */ }
       setInterOpen(true)
-      trackAd('ad_impression', ad.id)
+      trackAd('ad_impression', ad.id, variant)
     }, 2500)
     return () => clearTimeout(timer)
-  }, [ad, format, placement, isVip])
+  }, [ad, format, placement, isVip, variant])
 
   if (!ad || isVip) return null
   const slotId = testid || `ad-${placement}`
   const report = <AdReportLink onReport={() => setRepOpen(true)} />
   const repDlg = <AdReportDialog adId={ad.id} open={repOpen} onClose={() => setRepOpen(false)} />
+  // v2.63 (R-3): renderiza o criativo da variante sorteada (A/B)
+  const body = <AdBody ad={creative} />
 
   // ── INTERSTITIAL: overlay de ecrã inteiro (fecha no X ou no fundo) ──
   if (format === 'interstitial') {
@@ -251,8 +278,8 @@ export function AdSlot({ placement, className, label = true, testid }: {
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="p-5 pt-9" onClick={() => trackAd('ad_click', ad.id)}>
-            <AdBody ad={ad} />
+          <div className="p-5 pt-9" onClick={() => trackAd('ad_click', ad.id, variant)}>
+            {body}
           </div>
           <div className="px-4 pb-3 flex justify-end">{report}</div>
         </div>
@@ -270,14 +297,14 @@ export function AdSlot({ placement, className, label = true, testid }: {
           data-testid="ad-slot-native" data-ad-name={ad.name}
           className="ad-slot relative rounded-2xl border bg-card p-4 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => {
-            trackAd('ad_click', ad.id)
+            trackAd('ad_click', ad.id, variant)
             // kinds sem <a> no corpo (vídeo/js) navegam aqui; os restantes já
-            // navegam pela âncora do AdBody
-            if (ad.link_url && (ad.kind === 'video' || ad.kind === 'js')) window.open(ad.link_url, '_blank', 'noopener,noreferrer')
+            // navegam pela âncora do AdBody · v2.63: InAppBrowser na app nativa
+            if (creative.link_url && (creative.kind === 'video' || creative.kind === 'js')) openAdLink(creative.link_url)
           }}
         >
           {label && <div className="mb-2"><AdChip /></div>}
-          <AdBody ad={ad} />
+          {body}
           <div className="flex items-center justify-between gap-2 mt-2">
             {ad.link_url
               ? <p className="text-[10px] uppercase tracking-wide text-muted-foreground select-none">{t('ads.sponsored')}</p>
@@ -299,8 +326,8 @@ export function AdSlot({ placement, className, label = true, testid }: {
         className="ad-slot relative flex min-h-[90px] items-center justify-center overflow-hidden rounded-2xl border bg-card p-3 sm:p-4"
       >
         {label && <div className="absolute top-1.5 right-2 z-10"><AdChip /></div>}
-        <div className="w-full" onClick={() => trackAd('ad_click', ad.id)}>
-          <AdBody ad={ad} />
+        <div className="w-full" onClick={() => trackAd('ad_click', ad.id, variant)}>
+          {body}
         </div>
         <div className="absolute bottom-1.5 right-2 z-10">{report}</div>
       </div>

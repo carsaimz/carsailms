@@ -12,6 +12,17 @@
 
 ## ✅ Concluído / Completed
 
+### v2.63 — Lote R completo + Reparar schema busca do repo + gráficos das analíticas corrigidos (2026-09-29)
+- [x] **Reparar schema busca do REPO (pedido do dono)**: o `apply_schema` tenta PRIMEIRO o `supabase/schema.sql` do GitHub (main; token opcional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configuráveis) e só cai no bundle do deploy como fallback — o schema aplicado nunca mais fica velho; a resposta e o cartão Admin → BD mostram a FONTE e a VERSÃO ("Do repositório (GitHub) · v2.63") e a op `schema_info` dá o estado sem escrever nada
+- [x] **Gráficos das analíticas corrigidos (pedido "não vejo gráficos")**: a op `analytics` usava `Promise.all` sobre 10 tabelas — UMA em falta derrubava TODOS os gráficos; agora cada consulta falha isoladamente e a página mostra a causa real
+- [x] **Preferência do relatório do parceiro (R-1)**: Diário (e semanal) / Só semanal / Desligado em `user_prefs.ad_report_freq`, respeitado pelo cron (compatível sem linha) + contador `skipped_prefs`
+- [x] **Recibo/factura simulada (R-2)**: por anúncio (impressões, cliques, CTR, valor simulado = impressões ÷ 1000 × CPM 50 MT) com "Imprimir / Guardar PDF" (CSS de impressão dedicado); nota clara: NADA é cobrado
+- [x] **Teste A/B de criativos (R-3)**: criativo B (conteúdo + link) no editor do parceiro/admin; AdSlot alterna 50/50; contagens por variante em `ads.variant_stats` (só servidor); ranking com linhas A/B (CTR por variante)
+- [x] **Filtros/paginação de denúncias (R-4)**: estado (todas/abertas/resolvidas) × motivo + contador + "Mostrar mais" (20/página, `count: 'exact'`)
+- [x] **Anúncios na app nativa (R-5)**: links abrem no browser do sistema via InAppBrowser do Cordova (`openAdLink`)
+- [x] **Correcções silenciosas**: ops `ad_report`/`ad_report_action`/`ad_stats` liam o payload JÁ filtrado por ALLOWED — `ad_id`/`reason`/`report_id`/`action`/`period` eram descartados (denúncia devolvia sempre 400; filtro de período ignorado); upsert de `user_prefs` só escreve o que vem no pedido (não apisa o digest) e SELECT devolve só as próprias linhas
+- [x] i18n: 27 chaves novas × 8 idiomas — 0 em falta
+
 ### v2.60 — Lote O completo + Anúncios estilo AdSense (formatos + novos locais + VIP sem anúncios) + planos do parceiro (2026-09-29)
 - [x] **Anexos nas mensagens (DM + grupos)**: clipe no compositor aceita imagens e ficheiros (pdf/office/zip/txt/csv); imagens são reduzidas no cliente (máx. 1280 px, JPEG 0.75) e seguem como data-URL (zero infra de storage, guarda de ~1,5 MB com aviso claro); balões mostram miniatura de imagem (abrir/descarregar) e ficha 📄 com nome + tamanho + descarregar; o servidor valida tudo (prefixo `data:`, ≤1,9 MB, nome/tipo/tamanho) e só permite corpo vazio COM anexo; prévias nas listas mostram "📎 nome"
 - [x] **Responder com citação (DM + grupos)**: "Responder" no hover do balão; barra de citação acima do compositor (remetente + excerto, cancelável); a mensagem enviada traz a caixa de citação (remetente + excerto de 90 caracteres ou 📎) e clicá-la faz scroll suave até à original com brilho âmbar; o servidor confirma que a citada pertence à MESMA conversa/grupo
@@ -527,12 +538,19 @@
 - [x] **Smoke test do fluxo de anúncios** — `scripts/ads-smoke.mjs <deploy>`: health + páginas públicas sempre; com `SMOKE_EMAIL/SMOKE_PASSWORD` corre criar → (admin) aprovar → aparece no local → tracking → denúncia → limpeza, com exit code para CI
 - [x] **Anúncios adaptativos (pedido)** — margens POR DENTRO (padding `p-3 sm:p-4` nos banners: texto/HTML nunca tocam nem são cortados pelas bordas) e POR FORA (`my-5` por defeito em banner/nativo: o anúncio não se liga às secções vizinhas em home, cursos, blog e painéis); pré-visualização espelha o padding
 
-### 📦 Lote R — proposta para a próxima entrega
-- [ ] **Preferência de relatório do parceiro** — escolher diário/semanal/desligado nos próprios anúncios (user_prefs) e respeitar no cron
-- [ ] **Factura/recibo simulado da campanha** — PDF com impressões, cliques, CTR e "valor simulado" (meta × CPM) por período, disponível na área do parceiro
-- [ ] **Teste A/B de criativos** — 2+ conteúdos no mesmo anúncio com rotação alternada e comparação de CTR no ranking
-- [ ] **Paginação/cap de denúncias no admin** — filtros por estado (abertas/resolvidas) e por motivo, com contador
-- [ ] **Painel de anúncios no app nativo** — garantir AdSlot/interstitial nas telas Capacitor (bridge de deep-links dos anúncios)
+### 📦 Lote R — concluído na v2.63.0 ✔️
+- [x] **Preferência de relatório do parceiro** — Diário (e semanal) / Só semanal / Desligado em `user_prefs.ad_report_freq`; o cron `/api/cron/partner-ad-report` respeita (compatível sem linha) e conta `skipped_prefs`
+- [x] **Recibo/factura simulado da campanha** — cartão no parceiro com valores por anúncio + total, valor simulado (impressões ÷ 1000 × CPM 50 MT) e "Imprimir / Guardar PDF" com CSS de impressão dedicado; nota clara: NADA é cobrado
+- [x] **Teste A/B de criativos** — criativo B (conteúdo + link) no editor do parceiro/admin; o AdSlot alterna 50/50; contagens por variante em `ads.variant_stats`; ranking com linhas A/B e CTR por variante
+- [x] **Filtros/paginação de denúncias no admin** — estado (todas/abertas/resolvidas) × motivo (4) + contador do filtro + "Mostrar mais" (20/página)
+- [x] **Painel de anúncios no app nativo** — links dos anúncios abrem no browser do sistema via InAppBrowser do Cordova; interstitial/denúncia/tracking já funcionam nas telas da app
+
+### 📦 Lote S — proposta para a próxima entrega
+- [ ] **Segmentação de anúncios por idioma/país** — servir anúncios conforme o idioma da interface/país do visitante (campo langs/países no anúncio)
+- [ ] **Limite de frequência da intersticial** — no máximo N por utilizador/dia (respiro ao utilizador, style AdSense)
+- [ ] **Exportação CSV das estatísticas** — parceiro e admin descarregam as séries diárias/perAd em CSV
+- [ ] **A/B com mais variantes** — 3+ criativos com distribuição configurável e declarar vencedor
+- [ ] **Certificados com QR no PDF** — QR verificável no certificado descarregado (além do serial em /verify)
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)

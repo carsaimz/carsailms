@@ -474,6 +474,11 @@ export interface Ad {
   // v2.62 (Lote Q-3): meta de impressões da campanha (null = sem meta) —
   // ao atingir, o anúncio deixa de ser servido e o parceiro recebe alerta
   impressions_goal?: number | null
+  // v2.63 (R-3): teste A/B — criativos alternativos (B) do mesmo anúncio;
+  // a variante A é o content/link_url da própria linha
+  variants?: { content: string; link_url?: string | null }[] | null
+  // contagens por variante mantidas pelo servidor ({"0":{imp,clk},"1":{…}})
+  variant_stats?: Record<string, { imp: number; clk: number }> | null
   created_at?: string
 }
 

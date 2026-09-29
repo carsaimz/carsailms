@@ -44,7 +44,7 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '' }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', vcontent: '', vlink: '' }
 
 // v2.61 (Lote P-5): motivo de denúncia → chave i18n
 const REASON_KEYS: Record<string, string> = {
@@ -67,17 +67,33 @@ export function AdsAdmin() {
   const [form, setForm] = useState<typeof EMPTY_AD>(EMPTY_AD)
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-5): denúncias de anúncios para moderação
+  // v2.63 (R-4): filtros por estado/motivo + paginação com contador
   const [reports, setReports] = useState<Record<string, unknown>[] | null>(null)
+  const [repStatus, setRepStatus] = useState('')
+  const [repReason, setRepReason] = useState('')
+  const [repPage, setRepPage] = useState(0)
+  const [repTotal, setRepTotal] = useState(0)
+  const REP_PAGE_SIZE = 20
 
   const load = useCallback(() => {
     api.data<Ad>({ op: 'select', table: 'ads', order: { col: 'priority', ascending: false } })
       .then((r) => setAds((r.data as unknown as Ad[]) || []))
       .catch(() => setAds([]))
-    api.data<Record<string, unknown>>({ op: 'ad_reports_list' as unknown as 'select', table: 'ads' })
-      .then((r) => setReports((r.data as unknown as Record<string, unknown>[]) || []))
-      .catch(() => setReports([]))
+  }, [])
+  const loadReports = useCallback((status: string, reason: string, page: number, append: boolean) => {
+    api.data<{ rows: Record<string, unknown>[]; total: number; page: number; page_size: number }>({
+      op: 'ad_reports_list' as unknown as 'select', table: 'ads',
+      payload: { status, reason, page, page_size: REP_PAGE_SIZE },
+    })
+      .then((r) => {
+        const d = r.data
+        setReports((prev) => append ? [...(prev || []), ...(d?.rows || [])] : (d?.rows || []))
+        setRepTotal(Number(d?.total || 0))
+      })
+      .catch(() => { if (!append) setReports([]) })
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { loadReports(repStatus, repReason, 0, false) }, [loadReports, repStatus, repReason])
 
   const save = async () => {
     if (!form.name.trim() || !form.content.trim()) return toast.error(t('c.error'))
@@ -90,6 +106,8 @@ export function AdsAdmin() {
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
         // v2.62 (Q-3): meta de impressões (vazio = sem meta)
         impressions_goal: form.impressions_goal ? (Math.max(1, Math.round(Number(form.impressions_goal) || 0)) || null) : null,
+        // v2.63 (R-3): variante B do teste A/B (vazio = só criativo A)
+        variants: form.vcontent.trim() ? [{ content: form.vcontent, link_url: form.vlink.trim() || null }] : [],
       }
       if (editId) await api.data({ op: 'update', table: 'ads', filters: [{ op: 'eq', col: 'id', val: editId }], payload })
       else await api.data({ op: 'insert', table: 'ads', payload })
@@ -121,7 +139,7 @@ export function AdsAdmin() {
     try {
       await api.data({ op: 'ad_report_action' as unknown as 'select', table: 'ads', payload: { report_id: reportId, action } })
       toast.success(t('ads.reportResolved'))
-      load()
+      loadReports(repStatus, repReason, 0, false)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
@@ -149,15 +167,38 @@ export function AdsAdmin() {
           {/* v2.61 (Lote P-5): denúncias recebidas — moderação do admin
               v2.62 (Q-1): acções directas (desactivar/apagar/ignorar) +
               notificação automática ao parceiro; resolvidas ficam com selo */}
-          {reports && reports.length > 0 && (
+          {reports && (reports.length > 0 || repTotal > 0) && (
             <Card className="py-0 border-rose-500/30 bg-rose-500/5" data-testid="admin-ad-reports">
               <CardContent className="p-4">
-                <h3 className="font-semibold text-sm flex items-center gap-2">
-                  <Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportsAdmin')}
-                  <Badge variant="destructive" className="text-[10px]">{reports.filter((r) => String(r.status || 'open') === 'open').length}</Badge>
-                </h3>
+                <div className="flex flex-wrap items-center gap-2 justify-between">
+                  <h3 className="font-semibold text-sm flex items-center gap-2">
+                    <Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportsAdmin')}
+                    <Badge variant="destructive" className="text-[10px]">{repTotal}</Badge>
+                  </h3>
+                  {/* v2.63 (R-4): filtros por estado e motivo */}
+                  <div className="flex flex-wrap gap-2">
+                    <Select value={repStatus || 'all'} onValueChange={(v) => setRepStatus(v === 'all' ? '' : v)}>
+                      <SelectTrigger className="h-8 w-36 text-xs" data-testid="admin-reports-status"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t('ads.reportFilterAll')}</SelectItem>
+                        <SelectItem value="open">{t('ads.reportFilterOpen')}</SelectItem>
+                        <SelectItem value="resolved">{t('ads.reportFilterResolved')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={repReason || 'all'} onValueChange={(v) => setRepReason(v === 'all' ? '' : v)}>
+                      <SelectTrigger className="h-8 w-40 text-xs" data-testid="admin-reports-reason"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t('ads.reportReasonAll')}</SelectItem>
+                        <SelectItem value="inappropriate">{t('ads.reportInappropriate')}</SelectItem>
+                        <SelectItem value="misleading">{t('ads.reportMisleading')}</SelectItem>
+                        <SelectItem value="spam">{t('ads.reportSpam')}</SelectItem>
+                        <SelectItem value="other">{t('ads.reportOther')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
                 <ul className="mt-2 space-y-2">
-                  {reports.slice(0, 12).map((r, i) => {
+                  {reports.map((r, i) => {
                     const resolved = String(r.status || 'open') !== 'open'
                     return (
                       <li key={String(r.id || i)} className="text-xs rounded-lg border border-rose-500/20 bg-background/60 px-2.5 py-2">
@@ -185,6 +226,14 @@ export function AdsAdmin() {
                     )
                   })}
                 </ul>
+                {reports.length === 0 && <p className="text-xs text-muted-foreground mt-2">{t('ads.reportNone')}</p>}
+                {reports.length < repTotal && (
+                  <div className="flex justify-center mt-2">
+                    <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => { const np = repPage + 1; setRepPage(np); loadReports(repStatus, repReason, np, true) }} data-testid="admin-reports-more">
+                      {t('ads.reportMore').replace('{n}', String(Math.min(REP_PAGE_SIZE, repTotal - reports.length)))}
+                    </Button>
+                  </div>
+                )}
                 <p className="text-[10px] text-muted-foreground mt-2">{t('ads.reportNotifyHint')}</p>
               </CardContent>
             </Card>
@@ -199,7 +248,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '' } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { const vb = (ad.variants || [])[0]; setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', vcontent: vb?.content || '', vlink: vb?.link_url || '' } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -297,9 +346,26 @@ export function AdsAdmin() {
               <Input type="number" min={1} value={form.impressions_goal} onChange={(e) => setForm({ ...form, impressions_goal: e.target.value })} className="mt-1.5" placeholder={t('ads.goalHint')} data-testid="admin-ad-goal" />
               <p className="text-[10px] text-muted-foreground mt-1">{t('ads.goalHint')}</p>
             </div>
+            {/* v2.63 (R-3): teste A/B — criativo B alternativo (rotação 50/50) */}
+            <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="admin-ad-ab">
+              <p className="text-xs font-semibold">{t('ads.abTitle')}</p>
+              <p className="text-[10px] text-muted-foreground">{t('ads.abHint')}</p>
+              <div>
+                <Label className="text-[11px]">{t('ads.abVariantB')}</Label>
+                <Textarea rows={3} value={form.vcontent} onChange={(e) => setForm({ ...form, vcontent: e.target.value })} className="mt-1.5 font-mono text-xs"
+                  placeholder={form.kind === 'js' ? '// código JavaScript…' : form.kind === 'text' || form.kind === 'html' ? '<p>criativo B…</p>' : 'data:image/png;base64,…'} />
+              </div>
+              <div><Label className="text-[11px]">{t('ads.abLinkB')}</Label><Input value={form.vlink} onChange={(e) => setForm({ ...form, vlink: e.target.value })} className="mt-1.5" placeholder="https://…" /></div>
+            </div>
             <div className="rounded-xl bg-secondary/40 p-4">
               <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
               <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
+              {form.vcontent.trim() && (
+                <div className="mt-3">
+                  <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantB')}</p>
+                  <AdPreview kind={form.kind} content={form.vcontent} format={form.format || 'banner'} link_url={form.vlink || null} />
+                </div>
+              )}
             </div>
             <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
           </div>

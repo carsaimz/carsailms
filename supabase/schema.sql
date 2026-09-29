@@ -2,6 +2,7 @@
 -- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
+-- Schema version: 2.63
 -- ============================================================
 
 -- ─── Extensões ────────────────────────────────────────────────
@@ -3470,3 +3471,29 @@ alter table ad_reports add column if not exists action text;
 alter table ad_reports add column if not exists resolved_at timestamptz;
 alter table ad_reports add column if not exists resolved_by uuid references profiles(id) on delete set null;
 create index if not exists idx_ad_reports_status on ad_reports(status);
+
+-- ============================================================
+-- @@V263@@ v2.63 — Lote R: teste A/B de criativos +
+-- preferência de relatório do parceiro.
+-- (Rep. schema agora busca o schema.sql do repo GitHub — v2.63)
+-- ============================================================
+
+-- R-3: teste A/B — variants guarda criativos alternativos
+-- ([{content, link_url}]; variante A = content/link_url da própria linha,
+-- variantes seguintes = B…). variant_stats é actualizado SÓ pelo servidor
+-- pelo tracking ({"0":{"imp":n,"clk":n}, "1":{…}}) — comparação de CTR.
+alter table ads add column if not exists variants jsonb not null default '[]'::jsonb;
+alter table ads add column if not exists variant_stats jsonb not null default '{}'::jsonb;
+
+-- R-1: preferência de relatório de anúncios do parceiro
+-- ('daily' = diário+semanal, 'weekly' = só semanal, 'off' = nenhum)
+alter table user_prefs add column if not exists ad_report_freq text not null default 'daily';
+do $v263$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'user_prefs_ad_report_freq_check' and t.relname = 'user_prefs') then
+    alter table user_prefs add constraint user_prefs_ad_report_freq_check
+      check (ad_report_freq in ('daily','weekly','off'));
+  end if;
+end
+$v263$;

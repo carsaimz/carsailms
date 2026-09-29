@@ -1826,3 +1826,27 @@ Stage Summary:
 - v2.62.0 pronta para push; schema v2.62 exige "Reparar schema" 1× após o deploy (ads.impressions_goal + campos de auditoria das denúncias)
 - Anúncios adaptativos entregues conforme pedido: margens por dentro (não corta texto) e por fora (não cola com secções)
 - Crons novos exigem redeploy da Vercel para registarem (vercel.json); continuam honestos sem SMTP (smtp_not_configured)
+
+---
+Task ID: 70
+Agent: main (Super Z)
+Task: v2.63.0 — Lote R completo (preferência de relatório + recibo simulado + teste A/B + filtros de denúncias + app nativa) + Reparar schema busca do REPO + gráficos das analíticas corrigidos
+
+Work Log:
+- Reparar schema (pedido "deveria fazer fetch no repo"): loadSchemaSource() no /api/admin-db tenta PRIMEIRO raw.githubusercontent (main; GITHUB_TOKEN/GH_TOKEN opcional; SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH), valida conteúdo (≥1000 bytes + "create table") e só cai no bundle; nova op 'schema_info' (fonte/versão/bundle/repo_error sem escrever); schema.sql com cabeçalho "-- Schema version: 2.63"; cartão no Admin → BD mostra fonte+versão (chips) e aviso ⚠ quando o repo falha (ex.: 404 sem token)
+- Gráficos (pedido "não vejo gráficos"): op 'analytics' em Promise.all().map(catch→[]) — uma tabela em falta já não derruba todos os gráficos; AnalyticsPage mostra a causa real no Empty
+- R-1: user_prefs.ad_report_freq (schema idempotente + check daily/weekly/off); op user_prefs reescrita (só escreve o que vem no pedido, select força user_id=próprio); cron partner-ad-report respeita a preferência (+skipped_prefs); Select no PartnerAds
+- R-2: recibo simulado no PartnerAds (perAd + total, valor = imp÷1000×CPM 50 MT, janela = período do ranking); "Imprimir / Guardar PDF" com @media print exclusivo (#ad-invoice-print); INVOICE_CPM constante documentada
+- R-3: ads.variants + ads.variant_stats (schema idempotente); editor do parceiro e do admin com criativo B (conteúdo + link) + prévia B; AdSlot sorteia A/B 50/50 e renderiza o criativo da variante; tracking envia variant (payload cru) e o servidor acumula em variant_stats (cap 10M); ranking com linhas A/B (imp/clk/CTR por variante)
+- R-4: ad_reports_list paginada (page/page_size 20, count:'exact') + filtros status/reason; Admin → Anúncios com 2 Selects, contador (repTotal), "Mostrar mais N" e vazio traduzido
+- R-5: openAdLink() — InAppBrowser do Cordova (_system) na app, window.open no web; usado pelo native e interstitial/banner clicks sem <a>
+- FIX silencioso importante: ad_report/ad_report_action/ad_stats liam o payload DEPOIS do filtro ALLOWED — ad_id/reason/report_id/action/period eram descartados (denúncia sempre 400 "ad_id e reason válidos…", filtro de período ignorado); agora leem body.payload cru
+- FIX user_prefs: upsert condicional (não apisa digest_freq) + select próprio (antes o select era "Operação não suportada")
+- i18n: scripts/i18n_v263.py — 27 chaves ×8 (db.repairFrom*/BundleVer, ads.ab*, repPref*/repFreq*, invoice*, reportFilter*/ReasonAll/None/More) — i18n-check 0 em falta
+- Validação: tsc limpo; eslint limpo (set-state-in-effect corrigido no loadAnalytics); npm run build OK; pglast validou schema (785 statements)
+- bump 2.63.0 ×5 (package/desktop/config.xml 26300/health/header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (Lote R ✔️, Lote S proposto: segmentação idioma/país, cap de intersticial, CSV de stats, A/B 3+, QR no certificado)
+
+Stage Summary:
+- v2.63.0 pronta para push; schema v2.63 exige "Reparar schema" 1× após o deploy (ads.variants/variant_stats + user_prefs.ad_report_freq)
+- Reparar schema agora busca o schema do repo — recomendo definir GITHUB_TOKEN (contents:read) nas env vars da Vercel para repo privado; sem token usa o bundle (que já viaja com o deploy)
+- NOTA: denúncia de anúncios estava silenciosamente quebrada desde a v2.61 (payload filtrado) — corrigida nesta versão

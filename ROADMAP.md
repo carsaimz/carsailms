@@ -17,6 +17,18 @@
 
 ## ✅ Completed
 
+### v2.63 — Lote R complete + Repair schema fetches from the repo + analytics charts fixed (2026-09-29)
+- [x] **Repair schema fetches from the REPO (owner request)**: `apply_schema` now tries the GitHub `supabase/schema.sql` FIRST (main branch; optional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configurable) and only falls back to the deploy bundle — the applied schema can no longer be stale; the response and the Admin → DB card show the SOURCE and VERSION ("From the repository (GitHub) · v2.63") and the new `schema_info` op reports the state without writing
+- [x] **Analytics charts fixed ("não vejo gráficos")**: the `analytics` op used `Promise.all` over 10 tables — ONE missing table killed ALL charts; now each query fails in isolation and the page shows the real cause
+- [x] **Partner report preference (R-1)**: Daily (and weekly) / Weekly only / Off in `user_prefs.ad_report_freq`, honoured by the cron (compatible without a row) + `skipped_prefs` counter
+- [x] **Simulated receipt/invoice (R-2)**: per ad (impressions, clicks, CTR, simulated value = impressions ÷ 1000 × 50 MZN CPM) with "Print / Save PDF" (dedicated print CSS); clear note: NOTHING is charged
+- [x] **A/B creative testing (R-3)**: creative B (content + link) in the partner/admin editors; AdSlot alternates 50/50; per-variant counts in `ads.variant_stats` (server-only); ranking with A/B rows (per-variant CTR)
+- [x] **Report filters/pagination (R-4)**: status (all/open/resolved) × reason + counter + "Show more" (20 per page, `count: 'exact'`)
+- [x] **Ads in the native app (R-5)**: links open in the system browser via the Cordova InAppBrowser (`openAdLink`)
+- [x] **Silent fixes**: the `ad_report`/`ad_report_action`/`ad_stats` ops read the payload AFTER the ALLOWED filter — `ad_id`/`reason`/`report_id`/`action`/`period` were stripped (reporting always answered 400; the ranking period filter was ignored); the `user_prefs` upsert only writes what comes in the request (no longer clobbers the digest) and SELECT returns only the caller's rows
+- [x] i18n: 27 new keys × 8 languages — 0 missing
+
+
 ### v2.60 — Lote O complete + AdSense-like ads (formats + new placements + VIP exemption) + partner plans (2026-09-29)
 - [x] **Message attachments (DM + groups)**: paperclip in the composer accepts images and files (pdf/office/zip/txt/csv); images are downscaled client-side (max edge 1280 px, JPEG 0.75) and sent as data-URLs (zero storage infra, ~1.5 MB guard with a clear toast); bubbles render image thumbnails (open/download) and 📄 file chips with name + size + download; the server validates everything (`data:` prefix, ≤1.9 MB, name/type/size caps) and only allows an empty body WITH an attachment; list previews show "📎 name"
 - [x] **Reply with quote (DM + groups)**: "Reply" on bubble hover; quoted bar above the composer (sender + snippet, cancellable); the sent bubble carries the quote box (sender + 90-char snippet or 📎) and clicking it smooth-scrolls to the original with an amber highlight; the server confirms the quoted message belongs to the SAME conversation/group
@@ -334,12 +346,19 @@
 - [x] **Ads flow smoke test** — `scripts/ads-smoke.mjs <deploy>`: health + public pages always; with `SMOKE_EMAIL/SMOKE_PASSWORD` runs create → (admin) approve → appears in placement → tracking → report → cleanup, CI-ready exit code
 - [x] **Adaptive ads (user request)** — margins INSIDE (banner padding `p-3 sm:p-4`: text/HTML never touches or gets cut by borders) and OUTSIDE (default `my-5` on banner/native: ads never visually merge with neighbouring sections on home, courses, blog and dashboards); the preview mirrors the padding
 
-### 📦 Lote R — proposed for the next release
-- [ ] **Partner report preference** — daily/weekly/off choice in the partner area (user_prefs), honoured by the cron
-- [ ] **Simulated campaign invoice** — PDF with impressions, clicks, CTR and "simulated value" (goal × CPM) per period, in the partner area
-- [ ] **Creative A/B testing** — 2+ contents per ad with alternating rotation and CTR comparison in the ranking
-- [ ] **Reports pagination/filters in admin** — by state (open/resolved) and reason, with counters
-- [ ] **Ads panel in the native app** — ensure AdSlot/interstitial on Capacitor screens (deep-link bridge for ads)
+### 📦 Lote R — completed in v2.63.0 ✔️
+- [x] **Partner report preference** — Daily (and weekly) / Weekly only / Off in `user_prefs.ad_report_freq`; the `/api/cron/partner-ad-report` cron honours it (compatible without a row) and counts `skipped_prefs`
+- [x] **Simulated campaign receipt/invoice** — partner card with per-ad values + total, simulated value (impressions ÷ 1000 × 50 MZN CPM) and "Print / Save PDF" with dedicated print CSS; clear note: NOTHING is charged
+- [x] **A/B creative testing** — creative B (content + link) in the partner/admin editors; AdSlot alternates 50/50; per-variant counts in `ads.variant_stats`; ranking with A/B rows and per-variant CTR
+- [x] **Admin report filters/pagination** — status (all/open/resolved) × reason (4) + filter counter + "Show more" (20 per page)
+- [x] **Ads in the native app** — ad links open in the system browser via the Cordova InAppBrowser; interstitial/report/tracking already work in the app screens
+
+### 📦 Lote S — proposed for the next release
+- [ ] **Ad targeting by language/country** — serve ads according to the visitor's interface language/country (langs/countries field on the ad)
+- [ ] **Interstitial frequency cap** — at most N per user/day (user breathing room, AdSense-style)
+- [ ] **CSV export of statistics** — partner and admin download the daily/perAd series as CSV
+- [ ] **A/B with more variants** — 3+ creatives with configurable distribution and a winner toggle
+- [ ] **Certificates with QR in the PDF** — verifiable QR on the downloaded certificate (beyond the serial at /verify)
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)
