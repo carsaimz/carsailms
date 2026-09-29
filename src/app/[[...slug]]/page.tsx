@@ -36,6 +36,10 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     title: 'Ferramentas de estudo — Carsai LMS',
     description: 'Pomodoro, flashcards, notas, conversor MZN↔USD, calculadora de notas e checklist de estudos — ferramentas gratuitas para estudar melhor.',
   },
+  docs: {
+    title: 'Documentação — Carsai LMS',
+    description: 'Guias completos da plataforma: para o público, estudantes, formadores, instituições, patrocinadores e parceiros — doações, ferramentas, funcionalidades e tudo o que a Carsai LMS oferece.',
+  },
   premium: {
     title: 'Premium — Carsai LMS',
     description: 'Assinatura Premium: um curso gratuito por mês, cupões de desconto e benefícios exclusivos na plataforma.',

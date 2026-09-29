@@ -46,7 +46,7 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', cats: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
 
 // v2.64 (S-4): letra da variante — 0 = A, 1 = B, … 19 = T
 const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : String(i + 1) }
@@ -75,6 +75,11 @@ export function AdsAdmin() {
   const [segLang, setSegLang] = useState('*')
   const [segCountry, setSegCountry] = useState('')
   const [segDevice, setSegDevice] = useState('*')
+  // v2.66 (U-3): categoria da simulação ('*' = salta) + lista de categorias para chips
+  const [segCat, setSegCat] = useState('*')
+  // v2.66 (U-4): pré-visualização na app nativa — moldura de telemóvel Android
+  const [prevDevice, setPrevDevice] = useState<'web' | 'native'>('web')
+  const [catList, setCatList] = useState<string[]>([])
   // v2.61 (Lote P-5): denúncias de anúncios para moderação
   // v2.63 (R-4): filtros por estado/motivo + paginação com contador
   const [reports, setReports] = useState<Record<string, unknown>[] | null>(null)
@@ -103,6 +108,13 @@ export function AdsAdmin() {
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => { loadReports(repStatus, repReason, 0, false) }, [loadReports, repStatus, repReason])
+  // v2.66 (U-3): categorias existentes para os chips do editor (com o diálogo aberto)
+  useEffect(() => {
+    if (!open) return
+    api.data<{ name: string }[]>({ op: 'select', table: 'categories', limit: 30 })
+      .then((r) => setCatList((((r.data as unknown as { name: string }[]) || []).map((c) => c.name).filter(Boolean))))
+      .catch(() => {})
+  }, [open])
 
   // v2.64 (S-3): exportação CSV da LISTA de anúncios (admin vê tudo) —
   // uma linha por anúncio com impressões, cliques, CTR, meta e estado
@@ -116,6 +128,7 @@ export function AdsAdmin() {
       goal: (a as { impressions_goal?: number | null }).impressions_goal || '',
       variants: (a.variants || []).length,
       winner: (a as { winner_variant?: number | null }).winner_variant ?? '',
+      cats: (a as { target_categories?: string | null }).target_categories || '',
       langs: (a as { target_langs?: string | null }).target_langs || '',
       countries: (a as { target_countries?: string | null }).target_countries || '',
     }))
@@ -127,6 +140,7 @@ export function AdsAdmin() {
       { key: 'ctr', label: t('ads.colCtr') }, { key: 'goal', label: t('ads.goal') },
       { key: 'variants', label: t('ads.abVariantRow') }, { key: 'winner', label: t('ads.winnerIs') },
       { key: 'langs', label: t('ads.targetLangs') }, { key: 'countries', label: t('ads.targetCountries') },
+      { key: 'cats', label: t('ads.targetCats') },
     ]))
   }
 
@@ -148,6 +162,8 @@ export function AdsAdmin() {
         target_countries: form.target_countries.trim().toUpperCase(),
         // v2.65 (T-1): segmentação por dispositivo ('' = todos)
         target_device: form.device === 'native' || form.device === 'web' ? form.device : '',
+        // v2.66 (U-3): segmentação por categoria (vazio = todas as páginas)
+        target_categories: form.cats.trim(),
         // v2.64 (S-4): A/B MULTI — peso do A + variantes B…E com peso
         ab_weight: Math.max(1, Math.round(Number(form.abw) || 1)),
         variants: form.vlist.filter((v) => v.content.trim()).map((v) => ({
@@ -300,7 +316,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', cats: (ad as { target_categories?: string | null }).target_categories || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -433,6 +449,29 @@ export function AdsAdmin() {
                 </Select>
                 <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetDeviceHint')}</p>
               </div>
+              {/* v2.66 (U-3): segmentação por categoria — chips clicáveis das
+                  categorias existentes + lista livre separada por vírgulas */}
+              <div>
+                <Label className="text-[11px]">{t('ads.targetCats')}</Label>
+                <Input value={form.cats} onChange={(e) => setForm({ ...form, cats: e.target.value })} className="mt-1.5" dir="ltr" placeholder="Informática, Inglês" data-testid="admin-ad-cats" />
+                <p className="text-[10px] text-muted-foreground mt-1">{t('ads.targetCatsHint')}</p>
+                {catList.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1.5" data-testid="admin-ad-cats-chips">
+                    {catList.map((c) => {
+                      const has = form.cats.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(c.toLowerCase())
+                      return (
+                        <button key={c} type="button" onClick={() => {
+                          const arr = form.cats.split(',').map((s) => s.trim()).filter(Boolean)
+                          const next = has ? arr.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...arr, c]
+                          setForm({ ...form, cats: next.join(', ') })
+                        }} className={`text-[10px] rounded-full border px-2 py-0.5 transition-colors ${has ? 'bg-orange-500/15 text-orange-600 border-orange-500/40' : 'bg-secondary text-muted-foreground hover:bg-secondary/70'}`} data-testid={`admin-ad-cat-${c}`}>
+                          {has ? '✓ ' : '+ '}{c}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
             {/* v2.63 (R-3) + v2.64 (S-4): teste A/B MULTI — peso do A + variantes */}
             <div className="rounded-xl border border-dashed p-3 space-y-3" data-testid="admin-ad-ab">
@@ -470,19 +509,49 @@ export function AdsAdmin() {
               )}
             </div>
             <div className="rounded-xl bg-secondary/40 p-4">
-              <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">{t('ads.preview')}</p>
-              <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
-              {form.vlist.map((v, i) => v.content.trim() ? (
-                <div className="mt-3" key={i}>
-                  <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</p>
-                  <AdPreview kind={form.kind} content={v.content} format={form.format || 'banner'} link_url={v.link || null} />
+              {/* v2.66 (U-4): alternância navegador / app nativa — a app mostra o
+                  anúncio numa moldura de telemóvel Android (como no APK) */}
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('ads.preview')}</p>
+                <div className="flex rounded-lg border overflow-hidden text-[10px]" data-testid="admin-ad-prevdevice">
+                  <button type="button" onClick={() => setPrevDevice('web')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'web' ? 'bg-orange-500 text-white' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevWeb')}</button>
+                  <button type="button" onClick={() => setPrevDevice('native')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'native' ? 'bg-orange-500 text-white' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevNative')}</button>
                 </div>
-              ) : null)}
+              </div>
+              {prevDevice === 'web' ? (
+                <>
+                  <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
+                  {form.vlist.map((v, i) => v.content.trim() ? (
+                    <div className="mt-3" key={i}>
+                      <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</p>
+                      <AdPreview kind={form.kind} content={v.content} format={form.format || 'banner'} link_url={v.link || null} />
+                    </div>
+                  ) : null)}
+                </>
+              ) : (
+                <div className="mx-auto w-[300px] rounded-[2rem] border-[7px] border-zinc-800 dark:border-zinc-700 bg-background shadow-xl overflow-hidden" data-testid="admin-ad-phone">
+                  <div className="flex items-center justify-between px-4 py-1 bg-zinc-900 text-[9px] text-white/70 select-none" aria-hidden>
+                    <span>9:41</span>
+                    <span className="tracking-tighter">▮▮▮ ⏻</span>
+                  </div>
+                  <div className="p-2 max-h-[420px] overflow-y-auto">
+                    <AdPreview kind={form.kind} content={form.content} format={form.format || 'banner'} link_url={form.link_url || null} />
+                    {form.vlist.map((v, i) => v.content.trim() ? (
+                      <div className="mt-3" key={i}>
+                        <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1 uppercase tracking-wide">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</p>
+                        <AdPreview kind={form.kind} content={v.content} format={form.format || 'banner'} link_url={v.link || null} />
+                      </div>
+                    ) : null)}
+                  </div>
+                  <div className="mx-auto mb-1.5 mt-1 h-1 w-16 rounded-full bg-zinc-400" aria-hidden />
+                </div>
+              )}
+              <p className="text-[10px] text-muted-foreground mt-2">{prevDevice === 'native' ? t('ads.prevAppHint') : t('ads.previewHint')}</p>
               {/* v2.65 (T-3): pré-visualização SEGMENTADA — simula o que um visitante
                   do idioma/país/dispositivo escolhido veria (espelha o AdSlot) */}
               <div className="mt-3 rounded-lg border bg-background/60 p-3 space-y-2" data-testid="admin-ad-segpreview">
                 <p className="text-xs font-semibold">{t('ads.segPrevTitle')}</p>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <Label className="text-[10px]">{t('ads.segPrevLang')}</Label>
                     <Select value={segLang} onValueChange={setSegLang}>
@@ -508,9 +577,14 @@ export function AdsAdmin() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div>
+                    <Label className="text-[10px]">{t('ads.segPrevCat')}</Label>
+                    <Input value={segCat === '*' ? '' : segCat} onChange={(e) => setSegCat(e.target.value || '*')} className="mt-1 h-8 text-xs" dir="ltr" placeholder="Informática" data-testid="admin-seg-cat" />
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('ads.segPrevCatHint')}</p>
+                  </div>
                 </div>
                 {(() => {
-                  const ok = matchesSim({ ...form, target_device: form.device }, segLang, segCountry, segDevice)
+                  const ok = matchesSim({ ...form, target_device: form.device, target_categories: form.cats }, segLang, segCountry, segDevice, segCat)
                   return (
                     <p className={`text-[11px] font-medium flex items-center gap-1.5 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`} data-testid="admin-seg-verdict">
                       <span className={`w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`} />

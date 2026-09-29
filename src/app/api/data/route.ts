@@ -103,7 +103,7 @@ const ALLOWED: Record<string, string[]> = {
   // (variant_stats NÃO é escrita por clientes — só pelo tracking no servidor)
   // v2.64 (S): segmentação idioma/país + cap da intersticial + A/B multi
   // (ab_weight/winner_variant — o vencedor só o dono/admin declaram)
-  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'target_device', 'frequency_cap', 'ab_weight', 'winner_variant'],
+  ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'target_device', 'target_categories', 'frequency_cap', 'ab_weight', 'winner_variant'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.31: verificação KYC · instituições · materiais · comissões

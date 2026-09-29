@@ -576,12 +576,13 @@
 - [x] **Cap de frequência também em banner/nativo** — limite por utilizador/dia por anúncio além da intersticial (contagem no dispositivo)
 - [x] **Verificação pública do certificado com dados do curso** — `/verify/<serial>` mostra carga horária e nota final (opt-in do formador)
 
-### 📦 Lote U — proposta para a próxima entrega
-- [ ] **Teste A/B com relatório de significância** — indicar quando a diferença de CTR entre variantes é relevante (nº mínimo de impressões)
-- [ ] **Exportação do relatório mensal em CSV** — além do PDF, série diária do mês descarregável
-- [ ] **Segmentação por categoria de curso/página** — servir anúncios só em páginas de uma categoria (ex.: informática)
-- [ ] **Pré-visualização da campanha na app nativa** — captura do anúncio como aparece no Android
-- [ ] **Nota do certificado também no PDF** — o certificado imprimível mostra a nota final quando o opt-in está activo
+### 📦 Lote U — entregue na v2.66.0 (2026-09-30) + documentação /docs
+- [x] **Teste A/B com relatório de significância** — selo por variante no ranking do parceiro: teste z bicaudal (p < 0,05), mínimo de 100 impressões por variante antes de se pronunciar
+- [x] **Exportação do relatório mensal em CSV** — botão "CSV" no cartão do relatório mensal: série diária do mês + linha TOTAL
+- [x] **Segmentação por categoria de curso/página** — `ads.target_categories` (nomes separados por vírgula); AdSlot recebe a categoria da página (catálogo e blog); editor do parceiro/admin com chips das categorias; simulação segmentada ganha a 4.ª dimensão
+- [x] **Pré-visualização da campanha na app nativa** — alternância Navegador/App nativa no editor: moldura de telemóvel Android com barra de estado
+- [x] **Nota do certificado também no PDF** — `/certificate/course/<serial>` mostra carga horária e nota final com o opt-in activo
+- [x] **Documentação completa (/docs)** — hub público com 9 guias (pública, estudante, formador, institucional, patrocinador, parceiro, doações, ferramentas, funcionalidades), sidebar, deep-links, rodapé + sitemap; conteúdo ×8 línguas
 
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
@@ -590,6 +591,13 @@
 - [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
 
 ---
+
+### 📦 Lote V (2.ª geração, após o Lote U da v2.66) — proposta para a próxima entrega
+- [ ] **Relatório mensal do parceiro por e-mail** — além da notificação interna, anexar/enviar o PDF do mês (cron mensal)
+- [ ] **Segmentação por categoria com múltiplas selecções visuais** — checkboxes das categorias (além dos chips) e pré-visualização por categoria no ranking
+- [ ] **Significância A/B também no admin** — os selos significativo/não significativo na vista do admin (hoje só no parceiro)
+- [ ] **Página /docs por curso** — guia automático gerado do catálogo (programa, requisitos, certificado) ligado a cada curso
+- [ ] **Tour guiado da documentação** — realce passo-a-passo (student → partner) na primeira visita
 
 ## 🧭 Princípios
 1. **Só banco de dados** — nenhum conteúdo simulado em produção; estados vazios honestos.

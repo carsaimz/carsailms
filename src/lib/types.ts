@@ -489,6 +489,9 @@ export interface Ad {
   // v2.65 (T-1): segmentação por dispositivo — '' = todos, 'native' = só na
   // app Android (Cordova), 'web' = só no navegador
   target_device?: string | null
+  // v2.66 (U-3): segmentação por categoria — nomes separados por vírgula
+  // (case-insensitive); vazio = todas as páginas
+  target_categories?: string | null
   // v2.64 (S-2): máximo de intersticiais por utilizador/dia (0 = sem limite)
   frequency_cap?: number | null
   // v2.64 (S-4): peso relativo do criativo A na rotação + vencedor declarado

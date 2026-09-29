@@ -2064,7 +2064,9 @@ export function CertificatesPage() {
 // (igual a /verify/<serial>): quem tiver o serial consegue verificar/imprimir.
 export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const { t } = useI18n()
-  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string } | null>(null)
+  // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
+  // quando o opt-in do formador (courses.show_grades_on_verify) está activo
+  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; workload?: number | null; final_grade?: number | null } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
 
@@ -2075,7 +2077,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     let alive = true
-    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string } | null>('verify_certificate', { serial }).then((r) => {
+    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; workload?: number | null; final_grade?: number | null } | null>('verify_certificate', { serial }).then((r) => {
       if (!alive) return
       if (r.data && r.data.kind === 'course') setCert(r.data)
       else setNotFound(true)
@@ -2124,6 +2126,17 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <p className="text-sm">{t('pc.printAwardedTo')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
           <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBodyCourse')}</p>
+          {/* v2.66 (U-5): carga horária + nota final (só com o opt-in activo) */}
+          {(cert.workload && cert.workload > 0) || cert.final_grade != null ? (
+            <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
+              {cert.workload && cert.workload > 0 && (
+                <p><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.workload')}</span><span className="font-semibold">{cert.workload}h</span></p>
+              )}
+              {cert.final_grade != null && (
+                <p><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.finalGrade')}</span><span className="font-semibold">{String(cert.final_grade).replace('.', ',')}%</span></p>
+              )}
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>

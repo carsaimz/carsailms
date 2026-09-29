@@ -1,3 +1,20 @@
+## [v2.66.0] — 2026-09-30
+
+### New — Lote U (complete): A/B significance, monthly CSV, category targeting, in-app preview, grade on the certificate PDF — plus the full /docs documentation section
+- feat: **A/B significance report (U-1)** — the partner ranking now shows, per variant B…E, whether its CTR difference versus creative A is statistically significant: two-tailed z-test with pooled proportion (p < 0.05), only pronounced when BOTH variants have ≥ 100 impressions (below that the badge stays hidden to avoid reading noise); green "A/B: significant" / muted "A/B: not significant" badges next to the variant letter and the winner crown
+- feat: **monthly report as CSV (U-2)** — next to "Print / Save PDF", the monthly report card gains a "CSV" button exporting the chosen month's daily series (day, impressions, clicks, CTR) plus a TOTAL row to `carsai-ads-mensal-<YYYY-MM>.csv` (BOM + ';' like the other exports)
+- feat: **targeting by page/course category (U-3)** — new `ads.target_categories` column (comma-separated category names, case-insensitive, empty = all pages); AdSlot accepts a `category` prop — the catalogue (`courses_top`, `courses_between`) passes the active category filter and the blog (`blog_top`, `blog_between_posts`) the selected category; a page WITHOUT a category never serves category-restricted ads; the partner AND admin editors gain a "Categories" field with clickable chips of the existing categories; the segmented preview gains a 4th dimension (page category) and the admin CSV export includes the categories column
+- feat: **native app preview (U-4)** — the partner and admin ad editors gain a Browser/Native app toggle above the preview: "Native app" renders the creative (and its A/B variants) inside a phone frame with an Android status bar, exactly as the APK shows it; hint text switches accordingly
+- feat: **grade also on the course certificate PDF (U-5)** — the printable course certificate (`/certificate/course/<serial>`) now shows the course WORKLOAD and the student's FINAL GRADE when the instructor's `show_grades_on_verify` opt-in is active (same data source as the public verification page)
+- feat: **full documentation section (/docs)** — new public Documentation hub with 9 complete guides by audience: Overview (public), Student, Instructor, Institutional, Sponsor, Partner (ads), Donations, Study tools and Features — everything the platform offers; sticky sidebar navigation, deep links (`/docs?tab=student`, `/docs?tab=partner`, …), numbered sections per guide (3-4 each), contact/donate CTA at the end; linked from the footer (Platform column) and the sitemap; SEO meta for /docs
+
+### Technical
+- chore: schema v2.66 (idempotent, via "Reparar schema"): `ads.target_categories` (text, default ''); header carries `-- Schema version: 2.66`
+- chore: `/api/data` — `ads` ALLOWED widened (`target_categories`); `matchesTargeting` gains a `category` parameter (5th) and `matchesSim` a 5th dimension ('*' skips, empty = page without category)
+- chore: footer link + sitemap entry + STATIC_META for `/docs`; new `DocsPage` component (`src/components/views/docs.tsx`) wired in the router (`case 'docs'`)
+- chore: i18n — +95 keys × 8 languages (U badges/fields ×10 + docs hub/cards/sections ×85); i18n-check 0 missing (2851 PT keys)
+- chore: bump 2.66.0 (android-versionCode 26600)
+
 ## [v2.65.0] — 2026-09-30
 
 ### New — Lote T (complete): device targeting, monthly partner report, segmented preview, banner/native cap and richer public certificate verification

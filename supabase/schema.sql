@@ -2,7 +2,7 @@
 -- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
--- Schema version: 2.65
+-- Schema version: 2.66
 -- ============================================================
 
 -- ─── Extensões ────────────────────────────────────────────────
@@ -3562,3 +3562,10 @@ alter table ads alter column frequency_cap set default 0;
 -- Opt-in do formador/admin: quando activo, /verify/<serial> mostra também a
 -- carga horária do curso e a nota final do estudante (média dos quizzes).
 alter table courses add column if not exists show_grades_on_verify boolean not null default false;
+
+-- ─── U-3 (v2.66): segmentação por categoria de curso/página ─────
+-- Lista de NOMES de categorias separados por vírgula (comparação
+-- case-insensitive no AdSlot). Vazio = servir em todas as páginas.
+-- Ex.: 'Informática, Inglês' → o anúncio só aparece em páginas dessa
+-- categoria (catálogo filtrado, página de curso, blog da categoria).
+alter table ads add column if not exists target_categories text not null default '';

@@ -24,6 +24,8 @@ import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
+// v2.66: páginas de documentação (/docs) — hub + 9 guias por audiência
+import { DocsPage } from '@/components/views/docs'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin, PathCertificatePrintPage } from '@/components/views/paths'
 import { ShopPage, ShopAdmin } from '@/components/views/shop'
 import { StudentMaterials, InstructorMaterials, MaterialsAdmin } from '@/components/views/materials'
@@ -254,6 +256,8 @@ function Router() {
       case 'partners': return <PartnersPage />
       case 'donate': return <DonatePage />
       case 'tools': return <ToolsPage />
+      // v2.66: documentação completa (/docs, deep-link /docs?tab=student, …)
+      case 'docs': return <DocsPage tab={q.tab} />
       case 'paths': return <PathsPage />
       case 'path': return <PathDetailPage id={q.id || ''} />
       case 'premium': return <PremiumPage />

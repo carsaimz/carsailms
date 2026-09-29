@@ -1,3 +1,20 @@
+## [v2.66.0] — 2026-09-30
+
+### Novo — Lote U (completo): significância A/B, CSV mensal, segmentação por categoria, pré-visualização na app e nota no PDF do certificado — mais a secção de documentação /docs completa
+- feat: **relatório de significância A/B (U-1, pedido)** — o ranking do parceiro mostra, por variante B…E, se a diferença de CTR face ao criativo A é estatisticamente significativa: teste z bicaudal com proporção combinada (p < 0,05), só se pronuncia quando AMBAS as variantes têm ≥ 100 impressões (abaixo disso o selo fica escondido para não ler ruído); selos verde "A/B: significativo" / apagado "A/B: não significativo" ao lado da letra e da coroa do vencedor
+- feat: **relatório mensal em CSV (U-2, pedido)** — ao lado de "Imprimir / Guardar PDF", o cartão do relatório mensal ganha o botão "CSV" que exporta a série diária do mês escolhido (dia, impressões, cliques, CTR) mais uma linha TOTAL para `carsai-ads-mensal-<AAAA-MM>.csv` (BOM + ';' como as outras exportações)
+- feat: **segmentação por categoria de curso/página (U-3, pedido)** — nova coluna `ads.target_categories` (nomes de categorias separados por vírgula, sem maiúsculas/minúsculas, vazio = todas as páginas); o AdSlot aceita a prop `category` — o catálogo (`courses_top`, `courses_between`) passa a categoria activa do filtro e o blog (`blog_top`, `blog_between_posts`) a categoria seleccionada; página SEM categoria nunca serve anúncio restrito por categoria; o editor do parceiro E do admin ganham o campo "Categorias" com chips clicáveis das categorias existentes; a pré-visualização segmentada ganha a 4.ª dimensão (categoria da página) e o CSV do admin passa a incluir a coluna
+- feat: **pré-visualização na app nativa (U-4, pedido)** — o editor do parceiro e do admin ganham a alternância Navegador/App nativa acima da pré-visualização: "App nativa" renderiza o criativo (e as variantes A/B) dentro de uma moldura de telemóvel com barra de estado Android, tal como aparece no APK; a dica muda em conformidade
+- feat: **nota também no PDF do certificado de curso (U-5, pedido)** — o certificado imprimível do curso (`/certificate/course/<serial>`) mostra agora a CARGA HORÁRIA e a NOTA FINAL do estudante quando o opt-in `show_grades_on_verify` do formador está activo (mesma fonte da verificação pública)
+- feat: **secção de documentação completa (/docs)** — novo hub público de Documentação com 9 guias completos por audiência: Visão geral (pública), Estudante, Formador, Institucional, Patrocinador, Parceiro (anúncios), Doações, Ferramentas de estudo e Funcionalidades — tudo o que a plataforma tem a oferecer; sidebar fixa de navegação, deep-links (`/docs?tab=student`, `/docs?tab=partner`, …), secções numeradas por guia (3-4 cada), CTA de contacto/doação no fim; ligado no rodapé (coluna Plataforma) e no sitemap; meta SEO para /docs
+
+### Técnico
+- chore: schema v2.66 (idempotente, via "Reparar schema"): `ads.target_categories` (text, default ''); cabeçalho com `-- Schema version: 2.66`
+- chore: `/api/data` — ALLOWED de `ads` alargado (`target_categories`); `matchesTargeting` ganha o parâmetro `category` (5.º) e `matchesSim` a 5.ª dimensão ('*' salta, vazio = página sem categoria)
+- chore: link no rodapé + entrada no sitemap + STATIC_META para `/docs`; novo componente `DocsPage` (`src/components/views/docs.tsx`) ligado ao router (`case 'docs'`)
+- chore: i18n — +95 chaves × 8 línguas (selos/campos do U ×10 + docs hub/cartões/secções ×85); i18n-check 0 em falta (2851 chaves PT)
+- chore: bump 2.66.0 (android-versionCode 26600)
+
 ## [v2.65.0] — 2026-09-30
 
 ### Novo — Lote T (completo): segmentação por dispositivo, relatório mensal do parceiro, pré-visualização segmentada, cap em banner/nativo e verificação pública com dados do curso

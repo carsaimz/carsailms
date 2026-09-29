@@ -384,12 +384,20 @@
 - [x] **Frequency cap for banner/native too** — per-user/day limit per ad beyond the interstitial (on-device counting)
 - [x] **Public certificate verification with course data** — `/verify/<serial>` shows workload and final grade (instructor opt-in)
 
-### 📦 Lote U — proposed for the next release
-- [ ] **A/B test with significance report** — flag when the CTR difference between variants is meaningful (minimum impressions)
-- [ ] **Monthly report CSV export** — besides the PDF, downloadable daily series of the month
-- [ ] **Course-category/page targeting** — serve ads only on pages of one category (e.g. IT)
-- [ ] **Campaign preview in the native app** — screenshot of the ad as it appears on Android
-- [ ] **Grade also on the certificate PDF** — the printable certificate shows the final grade when the opt-in is on
+### 📦 Lote U — completed in v2.66.0 ✔️ + /docs documentation
+- [x] **A/B testing with significance report** — per-variant badge in the partner ranking: two-tailed z-test (p < 0.05), minimum 100 impressions per variant before pronouncing
+- [x] **Monthly report CSV export** — "CSV" button on the monthly report card: the month's daily series + a TOTAL row
+- [x] **Course/page category targeting** — `ads.target_categories` (comma-separated names); AdSlot receives the page category (catalogue and blog); partner/admin editor with category chips; segmented simulation gains the 4th dimension
+- [x] **In-app campaign preview** — Browser/Native app toggle in the editor: Android phone frame with status bar
+- [x] **Grade also on the certificate PDF** — `/certificate/course/<serial>` shows workload and final grade when the opt-in is active
+- [x] **Full documentation (/docs)** — public hub with 9 guides (public, student, instructor, institutional, sponsor, partner, donations, tools, features), sidebar, deep links, footer + sitemap; content ×8 languages
+
+### 📦 Lote V (2nd generation, after the v2.66 Lote U) — proposed for the next release
+- [ ] **Monthly partner report by e-mail** — beyond the in-app notification, attach/send the month's PDF (monthly cron)
+- [ ] **Category targeting with visual multi-select** — category checkboxes (beyond the chips) and per-category preview in the ranking
+- [ ] **A/B significance in the admin too** — the significant/not significant badges in the admin view (today partner-only)
+- [ ] **Per-course /docs pages** — auto-generated guide from the catalogue (syllabus, requirements, certificate) linked to each course
+- [ ] **Guided documentation tour** — step-by-step highlight (student → partner) on first visit
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

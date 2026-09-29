@@ -129,7 +129,7 @@ function AdChip({ sponsored = false }: { sponsored?: boolean }) {
  *  letras, case-insensitive — país desconhecido só vê anúncios SEM filtro.
  *  v2.65 (T-1): device ('native' | 'web') vs target_device ('' = todos) —
  *  EXPORTADO para a pré-visualização segmentada do editor (T-3). */
-export function matchesTargeting(ad: Ad, lang: string, country: string, device: 'native' | 'web' = 'web'): boolean {
+export function matchesTargeting(ad: Ad, lang: string, country: string, device: 'native' | 'web' = 'web', category = ''): boolean {
   const langs = String(ad.target_langs || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
   if (langs.length > 0) {
     const loc = (lang || '').toLowerCase()
@@ -140,6 +140,10 @@ export function matchesTargeting(ad: Ad, lang: string, country: string, device: 
   if (cts.length > 0 && (!country || !cts.includes(country.toUpperCase()))) return false
   const dev = String((ad as { target_device?: string | null }).target_device || '').trim().toLowerCase()
   if (dev === 'native' || dev === 'web') { if (dev !== device) return false }
+  // v2.66 (U-3): categorias — nomes separados por vírgula, case-insensitive;
+  // página SEM categoria não serve anúncio com filtro de categoria
+  const cats = String((ad as { target_categories?: string | null }).target_categories || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  if (cats.length > 0 && (!category || !cats.includes(category.trim().toLowerCase()))) return false
   return true
 }
 
@@ -154,8 +158,8 @@ export function currentDevice(): 'native' | 'web' {
  *  SALTAR (idioma/dispositivo "qualquer"); país vazio = desconhecido (só vê
  *  anúncios sem filtro de país), tal como no AdSlot real. */
 export function matchesSim(
-  ad: { target_langs?: string | null; target_countries?: string | null; target_device?: string | null },
-  lang: string, country: string, device: string,
+  ad: { target_langs?: string | null; target_countries?: string | null; target_device?: string | null; target_categories?: string | null },
+  lang: string, country: string, device: string, category = '*',
 ): boolean {
   const langs = String(ad.target_langs || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
   if (langs.length > 0 && lang !== '*') {
@@ -167,6 +171,9 @@ export function matchesSim(
   if (cts.length > 0 && !cts.includes(country.trim().toUpperCase())) return false
   const dev = String(ad.target_device || '').trim().toLowerCase()
   if ((dev === 'native' || dev === 'web') && device !== '*' && dev !== device) return false
+  // v2.66 (U-3): categoria — '*' salta a dimensão; '' = página sem categoria
+  const cats = String(ad.target_categories || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  if (cats.length > 0 && category !== '*' && (!category || !cats.includes(category.trim().toLowerCase()))) return false
   return true
 }
 
@@ -271,8 +278,8 @@ function AdReportLink({ onReport }: { onReport: () => void }) {
   )
 }
 
-export function AdSlot({ placement, className, label = true, testid }: {
-  placement: string; className?: string; label?: boolean; testid?: string
+export function AdSlot({ placement, className, label = true, testid, category = '' }: {
+  placement: string; className?: string; label?: boolean; testid?: string; category?: string
 }) {
   const { t, lang } = useI18n()
   const { cosmetics } = useApp()
@@ -331,7 +338,7 @@ export function AdSlot({ placement, className, label = true, testid }: {
         if (!alive) return
         const live = ((r.data as unknown as Ad[]) || [])
           .filter(isLive)
-          .filter((a) => matchesTargeting(a, lang, country, currentDevice())) // v2.64 (S-1) + v2.65 (T-1)
+          .filter((a) => matchesTargeting(a, lang, country, currentDevice(), category)) // v2.64 (S-1) + v2.65 (T-1) + v2.66 (U-3)
           .filter(underDailyCap) // v2.65 (T-4): cap diário também em banner/nativo
         // v2.61 (Lote P-2): rotação ponderada — priority maior aparece mais vezes;
         // entre iguais, sorteio uniforme (estilo AdSense, roda a cada carregamento)
@@ -350,7 +357,7 @@ export function AdSlot({ placement, className, label = true, testid }: {
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [placement, isVip, geoReady, country, lang])
+  }, [placement, isVip, geoReady, country, lang, category])
 
   // impressão: banner/native contam ao montar; interstitial conta ao ABRIR
   useEffect(() => {

@@ -324,6 +324,8 @@ export function CoursesPage() {
         : sort === 'rating' ? (b.rating || 0) - (a.rating || 0)
           : 0
     )
+  // v2.66 (U-3): nome da categoria activa — segmentação de anúncios por categoria
+  const activeCatName = activeCat === 'all' ? '' : (cats.find((k) => k.id === activeCat)?.name || '')
 
   const shown = filtered.slice(0, visible * 9)
   return (
@@ -331,8 +333,8 @@ export function CoursesPage() {
       <h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1>
       <p className="text-muted-foreground mt-1">{t('co.browseSub')}</p>
 
-      {/* v2.18: anúncio no topo do catálogo (quando existir) */}
-      <AdSlot placement="courses_top" className="mt-6" />
+      {/* v2.18: anúncio no topo do catálogo (quando existir) — v2.66: segmentado pela categoria do filtro */}
+      <AdSlot placement="courses_top" className="mt-6" category={activeCatName} />
 
       {/* Filtros */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
@@ -383,7 +385,7 @@ export function CoursesPage() {
                 <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
                 {(i + 1) % 9 === 0 && i + 1 < shown.length && (
                   <div className="col-span-full sm:col-span-2 lg:col-span-3">
-                    <AdSlot placement="courses_between" testid="ad-courses-between" />
+                    <AdSlot placement="courses_between" testid="ad-courses-between" category={activeCatName} />
                   </div>
                 )}
               </React.Fragment>
@@ -859,8 +861,8 @@ export function BlogPage() {
     <div className="max-w-7xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold">{t('bl.title')}</h1>
       <p className="text-muted-foreground mt-1">{t('bl.sub')}</p>
-      {/* v2.18: anúncio no topo do blog (quando existir) */}
-      <AdSlot placement="blog_top" className="mt-6" />
+      {/* v2.18: anúncio no topo do blog (quando existir) — v2.66: segmentado pela categoria */}
+      <AdSlot placement="blog_top" className="mt-6" category={cat === 'all' ? '' : cat} />
       {/* v2.43: chips de categoria */}
       {cats.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-5" data-testid="blog-cats">
@@ -902,7 +904,7 @@ export function BlogPage() {
               </Card>
               {(i + 1) % 4 === 0 && i + 1 < shown.length && (
                 <div className="col-span-full sm:col-span-2 lg:col-span-3">
-                  <AdSlot placement="blog_between_posts" testid="ad-blog-between" />
+                  <AdSlot placement="blog_between_posts" testid="ad-blog-between" category={cat === 'all' ? '' : cat} />
                 </div>
               )}
             </React.Fragment>
