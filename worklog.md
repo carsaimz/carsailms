@@ -1952,7 +1952,7 @@ Work Log:
 - i18n: scripts/i18n_v67.py + 4 data modules — 98 chaves ×8 (repFreqMonthly + docs.courses ×10 + tour ×9 + secções novas ×78) com sanidade de chaves iguais entre línguas; esc trata '\n' → \\n; i18n-check 0 em falta (2949 chaves PT)
 - bump 2.67.0 ×5 (package/desktop/config.xml 26700/health/header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (v2.67 ✔️ no topo; Lote V entregue; proposto "Lote W (2.ª geração)": exportação CSV por curso, FAQ pesquisável, widgets de docs no painel, sitemap dinâmico de cursos, playbook do parceiro em PDF)
 - Validação: tsc --noEmit limpo; eslint 0 erros nos ficheiros alterados; npm run build OK; sem schema novo (nada a correr no "Reparar schema")
-- push <SHA> + tag v2.67.0; watch-actions.sh <SHA> (ignorar falhas do incidente de storage GitHub, se persistirem)
+- push 3db919d + tag v2.67.0; watch-actions.sh 3db919d (ignorar falhas do incidente de storage GitHub, se persistirem)
 
 Stage Summary:
 - PRODUÇÃO: confirmar /api/health = 2.67.0 após o watch (Vercel entra pela integração própria)
