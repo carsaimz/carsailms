@@ -1959,3 +1959,8 @@ Stage Summary:
 - /docs: hub com 10 guias (agora inclui "Guia por curso" com dados vivos), tour guiado na 1.ª visita, 52 secções com tutoriais passo-a-passo — tudo ×8 línguas
 - Sem alterações de schema neste lote — NÃO é preciso correr "Reparar schema"
 - Reruns APK/AAB 2.47–2.67 continuam pendentes SEM novo push (incidente de storage GitHub)
+
+Stage Summary (confirmação de produção, Task 74):
+- PRODUÇÃO CONFIRMADA EM 2.67.0: /api/health → {"ok":true,"version":"2.67.0","db":{"ok":true,"ms":867}} · /docs?tab=courses 200 (deploy Vercel via integração própria)
+- Actions: watch 9+ min sem runs visíveis para 3db919d (padrão do incidente de storage/rate-limit GitHub; deploy saudável, não é código); reruns APK/AAB 2.47–2.67 continuam pendentes SEM novo push
+- IMAGENS DE PREVIEW: ambiente + repo 100% limpos (verificação exaustiva desta sessão); se o dono volta a vê-las, é cache ou TAG antiga (≤ v2.50) aberta no GitHub — histórico de tags não se apaga sem rewrite
