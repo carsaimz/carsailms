@@ -1913,3 +1913,26 @@ Stage Summary:
 - APÓS o 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_device (check) + courses.show_grades_on_verify, normaliza frequency_cap de banner/nativo (3→0) e fixa o default 0; o cartão mostra a FONTE/VERSÃO (schema v2.65)
 - IMAGENS DE PREVIEW: repo 100% limpo (main + todas as branches); nada mais a apagar — se o dono voltar a vê-las, é cache do browser/GitHub ou cópia local desactualizada no dispositivo dele
 - Reruns APK/AAB 2.47–2.65 continuam pendentes SEM novo push (aguardar recuperação do incidente de storage)
+---
+Task ID: 73
+Agent: main (Super Z)
+Task: v2.66.0 — Lote U completo (significância A/B + CSV mensal + segmentação por categoria + preview na app + nota no PDF do certificado) + documentação completa /docs (pedido do utilizador)
+
+Work Log:
+- Lote U confirmado no ROADMAP.pt.md (linhas 579-584): U-1 significância A/B, U-2 CSV mensal, U-3 categorias, U-4 preview app, U-5 nota no PDF — letras continuam a derreter na história (T/U/V/W já usadas 2-3×); propostas passam a identificar a geração
+- U-1: abSignificance() no partner.tsx (teste z bicaudal, erf de Abramowitz–Stegun, p<0.05, AB_MIN_IMP=100 por variante) — selos verde/apagado por variante B…E vs criativo A no ranking (data-testid partner-rank-ab-sig/-ns)
+- U-2: exportMonthlyCsv() no partner.tsx — botão CSV ao lado do Imprimir; série diária + linha TOTAL para carsai-ads-mensal-<mês>.csv (downloadCSV/toCSV existentes)
+- U-3: ads.target_categories (schema v2.66 idempotente; pglast 798 statements); matchesTargeting() 5.º param category + matchesSim() 5.ª dimensão ('*' salta, '' = página sem categoria nunca serve anúncio com filtro); AdSlot prop category — public.tsx passa activeCatName no catálogo (courses_top/courses_between) e cat no blog (blog_top/blog_between_posts); editor parceiro+admin: campo "Categorias" + chips clicáveis (categorias carregadas com o diálogo aberto, dlgOpen/[open]); ALLOWED ads + target_categories; CSV do admin ganha coluna; PartnerAd/Ad types + campo
+- U-4: alternância Navegador/App nativa (prevDevice) no preview do editor parceiro+admin — moldura de telemóvel Android (border-[7px] zinc, barra de estado 9:41, home indicator) com o criativo + variantes dentro; hint troca (ads.prevAppHint)
+- U-5: CourseCertificatePrintPage (student.tsx) mostra workload + final_grade (verify_certificate já devolve com opt-in) — reutiliza chaves verify.workload/verify.finalGrade
+- DOCS: novo src/components/views/docs.tsx (DocsPage{tab}) — hub com 9 cartões (platform/student/instructor/institutional/sponsor/partner/donations/tools/features) + página por audiência com sidebar sticky, secções numeradas (3-4 cada) e CTA contacto/doação; app-root case 'docs' (deep-link /docs?tab=X); rodapé (coluna Plataforma) → navigate('docs') com t('docs.title'); sitemap +docs (weekly 0.6); STATIC_META /docs
+- i18n: scripts/i18n_v66.py + 5 data modules — 95 chaves ×8 (ads 10 + docs 85: title/sub/hubBack/moreT/moreB + 9×card+cardd + 31 secções t/b); inserção idempotente no fim de cada objecto de língua; i18n-check 0 em falta (2851 chaves PT)
+- bump 2.66.0 ×5 (package/desktop/config.xml 26600/health/header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (Lote U ✔️ entregue; proposta seguinte "Lote V (2.ª geração)": relatório mensal por e-mail, multi-selecção visual de categorias, significância no admin, /docs por curso, tour guiado)
+- Validação: tsc --noEmit limpo; eslint 0 erros (1 warning pré-existente public.tsx); npm run build OK; pglast 798 statements
+- push 8ab66f2 + tag v2.66.0
+
+Stage Summary:
+- PRODUÇÃO CONFIRMADA EM 2.66.0: /api/health → {"ok":true,"version":"2.66.0","db":{"ok":true,"ms":961}} · / 200 · /docs 200 (deploy Vercel via integração própria)
+- GitHub Actions: incidente AGRAVOU — TODOS os workflows falharam ~22s (ci, vercel-env-sync, deploy-vercel, android/windows incluídos; padrão diferente de 2.61-2.65 onde só android/windows falhavam); API do GitHub em rate limit para confirmar causa — deploy em produção ficou SAUDÁVEL, portanto não é código; reruns APK/AAB 2.47–2.66 continuam pendentes SEM novo push
+- APÓS o 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_categories (agora lido do repo quando GITHUB_TOKEN definido; schema v2.66)
+- /docs ao vivo: hub + 9 guias em 8 línguas (conteúdo traduzido de verdade, não fallback)
