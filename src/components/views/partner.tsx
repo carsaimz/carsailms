@@ -34,7 +34,8 @@ const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0
 // cada variante e o criativo A; só se pronuncia com impressões suficientes
 // (mín. 100 por variante) para evitar conclusões sobre ruído.
 const AB_MIN_IMP = 100
-function abSignificance(nA: number, cA: number, nB: number, cB: number): 'sig' | 'ns' | 'na' {
+// v2.67 (V-3): também usada pelo admin (AdsAdmin → marketing.tsx)
+export function abSignificance(nA: number, cA: number, nB: number, cB: number): 'sig' | 'ns' | 'na' {
   if (nA < AB_MIN_IMP || nB < AB_MIN_IMP) return 'na'
   const pA = cA / nA, pB = cB / nB
   const p = (cA + cB) / (nA + nB)
@@ -210,7 +211,7 @@ export function PartnerAds() {
   const [repBusy, setRepBusy] = useState(false)
   // v2.61 (Lote P-1): estatísticas diárias + CTR
   // v2.62 (Q-4): ranking por anúncio + período filtrável
-  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; winner_variant?: number | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
+  type PerAdRow = { id: string; name: string; impressions: number; clicks: number; ctr: number; impressions_goal: number | null; is_active: boolean; status: string; ends_at: string | null; winner_variant?: number | null; target_categories?: string | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
   const [stats, setStats] = useState<{ series: { day: string; impressions: number; clicks: number }[]; totals: { impressions: number; clicks: number; ctr: number }; ads: number; perAd?: PerAdRow[] } | null>(null)
   const [rankPeriod, setRankPeriod] = useState('0')
   const [rankSort, setRankSort] = useState<'impressions' | 'clicks' | 'ctr'>('impressions')
@@ -497,7 +498,13 @@ export function PartnerAds() {
                   <React.Fragment key={r.id}>
                     <tr className="border-b last:border-0" data-testid="partner-rank-row">
                       <td className="py-1.5 pr-2 font-bold text-muted-foreground">{i + 1}</td>
-                      <td className="py-1.5 pr-2 max-w-48 truncate font-medium" title={r.name}>{r.name}</td>
+                      <td className="py-1.5 pr-2 max-w-48 font-medium" title={r.name}>
+                        <span className="block truncate">{r.name}</span>
+                        {/* v2.67 (V-2): pré-visualização por categoria — as categorias-alvo de cada anúncio no ranking */}
+                        {r.target_categories ? (
+                          <span className="block text-[9px] text-muted-foreground truncate" data-testid="partner-rank-cats">{t('ads.targetCats')}: {r.target_categories}</span>
+                        ) : null}
+                      </td>
                       <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.impressions)}</td>
                       <td className="py-1.5 pr-2 text-right tabular-nums">{fmtNum(r.clicks)}</td>
                       <td className="py-1.5 text-right tabular-nums">{String(r.ctr).replace('.', ',')}%</td>
@@ -560,6 +567,7 @@ export function PartnerAds() {
           <SelectContent>
             <SelectItem value="daily">{t('ads.repFreqDaily')}</SelectItem>
             <SelectItem value="weekly">{t('ads.repFreqWeekly')}</SelectItem>
+            <SelectItem value="monthly">{t('ads.repFreqMonthly')}</SelectItem>
             <SelectItem value="off">{t('ads.repFreqOff')}</SelectItem>
           </SelectContent>
         </Select>
@@ -908,6 +916,29 @@ export function PartnerAds() {
                           }} className={`text-[10px] rounded-full border px-2 py-0.5 transition-colors ${has ? 'bg-orange-500/15 text-orange-600 border-orange-500/40' : 'bg-secondary text-muted-foreground hover:bg-secondary/70'}`} data-testid={`partner-ad-cat-${c}`}>
                             {has ? '✓ ' : '+ '}{c}
                           </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {/* v2.67 (V-2): múltiplas selecções visuais — checkboxes das categorias */}
+                  {catList.length > 0 && (
+                    <div className="mt-2 rounded-lg border bg-secondary/30 p-2 grid grid-cols-2 gap-x-3 gap-y-1 max-h-32 overflow-y-auto" data-testid="partner-ad-cats-checkboxes">
+                      {catList.map((c) => {
+                        const has = editing.cats.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(c.toLowerCase())
+                        return (
+                          <label key={c} className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer hover:text-foreground" data-testid={`partner-ad-catchk-${c}`}>
+                            <input
+                              type="checkbox"
+                              checked={has}
+                              onChange={() => {
+                                const arr = editing.cats.split(',').map((s) => s.trim()).filter(Boolean)
+                                const next = has ? arr.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...arr, c]
+                                setEditing({ ...editing, cats: next.join(', ') })
+                              }}
+                              className="h-3.5 w-3.5 rounded border-input accent-orange-600"
+                            />
+                            <span className="truncate">{c}</span>
+                          </label>
                         )
                       })}
                     </div>

@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.67 — Lote V (2.ª geração) completo: relatório mensal por e-mail, checkboxes de categoria, A/B no admin, guia por curso e tour da documentação + DOCUMENTAÇÃO PROFUNDA com tutoriais (2026-09-30)
+- [x] **Relatório mensal do parceiro por e-mail (V-1)**: cron `?mode=monthly` (dia 1, 07:30 UTC) com o mês anterior completo delimitado; e-mail SMTP com a tabela completa do mês (por anúncio + TOTAL + valor simulado CPM 50 MT); nova preferência "Mensal (só o resumo do mês)" no painel do parceiro
+- [x] **Múltiplas selecções visuais de categoria (V-2)**: grelha de checkboxes no editor do parceiro E do admin (além dos chips); `ad_stats` devolve `target_categories` e o RANKING do parceiro/admin mostra as categorias-alvo de cada anúncio
+- [x] **Significância A/B no admin (V-3)**: os selos de significância (p < 0,05, ≥ 100 impressões por variante) passam a aparecer na vista do admin — letras, CTR, coroa do vencedor e ponto verde/apagado por variante
+- [x] **Guia por curso em /docs (V-4)**: tab novo com lista VIVA do catálogo — cartão expansível por curso (programa/descrição, formador, nível, carga horária, aulas, estudantes, avaliação, preço, certificado verificável) + botão "Ver curso"
+- [x] **Tour guiado da documentação (V-5)**: 5 passos com realce no hub (plataforma → estudante → formador → parceiro → funcionalidades), cartão flutuante e "Saltar"; guardado em localStorage
+- [x] **Documentação profunda (pedido do dono)**: as 9 guias crescem para 5-10 secções (52 no total) com tutoriais passo-a-passo (criar conta, inscrever-se, certificado, criar curso, organização, patrocinador, planos/formatos/segmentação/A-B/moderação do parceiro); cada FERRAMENTA documentada; benefícios VIP, doações, mensagens, gamificação, apps, segurança; corpos com várias linhas viram passos numerados (`DocsBody`)
+- [x] i18n: +98 chaves × 8 idiomas — 0 em falta (2949 chaves PT)
+
 ### v2.65 — Lote T completo: segmentação por dispositivo, relatório mensal do parceiro, pré-visualização segmentada, cap em banner/nativo e verificação pública com dados do curso (2026-09-30)
 - [x] **Segmentação por dispositivo (T-1)**: `ads.target_device` (vazio = todos, `native` = só app Android via Cordova, `web` = só navegador); o AdSlot detecta a plataforma e filtra; selector "Dispositivo" no editor do parceiro e do admin
 - [x] **Relatório mensal do parceiro em PDF (T-2)**: cartão com selector dos últimos 6 meses; `ad_stats` aceita `payload.month` e devolve série diária + totais + ranking por anúncio do mês (`ad_stats_daily`); gráfico diário + CTR + valor simulado (CPM 50 MT); "Imprimir / Guardar PDF" imprime só a área do relatório
@@ -592,12 +601,12 @@
 
 ---
 
-### 📦 Lote V (2.ª geração, após o Lote U da v2.66) — proposta para a próxima entrega
-- [ ] **Relatório mensal do parceiro por e-mail** — além da notificação interna, anexar/enviar o PDF do mês (cron mensal)
-- [ ] **Segmentação por categoria com múltiplas selecções visuais** — checkboxes das categorias (além dos chips) e pré-visualização por categoria no ranking
-- [ ] **Significância A/B também no admin** — os selos significativo/não significativo na vista do admin (hoje só no parceiro)
-- [ ] **Página /docs por curso** — guia automático gerado do catálogo (programa, requisitos, certificado) ligado a cada curso
-- [ ] **Tour guiado da documentação** — realce passo-a-passo (student → partner) na primeira visita
+### 📦 Lote W (2.ª geração, após o Lote V da v2.67) — proposta para a próxima entrega
+- [ ] **Exportação de matrículas/progresso por curso (formador)** — CSV por curso com aluno, progresso, quizzes e certificado emitido
+- [ ] **FAQ pesquisável na documentação** — pesquisa no hub /docs (títulos e corpos, no cliente) e âncoras por secção
+- [ ] **Widgets da documentação no painel** — cartões de dica (docs) ligados ao contexto: novo formador vê o tutorial de curso no 1.º acesso
+- [ ] **Sitemap dinâmico de cursos** — /sitemap.xml inclui cada curso do catálogo (SEO do guia por curso)
+- [ ] **Playbook do parceiro em PDF** — guia de boas práticas de anúncios gerado do docs.partner
 
 ## 🧭 Princípios
 1. **Só banco de dados** — nenhum conteúdo simulado em produção; estados vazios honestos.

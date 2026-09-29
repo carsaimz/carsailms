@@ -1,3 +1,19 @@
+## [v2.67.0] — 2026-09-30
+
+### New — Lote V (2nd generation, complete) + deep documentation with step-by-step tutorials (owner request)
+- feat: **partner monthly report by e-mail (V-1)** — the `partner-ad-report` cron gains `?mode=monthly` (1st of each month, 07:30 UTC): window = the COMPLETE previous month (bounded gte+lte), SMTP e-mail with the full month TABLE (ad, impressions, clicks, CTR + TOTAL + simulated CPM 50 MT value), internal notification with its own dedupe and Web Push; new "Monthly (month summary only)" preference in `user_prefs.ad_report_freq` (daily = everything · weekly = weekly+monthly · monthly = monthly only · off = nothing); new vercel.json entry
+- feat: **category targeting with visual multi-select (V-2)** — besides chips, the partner AND admin editors gain a grid of category CHECKBOXES (2 columns, scrollable, obvious checked state); the server `ad_stats` now returns `target_categories` per ad and the partner RANKING shows each ad's target categories (per-category preview); the admin also sees categories on each ad card
+- feat: **A/B significance in the admin too (V-3)** — `abSignificance` exported from the partner view and reused by `AdsAdmin`: every ad with variants shows the letters A/B/C… with CTR, winner crown and the green/gray significance dot (p < 0.05, minimum 100 impressions per variant — same formula as the partner); the admin is no longer blind to the test's conclusions
+- feat: **per-course guide in /docs (V-4)** — new "Course guide" tab in the documentation: a LIVE list generated from the catalogue (`courses_public`), with an expandable card per course (full description, instructor, level, workload, lesson count, students, rating, price/free and a "Certificate with public verification" badge) and a "View course" button; 2 static sections explain the guide + requirements/certificate
+- feat: **documentation guided tour (V-5)** — on the first visit to the /docs hub, a 5-step tour highlights the main cards (platform → student → instructor → partner → features) with an orange ring + floating card ("Step n of 5") and Next/Skip buttons; stored in `localStorage` (`docs_tour_done`)
+- feat: **DEEP DOCUMENTATION (request: "each area, each resource, each benefit, each tool, each feature, tutorials or instructions for each user type")** — the 9 existing guides grow from 3-4 to 5-10 sections each (52 sections total): numbered tutorial steps for creating an account, enrolling, reaching the certificate, creating the first course (instructor), organisation accounts and bulk enrolment, becoming a sponsor, partner plans/formats/targeting/A-B/moderation; TOOL-by-TOOL documentation (Pomodoro, flashcards, notes, checklist, converter+calculator, certificate verification); VIP benefits, transparent donations, messages/groups, gamification, apps, languages/security; multi-line bodies render as numbered steps via a new `DocsBody` component
+
+### Technical
+- chore: `/api/data` — `ad_stats` now returns `target_categories` in the select and in `perAd`
+- chore: cron `partner-ad-report` — `monthly` mode with bounded window (`buildPartnerReport` gains `untilDay` with lte) + HTML table in the monthly e-mail; no new schema this batch (no "Repair schema" needed)
+- chore: i18n — +98 keys × 8 languages (repFreqMonthly + docs.courses ×10 + tour ×9 + new sections of the 9 guides ×78); `\n` bodies become numbered steps; i18n-check 0 missing (2949 PT keys)
+- chore: bump 2.67.0 (android-versionCode 26700)
+
 ## [v2.66.0] — 2026-09-30
 
 ### New — Lote U (complete): A/B significance, monthly CSV, category targeting, in-app preview, grade on the certificate PDF — plus the full /docs documentation section

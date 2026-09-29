@@ -23,6 +23,10 @@
     {
       "path": "/api/cron/partner-ad-report?mode=weekly",
       "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/partner-ad-report?mode=monthly",
+      "schedule": "30 7 1 * *"
     }
   ]
 }

@@ -1936,3 +1936,26 @@ Stage Summary:
 - GitHub Actions: incidente AGRAVOU — TODOS os workflows falharam ~22s (ci, vercel-env-sync, deploy-vercel, android/windows incluídos; padrão diferente de 2.61-2.65 onde só android/windows falhavam); API do GitHub em rate limit para confirmar causa — deploy em produção ficou SAUDÁVEL, portanto não é código; reruns APK/AAB 2.47–2.66 continuam pendentes SEM novo push
 - APÓS o 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_categories (agora lido do repo quando GITHUB_TOKEN definido; schema v2.66)
 - /docs ao vivo: hub + 9 guias em 8 línguas (conteúdo traduzido de verdade, não fallback)
+---
+Task ID: 74
+Agent: main (Super Z)
+Task: v2.67.0 — Lote V (2.ª geração) completo + documentação profunda com tutoriais (pedido: "cada área, cada recurso, cada benefício, cada ferramenta, cada funcionalidade, tutoriais ou instruções para cada tipo de utilizador") + verificação das imagens de preview
+
+Work Log:
+- IMAGENS DE PREVIEW (pedido "ainda estão aqui no ambiente"): nova varredura EXAUSTIVA — ambiente local (incl. download/, upload/, 3111/, 3222/, www/, res/): ZERO imagens de preview (só ícones/splash/og/res-android, todos legítimos); git ls-files local E origin/main: só res/android/* + ícones; ZIP "Carsai LMS.zip" do upload/: sem imagens; branches remotas: main + dependabot/eslint-10.11.0 + vercel/install (zero imagens); git status limpo. Conclusão: NADA a apagar — se o dono volta a vê-las, é cache do browser/GitHub ou uma TAG antiga (≤ v2.50) aberta no GitHub, onde as imagens existem no histórico e não podem ser apagadas sem reescrever tags
+- V-1 relatório mensal por e-mail: cron partner-ad-report ganha ?mode=monthly (vercel.json "30 7 1 * *"); janela = mês anterior completo (since = 1.º dia, until = último dia; buildPartnerReport ganha untilDay com lte); e-mail SMTP mensal com TABELA completa (anúncio/impressões/cliques/CTR + TOTAL + valor simulado CPM 50 MT); dedupe próprio (adreport_<pid>_monthly_<YYYY-MM>); nova opção "Mensal (só o resumo do mês)" no Select do parceiro (ads.repFreqMonthly ×8) — semântica: daily=tudo · weekly=semanal+mensal · monthly=só mensal · off=nada
+- V-2 multi-selecção visual de categorias: grelha de CHECKBOXES (2 colunas, max-h-32 scroll, accent laranja) no editor do parceiro E do AdsAdmin, além dos chips existentes; /api/data ad_stats devolve target_categories (select + perAd); RANKING do parceiro mostra as categorias-alvo por anúncio (partner-rank-cats) e o cartão do admin também (admin-ad-cats)
+- V-3 significância A/B no admin: abSignificance EXPORTADA de partner.tsx (import ciclico seguro: função + uso lazy); AdsAdmin faz fetch de ad_stats (perAd) e cada anúncio com variantes mostra letras A/B/C… + CTR + coroa do vencedor + ponto verde/apagado de significância (p<0,05, ≥100 imp/variante) — admin-ad-ab
+- V-4 guia por curso: DocsPage ganha tab 'courses' (Library icon, 2 secções estáticas) + DocsCourseGuide — fetch courses_public, cartão expansível por curso (descrição, formador, nível lv.*, carga horária, aulas, estudantes, avaliação, preço fmtMoney, selo certificado verificável) + botão "Ver curso" → navigate(course/<id>); vazio honesto
+- V-5 tour guiado: no hub, 5 passos (índices 0,1,2,5,8 = plataforma/estudante/formador/parceiro/funcionalidades) com anel laranja + scale no cartão (refs), cartão flutuante "Passo n de 5" + Seguinte/Saltar/Concluir; localStorage docs_tour_done; setState dentro de setTimeout para evitar hydration mismatch + lint react-hooks/set-state-in-effect
+- DOCS PROFUNDA: DOCS_TABS n: platform 3→7, student 4→9, instructor 4→9, institutional 3→6, sponsor 3→6, partner 4→10, donations 3→5, tools 3→9, features 4→9 (52 secções); novo DocsBody renderiza corpos com '\n' como PASSOS numerados (tutoriais: criar conta, inscrever-se, certificado+verificação, criar 1.º curso, aulas/módulos/quizzes, organização+inscrição em massa, ser patrocinador, A/B passo-a-passo); cada FERRAMENTA documentada (Pomodoro, flashcards, notas, checklist, conversor+calculadora, verificação); benefícios VIP, doações transparentes, mensagens/grupos, gamificação, apps, idiomas/segurança
+- i18n: scripts/i18n_v67.py + 4 data modules — 98 chaves ×8 (repFreqMonthly + docs.courses ×10 + tour ×9 + secções novas ×78) com sanidade de chaves iguais entre línguas; esc trata '\n' → \\n; i18n-check 0 em falta (2949 chaves PT)
+- bump 2.67.0 ×5 (package/desktop/config.xml 26700/health/header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (v2.67 ✔️ no topo; Lote V entregue; proposto "Lote W (2.ª geração)": exportação CSV por curso, FAQ pesquisável, widgets de docs no painel, sitemap dinâmico de cursos, playbook do parceiro em PDF)
+- Validação: tsc --noEmit limpo; eslint 0 erros nos ficheiros alterados; npm run build OK; sem schema novo (nada a correr no "Reparar schema")
+- push <SHA> + tag v2.67.0; watch-actions.sh <SHA> (ignorar falhas do incidente de storage GitHub, se persistirem)
+
+Stage Summary:
+- PRODUÇÃO: confirmar /api/health = 2.67.0 após o watch (Vercel entra pela integração própria)
+- /docs: hub com 10 guias (agora inclui "Guia por curso" com dados vivos), tour guiado na 1.ª visita, 52 secções com tutoriais passo-a-passo — tudo ×8 línguas
+- Sem alterações de schema neste lote — NÃO é preciso correr "Reparar schema"
+- Reruns APK/AAB 2.47–2.67 continuam pendentes SEM novo push (incidente de storage GitHub)

@@ -1,6 +1,9 @@
 // Carsai LMS — v2.62 (Lote Q-2): relatório de anúncios ao PARCEIRO
 // Diário (ontem, 06:00 UTC) e semanal (últimos 7 dias, segundas 07:00 UTC
-// com ?mode=weekly). Para cada parceiro activo com anúncios: impressões,
+// com ?mode=weekly). v2.67 (V-1): MENSAL (mês anterior completo, dia 1 às
+// 07:30 UTC com ?mode=monthly) — e-mail com resumo do mês (tabela por
+// anúncio + totais) e notificação interna com deep-link para o relatório
+// imprimível. Para cada parceiro activo com anúncios: impressões,
 // cliques e CTR do período a partir dos baldes diários (ad_stats_daily),
 // top 3 anúncios e alerta de meta atingida. Entrega: notificação interna
 // (dedupe por período), Web Push best-effort e e-mail só com SMTP activo
@@ -57,15 +60,26 @@ export async function POST(req: NextRequest) {
   const client = db()
   const now = Date.now()
   const url = new URL(req.url)
-  const mode = url.searchParams.get('mode') === 'weekly' ? 'weekly' : 'daily'
+  const rawMode = url.searchParams.get('mode') || 'daily'
+  const mode = rawMode === 'weekly' || rawMode === 'monthly' ? rawMode : 'daily'
   const base = url.origin.replace(/\/$/, '')
 
-  // janela: diário = ontem (1 dia); semanal = últimos 7 dias completos
+  // janela: diário = ontem (1 dia); semanal = últimos 7 dias completos;
+  // v2.67 (V-1): mensal = o mês anterior COMPLETO (UTC, delimitado)
   const days = mode === 'weekly' ? 7 : 1
   const dayStart = new Date(now - days * 86_400_000)
-  const since = new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), dayStart.getUTCDate()))
-  const periodKey = mode === 'weekly' ? isoWeekKey(new Date(now)) : since.toISOString().slice(0, 10)
-  const periodLabel = mode === 'weekly' ? `semana ${periodKey}` : since.toLocaleDateString('pt-PT', { timeZone: 'UTC' })
+  const since = mode === 'monthly'
+    ? new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth() - 1, 1))
+    : new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), dayStart.getUTCDate()))
+  const until = mode === 'monthly'
+    ? new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), 0)) // último dia do mês anterior
+    : null
+  const periodKey = mode === 'monthly'
+    ? `${since.getUTCFullYear()}-${String(since.getUTCMonth() + 1).padStart(2, '0')}`
+    : mode === 'weekly' ? isoWeekKey(new Date(now)) : since.toISOString().slice(0, 10)
+  const periodLabel = mode === 'monthly'
+    ? since.toLocaleDateString('pt-PT', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+    : mode === 'weekly' ? `semana ${periodKey}` : since.toLocaleDateString('pt-PT', { timeZone: 'UTC' })
 
   const smtp = await getSmtpConfig()
   const smtpOk = isSmtpConfigured(smtp)
@@ -78,7 +92,7 @@ export async function POST(req: NextRequest) {
     if (!session?.t) return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
     const su = await verifySupabaseToken(session.t)
     if (su?.profile?.role !== 'admin') return NextResponse.json({ error: 'Apenas administradores' }, { status: 403 })
-    const rep = await buildPartnerReport(client, previewUid, since.toISOString().slice(0, 10))
+    const rep = await buildPartnerReport(client, previewUid, since.toISOString().slice(0, 10), until ? until.toISOString().slice(0, 10) : null)
     if (!rep) return NextResponse.json({ ok: true, preview: true, mode, period: periodKey, has_ads: false })
     return NextResponse.json({ ok: true, preview: true, mode, period: periodKey, has_ads: true, totals: rep.totals, goals_hit: rep.goalsHit, lines: composeReport(rep.perAd, rep.totals, rep.goalsHit, periodLabel).lines })
   }
@@ -92,7 +106,8 @@ export async function POST(req: NextRequest) {
   const emailOf = new Map<string, string>(((profiles || []) as { id: string; email: string; full_name: string }[]).map((p) => [String(p.id), String(p.email || '')]))
 
   // v2.63 (R-1): preferência do parceiro em user_prefs.ad_report_freq —
-  // 'daily' recebe diário+semanal · 'weekly' só semanal · 'off' nenhum.
+  // 'daily' recebe diário+semanal+mensal · 'weekly' semanal+mensal ·
+  // v2.67 (V-1): 'monthly' SÓ o mensal · 'off' nenhum.
   // Sem linha segue o comportamento anterior (tudo) — compatível.
   const { data: adPrefsRows } = await client.from('user_prefs').select('user_id, ad_report_freq').limit(2000)
   const adFreqOf = new Map<string, string>(((adPrefsRows || []) as { user_id: string; ad_report_freq: string }[]).map((r) => [String(r.user_id), String(r.ad_report_freq || 'daily')]))
@@ -100,11 +115,12 @@ export async function POST(req: NextRequest) {
   let notified = 0, emailed = 0, emailsFailed = 0, pushed = 0, skipped = 0
   for (const p of partners) {
     const uid = String(p.user_id)
-    // v2.63 (R-1): respeitar a preferência de frequência do parceiro
+    // v2.63 (R-1) + v2.67 (V-1): respeitar a preferência de frequência
     const freq = adFreqOf.get(uid) || 'daily'
     if (freq === 'off') { skipped++; continue }
-    if (mode === 'daily' && freq === 'weekly') { skipped++; continue }
-    const rep = await buildPartnerReport(client, uid, since.toISOString().slice(0, 10))
+    if (mode === 'daily' && freq !== 'daily') { skipped++; continue }
+    if (mode === 'weekly' && freq === 'monthly') { skipped++; continue }
+    const rep = await buildPartnerReport(client, uid, since.toISOString().slice(0, 10), until ? until.toISOString().slice(0, 10) : null)
     if (!rep || !rep.perAd.length) continue // sem anúncios — nada a reportar
 
     const { title, lines } = composeReport(rep.perAd, rep.totals, rep.goalsHit, periodLabel)
@@ -124,11 +140,15 @@ export async function POST(req: NextRequest) {
       pushed += push.sent
     } catch { /* push tolerante */ }
 
-    // 3) e-mail (SMTP activo) — para o e-mail da conta ou o do parceiro
+    // 3) e-mail (SMTP activo) — para o e-mail da conta ou o do parceiro.
+    // v2.67 (V-1): no MENSAL o e-mail traz a tabela completa do mês.
     const to = emailOf.get(uid) || String(p.contact_email || '')
     if (smtpOk && to) {
       try {
-        const html = brandedEmail(title, `<p>Olá,</p><p>Resumo dos seus anúncios na plataforma (${periodLabel}):</p><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul><p>Veja o painel completo na Área do Parceiro → Anúncios.</p>`, smtp as never)
+        const monthlyTable = mode === 'monthly'
+          ? `<table style="width:100%;border-collapse:collapse;font-size:13px" cellpadding="6"><thead><tr style="background:#f4f4f5;text-align:left"><th>Anúncio</th><th>Impressões</th><th>Cliques</th><th>CTR</th></tr></thead><tbody>${rep.perAd.map((a) => `<tr style="border-top:1px solid #e4e4e7"><td>${a.name}</td><td>${a.impressions}</td><td>${a.clicks}</td><td>${String(a.ctr).replace('.', ',')}%</td></tr>`).join('')}<tr style="border-top:2px solid #18181b;font-weight:bold"><td>Total</td><td>${rep.totals.impressions}</td><td>${rep.totals.clicks}</td><td>${String(rep.totals.ctr).replace('.', ',')}%</td></tr></tbody></table><p style="color:#71717a;font-size:12px">Valor simulado (CPM 50 MT): ${rep.totals.impressions > 0 ? (rep.totals.impressions / 1000 * 50).toLocaleString('pt-PT', { maximumFractionDigits: 2 }) : '0'} MT — nada é cobrado.</p>`
+          : ''
+        const html = brandedEmail(title, `<p>Olá,</p><p>Resumo dos seus anúncios na plataforma (${periodLabel}):</p><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>${monthlyTable}<p>${mode === 'monthly' ? 'Imprima o relatório do mês em PDF na ' : 'Veja o painel completo na '}Área do Parceiro → Anúncios.</p>`, smtp as never)
         const r = await sendMail({ to, subject: `[Carsai LMS] ${title}`, html })
         if (r && r.ok) emailed++; else emailsFailed++
       } catch { emailsFailed++ }
@@ -140,13 +160,17 @@ export async function POST(req: NextRequest) {
 
 /** Composição por parceiro: totais do período, por anúncio e metas atingidas. */
 async function buildPartnerReport(
-  client: ReturnType<typeof db>, uid: string, sinceDay: string,
+  client: ReturnType<typeof db>, uid: string, sinceDay: string, untilDay: string | null = null,
 ): Promise<{ perAd: { name: string; impressions: number; clicks: number; ctr: number }[]; totals: { impressions: number; clicks: number; ctr: number }; goalsHit: string[] } | null> {
   const { data: adRows } = await client.from('ads').select('id, name, impressions_goal').eq('created_by', uid).limit(200)
   const ads = ((adRows || []) as AdRow[])
   if (!ads.length) return null
   const ids = ads.map((a) => a.id)
-  const { data: dailyRows } = await client.from('ad_stats_daily').select('ad_id, day, impressions, clicks').in('ad_id', ids.slice(0, 200)).gte('day', sinceDay)
+  let dailyQuery = client.from('ad_stats_daily').select('ad_id, day, impressions, clicks').in('ad_id', ids.slice(0, 200)).gte('day', sinceDay)
+  // v2.67 (V-1): o mês é delimitado — sem lte, o relatório mensal do dia 1
+  // incluiria (vazio, mas por rigor) os baldes futuros e o próprio mês corrente
+  if (untilDay) dailyQuery = dailyQuery.lte('day', untilDay)
+  const { data: dailyRows } = await dailyQuery
   const acc = new Map<string, { impressions: number; clicks: number }>()
   for (const r of ((dailyRows || []) as DailyRow[])) {
     const k = String(r.ad_id)

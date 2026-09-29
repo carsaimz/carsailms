@@ -3,7 +3,7 @@
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag, Globe, Download } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag, Globe, Download, Crown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +22,8 @@ import { QuillEditor } from '@/components/lms/quill-editor'
 // v2.61 (Lote P-3): pré-visualização em contexto real partilhada com o parceiro
 // v2.65 (T-3): simulação de segmentação partilhada com o editor do parceiro
 import { AdPreview, matchesSim, SIM_LANGS } from '@/components/lms/ad-slot'
+// v2.67 (V-3): significância A/B também no admin (mesma fórmula do parceiro)
+import { abSignificance } from '@/components/views/partner'
 import type { Ad, AdFormat } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 
@@ -88,11 +90,18 @@ export function AdsAdmin() {
   const [repPage, setRepPage] = useState(0)
   const [repTotal, setRepTotal] = useState(0)
   const REP_PAGE_SIZE = 20
+  // v2.67 (V-3): estatísticas por anúncio (variantes A/B) para os selos de
+  // significância na vista do admin — a mesma fonte que o ranking do parceiro
+  type AdminPerAd = { id: string; winner_variant?: number | null; target_categories?: string | null; variants?: { variant: string; impressions: number; clicks: number; ctr: number }[] }
+  const [perAd, setPerAd] = useState<AdminPerAd[]>([])
 
   const load = useCallback(() => {
     api.data<Ad>({ op: 'select', table: 'ads', order: { col: 'priority', ascending: false } })
       .then((r) => setAds((r.data as unknown as Ad[]) || []))
       .catch(() => setAds([]))
+    api.data<AdminPerAd>({ op: 'ad_stats' as unknown as 'select', table: 'ads' })
+      .then((r) => setPerAd((((r.data as unknown as { perAd?: AdminPerAd[] }) || {}).perAd) || []))
+      .catch(() => setPerAd([]))
   }, [])
   const loadReports = useCallback((status: string, reason: string, page: number, append: boolean) => {
     api.data<{ rows: Record<string, unknown>[]; total: number; page: number; page_size: number }>({
@@ -306,13 +315,40 @@ export function AdsAdmin() {
               </CardContent>
             </Card>
           )}
-          {ads.map((ad) => (
+          {ads.map((ad) => {
+            // v2.67 (V-3): estatísticas A/B do anúncio para os selos no admin
+            const st = perAd.find((x) => x.id === ad.id)
+            return (
             <Card key={ad.id} className="py-0">
               <CardContent className="p-4 flex flex-wrap items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><Megaphone className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm truncate">{ad.name}</p>
                   <p className="text-xs text-muted-foreground truncate">{placementLabel(ad.placement)} · {t(formatLabel(ad.format))} · {t(`ads.kind_${ad.kind}`)} · prioridade {ad.priority}</p>
+                  {(ad as { target_categories?: string | null }).target_categories ? (
+                    <p className="text-[10px] text-muted-foreground truncate" data-testid="admin-ad-cats">{t('ads.targetCats')}: {(ad as { target_categories?: string | null }).target_categories}</p>
+                  ) : null}
+                  {/* v2.67 (V-3): A/B com selos de significância na vista do admin */}
+                  {st?.variants && st.variants.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1" data-testid="admin-ad-ab">
+                      {st.variants.slice(0, 8).map((v) => {
+                        const vi = Number(v.variant)
+                        const isWin = st.winner_variant !== null && st.winner_variant !== undefined && st.winner_variant === vi
+                        const vA = vi === 0 ? null : st.variants?.find((x) => Number(x.variant) === 0)
+                        const sig = vi === 0 ? 'na' as const : abSignificance(vA?.impressions || 0, vA?.clicks || 0, v.impressions, v.clicks)
+                        return (
+                          <span key={v.variant} className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-secondary/60 rounded-full px-2 py-0.5" data-testid={`admin-ad-ab-${vi}`}>
+                            <Badge variant="secondary" className="text-[9px] px-1 py-0">{vLabel(v.variant)}</Badge>
+                            {String(v.ctr).replace('.', ',')}%
+                            {isWin && <Crown className="w-2.5 h-2.5 text-amber-500" />}
+                            {sig !== 'na' && (
+                              <span className={`w-1.5 h-1.5 rounded-full ${sig === 'sig' ? 'bg-emerald-500' : 'bg-zinc-400'}`} title={sig === 'sig' ? t('ads.abSig') : t('ads.abSigNs')} />
+                            )}
+                          </span>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
@@ -325,7 +361,8 @@ export function AdsAdmin() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -467,6 +504,29 @@ export function AdsAdmin() {
                         }} className={`text-[10px] rounded-full border px-2 py-0.5 transition-colors ${has ? 'bg-orange-500/15 text-orange-600 border-orange-500/40' : 'bg-secondary text-muted-foreground hover:bg-secondary/70'}`} data-testid={`admin-ad-cat-${c}`}>
                           {has ? '✓ ' : '+ '}{c}
                         </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {/* v2.67 (V-2): múltiplas selecções visuais — checkboxes das categorias */}
+                {catList.length > 0 && (
+                  <div className="mt-2 rounded-lg border bg-secondary/30 p-2 grid grid-cols-2 gap-x-3 gap-y-1 max-h-32 overflow-y-auto" data-testid="admin-ad-cats-checkboxes">
+                    {catList.map((c) => {
+                      const has = form.cats.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(c.toLowerCase())
+                      return (
+                        <label key={c} className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer hover:text-foreground" data-testid={`admin-ad-catchk-${c}`}>
+                          <input
+                            type="checkbox"
+                            checked={has}
+                            onChange={() => {
+                              const arr = form.cats.split(',').map((s) => s.trim()).filter(Boolean)
+                              const next = has ? arr.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...arr, c]
+                              setForm({ ...form, cats: next.join(', ') })
+                            }}
+                            className="h-3.5 w-3.5 rounded border-input accent-orange-600"
+                          />
+                          <span className="truncate">{c}</span>
+                        </label>
                       )
                     })}
                   </div>

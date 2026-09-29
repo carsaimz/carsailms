@@ -398,13 +398,13 @@ async function handleData(req: NextRequest) {
       if (rawOp === 'ad_stats') {
         if (!uid) return deny('Sessão necessária')
         const periodDays = Math.max(0, Math.min(365, Number(rp.period ?? 0) || 0))
-        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at, variant_stats, winner_variant')
+        let q = db().from('ads').select('id, name, impressions, clicks, impressions_goal, is_active, status, starts_at, ends_at, variant_stats, winner_variant, target_categories')
         if (!isAdmin) {
           const partner = await partnerRowFor()
           if (!partner) return deny('Apenas parceiros e administradores')
           q = q.eq('created_by', uid)
         }
-        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null; variant_stats?: Record<string, { imp: number; clk: number }> | null; winner_variant?: number | null }[]) || [])
+        const rows = (((await q).data as unknown as { id: string; name: string; impressions: number; clicks: number; impressions_goal?: number | null; is_active: boolean; status?: string; starts_at?: string | null; ends_at?: string | null; variant_stats?: Record<string, { imp: number; clk: number }> | null; winner_variant?: number | null; target_categories?: string | null }[]) || [])
         const ids = rows.map((r) => r.id)
         const impressions = rows.reduce((s, r) => s + (Number(r.impressions) || 0), 0)
         const clicks = rows.reduce((s, r) => s + (Number(r.clicks) || 0), 0)
@@ -444,6 +444,8 @@ async function handleData(req: NextRequest) {
           id: r.id, name: r.name, is_active: !!r.is_active, status: String(r.status || ''),
           starts_at: r.starts_at || null, ends_at: r.ends_at || null,
           impressions_goal: Number(r.impressions_goal || 0) || null,
+          // v2.67 (V-2): categorias-alvo visíveis no ranking do parceiro/admin
+          target_categories: r.target_categories || null,
           impressions: Number(rank[r.id]?.impressions || 0),
           clicks: Number(rank[r.id]?.clicks || 0),
           ctr: Number(rank[r.id]?.impressions) > 0 ? Math.round((Number(rank[r.id]?.clicks) / Number(rank[r.id]?.impressions)) * 1000) / 10 : 0,

@@ -1,3 +1,19 @@
+## [v2.67.0] — 2026-09-30
+
+### Novo — Lote V (2.ª geração, completo) + documentação profunda com tutoriais passo-a-passo (pedido do dono)
+- feat: **relatório mensal do parceiro por e-mail (V-1)** — o cron `partner-ad-report` ganha `?mode=monthly` (dia 1 de cada mês, 07:30 UTC): janela = mês anterior COMPLETO delimitado (gte+lte), e-mail SMTP com a TABELA completa do mês (anúncio, impressões, cliques, CTR + TOTAL + valor simulado CPM 50 MT), notificação interna com dedupe próprio e Web Push; nova preferência "Mensal (só o resumo do mês)" em `user_prefs.ad_report_freq` (daily = tudo · weekly = semanal+mensal · monthly = só mensal · off = nada); entrada nova no vercel.json
+- feat: **segmentação por categoria com múltiplas selecções visuais (V-2)** — além dos chips, o editor do parceiro E do admin ganham uma grelha de CHECKBOXES das categorias existentes (2 colunas, scroll, teste visual claro); o `ad_stats` do servidor passa a devolver `target_categories` por anúncio e o RANKING do parceiro mostra as categorias-alvo de cada anúncio (pré-visualização por categoria); o admin também vê as categorias no cartão de cada anúncio
+- feat: **significância A/B também no admin (V-3)** — `abSignificance` exportada do parceiro e reusada no `AdsAdmin`: cada anúncio com variantes mostra as letras A/B/C… com CTR, coroa do vencedor e o PONTO verde/apagado de significância (p < 0,05, mínimo 100 impressões por variante — mesma fórmula do parceiro); o admin deixa de estar cego às conclusões do teste
+- feat: **guia por curso em /docs (V-4)** — novo tab "Guia por curso" na documentação: lista VIVA gerada do catálogo (`courses_public`), com cartão expansível por curso (descrição completa, formador, nível, carga horária, nº de aulas, estudantes, avaliação, preço/gratuito e selo "Certificado com verificação pública") e botão "Ver curso" para o detail; 2 secções estáticas explicam o guia + requisitos/certificado
+- feat: **tour guiado da documentação (V-5)** — na primeira visita ao hub /docs, um passeio de 5 passos realça os cartões principais (plataforma → estudante → formador → parceiro → funcionalidades) com anel laranja + cartão flutuante ("Passo n de 5") e botões Seguinte/Saltar; guardado em `localStorage` (`docs_tour_done`)
+- feat: **DOCUMENTAÇÃO PROFUNDA (pedido "cada área, cada recurso, cada benefício, cada ferramenta, cada funcionalidade, tutoriais ou instruções para cada tipo de utilizador")** — as 9 guias existentes passam de 3-4 para 5-10 secções cada (52 secções no total): passos numerados de tutorial para criar conta, inscrever-se, chegar ao certificado, criar o primeiro curso (formador), contas de organização e inscrição em massa, tornar-se patrocinador, planos/formatos/segmentação/A-B/moderação do parceiro; documentação FERRAMENTA a ferrAMENTA (Pomodoro, flashcards, notas, checklist, conversor+calculadora, verificação de certificados); benefícios VIP, doação transparente, mensagens/grupos, gamificação, apps, idiomas/segurança; corpos com várias linhas são renderizados como PASSOS numerados por um novo componente `DocsBody`
+
+### Técnico
+- chore: `/api/data` — `ad_stats` passa a devolver `target_categories` no select e no `perAd`
+- chore: cron `partner-ad-report` — modo `monthly` com janela delimitada (`buildPartnerReport` ganha `untilDay` com lte) + tabela HTML no e-mail mensal; sem schema novo este lote (sem "Reparar schema" necessário)
+- chore: i18n — +98 chaves × 8 línguas (repFreqMonthly + docs.courses ×10 + tour ×9 + secções novas das 9 guias ×78); corpos com `\n` viram passos numerados; i18n-check 0 em falta (2949 chaves PT)
+- chore: bump 2.67.0 (android-versionCode 26700)
+
 ## [v2.66.0] — 2026-09-30
 
 ### Novo — Lote U (completo): significância A/B, CSV mensal, segmentação por categoria, pré-visualização na app e nota no PDF do certificado — mais a secção de documentação /docs completa

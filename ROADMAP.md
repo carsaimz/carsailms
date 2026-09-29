@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.67 — Lote V (2nd generation) complete: monthly report by e-mail, category checkboxes, A/B in the admin, per-course guide and documentation tour + DEEP documentation with tutorials (2026-09-30)
+- [x] **Monthly partner report by e-mail (V-1)**: `?mode=monthly` cron (1st, 07:30 UTC) covering the complete previous month; SMTP e-mail with the full month table (per ad + TOTAL + simulated CPM 50 MT value); new "Monthly (month summary only)" preference in the partner panel
+- [x] **Visual multi-select for categories (V-2)**: checkbox grid in the partner AND admin editors (besides the chips); `ad_stats` returns `target_categories` and the partner/admin RANKING shows each ad's target categories
+- [x] **A/B significance in the admin (V-3)**: significance badges (p < 0.05, ≥ 100 impressions per variant) now appear in the admin view — letters, CTR, winner crown and green/gray dot per variant
+- [x] **Per-course guide in /docs (V-4)**: new tab with a LIVE catalogue list — expandable card per course (description, instructor, level, workload, lessons, students, rating, price, verifiable certificate) + "View course" button
+- [x] **Guided documentation tour (V-5)**: 5 steps with card highlight on the hub (platform → student → instructor → partner → features), floating card and Skip; stored in localStorage
+- [x] **Deep documentation (owner request)**: the 9 guides grow to 5-10 sections (52 total) with step-by-step tutorials (create account, enrol, certificate, create a course, organisation, sponsor, partner plans/formats/targeting/A-B/moderation); every TOOL documented; VIP benefits, donations, messages, gamification, apps, security; multi-line bodies become numbered steps (`DocsBody`)
+- [x] i18n: +98 keys × 8 languages — 0 missing (2949 PT keys)
+
 ### v2.65 — Lote T complete: device targeting, monthly partner report, segmented preview, banner/native cap and public verification with course data (2026-09-30)
 - [x] **Device targeting (T-1)**: `ads.target_device` (empty = all, `native` = Android app only via Cordova, `web` = browser only); the AdSlot detects the platform and filters; "Device" selector in the partner and admin editors
 - [x] **Monthly partner report in PDF (T-2)**: card with a picker for the last 6 months; `ad_stats` accepts `payload.month` and returns the month's daily series + totals + per-ad ranking (`ad_stats_daily`); daily chart + CTR + simulated value (CPM 50 MT); "Print / Save PDF" prints only the report area
@@ -392,12 +401,12 @@
 - [x] **Grade also on the certificate PDF** — `/certificate/course/<serial>` shows workload and final grade when the opt-in is active
 - [x] **Full documentation (/docs)** — public hub with 9 guides (public, student, instructor, institutional, sponsor, partner, donations, tools, features), sidebar, deep links, footer + sitemap; content ×8 languages
 
-### 📦 Lote V (2nd generation, after the v2.66 Lote U) — proposed for the next release
-- [ ] **Monthly partner report by e-mail** — beyond the in-app notification, attach/send the month's PDF (monthly cron)
-- [ ] **Category targeting with visual multi-select** — category checkboxes (beyond the chips) and per-category preview in the ranking
-- [ ] **A/B significance in the admin too** — the significant/not significant badges in the admin view (today partner-only)
-- [ ] **Per-course /docs pages** — auto-generated guide from the catalogue (syllabus, requirements, certificate) linked to each course
-- [ ] **Guided documentation tour** — step-by-step highlight (student → partner) on first visit
+### 📦 Lote W (2nd generation, after the v2.67 Lote V) — proposed for the next release
+- [ ] **Per-course enrolment/progress export (instructor)** — CSV per course with student, progress, quizzes and issued certificate
+- [ ] **Searchable documentation FAQ** — client-side search on the /docs hub (titles and bodies) and per-section anchors
+- [ ] **Documentation widgets on the dashboard** — context tip cards linked to the docs: a new instructor sees the course tutorial on first access
+- [ ] **Dynamic course sitemap** — /sitemap.xml includes every catalogue course (per-course guide SEO)
+- [ ] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

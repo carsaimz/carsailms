@@ -1,37 +1,94 @@
-// Carsai LMS — v2.66: Páginas de documentação (/docs)
-// Hub com 9 guias completos: pública (plataforma), estudante, formador,
-// institucional, patrocinador, parceiro (anúncios), doações, ferramentas e
-// funcionalidades — tudo o que a plataforma tem a oferecer, por audiência.
-// Conteúdo por secções numeradas (padrão das páginas legais): chaves
-// docs.<tab>.card / .cardd (hub) e docs.<tab>.tN / .bN (secções) ×8 línguas.
-// Deep-link: /docs?tab=student — a sidebar mantém a navegação em qualquer tab.
+// Carsai LMS — v2.66/v2.67: Páginas de documentação (/docs)
+// Hub com 10 guias completos: pública (plataforma), estudante, formador,
+// institucional, patrocinador, parceiro (anúncios), doações, ferramentas,
+// funcionalidades e GUia POR CURSO (v2.67 V-4 — gerado do catálogo) —
+// tudo o que a plataforma tem a oferecer, por audiência.
+// v2.67: corpos com várias linhas (\n) são renderizados como PASSOS
+// numerados — tutoriais passo-a-passo em cada guia (pedido do dono:
+// "tutoriais ou instruções para cada tipo de utilizador e área").
+// v2.67 (V-5): TOUR GUIADO na primeira visita ao hub — 5 passos que
+// realçam os cartões principais (guardado em localStorage).
+// Conteúdo por secções numeradas: chaves docs.<tab>.card / .cardd (hub)
+// e docs.<tab>.tN / .bN (secções) ×8 línguas. Deep-link: /docs?tab=student.
 'use client'
-import React from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   BookOpen, Globe2, GraduationCap, Presentation, Building2, HeartHandshake,
-  Megaphone, Heart, Wrench, Sparkles, ArrowLeft, ArrowRight,
+  Megaphone, Heart, Wrench, Sparkles, Library, ArrowLeft, ArrowRight,
+  Clock, Users, Award, Star, ChevronDown, Loader2,
 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
+import { api, fmtMoney } from '@/lib/client'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 const DOCS_TABS = [
-  { key: 'platform', n: 3, Icon: Globe2, ring: 'bg-orange-500/10 text-orange-600' },
-  { key: 'student', n: 4, Icon: GraduationCap, ring: 'bg-sky-500/10 text-sky-600' },
-  { key: 'instructor', n: 4, Icon: Presentation, ring: 'bg-violet-500/10 text-violet-600' },
-  { key: 'institutional', n: 3, Icon: Building2, ring: 'bg-emerald-500/10 text-emerald-600' },
-  { key: 'sponsor', n: 3, Icon: HeartHandshake, ring: 'bg-rose-500/10 text-rose-600' },
-  { key: 'partner', n: 4, Icon: Megaphone, ring: 'bg-amber-500/10 text-amber-600' },
-  { key: 'donations', n: 3, Icon: Heart, ring: 'bg-red-500/10 text-red-600' },
-  { key: 'tools', n: 3, Icon: Wrench, ring: 'bg-teal-500/10 text-teal-600' },
-  { key: 'features', n: 4, Icon: Sparkles, ring: 'bg-indigo-500/10 text-indigo-600' },
+  { key: 'platform', n: 7, Icon: Globe2, ring: 'bg-orange-500/10 text-orange-600' },
+  { key: 'student', n: 9, Icon: GraduationCap, ring: 'bg-sky-500/10 text-sky-600' },
+  { key: 'instructor', n: 9, Icon: Presentation, ring: 'bg-violet-500/10 text-violet-600' },
+  { key: 'institutional', n: 6, Icon: Building2, ring: 'bg-emerald-500/10 text-emerald-600' },
+  { key: 'sponsor', n: 6, Icon: HeartHandshake, ring: 'bg-rose-500/10 text-rose-600' },
+  { key: 'partner', n: 10, Icon: Megaphone, ring: 'bg-amber-500/10 text-amber-600' },
+  { key: 'donations', n: 5, Icon: Heart, ring: 'bg-red-500/10 text-red-600' },
+  { key: 'tools', n: 9, Icon: Wrench, ring: 'bg-teal-500/10 text-teal-600' },
+  { key: 'features', n: 9, Icon: Sparkles, ring: 'bg-indigo-500/10 text-indigo-600' },
+  { key: 'courses', n: 2, Icon: Library, ring: 'bg-blue-500/10 text-blue-600' },
 ] as const
 
+// v2.67 (V-5): ordem do tour guiado — índices em DOCS_TABS
+const TOUR_STEPS = [0, 1, 2, 5, 8]
+const TOUR_KEY = 'docs_tour_done'
+
+// v2.67 (V-4): curso do catálogo para o guia por curso
+type CourseDoc = {
+  id: string; title: string; short_description?: string | null
+  description?: string | null; duration?: number | null; level?: string | null
+  is_free?: boolean; price?: number | null; discount_price?: number | null; currency?: string | null
+  total_students?: number; total_lessons?: number; rating?: number
+  category_name?: string | null; instructor_name?: string | null
+  created_at?: string | null
+}
+
+// corpo com passos: uma linha = parágrafo; várias linhas = passos numerados
+function DocsBody({ text }: { text: string }) {
+  const lines = (text || '').split('\n').map((s) => s.trim()).filter(Boolean)
+  if (lines.length <= 1) {
+    return <p className="text-sm leading-relaxed text-muted-foreground mt-2.5">{text}</p>
+  }
+  return (
+    <ol className="mt-2.5 space-y-1.5">
+      {lines.map((l, i) => (
+        <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
+          <span className="w-5 h-5 rounded-md bg-orange-500/10 text-orange-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+          <span>{l}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export function DocsPage({ tab }: { tab?: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { navigate } = useApp()
   const active = DOCS_TABS.find((x) => x.key === tab)
+  // v2.67 (V-5): tour guiado do hub
+  const [tour, setTour] = useState(-1)
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
+  useEffect(() => {
+    if (active) return
+    // dentro de timeout: evita mismatch de hidratação e o lint de setState directo
+    const id = setTimeout(() => {
+      try { if (!localStorage.getItem(TOUR_KEY)) setTour(0) } catch { /* sem storage */ }
+    }, 0)
+    return () => clearTimeout(id)
+  }, [active])
+  useEffect(() => {
+    if (tour < 0 || tour >= TOUR_STEPS.length) return
+    cardRefs.current[TOUR_STEPS[tour]]?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [tour])
+  const endTour = () => { setTour(-1); try { localStorage.setItem(TOUR_KEY, '1') } catch { /* sem storage */ } }
 
   // ─── Sidebar (tabs) — reutilizada no hub e nas páginas ──
   const nav = (
@@ -73,13 +130,18 @@ export function DocsPage({ tab }: { tab?: string }) {
           </div>
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {DOCS_TABS.map(({ key, Icon, ring }) => (
+          {DOCS_TABS.map(({ key, Icon, ring }, idx) => (
             <button
               key={key}
+              ref={(el) => { cardRefs.current[idx] = el }}
               type="button"
               onClick={() => navigate('docs', { tab: key })}
               data-testid={`docs-card-${key}`}
-              className="text-left rounded-2xl border bg-card p-4 hover:shadow-md hover:border-orange-500/40 transition-all group"
+              className={cn(
+                'text-left rounded-2xl border bg-card p-4 hover:shadow-md hover:border-orange-500/40 transition-all group',
+                // v2.67 (V-5): destaque do passo actual do tour
+                tour >= 0 && TOUR_STEPS[tour] === idx && 'ring-2 ring-orange-500 shadow-lg border-orange-500/50 scale-[1.02]',
+              )}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', ring)}>
@@ -92,6 +154,21 @@ export function DocsPage({ tab }: { tab?: string }) {
             </button>
           ))}
         </div>
+        {/* v2.67 (V-5): cartão flutuante do tour guiado */}
+        {tour >= 0 && tour < TOUR_STEPS.length && (
+          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,26rem)] rounded-2xl border bg-card shadow-xl p-4" data-testid="docs-tour">
+            <p className="text-[11px] font-semibold text-orange-600 uppercase tracking-wide">
+              {t('docs.tourStep').replace('{n}', String(tour + 1)).replace('{total}', String(TOUR_STEPS.length))}
+            </p>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t(`docs.tour${TOUR_STEPS[tour]}`)}</p>
+            <div className="flex items-center justify-between mt-3">
+              <Button variant="ghost" size="sm" onClick={endTour} data-testid="docs-tour-skip">{t('docs.tourSkip')}</Button>
+              <Button size="sm" onClick={() => (tour + 1 >= TOUR_STEPS.length ? endTour() : setTour(tour + 1))} data-testid="docs-tour-next">
+                {tour + 1 >= TOUR_STEPS.length ? t('docs.tourFinish') : t('docs.tourNext')}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -127,10 +204,12 @@ export function DocsPage({ tab }: { tab?: string }) {
                   <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i}</span>
                   <span className="pt-0.5">{t(`docs.${key}.t${i}`)}</span>
                 </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground mt-2.5">{t(`docs.${key}.b${i}`)}</p>
+                <DocsBody text={t(`docs.${key}.b${i}`)} />
               </section>
             ))}
           </div>
+          {/* v2.67 (V-4): guia por curso — lista viva gerada do catálogo */}
+          {key === 'courses' && <DocsCourseGuide />}
           {/* ligação suave para a secção seguinte/em baixo */}
           <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
             <p className="font-semibold text-sm">{t('docs.moreT')}</p>
@@ -142,6 +221,69 @@ export function DocsPage({ tab }: { tab?: string }) {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+// ─── v2.67 (V-4): guia por curso — gerado do catálogo público ──
+function DocsCourseGuide() {
+  const { t, lang } = useI18n()
+  const { navigate } = useApp()
+  const [courses, setCourses] = useState<CourseDoc[] | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  useEffect(() => {
+    api.view<CourseDoc[]>('courses_public').then((r) => setCourses(r.data || [])).catch(() => setCourses([]))
+  }, [])
+  if (courses === null) {
+    return <div className="mt-8 flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
+  }
+  if (!courses.length) {
+    return <p className="mt-8 text-sm text-muted-foreground" data-testid="docs-courses-empty">{t('docs.courses.empty')}</p>
+  }
+  const price = (c: CourseDoc) => {
+    if (c.is_free) return t('co.free')
+    const v = Number(c.discount_price ?? c.price ?? 0)
+    return v > 0 ? fmtMoney(v, c.currency || 'MZN') : t('co.free')
+  }
+  return (
+    <div className="mt-8 space-y-3" data-testid="docs-courses">
+      {courses.map((c) => {
+        const on = openId === c.id
+        return (
+          <div key={c.id} className="rounded-2xl border bg-card overflow-hidden" data-testid="docs-course-card">
+            <button type="button" className="w-full text-left p-4 flex items-start gap-3" onClick={() => setOpenId(on ? null : c.id)} data-testid={`docs-course-toggle-${c.id}`}>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-sm">{c.title}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{c.short_description || c.description || ''}</p>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-muted-foreground">
+                  {c.category_name && <Badge variant="secondary" className="text-[9px]">{c.category_name}</Badge>}
+                  <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{Number(c.duration || 0) > 0 ? `${c.duration}h` : '—'}</span>
+                  <span className="inline-flex items-center gap-1"><BookOpen className="w-3 h-3" />{t('docs.courses.lessons').replace('{n}', String(c.total_lessons ?? 0))}</span>
+                  <span className="inline-flex items-center gap-1"><Users className="w-3 h-3" />{String(c.total_students ?? 0)}</span>
+                  {typeof c.rating === 'number' && c.rating > 0 && <span className="inline-flex items-center gap-1"><Star className="w-3 h-3 text-amber-500" />{String(Math.round(c.rating * 10) / 10)}</span>}
+                  <Badge variant="secondary" className="text-[9px]">{price(c)}</Badge>
+                  <Badge variant="secondary" className="text-[9px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><Award className="w-2.5 h-2.5 mr-0.5" />{t('docs.courses.cert')}</Badge>
+                </div>
+              </div>
+              <ChevronDown className={cn('w-4 h-4 text-muted-foreground shrink-0 transition-transform mt-1', on && 'rotate-180')} />
+            </button>
+            {on && (
+              <div className="px-4 pb-4 border-t pt-3 bg-secondary/30" data-testid={`docs-course-detail-${c.id}`}>
+                <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">{c.description || c.short_description || '—'}</p>
+                <div className="grid gap-1.5 mt-3 text-xs text-muted-foreground">
+                  <span>• {t('docs.courses.instructor')}: <b className="text-foreground">{c.instructor_name || '—'}</b></span>
+                  <span>• {t('co.level')}: <b className="text-foreground">{c.level ? t(`lv.${c.level}`) : '—'}</b></span>
+                  <span>• {t('docs.courses.durationL')}: <b className="text-foreground">{Number(c.duration || 0) > 0 ? `${c.duration}h` : '—'}</b></span>
+                  <span>• {t('docs.courses.certL')}: <b className="text-foreground">{t('docs.courses.certYes')}</b></span>
+                </div>
+                <Button size="sm" className="mt-3" onClick={() => navigate(`course/${c.id}`)} data-testid={`docs-course-open-${c.id}`}>
+                  {t('docs.courses.open')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              </div>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
