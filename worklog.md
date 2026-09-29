@@ -1867,3 +1867,26 @@ Stage Summary:
 - Recomendado: definir GITHUB_TOKEN (fine-grained, contents:read) nas env vars da Vercel — assim o "Reparar schema" lê SEMPRE o schema do repo (privado); sem token cai no bundle (também actual, mas só do deploy corrente)
 - Denúncia de anúncios (quebrada silenciosamente desde a v2.61 pelo payload filtrado) volta a funcionar nesta versão
 - Reruns APK/AAB 2.47–2.63 continuam pendentes SEM novo push (aguardar recuperação do incidente de storage)
+
+---
+Task ID: 71
+Agent: main (Super Z)
+Task: v2.64.0 — Lote S completo (segmentação de anúncios por idioma/país + cap da intersticial + CSV + A/B multi-variante + certificado de curso com QR), conforme a proposta do ROADMAP após o Lote R
+
+Work Log:
+- Schema v2.64 (idempotente): ads.target_langs/target_countries (text, vazio = todos), ads.frequency_cap (int default 3, check >=0), ads.ab_weight (int default 1, check >=1), ads.winner_variant (int null); cabeçalho "-- Schema version: 2.64"; pglast validou (792 statements)
+- S-1 segmentação: novo /api/geo (x-vercel-ip-country/cf-ipcountry, devolve '' sem header); AdSlot busca o país 1×/sessão (cache sessionStorage) e SÓ busca anúncios depois do geo (filtro vale à primeira); matchesTargeting() compara langs por código base ('pt' cobre 'pt-BR') e países ISO 2 letras case-insensitive; seção "Segmentação de anúncios" no editor do parceiro E do admin
+- S-2 cap da intersticial: ads.frequency_cap (0 = sem limite, default 3); contagem no dispositivo por anúncio+dia (localStorage ad_intst_<id>_<data>); ao atingir o cap a intersticial nem abre nesse dia; campo no editor
+- S-3 CSV (src/lib/csv.ts existente): parceiro — Exportar CSV no cartão de estatísticas (série diária + CTR/dia) e no ranking (linha por anúncio + linhas por variante); admin — Exportar CSV com TODA a lista (placement/format/kind/estado/impressões/cliques/CTR/meta/variantes/vencedor/segmentação); BOM UTF-8 + ';'
+- S-4 A/B multi: editor do parceiro/admin aceita até 4 variantes (B…E) com conteúdo/link/PESO + peso do criativo A (ads.ab_weight); pickVariant() no AdSlot — vencedor declarado serve sempre; senão sorteio ponderado (compatível: sem pesos = uniforme/50-50); tracking de variantes 0–19 (clamp do servidor alargado); ranking com letras A/B/C… (vLabel), selo Vencedor + botões Declarar/Remover vencedor (declareWinner via update winner_variant); ad_stats.perAd devolve winner_variant e até 20 variantes
+- S-5 certificado de curso: CourseCertificatePrintPage em student.tsx (A4 paisagem, mesmo layout do de trilha, QR → /verify/<serial>, rota pública certificate/course/<serial> no app-root); botão do cartão deixou de ser window.print() e navega para a vista dedicada
+- /api/data: ALLOWED de ads + target_langs/target_countries/frequency_cap/ab_weight/winner_variant
+- i18n: scripts/i18n_v264.py — 22 chaves ×8 (targeting 5, freqCap 2, csv 2, abMulti 11, pc.print*Course 2) via âncoras em cadeia (ads.repFreqOff / pc.printVerifyHint); i18n-check 0 em falta (2734 chaves PT)
+- Correcções durante validação: div sem fechar no ranking do parceiro (edit parcial do MultiEdit); react-hooks/set-state-in-effect no geo effect (leitura do sessionStorage adiada para microtask)
+- Validação: tsc --noEmit limpo; eslint limpo (ficheiros alterados); npm run build OK; pglast 792 statements
+- bump 2.64.0 ×5 (package/desktop/config.xml 26400/health/header-footer ×2) + CHANGELOG ×2 (v2.64.0 no topo) + ROADMAP pt/en (Lote S ✔️, Lote T proposto: segmentação por dispositivo, relatório mensal em PDF, pré-visualização segmentada, cap em banner/nativo, /verify com dados do curso)
+- push 85d3196 + tag v2.64.0
+Stage Summary:
+- PRODUÇÃO CONFIRMADA EM 2.64.0: /api/health → {"ok":true,"version":"2.64.0","db":{"ok":true,"ms":884}} · / 200 · /courses 200 · /api/geo 200 (novo)
+- Actions: watch-actions.sh excedeu 10 min (incidente de storage GitHub persiste — padrão 2.61–2.63); deploy Vercel entrou via integração própria; reruns APK/AAB continuam pendentes SEM novo push
+- APÓS 1.º acesso de admin: correr "Reparar schema" 1× — cria ads.target_langs/target_countries/frequency_cap/ab_weight/winner_variant (agora lido do repo quando GITHUB_TOKEN está definido)
