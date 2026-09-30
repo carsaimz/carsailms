@@ -2010,3 +2010,23 @@ Stage Summary:
 - Selos de notificação dos 6 tipos novos traduzidos ×8 (bug visível corrigido); admin CSV com cabeçalho Formato traduzido
 - Relatórios do formador: exportação por curso com certificados e notas; /docs pesquisável com âncoras; onboarding do formador com atalho ao tutorial; parceiro com playbook PDF
 - scripts/key-usage-check.ts fica no repo para AUDITORIA FUTURA de chaves (corre a cada lote)
+
+---
+Task ID: 77
+Agent: Super Z (main)
+Task: v2.70.0 — FIX app: cabeçalho cortado pela barra de estado (pedido: "app corta header, header só aparece um pouco, como se estivesse por trás de status bar")
+
+Work Log:
+- CAUSA RAIZ: config.xml tinha ZERO preferências da StatusBar — cordova-plugin-statusbar v4 usa overlaysWebView=true por predefinição → WebView desenhava POR TRÁS da barra de estado (agravado pelo targetSdk 35/Android 15 edge-to-edge) → header público e headers de área ficavam escondidos
+- NATIVO: StatusBarOverlaysWebView=false + StatusBarBackgroundColor=#1c1917 + StatusBarStyle=lightcontent no config.xml (válido no próximo APK gerado pelas Actions)
+- WEB (defesa em profundidade, efeito imediato sem APK novo): layout.tsx viewport export + viewportFit:"cover"; pt-[env(safe-area-inset-top)] nos 2 headers (header-footer.tsx:240 público, area-shell.tsx:208 áreas); desktop/browsers sem inset ficam inalterados — como a app carrega carsailms.vercel.app, o deploy já corrime APKs existentes
+- TEMA: native-bridge.tsx ganhou syncStatusBar() (styleLightContent+#1c1917 no escuro, styleDefault+#ffffff no claro) disparado no deviceready + MutationObserver no .dark do <html>; disconnect no cleanup
+- bump 2.70.0 ×5 (package.json, desktop, config.xml 27000, health, header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (v2.70 no topo)
+- Validação: i18n-check 0 em falta (sem chaves novas); tsc --noEmit limpo; eslint limpo nos 4 ficheiros alterados; build OK; push 428f786 + tag v2.70.0
+- Actions: watch mostra todos os workflows "completed → failure" em 1s (padrão do incidente de storage GitHub conhecido) — deploy saiu na mesma via integração própria da Vercel
+- PRODUÇÃO CONFIRMADA: /api/health → {"ok":true,"version":"2.70.0","db":{"ok":true,"ms":794}}; HTML servido contém viewport-fit=cover e safe-area-inset-top (verificado por curl)
+
+Stage Summary:
+- O cabeçalho da app deixa de ficar atrás da barra de estado: correção ATIVA em produção já cobre os APK existentes (a app carrega a web); novo APK (27000) quando as Actions forem reactivadas terá a barra de estado sólida e separada
+- APK/AAB reruns 2.47–2.70 continuam pendentes SEM novo push (incidente de storage GitHub)
+- Sem schema novo — "Reparar schema" NÃO é preciso após este deploy
