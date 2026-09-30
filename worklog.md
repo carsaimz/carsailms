@@ -2030,3 +2030,21 @@ Stage Summary:
 - O cabeçalho da app deixa de ficar atrás da barra de estado: correção ATIVA em produção já cobre os APK existentes (a app carrega a web); novo APK (27000) quando as Actions forem reactivadas terá a barra de estado sólida e separada
 - APK/AAB reruns 2.47–2.70 continuam pendentes SEM novo push (incidente de storage GitHub)
 - Sem schema novo — "Reparar schema" NÃO é preciso após este deploy
+
+---
+Task ID: 78
+Agent: Super Z (main)
+Task: v2.71.0 — Lote Y (2.ª geração): tabelas em aulas texto/HTML deixam de esticar a página + auditoria de chaves nf.* continua (pedidos: "quando têm algo como tabela acaba esticando página" / "vi umas chaves com nf.*")
+
+Work Log:
+- Y-1 RichContent (src/components/lms/shared.tsx): cada <table> do conteúdo sanitizado é embrulhada em <div class="table-wrap"> (regex <table\s|> e </table>, pares balanceados mesmo com tabelas aninhadas); classe .rich-html adicionada ao wrapper; CSS novo em globals.css — .table-wrap overflow-x auto + max-width 100%, tabela/células com border-collapse/overflow-wrap, img/video 100% (height auto), iframe max-width, pre overflow-x; aplica a aulas, descrições de trabalhos, materiais e previews públicos
+- Y-2 AUDITORIA nf.*: tipos emitidos pelo servidor enumerados (ads, calendar, digest, gamification, info, mention, referral, shop, success, warning, totp, profiles, ERROR) — só "error" (levantamento rejeitado, instructor/withdrawals) faltava no dicionário; nf.type.error ×8 inserido (PT Erro, EN Error, ES Error, FR Erreur, DE Fehler, AR خطأ, SW Hitilafu, ZH 错误); compose do admin só oferece info/success/warning (todos OK); typeStyle do estudante ganhou selo vermelho rose para "error"
+- BUG de processo evitado: primeiro script de inserção sobrescrevia inserções no mesmo ficheiro (dicts-1/2/3 têm 3/3/2 línguas) — detetado por grep -c, corrigido com insert idempotente por âncora
+- Verificação: i18n-check 0 em falta (3064 PT); key-usage-check 0 em falta (2463 estáticos + 95 dinâmicos); tsc limpo; eslint limpo; build OK
+- bump 2.71.0 ×5 + CHANGELOG ×2 + ROADMAP pt/en (Lote Y no topo)
+- push da65292 + tag v2.71.0; Actions seguem no padrão do incidente de storage (deploy saiu via integração Vercel)
+- PRODUÇÃO CONFIRMADA: /api/health {"ok":true,"version":"2.71.0","db":{"ok":true,"ms":981}}; .rich-html presente nos 2 chunks CSS servidos (curl verificado)
+
+Stage Summary:
+- Tabelas em aulas agora rolam dentro do bloco (fim do esticamento); nf.type.error traduzido ×8 e com selo vermelho
+- Sem schema novo — "Reparar schema" NÃO é preciso; APK/AAB reruns continuam pendentes (incidente storage)
