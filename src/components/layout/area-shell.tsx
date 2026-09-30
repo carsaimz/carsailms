@@ -205,7 +205,7 @@ export function AreaShell({ area, items, children }: {
   return (
     <div className="min-h-screen flex flex-col">
       {/* ── Header da área (não partilha o header público) ── */}
-      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg">
+      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

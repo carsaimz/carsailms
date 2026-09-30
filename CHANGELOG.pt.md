@@ -1,3 +1,16 @@
+## [v2.70.0] — 2026-10-01
+
+### Corrigido — App: o cabeçalho já não fica cortado pela barra de estado (pedido: "app corta header, header só aparece um pouco, como se estivesse por trás de status bar")
+- fix: **causa raiz (nativa)** — o config.xml não tinha NENHUMA preferência da StatusBar; o plugin cordova-plugin-statusbar usa `overlaysWebView=true` por predefinição, a WebView desenhava o conteúdo POR TRÁS da barra de estado (em Android 15/SDK 35, edge-to-edge) e o cabeçalho aparecia cortado
+- fix: **preferências nativas novas** — `StatusBarOverlaysWebView=false` (a WebView passa a começar ABAIXO da barra de estado) + `StatusBarBackgroundColor=#1c1917` (fundo do tema escuro) + `StatusBarStyle=lightcontent` (ícones claros); aplica-se no próximo APK (Actions)
+- fix: **correcção web (defesa em profundidade, efeito IMEDIATO sem novo APK)** — `viewportFit: "cover"` no viewport da plataforma web + `pt-[env(safe-area-inset-top)]` nos DOIS cabeçalhos (público e áreas autenticadas); nos dispositivos com edge-to-edge ou notch, o cabeçalho recebe o respiro real da barra de estado; em browsers desktop o inset é 0 (layout inalterado) — como a app carrega a plataforma web de produção, a correcção chega a APK existentes com o deploy
+- feat: **barra de estado acompanha o tema** — a ponte nativa (`native-bridge.tsx`) aplica `styleLightContent()` + fundo `#1c1917` no tema escuro e `styleDefault()` + fundo `#ffffff` no tema claro, reagindo às trocas de tema (MutationObserver no `.dark` do `<html>`)
+
+### Técnica
+- chore: sem alterações de schema, sem chaves i18n novas (correcção visual)
+- chore: bump 2.70.0 (android-versionCode 27000)
+
+
 ## [v2.69.0] — 2026-09-30
 
 ### Novo — Lote X (2.ª geração): CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel e playbook do parceiro em PDF

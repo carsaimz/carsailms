@@ -44,6 +44,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  // v2.70: permite env(safe-area-inset-*) — a app Android (edge-to-edge) e o
+  // iPhone (notch/PWA) reportam os insets reais e o cabeçalho nunca fica
+  // escondido atrás da barra de estado
+  viewportFit: "cover",
 };
 
 /** JSON-LD institucional (SEO) */

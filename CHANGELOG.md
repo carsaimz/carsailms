@@ -1,3 +1,15 @@
+## [v2.70.0] — 2026-10-01
+
+### Fixed — App: header no longer cut off by the status bar (request: "app cuts the header, header only shows a little, as if it were behind the status bar")
+- fix: **root cause (native)** — config.xml had NO StatusBar preferences at all; the cordova-plugin-statusbar plugin defaults to `overlaysWebView=true`, so the WebView drew content BEHIND the status bar (on Android 15/SDK 35, edge-to-edge) and the header appeared cut off
+- fix: **new native preferences** — `StatusBarOverlaysWebView=false` (the WebView now starts BELOW the status bar) + `StatusBarBackgroundColor=#1c1917` (dark theme background) + `StatusBarStyle=lightcontent` (light icons); takes effect on the next APK build (Actions)
+- fix: **web fix (defense-in-depth, IMMEDIATE effect without a new APK)** — `viewportFit: "cover"` in the web platform viewport + `pt-[env(safe-area-inset-top)]` on BOTH headers (public and authenticated areas); on edge-to-edge/notch devices the header gets the real status-bar breathing room; on desktop browsers the inset is 0 (layout unchanged) — since the app loads the production web platform, the fix reaches existing APKs with the deploy
+- feat: **status bar follows the theme** — the native bridge (`native-bridge.tsx`) applies `styleLightContent()` + `#1c1917` background on the dark theme and `styleDefault()` + `#ffffff` on light, reacting to theme switches (MutationObserver on the `<html>` `.dark` class)
+
+### Technical
+- chore: no schema changes, no new i18n keys (visual fix)
+- chore: bump 2.70.0 (android-versionCode 27000)
+
 ## [v2.69.0] — 2026-09-30
 
 ### New — Lote X (2nd generation): per-course student CSV, documentation search, tutorial tip in the panel and partner playbook PDF

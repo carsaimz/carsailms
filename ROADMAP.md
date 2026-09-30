@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.70 — App: header no longer cut off by the status bar (2026-10-01)
+- [x] **Root cause fixed (request: "app cuts the header, header only shows a little, as if it were behind the status bar")**: config.xml had no StatusBar preferences — the plugin defaults to `overlaysWebView=true` and the WebView drew BEHIND the status bar (edge-to-edge on Android 15/SDK 35); now `StatusBarOverlaysWebView=false` + `#1c1917` background + light icons — the WebView starts BELOW the bar
+- [x] **Immediate web fix (no new APK needed)**: `viewportFit: "cover"` + `pt-[env(safe-area-inset-top)]` on both headers (public and areas) — since the app loads the web platform, the deploy already fixes existing APKs; desktop unchanged (inset 0)
+- [x] **Status bar follows the theme**: native bridge applies light icons/dark background on the dark theme and dark icons/light background on light (reacts to theme switches)
+- [x] bump 2.70.0 (27000); no new schema, no new i18n keys
+
 ### v2.69 — Lote X (2nd generation) complete: per-course student CSV, documentation search, panel tutorial tip, partner playbook PDF and i18n KEY AUDIT (2026-09-30)
 - [x] **Per-course enrolment/progress export (X-1)**: new `instructor_course_students` op (owner/admin only) with student, email, enrolment, progress, completion, quizzes, best score and certificate (serial); per-course "CSV" button in the instructor report
 - [x] **Documentation search (X-2)**: /docs hub with accent-insensitive search across ALL titles and bodies of the 97 sections (active language); clickable results scroll to the section; `docs-sec-<guide>-<n>` anchors with hash deep-linking

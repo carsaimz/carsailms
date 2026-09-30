@@ -18,6 +18,34 @@ export default function NativeBridge() {
     const nav = navigator as NavWithApp
     let ready = false
 
+    // v2.70: sincroniza a barra de estado nativa com o tema (ícones claros no
+    // tema escuro, escuros no claro — o cabeçalho usa bg-background)
+    type StatusBarPlugin = {
+      styleLightContent?: () => void
+      styleDefault?: () => void
+      backgroundColorByHexString?: (hex: string) => void
+    }
+    const syncStatusBar = () => {
+      const bar = (window as unknown as { StatusBar?: StatusBarPlugin }).StatusBar
+      if (!bar) return
+      const dark = document.documentElement.classList.contains('dark')
+      try {
+        if (dark) {
+          bar.styleLightContent?.()
+          bar.backgroundColorByHexString?.('#1c1917')
+        } else {
+          bar.styleDefault?.()
+          bar.backgroundColorByHexString?.('#ffffff')
+        }
+      } catch { /* plugin ausente */ }
+    }
+    // acompanha as trocas de tema (next-themes alterna .dark no <html>)
+    const themeObs = new MutationObserver(syncStatusBar)
+    themeObs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+
     const onBack = (e: Event) => {
       e.preventDefault()
       const path = useApp.getState().route.path
@@ -36,6 +64,7 @@ export default function NativeBridge() {
       document.addEventListener('backbutton', onBack, false)
       document.addEventListener('resume', onResume, false)
       try { nav.splashscreen?.hide?.() } catch { /* plugin ausente */ }
+      syncStatusBar()
     }
 
     document.addEventListener('deviceready', onReady, false)
@@ -46,6 +75,7 @@ export default function NativeBridge() {
       document.removeEventListener('deviceready', onReady)
       document.removeEventListener('backbutton', onBack)
       document.removeEventListener('resume', onResume)
+      themeObs.disconnect()
     }
   }, [])
   return null

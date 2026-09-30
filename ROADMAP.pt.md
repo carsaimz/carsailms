@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.70 — App: cabeçalho já não fica cortado pela barra de estado (2026-10-01)
+- [x] **Causa raiz corrigida (pedido: "app corta header, header só aparece um pouco, como se estivesse por trás de status bar")**: o config.xml não tinha preferências da StatusBar — o plugin usa `overlaysWebView=true` por predefinição e a WebView desenhava POR TRÁS da barra de estado (edge-to-edge no Android 15/SDK 35); agora `StatusBarOverlaysWebView=false` + fundo `#1c1917` + ícones claros — a WebView começa ABAIXO da barra
+- [x] **Correcção web imediata (sem esperar por APK novo)**: `viewportFit: "cover"` + `pt-[env(safe-area-inset-top)]` nos dois cabeçalhos (público e áreas) — como a app carrega a plataforma web, o deploy já corrige APKs existentes; desktop fica inalterado (inset 0)
+- [x] **Barra de estado acompanha o tema**: ponte nativa aplica ícones claros/fundo escuro no tema escuro e ícones escuros/fundo claro no tema claro (reage às trocas de tema)
+- [x] bump 2.70.0 (27000); sem schema novo, sem chaves i18n novas
+
 ### v2.69 — Lote X (2.ª geração) completo: CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel, playbook do parceiro em PDF e AUDITORIA DE CHAVES i18n (2026-09-30)
 - [x] **Exportação de matrículas/progresso por curso (X-1)**: op nova `instructor_course_students` (só dono/admin) com aluno, e-mail, inscrição, progresso, conclusão, quizzes, melhor nota e certificado (serial); botão "CSV" por curso nos relatórios do formador
 - [x] **Pesquisa na documentação (X-2)**: hub /docs com pesquisa sem acentos em TODOS os títulos e corpos das 97 secções (idioma activo); resultados clicáveis rolam até à secção; âncoras `docs-sec-<guia>-<n>` com deep-link por hash

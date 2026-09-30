@@ -15,7 +15,7 @@
     cordova platform add android
     cordova build android (modo release, buildConfig=build.json)
 -->
-<widget id="com.carsaimz.lms" version="2.69.0" android-versionCode="26900"
+<widget id="com.carsaimz.lms" version="2.70.0" android-versionCode="27000"
         xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android">
   <name>Carsai LMS</name>
@@ -40,6 +40,13 @@
 
   <!-- aparência -->
   <preference name="BackgroundColor" value="0xff1c1917" />
+  <!-- v2.70: a barra de estado SOBREPOSTA à WebView (predefinição do plugin
+       cordova-plugin-statusbar) desenhava o conteúdo POR TRÁS da barra e o
+       cabeçalho aparecia cortado ("app corta header") — com overlaysWebView
+       =false a WebView começa ABAIXO da barra de estado, com fundo do tema. -->
+  <preference name="StatusBarOverlaysWebView" value="false" />
+  <preference name="StatusBarBackgroundColor" value="#1c1917" />
+  <preference name="StatusBarStyle" value="lightcontent" />
   <preference name="AndroidWindowSplashScreenBackground" value="#1c1917" />
   <!-- v2.44: ícone do splash TRANSPARENTE com o logo dentro do círculo
        (antes: ic_launcher branco que não encaixava no círculo do Android 12+) -->
