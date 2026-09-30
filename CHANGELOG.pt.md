@@ -1,3 +1,17 @@
+## [v2.69.0] — 2026-09-30
+
+### Novo — Lote X (2.ª geração): CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel e playbook do parceiro em PDF
+- feat: **exportação de matrículas/progresso por curso (X-1, pedido do roadmap)** — nova op `instructor_course_students` (só o dono do curso ou admin) devolve a lista por aluno: nome, e-mail, data de inscrição, progresso, conclusão + data, tentativas de quiz, melhor nota e certificado emitido (serial); no Relatório do formador, cada curso ganha um botão "CSV" com spinner por linha que descarrega `carsai-<curso>-alunos.csv` (BOM UTF-8, `;`)
+- feat: **pesquisa na documentação (X-2)** — o hub /docs ganha uma caixa de pesquisa que procura em TODOS os títulos e corpos das 97 secções no idioma activo, ignorando acentos (mesma técnica da FAQ); resultados com excerto, número da secção e guia de origem; clicar abre a página do guia e rola suavemente até à secção; cada secção passou a ter âncora (`docs-sec-<guia>-<n>`) — funciona também por hash (`#docs-sec-…`) para deep-links
+- feat: **dica da documentação no painel (X-3)** — o formador SEM cursos vê no dashboard um cartão de boas-vindas com atalho directo ao tutorial "Criar o seu primeiro curso" (secção 5 do guia do formador, aberto por âncora); dispensável ("Não mostrar novamente" guardado em localStorage)
+- feat: **playbook do parceiro em PDF (X-5)** — novo cartão "Playbook (PDF)" no dashboard do parceiro abre uma página imprimível com as 12 secções do guia do parceiro (boas práticas de anúncios) gerada da documentação oficial ×8 línguas, com data de geração e "Imprimir / Guardar como PDF" (o `@media print` esconde o cromo da app)
+- chore: **verificação de chaves i18n (pedido: "cheque chaves, principalmente nas notificações")** — novo verificador `scripts/key-usage-check.ts` cruza TODAS as chaves `t('…')` usadas no código com o dicionário; encontrou e corrigiu as em falta: `nf.type.digest/ads/totp/profiles/mention/calendar` (os selos dos tipos de notificação novos apareciam como texto cru, ex. "nf.type.digest") e `ads.format` (cabeçalho do CSV de exportação do admin); auditoria das famílias dinâmicas (`s.*`, `r.*`, `shop.kind_*`, `th.look_*`, `wd.kind_*`, `st.*`, `lv.*`, `lty.*`) confirmou 100% cobertas
+
+### Técnica
+- chore: `/api/views` — op `instructor_course_students` com validação de posse (curso do próprio formador; admin pode consultar por `instructor_id`), curso desconhecido devolve lista vazia (sem fuga de dados)
+- chore: i18n — +27 chaves × 8 línguas (216 novas): tipos de notificação ×6, `ads.format`, pesquisa docs ×2, dica do formador ×4, playbook ×5, CSV por curso ×9; i18n-check 0 em falta (3063 chaves PT)
+- chore: bump 2.69.0 (android-versionCode 26900) — sem alterações de schema
+
 ## [v2.68.0] — 2026-09-30
 
 ### Novo — Lote W (2.ª geração): duração da intersticial, equipa do projecto, FAQ pesquisável e documentação exaustiva (pedidos do dono)

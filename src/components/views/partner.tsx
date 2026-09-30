@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtNum } from '@/lib/client'
 import { Empty, Loading, B64Image } from '@/components/lms/shared'
 import { QuillEditor } from '@/components/lms/quill-editor'
@@ -147,6 +148,7 @@ function usePartnerOverview() {
 // ─── Dashboard ───────────────────────────────────────────────────
 export function PartnerDashboard() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const { data } = usePartnerOverview()
   if (data === null) return <Loading />
   if (!data) return <PartnerEmpty />
@@ -165,6 +167,10 @@ export function PartnerDashboard() {
           <p className="text-sm text-muted-foreground">{t('n.partnerArea')}</p>
         </div>
         <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t(planKey)}</Badge>
+        {/* v2.69 — X-5: playbook do parceiro em PDF */}
+        <Button variant="outline" size="sm" onClick={() => navigate('partner/playbook')} data-testid="partner-playbook">
+          <Receipt className="w-4 h-4 mr-1.5" /> {t('pt.playbook')}
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -1185,6 +1191,62 @@ export function PartnerBlog() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+// ─── v2.69 — X-5: playbook do parceiro em PDF (página imprimível) ──
+// Guia de boas práticas gerado das secções do guia do parceiro em /docs
+// (docs.partner.tN/bN ×8 línguas) — "Imprimir / Guardar como PDF" abre o
+// diálogo do navegador; o @media print (globals.css) esconde o cromo da app.
+export function PartnerPlaybook() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const N = 12
+  const body = (text: string) => {
+    const lines = (text || '').split('\n').map((s) => s.trim()).filter(Boolean)
+    if (lines.length <= 1) return <p className="text-sm leading-relaxed text-black/75 mt-1.5">{text}</p>
+    return (
+      <ol className="mt-1.5 space-y-1">
+        {lines.map((l, i) => (
+          <li key={i} className="flex items-start gap-2 text-sm leading-relaxed text-black/75">
+            <span className="w-5 h-5 rounded-md bg-black/5 text-black/70 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+            <span>{l}</span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8" data-testid="partner-playbook">
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print mb-6">
+        <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('partner/dashboard')} data-testid="partner-playbook-back">
+          ← {t('n.dashboard')}
+        </Button>
+        <Button onClick={() => window.print()} data-testid="partner-playbook-print">
+          <Printer className="w-4 h-4 mr-1.5" /> {t('rp.print')}
+        </Button>
+      </div>
+      <header className="border-b-2 border-black/80 pb-4 mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-black/50">Carsai LMS</p>
+        <h1 className="text-2xl font-bold mt-1">{t('pt.playbookT')}</h1>
+        <p className="text-sm text-black/60 mt-1">{t('pt.playbookSub')}</p>
+        <p className="text-[11px] text-black/40 mt-2">{t('pt.playbookDate').replace('{d}', new Date().toLocaleDateString())}</p>
+      </header>
+      <div className="space-y-6">
+        {Array.from({ length: N }, (_, k) => k + 1).map((i) => (
+          <section key={i} data-testid={`partner-playbook-sec-${i}`}>
+            <h2 className="text-base font-semibold flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-md bg-black/5 text-black/70 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i}</span>
+              <span className="pt-0.5">{t(`docs.partner.t${i}`)}</span>
+            </h2>
+            {body(t(`docs.partner.b${i}`))}
+          </section>
+        ))}
+      </div>
+      <footer className="border-t border-black/20 mt-8 pt-3 text-[11px] text-black/50 leading-relaxed">
+        {t('pt.playbookFoot')}
+      </footer>
     </div>
   )
 }

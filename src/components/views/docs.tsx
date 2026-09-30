@@ -15,7 +15,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import {
   BookOpen, Globe2, GraduationCap, Presentation, Building2, HeartHandshake,
   Megaphone, Heart, Wrench, Sparkles, Library, ArrowLeft, ArrowRight,
-  Clock, Users, Award, Star, ChevronDown, Loader2,
+  Clock, Users, Award, Star, ChevronDown, Loader2, Search,
 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -55,6 +55,9 @@ type CourseDoc = {
   created_at?: string | null
 }
 
+// v2.69 — X-2: pesquisa sem acentos (mesma técnica da FAQ)
+const normText = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 // corpo com passos: uma linha = parágrafo; várias linhas = passos numerados
 function DocsBody({ text }: { text: string }) {
   const lines = (text || '').split('\n').map((s) => s.trim()).filter(Boolean)
@@ -79,7 +82,26 @@ export function DocsPage({ tab }: { tab?: string }) {
   const active = DOCS_TABS.find((x) => x.key === tab)
   // v2.67 (V-5): tour guiado do hub
   const [tour, setTour] = useState(-1)
+  // v2.69 — X-2: pesquisa no hub (títulos + corpos de TODAS as secções)
+  const [q, setQ] = useState('')
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
+  // v2.69 — X-2: ao entrar numa página de guia, rola até à âncora pedida
+  useEffect(() => {
+    if (!active) return
+    const id = setTimeout(() => {
+      try {
+        const anchor = sessionStorage.getItem('docs_anchor')
+        const hash = window.location.hash?.replace('#', '')
+        const target = anchor || (hash && hash.startsWith('docs-sec-') ? hash : '')
+        if (target) {
+          document.getElementById(target)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          sessionStorage.removeItem('docs_anchor')
+          if (hash) history.replaceState(null, '', window.location.pathname)
+        }
+      } catch { /* sem storage */ }
+    }, 60)
+    return () => clearTimeout(id)
+  }, [active])
   useEffect(() => {
     if (active) return
     // dentro de timeout: evita mismatch de hidratação e o lint de setState directo
@@ -122,6 +144,26 @@ export function DocsPage({ tab }: { tab?: string }) {
 
   // ─── Hub (/docs) ──
   if (!active) {
+    // v2.69 — X-2: resultados da pesquisa (gerados a partir do dicionário activo)
+    const nq = normText(q.trim())
+    const results: { key: string; i: number; title: string; snippet: string }[] = []
+    if (nq.length >= 2) {
+      for (const { key, n } of DOCS_TABS) {
+        for (let i = 1; i <= n; i++) {
+          const title = t(`docs.${key}.t${i}`)
+          const body = t(`docs.${key}.b${i}`)
+          const tHit = normText(title).includes(nq)
+          const bIdx = normText(body).indexOf(nq)
+          if (tHit || bIdx >= 0) {
+            const plain = body.replace(/\n/g, ' · ')
+            const snippet = bIdx >= 0 ? `${bIdx > 40 ? '…' : ''}${plain.slice(Math.max(0, bIdx - 40), bIdx + nq.length + 60)}…` : plain.slice(0, 140)
+            results.push({ key, i, title, snippet: snippet || plain.slice(0, 140) })
+          }
+          if (results.length >= 40) break
+        }
+        if (results.length >= 40) break
+      }
+    }
     return (
       <div className="max-w-6xl mx-auto px-4 py-12" data-testid="docs-hub">
         <div className="flex items-center gap-3">
@@ -133,6 +175,44 @@ export function DocsPage({ tab }: { tab?: string }) {
             <p className="text-muted-foreground mt-1">{t('docs.sub')}</p>
           </div>
         </div>
+        {/* v2.69 — X-2: pesquisa da documentação (títulos e corpos, sem acentos) */}
+        <div className="mt-6 relative max-w-xl">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('docs.searchPh')}
+            aria-label={t('docs.searchPh')}
+            data-testid="docs-search"
+            className="w-full rounded-xl border bg-card pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-orange-500/50"
+          />
+        </div>
+        {nq.length >= 2 && (
+          <div className="mt-4 rounded-2xl border bg-card divide-y" data-testid="docs-search-results">
+            {results.length === 0 ? (
+              <p className="p-4 text-sm text-muted-foreground">{t('docs.searchEmpty')}</p>
+            ) : results.map((r) => (
+              <button
+                key={`${r.key}-${r.i}`}
+                type="button"
+                onClick={() => {
+                  try { sessionStorage.setItem('docs_anchor', `docs-sec-${r.key}-${r.i}`) } catch { /* sem storage */ }
+                  navigate('docs', { tab: r.key })
+                }}
+                data-testid={`docs-search-hit-${r.key}-${r.i}`}
+                className="w-full text-left p-3.5 hover:bg-secondary/60 transition-colors flex items-start gap-3"
+              >
+                <span className="w-6 h-6 rounded-md bg-orange-500/10 text-orange-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{r.i}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{r.title}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">{r.snippet}</span>
+                  <span className="block text-[10px] text-orange-600 mt-1 font-semibold">{t(`docs.${r.key}.card`)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DOCS_TABS.map(({ key, Icon, ring }, idx) => (
             <button
@@ -203,7 +283,7 @@ export function DocsPage({ tab }: { tab?: string }) {
           <p className="text-muted-foreground mt-2">{t(`docs.${key}.cardd`)}</p>
           <div className="mt-8 space-y-7">
             {Array.from({ length: n }, (_, i) => i + 1).map((i) => (
-              <section key={i} data-testid={`docs-${key}-sec-${i}`}>
+              <section key={i} id={`docs-sec-${key}-${i}`} data-testid={`docs-${key}-sec-${i}`}>
                 <h2 className="text-lg font-semibold flex items-start gap-2.5">
                   <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i}</span>
                   <span className="pt-0.5">{t(`docs.${key}.t${i}`)}</span>

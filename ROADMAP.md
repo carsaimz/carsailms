@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.69 — Lote X (2nd generation) complete: per-course student CSV, documentation search, panel tutorial tip, partner playbook PDF and i18n KEY AUDIT (2026-09-30)
+- [x] **Per-course enrolment/progress export (X-1)**: new `instructor_course_students` op (owner/admin only) with student, email, enrolment, progress, completion, quizzes, best score and certificate (serial); per-course "CSV" button in the instructor report
+- [x] **Documentation search (X-2)**: /docs hub with accent-insensitive search across ALL titles and bodies of the 97 sections (active language); clickable results scroll to the section; `docs-sec-<guide>-<n>` anchors with hash deep-linking
+- [x] **Documentation widgets on the dashboard (X-3)**: instructors with no courses see a welcome card shortcutting to the "Create your first course" tutorial (opened by anchor); dismissible (localStorage)
+- [x] **Dynamic course sitemap (X-4)**: already live since v2.8/v2.21 — `/sitemap.xml` includes every published course (`/c/<slug>` + `/course/<slug>`) with images and hreflang; item closed in this pass
+- [x] **Partner playbook PDF (X-5)**: a "Playbook (PDF)" card on the partner dashboard opens a printable page with the 12 partner-guide sections ×8 languages, generation date and "Save as PDF"
+- [x] **i18n key audit (request: "check keys, mainly in notifications")**: new `scripts/key-usage-check.ts` crosses every `t('…')` key used in code with the dictionary — found and fixed `nf.type.digest/ads/totp/profiles/mention/calendar` (notification badges rendered raw text) and `ads.format`; dynamic families (s.*, r.*, shop.kind_*, th.look_*, wd.kind_*, st.*, lv.*, lty.*) 100% covered; +27 keys ×8 (3063 PT, 0 missing)
+- [x] bump 2.69.0 (26900), no schema changes
+
 ### v2.68 — Lote W (2nd generation) complete: interstitial duration, project team, searchable FAQ and exhaustive documentation (2026-09-30)
 - [x] **Interstitial duration (W-1)**: the close button (and backdrop) only appears at the END of the countdown — "Close in {n}s" chip with `aria-live`; per-ad `ads.close_after` (default 10 s, 0 = immediate, 10–15 s recommended); "Seconds until close" field in the admin AND partner editors
 - [x] **Project team (W-2)**: `team_members` table (name, role, bio, photo, e-mail, website, LinkedIn, GitHub, X, Instagram, order, visible) with RLS; admin CRUD ("Project team") with photo upload; TEAM section on the About page with cards and social buttons (hidden when empty)
@@ -410,12 +419,12 @@
 - [x] **Grade also on the certificate PDF** — `/certificate/course/<serial>` shows workload and final grade when the opt-in is active
 - [x] **Full documentation (/docs)** — public hub with 9 guides (public, student, instructor, institutional, sponsor, partner, donations, tools, features), sidebar, deep links, footer + sitemap; content ×8 languages
 
-### 📦 Lote W (2nd generation, after the v2.67 Lote V) — proposed for the next release
-- [ ] **Per-course enrolment/progress export (instructor)** — CSV per course with student, progress, quizzes and issued certificate
-- [ ] **Searchable documentation FAQ** — client-side search on the /docs hub (titles and bodies) and per-section anchors
-- [ ] **Documentation widgets on the dashboard** — context tip cards linked to the docs: a new instructor sees the course tutorial on first access
-- [ ] **Dynamic course sitemap** — /sitemap.xml includes every catalogue course (per-course guide SEO)
-- [ ] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
+### 📦 Lote X (2nd generation, after the v2.68 Lote W) — delivered in v2.69.0 ✔️
+- [x] **Per-course enrolment/progress export (instructor)** — CSV per course with student, progress, quizzes and issued certificate
+- [x] **Searchable documentation FAQ** — client-side search on the /docs hub (titles and bodies) and per-section anchors
+- [x] **Documentation widgets on the dashboard** — context tip cards linked to the docs: a new instructor sees the course tutorial on first access
+- [x] **Dynamic course sitemap** — /sitemap.xml includes every catalogue course (per-course guide SEO) — live since v2.8/v2.21
+- [x] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)

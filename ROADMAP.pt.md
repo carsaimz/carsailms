@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.69 — Lote X (2.ª geração) completo: CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel, playbook do parceiro em PDF e AUDITORIA DE CHAVES i18n (2026-09-30)
+- [x] **Exportação de matrículas/progresso por curso (X-1)**: op nova `instructor_course_students` (só dono/admin) com aluno, e-mail, inscrição, progresso, conclusão, quizzes, melhor nota e certificado (serial); botão "CSV" por curso nos relatórios do formador
+- [x] **Pesquisa na documentação (X-2)**: hub /docs com pesquisa sem acentos em TODOS os títulos e corpos das 97 secções (idioma activo); resultados clicáveis rolam até à secção; âncoras `docs-sec-<guia>-<n>` com deep-link por hash
+- [x] **Widgets da documentação no painel (X-3)**: formador sem cursos vê o cartão de boas-vindas com atalho ao tutorial "Criar o seu primeiro curso" (aberto por âncora); dispensável (localStorage)
+- [x] **Sitemap dinâmico de cursos (X-4)**: já implementado desde v2.8/v2.21 — `/sitemap.xml` inclui cada curso publicado (`/c/<slug>` + `/course/<slug>`) com imagens e hreflang; item marcado como concluído nesta passagem
+- [x] **Playbook do parceiro em PDF (X-5)**: cartão "Playbook (PDF)" no dashboard do parceiro abre página imprimível com as 12 secções do guia do parceiro ×8 línguas, data de geração e "Guardar como PDF"
+- [x] **Auditoria de chaves i18n (pedido: "cheque chaves, principalmente nas notificações")**: novo `scripts/key-usage-check.ts` cruza todas as chaves `t('…')` do código com o dicionário — encontrou e corrigiu `nf.type.digest/ads/totp/profiles/mention/calendar` (selos das notificações apareciam como texto cru) e `ads.format`; famílias dinâmicas (s.*, r.*, shop.kind_*, th.look_*, wd.kind_*, st.*, lv.*, lty.*) 100% cobertas; +27 chaves ×8 (3063 PT, 0 em falta)
+- [x] bump 2.69.0 (26900), sem alterações de schema
+
 ### v2.68 — Lote W (2.ª geração) completo: duração da intersticial, equipa do projecto, FAQ pesquisável e documentação exaustiva (2026-09-30)
 - [x] **Duração da intersticial (W-1)**: o botão de fechar (e o fundo) só aparece no FIM da contagem — chip "Fechar em {n}s" com `aria-live`; duração por anúncio `ads.close_after` (predefinição 10 s, 0 = imediato, 10–15 s recomendado); campo "Segundos até fechar" no editor do admin E do parceiro
 - [x] **Equipa do projecto (W-2)**: tabela `team_members` (nome, cargo, bio, foto, e-mail, website, LinkedIn, GitHub, X, Instagram, ordem, visível) com RLS; CRUD no admin ("Equipa do projecto") com upload de foto; secção EQUIPA na página Sobre com cartões e botões sociais (escondida se vazia)
@@ -610,12 +619,12 @@
 
 ---
 
-### 📦 Lote W (2.ª geração, após o Lote V da v2.67) — proposta para a próxima entrega
-- [ ] **Exportação de matrículas/progresso por curso (formador)** — CSV por curso com aluno, progresso, quizzes e certificado emitido
-- [ ] **FAQ pesquisável na documentação** — pesquisa no hub /docs (títulos e corpos, no cliente) e âncoras por secção
-- [ ] **Widgets da documentação no painel** — cartões de dica (docs) ligados ao contexto: novo formador vê o tutorial de curso no 1.º acesso
-- [ ] **Sitemap dinâmico de cursos** — /sitemap.xml inclui cada curso do catálogo (SEO do guia por curso)
-- [ ] **Playbook do parceiro em PDF** — guia de boas práticas de anúncios gerado do docs.partner
+### 📦 Lote X (2.ª geração, após o Lote W da v2.68) — concluído na v2.69.0 ✔️
+- [x] **Exportação de matrículas/progresso por curso (formador)** — CSV por curso com aluno, progresso, quizzes e certificado emitido
+- [x] **FAQ pesquisável na documentação** — pesquisa no hub /docs (títulos e corpos, no cliente) e âncoras por secção
+- [x] **Widgets da documentação no painel** — cartões de dica (docs) ligados ao contexto: novo formador vê o tutorial de curso no 1.º acesso
+- [x] **Sitemap dinâmico de cursos** — /sitemap.xml inclui cada curso do catálogo (SEO do guia por curso) — já activo desde v2.8/v2.21
+- [x] **Playbook do parceiro em PDF** — guia de boas práticas de anúncios gerado do docs.partner
 
 ## 🧭 Princípios
 1. **Só banco de dados** — nenhum conteúdo simulado em produção; estados vazios honestos.

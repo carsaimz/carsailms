@@ -1,3 +1,17 @@
+## [v2.69.0] — 2026-09-30
+
+### New — Lote X (2nd generation): per-course student CSV, documentation search, tutorial tip in the panel and partner playbook PDF
+- feat: **per-course enrollment/progress export (X-1, roadmap request)** — new `instructor_course_students` op (only the course owner or admin) returns the per-student list: name, email, enrollment date, progress, completion + date, quiz attempts, best score and issued certificate (serial); each course in the Instructor report now has a per-row "CSV" button with a spinner that downloads `carsai-<course>-students.csv` (UTF-8 BOM, `;`)
+- feat: **documentation search (X-2)** — the /docs hub gains a search box scanning ALL titles and bodies of the 97 sections in the active language, accent-insensitive (same technique as the FAQ); results show a snippet, section number and source guide; clicking opens the guide page and smooth-scrolls to the section; every section now has an anchor (`docs-sec-<guide>-<n>`) — also works via hash (`#docs-sec-…`) for deep links
+- feat: **documentation tip in the panel (X-3)** — an instructor with NO courses sees a welcome card on the dashboard with a direct shortcut to the "Create your first course" tutorial (section 5 of the instructor guide, opened by anchor); dismissible ("Don't show again" kept in localStorage)
+- feat: **partner playbook PDF (X-5)** — a new "Playbook (PDF)" card on the partner dashboard opens a printable page with the 12 sections of the partner guide (ads best practices) generated from the official documentation ×8 languages, with generation date and "Print / Save as PDF" (`@media print` hides the app chrome)
+- chore: **i18n key audit (request: "check keys, mainly in notifications")** — new checker `scripts/key-usage-check.ts` crosses EVERY `t('…')` key used in code against the dictionary; found and fixed the missing ones: `nf.type.digest/ads/totp/profiles/mention/calendar` (badges of the newer notification types were rendering raw text, e.g. "nf.type.digest") and `ads.format` (admin ads export CSV header); a dynamic-family audit (`s.*`, `r.*`, `shop.kind_*`, `th.look_*`, `wd.kind_*`, `st.*`, `lv.*`, `lty.*`) confirmed 100% coverage
+
+### Technical
+- chore: `/api/views` — `instructor_course_students` op with ownership validation (the instructor's own course; admins can query via `instructor_id`), unknown course returns an empty list (no data leak)
+- chore: i18n — +27 keys × 8 languages (216 new): notification types ×6, `ads.format`, docs search ×2, instructor tip ×4, playbook ×5, per-course CSV ×9; i18n-check 0 missing (3063 PT keys)
+- chore: bump 2.69.0 (android-versionCode 26900) — no schema changes
+
 ## [v2.68.0] — 2026-09-30
 
 ### New — Lote W (2nd generation): interstitial close timer, project team, searchable FAQ and exhaustive documentation (owner requests)

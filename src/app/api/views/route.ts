@@ -573,6 +573,42 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data: { summary, perCourse, perQuiz, perLesson } })
       }
 
+      // ── v2.69 — X-1 (2.ª geração): exportação de matrículas/progresso POR CURSO ──
+      // params.course_id → lista por aluno: progresso, conclusão, quizzes e certificado
+      case 'instructor_course_students': {
+        const who = isAdmin && params.instructor_id ? String(params.instructor_id) : uid
+        if (!who || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const courseId = String(params.course_id || '')
+        if (!courseId) return NextResponse.json({ data: [] })
+        const [courses, enrollments, profiles, quizzes, attempts, certificates] = await Promise.all([
+          all('courses'), all('enrollments'), all('profiles'), all('quizzes'), all('quiz_attempts'), all('certificates'),
+        ])
+        const course = (courses as unknown as Row[]).find((c) => String(c.id) === courseId && String(c.instructor_id) === who)
+        if (!course) return NextResponse.json({ data: [] })
+        const quizIds = new Set((quizzes as unknown as Row[]).filter((qz) => String(qz.course_id) === courseId).map((qz) => String(qz.id)))
+        const rows = (enrollments as unknown as Row[])
+          .filter((e) => String(e.course_id) === courseId)
+          .map((e) => {
+            const st = (profiles as unknown as Row[]).find((p) => String(p.id) === String(e.student_id))
+            const at = (attempts as unknown as Row[]).filter((a) => String(a.user_id) === String(e.student_id) && quizIds.has(String(a.quiz_id)))
+            const scores = at.map((a) => Number(a.score || 0))
+            const cert = (certificates as unknown as Row[]).find((c) => String(c.user_id) === String(e.student_id) && String(c.course_id) === courseId)
+            return {
+              student: String(st?.full_name || st?.name || st?.email || ''),
+              email: String(st?.email || ''),
+              enrolled_at: e.created_at ? String(e.created_at).slice(0, 10) : '',
+              progress: Number(e.progress || 0),
+              completed: Boolean(e.is_completed || Number(e.progress || 0) >= 100),
+              completed_at: e.completed_at ? String(e.completed_at).slice(0, 10) : '',
+              quiz_attempts: at.length,
+              best_score: scores.length ? Math.max(...scores) : null,
+              certificate: cert ? String(cert.serial || '') : '',
+            }
+          })
+          .sort((a, b) => b.progress - a.progress || a.student.localeCompare(b.student))
+        return NextResponse.json({ data: rows })
+      }
+
       // ── v2.52 — U-3: avaliação rápida por aula — resumo para o player ──
       // params.lesson_id → { up, down, mine } (mine: 1 | -1 | null)
       case 'lesson_ratings_summary': {

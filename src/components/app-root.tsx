@@ -58,7 +58,7 @@ import {
   ORGANISATION_NAV, OrganisationDashboard, OrganisationMembers, OrganisationCourses,
   OrganisationLessons, OrganisationAudits, OrganisationCommunication, OrganisationEarnings, OrganisationSettings,
 } from '@/components/views/organisation'
-import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog } from '@/components/views/partner'
+import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog, PartnerPlaybook } from '@/components/views/partner'
 import { FriendsPage, PublicProfilePage, GroupsPage } from '@/components/views/social'
 import { WizardPage } from '@/components/views/wizard'
 
@@ -325,6 +325,8 @@ function Router() {
       case 'organisation/profile': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><ProfilePage /></AreaShell></OrgGuard>
       // ─── v2.34: área do PARCEIRO (/partner/*) ───
       case 'partner/dashboard': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerDashboard /></AreaShell></PartnerGuard>
+      // v2.69 — X-5: playbook do parceiro (página imprimível → PDF)
+      case 'partner/playbook': return <PartnerGuard><PartnerPlaybook /></PartnerGuard>
       case 'partner/ads': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerAds /></AreaShell></PartnerGuard>
       case 'partner/blog': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerBlog /></AreaShell></PartnerGuard>
       case 'partner/profile': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><ProfilePage /></AreaShell></PartnerGuard>

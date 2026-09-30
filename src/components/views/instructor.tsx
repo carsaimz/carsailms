@@ -8,6 +8,7 @@ import {
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
   MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
+  Presentation,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -449,6 +450,23 @@ export function InstructorDashboard() {
     students_by_course: { title: string; students: number }[]
     recent: (Enrollment & { student_name?: string; course_title?: string })[]
   } | null>(null)
+  // v2.69 — X-3: cartão de dica da documentação no 1.º acesso (dispensável)
+  const [docsTip, setDocsTip] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try { if (!localStorage.getItem('docs_tip_instructor')) setDocsTip(true) } catch { /* sem storage */ }
+    }, 0)
+    return () => clearTimeout(id)
+  }, [])
+  const hideDocsTip = (forever: boolean) => {
+    setDocsTip(false)
+    try { if (forever) localStorage.setItem('docs_tip_instructor', '1') } catch { /* sem storage */ }
+  }
+  const openDocsTip = () => {
+    // âncora para o tutorial "criar o seu primeiro curso" (secção 5 do guia do formador)
+    try { sessionStorage.setItem('docs_anchor', 'docs-sec-instructor-5') } catch { /* sem storage */ }
+    navigate('docs', { tab: 'instructor' })
+  }
 
   useEffect(() => {
     api.view<typeof data>('instructor_dashboard').then((r) => setData(r.data)).catch(() => setData(null))
@@ -465,6 +483,22 @@ export function InstructorDashboard() {
           <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
         </Button>
       </div>
+      {/* v2.69 — X-3: dica contextual — novo formador vê o tutorial do 1.º curso */}
+      {docsTip && data.total_courses === 0 && (
+        <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-4 flex flex-wrap items-center gap-3" data-testid="instructor-docs-tip">
+          <span className="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-600 flex items-center justify-center shrink-0">
+            <Presentation className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{t('ins.docsTipT')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t('ins.docsTipB')}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={() => hideDocsTip(true)} data-testid="instructor-docs-tip-hide">{t('ins.docsTipHide')}</Button>
+            <Button size="sm" onClick={openDocsTip} data-testid="instructor-docs-tip-go">{t('ins.docsTipGo')}</Button>
+          </div>
+        </div>
+      )}
       {/* v2.18: anúncio do painel do formador (quando existir) */}
       <AdSlot placement="instructor_dashboard" />
 
@@ -2733,6 +2767,8 @@ export function InstructorReports() {
   const { navigate } = useApp()
   const [data, setData] = useState<RepData | null>(null)
   const [err, setErr] = useState(false)
+  // v2.69 — X-1: curso com CSV em curso (feedback de carregamento por linha)
+  const [csvCourse, setCsvCourse] = useState<string | null>(null)
 
   useEffect(() => {
     api.view<RepData>('instructor_reports').then((r) => setData(r.data || null)).catch(() => setErr(true))
@@ -2792,6 +2828,23 @@ export function InstructorReports() {
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thProgress')}</span><span className="tabular-nums">{c.avg_progress}%</span></div>
                     <Progress value={c.avg_progress} className="h-1.5" />
                   </div>
+                  {/* v2.69 — X-1: exportação de matrículas/progresso deste curso */}
+                  <Button
+                    size="sm" variant="ghost" disabled={csvCourse === c.course_id}
+                    data-testid={`rp-course-csv-${c.course_id}`}
+                    title={t('rp.csvCourse')}
+                    onClick={async () => {
+                      setCsvCourse(c.course_id)
+                      try {
+                        const r = await api.view<{ student: string; email: string; enrolled_at: string; progress: number; completed: boolean; completed_at: string; quiz_attempts: number; best_score: number | null; certificate: string }[]>('instructor_course_students', { course_id: c.course_id })
+                        downloadCsv(`carsai-${(c.title || 'curso').toLowerCase().replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}-alunos.csv`,
+                          [t('rp.csvStudent'), t('rp.csvEmail'), t('rp.csvEnrolled'), t('rp.thProgress'), t('rp.csvCompleted'), t('rp.csvCompletedAt'), t('rp.csvQuizzes'), t('rp.csvBest'), t('rp.csvCert')],
+                          (r.data || []).map((s) => [s.student, s.email, s.enrolled_at, `${s.progress}%`, s.completed ? t('c.yes') : t('c.no'), s.completed_at, s.quiz_attempts, s.best_score ?? '', s.certificate]))
+                      } catch { toast.error(t('rp.error')) } finally { setCsvCourse(null) }
+                    }}
+                  >
+                    {csvCourse === c.course_id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />} CSV
+                  </Button>
                 </div>
               ))}
             </div>

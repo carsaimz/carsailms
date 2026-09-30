@@ -1987,3 +1987,26 @@ Stage Summary:
 - Produção: confirmar /api/health = 2.68.0 após watch; Reparar schema 1× pós-deploy
 - Se o dono volta a ver "imagens": explicar cache/tag antiga — repo limpo (main + branches), logs 3111/3222 e upload/ legacy removidos desta vez
 - Reruns APK/AAB continuam pendentes SEM novo push (incidente de storage GitHub)
+
+---
+Task ID: 76
+Agent: Super Z (main)
+Task: v2.69.0 — Lote X (2.ª geração): CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel, playbook do parceiro em PDF + auditoria de chaves i18n (pedido: "cheque chaves, principalmente nas notificações")
+
+Work Log:
+- ROADMAP verificado: Lote X original JÁ estava feito (v2.55) — letras漂移 N→P→Q→S→T→U→V→W; novo lote = "Lote X (2.ª geração)" com os 5 itens da proposta no fim do ROADMAP (X-1 CSV por curso, X-2 pesquisa docs, X-3 widgets painel, X-4 sitemap, X-5 playbook parceiro)
+- AUDITORIA DE CHAVES: scripts/key-usage-check.ts (novo) cruza t('…') do código vs dict PT — 2463 usos únicos, 1 EM FALTA: ads.format (marketing.tsx:146, cabeçalho do CSV admin); scripts/family-check.ts auditou famílias dinâmicas — nf.type.* em falta digest/ads/totp/profiles/mention/calendar (6 tipos usados server-side em notifications; selo mostrava texto cru "nf.type.digest"); s.*, r.*, shop.kind_*, th.look_*, wd.kind_*, st.*, lv.*, lty.* verificados 100% (valores reais confirmados no schema/código, falsos positivos descartados)
+- X-1: op instructor_course_students em /api/views (posse validada: course.instructor_id === uid, admin via instructor_id; curso alheio → lista vazia); botão CSV por curso no InstructorReports com spinner por linha (csvCourse state) → carsai-<slug>-alunos.csv (student, email, enrolled, progress%, completed, completed_at, quiz_attempts, best_score, certificate serial)
+- X-2: docs.tsx hub com pesquisa (normText sem acentos) sobre docs.<tab>.tN/bN ×97 secções; resultados (máx. 40) com excerto + guia origem; clique → sessionStorage docs_anchor → navigate(tab) → scrollIntoView suave; secções com id docs-sec-<key>-<i>; suporte a hash #docs-sec-… (history.replaceState limpa o hash)
+- X-3: InstructorDashboard com cartão docsTip (só quando total_courses === 0 e não dispensado; localStorage docs_tip_instructor); "Ver tutorial" abre /docs?tab=instructor com âncora docs-sec-instructor-5 (tutorial "Criar o seu primeiro curso")
+- X-4: verificado que /sitemap.ts JÁ inclui cursos (/c/<slug> + /course/<slug>), posts e trilhas com hreflang+imagens desde v2.8/v2.21 — item marcado concluído (stale)
+- X-5: PartnerPlaybook (partner.tsx) imprimível com 12 secções docs.partner ×8 línguas + data de geração + botão Imprimir (no-print); botão "Playbook (PDF)" no PartnerDashboard; rota partner/playbook no app-root (PartnerGuard, sem AreaShell — igual a reports/print)
+- i18n: scripts/add-lote-x-keys.py inseriu 27 chaves ×8 (nf.type.* ×6, ads.format, docs.search* ×2, ins.docsTip* ×4, pt.playbook* ×5, rp.csv* ×9) após a âncora nf.type.info de cada língua — i18n-check 0 em falta (3063 PT)
+- bump 2.69.0 ×5 (package.json, desktop, config.xml 26900, health, header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (v2.69 no topo + proposta W→X reescrita como concluída)
+- Validação: tsc --noEmit limpo (fix: import Presentation no instructor.tsx); eslint limpo nos 5 ficheiros alterados; build abaixo; push + tag v2.69.0 + watch-actions
+- SEM schema novo nesta versão — "Reparar schema" NÃO é preciso após este deploy
+
+Stage Summary:
+- Selos de notificação dos 6 tipos novos traduzidos ×8 (bug visível corrigido); admin CSV com cabeçalho Formato traduzido
+- Relatórios do formador: exportação por curso com certificados e notas; /docs pesquisável com âncoras; onboarding do formador com atalho ao tutorial; parceiro com playbook PDF
+- scripts/key-usage-check.ts fica no repo para AUDITORIA FUTURA de chaves (corre a cada lote)
