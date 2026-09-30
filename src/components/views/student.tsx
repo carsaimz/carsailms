@@ -2348,6 +2348,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
   const unread = (notifs || []).filter((n) => !n.read_at && n.user_id).length
   // v2.30: cores por tipo (loja, convites e gamificação tinham só o estilo neutro)
   const typeStyle = (ty: string) => ty === 'success' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+    : ty === 'error' ? 'bg-rose-500/10 text-rose-600 border-rose-500/20'
     : ty === 'warning' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
     : ty === 'shop' ? 'bg-violet-500/10 text-violet-600 border-violet-500/20'
     : ty === 'gamification' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'

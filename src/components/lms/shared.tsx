@@ -356,8 +356,15 @@ export function RichEditor({ value, onChange, minHeight = 160, placeholder, vari
 /** Renderiza conteúdo HTML de aulas/posts (sanitizado de scripts) */
 export function RichContent({ html, className }: { html?: string | null; className?: string }) {
   if (!html) return null
-  const clean = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
-  return <div className={`prose prose-sm dark:prose-invert max-w-none ${className || ''}`} dangerouslySetInnerHTML={{ __html: clean }} />
+  // v2.71 (Y-1): tabelas no conteúdo (aulas texto/HTML, descrições) não podem
+  // esticar a página — cada <table> é embrulhada num .table-wrap com scroll
+  // horizontal (CSS em globals.css); imagens/vídeos limitados por .rich-html
+  const clean = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/ on\w+="[^"]*"/gi, '')
+    .replace(/<table(\s|>)/gi, '<div class="table-wrap"><table$1')
+    .replace(/<\/table>/gi, '</table></div>')
+  return <div className={`rich-html prose prose-sm dark:prose-invert max-w-none ${className || ''}`} dangerouslySetInnerHTML={{ __html: clean }} />
 }
 
 /** Spinner de carregamento */

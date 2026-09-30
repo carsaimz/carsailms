@@ -1,3 +1,13 @@
+## [v2.71.0] — 2026-10-01
+
+### Corrigido — Lote Y (2.ª geração): tabelas nas aulas + chaves nf.* em falta
+- fix: **tabelas esticavam a página (pedido: "aulas do tipo texto/HTML quando têm algo como tabela acaba esticando página")** — o `RichContent` (aulas, descrições de trabalhos, materiais, previews públicos) passa a embrulhar cada `<table>` num `.table-wrap` com `overflow-x: auto` e `max-width: 100%`: a tabela rola DENTRO do próprio bloco (scroll horizontal) em vez de empurrar o layout inteiro; imagens/vídeos limitados a 100%, iframe com `max-width: 100%`, células com `overflow-wrap: break-word`
+- fix: **chave `nf.type.error` em falta (pedido: "assunto de chaves ainda está decorrendo, vi umas chaves com nf.*")** — notificações de levantamento de ganhos REJEITADO usavam o tipo `error`, que não existia no dicionário: o selo mostrava o texto cru "nf.type.error"; adicionado ×8 línguas (PT "Erro", EN/ES "Error", FR "Erreur", DE "Fehler", AR "خطأ", SW "Hitilafu", ZH "错误") e o painel do estudante ganhou um selo vermelho próprio para o tipo
+
+### Técnica
+- chore: auditoria i18n re-verificada — `i18n-check` 0 em falta (3064 chaves PT) e `key-usage-check` 0 em falta (2463 usos estáticos + 95 dinâmicos); famílias dinâmicas (`s.*`, `r.*`, `shop.kind_*`, `th.look_*`, `wd.kind_*`, `st.*`, `lv.*`, `lty.*`, `nf.type.*`) todas cobertas
+- chore: bump 2.71.0 (android-versionCode 27100) — sem alterações de schema
+
 ## [v2.70.0] — 2026-10-01
 
 ### Corrigido — App: o cabeçalho já não fica cortado pela barra de estado (pedido: "app corta header, header só aparece um pouco, como se estivesse por trás de status bar")

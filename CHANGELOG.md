@@ -1,3 +1,13 @@
+## [v2.71.0] — 2026-10-01
+
+### Fixed — Lote Y (2nd generation): lesson tables + missing nf.* keys
+- fix: **tables stretched the page (request: "text/HTML lessons with something like a table end up stretching the page")** — `RichContent` (lessons, assignment descriptions, materials, public previews) now wraps every `<table>` in a `.table-wrap` with `overflow-x: auto` and `max-width: 100%`: the table scrolls WITHIN its block (horizontal scroll) instead of pushing the whole layout; images/videos capped at 100%, iframes `max-width: 100%`, cells `overflow-wrap: break-word`
+- fix: **missing `nf.type.error` key (request: "the keys issue is still ongoing, I saw some keys with nf.*")** — earnings-withdrawal REJECTED notifications use the `error` type, which had no dictionary entry: the badge showed raw "nf.type.error"; added ×8 languages (PT "Erro", EN/ES "Error", FR "Erreur", DE "Fehler", AR "خطأ", SW "Hitilafu", ZH "错误") and the student panel gained a proper red badge for the type
+
+### Technical
+- chore: i18n audit re-verified — `i18n-check` 0 missing (3064 PT keys) and `key-usage-check` 0 missing (2463 static usages + 95 dynamic); dynamic families (`s.*`, `r.*`, `shop.kind_*`, `th.look_*`, `wd.kind_*`, `st.*`, `lv.*`, `lty.*`, `nf.type.*`) all covered
+- chore: bump 2.71.0 (android-versionCode 27100) — no schema changes
+
 ## [v2.70.0] — 2026-10-01
 
 ### Fixed — App: header no longer cut off by the status bar (request: "app cuts the header, header only shows a little, as if it were behind the status bar")

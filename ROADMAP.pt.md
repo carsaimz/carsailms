@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.71 — Lote Y (2.ª geração): tabelas nas aulas deixam de esticar a página + auditoria nf.* continua (2026-10-01)
+- [x] **Tabelas em aulas texto/HTML (pedido: "quando têm algo como tabela acaba esticando página")**: o RichContent passa a embrulhar cada `<table>` num `.table-wrap` com scroll horizontal (`max-width: 100%`) — a tabela rola DENTRO do próprio bloco em vez de empurrar o layout; imagens/vídeos/iframe limitados a 100% da largura, células com quebra de palavra; aplica-se a aulas, descrições de trabalhos, materiais e previews públicos
+- [x] **Chaves nf.* em falta (pedido: "assunto de chaves ainda decorre, vi umas com nf.*")**: auditoria completa às notificações — o tipo `error` (levantamentos rejeitados) não existia no dicionário e aparecia cru ("nf.type.error"); adicionado `nf.type.error` ×8 línguas (Erro/Error/Error/Erreur/Fehler/خطأ/Hitilafu/错误) + selo vermelho próprio no painel do estudante; verificação estática (key-usage-check): 2463 usos únicos, 0 em falta; 95 usos dinâmicos `t(\`…\`)` com famílias cobertas
+- [x] bump 2.71.0 (27100); sem schema novo
+
 ### v2.70 — App: cabeçalho já não fica cortado pela barra de estado (2026-10-01)
 - [x] **Causa raiz corrigida (pedido: "app corta header, header só aparece um pouco, como se estivesse por trás de status bar")**: o config.xml não tinha preferências da StatusBar — o plugin usa `overlaysWebView=true` por predefinição e a WebView desenhava POR TRÁS da barra de estado (edge-to-edge no Android 15/SDK 35); agora `StatusBarOverlaysWebView=false` + fundo `#1c1917` + ícones claros — a WebView começa ABAIXO da barra
 - [x] **Correcção web imediata (sem esperar por APK novo)**: `viewportFit: "cover"` + `pt-[env(safe-area-inset-top)]` nos dois cabeçalhos (público e áreas) — como a app carrega a plataforma web, o deploy já corrige APKs existentes; desktop fica inalterado (inset 0)

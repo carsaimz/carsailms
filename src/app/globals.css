@@ -431,3 +431,14 @@ pre {
     border: none !important; border-radius: 0 !important; padding: 0 !important;
   }
 }
+
+/* v2.71 (Y-1) — RichContent (aulas texto/HTML, descrições, previews): tabelas,
+   imagens e blocos de código NUNCA esticam a página — a tabela rola dentro do
+   próprio bloco (scroll horizontal) em vez de empurrar o layout */
+.rich-html { overflow-wrap: break-word; }
+.rich-html .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rich-html table { max-width: 100%; border-collapse: collapse; }
+.rich-html td, .rich-html th { overflow-wrap: break-word; }
+.rich-html img, .rich-html video { max-width: 100%; height: auto; }
+.rich-html iframe { max-width: 100%; }
+.rich-html pre { overflow-x: auto; }

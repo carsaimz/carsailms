@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.71 — Lote Y (2nd generation): tables in lessons stop stretching the page + ongoing nf.* key audit (2026-10-01)
+- [x] **Tables in text/HTML lessons (request: "when they have something like a table it ends up stretching the page")**: RichContent now wraps every `<table>` in a `.table-wrap` with horizontal scroll (`max-width: 100%`) — the table scrolls WITHIN its block instead of pushing the layout; images/videos/iframes capped at 100% width, word-breaking cells; applies to lessons, assignment descriptions, materials and public previews
+- [x] **Missing nf.* keys (request: "the keys issue is still ongoing, I saw some with nf.*")**: full notification audit — the `error` type (rejected withdrawals) had no dictionary entry and rendered raw ("nf.type.error"); added `nf.type.error` ×8 languages + its own red badge in the student panel; static check (key-usage-check): 2463 unique usages, 0 missing; 95 dynamic `t(\`…\`)` usages with families covered
+- [x] bump 2.71.0 (27100); no new schema
+
 ### v2.70 — App: header no longer cut off by the status bar (2026-10-01)
 - [x] **Root cause fixed (request: "app cuts the header, header only shows a little, as if it were behind the status bar")**: config.xml had no StatusBar preferences — the plugin defaults to `overlaysWebView=true` and the WebView drew BEHIND the status bar (edge-to-edge on Android 15/SDK 35); now `StatusBarOverlaysWebView=false` + `#1c1917` background + light icons — the WebView starts BELOW the bar
 - [x] **Immediate web fix (no new APK needed)**: `viewportFit: "cover"` + `pt-[env(safe-area-inset-top)]` on both headers (public and areas) — since the app loads the web platform, the deploy already fixes existing APKs; desktop unchanged (inset 0)
