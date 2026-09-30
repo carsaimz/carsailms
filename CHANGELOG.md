@@ -1,3 +1,20 @@
+## [v2.68.0] — 2026-09-30
+
+### New — Lote W (2nd generation): interstitial close timer, project team, searchable FAQ and exhaustive documentation (owner requests)
+- feat: **interstitial close timer (W-1)** — the full-screen interstitial now has a COUNTDOWN: the close button (and closing by tapping the backdrop) only appears at the end; a "Close in {n}s" chip shows the remaining seconds; the duration is per-ad (`ads.close_after`, default 10 s, 0 = immediate, 5–15 s recommended) with a "Seconds until close" field in the admin AND partner editors; countdown badge is `aria-live` for screen readers
+- feat: **project team management (W-2)** — new `team_members` table (name, role, bio, photo, e-mail, website, LinkedIn, GitHub, X, Instagram, order, visible) with RLS (public read, admin write); new "Project team" card in the admin (CRUD with photo upload and social links); new TEAM section on the About page with avatar/initials cards and social buttons — hidden when empty
+- feat: **searchable FAQ (W-3)** — new public /faq page with 21 questions across 7 categories (account & access, courses & learning, payments & VIP, certificates, community, partners & sponsorship, apps/security/support): accent-insensitive client search, category chips with counts, accordion answers, support CTA; footer + sidebar navigation, sitemap and SEO meta
+- feat: **EXHAUSTIVE DOCUMENTATION (request: "complete information about the platform, each area, each feature, each tool, complete instructions/tutorials for everything users need to know")** — the guides grow from 72 to 97 sections: platform +5 (student area, instructor area, institutions/sponsors/partners, FAQ & support, team & transparency), student +4 (calendar/WebCal tutorial, notebook/Q&A/ratings tutorial, podium/challenges/goals, profile/VIP/preferences), instructor +5 (syllabi & modules tutorial, backup & duplication tutorial, assignments & rubrics, per-lesson reports, materials sales), institutional +2 (organisation setup tutorial, class challenges), sponsor +2 (become-a-sponsor tutorial, recognition & reports), partner +2 (application→first-ad tutorial, interstitial duration & best practices), donations +1 (donating step by step), tools +1 (recommended study flow), features +3 (FAQ, team & transparency, news & versions) — every multi-line body renders as numbered tutorial steps
+- fix: **AuthPage declarations repaired** — three corrupted `useState` declarations (`const ode, setMode]`, `const faStep`, `const faCode`) were breaking the build; restored to `const [mode, setMode]`, `const [mfaStep, setMfaStep]`, `const [mfaCode, setMfaCode]`
+- chore: repo hygiene — accidental log files `3111`/`3222` removed from git and the legacy local `upload/` folder (old PHP backup with images) cleaned; the repository itself has ZERO preview images (verified across main and all remote branches)
+
+### Technical
+- chore: schema v2.68 — `ads.close_after` integer (default 10, check 0–60) + `team_members` table with RLS; applied via "Repair schema" after deploy (fetches the repo SQL)
+- chore: `/api/data` — `team_members` whitelisted (writes admin-only) and `close_after` added to the `ads` column whitelist
+- chore: AdSlot — `closeIn` countdown state (1 s interval) gates the X button and the backdrop click; editors persist `close_after` (clamped 0–60)
+- chore: i18n — +87 keys × 8 languages (docs sections ×50 + team ×16 + FAQ ×20 + ads timer ×3...); FAQ content lives in `src/lib/i18n/faq-data.ts` (per-language objects, fallback to PT); i18n-check 0 missing
+- chore: bump 2.68.0 (android-versionCode 26800)
+
 ## [v2.67.0] — 2026-09-30
 
 ### New — Lote V (2nd generation, complete) + deep documentation with step-by-step tutorials (owner request)

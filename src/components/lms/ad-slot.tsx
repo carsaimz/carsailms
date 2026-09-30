@@ -288,6 +288,10 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   const [ad, setAd] = useState<Ad | null>(null)
   const [interOpen, setInterOpen] = useState(false)
   const [repOpen, setRepOpen] = useState(false)
+  // v2.68 (W-1): contagem decrescente da intersticial — o botão de fechar (e o
+  // fecho pelo fundo) só funcionam quando chega a 0 (duração configurável por
+  // anúncio: ads.close_after, predefinição 10 s; ver mapa closeTotal abaixo)
+  const [closeIn, setCloseIn] = useState(0)
   const shownFor = useRef<string | null>(null)
   // v2.63 (R-3): variante A/B escolhida — 0 = criativo A, 1 = B, … (v2.64: multi)
   const [variant, setVariant] = useState(0)
@@ -387,10 +391,21 @@ export function AdSlot({ placement, className, label = true, testid, category = 
         localStorage.setItem(dayKey, String(Number(localStorage.getItem(dayKey) || 0) + 1))
       } catch { /* ignora */ }
       setInterOpen(true)
+      // v2.68 (W-1): arranca a contagem até o fecho (clamp 0–60 s)
+      const ca = Math.max(0, Math.min(60, Math.round(Number(ad.close_after ?? 10))))
+      setCloseIn(ca)
       trackAd('ad_impression', ad.id, variant)
     }, 2500)
     return () => clearTimeout(timer)
   }, [ad, format, placement, isVip, variant])
+
+  // v2.68 (W-1): tique-taque 1×/s enquanto a intersticial estiver aberta e
+  // houver contagem — ao chegar a 0 o fecho fica disponível
+  useEffect(() => {
+    if (!interOpen || closeIn <= 0) return
+    const iv = setInterval(() => setCloseIn((n) => (n <= 1 ? 0 : n - 1)), 1000)
+    return () => clearInterval(iv)
+  }, [interOpen, closeIn])
 
   if (!ad || isVip) return null
   const slotId = testid || `ad-${placement}`
@@ -399,14 +414,16 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   // v2.63 (R-3): renderiza o criativo da variante sorteada (A/B)
   const body = <AdBody ad={creative} />
 
-  // ── INTERSTITIAL: overlay de ecrã inteiro (fecha no X ou no fundo) ──
+  // ── INTERSTITIAL: overlay de ecrã inteiro (v2.68: fecha só no FIM da
+  // contagem — X e fundo bloqueados enquanto closeIn > 0) ──
   if (format === 'interstitial') {
     if (!interOpen) return null
+    const canClose = closeIn <= 0
     return (
       <div
         className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         data-testid="ad-interstitial" data-ad-name={ad.name} role="dialog" aria-modal="true"
-        onClick={() => setInterOpen(false)}
+        onClick={() => { if (canClose) setInterOpen(false) }}
       >
         {repDlg}
         <div
@@ -414,13 +431,22 @@ export function AdSlot({ placement, className, label = true, testid, category = 
           onClick={(e) => e.stopPropagation()}
         >
           <div className="absolute top-2 left-2 z-10"><AdChip /></div>
-          <button
-            type="button" data-testid="ad-interstitial-close" aria-label={t('ads.close')} title={t('ads.close')}
-            onClick={() => setInterOpen(false)}
-            className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-black/45 text-white/90 hover:bg-black/70 flex items-center justify-center"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {canClose ? (
+            <button
+              type="button" data-testid="ad-interstitial-close" aria-label={t('ads.close')} title={t('ads.close')}
+              onClick={() => setInterOpen(false)}
+              className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-black/45 text-white/90 hover:bg-black/70 flex items-center justify-center"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <span
+              data-testid="ad-interstitial-countdown" aria-live="polite"
+              className="absolute top-2 right-2 z-10 h-8 px-3 rounded-full bg-black/45 text-white/90 text-xs font-semibold flex items-center justify-center tabular-nums"
+            >
+              {t('ads.closeIn').replace('{n}', String(closeIn))}
+            </span>
+          )}
           <div className="p-5 pt-9" onClick={() => trackAd('ad_click', ad.id, variant)}>
             {body}
           </div>

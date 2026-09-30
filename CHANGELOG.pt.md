@@ -1,3 +1,20 @@
+## [v2.68.0] — 2026-09-30
+
+### Novo — Lote W (2.ª geração): duração da intersticial, equipa do projecto, FAQ pesquisável e documentação exaustiva (pedidos do dono)
+- feat: **duração da intersticial (W-1)** — a intersticial de ecrã inteiro passa a ter CONTAGEM: o botão de fechar (e o fecho pelo fundo) só aparece no fim do timer; chip "Fechar em {n}s" mostra os segundos restantes; a duração é por anúncio (`ads.close_after`, predefinição 10 s, 0 = imediato, 10–15 s recomendado) com o campo "Segundos até fechar" no editor do admin E do parceiro; selo com `aria-live` para leitores de ecrã
+- feat: **gestão da equipa do projecto (W-2)** — nova tabela `team_members` (nome, cargo, bio, foto, e-mail, website, LinkedIn, GitHub, X, Instagram, ordem, visível) com RLS (leitura pública, escrita admin); novo cartão "Equipa do projecto" no admin (CRUD com upload de foto e redes sociais); nova secção EQUIPA na página Sobre com cartões (avatar/iniciais) e botões sociais — escondida quando vazia
+- feat: **FAQ pesquisável (W-3)** — nova página pública /faq com 21 perguntas em 7 categorias (conta e acesso, cursos e estudo, pagamentos e VIP, certificados, comunidade, parceiros e patrocínio, apps/segurança/apoio): pesquisa no cliente que ignora acentos, chips de categoria com contagens, respostas em acordeão e CTA de apoio; navegação no rodapé e sidebar, sitemap e meta SEO
+- feat: **DOCUMENTAÇÃO EXAUSTIVA (pedido: "informação completa sobre a plataforma, cada área, cada funcionalidade, cada ferramenta, instruções/tutoriais completos para tudo o que os utilizadores precisam saber")** — as guias crescem de 72 para 97 secções: plataforma +5 (área do estudante, área do formador, instituições/patrocinadores/parceiros, FAQ e apoio, equipa e transparência), estudante +4 (tutorial calendário/WebCal, tutorial caderno/Q&A/avaliações, pódio/desafios/metas, perfil/VIP/preferências), formador +5 (tutorial sílabas e módulos, tutorial backup e duplicação, trabalhos e rubricas, relatórios por aula, venda de materiais), institucional +2 (tutorial criar organização, desafios de turma), patrocinador +2 (tutorial tornar-se patrocinador, reconhecimento e relatórios), parceiro +2 (tutorial da candidatura ao 1.º anúncio, duração da intersticial e boas práticas), doações +1 (doar passo a passo), ferramentas +1 (fluxo de estudo recomendado), funcionalidades +3 (FAQ, equipa e transparência, novidades e versões) — corpos multi-linha viram passos numerados
+- fix: **declarações da AuthPage reparadas** — três declarações `useState` corrompidas (`const ode, setMode]`, `const faStep`, `const faCode`) partilhavam a compilação; restauradas para `const [mode, setMode]`, `const [mfaStep, setMfaStep]`, `const [mfaCode, setMfaCode]`
+- chore: higiene do repositório — ficheiros de log acidentais `3111`/`3222` removidos do git e a pasta local legada `upload/` (backup PHP antigo com imagens) limpa; o repositório em si tem ZERO imagens de pré-visualização (verificado em main e em todas as branches remotas)
+
+### Técnica
+- chore: schema v2.68 — `ads.close_after` integer (predefinição 10, check 0–60) + tabela `team_members` com RLS; aplica-se com "Reparar schema" após o deploy (busca o SQL do repo)
+- chore: `/api/data` — `team_members` na whitelist (escrita só admin) e `close_after` na whitelist de colunas de `ads`
+- chore: AdSlot — estado `closeIn` (intervalo de 1 s) porta o botão X e o clique no fundo; os editores persistem `close_after` (limite 0–60)
+- chore: i18n — +87 chaves × 8 línguas (secções docs ×50 + equipa ×16 + FAQ ×20 + timer dos anúncios ×3…); o conteúdo do FAQ vive em `src/lib/i18n/faq-data.ts` (objectos por língua, fallback PT); i18n-check 0 em falta
+- chore: bump 2.68.0 (android-versionCode 26800)
+
 ## [v2.67.0] — 2026-09-30
 
 ### Novo — Lote V (2.ª geração, completo) + documentação profunda com tutoriais passo-a-passo (pedido do dono)

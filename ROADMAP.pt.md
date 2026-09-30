@@ -12,6 +12,15 @@
 
 ## ✅ Concluído / Completed
 
+### v2.68 — Lote W (2.ª geração) completo: duração da intersticial, equipa do projecto, FAQ pesquisável e documentação exaustiva (2026-09-30)
+- [x] **Duração da intersticial (W-1)**: o botão de fechar (e o fundo) só aparece no FIM da contagem — chip "Fechar em {n}s" com `aria-live`; duração por anúncio `ads.close_after` (predefinição 10 s, 0 = imediato, 10–15 s recomendado); campo "Segundos até fechar" no editor do admin E do parceiro
+- [x] **Equipa do projecto (W-2)**: tabela `team_members` (nome, cargo, bio, foto, e-mail, website, LinkedIn, GitHub, X, Instagram, ordem, visível) com RLS; CRUD no admin ("Equipa do projecto") com upload de foto; secção EQUIPA na página Sobre com cartões e botões sociais (escondida se vazia)
+- [x] **FAQ pesquisável (W-3)**: página pública /faq com 21 perguntas × 7 categorias (conta, cursos, pagamentos/VIP, certificados, comunidade, parceiros, apps/segurança/apoio); pesquisa que ignora acentos no idioma activo, chips com contagens, acordeão, CTA apoio; rodapé + sidebar + sitemap + meta SEO
+- [x] **Documentação exaustiva (pedido do dono)**: 72 → 97 secções — plataforma +5, estudante +4, formador +5, institucional +2, patrocinador +2, parceiro +2, doações +1, ferramentas +1, funcionalidades +3; tutoriais completos (calendário/WebCal, caderno/Q&A, sílabas/módulos, backup/duplicação, organização, patrocinador, 1.º anúncio, doação, fluxo de estudo) com passos numerados
+- [x] **FIX AuthPage**: três declarações `useState` corrompidas (`const ode, setMode]`, `const faStep`, `const faCode`) restauradas — a compilação volta a passar
+- [x] **Higiene**: logs acidentais `3111`/`3222` removidos do git; pasta local legada `upload/` limpa — repositório com ZERO imagens de pré-visualização (verificado em todas as branches)
+- [x] i18n: +87 chaves × 8 idiomas (docs ×50, equipa ×17, FAQ ×16, anúncios ×3, n.faq) + FAQ em `faq-data.ts` — 0 em falta
+
 ### v2.67 — Lote V (2.ª geração) completo: relatório mensal por e-mail, checkboxes de categoria, A/B no admin, guia por curso e tour da documentação + DOCUMENTAÇÃO PROFUNDA com tutoriais (2026-09-30)
 - [x] **Relatório mensal do parceiro por e-mail (V-1)**: cron `?mode=monthly` (dia 1, 07:30 UTC) com o mês anterior completo delimitado; e-mail SMTP com a tabela completa do mês (por anúncio + TOTAL + valor simulado CPM 50 MT); nova preferência "Mensal (só o resumo do mês)" no painel do parceiro
 - [x] **Múltiplas selecções visuais de categoria (V-2)**: grelha de checkboxes no editor do parceiro E do admin (além dos chips); `ad_stats` devolve `target_categories` e o RANKING do parceiro/admin mostra as categorias-alvo de cada anúncio

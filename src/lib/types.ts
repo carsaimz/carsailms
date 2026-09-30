@@ -498,6 +498,9 @@ export interface Ad {
   // (índice 0 = A, 1 = B, …; null = teste a decorrer)
   ab_weight?: number | null
   winner_variant?: number | null
+  // v2.68 (W-1): segundos até o botão de fechar da intersticial aparecer
+  // (0 = fechar de imediato; predefinição 10; editor permite 5–15)
+  close_after?: number | null
   created_at?: string
 }
 

@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.68 — Lote W (2nd generation) complete: interstitial duration, project team, searchable FAQ and exhaustive documentation (2026-09-30)
+- [x] **Interstitial duration (W-1)**: the close button (and backdrop) only appears at the END of the countdown — "Close in {n}s" chip with `aria-live`; per-ad `ads.close_after` (default 10 s, 0 = immediate, 10–15 s recommended); "Seconds until close" field in the admin AND partner editors
+- [x] **Project team (W-2)**: `team_members` table (name, role, bio, photo, e-mail, website, LinkedIn, GitHub, X, Instagram, order, visible) with RLS; admin CRUD ("Project team") with photo upload; TEAM section on the About page with cards and social buttons (hidden when empty)
+- [x] **Searchable FAQ (W-3)**: public /faq page with 21 questions × 7 categories (account, courses, payments/VIP, certificates, community, partners, apps/security/support); accent-insensitive search in the active language, chips with counts, accordion, support CTA; footer + sidebar + sitemap + SEO meta
+- [x] **Exhaustive documentation (owner request)**: 72 → 97 sections — platform +5, student +4, instructor +5, institutional +2, sponsor +2, partner +2, donations +1, tools +1, features +3; full tutorials (calendar/WebCal, notebook/Q&A, syllabi/modules, backup/duplication, organisation, sponsor, first ad, donating, study flow) with numbered steps
+- [x] **FIX AuthPage**: three corrupted `useState` declarations (`const ode, setMode]`, `const faStep`, `const faCode`) restored — the build passes again
+- [x] **Hygiene**: accidental logs `3111`/`3222` removed from git; legacy local `upload/` folder cleaned — repository with ZERO preview images (verified across all branches)
+- [x] i18n: +87 keys × 8 languages (docs ×50, team ×17, FAQ ×16, ads ×3, n.faq) + FAQ content in `faq-data.ts` — 0 missing
+
 ### v2.67 — Lote V (2nd generation) complete: monthly report by e-mail, category checkboxes, A/B in the admin, per-course guide and documentation tour + DEEP documentation with tutorials (2026-09-30)
 - [x] **Monthly partner report by e-mail (V-1)**: `?mode=monthly` cron (1st, 07:30 UTC) covering the complete previous month; SMTP e-mail with the full month table (per ad + TOTAL + simulated CPM 50 MT value); new "Monthly (month summary only)" preference in the partner panel
 - [x] **Visual multi-select for categories (V-2)**: checkbox grid in the partner AND admin editors (besides the chips); `ad_stats` returns `target_categories` and the partner/admin RANKING shows each ad's target categories

@@ -75,6 +75,7 @@ interface PartnerAd {
   // v2.66 (U-3): segmentação por categoria (nomes separados por vírgula)
   target_categories?: string | null
   frequency_cap?: number | null
+  close_after?: number | null
   ab_weight?: number | null
   winner_variant?: number | null
   created_at: string
@@ -194,7 +195,7 @@ export function PartnerAds() {
   const [busy, setBusy] = useState(false)
   // v2.61 (Lote P-2): peso de rotação + período da campanha no editor
   // v2.64 (S): segmentação + cap da intersticial + A/B MULTI (lista de variantes)
-  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; frequency_cap: string; target_langs: string; target_countries: string; device: string; cats: string; abw: string; vlist: { content: string; link: string; weight: string }[] } | null>(null)
+  const [editing, setEditing] = useState<{ id?: string; name: string; placement: string; format: string; kind: string; content: string; link_url: string; priority: number; starts_at: string; ends_at: string; impressions_goal: string; frequency_cap: string; close_after: string; target_langs: string; target_countries: string; device: string; cats: string; abw: string; vlist: { content: string; link: string; weight: string }[] } | null>(null)
   // v2.65 (T-3): pré-visualização segmentada — simula o que um visitante vê
   const [segLang, setSegLang] = useState('*')
   const [segCountry, setSegCountry] = useState('')
@@ -352,6 +353,8 @@ export function PartnerAds() {
           impressions_goal: editing.impressions_goal ? Math.max(1, Math.round(Number(editing.impressions_goal) || 0)) || null : null,
           // v2.64 (S-2): limite diário da intersticial (0 = sem limite)
           frequency_cap: Math.max(0, Math.round(Number(editing.frequency_cap) || 0)),
+          // v2.68 (W-1): segundos até o botão de fechar da intersticial aparecer
+          close_after: Math.max(0, Math.min(60, Math.round(Number(editing.close_after) || 0))),
           // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
           target_langs: editing.target_langs.trim(),
           target_countries: editing.target_countries.trim().toUpperCase(),
@@ -396,7 +399,7 @@ export function PartnerAds() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-sky-500" /> {t('pt.adsTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pt.adsSub')}</p>
         </div>
-        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', cats: '', abw: '1', vlist: [] }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
+        <Button onClick={() => { setEditing({ name: '', placement: 'blog_top', format: 'banner', kind: 'html', content: '', link_url: '', priority: 5, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', close_after: '10', target_langs: '', target_countries: '', device: '', cats: '', abw: '1', vlist: [] }); setDlg(true) }} disabled={atLimit} data-testid="partner-ad-new">
           <Plus className="w-4 h-4 mr-1.5" /> {t('pt.newAd')}
         </Button>
       </div>
@@ -784,7 +787,7 @@ export function PartnerAds() {
                       {a.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
                   )}
-                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const a2 = a; setEditing({ id: a2.id, name: a2.name, placement: a2.placement, format: a2.format || 'banner', kind: a2.kind, content: a2.content, link_url: a2.link_url || '', priority: Number(a2.priority) || 0, starts_at: a2.starts_at ? String(a2.starts_at).slice(0, 16) : '', ends_at: a2.ends_at ? String(a2.ends_at).slice(0, 16) : '', impressions_goal: a2.impressions_goal ? String(a2.impressions_goal) : '', frequency_cap: String(a2.frequency_cap ?? 0), target_langs: a2.target_langs || '', target_countries: a2.target_countries || '', device: a2.target_device || '', cats: a2.target_categories || '', abw: String(a2.ab_weight ?? 1), vlist: (a2.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="w-8 h-8" onClick={() => { const a2 = a; setEditing({ id: a2.id, name: a2.name, placement: a2.placement, format: a2.format || 'banner', kind: a2.kind, content: a2.content, link_url: a2.link_url || '', priority: Number(a2.priority) || 0, starts_at: a2.starts_at ? String(a2.starts_at).slice(0, 16) : '', ends_at: a2.ends_at ? String(a2.ends_at).slice(0, 16) : '', impressions_goal: a2.impressions_goal ? String(a2.impressions_goal) : '', frequency_cap: String(a2.frequency_cap ?? 0), close_after: String(a2.close_after ?? 10), target_langs: a2.target_langs || '', target_countries: a2.target_countries || '', device: a2.target_device || '', cats: a2.target_categories || '', abw: String(a2.ab_weight ?? 1), vlist: (a2.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) }); setDlg(true) }}><Pencil className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" className="w-8 h-8 text-rose-500" onClick={() => void del(a)}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -868,6 +871,12 @@ export function PartnerAds() {
                   <Label>{t('ads.freqCap')}</Label>
                   <Input type="number" min={0} value={editing.frequency_cap} onChange={(e) => setEditing({ ...editing, frequency_cap: e.target.value })} className="mt-1" data-testid="partner-ad-freqcap" />
                   <p className="text-[10px] text-muted-foreground mt-1">{t('ads.freqCapHint')}</p>
+                </div>
+                {/* v2.68 (W-1): duração até o fecho da intersticial (5–15 s recomendado) */}
+                <div>
+                  <Label>{t('ads.closeAfter')}</Label>
+                  <Input type="number" min={0} max={60} value={editing.close_after} onChange={(e) => setEditing({ ...editing, close_after: e.target.value })} className="mt-1" data-testid="partner-ad-closeafter" />
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('ads.closeAfterHint')}</p>
                 </div>
                 <div className="self-end pb-1 text-[11px] text-muted-foreground">{t('ads.budgetNote')}</div>
               </div>

@@ -76,6 +76,7 @@ export const ADMIN_NAV = [
   { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'er.nav', path: 'admin/errors', icon: Bug },
+  { key: 'tm.title', path: 'admin/team', icon: Users },
   { key: 'col.title', path: 'admin/collaboration', icon: Images },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
   { key: 'n.profile', path: 'admin/profile', icon: User },
@@ -3640,7 +3641,7 @@ export function TestimonialsAdmin() {
           <TabsTrigger value="rejected">{t('s.rejected')} ({items.filter((x) => x.status === 'rejected').length})</TabsTrigger>
         </TabsList>
       </Tabs>
-      {list.length === 0 ? <Empty icon={MessageSquareQuote} title={t('tm.empty')} /> : (
+      {list.length === 0 ? <Empty icon={MessageSquareQuote} title={t('team.empty')} /> : (
         <div className="space-y-3">
           {list.map((row) => (
             <Card key={row.id} className="py-0"><CardContent className="p-4 space-y-2">
@@ -3668,6 +3669,161 @@ export function TestimonialsAdmin() {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ─── v2.68 (W-2): Equipa do projecto (cargos, bio e redes sociais) ────────
+// CRUD completo; a secção pública vive na página Sobre (public.tsx).
+interface TeamMemberRow {
+  id: string; name: string; role_title: string; bio: string
+  photo_base64?: string | null; email: string; website: string
+  linkedin: string; github: string; x_url: string; instagram: string
+  sort_order: number; is_active: boolean; created_at?: string
+}
+
+const EMPTY_MEMBER = { name: '', role_title: '', bio: '', photo_base64: '' as string | '', email: '', website: '', linkedin: '', github: '', x_url: '', instagram: '', sort_order: 0, is_active: true }
+
+export function TeamAdmin() {
+  const { t } = useI18n()
+  const [items, setItems] = useState<TeamMemberRow[] | null>(null)
+  const [edit, setEdit] = useState<typeof EMPTY_MEMBER & { id?: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [dlg, setDlg] = useState(false)
+
+  const load = useCallback(() => {
+    api.data<TeamMemberRow[]>({ op: 'select', table: 'team_members', order: { col: 'sort_order', ascending: true }, limit: 100 })
+      .then((r) => setItems(r.data || [])).catch(() => setItems([]))
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!edit || !edit.name.trim()) return toast.error(t('c.error'))
+    setBusy(true)
+    try {
+      const payload = {
+        name: edit.name.trim(), role_title: edit.role_title.trim(), bio: edit.bio.trim(),
+        photo_base64: edit.photo_base64 || null,
+        email: edit.email.trim(), website: edit.website.trim(),
+        linkedin: edit.linkedin.trim(), github: edit.github.trim(),
+        x_url: edit.x_url.trim(), instagram: edit.instagram.trim(),
+        sort_order: Math.max(0, Math.round(Number(edit.sort_order) || 0)), is_active: edit.is_active,
+      }
+      if (edit.id) await api.data({ op: 'update', table: 'team_members', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload })
+      else await api.data({ op: 'insert', table: 'team_members', payload })
+      toast.success(t('c.saved')); setDlg(false); setEdit(null); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
+  }
+  const del = async (row: TeamMemberRow) => {
+    if (!(await askConfirm({ message: t('c.confirmDelete') }))) return
+    try { await api.data({ op: 'delete', table: 'team_members', filters: [{ op: 'eq', col: 'id', val: row.id }] }); load() }
+    catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
+
+  if (!items) return <Loading />
+  const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || '?'
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-team">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('team.adminTitle')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('team.adminSub')}</p>
+        </div>
+        <Button onClick={() => { setEdit({ ...EMPTY_MEMBER }); setDlg(true) }} data-testid="team-new">
+          <Plus className="w-4 h-4 mr-1.5" /> {t('team.new')}
+        </Button>
+      </div>
+      {items.length === 0 ? <Empty icon={Users} title={t('team.empty')} /> : (
+        <div className="space-y-3">
+          {items.map((m) => (
+            <Card key={m.id} className="py-0"><CardContent className="p-4 flex items-start gap-3">
+              {m.photo_base64
+                ? <img src={m.photo_base64} alt={m.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
+                : <span className="w-12 h-12 rounded-full bg-orange-500/15 text-orange-600 font-bold text-sm flex items-center justify-center shrink-0">{initials(m.name)}</span>}
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-sm">{m.name} {!m.is_active && <Badge variant="secondary" className="ml-1 text-[10px]">{t('s.inactive')}</Badge>}</p>
+                <p className="text-xs text-orange-600 font-medium">{m.role_title || '—'}</p>
+                {m.bio && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{m.bio}</p>}
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
+                  {m.email && <span>{m.email}</span>}
+                  {m.website && <span className="truncate max-w-40">{m.website}</span>}
+                  {m.linkedin && <span>LinkedIn</span>}
+                  {m.github && <span>GitHub</span>}
+                  {m.x_url && <span>X</span>}
+                  {m.instagram && <span>Instagram</span>}
+                </div>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button size="icon" variant="ghost" onClick={() => { setEdit({ id: m.id, name: m.name, role_title: m.role_title, bio: m.bio, photo_base64: m.photo_base64 || '', email: m.email, website: m.website, linkedin: m.linkedin, github: m.github, x_url: m.x_url, instagram: m.instagram, sort_order: m.sort_order, is_active: m.is_active }); setDlg(true) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(m)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </CardContent></Card>
+          ))}
+        </div>
+      )}
+      <Dialog open={dlg} onOpenChange={setDlg}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{edit?.id ? t('team.edit') : t('team.new')}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <div>
+                <Label>{t('team.name')} *</Label>
+                <Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="mt-1.5" data-testid="team-name" />
+              </div>
+              <div>
+                <Label>{t('team.roleTitle')}</Label>
+                <Input value={edit.role_title} onChange={(e) => setEdit({ ...edit, role_title: e.target.value })} className="mt-1.5" placeholder={t('team.rolePh')} data-testid="team-role" />
+              </div>
+              <div>
+                <Label>{t('team.bio')}</Label>
+                <Textarea rows={3} value={edit.bio} onChange={(e) => setEdit({ ...edit, bio: e.target.value })} className="mt-1.5" data-testid="team-bio" />
+              </div>
+              <div>
+                <Label>{t('team.photo')}</Label>
+                <Input type="file" accept="image/*" className="mt-1.5" onChange={(e) => { const f = e.target.files?.[0]; if (f) fileToBase64(f, 512).then((b64) => setEdit({ ...edit, photo_base64: b64 })).catch(() => toast.error(t('c.error'))) }} data-testid="team-photo" />
+                {edit.photo_base64 && <img src={edit.photo_base64} alt="" className="w-16 h-16 rounded-full object-cover mt-2" />}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>{t('team.email')}</Label>
+                  <Input type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} className="mt-1.5" />
+                </div>
+                <div>
+                  <Label>{t('team.website')}</Label>
+                  <Input value={edit.website} onChange={(e) => setEdit({ ...edit, website: e.target.value })} className="mt-1.5" placeholder="https://…" dir="ltr" />
+                </div>
+                <div>
+                  <Label>LinkedIn</Label>
+                  <Input value={edit.linkedin} onChange={(e) => setEdit({ ...edit, linkedin: e.target.value })} className="mt-1.5" dir="ltr" placeholder="https://linkedin.com/in/…" />
+                </div>
+                <div>
+                  <Label>GitHub</Label>
+                  <Input value={edit.github} onChange={(e) => setEdit({ ...edit, github: e.target.value })} className="mt-1.5" dir="ltr" placeholder="https://github.com/…" />
+                </div>
+                <div>
+                  <Label>X (Twitter)</Label>
+                  <Input value={edit.x_url} onChange={(e) => setEdit({ ...edit, x_url: e.target.value })} className="mt-1.5" dir="ltr" placeholder="https://x.com/…" />
+                </div>
+                <div>
+                  <Label>Instagram</Label>
+                  <Input value={edit.instagram} onChange={(e) => setEdit({ ...edit, instagram: e.target.value })} className="mt-1.5" dir="ltr" placeholder="https://instagram.com/…" />
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div>
+                  <Label>{t('team.sort')}</Label>
+                  <Input type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} className="mt-1.5 w-24" />
+                </div>
+                <label className="flex items-center gap-2 mt-4 text-sm">
+                  <Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} />
+                  {t('team.active')}
+                </label>
+              </div>
+              <Button className="w-full" onClick={save} disabled={busy} data-testid="team-save">{busy ? t('c.saving') : t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

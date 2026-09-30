@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -95,6 +95,7 @@ export function Header() {
     { key: 'n.testimonials', path: 'testimonials' },
     { key: 'n.partners', path: 'partners' },
     { key: 'n.donate', path: 'donate' },
+    { key: 'n.faq', path: 'faq' },
     { key: 'n.about', path: 'about' },
     { key: 'n.contact', path: 'contact' },
   ]
@@ -111,6 +112,7 @@ export function Header() {
     { key: 'n.donate', path: 'donate', Icon: Heart },
     { key: 'n.blog', path: 'blog', Icon: Newspaper },
     { key: 'n.becomeInstructor', path: 'become-instructor', Icon: GraduationCap },
+    { key: 'n.faq', path: 'faq', Icon: MessageCircleQuestion },
     { key: 'n.about', path: 'about', Icon: Info },
     { key: 'n.contact', path: 'contact', Icon: Mail },
     { key: 'n.terms', path: 'terms', Icon: ScrollText },
@@ -228,7 +230,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.67.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.68.0</p>
       </div>
     </div>
   )
@@ -390,7 +392,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.67.0</span>
+              <span>Carsai LMS v2.68.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

@@ -25,15 +25,19 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 const DOCS_TABS = [
-  { key: 'platform', n: 7, Icon: Globe2, ring: 'bg-orange-500/10 text-orange-600' },
-  { key: 'student', n: 9, Icon: GraduationCap, ring: 'bg-sky-500/10 text-sky-600' },
-  { key: 'instructor', n: 9, Icon: Presentation, ring: 'bg-violet-500/10 text-violet-600' },
-  { key: 'institutional', n: 6, Icon: Building2, ring: 'bg-emerald-500/10 text-emerald-600' },
-  { key: 'sponsor', n: 6, Icon: HeartHandshake, ring: 'bg-rose-500/10 text-rose-600' },
-  { key: 'partner', n: 10, Icon: Megaphone, ring: 'bg-amber-500/10 text-amber-600' },
-  { key: 'donations', n: 5, Icon: Heart, ring: 'bg-red-500/10 text-red-600' },
-  { key: 'tools', n: 9, Icon: Wrench, ring: 'bg-teal-500/10 text-teal-600' },
-  { key: 'features', n: 9, Icon: Sparkles, ring: 'bg-indigo-500/10 text-indigo-600' },
+  // v2.68 (Lote W): guias aprofundadas — cada área agora com tutorial completo
+  // (plataforma 12 · estudante 13 · formador 14 · institucional 8 ·
+  // patrocinador 8 · parceiro 12 · doações 6 · ferramentas 10 ·
+  // funcionalidades 12 · cursos 2) — 97 secções no total.
+  { key: 'platform', n: 12, Icon: Globe2, ring: 'bg-orange-500/10 text-orange-600' },
+  { key: 'student', n: 13, Icon: GraduationCap, ring: 'bg-sky-500/10 text-sky-600' },
+  { key: 'instructor', n: 14, Icon: Presentation, ring: 'bg-violet-500/10 text-violet-600' },
+  { key: 'institutional', n: 8, Icon: Building2, ring: 'bg-emerald-500/10 text-emerald-600' },
+  { key: 'sponsor', n: 8, Icon: HeartHandshake, ring: 'bg-rose-500/10 text-rose-600' },
+  { key: 'partner', n: 12, Icon: Megaphone, ring: 'bg-amber-500/10 text-amber-600' },
+  { key: 'donations', n: 6, Icon: Heart, ring: 'bg-red-500/10 text-red-600' },
+  { key: 'tools', n: 10, Icon: Wrench, ring: 'bg-teal-500/10 text-teal-600' },
+  { key: 'features', n: 12, Icon: Sparkles, ring: 'bg-indigo-500/10 text-indigo-600' },
   { key: 'courses', n: 2, Icon: Library, ring: 'bg-blue-500/10 text-blue-600' },
 ] as const
 

@@ -48,7 +48,7 @@ const AD_FORMATS: { key: AdFormat; keyI18n: string }[] = [
   { key: 'native', keyI18n: 'ads.formatNative' },
 ]
 
-const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', target_langs: '', target_countries: '', device: '', cats: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
+const EMPTY_AD = { name: '', placement: 'home_top', kind: 'html' as Ad['kind'], format: 'banner' as AdFormat, content: '', link_url: '', is_active: true, priority: 0, starts_at: '', ends_at: '', impressions_goal: '', frequency_cap: '0', close_after: '10', target_langs: '', target_countries: '', device: '', cats: '', abw: '1', vlist: [] as { content: string; link: string; weight: string }[] }
 
 // v2.64 (S-4): letra da variante — 0 = A, 1 = B, … 19 = T
 const vLabel = (k: string | number) => { const i = Number(k) || 0; return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : String(i + 1) }
@@ -166,6 +166,8 @@ export function AdsAdmin() {
         impressions_goal: form.impressions_goal ? (Math.max(1, Math.round(Number(form.impressions_goal) || 0)) || null) : null,
         // v2.64 (S-2): limite diário da intersticial (0 = sem limite)
         frequency_cap: Math.max(0, Math.round(Number(form.frequency_cap) || 0)),
+        // v2.68 (W-1): segundos até o botão de fechar da intersticial aparecer
+        close_after: Math.max(0, Math.min(60, Math.round(Number(form.close_after) || 0))),
         // v2.64 (S-1): segmentação por idioma/país (vazio = todos)
         target_langs: form.target_langs.trim(),
         target_countries: form.target_countries.trim().toUpperCase(),
@@ -352,7 +354,7 @@ export function AdsAdmin() {
                 </div>
                 <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', cats: (ad as { target_categories?: string | null }).target_categories || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
+                  <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), close_after: String((ad as { close_after?: number | null }).close_after ?? 10), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', cats: (ad as { target_categories?: string | null }).target_categories || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(ad.id)} aria-label={t('c.delete')}>
@@ -456,6 +458,12 @@ export function AdsAdmin() {
                 <Label>{t('ads.freqCap')}</Label>
                 <Input type="number" min={0} value={form.frequency_cap} onChange={(e) => setForm({ ...form, frequency_cap: e.target.value })} className="mt-1.5" data-testid="admin-ad-freqcap" />
                 <p className="text-[10px] text-muted-foreground mt-1">{t('ads.freqCapHint')}</p>
+              </div>
+              {/* v2.68 (W-1): duração até o fecho da intersticial (5–15 s recomendado) */}
+              <div>
+                <Label>{t('ads.closeAfter')}</Label>
+                <Input type="number" min={0} max={60} value={form.close_after} onChange={(e) => setForm({ ...form, close_after: e.target.value })} className="mt-1.5" data-testid="admin-ad-closeafter" />
+                <p className="text-[10px] text-muted-foreground mt-1">{t('ads.closeAfterHint')}</p>
               </div>
             </div>
             {/* v2.64 (S-1): segmentação por idioma/país — vazio = servir a todos */}

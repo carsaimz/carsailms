@@ -5,7 +5,7 @@ import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
-  Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass,
+  Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -1002,6 +1002,66 @@ export function PostDetailPage({ id }: { id: string }) {
 // ─────────────────────────────────────────────────────────────
 // Sobre / Contacto / Termos / Privacidade / Virar formador
 // ─────────────────────────────────────────────────────────────
+// ─── v2.68 (W-2): Equipa do projecto (secção pública na página Sobre) ──
+interface TeamMember {
+  id: string; name: string; role_title: string; bio: string
+  photo_base64?: string | null; email: string; website: string
+  linkedin: string; github: string; x_url: string; instagram: string
+  sort_order: number; is_active: boolean
+}
+
+export function TeamSection() {
+  const { t } = useI18n()
+  const [team, setTeam] = useState<TeamMember[] | null>(null)
+  useEffect(() => {
+    api.data<TeamMember[]>({ op: 'select', table: 'team_members', order: { col: 'sort_order', ascending: true }, limit: 50 })
+      .then((r) => setTeam((r.data || []).filter((x) => x.is_active))).catch(() => setTeam([]))
+  }, [])
+  if (team === null) {
+    return <div className="mt-12 flex justify-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
+  }
+  if (!team.length) return null
+  const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || '?'
+  const social = (m: TeamMember) => [
+    { on: !!m.email, href: m.email.startsWith('mailto:') ? m.email : `mailto:${m.email}`, Icon: Mail, label: 'E-mail' },
+    { on: !!m.website, href: m.website, Icon: Globe, label: 'Website' },
+    { on: !!m.linkedin, href: m.linkedin, Icon: Linkedin, label: 'LinkedIn' },
+    { on: !!m.github, href: m.github, Icon: GithubIcon, label: 'GitHub' },
+    { on: !!m.x_url, href: m.x_url, Icon: Twitter, label: 'X' },
+    { on: !!m.instagram, href: m.instagram, Icon: Instagram, label: 'Instagram' },
+  ].filter((s) => s.on)
+  return (
+    <div className="mt-12" data-testid="about-team">
+      <h2 className="text-xl font-semibold mb-1.5">{t('team.title')}</h2>
+      <p className="text-sm text-muted-foreground mb-5">{t('team.sub')}</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {team.map((m) => (
+          <Card key={m.id} className="py-0"><CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              {m.photo_base64
+                ? <img src={m.photo_base64} alt={m.name} className="w-14 h-14 rounded-full object-cover shrink-0" />
+                : <span className="w-14 h-14 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center shrink-0">{initials(m.name)}</span>}
+              <div className="min-w-0">
+                <p className="font-semibold text-sm">{m.name}</p>
+                <p className="text-xs text-orange-600 font-medium">{m.role_title || t('team.member')}</p>
+                {m.bio && <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{m.bio}</p>}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {social(m).map(({ href, Icon: I, label }, i) => (
+                <a key={i} href={href} target="_blank" rel="noreferrer" aria-label={`${label} · ${m.name}`} title={label}
+                  className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:bg-orange-500/15 hover:text-orange-600 transition-colors">
+                  <I className="w-3.5 h-3.5" />
+                </a>
+              ))}
+            </div>
+          </CardContent></Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function AboutPage() {
   const { t } = useI18n()
   const { settings, navigate } = useApp()
@@ -1065,6 +1125,8 @@ export function AboutPage() {
           </div>
         ))}
       </div>
+      {/* v2.68 (W-2): Equipa do projecto — cargos, bio e redes sociais */}
+      <TeamSection />
       {/* Pagamentos */}
       <h2 className="text-xl font-semibold mt-12 mb-4">{t('ad.paymentMethods')}</h2>
       <div className="flex flex-wrap gap-2">

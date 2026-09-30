@@ -56,6 +56,10 @@ const STATIC_META: Record<string, { title: string; description: string }> = {
     title: 'Sobre nós — Carsai LMS',
     description: 'Conhece a Carsai Mozambique — a missão, a equipa e a história por trás da plataforma de formação online.',
   },
+  faq: {
+    title: 'Perguntas frequentes — Carsai LMS',
+    description: 'FAQ pesquisável: conta e login, cursos, pagamentos M-Pesa e e-Mola, certificados, comunidade, parceiros, apps e suporte — respostas rápidas para tudo.',
+  },
   contact: {
     title: 'Contacto — Carsai LMS',
     description: 'Fala connosco: suporte, parcerias e imprensa. Respondemos em português, inglês e outras línguas da plataforma.',

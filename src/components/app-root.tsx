@@ -20,6 +20,7 @@ import {
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
   RankingPage, VerifyPage,
 } from '@/components/views/public'
+import { FaqPage } from '@/components/views/faq'
 import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
@@ -49,7 +50,7 @@ import {
 import {
   ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
   CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, AdminMessages, BulkEnrollPage, MeritAdmin, BrandLogosAdmin,
+  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, AdminMessages, BulkEnrollPage, MeritAdmin, BrandLogosAdmin, TeamAdmin,
   InstructorsAdmin, AchievementsAdmin, QAModerationPage,
 } from '@/components/views/admin'
 // v2.34: áreas da instituição e do parceiro
@@ -248,6 +249,8 @@ function Router() {
       case 'blog': return <BlogPage />
       case 'post': return <PostDetailPage id={q.id || ''} />
       case 'about': return <AboutPage />
+      // v2.68 (W-3): FAQ completo e pesquisavel
+      case 'faq': return <FaqPage />
       case 'contact': return <ContactPage />
       case 'terms': return <StaticPage kind="terms" />
       case 'privacy': return <StaticPage kind="privacy" />
@@ -367,6 +370,7 @@ function Router() {
       case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
       case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
       case 'admin/errors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ErrorsAdmin /></AreaShell></RoleGuard>
+      case 'admin/team': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TeamAdmin /></AreaShell></RoleGuard>
       case 'admin/collaboration': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BrandLogosAdmin /></AreaShell></RoleGuard>
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona

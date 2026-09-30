@@ -3569,3 +3569,45 @@ alter table courses add column if not exists show_grades_on_verify boolean not n
 -- Ex.: 'Informática, Inglês' → o anúncio só aparece em páginas dessa
 -- categoria (catálogo filtrado, página de curso, blog da categoria).
 alter table ads add column if not exists target_categories text not null default '';
+
+-- ═══ v2.68 (Lote W — 2.ª geração) ═══════════════════════════
+-- ─── W-1: intersticial com duração até poder fechar ─────────
+-- close_after: segundos até o botão de fechar aparecer (o AdSlot conta
+-- decrescente e mostra "Fechar em Ns"; fundo também só fecha no fim).
+-- 0 = fechar de imediato; 5–30 recomendado (predefinição 10 s).
+alter table ads add column if not exists close_after integer not null default 10;
+do $v268$
+begin
+  if not exists (select 1 from pg_constraint c join pg_class t on c.conrelid = t.oid
+                 where c.conname = 'ads_close_after_check' and t.relname = 'ads') then
+    alter table ads add constraint ads_close_after_check check (close_after between 0 and 60);
+  end if;
+end
+$v268$;
+
+-- ─── W-2: equipa do projecto (gestão admin + secção pública no Sobre) ──
+-- Cargo, bio e redes sociais de cada membro; leitura pública (linhas activas
+-- pela política abaixo — a ordenação is_active/sort_order é feita no cliente),
+-- escrita só admin. Redes em colunas próprias (URL completo ou @handle).
+create table if not exists team_members (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null default '',
+  role_title text not null default '',
+  bio text not null default '',
+  photo_base64 text,
+  email text not null default '',
+  website text not null default '',
+  linkedin text not null default '',
+  github text not null default '',
+  x_url text not null default '',
+  instagram text not null default '',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table team_members enable row level security;
+drop policy if exists "team_members_read" on team_members;
+create policy "team_members_read" on team_members for select using (true);
+drop policy if exists "team_members_write" on team_members;
+create policy "team_members_write" on team_members for all
+  using (public.is_admin()) with check (public.is_admin());
