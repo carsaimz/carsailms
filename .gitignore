@@ -70,3 +70,8 @@ tool-results/
 /out/
 /desktop/app/
 scripts/trilha-mobile*.png
+
+# junk logs & legacy local folders
+/3111
+/3222
+/download/
