@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.72 — Lote Z (último da 2.ª geração): leitura offline na PWA + limpeza forçada de cache antigo (2026-10-01)
+- [x] **Modo leitura offline (backlog)**: aulas de TEXTO guardáveis no dispositivo — botão «Guardar offline» na aula (student.tsx, localStorage `carsai-offline-lessons`, máx. 20 aulas com guarda de tamanho); nova página «Leitura offline» na área do estudante (student/offline) com lista, contagem, leitor do conteúdo guardado e remoção; faixa âmbar «Sem ligação» no cabeçalho das áreas a apontar para as aulas guardadas; offline.html menciona as aulas guardadas
+- [x] **Cache do service worker v2 → v3**: ao actualizar, TODAS as páginas antigas em cache são APAGADAS no dispositivo (resposta à queixa "as imagens preview ainda aparecem": o que persistia era a cache PWA no telemóvel, não o repositório nem o ambiente — ambos verificados limpos, zero imagens)
+- [x] i18n: +11 chaves `off.*` × 8 línguas (0 em falta)
+- [x] bump 2.72.0 (27200); sem schema novo
+
 ### v2.71 — Lote Y (2.ª geração): tabelas nas aulas deixam de esticar a página + auditoria nf.* continua (2026-10-01)
 - [x] **Tabelas em aulas texto/HTML (pedido: "quando têm algo como tabela acaba esticando página")**: o RichContent passa a embrulhar cada `<table>` num `.table-wrap` com scroll horizontal (`max-width: 100%`) — a tabela rola DENTRO do próprio bloco em vez de empurrar o layout; imagens/vídeos/iframe limitados a 100% da largura, células com quebra de palavra; aplica-se a aulas, descrições de trabalhos, materiais e previews públicos
 - [x] **Chaves nf.* em falta (pedido: "assunto de chaves ainda decorre, vi umas com nf.*")**: auditoria completa às notificações — o tipo `error` (levantamentos rejeitados) não existia no dicionário e aparecia cru ("nf.type.error"); adicionado `nf.type.error` ×8 línguas (Erro/Error/Error/Erreur/Fehler/خطأ/Hitilafu/错误) + selo vermelho próprio no painel do estudante; verificação estática (key-usage-check): 2463 usos únicos, 0 em falta; 95 usos dinâmicos `t(\`…\`)` com famílias cobertas

@@ -3,10 +3,12 @@
    • Offline shell: memoriza as páginas já visitadas (stale-while-revalidate),
      cache-first para ficheiros estáticos imutáveis (_next/static, icons, fonts)
      e serve /offline.html quando a rede falha e não há cópia guardada.
-     Sem telemetria. As respostas da API NUNCA são cacheadas (dados vivos). */
+     Sem telemetria. As respostas da API NUNCA são cacheadas (dados vivos).
+   v2.72 (Z): caches v2 → v3 — ao actualizar, TODAS as páginas antigas em
+   cache são apagadas (limpa conteúdo velho do dispositivo do utilizador). */
 
-const SHELL_CACHE = 'carsai-shell-v2'
-const STATIC_CACHE = 'carsai-static-v2'
+const SHELL_CACHE = 'carsai-shell-v3'
+const STATIC_CACHE = 'carsai-static-v3'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {

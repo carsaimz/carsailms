@@ -13,7 +13,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
-  Building2, Handshake, Users, UsersRound, CalendarDays,
+  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -21,6 +21,8 @@ import {
   RankingPage, VerifyPage,
 } from '@/components/views/public'
 import { FaqPage } from '@/components/views/faq'
+// v2.72 (Z): leitura offline (aulas guardadas no dispositivo)
+import { OfflineReaderPage } from '@/components/views/offline'
 import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
@@ -80,6 +82,7 @@ const STUDENT_NAV = [
   { key: 'n.friends', path: 'student/friends', icon: Users },
   { key: 'n.groups', path: 'student/groups', icon: UsersRound },
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
+  { key: 'off.title', path: 'student/offline', icon: WifiOff },
   { key: 'n.profile', path: 'student/profile', icon: User },
 ]
 
@@ -288,6 +291,8 @@ function Router() {
       case 'student/friends': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><FriendsPage /></AreaShell></RoleGuard>
       case 'student/groups': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GroupsPage /></AreaShell></RoleGuard>
       case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
+      // v2.72 (Z): leitura offline — aulas guardadas no dispositivo
+      case 'student/offline': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><OfflineReaderPage /></AreaShell></RoleGuard>
       case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
       case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
       case 'student/calendar': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentCalendarPage /></AreaShell></RoleGuard>

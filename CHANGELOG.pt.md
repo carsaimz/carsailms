@@ -1,3 +1,15 @@
+## [v2.72.0] — 2026-10-01
+
+### Novo — Lote Z (último da 2.ª geração): leitura offline na PWA + limpeza forçada da cache antiga
+- feat: **modo leitura offline (item do backlog)** — as aulas de TEXTO podem ser guardadas no dispositivo: botão «Guardar offline» na aula (verde quando já guardada, toque de novo para remover); nova página «Leitura offline» na área do estudante com a lista das aulas guardadas (curso, título, data), contagem, leitor do conteúdo e remoção; guarda no `localStorage` (máx. 20 aulas, protege contra quota); faixa âmbar «Sem ligação» no cabeçalho das áreas sempre que o dispositivo fica offline, a apontar para as aulas guardadas; página /offline.html passa a mencionar as aulas guardadas
+- fix: **imagens preview "que ainda aparecem" (esclarecido e tratado)** — verificação exaustiva: o ambiente e o repositório têm ZERO imagens (a pasta download só tem README + SQL); o que persistia era a CACHE do service worker no telemóvel (caches v2 com páginas antigas); caches v2 → **v3**: na próxima visita TODAS as páginas antigas em cache são apagadas automaticamente (o histórico de tags antigas no GitHub ≤ v2.50 continua a mostrá-las se aberto — isso é histórico do git, não ficheiros vivos)
+- chore: i18n — +11 chaves `off.*` × 8 línguas (88 entradas); i18n-check 0 em falta (3075 chaves PT)
+
+### Técnica
+- chore: sw.js — `SHELL_CACHE`/`STATIC_CACHE` v2 → v3 (a activação apaga versões antigas); comentário actualizado
+- chore: `student.tsx` exporta `readOfflineLessons`/`writeOfflineLessons`/`OfflineLesson` (partilhados com a nova vista); `app-root` regista a rota `student/offline` + item «Leitura offline» na sidebar do estudante; `area-shell` ganha detector online/offline
+- chore: bump 2.72.0 (android-versionCode 27200) — sem alterações de schema
+
 ## [v2.71.0] — 2026-10-01
 
 ### Corrigido — Lote Y (2.ª geração): tabelas nas aulas + chaves nf.* em falta

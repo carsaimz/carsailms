@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
-  Building2, Handshake,
+  Building2, Handshake, WifiOff,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -104,6 +104,15 @@ export function AreaShell({ area, items, children }: {
   // v2.18: moldura/tag equipadas + VIP (loja)
   const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
   const tag = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_tag_id) as ShopItem | undefined
+  // v2.72 (Z): aviso de sem ligação — guia para as aulas guardadas offline
+  const [offline, setOffline] = useState(false)
+  useEffect(() => {
+    const upd = () => setOffline(!navigator.onLine)
+    upd()
+    window.addEventListener('online', upd)
+    window.addEventListener('offline', upd)
+    return () => { window.removeEventListener('online', upd); window.removeEventListener('offline', upd) }
+  }, [])
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
 
   // navega e fecha o offcanvas (handler-based, sem setState em efeito)
@@ -284,6 +293,14 @@ export function AreaShell({ area, items, children }: {
           </div>
         </div>
       </header>
+
+      {/* v2.72 (Z): faixa de sem ligação — as aulas guardadas continuam legíveis */}
+      {offline && (
+        <div className="bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs px-4 py-2 flex items-center gap-2 border-b" role="status">
+          <WifiOff className="w-3.5 h-3.5 shrink-0" />
+          <span>{t('off.banner')}</span>
+        </div>
+      )}
 
       <div className="flex flex-1 min-h-[calc(100vh-4rem)]">
         {/* ── Sidebar desktop (estática) ── */}

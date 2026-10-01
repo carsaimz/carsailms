@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil,
+  Target, Pencil, WifiOff,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -381,6 +381,20 @@ async function savePdfToDevice(name: string, dataUrl: string): Promise<void> {
   })
 }
 
+// v2.72 (Z): leitura offline — aulas de TEXTO guardadas no dispositivo
+// (localStorage; o PDF já tem gravação nativa na app via cordova-plugin-file)
+export type OfflineLesson = { id: string; course: string; title: string; html: string; savedAt: number }
+const OFFLINE_LESSONS_KEY = 'carsai-offline-lessons'
+export function readOfflineLessons(): OfflineLesson[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(OFFLINE_LESSONS_KEY) || '[]')
+    return Array.isArray(v) ? v : []
+  } catch { return [] }
+}
+export function writeOfflineLessons(list: OfflineLesson[]): boolean {
+  try { localStorage.setItem(OFFLINE_LESSONS_KEY, JSON.stringify(list)); return true } catch { return false }
+}
+
 export function LearnPage({ courseId, initialLessonId }: { courseId?: string; initialLessonId?: string }) {
   const { t } = useI18n()
   const { navigate, profile, settings } = useApp()
@@ -424,6 +438,28 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [profile, courseId])
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
+  // v2.72 (Z): leitura offline — aula de texto guardada/removida no dispositivo
+  const [offSaved, setOffSaved] = useState(false)
+  useEffect(() => {
+    setOffSaved(!!lesson && readOfflineLessons().some((l) => l.id === lesson.id))
+  }, [lesson])
+  const toggleOffline = () => {
+    if (!lesson) return
+    const list = readOfflineLessons()
+    const idx = list.findIndex((l) => l.id === lesson.id)
+    if (idx >= 0) {
+      list.splice(idx, 1)
+      if (!writeOfflineLessons(list)) { toast(t('off.tooBig')); return }
+      setOffSaved(false)
+      toast(t('off.removed'))
+      return
+    }
+    if (!lesson.content || lesson.content.length > 1500000) { toast(t('off.tooBig')); return }
+    const entry: OfflineLesson = { id: lesson.id, course: data?.course.title || '', title: lesson.title, html: lesson.content, savedAt: Date.now() }
+    if (!writeOfflineLessons([entry, ...list].slice(0, 20))) { toast(t('off.tooBig')); return }
+    setOffSaved(true)
+    toast(t('off.savedToast'))
+  }
   // v2.59 (N-2): heartbeat de tempo REAL de visualização — a cada 30 s (com o
   // separador VISÍVEL) soma 30 s ao time_spent da aula; dá aos formadores tempo
   // médio e abandono reais por aula nos relatórios
@@ -834,6 +870,13 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               )}
               {(lesson.lesson_type === 'text') && (
                 <div className="p-6">
+                  {/* v2.72 (Z): guardar a aula para leitura offline */}
+                  <div className="flex justify-end mb-3">
+                    <Button size="sm" variant={offSaved ? 'secondary' : 'outline'} onClick={toggleOffline} data-testid="lesson-save-offline">
+                      {offSaved ? <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" /> : <WifiOff className="w-4 h-4 mr-1.5" />}
+                      {offSaved ? t('off.saved') : t('off.save')}
+                    </Button>
+                  </div>
                   <RichContent html={lesson.content} />
                 </div>
               )}

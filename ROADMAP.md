@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.72 — Lote Z (último da 2.ª geração): leitura offline na PWA + limpeza forçada de cache antigo (2026-10-01)
+- [x] **Modo leitura offline (backlog)**: aulas de TEXTO guardáveis no dispositivo — botão «Guardar offline» na aula (student.tsx, localStorage `carsai-offline-lessons`, máx. 20 aulas com guarda de tamanho); nova página «Leitura offline» na área do estudante (student/offline) com lista, contagem, leitor do conteúdo guardado e remoção; faixa âmbar «Sem ligação» no cabeçalho das áreas a apontar para as aulas guardadas; offline.html menciona as aulas guardadas
+- [x] **Cache do service worker v2 → v3**: ao actualizar, TODAS as páginas antigas em cache são APAGADAS no dispositivo (resposta à queixa "as imagens preview ainda aparecem": o que persistia era a cache PWA no telemóvel, não o repositório nem o ambiente — ambos verificados limpos, zero imagens)
+- [x] i18n: +11 chaves `off.*` × 8 línguas (0 em falta)
+- [x] bump 2.72.0 (27200); sem schema novo
+
 ### v2.71 — Lote Y (2nd generation): tables in lessons stop stretching the page + ongoing nf.* key audit (2026-10-01)
 - [x] **Tables in text/HTML lessons (request: "when they have something like a table it ends up stretching the page")**: RichContent now wraps every `<table>` in a `.table-wrap` with horizontal scroll (`max-width: 100%`) — the table scrolls WITHIN its block instead of pushing the layout; images/videos/iframes capped at 100% width, word-breaking cells; applies to lessons, assignment descriptions, materials and public previews
 - [x] **Missing nf.* keys (request: "the keys issue is still ongoing, I saw some with nf.*")**: full notification audit — the `error` type (rejected withdrawals) had no dictionary entry and rendered raw ("nf.type.error"); added `nf.type.error` ×8 languages + its own red badge in the student panel; static check (key-usage-check): 2463 unique usages, 0 missing; 95 dynamic `t(\`…\`)` usages with families covered

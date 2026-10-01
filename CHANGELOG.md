@@ -1,3 +1,15 @@
+## [v2.72.0] — 2026-10-01
+
+### New — Lote Z (last of the 2nd generation): PWA offline reading + forced purge of stale cache
+- feat: **offline reading mode (backlog item)** — TEXT lessons can now be saved on the device: "Save offline" button on the lesson (green when saved, tap again to remove); new "Offline reading" page in the student area listing saved lessons (course, title, date), count, content reader and removal; stored in `localStorage` (max 20 lessons, quota-protected); amber "No connection" banner on the area headers whenever the device goes offline, pointing to the saved lessons; /offline.html now mentions saved lessons
+- fix: **preview images "still appearing" (clarified and handled)** — exhaustive check: the environment and the repository have ZERO images (the download folder only has README + SQL); what persisted was the SERVICE WORKER cache on the phone (v2 caches holding old pages); caches v2 → **v3**: on the next visit ALL old cached pages are automatically purged (old GitHub tags ≤ v2.50 still show them if opened — that's git history, not live files)
+- chore: i18n — +11 `off.*` keys × 8 languages (88 entries); i18n-check 0 missing (3075 PT keys)
+
+### Technical
+- chore: sw.js — `SHELL_CACHE`/`STATIC_CACHE` v2 → v3 (activation deletes old versions); comment updated
+- chore: `student.tsx` exports `readOfflineLessons`/`writeOfflineLessons`/`OfflineLesson` (shared with the new view); `app-root` registers the `student/offline` route + "Offline reading" item in the student sidebar; `area-shell` gains an online/offline detector
+- chore: bump 2.72.0 (android-versionCode 27200) — no schema changes
+
 ## [v2.71.0] — 2026-10-01
 
 ### Fixed — Lote Y (2nd generation): lesson tables + missing nf.* keys
