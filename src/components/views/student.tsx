@@ -2343,6 +2343,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
   const { navigate } = useApp()
   const [notifs, setNotifs] = useState<(Record<string, unknown>)[] | null>(null)
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null)
+  const [onlyUnread, setOnlyUnread] = useState(false)
 
   const load = useCallback(() => {
     api.view<(Record<string, unknown>)[]>('notifications_for_me').then((r) => setNotifs(r.data || [])).catch(() => setNotifs([]))
@@ -2396,7 +2397,11 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
     : ty === 'shop' ? 'bg-violet-500/10 text-violet-600 border-violet-500/20'
     : ty === 'gamification' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
     : ty === 'referral' ? 'bg-sky-500/10 text-sky-600 border-sky-500/20'
+    : ty === 'friend_request' || ty === 'friend_accepted' ? 'bg-sky-500/10 text-sky-600 border-sky-500/20'
+    : ty === 'group' ? 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20'
     : 'bg-secondary text-secondary-foreground'
+  // v2.73: filtro «só não lidas»
+  const shown = onlyUnread ? (notifs || []).filter((n) => !n.read_at && n.user_id) : (notifs || [])
 
   return (
     <div className="max-w-3xl mx-auto space-y-4" data-testid={testid}>
@@ -2404,6 +2409,12 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
         {showTitle && <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>}
         {!showTitle && <h2 className="text-lg font-semibold">{t('n.notifications')}</h2>}
         <div className="flex items-center gap-2">
+          {/* v2.73: alternar «só não lidas» */}
+          {notifs && notifs.length > 0 && (
+            <Button variant={onlyUnread ? 'default' : 'outline'} size="sm" onClick={() => setOnlyUnread((v) => !v)} data-testid={`${testid}-only-unread`}>
+              <Eye className="w-4 h-4 mr-1.5" /> <span className="hidden sm:inline">{t('nf.onlyUnread')}</span>
+            </Button>
+          )}
           {/* v2.38: apagar todas as notificações já lidas */}
           {notifs && notifs.some((n) => n.read_at && n.user_id) && (
             <Button variant="ghost" size="sm" onClick={delRead} data-testid={`${testid}-delete-read`}>
@@ -2417,7 +2428,9 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
           )}
         </div>
       </div>
-      {!notifs ? <Loading /> : notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('nf.emptyInbox')} /> : notifs.map((n) => {
+      {!notifs ? <Loading /> : notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('nf.emptyInbox')} />
+        : shown.length === 0 ? <Empty icon={CheckCircle2} title={t('nf.emptyUnread')} />
+        : shown.map((n) => {
         const isUnread = !n.read_at && !!n.user_id
         const link = String(n.link || '')
         return (

@@ -1,3 +1,11 @@
+## [v2.73.0] — 2026-10-01
+
+### Corrigido — Lote A (1.º da 3.ª geração): auditoria de chaves dinâmicas completa + notificações sociais
+- fix: **chaves dinâmicas sem tradução (pedido: "ainda há chaves sem traduções, ex: nf.type.friend_request")** — novo script de auditoria `scripts/dynamic-key-audit.ts` cruza TODAS as famílias dinâmicas t(`…`) com os valores REAIS emitidos pelo código; 5 chaves em falta corrigidas × 8 línguas (40 entradas): `nf.type.friend_request`, `nf.type.friend_accepted` e `nf.type.group` (notificações do módulo social), `r.partner` (conversas com parceiros) e `s.confirmed` (pagamentos/doações confirmadas — apareciam a chave crua nos relatórios)
+- fix: selos das notificações sociais com COR própria — pedidos de amizade (azul céu) e grupos (índigo), em vez do estilo neutro
+- feat: **filtro «Só não lidas»** na caixa de entrada de notificações (estudante, formador e admin) — alterna a lista para mostrar apenas as não lidas, com estado vazio dedicado «Tudo lido»; etiqueta escondida em ecrãs muito estreitos para não partir o cabeçalho
+- chore: i18n — +7 chaves × 8 línguas (56 entradas); i18n-check 0 em falta (3082 chaves PT); key-usage-check 0 em falta; auditoria dinâmica 0 em falta
+
 ## [v2.72.0] — 2026-10-01
 
 ### Novo — Lote Z (último da 2.ª geração): leitura offline na PWA + limpeza forçada da cache antiga

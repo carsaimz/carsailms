@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.73 — Lote A (1.º da 3.ª geração): auditoria de chaves dinâmicas completa + notificações sociais (2026-10-01)
+- [x] **Chaves dinâmicas sem tradução (pedido: "ainda há chaves sem traduções, ex: nf.type.friend_request")**: novo script permanente `scripts/dynamic-key-audit.ts` cruza TODAS as famílias dinâmicas t(`…`) (nf.type/lty/mt.type_/shop.shape_/rarity_/kind_/anim_/wd.kind_/r./s./st./lv.) com os valores REAIS emitidos pelo código; 5 chaves em falta corrigidas ×8 línguas: `nf.type.friend_request`, `nf.type.friend_accepted`, `nf.type.group` (módulo social), `r.partner` (conversas com parceiros), `s.confirmed` (pagamentos/doações confirmadas)
+- [x] **Selos sociais com cor própria**: pedidos de amizade (azul céu) e grupos (índigo) no painel de notificações
+- [x] **Filtro «Só não lidas»** na caixa de entrada (estudante/formador/admin) com estado vazio «Tudo lido»
+- [x] i18n: +7 chaves × 8 línguas (56 entradas); i18n-check 0 em falta (3082 PT); key-usage-check 0 em falta; auditoria dinâmica 0 em falta
+- [x] bump 2.73.0 (27300); sem schema novo
+
 ### v2.72 — Lote Z (último da 2.ª geração): leitura offline na PWA + limpeza forçada de cache antigo (2026-10-01)
 - [x] **Modo leitura offline (backlog)**: aulas de TEXTO guardáveis no dispositivo — botão «Guardar offline» na aula (student.tsx, localStorage `carsai-offline-lessons`, máx. 20 aulas com guarda de tamanho); nova página «Leitura offline» na área do estudante (student/offline) com lista, contagem, leitor do conteúdo guardado e remoção; faixa âmbar «Sem ligação» no cabeçalho das áreas a apontar para as aulas guardadas; offline.html menciona as aulas guardadas
 - [x] **Cache do service worker v2 → v3**: ao actualizar, TODAS as páginas antigas em cache são APAGADAS no dispositivo (resposta à queixa "as imagens preview ainda aparecem": o que persistia era a cache PWA no telemóvel, não o repositório nem o ambiente — ambos verificados limpos, zero imagens)

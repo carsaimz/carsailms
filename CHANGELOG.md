@@ -1,3 +1,11 @@
+## [v2.73.0] — 2026-10-01
+
+### Fixed — Lote A (1st of the 3rd generation): full dynamic key audit + social notifications
+- fix: **dynamic keys without translation (request: "there are still keys without translations, e.g. nf.type.friend_request")** — new audit script `scripts/dynamic-key-audit.ts` cross-checks ALL dynamic t(`…`) families against the REAL values emitted by the code; 5 missing keys fixed × 8 languages (40 entries): `nf.type.friend_request`, `nf.type.friend_accepted` and `nf.type.group` (social module notifications), `r.partner` (partner conversations) and `s.confirmed` (confirmed payments/donations — were showing the raw key in reports)
+- fix: social notification badges now have their own COLOR — friend requests (sky blue) and groups (indigo) instead of the neutral style
+- feat: **"Unread only" filter** in the notification inbox (student, trainer and admin) — toggles the list to show only unread items, with a dedicated "All caught up" empty state; label hidden on very narrow screens to avoid breaking the header
+- chore: i18n — +7 keys × 8 languages (56 entries); i18n-check 0 missing (3082 PT keys); key-usage-check 0 missing; dynamic audit 0 missing
+
 ## [v2.72.0] — 2026-10-01
 
 ### New — Lote Z (last of the 2nd generation): PWA offline reading + forced purge of stale cache
