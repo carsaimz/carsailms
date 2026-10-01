@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.75 — Critical fix: missing subtitles column in DB + self-healing writes (2026-10-01)
+- [x] **Trainer could not add a lesson (request: "column subtitles does not exist in lessons")**: the `subtitles jsonb` column (captions {lang,label,src}) was never created in Supabase → PGRST204 blocked ALL lesson creation/editing; schema.sql fixed (create + idempotent alters for subtitles/is_preview/scheduled_at/live_url/module_name) and "Schema version" marker → 2.75 — apply "Reparar schema" in the admin panel OR run download/carsai-lms-migracao-subtitles-aulas.sql
+- [x] **Self-healing writes (defense in depth)**: if an insert/update/upsert includes a column missing in the DB, /api/data retries WITHOUT it instead of blocking (server log warning; original payload intact) — schema drift can never block users again
+- [x] **Permanent column drift audit**: scripts/audit-schema-columns.py cross-checks /api/data ALLOWED (63 tables) against the real schema.sql (create + alters); first run caught this bug; now 0 missing
+- [x] bump 2.75.0 (27500); NEW SCHEMA — "Reparar schema" needed for captions to persist (lessons can already be created without it, thanks to self-healing)
+
 ### v2.74 — Lote B: repositionable CarsaiBot + real-time tools (2026-10-01)
 - [x] **Draggable floating button (request: "button covers other buttons on mobile")**: mouse+touch pointer events, edge magnet, persisted position, short tap still toggles
 - [x] **Free chat window (request: "dragged, minimized and maximized freely")**: drag by header, 2 resize grips (min 280×320), minimize/maximize, persisted position+size; works on mobile; reclamped on rotation/resize

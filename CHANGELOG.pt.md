@@ -1,3 +1,11 @@
+## [v2.75.0] — 2026-10-01
+
+### Corrigido — coluna `subtitles` em falta na BD (bloqueava criar aulas) + escritas auto-reparáveis
+- fix: **formador não conseguia adicionar aula (pedido: "coluna subtitles não existe na lessons")** — o código envia `subtitles` (legendas: array de {lang,label,src}) mas a coluna nunca existiu na tabela `lessons` do Supabase → PostgREST devolvia PGRST204 e a aula não era gravada; `supabase/schema.sql` agora cria a coluna (`subtitles jsonb`, mais `is_preview`, `scheduled_at`, `live_url`, `module_name` por segurança, todas idempotentes) e o marcador "Schema version" passou a 2.75 — **APLICA «Reparar schema» no painel admin (Base de dados) ou corre `download/carsai-lms-migracao-subtitles-aulas.sql` no SQL Editor para activar as legendas**
+- feat: **escritas auto-reparáveis (defesa em profundidade)** — se qualquer insert/update/upsert inclui uma coluna que ainda não existe na BD, o `/api/data` repete a escrita SEM essa coluna em vez de bloquear o utilizador (aviso no log do servidor); o payload original nunca é mutado; depois de aplicar o schema, o campo volta a persistir normalmente — nenhuma escrita da aplicação volta a ficar bloqueada por drift de schema
+- feat: **auditoria de drift de colunas (fica no repo)** — `scripts/audit-schema-columns.py` cruza as colunas aceites por `/api/data` (63 tabelas) com as colunas REAIS do `schema.sql` (create + alters); na 1.ª corrida apanhou exatamente esta falha; agora devolve 0 em falta e corre a cada lote, como a auditoria de chaves dinâmicas
+- chore: migração standalone `supabase/migracoes/2026-10-01-adiciona-subtitles-aulas.sql` (idempotente) + cópia em `download/carsai-lms-migracao-subtitles-aulas.sql`; sem chaves i18n novas (correcção 100% servidor)
+
 ## [v2.74.0] — 2026-10-01
 
 ### Novo — Lote B: CarsaiBot reposicionável (botão + janela) e ferramentas em tempo real com APIs públicas

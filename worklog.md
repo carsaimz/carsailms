@@ -2105,3 +2105,22 @@ Stage Summary:
 - CarsaiBot 100% reposicionável em mobile e desktop (FAB + janela), posição/tamanho persistidos
 - Bot responde com dados VIVOS: câmbio MZN, tempo por cidade, conhecimento geral — sem chave de API, com fallbacks e timeouts; nunca quebra o chat
 - APK/AAB reruns 2.47–2.74 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo
+
+---
+Task ID: 82
+Agent: Super Z (main)
+Task: v2.75.0 — Correcção crítica: coluna `subtitles` em falta na BD (formador não conseguia criar aulas) + escritas auto-reparáveis (pedido: "Não consigo adicionar aula (como formador) porque coluna subtitles não existe na lessons")
+
+Work Log:
+- DIAGNÓSTICO: o código envia `subtitles` (legendas {lang,label,src}) em TODA criação/edição de aulas (instructor.tsx ×4 pontos) e ALLOWED aceita, mas a coluna nunca existiu no schema.sql nem na BD → PostgREST PGRST204 "Could not find the 'subtitles' column of 'lessons' in the schema cache"; o select usa `select('*')` e por isso a LISTA funcionava — só gravar falhava; coluna escapou quando a feature de legendas entrou (v2.47+) porque na altura não havia auditoria de schema
+- AUDITORIA NOVA scripts/audit-schema-columns.py (fica no repo, corre a cada lote): cruza as 63 tabelas do ALLOWED de /api/data com as colunas REAIS do schema.sql (create blocks + 106 alters); 1.ª corrida: lessons.subtitles (real) + user_points.points_delta (FALSO POSITIVO — op update é interceptada e converte em RPC add_points, nunca toca a tabela) + user_prefs (bug do script: create table public.user_prefs era capturado como "public" — regex agora aceita schema-qualified); depois de fixes: 0 em falta
+- SCHEMA CORRIGIDO: supabase/schema.sql — lessons ganha `alter table lessons add column if not exists subtitles jsonb` + 4 alters de segurança (is_preview/scheduled_at/live_url/module_name — já existiam noutros pontos do ficheiro, idempotentes e documentados junto da tabela); marcador "-- Schema version: 2.66" → 2.75 (o painel de schema_info passa a mostrar 2.75 disponível)
+- MIGRAÇÃO STANDALONE: supabase/migracoes/2026-10-01-adiciona-subtitles-aulas.sql (idempotente, com instruções das 2 vias de aplicação) + cópia para download/carsai-lms-migracao-subtitles-aulas.sql (entregável ao dono)
+- AUTO-REPARAÇÃO (defesa em profundidade): src/app/api/data/route.ts ganha tolerantWrite() — se insert/update/upsert falhar com PGRST204 ou PG 42703 (coluna inexistente), repete a escrita SEM essa coluna (máx. 5 tentativas, aviso console.warn, payload original NUNCA mutado, delete sem payload passa directo); os 3 pontos de execução (insert/upsert/update+delete) reescritos com callback async que reconstrói o builder por tentativa; regex testadas contra as mensagens reais do PostgREST e do Postgres; efeito: mesmo ANTES de aplicar o schema, o formador já consegue criar aulas (legendas ficam de fora até reparar) — nenhuma escrita da app volta a bloquear por drift de schema
+- bump 2.75.0 ×5 (package.json, desktop/package.json, config.xml 27500, health APP_VERSION, header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (v2.75 no topo, com aviso SCHEMA NOVO)
+- Verificação: i18n-check 0 em falta (3088 PT); key-usage-check 0 (2480 estáticos + 95 dinâmicos); dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (data/health); build OK
+
+Stage Summary:
+- Formador DESBLOQUEADO já com o deploy (auto-reparação grava aulas sem a coluna); após «Reparar schema» no painel admin, as legendas voltam a persistir
+- Auditoria de drift de colunas é SISTEMÁTICA (3.ª auditoria permanente no repo, ao lado de i18n-check e dynamic-key-audit)
+- APK/AAB reruns 2.47–2.75 continuam pendentes SEM novo push (incidente storage GitHub); ESTA versão TEM schema novo — «Reparar schema» é preciso

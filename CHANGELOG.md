@@ -1,3 +1,11 @@
+## [v2.75.0] — 2026-10-01
+
+### Fixed — missing `subtitles` column in DB (blocked lesson creation) + self-healing writes
+- fix: **trainer could not add a lesson (request: "column subtitles does not exist in lessons")** — the code sends `subtitles` (captions: array of {lang,label,src}) but the column never existed in the Supabase `lessons` table → PostgREST returned PGRST204 and the lesson was not saved; `supabase/schema.sql` now creates the column (`subtitles jsonb`, plus `is_preview`, `scheduled_at`, `live_url`, `module_name` for safety, all idempotent) and the "Schema version" marker moved to 2.75 — **APPLY "Reparar schema" in the admin panel (Database) or run `download/carsai-lms-migracao-subtitles-aulas.sql` in the SQL Editor to enable captions**
+- feat: **self-healing writes (defense in depth)** — if any insert/update/upsert includes a column that does not exist yet in the DB, `/api/data` retries the write WITHOUT that column instead of blocking the user (warning in the server log); the original payload is never mutated; once the schema is applied, the field persists normally again — no app write can ever be blocked by schema drift again
+- feat: **column drift audit (kept in the repo)** — `scripts/audit-schema-columns.py` cross-checks the columns accepted by `/api/data` (63 tables) against the REAL columns in `schema.sql` (create + alters); the first run caught exactly this bug; now reports 0 missing and runs every release, like the dynamic key audit
+- chore: standalone migration `supabase/migracoes/2026-10-01-adiciona-subtitles-aulas.sql` (idempotent) + copy at `download/carsai-lms-migracao-subtitles-aulas.sql`; no new i18n keys (100% server-side fix)
+
 ## [v2.74.0] — 2026-10-01
 
 ### New — Lote B: repositionable CarsaiBot (button + window) and real-time tools with public APIs

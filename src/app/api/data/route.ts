@@ -209,6 +209,37 @@ async function ensureUniqueSlug(T: string, desired: string, sourceTitle: string,
   }
 }
 
+// ── v2.75: escrita tolerante a colunas em falta na BD (PGRST204) ──────
+// Se o payload inclui uma coluna que ainda não existe na tabela (ex.:
+// lessons.subtitles antes de correr «Reparar schema»), o PostgREST devolve
+// "Could not find the 'x' column of 't' in the schema cache" e a operação
+// falha. Em vez de bloquear o utilizador, repete a escrita SEM essa coluna
+// (aviso no log; o payload original nunca é mutado). Depois de aplicar o
+// schema, o campo volta a ser gravado normalmente.
+const COL_MISSING_RE = /Could not find the ['"](\w+)['"] column/
+const COL_MISSING_PG_RE = /column ["']?(\w+)["']? of relation ["']?\w+["']? does not exist/
+async function tolerantWrite(
+  label: string,
+  payload: Record<string, unknown> | undefined,
+  run: (p: Record<string, unknown> | undefined) => Promise<{ error: { message: string } | null; data: unknown }>,
+): Promise<{ error: { message: string } | null; data: unknown }> {
+  let pay = payload
+  let last: { error: { message: string } | null; data: unknown } | null = null
+  for (let i = 0; i < 5; i++) {
+    const res = await run(pay)
+    if (!res.error) return res
+    last = res
+    const m = COL_MISSING_RE.exec(res.error.message) || COL_MISSING_PG_RE.exec(res.error.message)
+    if (!m || !pay || !(m[1] in pay)) return res
+    console.warn(`[data] ${label}: coluna "${m[1]}" não existe na BD — gravando sem ela (aplica «Reparar schema» para a criar)`)
+    const rest: Record<string, unknown> = { ...pay }
+    delete rest[m[1]]
+    pay = rest
+    if (!Object.keys(pay).length) return last
+  }
+  return last as { error: { message: string } | null; data: unknown }
+}
+
 // ── v2.39: menções @username em mensagens directas ────────────
 // Analisa o corpo da mensagem, resolve usernames e notifica os mencionados
 // que sejam participantes da conversa (best-effort — nunca falha o insert).
@@ -1939,7 +1970,8 @@ async function handleData(req: NextRequest) {
 
     // mutações
     if (body.op === 'insert' && payload) {
-      const res = await client.from(T).insert(payload).select().single()
+      // v2.75: tolerante a coluna em falta na BD (repete sem ela em vez de falhar)
+      const res = await tolerantWrite(T, payload, async (p) => (await client.from(T).insert(p as Record<string, unknown>).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       // notificações automáticas (pagamentos, certificados, tickets, doações, …) — nunca falha
       await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null)
@@ -1963,7 +1995,8 @@ async function handleData(req: NextRequest) {
       return NextResponse.json({ data: res.data })
     }
     if (body.op === 'upsert' && payload) {
-      const res = await client.from(T).upsert(payload).select().single()
+      // v2.75: tolerante a coluna em falta na BD (repete sem ela em vez de falhar)
+      const res = await tolerantWrite(T, payload, async (p) => (await client.from(T).upsert(p as Record<string, unknown>).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
       // v2.8: gamificação — lições concluídas via upsert (sala de aula)
@@ -1980,13 +2013,16 @@ async function handleData(req: NextRequest) {
     // v2.19 FIX: delete não precisa de payload — antes, TODOS os deletes da UI
     // caíam em "Pedido mal formado" (payload undefined). Update mantém exigência.
     if ((body.op === 'update' && payload !== undefined) || body.op === 'delete') {
-      let mq: any = client.from(T)
-      mq = body.op === 'update' ? mq.update(payload) : mq.delete()
-      for (const f of filters) {
-        if (f.op === 'or') continue
-        mq = mq[f.op](f.col, f.val)
-      }
-      const res = await (body.op === 'update' ? mq.select().single() : mq) as { error: { message: string } | null; data: unknown }
+      // v2.75: tolerante a coluna em falta na BD — reconstrói o builder em cada tentativa
+      const res = await tolerantWrite(T, payload, async (p) => {
+        let mq: any = client.from(T)
+        mq = body.op === 'update' ? mq.update(p as Record<string, unknown>) : mq.delete()
+        for (const f of filters) {
+          if (f.op === 'or') continue
+          mq = mq[f.op](f.col, f.val)
+        }
+        return (body.op === 'update' ? await mq.select().single() : await mq) as { error: { message: string } | null; data: unknown }
+      })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       if (body.op === 'update') {
         await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)

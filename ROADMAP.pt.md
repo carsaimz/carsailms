@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.75 — Correcção crítica: coluna subtitles em falta na BD + escritas auto-reparáveis (2026-10-01)
+- [x] **Formador não conseguia adicionar aula (pedido: "coluna subtitles não existe na lessons")**: a coluna `subtitles jsonb` (legendas {lang,label,src}) nunca foi criada no Supabase → PGRST204 bloqueava TODA a criação/edição de aulas; schema.sql corrigido (create + alters idempotentes de subtitles/is_preview/scheduled_at/live_url/module_name) e marcador "Schema version" → 2.75 — aplicar «Reparar schema» no painel admin OU correr download/carsai-lms-migracao-subtitles-aulas.sql
+- [x] **Escritas auto-reparáveis (defesa em profundidade)**: se um insert/update/upsert incluir coluna inexistente na BD, o /api/data repete SEM ela em vez de bloquear (aviso no log; payload original intacto) — nenhum drift de schema volta a bloquear utilizadores
+- [x] **Auditoria de drift de colunas permanente**: scripts/audit-schema-columns.py cruza ALLOWED do /api/data (63 tabelas) com o schema.sql real (create + alters); 1.ª corrida apanhou esta falha; agora 0 em falta
+- [x] bump 2.75.0 (27500); SCHEMA NOVO — «Reparar schema» necessário para as legendas persistirem (aulas criam-se já sem ele, graças à auto-reparação)
+
 ### v2.74 — Lote B: CarsaiBot reposicionável + ferramentas em tempo real (2026-10-01)
 - [x] **Botão flutuante arrastável (pedido: "botão acaba cobrindo outros botões no mobile")**: pointer events rato+toque, íman nas bordas verticais, posição persistida no dispositivo, toque curto continua a abrir/fechar
 - [x] **Janela do chat livre (pedido: "arrastada, minimizada e maximizada livremente")**: arrastar pelo cabeçalho, 2 pegas de redimensionamento (mín. 280×320), minimizar/maximizar, posição+tamanho persistidos; funciona no mobile; reclamping em rotação/resize

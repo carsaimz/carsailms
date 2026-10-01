@@ -2,7 +2,7 @@
 -- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
--- Schema version: 2.66
+-- Schema version: 2.75
 -- ============================================================
 
 -- ─── Extensões ────────────────────────────────────────────────
@@ -91,6 +91,13 @@ create table if not exists lessons (
   created_at timestamptz not null default now()
 );
 create index if not exists idx_lessons_course on lessons(course_id);
+-- v2.75: legendas da aula (array de {lang,label,src}) — faltava no schema e
+-- bloqueava a criação de aulas pelo formador (PGRST204: coluna inexistente)
+alter table lessons add column if not exists subtitles jsonb;
+alter table lessons add column if not exists is_preview boolean not null default false;
+alter table lessons add column if not exists scheduled_at timestamptz;
+alter table lessons add column if not exists live_url text;
+alter table lessons add column if not exists module_name text;
 
 -- ─── Quizzes / Testes ─────────────────────────────────────────
 create table if not exists quizzes (
