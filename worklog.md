@@ -2048,3 +2048,21 @@ Work Log:
 Stage Summary:
 - Tabelas em aulas agora rolam dentro do bloco (fim do esticamento); nf.type.error traduzido ×8 e com selo vermelho
 - Sem schema novo — "Reparar schema" NÃO é preciso; APK/AAB reruns continuam pendentes (incidente storage)
+
+---
+Task ID: 79
+Agent: Super Z (main)
+Task: v2.72.0 — Lote Z (último da 2.ª geração): leitura offline na PWA + resposta definitiva às "imagens preview que ainda aparecem" (pedido: "continue com último Lote (Z)" / "as imagens ainda aparecem me atrapalhando")
+
+Work Log:
+- IMAGENS: verificação exaustiva — download/ só tem README.md + SQL (ZERO imagens); find *preview* em todo o projecto = nada; git limpo. CAUSA: cache do service worker no telemóvel (caches v2 guardavam páginas antigas). ACÇÃO: SHELL_CACHE/STATIC_CACHE v2 → v3 (activação do SW apaga todas as versões antigas) — na 1.ª visita após o deploy o dispositivo é purgado. Nota: tags antigas (≤ v2.50) no GitHub mostram as imagens se abertas — histórico do git, não ficheiros vivos
+- Z-1 LEITURA OFFLINE: student.tsx exporta readOfflineLessons/writeOfflineLessons/OfflineLesson (localStorage carsai-offline-lessons, máx. 20, guarda de quota/tamanho 1,5 MB); LearnPage ganha offSaved + toggleOffline (toast) e botão «Guardar offline» nas aulas de texto (verde quando guardada); NOVA vista src/components/views/offline.tsx (OfflineReaderPage: lista curso/título/data, contagem, leitor RichContent, remover); app-root: rota student/offline + item off.title na STUDENT_NAV (ícone WifiOff); area-shell: detector online/offline + faixa âmbar «Sem ligação» sob o header; offline.html menciona as aulas guardadas
+- Z-2 i18n: 11 chaves off.* × 8 línguas (88 entradas, json.dumps para escapar seguro)
+- ACIDENTES RESOLVIDOS: ① blocos EN/ES das chaves off.* trocados de sítio (âncora 'Error' idêntica nos dois dicts — replace(,1) caiu no EN) — detectado por grep de posicionamento, realocados com marcador 'Éxito'; ② tsc TS2448 (bloco usava `lesson` antes da declaração em student.tsx) — bloco movido para depois de `const lesson = …`; ③ eslint react-hooks/set-state-in-effect no mount do OfflineReader — disable comentado (leitura única de localStorage, evita mismatch SSR); ④ FALSA ALARME de corrupção: `const [hasCert, setHasCert]` parecia corrompido no output mas od -c provou que o ficheiro está correcto (mangling do transport de output) — verificar SEMPRE com od antes de "corrigir"
+- bump 2.72.0 ×5 + CHANGELOG ×2 + ROADMAP pt/en (Lote Z no topo); i18n-check 0 em falta (3075 PT); tsc/eslint/build limpos
+- push 735fe1d + tag v2.72.0; PRODUÇÃO CONFIRMADA: /api/health 2.72.0 db ok ms 636; sw.js servido com carsai-shell-v3/carsai-static-v3 (curl)
+
+Stage Summary:
+- Lote Z fechado: leitura offline completa (guardar/ler/remover aulas de texto sem internet) e purga automática da cache antiga no dispositivo
+- Backlog restante = só itens dependentes de IA (legendas, moderação, importação de sílabas) — próximos lotes precisam de NOVAS ideias do dono ou desbloqueio de provedor IA
+- APK/AAB reruns continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — Reparar schema NÃO é preciso
