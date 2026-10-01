@@ -9,7 +9,7 @@
 //     (cordova-plugin-speechrecognition) na APK; o roundtrip /api/stt foi removido
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Send, Trash2, Sparkles, Volume2, Square, Mic } from 'lucide-react'
+import { X, Send, Trash2, Sparkles, Volume2, Square, Mic, Minus, Maximize2, Minimize2, Grip } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/lms/markdown'
 import { UserAvatar } from '@/components/lms/shared'
@@ -119,6 +119,143 @@ export function ChatbotWidget() {
   const recogRef = useRef<SpeechRecognitionLike | null>(null)
   // v2.37: motor da última resposta (rodapé) — já sem IA on-device
   const [lastEngine, setLastEngine] = useState<string>('')
+
+  // ── v2.74: FAB e janela REPOSICIONÁVEIS (pedido: botão cobria outros botões no mobile;
+  // janela devia arrastar/minimizar/maximizar/redimensionar) ──
+  const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null)
+  const [win, setWin] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const [minimized, setMinimized] = useState(false)
+  const [maximized, setMaximized] = useState(false)
+  const dragRef = useRef<{ sx: number; sy: number; base: { x: number; y: number; w: number; h: number }; moved: boolean; mode: 'fab' | 'win' | 'resize-l' | 'resize-r' } | null>(null)
+  const fabMovedRef = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const clampFab = (p: { x: number; y: number }) => ({
+    x: Math.min(Math.max(8, p.x), Math.max(8, window.innerWidth - 64)),
+    y: Math.min(Math.max(8, p.y), Math.max(8, window.innerHeight - 64)),
+  })
+  const clampWin = (w: { x: number; y: number; w: number; h: number }) => {
+    const vw = window.innerWidth, vh = window.innerHeight
+    const cw = Math.min(Math.max(280, w.w), Math.max(280, vw - 16))
+    const ch = Math.min(Math.max(320, w.h), Math.max(320, vh - 16))
+    return { w: cw, h: ch, x: Math.min(Math.max(8, w.x), Math.max(8, vw - cw - 8)), y: Math.min(Math.max(8, w.y), Math.max(8, vh - ch - 8)) }
+  }
+  // geometria da posição por omissão (bottom-24 right-4 sm:w-96 h-[30rem])
+  const defaultWin = () => {
+    const vw = window.innerWidth, vh = window.innerHeight
+    const w = Math.min(384, vw - 32), h = Math.min(480, vh - 112)
+    return { w, h, x: vw - 16 - w, y: vh - 96 - h }
+  }
+  const persistWin = (w: { x: number; y: number; w: number; h: number }) => {
+    setWin(w)
+    try { localStorage.setItem('carsai_bot_win', JSON.stringify(w)) } catch { /* ignore */ }
+  }
+
+  useEffect(() => {
+    try {
+      const f = localStorage.getItem('carsai_bot_fab'); if (f) setFabPos(clampFab(JSON.parse(f) as { x: number; y: number }))
+      const w = localStorage.getItem('carsai_bot_win'); if (w) setWin(clampWin(JSON.parse(w) as { x: number; y: number; w: number; h: number }))
+    } catch { /* ignore */ }
+    const onR = () => {
+      setFabPos((p) => (p ? clampFab(p) : p))
+      setWin((w) => (w ? clampWin(w) : w))
+    }
+    window.addEventListener('resize', onR)
+    return () => window.removeEventListener('resize', onR)
+  }, [])
+
+  // v2.74: arrastar o botão flutuante (rato + toque via pointer events); toque curto = abrir/fechar
+  const onFabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const start = fabPos || { x: window.innerWidth - 76, y: window.innerHeight - 76 }
+    dragRef.current = { sx: e.clientX, sy: e.clientY, base: { x: start.x, y: start.y, w: 56, h: 56 }, moved: false, mode: 'fab' }
+    fabMovedRef.current = false
+    const move = (ev: PointerEvent) => {
+      const st = dragRef.current; if (!st) return
+      const dx = ev.clientX - st.sx, dy = ev.clientY - st.sy
+      if (Math.abs(dx) + Math.abs(dy) > 6) { st.moved = true; fabMovedRef.current = true }
+      if (st.moved) setFabPos(clampFab({ x: st.base.x + dx, y: st.base.y + dy }))
+    }
+    const up = (ev: PointerEvent) => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', up)
+      const st = dragRef.current
+      dragRef.current = null
+      if (st?.moved) {
+        // íman: encosta à borda vertical mais próxima — fica fora do caminho do conteúdo
+        const mid = st.base.x + (ev.clientX - st.sx) + 28
+        const snapped = clampFab({ x: mid < window.innerWidth / 2 ? 8 : window.innerWidth - 64, y: st.base.y + (ev.clientY - st.sy) })
+        setFabPos(snapped)
+        try { localStorage.setItem('carsai_bot_fab', JSON.stringify(snapped)) } catch { /* ignore */ }
+      }
+    }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', up)
+  }
+
+  // v2.74: arrastar a janela pelo cabeçalho (funciona minimizada também)
+  const onWinPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (maximized) return
+    if ((e.target as HTMLElement).closest('button')) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const base = win || defaultWin()
+    dragRef.current = { sx: e.clientX, sy: e.clientY, base, moved: false, mode: 'win' }
+    const apply = (ev: PointerEvent) => clampWin({ x: base.x + (ev.clientX - e.clientX), y: base.y + (ev.clientY - e.clientY), w: base.w, h: base.h })
+    const move = (ev: PointerEvent) => {
+      const st = dragRef.current; if (!st || st.mode !== 'win') return
+      st.moved = true
+      setWin(apply(ev))
+    }
+    const up = (ev: PointerEvent) => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', up)
+      const st = dragRef.current
+      dragRef.current = null
+      if (st?.mode === 'win' && st.moved) persistWin(apply(ev))
+    }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', up)
+  }
+
+  // v2.74: redimensionar pelas pegas dos cantos inferiores (esquerda cresce para a esquerda)
+  const onResizePointerDown = (mode: 'resize-l' | 'resize-r') => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (maximized || minimized) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    e.stopPropagation()
+    const base = win || defaultWin()
+    dragRef.current = { sx: e.clientX, sy: e.clientY, base, moved: false, mode }
+    const apply = (ev: PointerEvent) => {
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY
+      return mode === 'resize-r'
+        ? { x: base.x, y: base.y, w: base.w + dx, h: base.h + dy }
+        : { x: base.x + dx, y: base.y, w: base.w - dx, h: base.h + dy }
+    }
+    const move = (ev: PointerEvent) => {
+      const st = dragRef.current; if (!st || st.mode === 'fab' || st.mode === 'win') return
+      st.moved = true
+      setWin(apply(ev))
+    }
+    const up = (ev: PointerEvent) => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', up)
+      const st = dragRef.current
+      dragRef.current = null
+      if (st && (st.mode === 'resize-l' || st.mode === 'resize-r') && st.moved) persistWin(apply(ev))
+    }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', up)
+  }
+
+  // v2.74: foco automático no campo (só dispositivos com rato — no toque evita abrir o teclado)
+  useEffect(() => {
+    if (!open) return
+    try {
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        const tm = setTimeout(() => inputRef.current?.focus(), 180)
+        return () => clearTimeout(tm)
+      }
+    } catch { /* ignore */ }
+  }, [open])
 
   const enabled = settings.chatbot_enabled !== false
   // v2.36: micro via plugin nativo (APK) — v2.39: ou Web Speech API (browser) ou plugin
@@ -278,19 +415,22 @@ export function ChatbotWidget() {
 
   if (!enabled || route.path.startsWith('wizard')) return null
 
-  const quickKeys = ['cb.q1', 'cb.q2', 'cb.q3', 'cb.q4']
+  const quickKeys = ['cb.q1', 'cb.q2', 'cb.q3', 'cb.q4', 'cb.q5', 'cb.q6']
 
   return (
     <>
-      {/* Botão flutuante com o logo da marca */}
+      {/* Botão flutuante arrastável (v2.74) — toque curto abre/fecha, arrastar reposiciona (íman nas bordas) */}
       <button
-        onClick={() => setOpen(!open)}
+        onPointerDown={onFabPointerDown}
+        onClick={() => { if (fabMovedRef.current) { fabMovedRef.current = false; return } stopSpeaking(); setOpen((o) => !o) }}
         data-testid="chatbot-toggle"
         aria-label={t('cb.title')}
         className={cn(
-          'fixed z-50 bottom-5 right-5 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105 bg-stone-950 border border-white/10',
-          open && 'rotate-90 scale-90'
+          'fixed z-50 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105 bg-stone-950 border border-white/10 touch-none select-none',
+          !fabPos && 'bottom-5 right-5',
+          open && 'rotate-90 scale-90',
         )}
+        style={fabPos ? { left: fabPos.x, top: fabPos.y } : undefined}
       >
         {open ? (
           <X className="w-6 h-6 text-white" />
@@ -299,10 +439,23 @@ export function ChatbotWidget() {
         )}
       </button>
 
-      {/* Janela */}
+      {/* Janela — arrastável pelo cabeçalho, redimensionável nos cantos, minimizável/maximizável (v2.74) */}
       {open && (
-        <div className="fixed z-50 bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem] rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
-          <div className="bg-stone-950 px-4 py-3 flex items-center gap-3">
+        <div
+          data-testid="chatbot-window"
+          className={cn(
+            'fixed z-50 rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden relative animate-in slide-in-from-bottom-4 duration-200',
+            !win && !maximized && 'bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem]',
+            maximized && 'inset-2 w-auto h-auto sm:inset-4',
+          )}
+          style={win && !maximized ? { left: win.x, top: win.y, width: win.w, height: minimized ? 'auto' : win.h } : undefined}
+        >
+          <div
+            className="bg-stone-950 px-4 py-3 flex items-center gap-3 cursor-move touch-none select-none"
+            onPointerDown={onWinPointerDown}
+            title={t('cb.drag')}
+            data-testid="chatbot-header"
+          >
             <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
               <img src="/logo.png" alt="CarsaiBot" className="w-7 h-7 object-contain" />
             </div>
@@ -312,12 +465,24 @@ export function ChatbotWidget() {
                 <Sparkles className="w-3 h-3" /> {t('cb.sub')} {profile ? `· ${profile.full_name.split(' ')[0]}` : ''}
               </p>
             </div>
-            {/* v2.37: painel de IA no dispositivo removido — os motores são os provedores configurados */}
-            <button onClick={() => { stopSpeaking(); persist([]) }} className="text-white/80 hover:text-white shrink-0" aria-label={t('cb.clear')}>
-              <Trash2 className="w-4 h-4" />
-            </button>
+            {/* v2.74: minimizar / maximizar / limpar */}
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button onClick={() => setMinimized((m) => !m)} aria-label={minimized ? t('cb.restore') : t('cb.minimize')} title={minimized ? t('cb.restore') : t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+                {minimized ? <Maximize2 className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+              </button>
+              {!minimized && (
+                <button onClick={() => setMaximized((m) => !m)} aria-label={maximized ? t('cb.restore') : t('cb.maximize')} title={maximized ? t('cb.restore') : t('cb.maximize')} data-testid="chatbot-max" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+                  {maximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+              )}
+              <button onClick={() => { stopSpeaking(); persist([]) }} className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors" aria-label={t('cb.clear')}>
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
+          {/* v2.74: conteúdo escondido quando minimizada */}
+          {!minimized && (<>
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" data-testid="chatbot-messages">
             {msgs.length === 0 && (
               <>
@@ -387,6 +552,7 @@ export function ChatbotWidget() {
           <div className="border-t p-2.5 flex gap-2 items-center">
             <input
               value={input}
+              ref={inputRef}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && send()}
               placeholder={recording ? t('cb.listening') : t('cb.placeholder')}
@@ -415,6 +581,19 @@ export function ChatbotWidget() {
             Powered by <span className="font-semibold text-orange-600">CarsaiBot</span>
             {lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
           </p>
+          </>) }
+
+          {/* v2.74: pegas de redimensionamento (cantos inferiores) — escondidas quando maximizada/minimizada */}
+          {win && !maximized && !minimized && (
+            <>
+              <div onPointerDown={onResizePointerDown('resize-l')} className="absolute left-0 bottom-0 w-5 h-5 cursor-nesw-resize touch-none" data-testid="chatbot-resize-l" aria-hidden>
+                <Grip className="w-3.5 h-3.5 text-muted-foreground/50 absolute left-0.5 bottom-0.5 rotate-45" />
+              </div>
+              <div onPointerDown={onResizePointerDown('resize-r')} className="absolute right-0 bottom-0 w-5 h-5 cursor-nwse-resize touch-none" data-testid="chatbot-resize-r" aria-hidden>
+                <Grip className="w-3.5 h-3.5 text-muted-foreground/50 absolute right-0.5 bottom-0.5 -rotate-45" />
+              </div>
+            </>
+          )}
         </div>
       )}
     </>

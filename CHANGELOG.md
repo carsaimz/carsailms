@@ -1,3 +1,12 @@
+## [v2.74.0] — 2026-10-01
+
+### New — Lote B: repositionable CarsaiBot (button + window) and real-time tools with public APIs
+- feat: **draggable floating button (request: "button should be draggable, it ends up covering other buttons")** — drag with mouse or touch (pointer events); on release it snaps to the nearest vertical edge (magnet) so it never covers content; position is saved on the device (`localStorage`); a short tap still opens/closes
+- feat: **free-floating chat window (request: "window should be dragged, minimized and maximized freely")** — drag by the header (also works minimized), resize via the 2 corner grips (min 280×320), minimize button (collapses to the title bar) and maximize (fills the screen), position/size saved; on mobile it works the same (change position and size); position auto-repositions on rotation/resize; input auto-focus only on mouse devices
+- feat: **real-time tools (public data, no API key)** — daily exchange rates USD/EUR/GBP/ZAR/BRL → MZN (open.er-api.com), current weather for any city with today's max/min (Open-Meteo + Open-Meteo/Nominatim/OSM geocoding, Maputo default), general knowledge (Wikipedia PT with DuckDuckGo Instant Answer fallback); triggered by intent in the question, run in parallel with timeouts and never break the chat; the bot cites the source and states the data is live
+- feat: 2 new quick suggestions showcasing the tools — "What's the weather in Maputo?" and "What is the dollar rate in meticais?"
+- chore: i18n — +6 `cb.*` keys × 8 languages (48 entries); i18n-check 0 missing (3088 PT keys); key-usage-check 0 missing; no schema change
+
 ## [v2.73.0] — 2026-10-01
 
 ### Fixed — Lote A (1st of the 3rd generation): full dynamic key audit + social notifications

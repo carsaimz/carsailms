@@ -21,6 +21,18 @@ VALS = {
         'FR': 'Non lues seulement', 'DE': 'Nur ungelesen', 'AR': 'غير المقروءة فقط', 'SW': 'Zisizosomwa tu', 'ZH': '只看未读'},
     'nf.emptyUnread': {'PT': 'Tudo lido — sem notificações por ler.', 'EN': 'All caught up — no unread notifications.', 'ES': 'Todo leído — sin notificaciones sin leer.',
         'FR': 'Tout est lu — aucune notification non lue.', 'DE': 'Alles gelesen — keine ungelesenen Benachrichtigungen.', 'AR': 'كل شيء مقروء — لا إشعارات غير مقروءة.', 'SW': 'Yote imesomwa — hakuna zisizosomwa.', 'ZH': '全部已读 — 没有未读通知。'},
+    'cb.minimize': {'PT': 'Minimizar', 'EN': 'Minimize', 'ES': 'Minimizar',
+        'FR': 'Réduire', 'DE': 'Minimieren', 'AR': 'تصغير', 'SW': 'Punguza', 'ZH': '最小化'},
+    'cb.maximize': {'PT': 'Maximizar', 'EN': 'Maximize', 'ES': 'Maximizar',
+        'FR': 'Agrandir', 'DE': 'Maximieren', 'AR': 'تكبير', 'SW': 'Kuza', 'ZH': '最大化'},
+    'cb.restore': {'PT': 'Restaurar', 'EN': 'Restore', 'ES': 'Restaurar',
+        'FR': 'Restaurer', 'DE': 'Wiederherstellen', 'AR': 'استعادة', 'SW': 'Rejesha', 'ZH': '还原'},
+    'cb.drag': {'PT': 'Arraste para mover', 'EN': 'Drag to move', 'ES': 'Arrastra para mover',
+        'FR': 'Glissez pour déplacer', 'DE': 'Ziehen zum Verschieben', 'AR': 'اسحب للتحريك', 'SW': 'Buruta kuhamua', 'ZH': '拖动移动'},
+    'cb.q5': {'PT': 'Como está o tempo em Maputo?', 'EN': "What\\'s the weather in Maputo?", 'ES': '¿Cómo está el tiempo en Maputo?',
+        'FR': 'Quel temps fait-il à Maputo ?', 'DE': 'Wie ist das Wetter in Maputo?', 'AR': 'كيف حال الطقس في مابوتو؟', 'SW': 'Hali ya hewa Maputo iko vipi?', 'ZH': '马普托天气怎么样？'},
+    'cb.q6': {'PT': 'Quanto está o dólar em meticais?', 'EN': 'What is the dollar rate in meticais?', 'ES': '¿A cuánto está el dólar en meticales?',
+        'FR': 'Combien vaut le dollar en meticais ?', 'DE': 'Wie viel ist der Dollar in Metical?', 'AR': 'كم سعر الدولار بالمتكال؟', 'SW': 'Dola ni ngapi kwa metical?', 'ZH': '美元兑梅蒂卡尔汇率是多少？'},
 }
 ANCHORS = {
     'nf.type.': {'PT': "'nf.type.calendar': 'Calendário',", 'EN': "'nf.type.calendar': 'Calendar',",
@@ -35,6 +47,10 @@ ANCHORS = {
         'ES': "'s.pending': 'Pendiente',", 'FR': "'s.pending': 'En attente',",
         'DE': "'s.pending': 'Ausstehend',", 'AR': "'s.pending': 'قيد الانتظار',",
         'SW': "'s.pending': 'Inasubiri',", 'ZH': "'s.pending': '待处理',"},
+    'cb.': {'PT': "'cb.q4': 'Como ganhar pontos?'", 'EN': "'cb.q4': 'How to earn points?'",
+        'ES': "'cb.q4': '¿Cómo ganar puntos?'", 'FR': "'cb.q4': 'Comment gagner des points ?'",
+        'DE': "'cb.q4': 'Wie verdiene ich Punkte?'", 'AR': "'cb.q4': 'كيف أربح النقاط؟'",
+        'SW': "'cb.q4': 'Nawezaje kupata alama?'", 'ZH': "'cb.q4': '如何获得积分？'"},
 }
 def fam_of(key):
     return 'nf.type.' if key.startswith('nf.') else key.split('.')[0] + '.'

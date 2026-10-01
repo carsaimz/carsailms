@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.74 — Lote B: repositionable CarsaiBot + real-time tools (2026-10-01)
+- [x] **Draggable floating button (request: "button covers other buttons on mobile")**: mouse+touch pointer events, edge magnet, persisted position, short tap still toggles
+- [x] **Free chat window (request: "dragged, minimized and maximized freely")**: drag by header, 2 resize grips (min 280×320), minimize/maximize, persisted position+size; works on mobile; reclamped on rotation/resize
+- [x] **Real-time tools with public APIs (no key)**: FX → MZN (open.er-api.com), weather by city (Open-Meteo + Nominatim), general knowledge (Wikipedia PT → DuckDuckGo fallback); intent-triggered, parallel, with timeouts, never break the chat; bot cites the source
+- [x] 2 new quick suggestions (weather in Maputo / dollar in meticais); +6 cb.* keys ×8; i18n-check 0 missing (3088 PT)
+- [x] bump 2.74.0 (27400); no schema change
+
 ### v2.73 — Lote A (1st of the 3rd generation): full dynamic key audit + social notifications (2026-10-01)
 - [x] **Dynamic keys without translation (request: "there are still keys without translations, e.g. nf.type.friend_request")**: new permanent script `scripts/dynamic-key-audit.ts` cross-checks ALL dynamic t(`…`) families (nf.type/lty/mt.type_/shop.shape_/rarity_/kind_/anim_/wd.kind_/r./s./st./lv.) against the REAL values emitted by the code; 5 missing keys fixed ×8 languages: `nf.type.friend_request`, `nf.type.friend_accepted`, `nf.type.group` (social module), `r.partner` (partner conversations), `s.confirmed` (confirmed payments/donations)
 - [x] **Social badges with own color**: friend requests (sky blue) and groups (indigo) in the notification panel

@@ -1,3 +1,12 @@
+## [v2.74.0] — 2026-10-01
+
+### Novo — Lote B: CarsaiBot reposicionável (botão + janela) e ferramentas em tempo real com APIs públicas
+- feat: **botão flutuante ARRASTÁVEL (pedido: "botão devia ser possível arrastar, pois acaba cobrindo outros botões")** — arrastar com rato ou toque (pointer events); ao largar encosta-se à borda vertical mais próxima (íman) para nunca cobrir conteúdo; a posição fica guardada no dispositivo (`localStorage`); toque curto continua a abrir/fechar
+- feat: **janela do chat livre (pedido: "janela devia ser arrastada, minimizada e maximizada livremente")** — arrastar pelo cabeçalho (funciona minimizada também), redimensionar pelas 2 pegas dos cantos inferiores (mín. 280×320), botões minimizar (fica só a barra do título) e maximizar (ocupa o ecrã), posição/tamanho guardados; no mobile funciona igual (mudar posição e tamanho); posição reposiciona-se automaticamente em rotação/redimensionamento do ecrã; foco automático no campo só em dispositivos com rato
+- feat: **ferramentas em tempo real (dados públicos, sem chave de API)** — câmbio do dia USD/EUR/GBP/ZAR/BRL → MZN (open.er-api.com), meteorologia actual de qualquer cidade com máx/mín (Open-Meteo + geocodificação Open-Meteo/Nominatim/OSM, Maputo por omissão), conhecimento geral (Wikipédia PT com fallback DuckDuckGo Instant Answer); detectadas por intenção na pergunta, corridas em paralelo com timeout e nunca falham o chat; o bot cita a fonte e diz que os dados são de agora
+- feat: 2 novas sugestões rápidas que mostram as ferramentas — «Como está o tempo em Maputo?» e «Quanto está o dólar em meticais?»
+- chore: i18n — +6 chaves `cb.*` × 8 línguas (48 entradas); i18n-check 0 em falta (3088 chaves PT); key-usage-check 0 em falta; sem schema novo
+
 ## [v2.73.0] — 2026-10-01
 
 ### Corrigido — Lote A (1.º da 3.ª geração): auditoria de chaves dinâmicas completa + notificações sociais

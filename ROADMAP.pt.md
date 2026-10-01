@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.74 — Lote B: CarsaiBot reposicionável + ferramentas em tempo real (2026-10-01)
+- [x] **Botão flutuante arrastável (pedido: "botão acaba cobrindo outros botões no mobile")**: pointer events rato+toque, íman nas bordas verticais, posição persistida no dispositivo, toque curto continua a abrir/fechar
+- [x] **Janela do chat livre (pedido: "arrastada, minimizada e maximizada livremente")**: arrastar pelo cabeçalho, 2 pegas de redimensionamento (mín. 280×320), minimizar/maximizar, posição+tamanho persistidos; funciona no mobile; reclamping em rotação/resize
+- [x] **Ferramentas em tempo real com APIs públicas (sem chave)**: câmbio → MZN (open.er-api.com), tempo por cidade (Open-Meteo + Nominatim), conhecimento geral (Wikipédia PT → fallback DuckDuckGo); por intenção, em paralelo, com timeout, nunca falham o chat; bot cita a fonte
+- [x] 2 sugestões rápidas novas (tempo em Maputo / dólar em meticais); +6 chaves cb.* ×8; i18n-check 0 em falta (3088 PT)
+- [x] bump 2.74.0 (27400); sem schema novo
+
 ### v2.73 — Lote A (1.º da 3.ª geração): auditoria de chaves dinâmicas completa + notificações sociais (2026-10-01)
 - [x] **Chaves dinâmicas sem tradução (pedido: "ainda há chaves sem traduções, ex: nf.type.friend_request")**: novo script permanente `scripts/dynamic-key-audit.ts` cruza TODAS as famílias dinâmicas t(`…`) (nf.type/lty/mt.type_/shop.shape_/rarity_/kind_/anim_/wd.kind_/r./s./st./lv.) com os valores REAIS emitidos pelo código; 5 chaves em falta corrigidas ×8 línguas: `nf.type.friend_request`, `nf.type.friend_accepted`, `nf.type.group` (módulo social), `r.partner` (conversas com parceiros), `s.confirmed` (pagamentos/doações confirmadas)
 - [x] **Selos sociais com cor própria**: pedidos de amizade (azul céu) e grupos (índigo) no painel de notificações

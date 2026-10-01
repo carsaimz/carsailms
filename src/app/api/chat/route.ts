@@ -355,6 +355,112 @@ async function callProvider(cfg: Record<string, any>, messages: ChatMsg[]): Prom
   return r.text
 }
 
+// ─── v2.74: FERRAMENTAS em tempo real com APIs PÚBLICAS (sem chave, com timeout, nunca falham o chat) ───
+const WX_CODE: Record<number, string> = {
+  0: 'céu limpo', 1: 'essencialmente limpo', 2: 'parcialmente nublado', 3: 'nublado',
+  45: 'nevoeiro', 48: 'nevoeiro com geada', 51: 'chuvisco leve', 53: 'chuvisco', 55: 'chuvisco intenso',
+  61: 'chuva leve', 63: 'chuva', 65: 'chuva forte', 66: 'chuva gelada', 67: 'chuva gelada forte',
+  71: 'neve leve', 73: 'neve', 75: 'neve forte', 77: 'grãos de neve',
+  80: 'pancadas leves', 81: 'pancadas de chuva', 82: 'pancadas violentas',
+  85: 'pancadas de neve', 95: 'trovoada', 96: 'trovoada com granizo', 99: 'trovoada com granizo forte',
+}
+
+async function fetchJson(url: string, ms = 4000): Promise<unknown> {
+  try {
+    const c = new AbortController()
+    const tm = setTimeout(() => c.abort(), ms)
+    const r = await fetch(url, { signal: c.signal, cache: 'no-store', headers: { 'User-Agent': 'CarsaiLMS/2.74 (+carsailms.vercel.app)' } })
+    clearTimeout(tm)
+    if (!r.ok) return null
+    return await r.json()
+  } catch { return null }
+}
+
+/** Câmbio do dia — open.er-api.com (gratuito, sem chave). Base USD → cruzadas para MZN. */
+async function toolFx(): Promise<string | null> {
+  const j = await fetchJson('https://open.er-api.com/v6/latest/USD') as { rates?: Record<string, number>; time_last_update_utc?: string } | null
+  const r = j?.rates
+  if (!j || !r?.MZN) return null
+  const f = (v?: number) => (v && Number.isFinite(v) ? v.toLocaleString('pt-PT', { maximumFractionDigits: 2 }) : '—')
+  const cross = (code: string) => (r[code] ? r.MZN / r[code] : undefined)
+  const parts = [
+    `1 USD = ${f(r.MZN)} MZN`,
+    `1 EUR = ${f(cross('EUR'))} MZN`,
+    `1 GBP = ${f(cross('GBP'))} MZN`,
+    `1 ZAR = ${f(cross('ZAR'))} MZN`,
+    `1 BRL = ${f(cross('BRL'))} MZN`,
+  ]
+  const upd = (j.time_last_update_utc || '').trim()
+  return `- Câmbio de hoje (fonte: open.er-api.com${upd ? `; actualizado: ${upd}` : ''}):\n  ${parts.join(' · ')}`
+}
+
+/** Meteorologia actual + máx/mín de hoje — Open-Meteo (gratuito, sem chave).
+ *  Geocodificação: Open-Meteo → Nominatim/OSM → coords de Maputo por omissão. */
+async function geolocate(city: string): Promise<{ lat: number; lon: number; place: string } | null> {
+  const g = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt&format=json`, 3500) as { results?: { latitude: number; longitude: number; name: string; country?: string }[] } | null
+  const r0 = g?.results?.[0]
+  if (r0) return { lat: r0.latitude, lon: r0.longitude, place: `${r0.name}${r0.country ? `, ${r0.country}` : ''}` }
+  const n = await fetchJson(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(city)}&format=json&limit=1`, 3500) as { lat: string; lon: string; display_name: string }[] | null
+  const r1 = Array.isArray(n) ? n[0] : null
+  if (r1) return { lat: Number(r1.lat), lon: Number(r1.lon), place: r1.display_name.split(',').slice(0, 2).join(',') }
+  return null
+}
+
+async function toolWeather(question: string): Promise<string | null> {
+  let city = 'Maputo'
+  const m = question.match(/(?:em|no|na|para|de|in|at)\s+([A-ZÀ-Þ][\wÀ-ÿ'’\- ]{1,28})/)
+  if (m) city = m[1].trim().replace(/\s+(hoje|amanhã|agora|today|tomorrow|agora mesmo)$/i, '').slice(0, 40) || 'Maputo'
+  const loc = await geolocate(city)
+  const lat = loc?.lat ?? -25.9655
+  const lon = loc?.lon ?? 32.5832
+  const place = loc ? loc.place : `${city} (sem geocodificação — valores de Maputo)`
+  const w = await fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`) as { current?: Record<string, number>; daily?: Record<string, number[]> } | null
+  const c = w?.current
+  if (!c) return null
+  const desc = WX_CODE[c.weather_code as number] || 'condição não catalogada'
+  const max = w?.daily?.temperature_2m_max?.[0]
+  const min = w?.daily?.temperature_2m_min?.[0]
+  return `- Tempo em ${place} (fonte: Open-Meteo, neste momento): ${Math.round(c.temperature_2m)}°C, ${desc}, humidade ${Math.round(c.relative_humidity_2m)}%, vento ${Math.round(c.wind_speed_10m)} km/h${max != null ? `, máx/mín de hoje: ${Math.round(max)}°/${min != null ? Math.round(min) : '—'}°` : ''}`
+}
+
+/** Conhecimento geral — Wikipédia PT (REST summary) com fallback DuckDuckGo Instant Answer
+ *  (ambos gratuitos e sem chave; o DDG devolve abstract tipicamente da Wikipédia EN — o modelo traduz). */
+async function toolWiki(question: string): Promise<string | null> {
+  let topic = question
+    .replace(/^.*?(?:quem (?:é|foi|são)|o que (?:é|são)|wikip[eé]dia|biografia|história de|história do|história da|who (?:is|was)|what (?:is|are))\s+/i, '')
+    .replace(/[?¿!¡.]+$/, '')
+    .trim()
+    .slice(0, 80)
+  if (!topic || topic.length < 2) topic = question.replace(/[?¿!¡.]+$/, '').trim().slice(0, 80)
+  if (!topic) return null
+  const s = await fetchJson(`https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&srlimit=1&format=json`, 3500) as { query?: { search?: { title: string }[] } } | null
+  const title = s?.query?.search?.[0]?.title
+  if (title) {
+    const sum = await fetchJson(`https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, 3500) as { extract?: string; content_urls?: { desktop?: { page?: string } } } | null
+    if (sum?.extract) {
+      const url = sum.content_urls?.desktop?.page ? ` (${sum.content_urls.desktop.page})` : ''
+      return `- Wikipédia «${title}»${url}: ${sum.extract.slice(0, 700)}`
+    }
+  }
+  // fallback: DuckDuckGo Instant Answer (sem chave)
+  const ddg = await fetchJson(`https://api.duckduckgo.com/?q=${encodeURIComponent(topic)}&format=json&no_html=1&skip_disambig=1&t=carsailms`, 4000) as { Heading?: string; AbstractText?: string; AbstractURL?: string } | null
+  if (ddg?.AbstractText) return `- ${ddg.Heading || topic} (fonte: DuckDuckGo/Wikipédia${ddg.AbstractURL ? ` — ${ddg.AbstractURL}` : ''}): ${ddg.AbstractText.slice(0, 700)}`
+  return null
+}
+
+/** Detecta intenção na pergunta e recolhe (em paralelo) só as ferramentas relevantes. */
+async function realTimeTools(question: string): Promise<string> {
+  const q = question.toLowerCase()
+  const jobs: Promise<string | null>[] = []
+  if (/(câmbio|cambio|cotaç|cotac|taxa de|dólar|dolar|dollar|euro|rand|meticai|metical|usd|eur\b|mzn|zar|gbp|moeda|exchange|divisa)/i.test(q)) jobs.push(toolFx())
+  if (/(tempo|clima|meteorolog|previsão|previsao|chuva|temperatura|weather|forecast|húmidade|humidade)/i.test(q)) jobs.push(toolWeather(question))
+  if (/(quem (é|foi|são)|o que (é|são)|wikip[eé]dia|biografia|história de|história do|história da|who (is|was)|what (is|are))/i.test(q)) jobs.push(toolWiki(question))
+  if (!jobs.length) return ''
+  const out = (await Promise.all(jobs)).filter(Boolean) as string[]
+  if (!out.length) return ''
+  return `\n## Ferramentas em tempo real (dados públicos recolhidos AGORA)\n${out.join('\n')}\n\nSe estes dados responderem à pergunta, usa-os e menciona a fonte e que são em tempo real. Se não forem relevantes, ignora-os silenciosamente.`
+}
+
 export async function POST(req: NextRequest) {
   const limited = await guardGlobal(req, 'chat', 20, 5 * 60_000)
   if (limited) return limited
@@ -371,10 +477,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Chatbot desactivado pelo administrador.' }, { status: 403 })
   }
 
-  const dbContext = await buildDbContext(user)
-
-  // v2.13: RAG próprio — trechos reais das aulas indexadas (embeddings → busca lexical)
-  const ragText = await retrieveKnowledge(lastUser, cfg)
+  // v2.74: contexto da BD, RAG e ferramentas públicas correm EM PARALELO
+  const [dbContext, ragText, toolsText] = await Promise.all([
+    buildDbContext(user),
+    retrieveKnowledge(lastUser, cfg),
+    realTimeTools(lastUser),
+  ])
 
   const systemParts: string[] = [
     String(cfg.chatbot_system_prompt || 'És o CarsaiBot, o assistente virtual oficial do Carsai LMS. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'),
@@ -387,6 +495,9 @@ export async function POST(req: NextRequest) {
       `\n## Base de conhecimento Carsai (trechos reais indexados das aulas)\n${ragText}\n\nUse estes trechos como fonte prioritária quando responderem à pergunta — cite o nome da aula/curso de onde tirou a informação. Se nenhum trecho for relevante, ignore-os.`,
     )
   }
+
+  // v2.74: ferramentas em tempo real (câmbio / tempo / wikipédia) quando a pergunta pede dados vivos
+  if (toolsText) systemParts.push(toolsText)
 
   // Contexto da página onde o utilizador está (ajuda o bot a explicar o que está no ecrã)
   if (page.route || page.title || page.excerpt) {
