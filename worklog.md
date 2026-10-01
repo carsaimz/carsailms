@@ -2086,3 +2086,22 @@ Stage Summary:
 - Auditoria de chaves dinâmicas é agora SISTEMÁTICA (script no repo, corre a cada lote) — fim das chaves cruas tipo "nf.type.friend_request" no UI
 - Notificações sociais traduzidas + coloridas + filtro «só não lidas»
 - APK/AAB reruns 2.47–2.73 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — Reparar schema NÃO é preciso
+
+---
+Task ID: 81
+Agent: Super Z (main)
+Task: v2.74.0 — Lote B: CarsaiBot reposicionável + ferramentas em tempo real (pedidos: "botão devia ser possível arrastar" / "janela devia ser arrastada, minimizada e maximizada livremente" / "adicione mais ferramentas (pode usar API públicas)")
+
+Work Log:
+- WIDGET (src/components/layout/chatbot-widget.tsx): FAB arrastável via pointer events (rato+toque, touch-none); distingão tap (<6px) vs drag; íman — ao largar encosta à borda vertical mais próxima; posição em carsai_bot_fab; onClick verifica fabMovedRef para não dupla-acção. Janela: arrastar pelo cabeçalho (guard closest('button'), funciona minimizada), 2 pegas de redimensionamento nos cantos inferiores (resize-l cresce para a esquerda), mínimo 280×320, clamp sempre a viewport; minimizar (só barra do título, conteúdo em {!minimized && <>}) e maximizar (classe inset-2 sm:inset-4 w-auto h-auto); persistência carsai_bot_win; listener resize reclampa FAB+win (rotação); foco automático no input só com (hover:hover)+(pointer:fine); estado por omissão NULL = CSS original (bottom-24 right-4 etc.) — zero impacto SSR
+- FERRAMENTAS (src/app/api/chat/route.ts): fetchJson com AbortController (3,5-4s); toolFx (open.er-api.com/latest/USD → USD/EUR/GBP/ZAR/BRL→MZN por cruzadas, fonte+data); geolocate (Open-Meteo geocoding → Nominatim/OSM → fallback coords Maputo); toolWeather (forecast current+daily, WX_CODE traduzido, cidade extraída por regex "em X" com maiúscula); toolWiki (Wikipédia PT search+REST summary → fallback DuckDuckGo Instant Answer); realTimeTools detecta intenção (regex câmbio/tempo/wiki) e corre só o necessário; POST passou a Promise.all(dbContext, RAG, tools) — paralelo, sem penalizar latência; injectado no system prompt com instrução de citar fonte e "dados de agora"
+- TESTES LIVE do sandbox: FX ✓ (1 USD = 63.86 MZN), WX ✓ (20.8°C Maputo), Nominatim ✓ 200, DDG ✓ 200 (Samora Machel abstract); geocoding-api.open-meteo.com ETIMEDOUT e Wikipédia 403 NO SANDBOX — daí os FALLBACKS (Nominatim no geocode, DDG no wiki); scripts/test-chatbot-tools.ts fica no repo
+- i18n: +6 cb.* (minimize/maximize/restore/drag/q5/q6) ×8 = 48 entradas via insert-dynamic-keys.py; ACIDENTE: EN cb.q5 "What's" com apóstrofo cru quebrou o TS (esbuild Expected }) — corrigido a escape \' no dict e no script; tsc TS18047 em toolFx (j possibly null) — corrigido com check !j || !r?.MZN
+- Verificação: i18n-check 0 em falta (3088 PT); key-usage-check 0; tsc limpo; eslint limpo; build OK
+- bump 2.74.0 ×5 + CHANGELOG ×2 + ROADMAP pt/en; push 3d5133f + tag v2.74.0
+- PRODUÇÃO CONFIRMADA à 1.ª tentativa: /api/health {"ok":true,"version":"2.74.0","db":{"ok":true,"ms":839}}
+
+Stage Summary:
+- CarsaiBot 100% reposicionável em mobile e desktop (FAB + janela), posição/tamanho persistidos
+- Bot responde com dados VIVOS: câmbio MZN, tempo por cidade, conhecimento geral — sem chave de API, com fallbacks e timeouts; nunca quebra o chat
+- APK/AAB reruns 2.47–2.74 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo
