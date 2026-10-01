@@ -2066,3 +2066,23 @@ Stage Summary:
 - Lote Z fechado: leitura offline completa (guardar/ler/remover aulas de texto sem internet) e purga automática da cache antiga no dispositivo
 - Backlog restante = só itens dependentes de IA (legendas, moderação, importação de sílabas) — próximos lotes precisam de NOVAS ideias do dono ou desbloqueio de provedor IA
 - APK/AAB reruns continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — Reparar schema NÃO é preciso
+
+---
+Task ID: 80
+Agent: Super Z (main)
+Task: v2.73.0 — Lote A (1.º da 3.ª geração): chaves dinâmicas sem tradução (pedido: "Ainda há chaves sem traduções (ex: nf.type.friend_request). Continue com melhorias")
+
+Work Log:
+- AUDITORIA NOVA scripts/dynamic-key-audit.ts (fica no repo): cruza TODAS as famílias dinâmicas t(`…`) (nf.type/lty/mt.type_/shop.shape_/rarity_/kind_/anim_/wd.kind_/r./s./st./lv.) com valores REAIS extraídos de src/lib/types.ts + enumeração manual de notify() e inserts diretos em notifications (social, auth, shop, data, cron ×3) — o key-usage-check estático não conseguia ver valores dinâmicos, foi aqui que escaparam os tipos do social
+- 5 chaves em falta ×8 línguas (40 entradas): nf.type.friend_request, nf.type.friend_accepted, nf.type.group (módulo social), r.partner (conversas com parceiro), s.confirmed (pagamentos/doações — t(`s.${p.status}`) em reports.tsx); s.archived/s.in_progress eram candidatos especulativos e NÃO foram adicionados (nunca emitidos — audit ajustado)
+- scripts/insert-dynamic-keys.py: idempotência POR BLOCO de idioma (dicts-1/2/3 têm 3/3/2 blocos) + blocos processados EM ORDEM INVERSA para offsets estáveis — 2.ª vez que o bug "key in src" por ficheiro quase corrompe inserções; script fica para reutilização
+- Lote A: selos sociais com cor própria (friend_request/friend_accepted = sky, group = indigo) no typeStyle do NotificationsPage; NOVO filtro «Só não lidas» (onlyUnread, botão Eye com estado activo, shown filter, estado vazio nf.emptyUnread «Tudo lido», etiqueta hidden sm:inline para não partir header estreito); Eye já estava importado
+- +2 chaves nf.onlyUnread/nf.emptyUnread ×8 (16 entradas) via o mesmo script (fam_of passou a mapear nf.* para a âncora nf.type.calendar)
+- Verificação: i18n-check 0 em falta (3082 PT); key-usage-check 0 em falta (2476 estáticos + 95 dinâmicos); dynamic-key-audit TOTAL 0; tsc --noEmit limpo; eslint limpo; build OK
+- bump 2.73.0 ×5 (package.json, desktop, config.xml 27300, health, header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en (Lote A no topo)
+- push 2c2a19d + tag v2.73.0; PRODUÇÃO CONFIRMADA à 1.ª tentativa: /api/health {"ok":true,"version":"2.73.0","db":{"ok":true,"ms":160}}
+
+Stage Summary:
+- Auditoria de chaves dinâmicas é agora SISTEMÁTICA (script no repo, corre a cada lote) — fim das chaves cruas tipo "nf.type.friend_request" no UI
+- Notificações sociais traduzidas + coloridas + filtro «só não lidas»
+- APK/AAB reruns 2.47–2.73 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — Reparar schema NÃO é preciso
