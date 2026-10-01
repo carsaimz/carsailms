@@ -38,6 +38,7 @@ export interface DataReq {
   range?: [number, number]
   single?: boolean
   count?: boolean
+  conflict?: string // v2.76: alvo de conflito do upsert (ex.: 'lesson_id,user_id')
 }
 
 export const api = {

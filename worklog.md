@@ -2141,3 +2141,22 @@ Stage Summary:
 - Janela do chat volta a aparecer (regressão da v2.74 eliminada na causa raiz — conflito fixed/relative no Tailwind v4)
 - Lição registrada: classes de posição conflituosas no MESMO elemento são um bug silencioso no Tailwind v4 — a ordem do CSS gerado decide
 - APK/AAB reruns 2.47–2.75 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo
+
+---
+Task ID: 84
+Agent: Super Z (main)
+Task: v2.76.0 — «Marcar como concluída» dava "duplicate key" em qualquer aula + «–» do CarsaiBot não funcionava (pedidos: "duplicate key value violates unique constraint lesson_progress_lesson_id_user_id_key" / "botão de minimizar (–) não funciona (é só fazer que ele feche janela de vez, assim como faz botão X)")
+
+Work Log:
+- DIAGNÓSTICO duplicate key: o heartbeat do tempo de estudo cria a linha em lesson_progress logo ao ABRIR a aula (route: sem linha → insert), por isso ao clicar «Marcar como concluída» a linha JÁ existia; o upsert do /api/data era feito SEM onConflict → PostgREST usa a PK (id) como alvo → tratava como INSERT → violava o índice único lesson_progress_lesson_id_user_id_key (lesson_id,user_id) TODAS as vezes — o botão nunca funcionou com heartbeat activo
+- FIX (3 ficheiros): route.ts ganha UPSERT_CONFLICTS (mapa por tabela; lesson_progress → 'lesson_id,user_id') + DataReq.conflict (cliente pode indicar o alvo explicitamente); o ponto de execução upsert passa o alvo ao supabase ({ onConflict }) mantendo o tolerantWrite da v2.75; client.ts DataReq.conflict; student.tsx markComplete envia conflict: 'lesson_id,user_id'; re-concluir a mesma aula agora ACTUALIZA completed_at (sem erro) e add_points é idempotente (1× por utilizador+acção+ref) — sem dupla pontuação
+- DIAGNÓSTICO «–»: só escondia o conteúdo ({!minimized && …}); quando a janela nunca foi arrastada (win === null) a altura vinha da CLASSE h-[28rem] (o style inline só existia com win) → a janela continuava do mesmo tamanho = casca vazia, parecia não funcionar; o dono pediu directamente: «é só fazer que ele feche janela de vez, assim como faz botão X»
+- FIX (chatbot-widget.tsx): o «–» agora faz stopSpeaking() + setOpen(false) — FECHA a janela de vez igual ao X do FAB; estado minimized e todas as ramificações ({!minimized && …} ×3, ternário height:auto, guarda do resize) removidos como código morto; maximizar mantém-se intacto
+- bump 2.76.0 ×5 (package.json, desktop, config.xml 27600, health, header-footer ×2) + CHANGELOG ×2 + ROADMAP pt/en via scripts/insert-v276-docs.py (cabeceira, sem sed)
+- Verificação: i18n-check 0 (3088 PT); key-usage-check 0 (2480 estáticos + 95 dinâmicos); dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (route/client/student/widget); build OK
+
+Stage Summary:
+- Concluir aulas desbloqueado em TODO o lado (a linha já existia pelo heartbeat — agora o upsert conflige por (lesson_id,user_id))
+- CarsaiBot: «–» fecha a janela (pedido do dono); arrastar/maximizar/limpar mantêm-se
+- Sem schema novo e sem i18n novo — «Reparar schema» NÃO é preciso para esta versão
+- APK/AAB reruns 2.47–2.76 continuam pendentes SEM novo push (incidente storage GitHub)

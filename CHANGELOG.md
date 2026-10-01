@@ -1,3 +1,10 @@
+## [v2.76.0] — 2026-10-01
+
+### Fixed — "duplicate key" when marking a lesson as completed + CarsaiBot «–» button
+- fix: **"Whenever I click 'Marcar como concluída' in any lesson I get: duplicate key value violates unique constraint lesson_progress_lesson_id_user_id_key"** — the /api/data upsert had NO conflict target, so PostgREST used the primary key (id) and attempted an INSERT; since the heartbeat already creates the progress row when the lesson opens, the unique index (lesson_id, user_id) was violated EVERY time; the upsert now conflicts on (lesson_id, user_id) — per-table default on the server (UPSERT_CONFLICTS) + explicit conflict sent by the client; clicking again on a completed lesson no longer fails either (it refreshes completed_at) and gamification stays idempotent (add_points is once per user+lesson)
+- fix: **"the minimize (–) button doesn't work"** — minimize was REMOVED per the owner's request ("just make it close the window for good, like the X button"): the «–» now CLOSES the window entirely (same as the FAB's X); before, if the window had never been dragged, height came from the h-[28rem] class and «–» only hid the content (an empty shell of the same size — it seemed broken); dead `minimized` state removed
+- chore: no schema change and no new i18n keys (100% server + widget fix); "Reparar schema" is NOT needed for this version
+
 ## [v2.75.1] — 2026-10-01
 
 ### Fixed — CarsaiBot window did not appear when tapping the button (v2.74 regression)

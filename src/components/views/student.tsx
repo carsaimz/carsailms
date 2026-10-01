@@ -616,6 +616,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     try {
       await api.data({
         op: 'upsert', table: 'lesson_progress',
+        // v2.76: conflito por (lesson_id,user_id) — a linha JÁ EXISTE (o heartbeat cria-a
+        // ao abrir a aula); sem alvo de conflito o upsert tentava INSERT e violava o
+        // índice único → "duplicate key … lesson_progress_lesson_id_user_id_key"
+        conflict: 'lesson_id,user_id',
         payload: { lesson_id: lesson.id, user_id: profile.id, course_id: data.course.id, is_completed: true, completed_at: new Date().toISOString() },
       })
       // v2.43: o progresso da inscrição é recalculado NO SERVIDOR (a rota

@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.76.0 — «Marcar como concluída» volta a funcionar + «–» do CarsaiBot fecha a janela (2026-10-01)
+- [x] **"duplicate key … lesson_progress_lesson_id_user_id_key" ao marcar concluída (em qualquer aula)**: o heartbeat cria a linha de progresso ao abrir a aula, mas o upsert do /api/data não tinha alvo de conflito (PostgREST usava a PK id → INSERT → violava o índice único (lesson_id,user_id)); agora conflige por (lesson_id,user_id) — UPSERT_CONFLICTS no servidor + body.conflict do cliente; re-concluir actualiza a linha sem erro e a gamificação mantém-se idempotente
+- [x] **«–» do chatbot agora FECHA a janela de vez (pedido do dono, igual ao X)**: minimizar removido — com a janela nunca arrastada a altura vinha da classe h-[28rem] e o «–» deixava uma casca vazia (parecia não funcionar)
+- [x] bump 2.76.0 (27600); sem schema novo; sem chaves i18n novas
+
 ### v2.75.1 — Hotfix: janela do CarsaiBot não aparecia (fixed vs relative no Tailwind v4) (2026-10-01)
 - [x] **"Fab já se arrasta, mas janela nem aparece mais"**: a v2.74 punha `fixed` E `relative` no mesmo contentor; no Tailwind v4 `.relative` é emitido depois de `.fixed` → `position:relative` ganhava e a janela caía no fluxo da página (invisível); `relative` removido (fixed já ancora os filhos absolute)
 - [x] Resize sempre clampado (evita gravar w/h negativos) + pointercancel encerra arrastos

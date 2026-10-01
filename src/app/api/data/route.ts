@@ -25,7 +25,13 @@ interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
   order?: { col: string; ascending?: boolean }; limit?: number; range?: [number, number]
   single?: boolean; count?: boolean
+  conflict?: string // v2.76: alvo de conflito do upsert (ex.: 'lesson_id,user_id')
 }
+
+// v2.76: alvos de conflito por omissão para upserts — índices únicos que NÃO são a PK.
+// Sem isto, o upsert do PostgREST conflige com a PK (id) e tenta INSERT → viola o
+// índice único (ex.: lesson_progress_lesson_id_user_id_key ao «Marcar como concluída»).
+const UPSERT_CONFLICTS: Record<string, string> = { lesson_progress: 'lesson_id,user_id' }
 
 // Campos permitidos por tabela (sanitização de payload)
 const ALLOWED: Record<string, string[]> = {
@@ -1996,7 +2002,15 @@ async function handleData(req: NextRequest) {
     }
     if (body.op === 'upsert' && payload) {
       // v2.75: tolerante a coluna em falta na BD (repete sem ela em vez de falhar)
-      const res = await tolerantWrite(T, payload, async (p) => (await client.from(T).upsert(p as Record<string, unknown>).select().single()) as { error: { message: string } | null; data: unknown })
+      // v2.76: alvo de conflito — upsert SEM onConflict conflige com a PK (id);
+      // lesson_progress tem índice único (lesson_id,user_id) e o heartbeat já cria a
+      // linha ao abrir a aula → "duplicate key … lesson_progress_lesson_id_user_id_key".
+      // Usa o conflito explícito do cliente (body.conflict) ou o padrão por tabela.
+      const conflict = (typeof body.conflict === 'string' && body.conflict.trim()) || UPSERT_CONFLICTS[T] || ''
+      const res = await tolerantWrite(T, payload, async (p) => (await (conflict
+        ? client.from(T).upsert(p as Record<string, unknown>, { onConflict: conflict })
+        : client.from(T).upsert(p as Record<string, unknown>)
+      ).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
       // v2.8: gamificação — lições concluídas via upsert (sala de aula)

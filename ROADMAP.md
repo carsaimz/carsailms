@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.76.0 — "Mark as completed" works again + CarsaiBot «–» closes the window (2026-10-01)
+- [x] **"duplicate key … lesson_progress_lesson_id_user_id_key" when marking completed (any lesson)**: the heartbeat creates the progress row when the lesson opens, but the /api/data upsert had no conflict target (PostgREST used the PK id → INSERT → violated the unique index (lesson_id,user_id)); it now conflicts on (lesson_id,user_id) — UPSERT_CONFLICTS on the server + body.conflict from the client; re-completing updates the row without error and gamification stays idempotent
+- [x] **Chatbot «–» now CLOSES the window for good (owner's request, same as X)**: minimize removed — with a never-dragged window the height came from the h-[28rem] class and «–» left an empty shell (seemed broken)
+- [x] bump 2.76.0 (27600); no schema change; no new i18n keys
+
 ### v2.75.1 — Hotfix: CarsaiBot window did not appear (fixed vs relative in Tailwind v4) (2026-10-01)
 - [x] **"Fab drags now, but window doesn't appear"**: v2.74 put `fixed` AND `relative` on the same container; in Tailwind v4 `.relative` is emitted after `.fixed` → `position:relative` won and the window fell into the page flow (invisible); `relative` removed (fixed already anchors absolute children)
 - [x] Resize always clamped (prevents saving negative w/h) + pointercancel ends drags

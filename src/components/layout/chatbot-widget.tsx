@@ -124,7 +124,9 @@ export function ChatbotWidget() {
   // janela devia arrastar/minimizar/maximizar/redimensionar) ──
   const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null)
   const [win, setWin] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
-  const [minimized, setMinimized] = useState(false)
+  // v2.76: «minimizar» foi REMOVIDO — com win === null (janela nunca arrastada) a altura
+  // vinha da classe h-[28rem] e o «–» só escondia o conteúdo (casca vazia). Pedido do
+  // dono: o «–» passa a FECHAR a janela de vez, igual ao X do FAB.
   const [maximized, setMaximized] = useState(false)
   const dragRef = useRef<{ sx: number; sy: number; base: { x: number; y: number; w: number; h: number }; moved: boolean; mode: 'fab' | 'win' | 'resize-l' | 'resize-r' } | null>(null)
   const fabMovedRef = useRef(false)
@@ -225,7 +227,7 @@ export function ChatbotWidget() {
 
   // v2.74: redimensionar pelas pegas dos cantos inferiores (esquerda cresce para a esquerda)
   const onResizePointerDown = (mode: 'resize-l' | 'resize-r') => (e: React.PointerEvent<HTMLDivElement>) => {
-    if (maximized || minimized) return
+    if (maximized) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     e.stopPropagation()
     const base = win || defaultWin()
@@ -448,7 +450,7 @@ export function ChatbotWidget() {
         )}
       </button>
 
-      {/* Janela — arrastável pelo cabeçalho, redimensionável nos cantos, minimizável/maximizável (v2.74) */}
+      {/* Janela — arrastável pelo cabeçalho, redimensionável nos cantos, maximizável; fecha pelo «–», pelo X do FAB ou por novo toque no FAB (v2.76) */}
       {open && (
         <div
           data-testid="chatbot-window"
@@ -461,7 +463,7 @@ export function ChatbotWidget() {
             !win && !maximized && 'bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem]',
             maximized && 'inset-2 w-auto h-auto sm:inset-4',
           )}
-          style={win && !maximized ? { left: win.x, top: win.y, width: win.w, height: minimized ? 'auto' : win.h } : undefined}
+          style={win && !maximized ? { left: win.x, top: win.y, width: win.w, height: win.h } : undefined}
         >
           <div
             className="bg-stone-950 px-4 py-3 flex items-center gap-3 cursor-move touch-none select-none"
@@ -478,24 +480,22 @@ export function ChatbotWidget() {
                 <Sparkles className="w-3 h-3" /> {t('cb.sub')} {profile ? `· ${profile.full_name.split(' ')[0]}` : ''}
               </p>
             </div>
-            {/* v2.74: minimizar / maximizar / limpar */}
+            {/* v2.76: o «–» FECHA a janela de vez (pedido do dono: "que feche como o X");
+                maximizar alterna; lixeira limpa a conversa */}
             <div className="flex items-center gap-0.5 shrink-0">
-              <button onClick={() => setMinimized((m) => !m)} aria-label={minimized ? t('cb.restore') : t('cb.minimize')} title={minimized ? t('cb.restore') : t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
-                {minimized ? <Maximize2 className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+              <button onClick={() => { stopSpeaking(); setOpen(false) }} aria-label={t('cb.minimize')} title={t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+                <Minus className="w-4 h-4" />
               </button>
-              {!minimized && (
-                <button onClick={() => setMaximized((m) => !m)} aria-label={maximized ? t('cb.restore') : t('cb.maximize')} title={maximized ? t('cb.restore') : t('cb.maximize')} data-testid="chatbot-max" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
-                  {maximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
-              )}
+              <button onClick={() => setMaximized((m) => !m)} aria-label={maximized ? t('cb.restore') : t('cb.maximize')} title={maximized ? t('cb.restore') : t('cb.maximize')} data-testid="chatbot-max" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+                {maximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
               <button onClick={() => { stopSpeaking(); persist([]) }} className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors" aria-label={t('cb.clear')}>
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* v2.74: conteúdo escondido quando minimizada */}
-          {!minimized && (<>
+          {/* conteúdo da conversa */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" data-testid="chatbot-messages">
             {msgs.length === 0 && (
               <>
@@ -594,10 +594,9 @@ export function ChatbotWidget() {
             Powered by <span className="font-semibold text-orange-600">CarsaiBot</span>
             {lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
           </p>
-          </>) }
 
-          {/* v2.74: pegas de redimensionamento (cantos inferiores) — escondidas quando maximizada/minimizada */}
-          {win && !maximized && !minimized && (
+          {/* v2.74: pegas de redimensionamento (cantos inferiores) — escondidas quando maximizada */}
+          {win && !maximized && (
             <>
               <div onPointerDown={onResizePointerDown('resize-l')} className="absolute left-0 bottom-0 w-5 h-5 cursor-nesw-resize touch-none" data-testid="chatbot-resize-l" aria-hidden>
                 <Grip className="w-3.5 h-3.5 text-muted-foreground/50 absolute left-0.5 bottom-0.5 rotate-45" />

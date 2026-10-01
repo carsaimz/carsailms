@@ -1,3 +1,10 @@
+## [v2.76.0] — 2026-10-01
+
+### Corrigido — "duplicate key" ao marcar aula como concluída + botão «–» do CarsaiBot
+- fix: **"Sempre que clico em 'Marcar como concluída' em qualquer aula aparece: duplicate key value violates unique constraint lesson_progress_lesson_id_user_id_key"** — o upsert do /api/data era feito SEM alvo de conflito, por isso o PostgREST usava a chave primária (id) e tentava INSERT; como o heartbeat já cria a linha de progresso ao abrir a aula, o índice único (lesson_id, user_id) violava-se SEMPRE; agora o upsert conflige por (lesson_id, user_id) — padrão por tabela no servidor (UPSERT_CONFLICTS) + conflito explícito enviado pelo cliente; voltar a clicar numa aula concluída também já não falha (actualiza completed_at) e a gamificação continua idempotente (add_points é uma vez por utilizador+lição)
+- fix: **"botão de minimizar (–) não funciona"** — minimizar foi REMOVIDO conforme o pedido ("que ele feche janela de vez, assim como faz botão X"): o «–» agora FECHA a janela de vez (igual ao X do FAB); antes, com a janela nunca arrastada, a altura vinha da classe h-[28rem] e o «–» só escondia o conteúdo (ficava uma casca vazia do mesmo tamanho — parecia não funcionar); estado `minimized` eliminado (código morto)
+- chore: sem schema novo e sem chaves i18n novas (correcção 100% servidor + widget); «Reparar schema» NÃO é preciso para esta versão
+
 ## [v2.75.1] — 2026-10-01
 
 ### Corrigido — janela do CarsaiBot não aparecia ao tocar no botão (regressão da v2.74)
