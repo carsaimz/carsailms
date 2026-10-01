@@ -176,9 +176,11 @@ export function ChatbotWidget() {
       if (Math.abs(dx) + Math.abs(dy) > 6) { st.moved = true; fabMovedRef.current = true }
       if (st.moved) setFabPos(clampFab({ x: st.base.x + dx, y: st.base.y + dy }))
     }
+    // v2.75.1: pointercancel também encerra o gesto (não deixa listeners presos)
     const up = (ev: PointerEvent) => {
       document.removeEventListener('pointermove', move)
       document.removeEventListener('pointerup', up)
+      document.removeEventListener('pointercancel', up)
       const st = dragRef.current
       dragRef.current = null
       if (st?.moved) {
@@ -191,6 +193,7 @@ export function ChatbotWidget() {
     }
     document.addEventListener('pointermove', move)
     document.addEventListener('pointerup', up)
+    document.addEventListener('pointercancel', up)
   }
 
   // v2.74: arrastar a janela pelo cabeçalho (funciona minimizada também)
@@ -209,12 +212,15 @@ export function ChatbotWidget() {
     const up = (ev: PointerEvent) => {
       document.removeEventListener('pointermove', move)
       document.removeEventListener('pointerup', up)
+      document.removeEventListener('pointercancel', up)
       const st = dragRef.current
       dragRef.current = null
       if (st?.mode === 'win' && st.moved) persistWin(apply(ev))
     }
+    // v2.75.1: pointercancel também encerra o gesto
     document.addEventListener('pointermove', move)
     document.addEventListener('pointerup', up)
+    document.addEventListener('pointercancel', up)
   }
 
   // v2.74: redimensionar pelas pegas dos cantos inferiores (esquerda cresce para a esquerda)
@@ -226,9 +232,11 @@ export function ChatbotWidget() {
     dragRef.current = { sx: e.clientX, sy: e.clientY, base, moved: false, mode }
     const apply = (ev: PointerEvent) => {
       const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY
-      return mode === 'resize-r'
+      // v2.75.1: SEMPRE clampado — sem isto, arrastar a pega para dentro podia
+      // gravar w/h negativos (CSS inválido + localStorage corrompido)
+      return clampWin(mode === 'resize-r'
         ? { x: base.x, y: base.y, w: base.w + dx, h: base.h + dy }
-        : { x: base.x + dx, y: base.y, w: base.w - dx, h: base.h + dy }
+        : { x: base.x + dx, y: base.y, w: base.w - dx, h: base.h + dy })
     }
     const move = (ev: PointerEvent) => {
       const st = dragRef.current; if (!st || st.mode === 'fab' || st.mode === 'win') return
@@ -244,6 +252,7 @@ export function ChatbotWidget() {
     }
     document.addEventListener('pointermove', move)
     document.addEventListener('pointerup', up)
+    document.addEventListener('pointercancel', up)
   }
 
   // v2.74: foco automático no campo (só dispositivos com rato — no toque evita abrir o teclado)
@@ -444,7 +453,11 @@ export function ChatbotWidget() {
         <div
           data-testid="chatbot-window"
           className={cn(
-            'fixed z-50 rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden relative animate-in slide-in-from-bottom-4 duration-200',
+            // v2.75.1: `relative` REMOVIDO — no Tailwind v4 .relative vem DEPOIS de
+            // .fixed no CSS gerado e ganhava, desligando o position:fixed (a janela
+            // caía no fluxo da página e "não aparecia"). position:fixed já Ancora
+            // os filhos absolute (pegas de resize) — relative é desnecessário.
+            'fixed z-50 rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200',
             !win && !maximized && 'bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem]',
             maximized && 'inset-2 w-auto h-auto sm:inset-4',
           )}

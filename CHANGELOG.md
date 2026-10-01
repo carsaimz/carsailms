@@ -1,3 +1,10 @@
+## [v2.75.1] — 2026-10-01
+
+### Fixed — CarsaiBot window did not appear when tapping the button (v2.74 regression)
+- fix: **"FAB drags now, but the window doesn't even appear"** — v2.74 added `relative` to the window container that already had `fixed`; in Tailwind v4 `.relative` is emitted AFTER `.fixed` in the compiled CSS and, with equal specificity, `position: relative` WON — the window stopped being fixed to the viewport and fell into the page flow (after the footer, outside the viewport). `relative` removed: `position: fixed` is already a positioned element and anchors the absolute children (resize grips) anyway — verified against the real utility order in the Tailwind v4 source
+- fix: resize grips now ALWAYS clamp (dragging the left grip inwards could save negative width/height to `localStorage` — invalid CSS and corrupted state)
+- fix: cancelled gesture (`pointercancel`) also ends button/window/grip drags — no stuck listeners
+
 ## [v2.75.0] — 2026-10-01
 
 ### Fixed — missing `subtitles` column in DB (blocked lesson creation) + self-healing writes

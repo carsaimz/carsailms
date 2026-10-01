@@ -2124,3 +2124,20 @@ Stage Summary:
 - Formador DESBLOQUEADO já com o deploy (auto-reparação grava aulas sem a coluna); após «Reparar schema» no painel admin, as legendas voltam a persistir
 - Auditoria de drift de colunas é SISTEMÁTICA (3.ª auditoria permanente no repo, ao lado de i18n-check e dynamic-key-audit)
 - APK/AAB reruns 2.47–2.75 continuam pendentes SEM novo push (incidente storage GitHub); ESTA versão TEM schema novo — «Reparar schema» é preciso
+
+---
+Task ID: 83
+Agent: Super Z (main)
+Task: v2.75.1 — Hotfix: janela do CarsaiBot não aparecia ao tocar no FAB (pedido: "Fab já se arrasta, mas janela nem aparece mais")
+
+Work Log:
+- DIAGNÓSTICO (confirmado no código do Tailwind v4, node_modules/tailwindcss/dist/lib.mjs): a v2.74 tinha adicionado `relative` ao contentor da janela que já tinha `fixed` (para ancorar as pegas de resize); as utilities de posição são emitidas na ordem static→fixed→absolute→relative→sticky, logo `.relative{position:relative}` vem DEPOIS de `.fixed{position:fixed}` no CSS compilado e, com especificidade igual, position:relative GANHAVA — a janela deixava de estar fixa ao viewport e caía no fluxo da página (depois do rodapé) = "não aparece"; o FAB continuava a funcionar porque só tem fixed
+- FIX PRINCIPAL: `relative` removido do contentor — position:fixed já é um elemento posicionado e ancora os filhos absolute (pegas de resize) na mesma; comentário no código a explicar a armadilha (nunca repetir fixed+relative no mesmo elemento)
+- ROBUSTEZA no mesmo ficheiro: ① pegas de resize agora clampam SEMPRE via clampWin (antes gravava w/h negativos no localStorage ao arrastar a pega esquerda para dentro — CSS inválido); ② pointercancel adicionado aos 3 gestos (fab/janela/pegas) com removeEventListener no up — sem listeners presos quando o browser cancela o gesto
+- bump 2.75.1 ×5 (android-versionCode 27501) + CHANGELOG ×2 + ROADMAP pt/en
+- Verificação: tsc limpo; eslint limpo (widget/header/health); i18n-check 0 (3088 PT); key-usage-check 0; dynamic-key-audit 0; audit-schema-columns 0; build OK
+
+Stage Summary:
+- Janela do chat volta a aparecer (regressão da v2.74 eliminada na causa raiz — conflito fixed/relative no Tailwind v4)
+- Lição registrada: classes de posição conflituosas no MESMO elemento são um bug silencioso no Tailwind v4 — a ordem do CSS gerado decide
+- APK/AAB reruns 2.47–2.75 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo

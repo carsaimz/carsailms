@@ -1,3 +1,10 @@
+## [v2.75.1] — 2026-10-01
+
+### Corrigido — janela do CarsaiBot não aparecia ao tocar no botão (regressão da v2.74)
+- fix: **"FAB já se arrasta, mas janela nem aparece mais"** — a v2.74 adicionou `relative` ao contentor da janela que já tinha `fixed`; no Tailwind v4 `.relative` é emitido DEPOIS de `.fixed` no CSS compilado e, com especificidade igual, `position: relative` GANHAVA — a janela deixava de estar fixa ao ecrã e caía no fluxo da página (depois do rodapé, fora do viewport). `relative` removido: `position: fixed` já é um elemento posicionado e ancora os filhos absolutos (pegas de resize) na mesma — verificado na ordem real das utilities no código do Tailwind v4
+- fix: pegas de redimensionar agora clampam SEMPRE (arrastar a pega esquerda para dentro podia gravar largura/altura negativas no `localStorage` — CSS inválido e estado corrompido)
+- fix: gesto cancelado (`pointercancel`) também encerra arrastos do botão/janela/pegas — sem listeners presos
+
 ## [v2.75.0] — 2026-10-01
 
 ### Corrigido — coluna `subtitles` em falta na BD (bloqueava criar aulas) + escritas auto-reparáveis

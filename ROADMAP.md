@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.75.1 — Hotfix: CarsaiBot window did not appear (fixed vs relative in Tailwind v4) (2026-10-01)
+- [x] **"Fab drags now, but window doesn't appear"**: v2.74 put `fixed` AND `relative` on the same container; in Tailwind v4 `.relative` is emitted after `.fixed` → `position:relative` won and the window fell into the page flow (invisible); `relative` removed (fixed already anchors absolute children)
+- [x] Resize always clamped (prevents saving negative w/h) + pointercancel ends drags
+- [x] bump 2.75.1 (27501); no schema change
+
 ### v2.75 — Critical fix: missing subtitles column in DB + self-healing writes (2026-10-01)
 - [x] **Trainer could not add a lesson (request: "column subtitles does not exist in lessons")**: the `subtitles jsonb` column (captions {lang,label,src}) was never created in Supabase → PGRST204 blocked ALL lesson creation/editing; schema.sql fixed (create + idempotent alters for subtitles/is_preview/scheduled_at/live_url/module_name) and "Schema version" marker → 2.75 — apply "Reparar schema" in the admin panel OR run download/carsai-lms-migracao-subtitles-aulas.sql
 - [x] **Self-healing writes (defense in depth)**: if an insert/update/upsert includes a column missing in the DB, /api/data retries WITHOUT it instead of blocking (server log warning; original payload intact) — schema drift can never block users again

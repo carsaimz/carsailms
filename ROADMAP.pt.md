@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.75.1 — Hotfix: janela do CarsaiBot não aparecia (fixed vs relative no Tailwind v4) (2026-10-01)
+- [x] **"Fab já se arrasta, mas janela nem aparece mais"**: a v2.74 punha `fixed` E `relative` no mesmo contentor; no Tailwind v4 `.relative` é emitido depois de `.fixed` → `position:relative` ganhava e a janela caía no fluxo da página (invisível); `relative` removido (fixed já ancora os filhos absolute)
+- [x] Resize sempre clampado (evita gravar w/h negativos) + pointercancel encerra arrastos
+- [x] bump 2.75.1 (27501); sem schema novo
+
 ### v2.75 — Correcção crítica: coluna subtitles em falta na BD + escritas auto-reparáveis (2026-10-01)
 - [x] **Formador não conseguia adicionar aula (pedido: "coluna subtitles não existe na lessons")**: a coluna `subtitles jsonb` (legendas {lang,label,src}) nunca foi criada no Supabase → PGRST204 bloqueava TODA a criação/edição de aulas; schema.sql corrigido (create + alters idempotentes de subtitles/is_preview/scheduled_at/live_url/module_name) e marcador "Schema version" → 2.75 — aplicar «Reparar schema» no painel admin OU correr download/carsai-lms-migracao-subtitles-aulas.sql
 - [x] **Escritas auto-reparáveis (defesa em profundidade)**: se um insert/update/upsert incluir coluna inexistente na BD, o /api/data repete SEM ela em vez de bloquear (aviso no log; payload original intacto) — nenhum drift de schema volta a bloquear utilizadores
