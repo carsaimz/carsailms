@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.76.1 — Chaves sem tradução no guia «Guia por curso» (2026-10-01)
+- [x] **"docs.courses.t1/b1, t2/b2 sem traduções"**: as 2 secções do separador cursos nunca tiveram entradas nos dicionários → 4 chaves × 8 línguas = 32 entradas criadas (o que o guia mostra + como usar, com passos reais da página)
+- [x] **Verificação completa**: as 238 chaves do hub /docs cruartizadas nas 8 línguas — nenhuma outra em falta (script scripts/audit-docs-keys.py)
+- [x] **dynamic-key-audit agora cobre a família docs.*** (DOCS_TABS × índices + tour + estáticas) — o buraco não pode repetir-se
+- [x] bump 2.76.1 (27601); sem schema novo
+
 ### v2.76.0 — «Marcar como concluída» volta a funcionar + «–» do CarsaiBot fecha a janela (2026-10-01)
 - [x] **"duplicate key … lesson_progress_lesson_id_user_id_key" ao marcar concluída (em qualquer aula)**: o heartbeat cria a linha de progresso ao abrir a aula, mas o upsert do /api/data não tinha alvo de conflito (PostgREST usava a PK id → INSERT → violava o índice único (lesson_id,user_id)); agora conflige por (lesson_id,user_id) — UPSERT_CONFLICTS no servidor + body.conflict do cliente; re-concluir actualiza a linha sem erro e a gamificação mantém-se idempotente
 - [x] **«–» do chatbot agora FECHA a janela de vez (pedido do dono, igual ao X)**: minimizar removido — com a janela nunca arrastada a altura vinha da classe h-[28rem] e o «–» deixava uma casca vazia (parecia não funcionar)

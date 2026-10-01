@@ -2160,3 +2160,21 @@ Stage Summary:
 - CarsaiBot: «–» fecha a janela (pedido do dono); arrastar/maximizar/limpar mantêm-se
 - Sem schema novo e sem i18n novo — «Reparar schema» NÃO é preciso para esta versão
 - APK/AAB reruns 2.47–2.76 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 85
+Agent: Super Z (main)
+Task: v2.76.1 — Chaves sem tradução no guia «Guia por curso» do hub /docs (pedido: "Ainda há chaves sem traduções: docs.courses.t1/b1, docs.courses.t2/b2 — Verifique se tem mais")
+
+Work Log:
+- DIAGNÓSTICO: o separador `courses` do hub /docs declara 2 secções em DOCS_TABS (docs.tsx), mas as 4 chaves docs.courses.t1/b1/t2/b2 nunca foram criadas nos dicionários — o UI mostrava a chave crua; escapou na v2.67 (V-4) porque a auditoria dinâmica só mapeava famílias simples (prefixo+valor) e a família docs.* é COMPOSTA (secção × índice tN/bN)
+- AUDITORIA COMPLETA (pedido "verifique se tem mais"): novo scripts/audit-docs-keys.py cruza DOCS_TABS × t/b + card/cardd + TOUR_STEPS + estáticas + chaves do DocsCourseGuide = 238 candidatos × 8 línguas; resultado: as 4 chaves eram as ÚNICAS em falta (em TODAS as línguas — 32 entradas), zero chaves mortas
+- TRADUÇÕES: 4 chaves × 8 línguas inseridas via scripts/insert-docs-courses-keys.py (âncora 'docs.courses.open' por secção de língua; PT/EN/ES em dicts-1, FR/DE/AR em dicts-2, SW/ZH em dicts-3; apóstrofos FR escapados — lição da v2.74; \n literal para passos numerados); conteúdo descreve a página real: cartão com categoria/carga horária/aulas/alunos/avaliação/preço, detalhes com formador/nível/certificado, botão «Ver curso», pesquisa do hub
+- AUDITORIA PERMANENTE: dynamic-key-audit.ts ganhou a família docs.* — gera candidatos lendo DOCS_TABS e TOUR_STEPS directamente de docs.tsx (238 candidatos; se uma secção nova nascer sem traduções, o lote falha na hora)
+- bump 2.76.1 ×5 (android-versionCode 27601) + CHANGELOG ×2 + ROADMAP pt/en (scripts/insert-v2761-docs.py, cabeceira)
+- Verificação: i18n-check 0 em falta (3092 PT); key-usage-check 0; dynamic-key-audit 0 (incl. [docs.*] 238); audit-schema-columns 0; tsc limpo; eslint limpo (dicts ×3 + health + header-footer); build OK
+
+Stage Summary:
+- Guia «Guia por curso» traduzido nas 8 línguas — sem mais chaves cruas em /docs
+- Auditoria dinâmica cobre agora famílias compostas (secção × índice) — classe de bug eliminada
+- Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.76.1 continuam pendentes SEM novo push (incidente storage GitHub)

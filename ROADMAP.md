@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.76.1 — Untranslated keys in the "Course guide" tab (2026-10-01)
+- [x] **"docs.courses.t1/b1, t2/b2 without translations"**: the 2 sections of the courses tab never had dictionary entries → 4 keys × 8 languages = 32 entries created (what the guide shows + how to use it, with the page's real steps)
+- [x] **Full verification**: all 238 keys of the /docs hub cross-checked in the 8 languages — no other missing (script scripts/audit-docs-keys.py)
+- [x] **dynamic-key-audit now covers the docs.*** family (DOCS_TABS × indexes + tour + statics) — the hole cannot reopen
+- [x] bump 2.76.1 (27601); no schema change
+
 ### v2.76.0 — "Mark as completed" works again + CarsaiBot «–» closes the window (2026-10-01)
 - [x] **"duplicate key … lesson_progress_lesson_id_user_id_key" when marking completed (any lesson)**: the heartbeat creates the progress row when the lesson opens, but the /api/data upsert had no conflict target (PostgREST used the PK id → INSERT → violated the unique index (lesson_id,user_id)); it now conflicts on (lesson_id,user_id) — UPSERT_CONFLICTS on the server + body.conflict from the client; re-completing updates the row without error and gamification stays idempotent
 - [x] **Chatbot «–» now CLOSES the window for good (owner's request, same as X)**: minimize removed — with a never-dragged window the height came from the h-[28rem] class and «–» left an empty shell (seemed broken)

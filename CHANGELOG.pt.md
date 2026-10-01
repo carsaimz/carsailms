@@ -1,3 +1,11 @@
+## [v2.76.1] — 2026-10-01
+
+### Corrigido — chaves sem tradução no guia «Guia por curso» do hub /docs
+- fix: **"Ainda há chaves sem traduções: docs.courses.t1/b1, docs.courses.t2/b2"** — o separador `courses` do hub de documentação declara 2 secções (`DOCS_TABS`), mas as 4 chaves `docs.courses.t1/b1/t2/b2` nunca foram criadas nos dicionários → o UI mostrava a chave crua; 4 chaves × 8 línguas = **32 entradas adicionadas** (t1: o que cada guia mostra · b1: categoria, carga horária, aulas, alunos, avaliação, preço, formador, nível e certificado · t2: como usar · b2: abrir, expandir o cartão, «Ver curso» e pesquisa)
+- auditoria: **todas as 238 chaves do hub /docs verificadas nas 8 línguas** (`scripts/audit-docs-keys.py`) — estas 4 eram as ÚNICAS em falta; zero chaves mortas no dict
+- feat: **auditoria dinâmica alargada** — `scripts/dynamic-key-audit.ts` agora gera candidatos a partir de `DOCS_TABS` + `TOUR_STEPS` de `docs.tsx` (família `docs.*` composta: secção × índice); uma secção nova sem traduções volta a ser apanhada a cada lote — o buraco nunca mais se repete
+- chore: sem schema novo; «Reparar schema» NÃO é preciso
+
 ## [v2.76.0] — 2026-10-01
 
 ### Corrigido — "duplicate key" ao marcar aula como concluída + botão «–» do CarsaiBot

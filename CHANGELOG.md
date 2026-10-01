@@ -1,3 +1,11 @@
+## [v2.76.1] — 2026-10-01
+
+### Fixed — untranslated keys in the "Course guide" tab of the /docs hub
+- fix: **"There are still keys without translations: docs.courses.t1/b1, docs.courses.t2/b2"** — the `courses` tab of the docs hub declares 2 sections (`DOCS_TABS`), but the 4 keys `docs.courses.t1/b1/t2/b2` were never created in the dictionaries → the UI showed the raw key; 4 keys × 8 languages = **32 entries added** (t1: what each guide shows · b1: category, workload, lessons, students, rating, price, instructor, level and certificate · t2: how to use it · b2: open, expand the card, "View course" and search)
+- audit: **all 238 keys of the /docs hub verified across the 8 languages** (`scripts/audit-docs-keys.py`) — these 4 were the ONLY ones missing; zero dead keys in the dict
+- feat: **dynamic audit extended** — `scripts/dynamic-key-audit.ts` now generates candidates from `DOCS_TABS` + `TOUR_STEPS` in `docs.tsx` (composite `docs.*` family: section × index); a new section without translations gets caught every batch again — this hole can never reopen
+- chore: no schema change; "Reparar schema" is NOT needed
+
 ## [v2.76.0] — 2026-10-01
 
 ### Fixed — "duplicate key" when marking a lesson as completed + CarsaiBot «–» button
