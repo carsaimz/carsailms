@@ -275,6 +275,10 @@ export function AreaShell({ area, items, children }: {
                       <p className="text-xs text-muted-foreground font-normal truncate">{profile.email}</p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    {/* v2.82.0: Configurações acessível a partir do menu da conta (pedido do dono) */}
+                    <DropdownMenuItem onClick={() => go(`${area}/settings`)}>
+                      {t('n.settings')}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => go(profilePath)}>
                       {t('n.profile')}
                     </DropdownMenuItem>

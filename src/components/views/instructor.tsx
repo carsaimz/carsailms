@@ -8,7 +8,7 @@ import {
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
   MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
-  Presentation,
+  Presentation, Settings,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -436,6 +436,8 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.groups', path: 'instructor/groups', icon: UsersRound },
   { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },
   { key: 'n.profile', path: 'instructor/profile', icon: Users },
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  { key: 'n.settings', path: 'instructor/settings', icon: Settings },
 ]
 
 type ICourse = Course & { category_name?: string; total_lessons?: number; total_students?: number; rating?: number }

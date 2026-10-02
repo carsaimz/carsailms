@@ -13,7 +13,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
-  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff,
+  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -41,6 +41,8 @@ import {
   CourseCertificatePrintPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
+// v2.82.0: página de Configurações nas áreas autenticadas (pedido do dono)
+import { SettingsPage } from '@/components/views/settings'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
 import { GamificationPage, AchievementsPage } from '@/components/views/gamification'
 import { KnowledgeAdmin } from '@/components/views/knowledge'
@@ -84,6 +86,8 @@ const STUDENT_NAV = [
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
   { key: 'off.title', path: 'student/offline', icon: WifiOff },
   { key: 'n.profile', path: 'student/profile', icon: User },
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  { key: 'n.settings', path: 'student/settings', icon: Settings },
 ]
 
 function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student'; children: React.ReactNode }) {
@@ -382,6 +386,10 @@ function Router() {
       case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona
       case 'student/profile': return <SessionGate><AreaShell area="student" items={STUDENT_NAV}><ProfilePage /></AreaShell></SessionGate>
+      // v2.82.0: Configurações da conta — aparência, idioma, conta e sobre (student/instructor/partner; admin e organização já têm as suas)
+      case 'student/settings': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SettingsPage area="student" /></AreaShell></RoleGuard>
+      case 'instructor/settings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><SettingsPage area="instructor" /></AreaShell></RoleGuard>
+      case 'partner/settings': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><SettingsPage area="partner" /></AreaShell></PartnerGuard>
       case 'instructor/profile': return <SessionGate><AreaShell area="instructor" items={INSTRUCTOR_NAV}><ProfilePage /></AreaShell></SessionGate>
       case 'admin/profile': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ProfilePage /></AreaShell></RoleGuard>
       case 'profile': return <SessionGate><ProfileRedirect /></SessionGate>

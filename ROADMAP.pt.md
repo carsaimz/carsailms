@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.82.0 — clique direto no tema, Configurações nas áreas e identidade dos ambientes ✅
+- Botão de tema abre a tela «Personalizar aparência» diretamente (sem dropdown); página «Configurações» nova em student/instructor/partner (aparência + idioma + conta + sobre) e item no menu da conta de todas as áreas
+- Ambientes com identidade visual própria: texto/bordas/primária com a cor de cada ambiente (creme, floresta, cereja, areia, lavanda, ardósia, OLED claro, néon claro) + sombras/brilhos de assinatura nos cartões (néon, cyberpunk, bling, aurora, legacy, glass…) — já não são "tudo igual com fundo diferente"
+
 ### v2.81.1 — dropdown do tema com uma só opção + tela de aparência responsiva ✅
 - Menu do tema no cabeçalho passa a ter UMA opção («Personalizar aparência») — cores de destaque e ambientes deixaram de ficar espremidos no dropdown
 - Tela de personalização responsiva no telemóvel: eliminado o scroll horizontal (632→341px a 375px), modo/ambiente/destaque/fontes todos dentro do ecrã; desktop intacto

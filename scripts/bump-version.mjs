@@ -52,6 +52,14 @@ if (existsSync(hfPath)) {
   touched.push('footer')
 }
 
+// v2.82.0: src/lib/version.ts — fonte única da versão para a app (Configurações → Sobre)
+const verlibPath = 'src/lib/version.ts'
+if (existsSync(verlibPath)) {
+  const vl = readFileSync(verlibPath, 'utf8')
+  writeFileSync(verlibPath, vl.replace(/export const APP_VERSION = '[0-9.]+'/g, `export const APP_VERSION = '${ver}'`))
+  touched.push('version.ts')
+}
+
 // v2.35: /api/health — versão reportada ao monitor de uptime
 const healthPath = 'src/app/api/health/route.ts'
 if (existsSync(healthPath)) {

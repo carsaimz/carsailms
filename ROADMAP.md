@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.82.0 — direct theme click, Settings pages and environment identity ✅
+- Theme button opens the "Customize appearance" screen directly (no dropdown); new "Settings" page in student/instructor/partner (appearance + language + account + about) and an item in every area's account menu
+- Environments now have their own visual identity: text/borders/primary in each environment's colour (cream, forest, cherry, sand, lavender, slate, light OLED, light neon) + signature card shadows/glows (neon, cyberpunk, bling, aurora, legacy, glass…) — no longer "all the same with a different background"
+
 ### v2.81.1 — theme dropdown reduced to a single option + responsive appearance screen ✅
 - Header theme menu now has ONE option ("Customize appearance") — accent colors and environments no longer crammed into the dropdown
 - Customization screen now mobile responsive: horizontal scroll eliminated (632→341px at 375px), mode/themes/accents/fonts all fit on screen; desktop untouched

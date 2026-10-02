@@ -1,3 +1,12 @@
+## [v2.82.0] — 2026-10-02
+
+### Added / Changed — direct theme click, Settings in authenticated areas, and environments with their own identity
+- owner: **"When clicking the theme icon, instead of showing the customization option, it should open the layout directly"** — the sun/moon button in the header (public site and authenticated areas) no longer has a dropdown and opens the "Customize appearance" screen IMMEDIATELY (mode, 38 environments, accent, fonts)
+- owner: **"there is no settings page in the authenticated areas (besides the administrative one)"** — new **"Settings"** page for student, instructor and partner (`student/settings`, `instructor/settings`, `partner/settings`; admin and organisation already had theirs): **Appearance** section (light/dark/system mode + summary of current choices + button opening the full themes & fonts screen), **Language** (all 8 languages), **Account** (profile, notifications, log out) and **About** (app version, terms, privacy, FAQ). A "Settings" item was also added to the account menu (avatar) of ALL areas
+- owner: **"Besides Legacy, other environments barely differ (look the same, don't change text colors or anything, nor borders or shadows), for example Neon has almost nothing neon about it"** — new CSS section "environment visual identity": the 6 environments that only changed the background (cream, forest, cherry, sand, lavender, slate) now have TEXT, BORDERS and PRIMARY in the environment's colour (light AND dark); light OLED got its own identity; light Neon is no longer gray (magenta-graphite text, pinkish borders, neon-pink primary); generic white borders replaced by tinted ones (candy, coffee, carbon in dark); and cards now carry a signature SHADOW/GLOW — neon pink/cyan, cyberpunk yellow, bling gold, aurora teal, legacy lavender, moon/tomyris/dusk/ember/sakura/mocha/matcha/sandstone with their own halo, and glass/glass-dark with translucent blurred cards (backdrop-blur)
+- i18n: 8 new keys (st.hint/appearance/appearanceHint/account/accountHint/languageHint/about/version) ×8 languages
+- "Repair schema" NOT required (no schema change)
+
 ## [v2.81.1] — 2026-10-02
 
 ### Changed — theme dropdown reduced to a single option + mobile-responsive appearance screen

@@ -1,3 +1,12 @@
+## [v2.82.0] — 2026-10-02
+
+### Adicionado / Alterado — clique direto no tema, Configurações nas áreas autenticadas e ambientes com identidade própria
+- pedido do dono: **"Ao clicar no ícone de tema, ao invés de vir opção de personalização, deve abrir diretamente layout"** — o botão sol/lua do cabeçalho (site público e áreas autenticadas) deixou de ter dropdown e abre IMEDIATAMENTE a tela «Personalizar aparência» (modo, 38 ambientes, destaque, fontes)
+- pedido do dono: **"não há página de configurações nas áreas autenticadas (além de administrativa)"** — nova página **«Configurações»** para estudante, formador e parceiro (`student/settings`, `instructor/settings`, `partner/settings`; admin e organização já tinham as suas): secções **Aparência** (modo claro/escuro/sistema + resumo das escolhas + botão que abre a tela completa de temas e fontes), **Idioma** (as 8 línguas), **Conta** (perfil, notificações, terminar sessão) e **Sobre** (versão da app, termos, privacidade, FAQ). Item «Configurações» também no menu da conta (avatar) de TODAS as áreas
+- pedido do dono: **"Além de Legacy, outros ambientes nem têm grandes diferenças (parece a mesma coisa, não mudam cores de texto ou algo do tipo, nem bordas ou sombras), por exemplo Néon, nem tem quase nada de néon"** — secção nova de CSS «identidade visual dos ambientes»: os 6 ambientes que só mudavam o fundo (creme, floresta, cereja, areia, lavanda, ardósia) agora têm TEXTO, BORDAS e PRIMÁRIA com a cor do ambiente (claro E escuro); OLED claro ganhou identidade própria; néon claro deixou de ser cinzento (texto magenta-grafite, bordas rosadas, primária rosa-néon); bordas genéricas brancas substituídas por bordas tingidas (candy, coffee, carbon no escuro); e os cartões ganharam SOMBRA/BRILHO de assinatura — néon rosa/ciano, cyberpunk amarelo, bling dourado, aurora turquesa, legacy lavanda, moon/toomris/dusk/ember/sakura/mocha/matcha/sandstone com auréola da sua cor, e glass/glass-dark com cartões translúcidos e desfoque (backdrop-blur)
+- i18n: 8 chaves novas (st.hint/appearance/appearanceHint/account/accountHint/languageHint/about/version) ×8 línguas
+- «Reparar schema» NÃO é preciso (sem schema novo)
+
 ## [v2.81.1] — 2026-10-02
 
 ### Alterado — dropdown do tema com uma só opção + tela de aparência responsiva no telemóvel

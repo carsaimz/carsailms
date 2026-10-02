@@ -2337,3 +2337,21 @@ Stage Summary:
 - Dropdown do tema = 1 opção que abre a tela completa (pedido cumprido à letra); tela de temas/fontes agora usável no telemóvel (causa-raiz min-content corrigida, não só sintomas)
 - Sem schema novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.81.1 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 94
+Agent: Super Z (main)
+Task: v2.82.0 — clique no ícone de tema abre a tela diretamente + página «Configurações» nas áreas autenticadas + identidade visual dos ambientes (pedidos: "Ao clicar no ícone de tema, ao invés de vir opção de personalização, deve abrir diretamente layout" / "não há página de configurações nas áreas autenticadas (além de administrativa)" / "Além de Legacy, outros ambientes nem têm grandes diferenças… nem bordas ou sombras, por exemplo Néon, nem tem quase nada de néon")
+
+Work Log:
+- THEME TOGGLE SEM DROPDOWN: theme-toggle.tsx reescrito — botão sol/lua chama setCustomize(true) no clique (AppearanceScreen abre de imediato); DropdownMenu/useI18n-only imports limpos; testid theme-customize movido para o botão; validado no browser: clique → dialog:true, menu:false
+- PÁGINA CONFIGURAÇÕES: NOVO src/components/views/settings.tsx (SettingsPage por área) — secções Aparência (3 modos + resumo ambiente/destaque/fonte + botão th.customize que abre AppearanceScreen), Idioma (LANGS ×8), Conta (perfil/notificações/terminar sessão via LinkRow), Sobre (versão via APP_VERSION, termos, privacidade, FAQ); rotas student/settings (RoleGuard student), instructor/settings (RoleGuard instructor), partner/settings (PartnerGuard) em app-root.tsx; admin/settings (SettingsAdmin) e organisation/settings (instituição) JÁ EXISTIAM — mantidos; item «Configurações» (n.settings, já traduzido) no menu do avatar de TODAS as áreas (area-shell) e na sidebar de student/instructor/partner (Settings icon)
+- VERSÃO COMO FONTE ÚNICA: NOVO src/lib/version.ts (APP_VERSION) importado pela SettingsPage; bump-version.mjs atualizado para 6 pontos de sincronização (+version.ts)
+- IDENTIDADE DOS AMBIENTES: auditoria programática do globals.css revelou 6 ambientes só-de-superfície (cream/forest/cherry/sand/lavender/slate sem --foreground nem --primary nos 2 modos), néon claro quase neutro (fg rgb(15,15,17)), bordas brancas genéricas no escuro de candy/coffee/carbon, e zero sombras de identidade; NOVO scripts/add-look-identity-v282.py acrescenta secção [LOOK-IDENTITY-V282] NO FIM do globals.css (ganha à cascade sem apagar as regras autênticas do xcoder): texto/muted/bordas/primária/ring tingidos por ambiente nos 6 + OLED claro + néon claro (magenta-grafite + bordas rosadas); bordas tingidas para candy/coffee/carbon escuros; sombras de assinatura nos cartões via [data-slot="card"] (néon rosa/ciano, cyberpunk amarelo, bling dourado, aurora, legacy, moon, tomyris, dusk, ember, sakura, mocha, matcha, sandstone) e glass/glass-dark com cartões translúcidos + backdrop-blur
+- i18n: 8 chaves st.* ×8 línguas via scripts/add-i18n-v282.py (âncora th.fontHint, sentinela st.hint, idempotente; 3178 chaves PT)
+- Verificação: i18n-check 0 (3178 PT); key-usage-check 0 (2540+99); dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (7 ficheiros alterados); build OK
+- Validado no browser (dev, público): clique direto abre a tela; néon claro/escuro, creme, floresta, nord, legacy, glass capturados — identidade visível nos botões/nav/bordas. Área autenticada (Configurações) será verificada na PRODUÇÃO após deploy (dev local sem Supabase — só DATABASE_URL), criando conta de teste
+
+Stage Summary:
+- 3 pedidos cumpridos: ícone abre a tela de temas/fontes diretamente; Configurações nas áreas (student/instructor/partner + menu da conta em todas); ambientes com texto/bordas/sombras próprias — "Néon" agora é néon nos 2 modos
+- Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.82.0 continuam pendentes SEM novo push (incidente storage GitHub)

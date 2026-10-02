@@ -9,7 +9,7 @@ import {
   Handshake, LayoutDashboard, Megaphone, Newspaper, BadgeCheck, Plus, Pencil, Trash2,
   Loader2, Eye, EyeOff, ExternalLink, MousePointerClick, BarChart3, Trophy, AlertTriangle,
   Receipt, Printer, FlaskConical, CalendarDays,
-  Globe, Download, Crown,
+  Globe, Download, Crown, Settings,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -1257,4 +1257,6 @@ export const PARTNER_NAV = [
   { key: 'pt.navAds', path: 'partner/ads', icon: Megaphone },
   { key: 'pt.navBlog', path: 'partner/blog', icon: Newspaper },
   { key: 'n.profile', path: 'partner/profile', icon: BadgeCheck },
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  { key: 'n.settings', path: 'partner/settings', icon: Settings },
 ]
