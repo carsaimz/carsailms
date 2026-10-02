@@ -2370,3 +2370,23 @@ Work Log:
 Stage Summary:
 - Modo escuro dos ambientes voltou às paletas autênticas (identidade intacta nos 2 modos); lição registada: secções CSS no fim do ficheiro com regras por-modo exigem :not(.dark) nas claras
 - Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.82.1 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 96
+Agent: Super Z (main)
+Task: v2.83.0 — camada de cartões dos ambientes (pedido: "Continue, melhore ambientes (devem aplicar-se nas cards, no modo escuro, etc.)")
+
+Work Log:
+- DIAGNÓSTICO: os blocos originais dos looks ESCUROS definem --card IGUAL a --background (ex.: ocean escuro = rgb(32,32,44) nos dois) — os cartões desapareciam na página no modo escuro; nos claros a diferença era ~3%; a identidade da v2.82.0 dava texto/bordas/primária/sombras (só escuros) mas não tocava a SUPERFÍCIE dos cartões
+- NOVO scripts/gen-look-cards-v283.py: gera secção [LOOK-CARDS-V283] NO FIM do globals.css (idempotente — strip por marcadores e re-append, técnica da v2.82.1), com tabela das 38 matizes de identidade (r,g,b tiradas das paletas autênticas do xcoder e dos brilhos da v2.82.0)
+- CADA ambiente (+ Clássico via :root:not([data-look]), porque classic REMOVE o atributo) ganha nos DOIS modos: --look-hue + --card/--popover = color-mix aninhado do PRÓPRIO fundo (claro: 72% fundo + 28% branco; escuro: 88% fundo + 12% branco = ELEVADO) com toque da matiz (3–7%); especiais: OLED preto/branco PUROS, glass rgba .72/.6, glass-dark .66/.62
+- SOMBRA de assinatura em [data-slot="card"] NOS DOIS MODOS (a v2.82.0 só tinha escuros): as 15 assinaturas fortes regeneradas IGUAIS (néon ciano+rosa, cyberpunk, bling, aurora, legacy, moon, obsidian, tomyris, dusk, ember, sakura, mocha, matcha, sandstone, glass-dark) + brilho suave da matiz para todos os restantes; Clássico SUBTIL (3% vermelho marca) por ser o padrão de todos
+- DIÁLOGOS/SHEETS ligados à camada SÓLIDA: [data-slot="dialog-content"/"alert-dialog-content"/"sheet-content"] { background-color: var(--popover) } — decisão deliberada: usar --popover (alpha .94 no glass) e NÃO --card (translúcido), para o texto dos diálogos continuar legível; dropdowns/popovers/selects/command herdam automaticamente via bg-popover
+- LIÇÃO v2.82.1 respeitada: TODAS as regras claras = :root:not(.dark)[data-look=…] (0,3,0), escuras = .dark[data-look=…] no fim do ficheiro — paletas escuras autênticas intactas
+- VALIDAÇÃO (dev, agent-browser): loop de 9 ambientes × 2 modos com wait --fn no data-look + elemento de teste injetado ([data-slot=card/dialog-content] criados em JS) — --card resolvido DISTINTO do fundo em TODOS (ocean escuro 58,65,82 vs 32,32,44; néon escuro ameixa 45,33,42; creme claro 247,241,230; clássico 254,249,249); capturas look-{neon-dark,ocean-dark,cream-light}.png em download/ confirmam a identidade; descartada página /cursos para medição (cartões de layout bg-transparent por desenho — home também: os Card com fundo real estão nas áreas autenticadas)
+- bump 2.83.0 (28300) via bump-version.mjs (6 pontos: package.json, config.xml+versionCode, desktop, footer ×2, version.ts, health) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2830-docs.py (âncora v2.82.1, idempotente); build OK; SEM mudanças TS (só CSS) — eslint/tsc/i18n-check não se aplicam (nenhuma chave nova)
+- Push bc36c31 + tag v2.83.0; curl /api/health: 2.82.1 → 2.83.0 (4 sondas, ~2 min); VERIFICAÇÃO COMPUTADA EM PRODUÇÃO (6 ambientes): néon escuro bodyFg=rgb(10,255,200) ciano INTACTO (lição 2.82.1 não reincidiu), OLED escuro fg branco em cartão preto puro, ocean cartão 58,65,82 vs fundo 32,32,44, creme claro cartão 247,241,230, clássico 254,249,249, glass cartão rgba(.55) e DIÁLOGO rgba(.94) quase opaco — TUDO CONFIRMADO
+
+Stage Summary:
+- Os 38 ambientes (+ Clássico) aplicam-se AGORA às cartões, dropdowns/popovers/selects, diálogos e sheets NOS DOIS MODOS — cada um com a sua camada de superfície elevada e tingida + sombra de assinatura; "Néon" é néon em toda a interface, não só no fundo
+- Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.83.0 continuam pendentes SEM novo push (incidente storage GitHub)
