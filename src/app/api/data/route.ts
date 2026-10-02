@@ -351,6 +351,10 @@ async function handleData(req: NextRequest) {
     } catch { return null }
   }
 
+  // v2.86: estado ANTES do update (courses/posts/withdrawals) — permite às notificações
+  // detectar transições (ex.: publicado agora, aprovado agora) sem re-notificar
+  let prevRow: Record<string, unknown> | null = null
+
   switch (T) {
     case 'categories':
       if (body.op !== 'select' && !isAdmin) return deny('Apenas administradores')
@@ -708,6 +712,13 @@ async function handleData(req: NextRequest) {
         if (!isAdmin && payload && 'status' in payload && payload.status === 'published') {
           // instrutor submete para aprovação
           payload.status = 'pending'
+        }
+        // v2.86: guarda o estado anterior quando o status muda (notificações)
+        if (body.op === 'update' && payload && 'status' in payload && id) {
+          try {
+            const { data: before } = await db().from('courses').select('status').eq('id', String(id)).maybeSingle()
+            prevRow = (before as Record<string, unknown> | null) || null
+          } catch { /* best-effort */ }
         }
       }
       break
@@ -1284,8 +1295,10 @@ async function handleData(req: NextRequest) {
           // notificação ao formador sobre a decisão
           if (st) {
             try {
-              const cur = await db().from('withdrawals').select('user_id, amount, currency').eq('id', wdId).maybeSingle()
+              const cur = await db().from('withdrawals').select('user_id, amount, currency, status').eq('id', wdId).maybeSingle()
               const wd = cur.data as Record<string, unknown> | null
+              // v2.86: estado anterior para o e-mail/Discord (transição, não repetição)
+              if (wd) prevRow = { status: wd.status }
               if (wd) {
                 const titles: Record<string, string> = { approved: 'Saque aprovado', paid: 'Saque pago', rejected: 'Saque recusado' }
                 const msgs: Record<string, string> = {
@@ -1407,6 +1420,13 @@ async function handleData(req: NextRequest) {
           if (!data || (data as Record<string, unknown>).author_id !== uid) return deny('Sem permissão')
           // parceiro não publica sozinho — só o admin publica (status)
           if (payload && !isStaff) { delete (payload as Record<string, unknown>).status }
+        }
+        // v2.86: estado anterior quando o status muda (notificação ao autor)
+        if (body.op === 'update' && payload && 'status' in payload && id) {
+          try {
+            const { data: before } = await db().from('posts').select('status').eq('id', String(id)).maybeSingle()
+            prevRow = (before as Record<string, unknown> | null) || null
+          } catch { /* best-effort */ }
         }
       }
       break
@@ -2019,7 +2039,7 @@ async function handleData(req: NextRequest) {
         : client.from(T).upsert(p as Record<string, unknown>)
       ).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
+      await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow })
       // v2.8: gamificação — lições concluídas via upsert (sala de aula)
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       // v2.43: recalcula o progresso da inscrição no servidor (antes o cliente
@@ -2046,7 +2066,7 @@ async function handleData(req: NextRequest) {
       })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       if (body.op === 'update') {
-        await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null)
+        await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow })
         // v2.8: gamificação — conclusão de curso (is_completed)
         await awardForMutation(client, T, 'update', payload, res.data as Record<string, unknown> | null, uid)
         // v2.50 — S-1: resposta à dúvida → notifica o autor da pergunta

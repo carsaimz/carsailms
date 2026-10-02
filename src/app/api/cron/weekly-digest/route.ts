@@ -20,7 +20,7 @@ import { db, verifySupabaseToken } from '@/lib/server-db'
 import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { sendPushAll } from '@/lib/push-send'
-import { discordPlatformDigest } from '@/lib/discord'
+import { discordPlatformDigest, collectPlatformWeeklyStats } from '@/lib/discord'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -331,6 +331,28 @@ export async function POST(req: NextRequest) {
     const digestSent = await discordPlatformDigest(weekKey)
     void digestSent
   } catch { /* Discord nunca bloqueia o cron */ }
+
+  // v2.86: resumo semanal da PLATAFORMA por E-MAIL para a equipa (resumos automáticos)
+  try {
+    const smtpCfg = await getSmtpConfig()
+    if (isSmtpConfigured(smtpCfg)) {
+      const s = await collectPlatformWeeklyStats()
+      const f = (n: number) => n.toLocaleString('pt-PT')
+      const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      const html = brandedEmail(`Resumo semanal da plataforma — ${weekKey}`, `
+        <h2 style="margin:0 0 14px 0;font-size:18px;color:#b91c1c;">Semana ${esc(weekKey)}</h2>
+        <div style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:14px 16px;margin:0 0 16px 0;">
+          <strong>Estudantes:</strong> ${f(s.students)}<br/>
+          <strong>Inscrições (total):</strong> ${f(s.enrollments)} — <strong>nesta semana:</strong> ${f(s.weekEn)}<br/>
+          <strong>Certificados (total):</strong> ${f(s.certs)} — <strong>nesta semana:</strong> ${f(s.weekCerts)}<br/>
+          <strong>Receita aprovada na semana:</strong> ${f(s.revenue)} MZN
+        </div>
+        <p style="margin:0 0 14px 0;"><strong>Top estudante:</strong> ${esc(s.topLine.replace(/\*\*/g, ''))}</p>
+        <p style="margin:0;"><a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'}/admin" style="color:#b91c1c;">Abrir o painel admin →</a></p>
+      `, smtpCfg!, 'Carsai LMS')
+      await sendMail({ to: smtpCfg!.supportEmail, subject: `Carsai LMS — resumo semanal (${weekKey})`, html })
+    }
+  } catch { /* o resumo por e-mail nunca bloqueia o cron */ }
 
   return NextResponse.json({ ok: true, mode, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, instructors_notified: instrNotified, instructors_emailed: instrEmailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }

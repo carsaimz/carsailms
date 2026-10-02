@@ -1,3 +1,20 @@
+## [v2.86.0] — 2026-10-03
+
+### Adicionado — IA no Discord: /chat e /lms chat com o MESMO CarsaiBot do site
+- Novo motor partilhado `src/lib/chatbot-engine.ts`: o cérebro do chatbot (config do painel admin, contexto da base de dados, RAG das aulas indexadas, ferramentas em tempo real — câmbio, meteorologia, Wikipédia — e a cadeia completa de provedores) foi extraído da rota /api/chat e agora alimenta TANTO o widget do site COMO os comandos do Discord
+- Comando directo `/chat mensagem:…` (raiz) e subcomando `/lms chat mensagem:…` — a resposta chega como embed «🤖 CarsaiBot» por follow-up (sem estourar os 3 s do Discord); respostas truncadas a ~1 900 caracteres com aviso
+- Tecto de utilização em memória: 10 perguntas por utilizador a cada 5 minutos (protecção contra abuso); cada conversa fica registada em chat_logs (route «discord:/chat») para o painel admin
+- «Registar comandos /lms» agora regista os DOIS comandos (PUT com [LMS_COMMAND, CHAT_COMMAND]); o admin que já tinha o bot integrado só precisa de voltar a clicar em «Registar comandos» para ganhar o /chat
+- VALIDADO: teste do motor real (resposta Z.ai through callChatProvider) + interacções assinadas com Ed25519 — /chat e /lms chat → {type:5} deferido (8/8 testes)
+
+### Adicionado — Mais notificações (admin · formador · parceiro) + e-mails automáticos
+- NOVA camada de notificações INTERNAS (sino do painel), independente do SMTP: nova mensagem directa (destinatário), novo comentário no artigo (autor), nova avaliação (formador), nova inscrição (formador), certificado emitido (formador), curso publicado (formador), artigo publicado (autor), trabalho submetido e quiz concluído (formador) — o actor nunca se auto-notifica
+- NOVOS e-mails automáticos (template branco/vermelho existente, no idioma de cada utilizador): mensagem recebida (com tecto de 1 por conversa/10 min), comentário no artigo, avaliação no curso, inscrição e conclusão de curso para o FORMADOR, curso aprovado/publicado, artigo publicado, decisão de levantamento (aprovado/pago/recusado) e trabalhos/quizzes para o formador
+- E-mails para a EQUIPA (PT): curso submetido para aprovação, publicação de parceiro pendente, novo pedido de levantamento e denúncia de anúncio
+- 4 NOVOS eventos do Discord (18 no total): **Comentários no blog**, **Mensagens directas** (opt-in), **Trabalhos submetidos** e **Resultados de quiz** — mais espelho de decisões de levantamento e de cursos à espera de aprovação (evento «courses» enriquecido); checkboxes no admin passaram de 14 para 18
+- TRANSIÇÕES sem repetição: a API de dados captura o estado ANTES do update (courses/posts/withdrawals) e as notificações só disparam quando o estado realmente muda (ex.: curso publicado AGORA, levantamento aprovado AGORA)
+- Resumo semanal da PLATAFORMA também por E-MAIL para a equipa (além do Discord): estudantes, inscrições e certificados da semana, receita aprovada e top estudante — enviado pelo cron do digest às segundas
+
 ## [v2.85.0] — 2026-10-03
 
 ### Adicionado — Discord v2: bot INTEGRADO no site com comandos /lms (sem servidor externo)

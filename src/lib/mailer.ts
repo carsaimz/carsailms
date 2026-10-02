@@ -123,18 +123,18 @@ export function brandedEmail(title: string, bodyHtml: string, cfg: SmtpConfig, s
 
 const fmtMoney = (amount: unknown, currency: unknown) => `${Number(amount || 0).toLocaleString('pt-PT')} ${String(currency || 'MZN')}`
 
-export interface UserContact { email: string; name: string; lang: MailLang }
+export interface UserContact { email: string; name: string; lang: MailLang; role?: string }
 
-/** E-mail, nome e idioma (preferences.language) de um utilizador. */
+/** E-mail, nome, idioma (preferences.language) e papel de um utilizador. */
 async function getContactOfUser(client: { from: (t: string) => any }, userId: string): Promise<UserContact | null> {
   if (!userId) return null
-  const { data } = await client.from('profiles').select('email, full_name, preferences').eq('id', userId).maybeSingle()
+  const { data } = await client.from('profiles').select('email, full_name, preferences, role').eq('id', userId).maybeSingle()
   if (!data) return null
   const row = data as Record<string, unknown>
   const email = String(row.email || '') || null
   if (!email) return null
   const prefs = (row.preferences && typeof row.preferences === 'object') ? row.preferences as Record<string, unknown> : {}
-  return { email, name: String(row.full_name || ''), lang: normalizeMailLang(prefs.language) }
+  return { email, name: String(row.full_name || ''), lang: normalizeMailLang(prefs.language), role: String(row.role || 'student') }
 }
 
 /** Idioma a partir do endereço de e-mail (procura o perfil; fallback pt). */
@@ -161,12 +161,18 @@ const btn = (href: string, label: string) => `<a href="${href}" style="display:i
  * Notificações automáticas a partir de mutações na API genérica /api/data.
  * Chamada depois de INSERT/UPDATE bem-sucedido; nunca lança.
  * E-mails para a equipa de suporte/admin ficam em PT; para o utilizador no seu idioma.
+ * v2.86: `extra.prev` traz a linha ANTES do update (transições de estado);
+ *   notificações internas (painel) passaram a ser independentes do SMTP;
+ *   novos eventos: mensagens, comentários, avaliações, inscrições (formador),
+ *   cursos publicados/pendentes, publicações, trabalhos, quizzes, levantamentos.
  */
-export async function notifyDataEvent(table: string, op: string, row: Record<string, unknown> | null): Promise<void> {
+export async function notifyDataEvent(table: string, op: string, row: Record<string, unknown> | null, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
     if (!row || (op !== 'insert' && op !== 'update')) return
     // v2.38: espelhar eventos no Discord — independente do SMTP (não bloqueia o e-mail)
-    void discordFromDataEvent(table, op, row).catch(() => {})
+    void discordFromDataEvent(table, op, row, extra).catch(() => {})
+    // v2.86: notificações internas (sino do painel) — também independente do SMTP
+    await internalNotifications(table, op, row)
     const cfg = await getSmtpConfig()
     if (!isSmtpConfigured(cfg)) return
     const client = getAdminClient()
@@ -174,6 +180,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
     const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     const pt = MAIL.pt
+    const prev = extra?.prev as Record<string, unknown> | null | undefined
 
     switch (`${table}:${op}`) {
       case 'payments:update': {
@@ -310,8 +317,441 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         await sendMail({ to: cfg!.supportEmail, subject: `[Parcerias] Candidatura: ${String(row.org_name || site)}`, html })
         break
       }
+
+      // ── v2.86: e-mails automáticos para acções importantes ────────────
+
+      case 'messages:insert': {
+        // destinatário = o OUTRO participante; e-mail com tecto (1 por conversa/10 min)
+        const convId = String(row.conversation_id || '')
+        const senderId = String(row.sender_id || '')
+        if (!convId || !senderId) break
+        const { data: cv } = await client.from('conversations').select('participant1, participant2').eq('id', convId).maybeSingle()
+        const c = cv as Record<string, unknown> | null
+        if (!c) break
+        const recipId = String(c.participant1) === senderId ? String(c.participant2 || '') : String(c.participant1 || '')
+        if (!recipId || recipId === senderId) break
+        const rc = await getContactOfUser(client, recipId)
+        if (!rc) break
+        const sender = await getContactOfUser(client, senderId).catch(() => null)
+        const bodyText = String(row.body || '').trim()
+        const preview = (bodyText || `📎 ${String(row.attachment_name || 'anexo')}`).slice(0, 500)
+        const area = rc.role === 'instructor' ? 'instructor' : rc.role === 'admin' ? 'admin' : 'student'
+        const m = MAIL[rc.lang]
+        const html = brandedEmail(mailFill(m.ms_title, { site }), `
+          ${h2(m.ms_h2)}
+          ${p(mailFill(m.ms_body, { name: escapeHtml(sender?.name || '—') }))}
+          ${box(escapeHtml(preview).replace(/\n/g, '<br/>'))}
+          ${btn(`${base}/${area}/messages?c=${convId}`, m.ms_cta)}
+        `, cfg!, site, rc.lang)
+        // fire-and-forget com tecto — o chat nunca espera pelo SMTP
+        if (emailThrottle(`msg:${convId}:${recipId}`, 10 * 60_000)) {
+          void sendMail({ to: rc.email, subject: mailFill(m.s_msg, { site }), html })
+        }
+        break
+      }
+
+      case 'comments:insert': {
+        const { data: po } = await client.from('posts').select('id, title, slug, author_id').eq('id', String(row.post_id || '')).maybeSingle()
+        const post = po as Record<string, unknown> | null
+        if (!post) break
+        const authorId = String(post.author_id || '')
+        const commenterId = String(row.user_id || '')
+        if (!authorId || authorId === commenterId) break
+        const au = await getContactOfUser(client, authorId)
+        if (!au) break
+        const commenter = await getContactOfUser(client, commenterId).catch(() => null)
+        const m = MAIL[au.lang]
+        const html = brandedEmail(mailFill(m.cm_title, { site }), `
+          ${h2(m.cm_h2)}
+          ${p(mailFill(m.cm_body, { subject: escapeHtml(String(post.title || '—')) }))}
+          ${box(`<strong>${escapeHtml(commenter?.name || '—')}:</strong> ${escapeHtml(String(row.body || '')).slice(0, 600).replace(/\n/g, '<br/>')}`)}
+          ${btn(`${base}/post/${encodeURIComponent(String(post.slug || post.id))}`, m.cm_cta)}
+        `, cfg!, site, au.lang)
+        await sendMail({ to: au.email, subject: mailFill(m.s_cmt, { site }), html })
+        break
+      }
+
+      case 'reviews:insert': {
+        const { data: co } = await client.from('courses').select('title, slug, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+        const course = co as Record<string, unknown> | null
+        if (!course) break
+        const instrId = String(course.instructor_id || '')
+        const reviewerId = String(row.user_id || '')
+        if (!instrId || instrId === reviewerId) break
+        const iu = await getContactOfUser(client, instrId)
+        if (!iu) break
+        const reviewer = await getContactOfUser(client, reviewerId).catch(() => null)
+        const stars = '⭐'.repeat(Math.min(5, Math.max(1, Number(row.rating) || 1)))
+        const m = MAIL[iu.lang]
+        const html = brandedEmail(mailFill(m.rv_title, { site }), `
+          ${h2(m.rv_h2)}
+          ${p(mailFill(m.rv_body, { subject: escapeHtml(String(course.title || '—')) }))}
+          ${box(`<strong>${stars}</strong> (${Number(row.rating) || 1}/5)<br/><strong>${escapeHtml(reviewer?.name || '—')}:</strong> ${escapeHtml(String(row.comment || '—')).slice(0, 600)}`)}
+          ${btn(`${base}/instructor/reviews`, m.rv_cta)}
+        `, cfg!, site, iu.lang)
+        await sendMail({ to: iu.email, subject: mailFill(m.s_rev, { site }), html })
+        break
+      }
+
+      case 'enrollments:insert': {
+        // v2.86: além do e-mail do estudante (acima), o FORMADOR do curso fica a saber
+        if (String(row.status || 'active') === 'cancelled') break
+        const { data: co2 } = await client.from('courses').select('title, slug, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+        const course2 = co2 as Record<string, unknown> | null
+        const instrId2 = String(course2?.instructor_id || '')
+        const studentId = String(row.student_id || row.user_id || '')
+        if (!instrId2 || instrId2 === studentId) break
+        const iu2 = await getContactOfUser(client, instrId2)
+        if (!iu2) break
+        const sName = (await getContactOfUser(client, studentId).catch(() => null))?.name || '—'
+        const m2 = MAIL[iu2.lang]
+        const html2 = brandedEmail(mailFill(m2.et_title, { site }), `
+          ${h2(m2.et_h2)}
+          ${p(mailFill(m2.et_body, { name: escapeHtml(sName), subject: escapeHtml(String(course2?.title || '—')) }))}
+          ${btn(`${base}/instructor/students`, m2.et_cta)}
+        `, cfg!, site, iu2.lang)
+        await sendMail({ to: iu2.email, subject: mailFill(m2.s_enr_t, { site }), html: html2 })
+        break
+      }
+
+      case 'certificates:insert': {
+        // v2.86: o formador também recebe (o aluno já recebe acima)
+        const { data: co3 } = await client.from('courses').select('title, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+        const course3 = co3 as Record<string, unknown> | null
+        const instrId3 = String(course3?.instructor_id || '')
+        const stuId = String(row.user_id || '')
+        if (!instrId3 || instrId3 === stuId) break
+        const iu3 = await getContactOfUser(client, instrId3)
+        if (!iu3) break
+        const sName3 = (await getContactOfUser(client, stuId).catch(() => null))?.name || '—'
+        const m3 = MAIL[iu3.lang]
+        const html3 = brandedEmail(mailFill(m3.ct_title, { site }), `
+          ${h2(m3.ct_h2)}
+          ${p(mailFill(m3.ct_body, { name: escapeHtml(sName3), subject: escapeHtml(String(course3?.title || '—')), code: escapeHtml(String(row.serial || '—')) }))}
+          ${btn(`${base}/instructor/students`, m3.ct_cta)}
+        `, cfg!, site, iu3.lang)
+        await sendMail({ to: iu3.email, subject: mailFill(m3.s_cert_t, { site }), html: html3 })
+        break
+      }
+
+      case 'courses:insert':
+      case 'courses:update': {
+        const st = String(row.status || '')
+        const wasPublished = table === 'courses:update' && prev && String(prev.status || '') === 'published'
+        const instrId4 = String(row.instructor_id || '')
+        if (st === 'published' && !wasPublished && instrId4) {
+          const iu4 = await getContactOfUser(client, instrId4)
+          if (iu4) {
+            const m4 = MAIL[iu4.lang]
+            const html4 = brandedEmail(mailFill(m4.pb_title, { site }), `
+              ${h2(m4.pb_h2)}
+              ${p(mailFill(m4.pb_body, { subject: escapeHtml(String(row.title || '—')) }))}
+              ${btn(`${base}/course/${encodeURIComponent(String(row.slug || row.id || ''))}`, m4.pb_cta)}
+            `, cfg!, site, iu4.lang)
+            await sendMail({ to: iu4.email, subject: mailFill(m4.s_pub, { site }), html: html4 })
+          }
+        }
+        if (st === 'pending') {
+          // submetido para aprovação — a equipa decide (PT)
+          const name4 = (await getContactOfUser(client, instrId4).catch(() => null))?.name || '—'
+          const htmlT = brandedEmail('Novo curso para aprovação', `
+            ${h2('Um formador submeteu um curso')}
+            ${box(`<strong>Curso:</strong> ${escapeHtml(String(row.title || '—'))}<br/><strong>Formador:</strong> ${escapeHtml(name4)}`)}
+            ${p(`<a href="${base}/admin/courses" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
+          `, cfg!, site)
+          await sendMail({ to: cfg!.supportEmail, subject: `[Cursos] Para aprovação: ${String(row.title || site)}`, html: htmlT })
+        }
+        break
+      }
+
+      case 'posts:insert':
+      case 'posts:update': {
+        const stp = String(row.status || '')
+        const authorId5 = String(row.author_id || '')
+        if (!authorId5) break
+        if (table === 'posts:insert') {
+          // rascunho de PARCEIRO → a equipa publica (PT)
+          if (stp === 'draft') {
+            const au5 = await getContactOfUser(client, authorId5)
+            if (au5?.role === 'partner') {
+              const htmlT2 = brandedEmail('Nova publicação de parceiro para revisão', `
+                ${h2('Um parceiro submeteu um artigo')}
+                ${box(`<strong>Título:</strong> ${escapeHtml(String(row.title || '—'))}<br/><strong>Parceiro:</strong> ${escapeHtml(au5.name || '—')}`)}
+                ${p(`<a href="${base}/admin/blog" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
+              `, cfg!, site)
+              await sendMail({ to: cfg!.supportEmail, subject: `[Blog] Publicação pendente: ${String(row.title || site)}`, html: htmlT2 })
+            }
+          }
+          break
+        }
+        // update: publicado AGORA → avisa o autor (se não foi ele próprio a publicar)
+        const wasPub = prev && String(prev.status || '') === 'published'
+        if (stp === 'published' && !wasPub) {
+          const au6 = await getContactOfUser(client, authorId5)
+          if (au6) {
+            const m6 = MAIL[au6.lang]
+            const html6 = brandedEmail(mailFill(m6.po_title, { site }), `
+              ${h2(m6.po_h2)}
+              ${p(mailFill(m6.po_body, { subject: escapeHtml(String(row.title || '—')) }))}
+              ${btn(`${base}/post/${encodeURIComponent(String(row.slug || row.id || ''))}`, m6.po_cta)}
+            `, cfg!, site, au6.lang)
+            await sendMail({ to: au6.email, subject: mailFill(m6.s_pub2, { site }), html: html6 })
+          }
+        }
+        break
+      }
+
+      case 'withdrawals:insert': {
+        // equipa fica a saber do pedido (a notificação interna do formador já existe na rota)
+        const nameW = (await getContactOfUser(client, String(row.user_id || '')).catch(() => null))?.name || '—'
+        const htmlT3 = brandedEmail('Novo pedido de levantamento', `
+          ${h2('Um formador pediu um saque')}
+          ${box(`<strong>Formador:</strong> ${escapeHtml(nameW)}<br/><strong>Valor:</strong> ${fmtMoney(row.amount, row.currency)}<br/><strong>Método:</strong> ${escapeHtml(String(row.method_kind || '—'))}<br/><strong>Detalhes:</strong> ${escapeHtml(String(row.method_details || '—'))}`)}
+          ${p(`<a href="${base}/admin/withdrawals" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
+        `, cfg!, site)
+        await sendMail({ to: cfg!.supportEmail, subject: `[Financeiro] Levantamento ${fmtMoney(row.amount, row.currency)} — ${nameW}`, html: htmlT3 })
+        break
+      }
+
+      case 'withdrawals:update': {
+        const stw = String(row.status || '')
+        const prevSt = prev ? String(prev.status || 'pending') : 'pending'
+        if (!['approved', 'paid', 'rejected'].includes(stw) || stw === prevSt) break
+        const wu = await getContactOfUser(client, String(row.user_id || ''))
+        if (!wu) break
+        const mw = MAIL[wu.lang]
+        const stLabel = stw === 'approved' ? mw.wd_st_approved : stw === 'paid' ? mw.wd_st_paid : mw.wd_st_rejected
+        const htmlw = brandedEmail(mailFill(mw.wd_title, { site }), `
+          ${h2(mw.wd_h2)}
+          ${p(mw.wd_body)}
+          ${box(`<strong>${mw.lbl_value}:</strong> ${fmtMoney(row.amount, row.currency)}<br/><strong>Estado:</strong> ${escapeHtml(stLabel)}${row.admin_note ? `<br/><strong>${mw.lbl_note}:</strong> ${escapeHtml(String(row.admin_note))}` : ''}`)}
+          ${btn(`${base}/instructor/withdrawals`, mw.wd_cta)}
+        `, cfg!, site, wu.lang)
+        await sendMail({ to: wu.email, subject: mailFill(mw.s_wd, { site }), html: htmlw })
+        break
+      }
+
+      case 'assignment_submissions:insert': {
+        const { data: ag } = await client.from('assignments').select('title, course_id').eq('id', String(row.assignment_id || '')).maybeSingle()
+        const asg = ag as Record<string, unknown> | null
+        if (!asg) break
+        const { data: co5 } = await client.from('courses').select('instructor_id').eq('id', String(asg.course_id || '')).maybeSingle()
+        const instrId5 = String((co5 as Record<string, unknown> | null)?.instructor_id || '')
+        const stuId5 = String(row.user_id || '')
+        if (!instrId5 || instrId5 === stuId5) break
+        const iu5 = await getContactOfUser(client, instrId5)
+        if (!iu5) break
+        const sName5 = (await getContactOfUser(client, stuId5).catch(() => null))?.name || '—'
+        const m5 = MAIL[iu5.lang]
+        const html5 = brandedEmail(mailFill(m5.as_title, { site }), `
+          ${h2(m5.as_h2)}
+          ${p(mailFill(m5.as_body, { name: escapeHtml(sName5), subject: escapeHtml(String(asg.title || '—')) }))}
+          ${btn(`${base}/instructor/lessons?course=${String(asg.course_id || '')}`, m5.as_cta)}
+        `, cfg!, site, iu5.lang)
+        await sendMail({ to: iu5.email, subject: mailFill(m5.s_asg, { site }), html: html5 })
+        break
+      }
+
+      case 'quiz_attempts:insert': {
+        if (!['submitted', 'graded'].includes(String(row.status || ''))) break
+        const { data: qzr } = await client.from('quizzes').select('title, course_id').eq('id', String(row.quiz_id || '')).maybeSingle()
+        const qzRow = qzr as Record<string, unknown> | null
+        if (!qzRow) break
+        const { data: co6 } = await client.from('courses').select('instructor_id').eq('id', String(qzRow.course_id || '')).maybeSingle()
+        const instrId6 = String((co6 as Record<string, unknown> | null)?.instructor_id || '')
+        const stuId6 = String(row.user_id || '')
+        if (!instrId6 || instrId6 === stuId6) break
+        const iu6 = await getContactOfUser(client, instrId6)
+        if (!iu6) break
+        const sName6 = (await getContactOfUser(client, stuId6).catch(() => null))?.name || '—'
+        const m6q = MAIL[iu6.lang]
+        const score = Math.round(Number(row.score) || 0)
+        const html6q = brandedEmail(mailFill(m6q.qz_title, { site }), `
+          ${h2(m6q.qz_h2)}
+          ${p(mailFill(m6q.qz_body, { name: escapeHtml(sName6), subject: escapeHtml(String(qzRow.title || '—')) }))}
+          ${box(`<strong>Nota:</strong> ${score}%${row.feedback ? `<br/><strong>${m6q.lbl_note}:</strong> ${escapeHtml(String(row.feedback)).slice(0, 300)}` : ''}`)}
+          ${btn(`${base}/instructor/lessons?course=${String(qzRow.course_id || '')}`, m6q.qz_cta)}
+        `, cfg!, site, iu6.lang)
+        await sendMail({ to: iu6.email, subject: mailFill(m6q.s_qz, { site }), html: html6q })
+        break
+      }
+
+      case 'ad_reports:insert': {
+        // equipa de moderação (PT) — o Discord já espelha
+        const htmlT4 = brandedEmail('Nova denúncia de anúncio', `
+          ${h2('Um anúncio foi denunciado')}
+          ${box(`<strong>Anúncio:</strong> ${escapeHtml(String(row.ad_id || '—'))}<br/><strong>Motivo:</strong> ${escapeHtml(String(row.reason || '—'))}${row.note ? `<br/><strong>Nota:</strong> ${escapeHtml(String(row.note)).slice(0, 300)}` : ''}`)}
+          ${p(`<a href="${base}/admin/ads" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
+        `, cfg!, site)
+        await sendMail({ to: cfg!.supportEmail, subject: '[Anúncios] Nova denúncia', html: htmlT4 })
+        break
+      }
     }
   } catch { /* e-mails nunca devem quebrar a operação principal */ }
+}
+
+// ── v2.86: tecto de e-mails de mensagens (1 por conversa/destinatário por janela) ──
+const emailThrottleMap = new Map<string, number>()
+
+function emailThrottle(key: string, windowMs: number): boolean {
+  const now = Date.now()
+  const last = emailThrottleMap.get(key) || 0
+  if (now - last < windowMs) return false
+  emailThrottleMap.set(key, now)
+  // higiene: o mapa não cresce sem limite
+  if (emailThrottleMap.size > 500) {
+    for (const [k, t] of emailThrottleMap) if (now - t > 60 * 60_000) emailThrottleMap.delete(k)
+  }
+  return true
+}
+
+// ── v2.86: notificações internas (sino do painel) para as partes interessadas ──
+// Independente do SMTP e do Discord. O actor nunca se notifica a si próprio.
+async function internalNotifications(table: string, op: string, row: Record<string, unknown>): Promise<void> {
+  try {
+    const client = getAdminClient()
+    if (!client) return
+    const ins = (payload: Record<string, unknown>) =>
+      client.from('notifications').insert({ type: 'info', created_at: new Date().toISOString(), ...payload } as never)
+        .then(() => undefined, () => undefined)
+
+    if (table === 'messages' && op === 'insert') {
+      const convId = String(row.conversation_id || '')
+      const senderId = String(row.sender_id || '')
+      if (!convId || !senderId) return
+      const { data: cv } = await client.from('conversations').select('participant1, participant2').eq('id', convId).maybeSingle()
+      const c = cv as Record<string, unknown> | null
+      if (!c) return
+      const recipId = String(c.participant1) === senderId ? String(c.participant2 || '') : String(c.participant1 || '')
+      if (!recipId || recipId === senderId) return
+      const sender = await getContactOfUser(client, senderId).catch(() => null)
+      const { data: rr } = await client.from('profiles').select('role').eq('id', recipId).maybeSingle()
+      const area = String((rr as Record<string, unknown> | null)?.role || 'student') === 'instructor' ? 'instructor' : 'student'
+      const preview = (String(row.body || '').trim() || `📎 ${String(row.attachment_name || 'anexo')}`).slice(0, 140)
+      await ins({
+        user_id: recipId, title: 'Nova mensagem',
+        message: `${sender?.name || 'Alguém'}: ${preview}`,
+        link: `${area}/messages?c=${convId}`, type: 'message', created_by: senderId,
+      })
+      return
+    }
+
+    if (table === 'comments' && op === 'insert') {
+      const { data: po } = await client.from('posts').select('title, slug, author_id').eq('id', String(row.post_id || '')).maybeSingle()
+      const post = po as Record<string, unknown> | null
+      const authorId = String(post?.author_id || '')
+      const commenterId = String(row.user_id || '')
+      if (!post || !authorId || authorId === commenterId) return
+      const commenter = await getContactOfUser(client, commenterId).catch(() => null)
+      await ins({
+        user_id: authorId, title: 'Novo comentário no teu artigo',
+        message: `${commenter?.name || 'Alguém'} comentou “${String(post.title || '—').slice(0, 80)}”: ${String(row.body || '').slice(0, 140)}`,
+        link: `/post/${encodeURIComponent(String(post.slug || row.post_id))}`, type: 'comment', created_by: commenterId,
+      })
+      return
+    }
+
+    if (table === 'reviews' && op === 'insert') {
+      const { data: co } = await client.from('courses').select('title, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+      const course = co as Record<string, unknown> | null
+      const instrId = String(course?.instructor_id || '')
+      const reviewerId = String(row.user_id || '')
+      if (!course || !instrId || instrId === reviewerId) return
+      const stars = '⭐'.repeat(Math.min(5, Math.max(1, Number(row.rating) || 1)))
+      await ins({
+        user_id: instrId, title: `Nova avaliação ${stars} (${Number(row.rating) || 1}/5)`,
+        message: `“${String(course.title || '—').slice(0, 80)}” recebeu uma avaliação nova${row.comment ? `: ${String(row.comment).slice(0, 120)}` : '.'}`,
+        link: 'instructor/reviews', type: 'review', created_by: reviewerId,
+      })
+      return
+    }
+
+    if (table === 'enrollments' && op === 'insert' && String(row.status || 'active') !== 'cancelled') {
+      const { data: co } = await client.from('courses').select('title, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+      const course = co as Record<string, unknown> | null
+      const instrId = String(course?.instructor_id || '')
+      const studentId = String(row.student_id || row.user_id || '')
+      if (!course || !instrId || instrId === studentId) return
+      const sName = (await getContactOfUser(client, studentId).catch(() => null))?.name || 'Um estudante'
+      await ins({
+        user_id: instrId, title: 'Novo aluno no teu curso',
+        message: `${sName} inscreveu-se em “${String(course.title || '—').slice(0, 80)}”.`,
+        link: 'instructor/students', type: 'success', created_by: studentId,
+      })
+      return
+    }
+
+    if (table === 'certificates' && op === 'insert') {
+      const { data: co } = await client.from('courses').select('title, instructor_id').eq('id', String(row.course_id || '')).maybeSingle()
+      const course = co as Record<string, unknown> | null
+      const instrId = String(course?.instructor_id || '')
+      const stuId = String(row.user_id || '')
+      if (!course || !instrId || instrId === stuId) return
+      const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+      await ins({
+        user_id: instrId, title: 'Curso concluído 🏅',
+        message: `${sName} concluiu “${String(course.title || '—').slice(0, 80)}” e recebeu o certificado ${String(row.serial || '')}.`,
+        link: 'instructor/students', type: 'success', created_by: stuId,
+      })
+      return
+    }
+
+    if (table === 'courses' && String(row.status) === 'published') {
+      const instrId = String(row.instructor_id || '')
+      if (!instrId) return
+      await ins({
+        user_id: instrId, title: 'Curso publicado 🎉',
+        message: `“${String(row.title || '—').slice(0, 80)}” já está visível no catálogo público.`,
+        link: `/course/${encodeURIComponent(String(row.slug || row.id || ''))}`, type: 'success',
+      })
+      return
+    }
+
+    if (table === 'posts' && op === 'update' && String(row.status) === 'published') {
+      const authorId = String(row.author_id || '')
+      if (!authorId) return
+      await ins({
+        user_id: authorId, title: 'Publicação publicada 📝',
+        message: `O teu artigo “${String(row.title || '—').slice(0, 80)}” já está publicado no blog.`,
+        link: `/post/${encodeURIComponent(String(row.slug || row.id || ''))}`, type: 'success',
+      })
+      return
+    }
+
+    if (table === 'assignment_submissions' && op === 'insert') {
+      const { data: ag } = await client.from('assignments').select('title, course_id').eq('id', String(row.assignment_id || '')).maybeSingle()
+      const asg = ag as Record<string, unknown> | null
+      if (!asg) return
+      const { data: co } = await client.from('courses').select('instructor_id').eq('id', String(asg.course_id || '')).maybeSingle()
+      const instrId = String((co as Record<string, unknown> | null)?.instructor_id || '')
+      const stuId = String(row.user_id || '')
+      if (!instrId || instrId === stuId) return
+      const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+      await ins({
+        user_id: instrId, title: 'Novo trabalho para avaliar',
+        message: `${sName} submeteu “${String(asg.title || '—').slice(0, 80)}”.`,
+        link: `instructor/lessons?course=${String(asg.course_id || '')}`, type: 'info', created_by: stuId,
+      })
+      return
+    }
+
+    if (table === 'quiz_attempts' && op === 'insert' && ['submitted', 'graded'].includes(String(row.status || ''))) {
+      const { data: qzr } = await client.from('quizzes').select('title, course_id').eq('id', String(row.quiz_id || '')).maybeSingle()
+      const qzRow = qzr as Record<string, unknown> | null
+      if (!qzRow) return
+      const { data: co } = await client.from('courses').select('instructor_id').eq('id', String(qzRow.course_id || '')).maybeSingle()
+      const instrId = String((co as Record<string, unknown> | null)?.instructor_id || '')
+      const stuId = String(row.user_id || '')
+      if (!instrId || instrId === stuId) return
+      const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+      await ins({
+        user_id: instrId, title: `Quiz concluído: ${Math.round(Number(row.score) || 0)}%`,
+        message: `${sName} terminou “${String(qzRow.title || '—').slice(0, 80)}”.`,
+        link: `instructor/lessons?course=${String(qzRow.course_id || '')}`, type: 'info', created_by: stuId,
+      })
+      return
+    }
+  } catch { /* notificações internas nunca bloqueiam */ }
 }
 
 /** E-mail de boas-vindas após registo (chamado do /api/auth). */

@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.86.0 — AI on Discord (/chat) + notifications/emails for every area ✅
+- The SAME CarsaiBot as the site answers on Discord via `/chat` and `/lms chat` (shared engine, lesson RAG, real-time tools, 10/5 min cap)
+- Internal notifications + automatic emails for instructor/partner/team (messages, comments, reviews, enrollments, certificates, courses, articles, assignments, quizzes, withdrawals); 18 Discord events; weekly digest also by email
+
 ### v2.85.0 — Discord v2: built-in bot + /lms + 8 new events ✅
 - /lms commands answer from the site itself (Ed25519 interactions endpoint; deferred replies) — no external server; «Register /lms commands» button in the admin
 - 14 notification types: + sign-ups, courses, reviews, tickets, reports, ads, withdrawals and weekly digest

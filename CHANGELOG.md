@@ -1,3 +1,20 @@
+## [v2.86.0] — 2026-10-03
+
+### Added — AI on Discord: /chat and /lms chat with the SAME CarsaiBot as the site
+- New shared engine `src/lib/chatbot-engine.ts`: the chatbot brain (admin panel config, database context, RAG over indexed lessons, real-time tools — FX, weather, Wikipedia — and the full provider chain) was extracted from the /api/chat route and now feeds BOTH the on-site widget AND the Discord commands
+- Direct `/chat mensagem:…` command (root) and `/lms chat mensagem:…` subcommand — the answer arrives as a «🤖 CarsaiBot» embed via follow-up (never blows the Discord 3 s deadline); answers truncated at ~1 900 chars with a notice
+- In-memory usage cap: 10 questions per user every 5 minutes (abuse protection); every conversation is logged to chat_logs (route «discord:/chat») for the admin panel
+- «Register /lms commands» now registers BOTH commands (PUT with [LMS_COMMAND, CHAT_COMMAND]); an admin who already has the built-in bot only needs to click «Register commands» again to gain /chat
+- VALIDATED: real engine test (Z.ai reply through callChatProvider) + Ed25519-signed interactions — /chat and /lms chat → deferred {type:5} (8/8 tests)
+
+### Added — More notifications (admin · instructor · partner) + automatic emails
+- NEW INTERNAL notification layer (panel bell), independent of SMTP: new direct message (recipient), new comment on the article (author), new review (instructor), new enrollment (instructor), certificate issued (instructor), course published (instructor), article published (author), assignment submitted and quiz completed (instructor) — the actor never self-notifies
+- NEW automatic emails (existing red/white template, in each user's language): message received (capped at 1 per conversation/10 min), article comment, course review, enrollment and course completion for the INSTRUCTOR, course approved/published, article published, withdrawal decision (approved/paid/rejected) and assignments/quizzes for the instructor
+- TEAM emails (PT): course submitted for approval, pending partner article, new withdrawal request and ad report
+- 4 NEW Discord events (18 total): **Blog comments**, **Direct messages** (opt-in), **Assignment submissions** and **Quiz results** — plus mirrors of withdrawal decisions and courses awaiting approval (enriched «courses» event); admin checkboxes went from 14 to 18
+- TRANSITIONS without repeats: the data API captures the state BEFORE the update (courses/posts/withdrawals) and notifications only fire when the state really changes (e.g. course published NOW, withdrawal approved NOW)
+- Weekly PLATFORM digest also by EMAIL to the team (on top of Discord): students, enrollments and certificates of the week, approved revenue and top student — sent by the digest cron on Mondays
+
 ## [v2.85.0] — 2026-10-03
 
 ### Added — Discord v2: bot BUILT INTO the site with /lms commands (no external server)

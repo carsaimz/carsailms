@@ -76,5 +76,27 @@ const check = (name, cond, extra = '') => {
   check('/lms anuncio → {type:5}', r.status === 200 && r.json?.type === 5, JSON.stringify(r.json))
 }
 
+// G (v2.86): /chat mensagem:… → {type:5} (deferred; a resposta da IA segue por follow-up)
+{
+  const { body, headers } = signedBody({
+    type: 2, token: 'test-interaction-token-chat', application_id: '1111111111111111111',
+    member: { user: { id: '999', username: 'tester', global_name: 'Testador' } },
+    data: { id: '3', name: 'chat', type: 1, options: [{ name: 'mensagem', type: 3, value: 'Olá CarsaiBot, isto é um teste v2.86' }] },
+  })
+  const r = await post(body, headers)
+  check('/chat mensagem → {type:5}', r.status === 200 && r.json?.type === 5, JSON.stringify(r.json))
+}
+
+// H (v2.86): /lms chat mensagem:… → {type:5}
+{
+  const { body, headers } = signedBody({
+    type: 2, token: 'test-interaction-token-lmschat', application_id: '1111111111111111111',
+    member: { user: { id: '999', username: 'tester', global_name: 'Testador' } },
+    data: { id: '4', name: 'lms', type: 1, options: [{ name: 'chat', type: 1, options: [{ name: 'mensagem', type: 3, value: 'Teste /lms chat v2.86' }] }] },
+  })
+  const r = await post(body, headers)
+  check('/lms chat mensagem → {type:5}', r.status === 200 && r.json?.type === 5, JSON.stringify(r.json))
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nTODOS OS TESTES PASSARAM')
 process.exit(fails ? 1 : 0)

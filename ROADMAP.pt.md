@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.86.0 — IA no Discord (/chat) + notificações/e-mails para todas as áreas ✅
+- O MESMO CarsaiBot do site responde no Discord por `/chat` e `/lms chat` (motor partilhado, RAG das aulas, ferramentas em tempo real, tecto de 10/5 min)
+- Notificações internas + e-mails automáticos para formador/parceiro/equipa (mensagens, comentários, avaliações, inscrições, certificados, cursos, publicações, trabalhos, quizzes, levantamentos); 18 eventos Discord; resumo semanal também por e-mail
+
 ### v2.85.0 — Discord v2: bot integrado + /lms + 8 novos eventos ✅
 - Comandos /lms respondem do próprio site (endpoint de interacções com Ed25519; respostas deferidas) — sem servidor externo; botão «Registar comandos /lms» no admin
 - 14 tipos de notificações: + registos, cursos, avaliações, tickets, denúncias, anúncios, levantamentos e resumo semanal

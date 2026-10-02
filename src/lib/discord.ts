@@ -1,16 +1,20 @@
-// Carsai LMS — v2.85: Integração com Discord (webhook + bot integrado no site)
+// Carsai LMS — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
 // O admin configura o webhook do canal Carsai (Admin → Definições → Discord) e
 // a plataforma espelha eventos importantes no servidor da comunidade.
-// Eventos activáveis (14): payments · enrollments · certificates · posts · donations ·
-//   announcements · users · courses · reviews · tickets · reports · ads · withdrawals · digest
+// Eventos activáveis (18): payments · enrollments · certificates · posts · donations ·
+//   announcements · users · courses · reviews · tickets · reports · ads · withdrawals · digest ·
+//   comments · messages · submissions · quiz
 // v2.85: BOT INTEGRADO — os comandos /lms passam a responder DIRETAMENTE do site
 //   através do endpoint de interacções (/api/discord/interactions) com verificação
 //   de assinatura Ed25519. Sem servidor externo, sem correr scripts — o admin cola
 //   Application ID + Token + Chave pública nas Definições e clica «Registar comandos».
+// v2.86: comando /chat e /lms chat — o MESMO CarsaiBot do site (motor partilhado
+//   em chatbot-engine.ts) responde a perguntas no Discord.
 // O bot autónomo legado (scripts/carsai-discord-bot.mjs, prefixo !carsai) continua
 //   a funcionar para quem o tinha, mas já não é necessário.
 
 import { db } from './server-db'
+import { answerDiscordChat } from './chatbot-engine'
 
 export interface DiscordCfg {
   webhook: string
@@ -113,8 +117,10 @@ async function profileName(client: ReturnType<typeof db>, id: unknown): Promise<
   } catch { return '—' }
 }
 
-/** Espelho dos eventos de dados no Discord (chamado de notifyDataEvent — antes do gate SMTP). */
-export async function discordFromDataEvent(table: string, op: string, row: Record<string, unknown>): Promise<void> {
+/** Espelho dos eventos de dados no Discord (chamado de notifyDataEvent — antes do gate SMTP).
+ *  `extra.prev` (v2.86) traz a linha ANTES do update, para detectar transições de estado
+ *  (ex.: curso publicado agora, levantamento aprovado agora) sem re-notificar. */
+export async function discordFromDataEvent(table: string, op: string, row: Record<string, unknown>, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
     if (!row || (op !== 'insert' && op !== 'update')) return
     const cfg = await loadDiscordCfg()
@@ -200,6 +206,9 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
     }
 
     if (table === 'courses' && ev('courses') && String(row.status) === 'published') {
+      // v2.86: só espelha a TRANSIÇÃO para published (insert novo ou update que veio de outro estado)
+      const prev = extra?.prev as Record<string, unknown> | null | undefined
+      if (op === 'update' && prev && String(prev.status) === 'published') return
       const instructor = await profileName(client, row.instructor_id)
       const price = row.is_free ? '🆓 Grátis' : `${row.discount_price ?? row.price ?? 0} ${row.currency || 'MZN'}`
       await discordSend(cfg, {
@@ -284,6 +293,97 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
       })
       return
     }
+
+    // ── v2.86: mais tipos de notificação (formador / parceiro / equipa) ──
+
+    // Decisão sobre um levantamento (aprovado / pago / recusado)
+    if (table === 'withdrawals' && ev('withdrawals') && op === 'update') {
+      const st = String(row.status || '')
+      const prev = extra?.prev as Record<string, unknown> | null | undefined
+      if (prev && String(prev.status || 'pending') === st) return
+      if (!['approved', 'paid', 'rejected'].includes(st)) return
+      const name = await profileName(client, row.user_id)
+      const label = st === 'approved' ? '✅ aprovado' : st === 'paid' ? '💸 pago' : '❌ recusado'
+      await discordSend(cfg, {
+        title: `💳 Levantamento ${label}`,
+        description: `Levantamento de **${name}** (${row.amount ?? '—'} ${row.currency || 'MZN'}) passou para **${label}**.`,
+        url: `${base}/admin/withdrawals`,
+        color: st === 'rejected' ? 0xef4444 : 0x22c55e,
+      })
+      return
+    }
+
+    // Curso submetido para aprovação (status pending — o admin decide)
+    if (table === 'courses' && ev('courses') && String(row.status) === 'pending') {
+      const instructor = await profileName(client, row.instructor_id)
+      await discordSend(cfg, {
+        title: '📚 Curso à espera de aprovação',
+        description: `**${String(row.title || '—')}** foi submetido por **${instructor}** e aguarda revisão do staff.`,
+        url: `${base}/admin/courses`,
+        color: 0xf59e0b,
+      })
+      return
+    }
+
+    // Novo comentário no blog
+    if (table === 'comments' && ev('comments') && op === 'insert') {
+      const post = await client.from('posts').select('title, slug, author_id').eq('id', String(row.post_id || '')).maybeSingle()
+      const p = (post.data as Record<string, unknown> | null) || null
+      const name = await profileName(client, row.user_id)
+      await discordSend(cfg, {
+        title: '💬 Novo comentário no blog',
+        description: [p ? `Artigo: **${String(p.title || '—')}**` : '', `**${name}**: ${String(row.body || '').slice(0, 280)}`].filter(Boolean).join('\n'),
+        url: p ? `${base}/post/${encodeURIComponent(String(p.slug || row.post_id))}` : `${base}/blog`,
+        color: 0x3b82f6,
+      })
+      return
+    }
+
+    // Nova mensagem directa (opt-in — pode ser muito frequente)
+    if (table === 'messages' && ev('messages') && op === 'insert') {
+      const name = await profileName(client, row.sender_id)
+      const body = String(row.body || '').trim()
+      if (!body && !row.attachment_name) return
+      await discordSend(cfg, {
+        title: '✉️ Nova mensagem directa',
+        description: `**${name}**: ${(body || `📎 ${String(row.attachment_name || 'anexo')}`).slice(0, 300)}`,
+        url: `${base}/admin/messages`,
+        color: 0x0ea5e9,
+      })
+      return
+    }
+
+    // Trabalho prático submetido (formador tem de avaliar)
+    if (table === 'assignment_submissions' && ev('submissions') && op === 'insert') {
+      const asg = await client.from('assignments').select('title, course_id').eq('id', String(row.assignment_id || '')).maybeSingle()
+      const a = (asg.data as Record<string, unknown> | null) || null
+      const course = a?.course_id ? await client.from('courses').select('title, instructor_id').eq('id', String(a.course_id)).maybeSingle() : null
+      const cd = (course?.data as Record<string, unknown> | null) || null
+      const name = await profileName(client, row.user_id)
+      await discordSend(cfg, {
+        title: '📦 Trabalho submetido para avaliação',
+        description: [a ? `Trabalho: **${String(a.title || '—')}**` : '', cd ? `Curso: **${String(cd.title || '—')}**` : '', `Aluno: **${name}**`].filter(Boolean).join('\n'),
+        url: cd ? `${base}/instructor/courses` : `${base}/instructor`,
+        color: 0x8b5cf6,
+      })
+      return
+    }
+
+    // Resultado de quiz (nota do estudante)
+    if (table === 'quiz_attempts' && ev('quiz') && op === 'insert' && ['submitted', 'graded'].includes(String(row.status || ''))) {
+      const quiz = await client.from('quizzes').select('title, course_id').eq('id', String(row.quiz_id || '')).maybeSingle()
+      const qz = (quiz.data as Record<string, unknown> | null) || null
+      const name = await profileName(client, row.user_id)
+      const score = Math.round(Number(row.score) || 0)
+      const pass = score >= 50
+      await discordSend(cfg, {
+        title: `${pass ? '🧪' : '🧪❗'} Quiz concluído: ${score}%`,
+        description: [qz ? `Quiz: **${String(qz.title || '—')}**` : '', `Aluno: **${name}**`].filter(Boolean).join('\n'),
+        url: `${base}/instructor/courses`,
+        color: pass ? 0x22c55e : 0xf59e0b,
+      })
+      return
+    }
   } catch { /* silencioso — Discord nunca derruba fluxos */ }
 }
 
@@ -319,44 +419,55 @@ export async function discordNewUser(name: string, email: string): Promise<void>
   } catch { /* silencioso */ }
 }
 
+/** v2.86: estatísticas semanais da plataforma — partilhadas pelo digest do Discord e pelo e-mail da equipa. */
+export interface PlatformWeeklyStats {
+  students: number; enrollments: number; certs: number
+  weekEn: number; weekCerts: number; revenue: number; topLine: string
+}
+
+export async function collectPlatformWeeklyStats(): Promise<PlatformWeeklyStats> {
+  const client = db()
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString()
+  const count = async (t: string, gte = false) => {
+    try {
+      const q = client.from(t).select('id', { count: 'exact', head: true })
+      const { count: n } = gte ? await q.gte('created_at', since) : await q
+      return n || 0
+    } catch { return 0 }
+  }
+  const countStudents = async () => {
+    try {
+      const { count: n } = await client.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')
+      return n || 0
+    } catch { return 0 }
+  }
+  const [students, enrollments, certs, weekEn, weekCerts] = await Promise.all([
+    countStudents(),
+    count('enrollments'),
+    count('certificates'),
+    count('enrollments', true),
+    count('certificates', true),
+  ])
+  let revenue = 0
+  try {
+    const { data } = await client.from('payments').select('amount, currency').eq('status', 'approved').gte('created_at', since).limit(1000)
+    for (const p of ((data || []) as Record<string, unknown>[])) revenue += Number(p.amount) || 0
+  } catch { /* sem receita esta semana */ }
+  let topLine = '—'
+  try {
+    const { data } = await client.from('user_points').select('user_id, points').order('points', { ascending: false }).limit(1)
+    const top = (data || [])[0] as Record<string, unknown> | undefined
+    if (top) topLine = `**${await profileName(client, top.user_id)}** — ${fmtInt(top.points)} pts`
+  } catch { /* sem ranking */ }
+  return { students, enrollments, certs, weekEn, weekCerts, revenue, topLine }
+}
+
 /** v2.85: resumo semanal da plataforma no Discord (evento «digest» — chamado pelo cron). */
 export async function discordPlatformDigest(weekKey: string): Promise<boolean> {
   try {
     const cfg = await loadDiscordCfg()
     if (!cfg.webhook || !cfg.events.includes('digest')) return false
-    const client = db()
-    const since = new Date(Date.now() - 7 * 86_400_000).toISOString()
-    const count = async (t: string, gte = false) => {
-      try {
-        const q = client.from(t).select('id', { count: 'exact', head: true })
-        const { count: n } = gte ? await q.gte('created_at', since) : await q
-        return n || 0
-      } catch { return 0 }
-    }
-    const countStudents = async () => {
-      try {
-        const { count: n } = await client.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')
-        return n || 0
-      } catch { return 0 }
-    }
-    const [students, enrollments, certs, weekEn, weekCerts] = await Promise.all([
-      countStudents(),
-      count('enrollments'),
-      count('certificates'),
-      count('enrollments', true),
-      count('certificates', true),
-    ])
-    let revenue = 0
-    try {
-      const { data } = await client.from('payments').select('amount, currency').eq('status', 'approved').gte('created_at', since).limit(1000)
-      for (const p of ((data || []) as Record<string, unknown>[])) revenue += Number(p.amount) || 0
-    } catch { /* sem receita esta semana */ }
-    let topLine = '—'
-    try {
-      const { data } = await client.from('user_points').select('user_id, points').order('points', { ascending: false }).limit(1)
-      const top = (data || [])[0] as Record<string, unknown> | undefined
-      if (top) topLine = `**${await profileName(client, top.user_id)}** — ${fmtInt(top.points)} pts`
-    } catch { /* sem ranking */ }
+    const { students, enrollments, certs, weekEn, weekCerts, revenue, topLine } = await collectPlatformWeeklyStats()
     return await discordSend(cfg, {
       title: `📊 Resumo semanal da plataforma (${weekKey})`,
       color: 0xf97316,
@@ -410,12 +521,22 @@ export const LMS_COMMAND = {
   },
   options: [
     { type: 1, name: 'ajuda', description: 'Lista os comandos do Carsai LMS' },
+    { type: 1, name: 'chat', description: 'Fala com o CarsaiBot (IA do site)', options: [{ type: 3, name: 'mensagem', description: 'A tua pergunta para a IA', required: true, max_length: 800 }] },
     { type: 1, name: 'stats', description: 'Estatísticas da plataforma' },
     { type: 1, name: 'cursos', description: 'Últimos cursos publicados', options: [{ type: 3, name: 'busca', description: 'Pesquisa por título ou formador', required: false, max_length: 60 }] },
     { type: 1, name: 'top', description: 'Ranking de estudantes' },
     { type: 1, name: 'verificar', description: 'Verifica um certificado', options: [{ type: 3, name: 'serial', description: 'Código do certificado (ex.: CARSP-2026-0001)', required: true, max_length: 40 }] },
     { type: 1, name: 'anuncio', description: 'Anúncio do staff (restrito a IDs autorizados)', options: [{ type: 3, name: 'mensagem', description: 'Texto do anúncio', required: true, max_length: 400 }] },
     { type: 1, name: 'suporte', description: 'Contactos e ligações de apoio' },
+  ],
+} as const
+
+/** v2.86: atalho directo — /chat chama o MESMO CarsaiBot do widget do site. */
+export const CHAT_COMMAND = {
+  name: 'chat',
+  description: 'CarsaiBot — assistente IA do Carsai LMS',
+  options: [
+    { type: 3, name: 'mensagem', description: 'A tua pergunta (cursos, plataforma, câmbio, tempo, …)', required: true, max_length: 800 },
   ],
 } as const
 
@@ -443,11 +564,28 @@ export async function runLmsCommand(
 
   try {
     switch (sub) {
+      case 'chat': {
+        // v2.86: o MESMO chatbot do site (config, contexto da BD, RAG das aulas,
+        // ferramentas em tempo real e cadeia de provedores) responde no Discord.
+        const question = String(opts.mensagem || '').trim()
+        if (!question) return ERR('Escreve a tua pergunta: `/lms chat mensagem:…`')
+        const r = await answerDiscordChat(question, member?.name || 'membro', member?.id || 'dm')
+        if (!r.ok) return ERR(r.text)
+        const text = r.text.length > 1900 ? `${r.text.slice(0, 1900)}…` : r.text
+        return {
+          title: '🤖 CarsaiBot',
+          description: text,
+          color: 0x8b5cf6,
+          url: base,
+        }
+      }
+
       case 'ajuda':
       default:
         return {
           title: '🤖 Carsai LMS — Comandos',
           description: [
+            '`/chat mensagem` — falar com o CarsaiBot (IA)',
             '`/lms stats` — estatísticas da plataforma',
             '`/lms cursos [busca]` — cursos publicados',
             '`/lms top` — ranking de estudantes',

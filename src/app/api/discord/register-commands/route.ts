@@ -8,7 +8,7 @@ import { cookies } from 'next/headers'
 import { verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { loadDiscordBotCfg, LMS_COMMAND } from '@/lib/discord'
+import { loadDiscordBotCfg, LMS_COMMAND, CHAT_COMMAND } from '@/lib/discord'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +38,7 @@ export async function POST(_req: NextRequest) {
     const res = await fetch(url, {
       method: 'PUT',
       headers: { Authorization: `Bot ${cfg.botToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([LMS_COMMAND]),
+      body: JSON.stringify([LMS_COMMAND, CHAT_COMMAND]),
     })
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 300)

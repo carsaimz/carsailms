@@ -2935,7 +2935,7 @@ export function SettingsAdmin() {
             <div>
               <Label>{t('dis.events')}</Label>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest'] as const).map((ev) => {
+                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest', 'comments', 'messages', 'submissions', 'quiz'] as const).map((ev) => {
                   const list = String(form.discord_events || 'payments,enrollments,certificates,posts,donations').split(',').map((s) => s.trim()).filter(Boolean)
                   const on = list.includes(ev)
                   return (

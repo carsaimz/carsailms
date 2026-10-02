@@ -1,6 +1,6 @@
-// Carsai LMS — v2.85: Endpoint de interacções do Discord (BOT INTEGRADO NO SITE)
-// O Discord envia POST para aqui quando alguém usa /lms — o site responde sem
-// servidor externo, sem scripts e sem hospedagem extra. O admin activa em
+// Carsai LMS — v2.86: Endpoint de interacções do Discord (BOT INTEGRADO NO SITE)
+// O Discord envia POST para aqui quando alguém usa /lms ou /chat — o site responde
+// sem servidor externo, sem scripts e sem hospedagem extra. O admin activa em
 // Admin → Definições → Discord colando Application ID + Token + Chave pública
 // e clicando «Registar comandos /lms».
 //
@@ -8,7 +8,7 @@
 // respondem {type:5} (deferred, "a pensar…") e o resultado real segue por
 // follow-up via after() — nunca estoura o limite de 3 s do Discord.
 import { NextRequest, NextResponse, after } from 'next/server'
-import { loadDiscordCfg, loadDiscordBotCfg, verifyDiscordSig, runLmsCommand, LMS_COMMAND, type LmsEmbed } from '@/lib/discord'
+import { loadDiscordCfg, loadDiscordBotCfg, verifyDiscordSig, runLmsCommand, LMS_COMMAND, CHAT_COMMAND, type LmsEmbed } from '@/lib/discord'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     token?: string
     member?: { user?: { id?: string; username?: string; global_name?: string | null } }
     user?: { id?: string; username?: string; global_name?: string | null }
-    data?: { name?: string; options?: { name?: string; type?: number; options?: { name?: string; value?: string }[] }[] }
+    data?: { name?: string; options?: { name?: string; type?: number; value?: string; options?: { name?: string; value?: string }[] }[] }
   }
   try {
     ix = JSON.parse(body)
@@ -69,12 +69,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ type: 1 })
   }
 
-  // 2) Comando de aplicação — /lms <subcomando>
-  if (ix.type === 2 && ix.data?.name === 'lms' && ix.token) {
-    const top = (ix.data.options || [])[0] || {}
-    const sub = String(top.name || 'ajuda')
+  // 2) Comandos de aplicação — /lms <subcomando> e /chat <mensagem> (v2.86)
+  if (ix.type === 2 && ix.token && (ix.data?.name === 'lms' || ix.data?.name === 'chat')) {
+    const isChat = ix.data.name === 'chat'
+    let sub = 'ajuda'
     const subOpts: Record<string, string> = {}
-    for (const o of (top.options || [])) if (o?.name) subOpts[String(o.name)] = String(o.value ?? '')
+    if (isChat) {
+      // /chat tem as opções ao nível raiz (sem subcomando)
+      for (const o of (ix.data.options || [])) if (o?.name) subOpts[String(o.name)] = String(o.value ?? '')
+      sub = 'chat'
+    } else {
+      const top = (ix.data.options || [])[0] || {}
+      sub = String(top.name || 'ajuda')
+      for (const o of (top.options || [])) if (o?.name) subOpts[String(o.name)] = String(o.value ?? '')
+    }
     const du = ix.member?.user ?? ix.user
     const member = du?.id ? { id: String(du.id), name: String(du.global_name || du.username || 'staff') } : null
     const token = ix.token
@@ -100,7 +108,7 @@ export async function GET() {
   const bot = await loadDiscordBotCfg()
   return NextResponse.json({
     ok: true,
-    command: `/lms (${LMS_COMMAND.options.length} subcomandos)`,
+    command: `/lms (${LMS_COMMAND.options.length} subcomandos) · ${CHAT_COMMAND.name}`,
     configured: !!(bot.publicKey && bot.appId && bot.botToken),
   })
 }
