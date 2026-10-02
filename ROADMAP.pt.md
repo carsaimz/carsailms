@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.81.1 — dropdown do tema com uma só opção + tela de aparência responsiva ✅
+- Menu do tema no cabeçalho passa a ter UMA opção («Personalizar aparência») — cores de destaque e ambientes deixaram de ficar espremidos no dropdown
+- Tela de personalização responsiva no telemóvel: eliminado o scroll horizontal (632→341px a 375px), modo/ambiente/destaque/fontes todos dentro do ecrã; desktop intacto
+
 ### v2.81.0 — VIP: ambientes e fontes exclusivos ✅
 - 10 ambientes VIP (Aurora, Nord, Glass Dark, Moon, Obsidian, Néon, Cyberpunk, Bling, Blossom, Legacy) + 4 fontes VIP (Montserrat, Merriweather, Fira Code, JetBrains Mono) — 28 ambientes e 8 fontes continuam free
 - Coroa + selo VIP nos seletores; não-VIP vê o diálogo «Tornar-se VIP» (→ página premium); VIP expirado repõe as escolhas gratuitas automaticamente

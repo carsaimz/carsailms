@@ -218,13 +218,19 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="appearance-screen">
+      {/* v2.82.0: responsivo no telemóvel — p menor, 90dvh (barra do navegador) e
+          p-4 no mobile; o overflow real vinha do min-content das pré-visualizações
+          de fonte (nowrap) — resolvido com min-w-0 no item da grade abaixo */}
+      <DialogContent className="max-w-2xl max-h-[90dvh] p-4 sm:p-6 overflow-y-auto" data-testid="appearance-screen">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Palette className="w-5 h-5 text-primary" /> {t('th.customize')}</DialogTitle>
           <DialogDescription>{t('th.customizeHint')}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        {/* v2.82.0: min-w-0 — sem isto, o min-content das linhas de fonte (texto
+            nowrap do preview) obrigava a grade do dialog a 584px e nada encolhia
+            no telemóvel (modo/ambiente/destaque cortados fora do ecrã) */}
+        <div className="space-y-6 min-w-0">
           {/* Modo */}
           <section className="space-y-2">
             <SectionTitle>{t('th.title')}</SectionTitle>
@@ -277,7 +283,9 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
                   className={cn('flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-transform hover:scale-105',
                     accent === a.key ? 'border-foreground/70' : 'border-transparent')}>
                   <span className="w-7 h-7 rounded-full border border-black/10" style={{ backgroundColor: a.swatch }} />
-                  <span className="text-[10px] leading-tight text-muted-foreground truncate w-full text-center">{a.label}</span>
+                  {/* v2.82.0: etiqueta só a partir de sm — no telemóvel 5 colunas
+                      de ~50px reduziam cada nome a 2–3 letras */}
+                  <span className="hidden sm:block text-[10px] leading-tight text-muted-foreground truncate w-full text-center">{a.label}</span>
                 </button>
               ))}
             </div>

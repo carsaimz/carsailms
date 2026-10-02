@@ -2318,3 +2318,22 @@ Stage Summary:
 - Itens VIP bloqueados na seleção (tela + atalho), upsell → /premium, e escolhas VIP de expirados repostas ao padrão — sem schema novo, «Reparar schema» NÃO é preciso
 - Bónus: lista de ambientes deixou de ter 5 duplicados (38 únicos)
 - APK/AAB reruns 2.47–2.81.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 93
+Agent: Super Z (main)
+Task: v2.81.1 — dropdown do tema com UMA opção (abre tela de temas e fontes) + responsividade da tela de aparência no telemóvel (pedidos: "Ao invés de colocar cores de destaque e temas naquela janela de dropdown, coloque só a opção que acione tela de temas e fontes" / "Tela de temas não tem responsividade para telas menores")
+
+Work Log:
+- Diagnóstico REAL no navegador (agent-browser, 375×740, produção 2.81.0): dropdown w-60 com modo ×3 + 10 cores + 38 ambientes espremidos (cartão ~288px dentro de 341px, cortado); tela de aparência com scrollWidth 632 vs clientWidth 341 — overflow horizontal em TODOS os filhos
+- CAUSA RAIZ (bisecção por min-content via JS): linhas de fonte (FontRow) têm preview «truncate» = whitespace nowrap — o min-content de cada linha ≈ 584px propaga ao contentor da lista → item de grade do dialog (div.space-y-6, min-width:auto) não encolhe → tudo estica a 584px. Corrigido com min-w-0 no wrapper (space-y-6 min-w-0); de graça, modos 3×98px e ambientes 2×150px passam a caber
+- theme-toggle.tsx REESCRITO: dropdown só com «Personalizar aparência» (th.customize) → abre AppearanceScreen; removidos modo/cores/ambientes do atalho, useVipState do atalho (a tela trata VIP completa) e imports mortos (ACCENTS/LOOKS/Check/Monitor/Crown/cn); trigger continua sol/lua (compact preservado p/ site público e áreas)
+- appearance-screen.tsx: min-w-0 no wrapper + dialog max-h-[90dvh] (era 90vh, barra do navegador) + p-4 sm:p-6 + etiquetas das cores de destaque hidden sm:block (5 colunas de ~50px no telemóvel reduziam nomes a 2–3 letras)
+- Validação visual 375px pós-fix: scrollW 341 = clientW 341 (ZERO overflow), modo/ambiente/destaque/fontes todos dentro do ecrã, badges Site/Editor/VIP intactos; desktop 1280px intacto (672px, 3 colunas ambientes, etiquetas visíveis)
+- Sem i18n novo (reusa th.customize/th.title ×8); bump 2.81.1 (28101) via scripts/bump-version.mjs + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2811-docs.py (padrão v2.81.0: prepend CHANGELOG + insert-before ROADMAP, idempotente)
+- Verificação: i18n-check 0 em falta (3170 PT); key-usage-check 0 (2531+98); dynamic-key-audit 0 (docs.* 238); audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (theme-toggle + appearance-screen); build OK
+
+Stage Summary:
+- Dropdown do tema = 1 opção que abre a tela completa (pedido cumprido à letra); tela de temas/fontes agora usável no telemóvel (causa-raiz min-content corrigida, não só sintomas)
+- Sem schema novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.81.1 continuam pendentes SEM novo push (incidente storage GitHub)

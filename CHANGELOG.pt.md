@@ -1,3 +1,11 @@
+## [v2.81.1] — 2026-10-02
+
+### Alterado — dropdown do tema com uma só opção + tela de aparência responsiva no telemóvel
+- pedido do dono: **"Ao invés de colocar cores de destaque e temas naquela janela de dropdown, coloque só a opção que acione tela de temas e fontes"** — o menu do cabeçalho deixa de listar modo (claro/escuro/sistema), as 10 cores de destaque e os 38 ambientes (espremidos numa janela de 15rem) e passa a ter **uma única opção, «Personalizar aparência»**, que abre a tela completa de temas e fontes, onde tudo isso vive com espaço e busca
+- pedido do dono: **"Tela de temas não tem responsividade para telas menores"** — a causa real era o min-content das pré-visualizações de fonte (texto numa só linha): obrigava a grade do diálogo a ~584px e **nada encolhia** no telemóvel (cartões de modo/ambiente cortados fora do ecrã, 632px de scroll horizontal interno num diálogo de 341px). Corrigido com `min-w-0` no item da grade; padding menor no mobile (p-4), altura máx. em `dvh` (barra do navegador) e etiquetas das cores de destaque só a partir de `sm` (no telemóvel 5 colunas de ~50px reduziam cada nome a 2–3 letras)
+- medido a 375px: scroll interno 632→341px (zero overflow), cartões de modo 3×98px lado a lado, ambientes em 2 colunas, destaque em 5 colunas limpas; desktop intacto (672px, 3 colunas de ambientes, etiquetas visíveis)
+- sem chaves i18n novas (reutiliza th.customize/th.title já traduzidas ×8). «Reparar schema» NÃO é preciso
+
 ## [v2.81.0] — 2026-10-02
 
 ### Adicionado — VIP: ambientes e fontes exclusivos (pelo menos 2 free)

@@ -1,3 +1,11 @@
+## [v2.81.1] — 2026-10-02
+
+### Changed — theme dropdown reduced to a single option + mobile-responsive appearance screen
+- owner: **"Instead of putting accent colors and themes in that dropdown window, put only the option that opens the themes and fonts screen"** — the header menu no longer lists mode (light/dark/system), the 10 accent colors and the 38 environments (crammed into a 15rem window); it now has **a single option, "Customize appearance"**, which opens the full themes & fonts screen where all of that lives with room and search
+- owner: **"The themes screen isn't responsive for smaller screens"** — the real cause was the min-content of the font previews (single-line text): it forced the dialog's grid to ~584px and **nothing would shrink** on a phone (mode/theme cards cut off-screen, 632px of internal horizontal scroll inside a 341px dialog). Fixed with `min-w-0` on the grid item; smaller mobile padding (p-4), max height in `dvh` (browser bar) and accent labels only from `sm` up (on phones 5 columns of ~50px squeezed each name to 2–3 letters)
+- measured at 375px: internal scroll 632→341px (zero overflow), mode cards 3×98px side by side, environments in 2 columns, accents in 5 clean columns; desktop untouched (672px, 3 environment columns, visible labels)
+- no new i18n keys (reuses th.customize/th.title already translated ×8). "Repair schema" NOT required
+
 ## [v2.81.0] — 2026-10-02
 
 ### Added — VIP: exclusive themes and fonts (at least 2 free)

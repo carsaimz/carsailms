@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.81.1 — theme dropdown reduced to a single option + responsive appearance screen ✅
+- Header theme menu now has ONE option ("Customize appearance") — accent colors and environments no longer crammed into the dropdown
+- Customization screen now mobile responsive: horizontal scroll eliminated (632→341px at 375px), mode/themes/accents/fonts all fit on screen; desktop untouched
+
 ### v2.81.0 — VIP: exclusive themes and fonts ✅
 - 10 VIP environments (Aurora, Nord, Glass Dark, Moon, Obsidian, Neon, Cyberpunk, Bling, Blossom, Legacy) + 4 VIP fonts (Montserrat, Merriweather, Fira Code, JetBrains Mono) — 28 environments and 8 fonts stay free
 - Crown + VIP chip in the selectors; non-VIP sees the "Become a VIP" dialog (→ premium page); expired VIP automatically restores the free choices
