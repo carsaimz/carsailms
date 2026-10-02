@@ -492,7 +492,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
 
   return (
     <div className="max-w-5xl mx-auto" data-testid={testid}>
-      <div className="flex items-center justify-between mb-3 gap-2">
+      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <h1 className="text-2xl font-bold">{t('n.messages')}</h1>
         {tab === 'chats' && (
           <Button size="sm" onClick={openNew} data-testid="new-conv"><Plus className="w-4 h-4 mr-1.5" /> {profile.role === 'instructor' ? t('chat.newConvInstructor') : profile.role === 'admin' ? t('chat.newConv') : t('st.chatWithInstructor')}</Button>

@@ -569,7 +569,7 @@ export function ShopAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.adminTitle')}</h1>
           <p className="text-muted-foreground mt-1">{t('shop.adminSubtitle')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={() => { setGrantItem(items?.[0] || null); setGrantOpen(true) }} data-testid="shop-grant">
             <Sparkles className="w-4 h-4 mr-1.5" /> {t('shop.grant')}
           </Button>

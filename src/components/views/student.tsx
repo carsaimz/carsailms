@@ -1052,7 +1052,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
             <Button variant="outline" disabled={idx <= 0} onClick={() => setCurrentId(data.lessons[idx - 1].id)}>
               <ArrowLeft className="w-4 h-4 mr-2" /> {t('st.prevLesson')}
             </Button>
-            <div className="flex gap-2 items-center">
+            <div className="flex gap-2 items-center flex-wrap">
               {isDone ? (
                 // v2.47 (lote R): estado CLARO — a aula já está concluída (antes o
                 // botão simplesmente desaparecia e não se percebia o estado)
@@ -2409,10 +2409,11 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
 
   return (
     <div className="max-w-3xl mx-auto space-y-4" data-testid={testid}>
-      <div className="flex items-center justify-between gap-3">
+      {/* v2.76.2: no telemóvel os botões empilham na vertical (um por linha, largura total); a partir de sm voltam à linha */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {showTitle && <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>}
         {!showTitle && <h2 className="text-lg font-semibold">{t('n.notifications')}</h2>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           {/* v2.73: alternar «só não lidas» */}
           {notifs && notifs.length > 0 && (
             <Button variant={onlyUnread ? 'default' : 'outline'} size="sm" onClick={() => setOnlyUnread((v) => !v)} data-testid={`${testid}-only-unread`}>
@@ -2489,7 +2490,8 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
               <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> {t('nf.receivedAt')}: {fmtDateTime(String(detail.created_at))}
               </p>
-              <div className="flex flex-wrap gap-2">
+              {/* v2.76.2: empilhados no telemóvel (largura total), lado a lado a partir de sm */}
+              <div className="flex flex-col sm:flex-row gap-2">
                 {!!detail.link && (
                   <Button onClick={openLink} data-testid="notification-open-link">
                     <ArrowRight className="w-4 h-4 mr-1.5" /> {t('nf.openLink')}
@@ -2774,7 +2776,7 @@ export function LessonRating({ courseId, lessonId }: { courseId: string; lessonI
   return (
     <div className="rounded-xl border bg-card p-3 flex items-center justify-between gap-3 flex-wrap" data-testid="lesson-rating">
       <p className="text-sm text-muted-foreground">{t('lr.title')}</p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         <Button
           variant={sum?.mine === 1 ? 'default' : 'outline'}
           size="sm"
@@ -2971,9 +2973,9 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
   return (
     <Card className="py-0" data-testid="lesson-notebook">
       <CardContent className="p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <h3 className="font-semibold text-sm flex items-center gap-2"><Notebook className="w-4 h-4 text-sky-500" /> {t('notes.title')}</h3>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {all.length > 0 && (
               <>
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => exportNotes('md')} data-testid="notes-export-md">MD</Button>
@@ -3100,7 +3102,7 @@ export function StudentCalendarPage() {
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-calendar">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={exportIcs} disabled={icsBusy} data-testid="cal-export-ics">
             {icsBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
             {t('cal.exportIcs')}

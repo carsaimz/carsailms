@@ -588,7 +588,7 @@ export function PartnerAds() {
       <Card className="py-0 border-violet-500/30" data-testid="partner-monthly-report"><CardContent className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><CalendarDays className="w-4 h-4 text-violet-500" /> {t('ads.monthlyTitle')}</h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Select value={repMonth} onValueChange={setRepMonth}>
               <SelectTrigger className="h-8 w-44 text-xs" data-testid="partner-monthly-select"><SelectValue /></SelectTrigger>
               <SelectContent>

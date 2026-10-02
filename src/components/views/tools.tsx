@@ -65,7 +65,7 @@ function PomodoroTool() {
           <span className="text-xs text-muted-foreground">{t('tl.cycles')}: <b data-testid="pomodoro-cycles">{cycles}</b></span>
         </div>
       </div>
-      <div className="flex justify-center gap-2">
+      <div className="flex justify-center gap-2 flex-wrap">
         <Button onClick={() => setRunning(!running)} data-testid="pomodoro-toggle">
           {running ? <><Pause className="w-4 h-4 mr-1.5" />{t('tl.pause')}</> : <><Play className="w-4 h-4 mr-1.5" />{t('tl.start')}</>}
         </Button>
@@ -146,7 +146,7 @@ function FlashcardsTool() {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <span className="text-xs text-muted-foreground">{Math.min(idx + 1, order.length)} / {order.length}</span>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 flex-wrap">
               <Button variant="outline" size="sm" onClick={shuffle}><Shuffle className="w-4 h-4" /></Button>
               <Button variant="outline" size="sm" disabled={idx >= order.length - 1} onClick={() => { setIdx(Math.min(order.length - 1, idx + 1)); setFlipped(false) }}>
                 <ChevronRight className="w-4 h-4" />

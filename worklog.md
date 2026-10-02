@@ -2178,3 +2178,21 @@ Stage Summary:
 - Guia «Guia por curso» traduzido nas 8 línguas — sem mais chaves cruas em /docs
 - Auditoria dinâmica cobre agora famílias compostas (secção × índice) — classe de bug eliminada
 - Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.76.1 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 86
+Agent: Super Z (main)
+Task: v2.76.2 — Responsividade dos botões: página de notificações empilha na vertical + botões lado a lado empilham em todo o app quando não cabem (pedido: "Melhore responsividade na página de notificações… devem se alinharem verticalmente" / "botões, em todo lugar… 1 encima/embaixo de outro, a menos que sejam pequenos demais para caber os 2")
+
+Work Log:
+- NOTIFICAÇÕES (student.tsx NotificationsPage): cabeçalho passou a flex-col sm:flex-row (título em cima; botões «Só não lidas»/«Apagar lidas»/«Marcar todas» um por linha com largura total no mobile via stretch do flex-col; a partir de sm voltam à linha com justify-between); modal de detalhes («Abrir link»/«Fechar») idem flex-col sm:flex-row; a aba «compor» do admin já tinha botões w-full empilhados (intacta)
+- GLOBAL (exceção do dono: lado a lado quando cabem): scripts/find-button-rows.mjs deteta contentores flex com gap e ≥2 <Button sem wrap/col/grid (exclui overflow-x-auto, hidden e fileiras só de size="icon" — cabem sempre); scripts/apply-button-wrap.mjs aplicou flex-wrap em 46 fileiras × 17 ficheiros (admin 11, instructor 9, student 5, control/social 3+3, resto 1-2); flex-wrap é no-op quando os botões cabem e só quebra linha quando falta espaço → desktop 100% intacto
+- EXCLUSÕES DELIBERADAS: header da área logada (area-shell.tsx 219/234) — h-16 de altura FIXA cortaria o conteúdo se quebrasse linha e os botões são ícones que cabem sempre; fileiras de cartões arrastáveis com template literal (drag state) mantidas
+- bump 2.76.2 via scripts/bump-version.mjs (package.json, config.xml 27602, desktop, footer ×2, health) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2762-docs.py (cabeceira/âncora v2.76.1, idempotente)
+- Verificação: i18n-check 0 (3092 PT); key-usage-check 0 (2480+95); dynamic-key-audit 0 (incl. docs.* 238); audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (18 ficheiros alterados); build OK
+
+Stage Summary:
+- Botões no telemóvel nunca mais transbordam: cabem = lado a lado; não cabem = empilham; página de notificações sempre empilhada no mobile
+- Detetor permanente no repo (scripts/find-button-rows.mjs) — novas fileiras de botões sem wrap podem ser auditadas a qualquer momento
+- Sem schema novo e sem i18n novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.76.2 continuam pendentes SEM novo push (incidente storage GitHub)

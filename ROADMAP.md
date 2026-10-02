@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.76.2 — Buttons stack on phones: notifications + whole app (2026-10-02)
+- [x] **Notifications page**: on mobile, title on top and buttons one per line (full width) — "Only unread", "Delete read", "Mark all as read"; from `sm:` they return to horizontal; details dialog likewise
+- [x] **Whole app**: 46 button rows across 17 files with `flex-wrap` — fit = side by side (owner's exception); don't fit = move to the next line; desktop untouched (permanent detector scripts/find-button-rows.mjs)
+- [x] Fixed-height `h-16` header and icon-only rows deliberately untouched (h-16 would clip wrapped content; icons always fit)
+- [x] bump 2.76.2 (27602); no schema change; no new i18n
+
 ### v2.76.1 — Untranslated keys in the "Course guide" tab (2026-10-01)
 - [x] **"docs.courses.t1/b1, t2/b2 without translations"**: the 2 sections of the courses tab never had dictionary entries → 4 keys × 8 languages = 32 entries created (what the guide shows + how to use it, with the page's real steps)
 - [x] **Full verification**: all 238 keys of the /docs hub cross-checked in the 8 languages — no other missing (script scripts/audit-docs-keys.py)

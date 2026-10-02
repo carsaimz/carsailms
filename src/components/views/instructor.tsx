@@ -493,7 +493,7 @@ export function InstructorDashboard() {
             <p className="text-sm font-semibold">{t('ins.docsTipT')}</p>
             <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t('ins.docsTipB')}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Button size="sm" variant="ghost" onClick={() => hideDocsTip(true)} data-testid="instructor-docs-tip-hide">{t('ins.docsTipHide')}</Button>
             <Button size="sm" onClick={openDocsTip} data-testid="instructor-docs-tip-go">{t('ins.docsTipGo')}</Button>
           </div>
@@ -1118,7 +1118,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           </button>
           <h1 className="text-2xl font-bold mt-1">{isNew ? t('in.newCourse') : t('c.edit')}</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={() => saveMeta()} disabled={busy}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
           {!isNew && (
             <Button onClick={() => { setMeta({ ...meta, status: meta.status === 'published' ? 'published' : 'pending' }); setTimeout(() => saveMeta(true), 50) }} disabled={busy}>
@@ -1191,7 +1191,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         <Card className="py-0"><CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">{t('in.lessons')} ({lessons.length})</h3>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
@@ -1547,7 +1547,7 @@ export function QuizBuilder({ state, setState, onSave, t }: {
             ))}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button variant="outline" className="flex-1" onClick={() => addQ('multiple_choice')}>+ {t('in.multipleChoice')}</Button>
             <Button variant="outline" className="flex-1" onClick={() => addQ('short_answer')}>+ {t('in.shortAnswer')}</Button>
           </div>
@@ -1939,7 +1939,7 @@ export function InstructorWithdrawals() {
                   </p>
                   <p className="text-xs text-muted-foreground" dir="ltr">{kindLabel(m.kind)} · {m.holder_name} · {m.account}</p>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex gap-1 flex-wrap">
                   {!m.is_default && <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => void makeDefault(m)}>{t('wd.setDefault')}</Button>}
                   <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busy} onClick={() => void removeMethod(m)}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </div>
@@ -2166,7 +2166,7 @@ export function InstructorLessons() {
       ) : (
         <div className="space-y-2">
           {lessons.map((l, i) => (
-            <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5">
+            <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5 flex-wrap">
               <div className="flex flex-col gap-0.5">
                 <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
                 <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
@@ -2338,7 +2338,7 @@ export function InstructorAssessments() {
                   <p className="font-semibold">{x.title}</p>
                   <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 flex-wrap">
                   <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`av-quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(x)} aria-label={t('c.delete')} disabled={busy}><Trash2 className="w-4 h-4" /></Button>
                 </div>
@@ -2487,7 +2487,7 @@ export function InstructorLive() {
                   <p className="text-xs text-muted-foreground truncate">{r.course_title} · {r.students} {t('co.students')}</p>
                 </div>
                 <div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {r.scheduled_at ? fmtDateTime(r.scheduled_at) : t('live.unscheduled')}</div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 flex-wrap">
                   {/* v2.29: abrir a sala Jitsi embutida desta aula (link meet.jit.si ou sala automática) */}
                   {jitsiRoomFor(r.id, r.live_url) && (
                     <Button size="sm" onClick={() => setEmbed({ room: jitsiRoomFor(r.id, r.live_url) as string, title: r.title })} data-testid={`live-room-${r.id}`}>
@@ -2719,7 +2719,7 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
                   className="min-h-[56px] text-sm"
                   data-testid={`qa-reply-${r.id}`}
                 />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   {r.answer
                     ? <p className="text-[11px] text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')} · {r.answered_at ? fmtDate(r.answered_at) : ''}</p>
                     : (

@@ -230,7 +230,7 @@ export function AdsAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-orange-500" /> {t('ads.title')}</h1>
           <p className="text-muted-foreground mt-1">{t('ads.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* v2.64 (S-3): exportar a lista de anúncios em CSV */}
           <Button variant="outline" onClick={exportAdsCsv} disabled={!ads?.length} data-testid="admin-ads-csv">
             <Download className="w-4 h-4 mr-1.5" /> {t('ads.exportCsv')}

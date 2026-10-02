@@ -695,7 +695,7 @@ export function DatabaseAdmin() {
                             ))}
                             <td className="px-3 py-2">
                               {!tables?.find((x) => x.name === sel)?.readonly && (
-                                <div className="flex items-center gap-0.5">
+                                <div className="flex items-center gap-0.5 flex-wrap">
                                   <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEditRow(row)} aria-label={t('db.editRow')} title={t('db.editRow')} data-testid="db-edit-row">
                                     <Pencil className="w-3.5 h-3.5" />
                                   </Button>
@@ -713,7 +713,7 @@ export function DatabaseAdmin() {
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
                   <span className="text-muted-foreground">{t('db.page')} {browse.page + 1} {t('db.of')} {totalPages}</span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Button size="sm" variant="outline" disabled={page === 0}
                       onClick={() => { const p = page - 1; setPage(p); loadBrowse(sel, p, applied) }}>
                       <ChevronLeft className="w-4 h-4 mr-1" /> {t('db.prev')}
@@ -739,7 +739,7 @@ export function DatabaseAdmin() {
             <DialogTitle>{t('db.deleteRow')}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">{t('db.confirmDelete')}</p>
-          <div className="flex justify-end gap-2 mt-2">
+          <div className="flex justify-end gap-2 mt-2 flex-wrap">
             <Button variant="outline" onClick={() => setDelRow(null)}>{t('c.cancel')}</Button>
             <Button variant="destructive" onClick={doDelete}><Trash2 className="w-4 h-4 mr-1.5" /> {t('c.delete')}</Button>
           </div>

@@ -451,7 +451,7 @@ export function UsersAdmin() {
                 <td className="px-4 py-3"><Badge variant={u.status === 'active' ? 'default' : 'destructive'} className={u.status === 'active' ? 'bg-emerald-600' : ''}>{t(`s.${u.status || 'active'}`)}</Badge></td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(u.created_at)}</td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 flex-wrap">
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(u)} aria-label={t('c.edit')} title={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
                     {u.role === 'student' && (
                       <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-600" onClick={() => openPoints(u)} aria-label={t('ad.pointsAdjust')} title={t('ad.pointsAdjust')}><Coins className="w-4 h-4" /></Button>
@@ -543,7 +543,7 @@ export function UsersAdmin() {
                       {['7', '30', '90', '180', '365'].map((d) => <SelectItem key={d} value={d}>{t('ad.vipDays').replace('{d}', d)}</SelectItem>)}
                     </SelectContent>
                   </Select></div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <Button className="flex-1" onClick={() => void applyVip(false)} disabled={busy} data-testid="vip-grant">{t('ad.vipGrantBtn')}</Button>
                   {cur && <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950" onClick={() => void applyVip(true)} disabled={busy} data-testid="vip-remove">{t('ad.vipRemoveBtn')}</Button>}
                 </div>
@@ -646,7 +646,7 @@ export function InstructorsAdmin() {
                   <div className="rounded-lg border p-2"><p className="text-sm font-bold leading-none text-emerald-600">{r.students_completed}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instCompleted')}</p></div>
                   <div className="rounded-lg border p-2"><p className="text-sm font-bold leading-none text-orange-600">{fmtMoney(r.revenue_total, 'MZN')}</p><p className="text-[10px] text-muted-foreground mt-1">{t('ad.instRevenue')}</p></div>
                 </div>
-                <div className="flex gap-2 justify-end">
+                <div className="flex gap-2 justify-end flex-wrap">
                   {r.username && <Button size="sm" variant="outline" onClick={() => navigate(`u/${r.username}`)}><Eye className="w-4 h-4 mr-1.5" />{t('ad.instViewPublic')}</Button>}
                   <Button size="sm" variant="outline" onClick={() => navigate('admin/users')}><Users className="w-4 h-4 mr-1.5" />{t('n.users')}</Button>
                 </div>
@@ -726,7 +726,7 @@ export function CoursesAdmin() {
             <span className="font-bold text-primary text-sm">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
             <Badge variant={c.status === 'published' ? 'default' : c.status === 'pending' ? 'secondary' : c.status === 'rejected' ? 'destructive' : 'outline'}
               className={c.status === 'published' ? 'bg-emerald-600' : ''}>{t(`s.${c.status}`)}</Badge>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 flex-wrap">
               {c.status !== 'published' && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setStatus(c, 'published')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.approve')}</Button>}
               {c.status === 'pending' && <Button size="sm" variant="destructive" onClick={() => setStatus(c, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('ad.reject')}</Button>}
               {c.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(c, 'draft')}>{t('s.draft')}</Button>}
@@ -1105,7 +1105,7 @@ export function QuizzesAdmin() {
                 <p className="font-semibold">{x.title}</p>
                 <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 flex-wrap">
                 <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
                 <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(x)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
               </div>
@@ -1260,7 +1260,7 @@ export function PaymentsAdmin() {
                 </Button>
               )}
               {p.status === 'pending' && (
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 flex-wrap">
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setStatus(p, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.approve')}</Button>
                   <Button size="sm" variant="destructive" onClick={() => setStatus(p, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('ad.reject')}</Button>
                 </div>
@@ -1523,7 +1523,7 @@ export function PostsAdmin() {
                   </datalist>
                 </div>
                 <div><Label>{t('bl.thumbnail')}</Label>
-                  <div className="mt-1.5 flex items-center gap-2">
+                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                     {thumb ? <img src={thumb} alt="" className="w-16 h-10 rounded-lg object-cover border" /> : <span className="w-16 h-10 rounded-lg bg-secondary flex items-center justify-center"><ImagePlus className="w-4 h-4 text-muted-foreground" /></span>}
                     <label className="flex-1">
                       <span className="sr-only">{t('bl.thumbnail')}</span>
@@ -2258,7 +2258,7 @@ export function LogsAdmin() {
               <Input type="date" value={clearBefore} onChange={(e) => setClearBefore(e.target.value)} className="mt-1.5" data-testid="logs-clear-before" />
               <p className="text-[11px] text-muted-foreground mt-1">{t('ad.clearBeforeHint')}</p>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 flex-wrap">
               <Button variant="outline" onClick={() => setClearOpen(false)}>{t('c.cancel')}</Button>
               <Button variant="destructive" onClick={() => void clearLogs()} disabled={busy} data-testid="logs-clear-confirm">
                 {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1.5" />} {t('ad.clearLogs')}
@@ -3660,7 +3660,7 @@ export function TestimonialsAdmin() {
                 </Badge>
               </div>
               <p className="text-sm leading-relaxed">“{row.content}”</p>
-              <div className="flex gap-2 pt-1">
+              <div className="flex gap-2 pt-1 flex-wrap">
                 {row.status !== 'approved' && <Button size="sm" onClick={() => setStatus(row, 'approved')}><Check className="w-4 h-4 mr-1" />{t('ad.approve')}</Button>}
                 {row.status !== 'rejected' && <Button size="sm" variant="outline" onClick={() => setStatus(row, 'rejected')}><X className="w-4 h-4 mr-1" />{t('ad.reject')}</Button>}
                 <Button size="sm" variant="ghost" className="text-rose-600 ml-auto" onClick={() => del(row)}><Trash2 className="w-4 h-4" /></Button>
@@ -4293,7 +4293,7 @@ export function AchievementsAdmin() {
         ) : (
           <div className="rounded-2xl border divide-y">
             {data.badge_defs.map((b) => (
-              <div key={b.id} className="flex items-center gap-3 p-3 text-sm">
+              <div key={b.id} className="flex items-center gap-3 p-3 text-sm flex-wrap">
                 <div
                   className="w-9 h-9 bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0"
                   style={badgeShapeStyle((b as { shape?: string | null }).shape || 'circle')}
@@ -4511,7 +4511,7 @@ export function MeritAdmin() {
           <div><Label>{t('merit.ends')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
             <Input type="date" value={form.ends_at ? String(form.ends_at).slice(0, 10) : ''} onChange={(e) => setForm({ ...form, ends_at: e.target.value || null })} className="mt-1" dir="ltr" /></div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button onClick={save} data-testid="merit-save"><Save className="w-4 h-4 mr-1.5" /> {editing ? t('c.save') : t('merit.new')}</Button>
           {editing && <Button variant="outline" onClick={() => { setEditing(null); setForm({ name: '', kind: 'percent', percent: 25, min_points: 0, min_streak: 0, min_courses: 0, scope: 'all', status: 1 }) }}>{t('c.cancel')}</Button>}
         </div>

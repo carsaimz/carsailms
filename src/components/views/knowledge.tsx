@@ -103,7 +103,7 @@ export function KnowledgeAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><BrainCircuit className="w-6 h-6 text-orange-500" /> {t('kn.title')}</h1>
           <p className="text-muted-foreground mt-1">{t('kn.subtitle')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={busyCourse !== null}>
             <RefreshCw className="w-4 h-4 mr-1.5" /> {t('db.refresh')}
           </Button>
@@ -174,7 +174,7 @@ export function KnowledgeAdmin() {
                   <span className="text-xs text-muted-foreground">{c.chunks} {t('kn.chunks')}</span>
                 </div>
               </div>
-              <div className="flex gap-2 shrink-0">
+              <div className="flex gap-2 shrink-0 flex-wrap">
                 <Button variant="outline" size="sm" onClick={() => void indexOne(c.id)} disabled={busyCourse !== null} data-testid={`knowledge-index-${c.id}`}>
                   <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${busyCourse === c.id ? 'animate-spin' : ''}`} /> {t('kn.indexOne')}
                 </Button>

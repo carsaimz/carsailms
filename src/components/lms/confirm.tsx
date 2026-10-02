@@ -107,7 +107,7 @@ export function ConfirmHost() {
             data-testid="confirm-prompt-input"
           />
         )}
-        <div className="flex gap-2 justify-end">
+        <div className="flex gap-2 justify-end flex-wrap">
           <Button variant="outline" onClick={() => close(isPrompt ? null : false)} data-testid="confirm-cancel">{cancelLabel}</Button>
           <Button
             variant={danger ? 'destructive' : 'default'}

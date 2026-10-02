@@ -1,3 +1,11 @@
+## [v2.76.2] — 2026-10-02
+
+### Corrigido — botões empilham na vertical no telemóvel (página de notificações + app inteiro)
+- melhoria: **"Melhore responsividade na página de notificações (ao invés de botões se alinharem horizontalmente, devem se alinharem verticalmente, um encima de doutro)"** — no telemóvel o cabeçalho da página de notificações empilha: título em cima e os botões («Só não lidas», «Apagar lidas», «Marcar todas como lidas») um por linha com largura total; a partir de `sm:` voltam à linha horizontal; o modal de detalhes também empilha («Abrir link» / «Fechar»)
+- melhoria: **"botões, em todo lugar, que estejam 1 a frente de outro, fiquem 1 encima/embaixo de outro (a menos que sejam pequenos demais para caber os 2 na largura de telas menores)"** — 46 fileiras de botões em 17 ficheiros ganharam `flex-wrap` (detetadas por scripts/find-button-rows.mjs): quando os botões CABEM lado a lado ficam como estão (a exceção pedida — p.ex. botões-ícone); quando NÃO cabem no ecrã pequeno passam para a linha de baixo em vez de transbordarem; no desktop NADA muda (flex-wrap só actua quando falta espaço)
+- exclusões deliberadas: header da área logada (`h-16` de altura fixa — uma quebra de linha aí cortaria o conteúdo e os botões são ícones que cabem sempre) e fileiras só de botões-ícone
+- chore: sem schema novo e sem chaves i18n novas; «Reparar schema» NÃO é preciso
+
 ## [v2.76.1] — 2026-10-01
 
 ### Corrigido — chaves sem tradução no guia «Guia por curso» do hub /docs

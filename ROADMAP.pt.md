@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.76.2 — Botões empilham no telemóvel: notificações + app inteiro (2026-10-02)
+- [x] **Página de notificações**: no mobile, título em cima e botões um por linha (largura total) — «Só não lidas», «Apagar lidas», «Marcar todas como lidas»; a partir de `sm:` voltam à horizontal; modal de detalhes idem
+- [x] **App inteiro**: 46 fileiras de botões em 17 ficheiros com `flex-wrap` — cabem = lado a lado (exceção do dono); não cabem = passam para a linha de baixo; desktop intacto (detetor permanente scripts/find-button-rows.mjs)
+- [x] Header `h-16` e fileiras só de ícones deliberamente intactos (h-16 cortaria conteúdo quebrado; ícones cabem sempre)
+- [x] bump 2.76.2 (27602); sem schema novo; sem i18n novo
+
 ### v2.76.1 — Chaves sem tradução no guia «Guia por curso» (2026-10-01)
 - [x] **"docs.courses.t1/b1, t2/b2 sem traduções"**: as 2 secções do separador cursos nunca tiveram entradas nos dicionários → 4 chaves × 8 línguas = 32 entradas criadas (o que o guia mostra + como usar, com passos reais da página)
 - [x] **Verificação completa**: as 238 chaves do hub /docs cruartizadas nas 8 línguas — nenhuma outra em falta (script scripts/audit-docs-keys.py)

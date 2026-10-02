@@ -1,3 +1,11 @@
+## [v2.76.2] — 2026-10-02
+
+### Fixed — buttons stack vertically on phones (notifications page + whole app)
+- improvement: **"Improve responsiveness on the notifications page (instead of buttons aligning horizontally, they should align vertically, one on top of the other)"** — on phones the notifications page header stacks: title on top and the buttons ("Only unread", "Delete read", "Mark all as read") one per line at full width; from `sm:` up they return to a horizontal row; the details dialog stacks too ("Open link" / "Close")
+- improvement: **"buttons everywhere that are 1 in front of another should become 1 on top of/under another (unless they are small enough to fit both on smaller screen widths)"** — 46 button rows across 17 files gained `flex-wrap` (found by scripts/find-button-rows.mjs): when buttons FIT side by side they stay as they are (the requested exception — e.g. icon buttons); when they DON'T fit a small screen they move to the next line instead of overflowing; on desktop NOTHING changes (flex-wrap only acts when space runs out)
+- deliberate exclusions: the logged-in area header (fixed `h-16` height — a line break there would clip content and its buttons are icons that always fit) and rows made only of icon buttons
+- chore: no schema change and no new i18n keys; "Repair schema" is NOT needed
+
 ## [v2.76.1] — 2026-10-01
 
 ### Fixed — untranslated keys in the "Course guide" tab of the /docs hub

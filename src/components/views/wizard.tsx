@@ -366,7 +366,7 @@ export function WizardPage() {
               <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="text-stone-400">
                 <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('wz.prev')}
               </Button>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 {step < 4 ? (
                   <>
                     <Button variant="ghost" onClick={() => setStep(step + 1)} className="text-stone-500">{t('wz.skip')}</Button>

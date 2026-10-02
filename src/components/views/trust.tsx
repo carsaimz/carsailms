@@ -355,7 +355,7 @@ function KycDocViewer({ id, field, labelKey }: { id: string; field: KycField; la
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 bg-secondary/40">
         <span className="text-xs font-semibold">{t(labelKey)}</span>
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-wrap">
           <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void open()} title={t('c.loading')}><RotateCcw className="w-3 h-3" /></Button>
           {data && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => downloadBase64(data.b64, data.name)} title={t('mt.download')}><Download className="w-3 h-3" /></Button>}
         </div>
@@ -479,7 +479,7 @@ export function VerificationsAdmin() {
                 ))}
               </div>
               {review.status === 'pending' && (
-                <div className="flex gap-2 justify-end">
+                <div className="flex gap-2 justify-end flex-wrap">
                   <Button variant="outline" className="text-emerald-600" disabled={busyId === review.id} onClick={() => void doReview(review, 'approved')}><Check className="w-4 h-4 mr-1.5" />{t('c.approve')}</Button>
                   <Button variant="outline" className="text-rose-500" disabled={busyId === review.id} onClick={() => void doReview(review, 'rejected')}><X className="w-4 h-4 mr-1.5" />{t('c.reject')}</Button>
                 </div>

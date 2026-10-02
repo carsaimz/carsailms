@@ -489,7 +489,7 @@ export function MaterialsAdmin() {
         <p className="text-sm text-muted-foreground mt-1">{t('mt.adminSubtitle')}</p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         <Button variant={tab === 'materials' ? 'default' : 'outline'} size="sm" onClick={() => setTab('materials')}>
           <Package className="w-4 h-4 mr-1.5" /> {t('mt.materials')} {pendingMats > 0 && <Badge className="ml-1.5 bg-amber-500/15 text-amber-600 border-0">{pendingMats}</Badge>}
         </Button>

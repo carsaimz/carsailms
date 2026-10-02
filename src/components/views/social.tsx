@@ -328,7 +328,7 @@ export function PublicProfilePage({ username }: { username: string }) {
               </h1>
               <p className="text-sm text-muted-foreground">{data.username ? `@${data.username}` : ''} · {t(`r.${data.role}`)}</p>
             </div>
-            <div className="flex gap-2 pb-1">
+            <div className="flex gap-2 pb-1 flex-wrap">
               {state === 'self' && <Button variant="outline" size="sm" onClick={() => navigate('student/profile')}><Settings2 className="w-4 h-4 mr-1.5" />{t('n.profile')}</Button>}
               {state === 'none' && <Button size="sm" onClick={addFriend} disabled={busy} data-testid="pp-add"><UserPlus className="w-4 h-4 mr-1.5" />{t('fr.addFriend')}</Button>}
               {state === 'pending_out' && <Button size="sm" variant="outline" disabled>{t('fr.pending')}</Button>}
@@ -564,7 +564,7 @@ export function GroupsPage() {
       {sel && detail ? (
         <div className="border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 15rem)', minHeight: 460 }}>
           {/* cabeçalho do grupo */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b bg-secondary/30">
+          <div className="flex items-center gap-3 px-4 py-3 border-b bg-secondary/30 flex-wrap">
             <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => { setSel(null); setDetail(null) }} aria-label={t('c.back')}><ArrowLeft className="w-4 h-4" /></Button>
             <div className="min-w-0 flex-1">
               <p className="font-semibold truncate break-words">{detail.name}</p>
@@ -624,7 +624,7 @@ export function GroupsPage() {
                 <Button size="sm" variant="outline" onClick={() => { setAddOpen(true); setCandQ('') }} data-testid="group-add-member"><UserPlus className="w-4 h-4 mr-1.5" />{t('gr.addMembers')}</Button>
               )}
               {detail.members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3 rounded-xl border p-2.5">
+                <div key={m.id} className="flex items-center gap-3 rounded-xl border p-2.5 flex-wrap">
                   <UserAvatar src={m.avatar_base64 || undefined} name={m.full_name || 'U'} className="w-9 h-9 text-sm" frame={m.frame || null} />
                   <button className="min-w-0 flex-1 text-left" onClick={() => m.username && navigate(`u/${m.username}`)}>
                     <p className="text-sm font-medium truncate">

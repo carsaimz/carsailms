@@ -261,7 +261,7 @@ export function PathDetailPage({ id }: { id: string }) {
           const locked = !!path.sequential && !!myEntry && !!(myCourse?.locked)
           return (
           <Card key={c.id} className={`py-0 ${locked ? 'opacity-70' : ''}`}>
-            <CardContent className="p-3 flex items-center gap-3">
+            <CardContent className="p-3 flex items-center gap-3 flex-wrap">
               <div className={`w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 ${locked ? 'bg-stone-500' : 'bg-stone-950'}`}>{i + 1}</div>
               <div className="w-14 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 hidden sm:block">
                 {c.thumbnail_base64
@@ -598,7 +598,7 @@ export function PathsAdmin() {
                 <td className="px-4 py-3">{p.students ?? '—'}</td>
                 <td className="px-4 py-3"><Badge variant={p.status === 'published' ? 'default' : 'secondary'} className={p.status === 'published' ? 'bg-emerald-600' : ''}>{t(`s.${p.status || 'draft'}`)}</Badge></td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 flex-wrap">
                     <Button size="sm" variant="outline" onClick={() => setEdit({ ...p })}>{t('c.edit')}</Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => removePath(p)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
                   </div>
