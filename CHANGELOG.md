@@ -1,3 +1,14 @@
+## [v2.79.0] — 2026-10-02
+
+### Added — «Customize appearance» screen: text font + 6 themes from xcoder (Acode)
+- feat: **"Let's add more fonts and a theme customization screen (whole visual), from text color, font, etc. (I'd like you to study Acode or carsaimz/xcoder and take the themes from there)"**
+- NEW «Customize appearance» SCREEN, opened from the theme selector in the header — brings into one place: mode (light/dark/system), theme (now 21 themes as cards with name and dual light/dark swatch), accent colour (10) and TEXT FONT (9 options, each rendered in its own font)
+- XCODER THEMES: we studied Acode and **carsaimz/xcoder** (its fork) and ported 6 complete themes from `preInstalled.js` — **Xcoder** (deep indigo with purple accent), **Aurora** (luminous teal), **Nord**, **Matcha**, **Mocha** and **Sakura** — palettes faithful to xcoder; in light mode each has an equivalent light companion. They are COMPLETE themes: they change background, cards, borders, TEXT COLOR and accent ("whole visual")
+- MORE FONTS: 8 new families via Google Fonts (Inter, Roboto, Poppins, Montserrat, Nunito, Open Sans, Merriweather and Lora) + "System default"; applies to the WHOLE site (letters, menus, buttons) and is saved on the device
+- architecture: `data-font` and `data-look` on `<html>`; Tailwind's `--font-sans` now feeds from `--font-app` (it previously pointed to `--font-geist-sans`, a template variable that NEVER existed — now there is a real system stack by default); the layout's anti-flash script also applies the saved look and font before hydration
+- i18n: 10 new keys (`th.customize`, `th.customizeHint`, `th.font`, `th.fontDefault`, `th.fontHint` + 6 names `th.look_xcoder/aurora/nord/matcha/mocha/sakura`) × 8 languages = 80 entries
+- chore: no schema change; "Repair schema" is NOT needed
+
 ## [v2.78.0] — 2026-10-02
 
 ### Changed — coupons in 2 types: general and course-specific

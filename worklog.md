@@ -2252,3 +2252,24 @@ Stage Summary:
 - Cupons em 2 tipos claros: Geral (qualquer compra) e Curso específico (1 curso, obrigatório); categoria/trilha só sobrevivem em cupões antigos
 - Servidor e schema intocados — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.78.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 90
+Agent: Super Z (main)
+Task: v2.79.0 — Tela «Personalizar aparência» (visual inteiro + fonte) + 6 temas do xcoder/Acode (pedido: "Vamos adicionar mais fontes e uma tela de personalização de temas (visual inteiro), desde cor de letras, fonte, etc. (Gostaria que estudasse Acode ou carsaimz/xcoder e pegasse os temas lá)")
+
+Work Log:
+- ESTUDO: clonámos Acode-Foundation/acode E carsaimz/xcoder (o fork do dono — mais rico: 5 temas exclusivos); extraímos as paletas do src/theme/preInstalled.js (estrutura ThemeBuilder: primaryColor/secondaryColor/secondaryTextColor/activeColor/borderColor/popupBackgroundColor…) e portámos 6 temas completos: Xcoder (índigo+roxo), Aurora (teal), Nord, Matcha, Mocha, Sakura (rosa claro); escuros autênticos + companheiros claros derivados; .tmp-ref eliminado após o estudo
+- NOVA TELA (src/components/appearance-screen.tsx): Dialog em ecrã inteiro (max-w-2xl, scroll) aberta pelo novo item «Personalizar aparência» no ThemeToggle (onSelect + setTimeout para o dropdown fechar primeiro); secções: Modo (3 botões) · Ambiente (21 cartões com swatch duplo + nome + Check) · Cor de destaque (10) · Fonte (9 cartões «Aa» desenhados NA própria fonte); data-testids appearance-*
+- FONTES: ThemeFont + FONTS (default + inter/roboto/poppins/montserrat/nunito/opensans/merriweather/lora) no theme-provider; data-font no <html>; globals.css: --font-app alimenta --font-sans (CORREÇÃO: --font-geist-sans do template NUNCA existiu — a app caía no default do browser; agora há pilha de sistema real); Google Fonts via <link> no head (sem CSP no projecto, display=swap)
+- PROVIDER: apply() recebe também a fonte (4.º parâmetro); localStorage carsai_theme_font; layout.tsx themeInit estendido — aplica data-look E data-font antes da hidratação (elimina flash do ambiente que já existia)
+- CSS: 12 blocos novos (:root + .dark ×6 looks) com paletas fiéis ao xcoder em rgb()/rgba(); looks completos sobrepõem o accent (--primary) como os imersivos da v2.43
+- i18n: 10 chaves (th.customize/th.customizeHint/th.font/th.fontDefault/th.fontHint + th.look_xcoder/aurora/nord/matcha/mocha/sakura) ×8 via scripts/add-appearance-i18n-v279.py (âncora th.look_slate por secção; LIÇÃO do Task 89 aplicada — vírgula INICIAL no bloco, pois a âncora está a meio da linha)
+- bump 2.79.0 (27900) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2790-docs.py (âncora v2.78.0, idempotente)
+- Verificação: i18n-check 0 em falta (3110 PT); key-usage-check 0 (2488+97); dynamic-key-audit 0 (t(`th.look_${…}`) dinâmico detectado); audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (theme-provider/theme-toggle/appearance-screen/layout/admin); build OK
+
+Stage Summary:
+- Tela de personalização completa: modo + 21 ambientes (6 do xcoder/Acode) + destaque + 9 fontes — tudo aplicado a todo o site e guardado no dispositivo
+- Correção silenciosa importante: a fonte base da app agora é REAL (antes: variável órfã do template); anti-flash de look/fonte antes da hidratação
+- Sem schema novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.79.0 continuam pendentes SEM novo push (incidente storage GitHub)

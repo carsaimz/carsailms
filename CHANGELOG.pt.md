@@ -1,3 +1,14 @@
+## [v2.79.0] — 2026-10-02
+
+### Adicionado — tela «Personalizar aparência»: fonte do texto + 6 temas do xcoder (Acode)
+- feat: **"Vamos adicionar mais fontes e uma tela de personalização de temas (visual inteiro), desde cor de letras, fonte, etc. (Gostaria que estudasse Acode ou carsaimz/xcoder e pegasse os temas lá)"**
+- NOVA TELA «Personalizar aparência», aberta a partir do seletor de tema no cabeçalho — junta num só ecrã: modo (claro/escuro/sistema), ambiente (agora 21 temas em cartões com nome e swatch duplo claro/escuro), cor de destaque (10) e FONTE do texto (9 opções, cada uma desenhada na própria fonte)
+- TEMAS DO XCODER: estudámos o Acode e o **carsaimz/xcoder** (o seu fork) e trouxemos 6 temas completos do `preInstalled.js` — **Xcoder** (índigo profundo com destaque roxo), **Aurora** (verde-água luminoso), **Nord**, **Matcha**, **Mocha** e **Sakura** — paletas fiéis ao xcoder; nos modos claro cada tema tem o seu companheiro claro equivalente. São temas COMPLETOS: mudam fundo, cartas, bordas, COR DAS LETRAS e destaque ("visual inteiro")
+- MAIS FONTES: 8 famílias novas via Google Fonts (Inter, Roboto, Poppins, Montserrat, Nunito, Open Sans, Merriweather e Lora) + «Padrão do sistema»; aplica-se a TODO o site (letras, menus, botões) e fica guardada no dispositivo
+- arquitectura: `data-font` e `data-look` no `<html>`; o `--font-sans` do Tailwind passa a alimentar-se de `--font-app` (antes apontava para `--font-geist-sans`, variável do template que NUNCA existiu — agora há uma pilha de sistema real por defeito); o script anti-flash do layout também aplica look e fonte guardados antes da hidratação
+- i18n: 10 chaves novas (`th.customize`, `th.customizeHint`, `th.font`, `th.fontDefault`, `th.fontHint` + 6 nomes `th.look_xcoder/aurora/nord/matcha/mocha/sakura`) × 8 línguas = 80 entradas
+- chore: sem schema novo; «Reparar schema» NÃO é preciso
+
 ## [v2.78.0] — 2026-10-02
 
 ### Alterado — cupons em 2 tipos: gerais e de cursos específicos

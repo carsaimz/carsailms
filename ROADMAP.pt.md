@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.79.0 — Tela «Personalizar aparência»: fonte + 6 temas do xcoder/Acode (2026-10-02)
+- [x] Nova tela completa de personalização no seletor de tema: modo + 21 ambientes + 10 destaque + 9 fontes — com cartões e pré-visualização
+- [x] 6 temas completos trazidos do carsaimz/xcoder (fork do Acode): Xcoder, Aurora, Nord, Matcha, Mocha, Sakura (escuros autênticos + companheiros claros) — mudam fundo, cartas, bordas e cor das letras
+- [x] 8 fontes novas (Inter, Roboto, Poppins, Montserrat, Nunito, Open Sans, Merriweather, Lora) aplicadas a todo o site e guardadas no dispositivo; correção: `--font-geist-sans` do template nunca existiu — agora há pilha de sistema real
+- [x] Anti-flash: look e fonte aplicados antes da hidratação; i18n 10 chaves × 8 línguas; bump 2.79.0 (27900); sem schema novo
+
 ### v2.78.0 — Cupons em 2 tipos: gerais e de cursos específicos (2026-10-02)
 - [x] Seletor «Tipo de cupom» com 2 opções: **Geral (todos os cursos)** e **Curso específico** (com seletor do curso obrigatório)
 - [x] Formulário simplificado: seletores de categoria/trilha saem da criação (cupões antigos com essas restrições continuam válidos no servidor)

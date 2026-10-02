@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.79.0 — «Customize appearance» screen: fonts + 6 themes from xcoder/Acode (2026-10-02)
+- [x] New full appearance screen in the theme selector: mode + 21 themes + 10 accents + 9 fonts — with cards and previews
+- [x] 6 complete themes ported from carsaimz/xcoder (Acode fork): Xcoder, Aurora, Nord, Matcha, Mocha, Sakura (authentic darks + light companions) — they change background, cards, borders and text color
+- [x] 8 new fonts (Inter, Roboto, Poppins, Montserrat, Nunito, Open Sans, Merriweather, Lora) applied site-wide and saved on the device; fix: the template's `--font-geist-sans` never existed — now there is a real system stack
+- [x] Anti-flash: look and font applied before hydration; i18n 10 keys × 8 languages; bump 2.79.0 (27900); no schema change
+
 ### v2.78.0 — Coupons in 2 types: general and course-specific (2026-10-02)
 - [x] "Coupon type" selector with 2 options: **General (all courses)** and **Specific course** (with a required course picker)
 - [x] Simplified form: category/path selects leave the creation flow (old coupons with those restrictions remain valid on the server)

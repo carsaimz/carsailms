@@ -230,7 +230,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.78.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.79.0</p>
       </div>
     </div>
   )
@@ -392,7 +392,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.78.0</span>
+              <span>Carsai LMS v2.79.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

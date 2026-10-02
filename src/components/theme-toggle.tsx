@@ -1,20 +1,25 @@
 // Carsai LMS — Alternador de tema (claro/escuro/sistema + cor de destaque + ambiente)
 // v2.18: secção "Ambiente" — temas que mudam também o fundo da aplicação.
+// v2.79.0: item «Personalizar aparência» abre a tela completa (appearance-screen) —
+// modo + 21 ambientes + destaque + FONTE do texto, num só lugar.
 'use client'
-import React from 'react'
-import { Sun, Moon, Monitor, Check } from 'lucide-react'
+import React, { useState } from 'react'
+import { Sun, Moon, Monitor, Check, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useTheme, ACCENTS, LOOKS, type ThemeMode } from '@/components/theme-provider'
+import { AppearanceScreen } from '@/components/appearance-screen'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n()
   const { mode, accent, look, setMode, setAccent, setLook } = useTheme()
+  // v2.79.0: tela completa de personalização
+  const [customize, setCustomize] = useState(false)
 
   const modes: { key: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'light', label: t('th.light'), Icon: Sun },
@@ -63,7 +68,13 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
             </button>
           ))}
         </div>
+        <DropdownMenuSeparator />
+        {/* v2.79.0: abre a tela de personalização completa (visual inteiro + fonte) */}
+        <DropdownMenuItem onSelect={() => setTimeout(() => setCustomize(true), 10)} data-testid="theme-customize">
+          <Settings2 className="w-4 h-4 mr-2" /> {t('th.customize')}
+        </DropdownMenuItem>
       </DropdownMenuContent>
+      <AppearanceScreen open={customize} onOpenChange={setCustomize} />
     </DropdownMenu>
   )
 }
