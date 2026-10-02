@@ -1290,27 +1290,29 @@ export function CouponsAdmin() {
   const { t } = useI18n()
   const [coupons, setCoupons] = useState<Coupon[] | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
-  const [cats, setCats] = useState<Category[]>([])
-  // v2.50 — S-6: trilhas para cupões de certificado de trilha
-  const [paths, setPaths] = useState<{ id: string; title: string }[]>([])
+  // v2.78.0: cats/paths removidos do formulário — agora só existem 2 tipos de cupão (geral e curso específico)
   const [usage, setUsage] = useState<(Payment & { coupon_code?: string | null; user_name?: string; course_title?: string })[] | null>(null)
   const [form, setForm] = useState<Partial<Coupon>>({ code: '', discount_percent: 10, max_uses: 100 })
+  // v2.78.0: 2 tipos de cupão (pedido do dono) — 'general' vale para qualquer compra; 'course' fica preso a 1 curso
+  const [kind, setKind] = useState<'general' | 'course'>('general')
 
   const load = useCallback(() => {
     api.view<{ coupons: Coupon[]; usage: (Payment & { coupon_code?: string | null; user_name?: string; course_title?: string })[] }>('coupons_admin')
       .then((r) => { setCoupons(r.data?.coupons || []); setUsage(r.data?.usage || []) }).catch(() => { setCoupons([]); setUsage([]) })
     api.data<Course[]>({ op: 'select', table: 'courses', order: { col: 'created_at', ascending: false } }).then((r) => setCourses((r.data as unknown as Course[]) || [])).catch(() => setCourses([]))
-    api.data<Category[]>({ op: 'select', table: 'categories', order: { col: 'name' } }).then((r) => setCats((r.data as unknown as Category[]) || [])).catch(() => setCats([]))
-    api.data<{ id: string; title: string }[]>({ op: 'select', table: 'learning_paths', order: { col: 'created_at', ascending: false } }).then((r) => setPaths((r.data as unknown as { id: string; title: string }[]) || [])).catch(() => setPaths([]))
+    // v2.78.0: categorias/trilhas deixam de ser carregadas — os 2 tipos novos (geral/curso) não as usam
   }, [])
   useEffect(() => { load() }, [load])
 
   const save = async () => {
     if (!form.code) return
+    // v2.78.0: tipo «curso específico» exige o curso escolhido
+    if (kind === 'course' && !form.course_id) { toast.error(t('ad.couponPickCourse')); return }
     try {
       await api.data({ op: 'insert', table: 'coupons', payload: {
         code: form.code.toUpperCase(), discount_percent: Number(form.discount_percent) || 0, max_uses: Number(form.max_uses) || 100, uses: 0, status: 1,
-        course_id: form.course_id || null, category_id: form.category_id || null, path_id: form.path_id || null,
+        // v2.78.0: 2 tipos — geral = sem restrições (servidor já valida); curso = course_id (categoria/trilha só continuam em cupões antigos)
+        course_id: kind === 'course' ? (form.course_id || null) : null, category_id: null, path_id: null,
       } })
       toast.success(t('c.saved')); setForm({ code: '', discount_percent: 10, max_uses: 100 }); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
@@ -1326,36 +1328,28 @@ export function CouponsAdmin() {
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-coupons">
       <h1 className="text-2xl font-bold">{t('ad.manageCoupons')}</h1>
       <Card className="py-0"><CardContent className="p-4 space-y-2">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        {/* v2.78.0: 2 tipos de cupão (pedido do dono) — Geral (qualquer compra) ou Curso específico; categoria/trilha continuam válidas nos cupões antigos, mas já não se criam aqui */}
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <Select value={kind} onValueChange={(v) => setKind(v === 'course' ? 'course' : 'general')}>
+            <SelectTrigger data-testid="coupon-type-select"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="general">{t('ad.couponTypeGeneral')}</SelectItem>
+              <SelectItem value="course">{t('ad.couponTypeCourse')}</SelectItem>
+            </SelectContent>
+          </Select>
           <Input value={form.code || ''} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder={t('ad.couponCode')} className="uppercase" />
           <Input type="number" value={form.discount_percent ?? ''} onChange={(e) => setForm({ ...form, discount_percent: Number(e.target.value) })} placeholder={t('ad.discount')} />
           <Input type="number" value={form.max_uses ?? ''} onChange={(e) => setForm({ ...form, max_uses: Number(e.target.value) })} placeholder={t('ad.maxUses')} />
           <Button onClick={save}><Plus className="w-4 h-4 mr-1.5" /> {t('ad.newCoupon')}</Button>
         </div>
-        {/* v2.12: restrição opcional por curso ou categoria · v2.50 — S-6: ou por TRILHA */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <Select value={form.course_id || 'any'} onValueChange={(v) => setForm({ ...form, course_id: v === 'any' ? null : v, category_id: null, path_id: null })}>
-            <SelectTrigger><SelectValue placeholder={t('ad.couponAny')} /></SelectTrigger>
+        {kind === 'course' && (
+          <Select value={form.course_id || ''} onValueChange={(v) => setForm({ ...form, course_id: v || null })}>
+            <SelectTrigger data-testid="coupon-course-select"><SelectValue placeholder={t('ad.couponPickCourse')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="any">{t('ad.couponAny')}</SelectItem>
               {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={form.category_id || 'any'} onValueChange={(v) => setForm({ ...form, category_id: v === 'any' ? null : v, course_id: null, path_id: null })}>
-            <SelectTrigger><SelectValue placeholder={t('ad.couponAnyCat')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">{t('ad.couponAnyCat')}</SelectItem>
-              {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={form.path_id || 'any'} onValueChange={(v) => setForm({ ...form, path_id: v === 'any' ? null : v, course_id: null, category_id: null })}>
-            <SelectTrigger data-testid="coupon-path-select"><SelectValue placeholder={t('ad.couponAnyPath')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">{t('ad.couponAnyPath')}</SelectItem>
-              {paths.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+        )}
       </CardContent></Card>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
@@ -1365,11 +1359,10 @@ export function CouponsAdmin() {
               <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)}><Trash2 className="w-4 h-4" /></Button>
             </div>
             <p className="text-sm text-muted-foreground">-{c.discount_percent}% · {c.uses}/{c.max_uses} · {c.status ? t('s.active') : t('s.suspended')}</p>
-            {(c.course_title || c.category_name || c.path_title) && (
-              <p className="text-xs mt-1 inline-flex items-center gap-1 bg-secondary rounded px-1.5 py-0.5">
-                <TicketPercent className="w-3 h-3" /> {c.path_title ? `${t('ad.couponPathLabel')}: ${c.path_title}` : c.course_title || c.category_name}
-              </p>
-            )}
+            {/* v2.78.0: tipo sempre visível — «Geral» quando o cupão não tem restrição (categoria/trilha só aparecem em cupões antigos) */}
+            <p className="text-xs mt-1 inline-flex items-center gap-1 bg-secondary rounded px-1.5 py-0.5">
+              <TicketPercent className="w-3 h-3" /> {c.path_title ? `${t('ad.couponPathLabel')}: ${c.path_title}` : c.course_title || c.category_name || t('ad.couponTypeGeneral')}
+            </p>
             <div className="h-1.5 bg-secondary rounded-full mt-2 overflow-hidden"><div className="h-full bg-orange-500" style={{ width: `${Math.min(100, (c.uses / Math.max(1, c.max_uses)) * 100)}%` }} /></div>
           </CardContent></Card>
         ))}

@@ -1,3 +1,12 @@
+## [v2.78.0] — 2026-10-02
+
+### Alterado — cupons em 2 tipos: gerais e de cursos específicos
+- feat: **"Cupons deve ser 2 tipos: gerais e de cursos específicos"** — o formulário de cupons do admin passa a ter um seletor «Tipo de cupom» com 2 opções: **Geral (todos os cursos)** — vale para qualquer compra — e **Curso específico** — ao escolher este tipo aparece o seletor do curso e o cupom só vale nesse curso (obrigatório)
+- simplificação: os 3 seletores lado a lado (curso / categoria / trilha) saem do formulário; categoria e trilha continuam VÁLIDAS nos cupões antigos já criados (o servidor continua a respeitá-las), mas deixam de se poder criar novas por aqui
+- cartão do cupom passa a mostrar SEMPRE o tipo: «Geral (todos os cursos)», o título do curso ou o rótulo antigo de categoria/trilha — o dono vê de relance a que serve cada cupom
+- servidor já garantia a validação correcta (cupão sem restrição = vale para tudo; com `course_id` = só no curso certo) — nenhuma alteração de API ou schema
+- i18n: 4 chaves novas (`ad.couponType` / `ad.couponTypeGeneral` / `ad.couponTypeCourse` / `ad.couponPickCourse`) × 8 línguas = 32 entradas
+
 ## [v2.77.0] — 2026-10-02
 
 ### Adicionado — slug editável em cursos e posts

@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.78.0 — Coupons in 2 types: general and course-specific (2026-10-02)
+- [x] "Coupon type" selector with 2 options: **General (all courses)** and **Specific course** (with a required course picker)
+- [x] Simplified form: category/path selects leave the creation flow (old coupons with those restrictions remain valid on the server)
+- [x] Coupon card always shows its type — "General", the course or the legacy label (category/path)
+- [x] i18n: `ad.couponType*` + `ad.couponPickCourse` × 8 languages (32 entries); bump 2.78.0 (27800); no schema change
+
 ### v2.77.0 — Editable slugs for courses and posts (2026-10-02)
 - [x] "Public address (slug)" field in the course editor (instructor), in the admin course edit dialog and in the posts dialog — with `/c/…` / `/b/…` preview and a warning that the shared link changes
 - [x] No longer regenerates the slug on every save (before: title + random suffix on each save → the public link changed by itself); state syncs with the server's final slug

@@ -2233,3 +2233,22 @@ Stage Summary:
 - Servidor continua a garantir unicidade e normalização — nenhum risco de slug duplicado (colisão vira -2, -3)
 - Sem schema novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.77.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 89
+Agent: Super Z (main)
+Task: v2.78.0 — Cupons em 2 tipos: gerais e de cursos específicos (pedido: "Cupons deve ser 2 tipos: gerais e de cursos específicos")
+
+Work Log:
+- DIAGNÓSTICO: o servidor JÁ implementava a semântica dos 2 tipos (validateCoupon: sem course_id/category_id = vale para qualquer compra; com course_id = só no curso certo); o problema era o UI — 3 seletores lado a lado (curso/categoria/trilha) confundiam o modelo; o dono quer um modelo claro de 2 tipos
+- FIX (admin.tsx CouponsAdmin): seletor «Tipo de cupom» (coupon-type-select) com 2 opções — «Geral (todos os cursos)» (t('ad.couponTypeGeneral')) e «Curso específico» (t('ad.couponTypeCourse')); ao escolher «curso» aparece o seletor do curso (coupon-course-select, obrigatório — save bloqueia com t('ad.couponPickCourse')); payload passa a enviar course_id só no tipo curso; category_id/path_id deixam de se criar (null)
+- LEGADO PRESERVADO: cupões antigos com categoria/trilha continuam VÁLIDOS (servidor intacto) e o cartão mostra o rótulo antigo; o cartão agora mostra SEMPRE o tipo — «Geral (todos os cursos)» quando não há restrição
+- LIMPEZA: states cats/paths + fetches de categories/learning_paths removidos do CouponsAdmin (já não usados); chaves ad.couponAny/Cat/Path ficam nos dicionários (órfãs inofensivas)
+- i18n: 4 chaves (ad.couponType/ad.couponTypeGeneral/ad.couponTypeCourse/ad.couponPickCourse) ×8 línguas via scripts/add-coupon-i18n-v278.py (âncora 'ad.couponCode'+'ad.discount' por secção; LIÇÃO: 1.ª corrida inseriu sem vírgula de fecho — SyntaxError TS1005; corrigido para vírgula INICIAL no bloco e dicts restaurados via git checkout)
+- bump 2.78.0 via scripts/bump-version.mjs (27800) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2780-docs.py (âncora v2.77.0, idempotente)
+- Verificação: i18n-check 0 em falta (3099 PT); key-usage-check 0 (2483+95); dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (admin + dicts ×3); build OK
+
+Stage Summary:
+- Cupons em 2 tipos claros: Geral (qualquer compra) e Curso específico (1 curso, obrigatório); categoria/trilha só sobrevivem em cupões antigos
+- Servidor e schema intocados — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.78.0 continuam pendentes SEM novo push (incidente storage GitHub)

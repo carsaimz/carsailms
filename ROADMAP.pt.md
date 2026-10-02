@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.78.0 — Cupons em 2 tipos: gerais e de cursos específicos (2026-10-02)
+- [x] Seletor «Tipo de cupom» com 2 opções: **Geral (todos os cursos)** e **Curso específico** (com seletor do curso obrigatório)
+- [x] Formulário simplificado: seletores de categoria/trilha saem da criação (cupões antigos com essas restrições continuam válidos no servidor)
+- [x] Cartão do cupom mostra sempre o tipo — «Geral», curso ou rótulo antigo (categoria/trilha)
+- [x] i18n: `ad.couponType*` + `ad.couponPickCourse` × 8 línguas (32 entradas); bump 2.78.0 (27800); sem schema novo
+
 ### v2.77.0 — Slug editável em cursos e posts (2026-10-02)
 - [x] Campo «Endereço público (slug)» no editor de cursos (formador), no diálogo de edição de cursos (admin) e no diálogo de posts — com pré-visualização `/c/…` / `/b/…` e aviso de que o link partilhado muda
 - [x] Deixou de regenerar o slug a cada gravação (antes: título + sufixo aleatório em cada save → o link público mudava sozinho); estado sincroniza com o slug final do servidor

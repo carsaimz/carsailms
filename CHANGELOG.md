@@ -1,3 +1,12 @@
+## [v2.78.0] — 2026-10-02
+
+### Changed — coupons in 2 types: general and course-specific
+- feat: **"Coupons must be 2 types: general and course-specific"** — the admin coupon form now has a "Coupon type" selector with 2 options: **General (all courses)** — valid for any purchase — and **Specific course** — picking this type reveals the course selector and the coupon only works for that course (required)
+- simplification: the 3 side-by-side selects (course / category / path) leave the form; category and path remain VALID on old coupons already created (the server still enforces them), but new ones can no longer be created here
+- the coupon card now ALWAYS shows its type: "General (all courses)", the course title or the legacy category/path label — the owner sees at a glance what each coupon is for
+- the server already enforced the correct validation (unrestricted coupon = valid everywhere; with `course_id` = only for that course) — no API or schema change
+- i18n: 4 new keys (`ad.couponType` / `ad.couponTypeGeneral` / `ad.couponTypeCourse` / `ad.couponPickCourse`) × 8 languages = 32 entries
+
 ## [v2.77.0] — 2026-10-02
 
 ### Added — editable slugs for courses and posts
