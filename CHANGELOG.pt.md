@@ -1,3 +1,14 @@
+## [v2.86.2] — 2026-10-03
+
+### Corrigido — App Android REAL a funcionar: CSS, dados e cliques (era «tudo plano e sem cliques»)
+- TRÊS causas encadeadas, todas reproduzidas e validadas num simulacro do WebView Cordova (servido sob `https://localhost/www/`, como o WebViewAssetLoader do cordova-android 10+):
+- (1) **CSS e JS 404** — o export Next gera caminhos ABSOLUTOS (`/_next/…`, `/logo.png`), mas o Cordova serve os assets em `https://localhost/www/…` (não na raiz): o WebView abria o HTML pelado, sem folhas de estilo e sem JavaScript. O export agora reescreve TODAS as refs `(src|href)="/…"` para relativas (`./…`) e injeta `TURBOPACK_CHUNK_BASE_PATH` absoluto derivado de `document.baseURI` — resolvese certo em `localhost/www`, `file://` e no Electron
+- (2) **Dados 404** — os pedidos `/api/…` saíam para o origin local (o interceptor `app-fetch` depende da ordem de execução dos módulos e nem sempre corria a tempo); agora um shim de fetch NATIVO (API_BASE + Bearer de `carsai_app_session` + `X-Carsai-App`) é injetado no `<head>` ANTES de qualquer chunk
+- (3) **Hidratação morta (zero cliques)** — com o Turbopack, o módulo arrancador do export estático (94553) nunca chegava a correr (a promise dos otherChunks não resolvia, em silêncio): o HTML ficava estático para sempre — nem um clique respondia. O export da app passa a usar **WEBPACK** (`next build --webpack`), que hidrata correctamente: validado com fibras React no DOM, `window.next` presente e cliques reais a navegar (`#/auth?tab=login`, email input)
+- VALIDAÇÃO sob `/www/`: 4 stylesheets (747 regras), fundo do tema aplicado, React hidratado, navegação por hash a funcionar, fetch shim activo (o CORS de produção já permite `https://localhost`)
+- `config.xml` ganhou `<allow-navigation href="https://localhost/*" />` — as navegações internas do WebView nunca saem da app
+- Bónus: o Electron (Windows/Linux) usa o MESMO export — os desktops ganham a app real a funcionar também
+
 ## [v2.86.1] — 2026-10-03
 
 ### Corrigido — Miniatura/capa do post agora aparece em TODO o lado (não só no blog)

@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.86.2 — Real Android app: CSS + data + clicks working ✅
+- Export with relative paths + fetch shim (API_BASE/Bearer) + WEBPACK instead of Turbopack — the Cordova WebView (`localhost/www`) now loads styles, hydrates React and navigates on click; validated in a `/www/` simulation
+
 ### v2.86.1 — Post thumbnail everywhere + Discord registration without error 50240 ✅
 - Home, post page (SPA) and SSR `/b/[slug]` show the post thumbnail/cover; social shares have their image again (`/api/cover` → thumbnail fallback)
 - «Register /lms commands» preserves the Discord Entry Point command (type 4) and has an individual POST fallback — error 50240 solved

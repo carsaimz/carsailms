@@ -1,3 +1,14 @@
+## [v2.86.2] — 2026-10-03
+
+### Fixed — REAL Android app working: CSS, data and clicks (was «all flat, no clicks»)
+- THREE chained causes, all reproduced and validated in a Cordova WebView simulation (served under `https://localhost/www/`, matching cordova-android 10+ WebViewAssetLoader):
+- (1) **CSS and JS 404** — the Next export emits ABSOLUTE paths (`/_next/…`, `/logo.png`), but Cordova serves assets under `https://localhost/www/…` (not the root): the WebView opened naked HTML, no stylesheets, no JavaScript. The export now rewrites ALL `(src|href)="/…"` refs to relative (`./…`) and injects an absolute `TURBOPACK_CHUNK_BASE_PATH` derived from `document.baseURI` — resolves correctly under `localhost/www`, `file://` and Electron
+- (2) **Data 404** — `/api/…` requests went to the local origin (the `app-fetch` interceptor depends on module execution order and didn't always run in time); a NATIVE fetch shim (API_BASE + Bearer from `carsai_app_session` + `X-Carsai-App`) is now injected into `<head>` BEFORE any chunk
+- (3) **Dead hydration (zero clicks)** — with Turbopack, the static export's bootstrap module (94553) never ran (the otherChunks promise never resolved, silently): the HTML stayed static forever — not a single click responded. The app export now uses **WEBPACK** (`next build --webpack`), which hydrates correctly: validated with React fibers on the DOM, `window.next` present and real clicks navigating (`#/auth?tab=login`, email input)
+- VALIDATION under `/www/`: 4 stylesheets (747 rules), themed background applied, React hydrated, hash navigation working, fetch shim active (production CORS already allows `https://localhost`)
+- `config.xml` gained `<allow-navigation href="https://localhost/*" />` — WebView internal navigations never leave the app
+- Bonus: Electron (Windows/Linux) uses the SAME export — desktops get the real working app too
+
 ## [v2.86.1] — 2026-10-03
 
 ### Fixed — Post thumbnail/cover now shows EVERYWHERE (not only on the blog)

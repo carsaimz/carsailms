@@ -2472,3 +2472,23 @@ Stage Summary:
 - A imagem do post (a que o dono carrega no editor) aparece AGORA no home, na postagem (SPA) e na página SSR /b/[slug] com OG/partilhas com imagem — era 1 coluna lida errada, não upload falhado
 - O botão «Registar comandos /lms» funciona mesmo em apps com Entry Point command — o dono só precisa de clicar de novo em Admin → Definições → Discord
 - APK/AAB reruns 2.47–2.86.1 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — «Reparar schema» NÃO é preciso
+
+---
+Task ID: 101
+Agent: Super Z (main)
+Task: v2.86.2 — app Android REAL morta: sem estilização e sem cliques (pedido: "O app Android nem funciona, está sem estilização (está tudo desorganizado e plano) e não aceita nenhum clique")
+
+Work Log:
+- DIAGNÓSTICO com simulacro do WebView Cordova: http.server servindo o export sob /www/ (igual ao WebViewAssetLoader do cordova-android 10+: origin https://localhost + caminho /www/…) + agent-browser 412px — 3 causas encadeadas, TODAS confirmadas:
+- CAUSA 1 (sem CSS/JS): export Next gera refs ABSOLUTAS /​_next/… mas o Cordova serve em https://localhost/www/… → todos os assets 404 → HTML pelado, 0 stylesheets, 0 JS. FIX no build-app-export.mjs (relativizeAssets): reescreve (src|href)="/x" → "./x" (61 refs, 0 absolutos restantes) + injeta TURBOPACK_CHUNK_BASE_PATH absoluto (new URL('./_next/', document.baseURI)) no arranque do <head> — o default do runtime ("​/_next/") era absoluto e 404 nos chunks preguiçosos; getAssetPrefix() do Next já se deriva do currentScript.src e os chunks carregam por <script src> (0 import())
+- CAUSA 2 (sem dados): pedidos /api/… saíam para o origin local (404) — o módulo app-fetch.ts (interceptor com API_BASE+Bearer) está no bundle mas o seu side-effect depende da ordem de execução dos módulos do bundler e nem sempre corre a tempo. FIX: shim de fetch NATIVO injetado no <head> ANTES de qualquer chunk (API_BASE + Bearer de carsai_app_session + X-Carsai-App; marca __carsaiFetchPatched para o módulo embutido não duplicar) — validado: fetch('/api/health') sai para carsailms.vercel.app (CORS de produção já responde access-control-allow-origin: https://localhost)
+- CAUSA 3 (sem cliques — a mais funda): com Turbopack, o React NUNCA hidratava no export estático — bootstrapper (módulo 94553 em 00gij3*.js) nunca corre porque a Promise.all dos otherChunks não resolve, EM SILÊNCIO (0 erros, 0 unhandledrejection — confirmado com hook injetado); HTML ficava estático (0 fibras React, window.next undefined, getAssetPrefix/currentScript intactos). FIX: export passa a usar WEBPACK (next build --webpack, agora o default do script; APP_BUNDLER=turbopack para forçar o antigo) — hidratação CONFIRMADA no simulacro: fibras __reactFiber no DOM, window.next object, next-route-announcer presente, e CLIQUES REAIS a navegar (Entrar → #/auth?tab=login com input de email; lições: refs do Playwright ficam obsoletas quando a hidratação recria nós — re-snapshot antes de cada clique)
+- VALIDAÇÃO FINAL sob /www/ com webpack: 4 stylesheets (747 regras), fundo do tema, React hidratado, navegação hash OK, fetch shim activo, 0 pedidos _next falhados
+- config.xml: +<allow-navigation href="https://localhost/*"/> (navegações internas do WebView nunca saem da app); .gitignore: .app-export-test/.app-export-wp/.app-serve
+- NOTA: os APKs v2.84.0–v2.86.1 tinham este bug (o teste do Task 97 serviu o export na RAIZ e nunca clicou — hidratação morta passou despercebida). Bónus: Electron (Windows/Linux) usa o mesmo export → desktop real também ganha
+- Verificação: node --check no script; SEM mudanças TS/TSX (só scripts/config.xml/.gitignore) — tsc/eslint/build web não se aplicam; bump 2.86.2 (28620) via bump-version.mjs (6 pontos) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2862-docs.py (âncora v2.86.1, idempotente)
+
+Stage Summary:
+- O APK v2.86.2 é a primeira versão com a app REAL utilizável no telemóvel: estilos, dados da API de produção (Bearer) e navegação por cliques — o dono deve instalar o novo APK quando a release v2.86.2 o anexar
+- APK/AAB reruns 2.47–2.86.1 continuam pendentes (incidente storage GitHub); a tag v2.86.2 dispara android-build + desktop-build com o export corrigido
+- Sem schema novo — «Reparar schema» NÃO é preciso

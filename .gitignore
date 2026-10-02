@@ -75,3 +75,8 @@ scripts/trilha-mobile*.png
 /3111
 /3222
 /download/
+
+# v2.86.2: artefactos locais de teste do export da app
+.app-export-test/
+.app-export-wp/
+.app-serve/

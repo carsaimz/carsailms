@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.86.2 — App Android real: CSS + dados + cliques a funcionar ✅
+- Export com caminhos relativos + shim de fetch (API_BASE/Bearer) + WEBPACK em vez de Turbopack — o WebView Cordova (`localhost/www`) agora carrega estilos, hidrata React e navega por cliques; validado em simulacro `/www/`
+
 ### v2.86.1 — Miniatura do post em todo o lado + registo Discord sem erro 50240 ✅
 - Home, postagem (SPA) e página SSR `/b/[slug]` mostram a miniatura/capa do post; partilhas sociais com imagem de novo (fallback `/api/cover` → thumbnail)
 - «Registar comandos /lms» preserva o comando Entry Point (type 4) do Discord e tem fallback POST individual — erro 50240 resolvido
