@@ -2355,3 +2355,18 @@ Work Log:
 Stage Summary:
 - 3 pedidos cumpridos: ícone abre a tela de temas/fontes diretamente; Configurações nas áreas (student/instructor/partner + menu da conta em todas); ambientes com texto/bordas/sombras próprias — "Néon" agora é néon nos 2 modos
 - Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.82.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 95
+Agent: Super Z (main)
+Task: v2.82.1 — hotfix CSS de identidade: paletas escuras dos ambientes preservadas (regras claras com :not(.dark))
+
+Work Log:
+- DETETADO na verificação computada em produção do Task 94: em modo escuro com ambiente néon, bodyFg = lab escuro-magenta em vez do ciano autêntico rgb(10,255,200) — CAUSA: :root[data-look=x] (claro) e .dark[data-look=x] têm a MESMA especificidade (0,2,0) e a secção de identidade vinha NO FIM do globals.css → no escuro, as regras CLARAS ganhavam às paletas escuras (afetava néon escuro e OLED escuro com texto preto em fundo preto; os 6 ambientes novos tinham regra .dark própria DEPOIS da clara na mesma secção, por isso estavam intactos)
+- CORREÇÃO: scripts/add-look-identity-v282.py passa a SUBSTITUIR a secção (strip por marcadores ═══ + re-append) e as 11 regras claras usam :root:not(.dark)[data-look=…] (creme/floresta/cereja/areia/lavanda/ardósia/OLED claro/néon claro + brilho néon claro + glass/glass-dark claros); regras .dark mantidas
+- Verificação: secção regenerada (11 :not(.dark); 36 :root[data-look] originais intactos); build OK; bump 2.82.1 (28201) via bump-version.mjs (6 pontos) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2821-docs.py
+- Pós-deploy: revalidar computados na produção — néon escuro fg=rgb(10,255,200); OLED escuro fg=rgb(255,255,255)
+
+Stage Summary:
+- Modo escuro dos ambientes voltou às paletas autênticas (identidade intacta nos 2 modos); lição registada: secções CSS no fim do ficheiro com regras por-modo exigem :not(.dark) nas claras
+- Sem schema novo — «Reparar schema» NÃO é preciso; APK/AAB reruns 2.47–2.82.1 continuam pendentes SEM novo push (incidente storage GitHub)

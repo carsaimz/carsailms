@@ -1,3 +1,9 @@
+## [v2.82.1] — 2026-10-02
+
+### Fixed — dark palettes of environments are no longer crushed by the light ones
+- hotfix for the v2.82.0 identity CSS: the LIGHT mode rules used `:root[data-look=…]`, which has the SAME specificity as `.dark[data-look=…]` (0,2,0) and came LATER in the file — in dark mode the light values won: **dark Neon lost its cyan text** (became dark magenta) and **dark OLED** received the light variant's black text (unreadable on black). Light rules now use `:root:not(.dark)[data-look=…]` (11 rules: cream, forest, cherry, sand, lavender, slate, light OLED, light neon + light glows/glass), keeping the authentic dark palettes intact
+- caught by the computed-style check in production (dark bodyFg should be rgb(10,255,200), was dark) — saved choices were never affected, only presentation
+
 ## [v2.82.0] — 2026-10-02
 
 ### Added / Changed — direct theme click, Settings in authenticated areas, and environments with their own identity

@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.82.1 — hotfix: paletas escuras dos ambientes preservadas ✅
+- Regras claras da identidade visual passam a :not(.dark) — néon escuro volta ao texto ciano autêntico e OLED escuro deixa de receber texto preto (ilegível)
+
 ### v2.82.0 — clique direto no tema, Configurações nas áreas e identidade dos ambientes ✅
 - Botão de tema abre a tela «Personalizar aparência» diretamente (sem dropdown); página «Configurações» nova em student/instructor/partner (aparência + idioma + conta + sobre) e item no menu da conta de todas as áreas
 - Ambientes com identidade visual própria: texto/bordas/primária com a cor de cada ambiente (creme, floresta, cereja, areia, lavanda, ardósia, OLED claro, néon claro) + sombras/brilhos de assinatura nos cartões (néon, cyberpunk, bling, aurora, legacy, glass…) — já não são "tudo igual com fundo diferente"

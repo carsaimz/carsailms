@@ -1,3 +1,9 @@
+## [v2.82.1] — 2026-10-02
+
+### Corrigido — as paletas escuras dos ambientes já não são esmagadas pelas claras
+- hotfix do CSS de identidade (v2.82.0): as regras de MODO CLARO usavam `:root[data-look=…]`, que tem a MESMA especificidade que `.dark[data-look=…]` (0,2,0) e vinham DEPOIS no ficheiro — no modo escuro ganhavam as claras: o **néon escuro perdia o texto ciano** (ficava magenta-escuro) e o **OLED escuro** recebia o texto preto da variante clara (ilegível em fundo preto). As regras claras passam a `:root:not(.dark)[data-look=…]` (11 regras: creme, floresta, cereja, areia, lavanda, ardósia, OLED claro, néon claro + brilhos/glass claras), mantendo as paletas escuras autênticas intatas
+- detetado na verificação computada em produção (bodyFg no escuro devia ser rgb(10,255,200) e estava escuro) — nenhum utilizador com escolha guardada foi afetado na persistência, só na apresentação
+
 ## [v2.82.0] — 2026-10-02
 
 ### Adicionado / Alterado — clique direto no tema, Configurações nas áreas autenticadas e ambientes com identidade própria

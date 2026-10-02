@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.82.1 — hotfix: dark palettes of environments preserved ✅
+- Light identity rules now use :not(.dark) — dark Neon is back to its authentic cyan text and dark OLED no longer gets black-on-black text
+
 ### v2.82.0 — direct theme click, Settings pages and environment identity ✅
 - Theme button opens the "Customize appearance" screen directly (no dropdown); new "Settings" page in student/instructor/partner (appearance + language + account + about) and an item in every area's account menu
 - Environments now have their own visual identity: text/borders/primary in each environment's colour (cream, forest, cherry, sand, lavender, slate, light OLED, light neon) + signature card shadows/glows (neon, cyberpunk, bling, aurora, legacy, glass…) — no longer "all the same with a different background"
