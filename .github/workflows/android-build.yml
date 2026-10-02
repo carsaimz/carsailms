@@ -76,6 +76,9 @@ jobs:
           npm install --no-audit --no-fund
           npx cordova --version
 
+      - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
+        run: node scripts/build-app-export.mjs www
+
       - name: Preparar plataforma Android / Prepare Android platform
         run: |
           # plataformas/plugins vêm do config.xml (cordova prepare instala tudo)

@@ -1,8 +1,8 @@
 {
   "name": "carsai-lms-desktop",
   "productName": "Carsai LMS",
-  "version": "2.83.0",
-  "description": "Carsai LMS — Desktop app (Windows) — UI completa embutida — projecto independente Carsai Mozambique",
+  "version": "2.84.0",
+  "description": "Carsai LMS — Desktop app (Windows + Linux) — UI completa embutida — projecto independente Carsai Mozambique",
   "main": "main.js",
   "private": true,
   "author": {
@@ -16,7 +16,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis portable",
-    "dist:installer": "electron-builder --win nsis"
+    "dist:installer": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage deb"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -62,6 +63,25 @@
     },
     "portable": {
       "artifactName": "CarsaiLMS-Portable-v${version}.${ext}"
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Education",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CarsaiLMS-${version}-${arch}.${ext}"
     }
   }
 }

@@ -2,12 +2,6 @@
 /**
  * 📦 Carsai LMS — v2.27: build de exportação da app nativa (Cordova/Electron)
  *
- * ⚠️ DESCONTINUADO desde a v2.44 — já não é usado pelos workflows android-build
- * e windows-build nem pelos scripts npm cordova:build/cordova:release: no
- * WebView/Cordova o export abria SEM CSS e SEM dados; as apps nativas passaram
- * a carregar a plataforma web de produção (carsailms.vercel.app). Mantido
- * apenas para uso manual/experimental.
- *
  * PT: A app nativa já NÃO é um "shell leve" que carrega a URL do site — embute
  *     a UI COMPLETA da plataforma (mesmo React, mesmos ecrãs, fiel ao site).
  *     Este script:

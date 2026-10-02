@@ -237,7 +237,10 @@ function AdReportDialog({ adId, open, onClose }: { adId: string; open: boolean; 
   }
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="max-w-sm" data-testid="ad-report-dialog">
+      {/* v2.84: z-[70] — o diálogo de denúncia aberto a partir da INTERSTICIAL
+          (z-[60]) ficava ATRÁS dela (overlay/content a z-50): o utilizador
+          carregava em «Reportar» e NADA parecia acontecer. */}
+      <DialogContent className="max-w-sm z-[70]" overlayClassName="z-[70]" data-testid="ad-report-dialog">
         <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportTitle')}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>

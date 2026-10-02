@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.84.0 — Reportar/Denúncias + APK real + Linux ✅
+- Diálogo de denúncia já aparece sobre a intersticial (z-[70]); erro de gravação verificado; secção Denúncias sempre visível no admin; políticas RLS de ad_reports
+- APK volta a embutir a UI completa (export estático + API de produção com Bearer) — build real, não shell
+- Linux: AppImage + .deb gerados no workflow desktop-build
+
 ### v2.83.0 — camada de cartões dos ambientes ✅
 - Os 38 ambientes (+ Clássico) ganham superfície própria nos cartões/popovers/diálogos NOS DOIS MODOS — cartões elevados e tingidos com a matiz do ambiente (a causa-raiz era --card = --background nos escuros); sombras de assinatura também nos claros
 

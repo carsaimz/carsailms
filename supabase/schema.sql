@@ -3479,6 +3479,32 @@ alter table ad_reports add column if not exists resolved_at timestamptz;
 alter table ad_reports add column if not exists resolved_by uuid references profiles(id) on delete set null;
 create index if not exists idx_ad_reports_status on ad_reports(status);
 
+-- v2.84: políticas RLS de ad_reports — a tabela vivia SEM políticas (só o
+-- servidor, com a chave de serviço, acedia). Defesa em profundidade: o
+-- público pode DENUNCIAR; admins veem e resolvem; o dono do anúncio (parceiro)
+-- vê as denúncias dos seus próprios anúncios.
+drop policy if exists "ad_reports_insert_public" on ad_reports;
+create policy "ad_reports_insert_public" on ad_reports for insert to anon, authenticated with check (true);
+drop policy if exists "ad_reports_select_admin" on ad_reports;
+create policy "ad_reports_select_admin" on ad_reports for select to authenticated using (
+  exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin')
+);
+drop policy if exists "ad_reports_update_admin" on ad_reports;
+create policy "ad_reports_update_admin" on ad_reports for update to authenticated using (
+  exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin')
+) with check (true);
+drop policy if exists "ad_reports_delete_admin" on ad_reports;
+create policy "ad_reports_delete_admin" on ad_reports for delete to authenticated using (
+  exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin')
+);
+drop policy if exists "ad_reports_select_partner" on ad_reports;
+create policy "ad_reports_select_partner" on ad_reports for select to authenticated using (
+  exists (
+    select 1 from ads a
+    where a.id = ad_reports.ad_id and a.created_by is not null and a.created_by = auth.uid()
+  )
+);
+
 -- ============================================================
 -- @@V263@@ v2.63 — Lote R: teste A/B de criativos +
 -- preferência de relatório do parceiro.

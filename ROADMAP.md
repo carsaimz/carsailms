@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.84.0 — Reports + real APK + Linux ✅
+- Report dialog now shows above the interstitial (z-[70]); insert error checked; Reports section always visible in admin; ad_reports RLS policies
+- APK embeds the full UI again (static export + production API with Bearer) — real build, not a shell
+- Linux: AppImage + .deb produced by the desktop-build workflow
+
 ### v2.83.0 — environment card layer ✅
 - All 38 environments (+ Classic) get their own surface on cards/popovers/dialogs in BOTH modes — cards are lifted and tinted with the environment hue (root cause was --card = --background on dark looks); signature glows now exist in light mode too
 

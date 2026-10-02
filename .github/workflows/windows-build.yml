@@ -1,11 +1,11 @@
-# 🪟 Carsai LMS — Build Windows (100% GitHub Actions — sem PC / no PC needed)
+# 🪟🐧 Carsai LMS — Build Desktop (100% GitHub Actions — sem PC / no PC needed)
 # PT: Gera o instalador .exe (NSIS) e a versão portátil do programa Windows.
 #     v2.44: a app carrega a plataforma web de produção (carsailms.vercel.app)
 #     — o export estático embutido (v2.27–v2.43) foi retirado: no WebView
 #     abria SEM CSS e SEM dados.
+#     v2.84: + LINUX (pedido do dono) — AppImage e .deb na mesma app Electron.
 # EN: Produces the Windows .exe installer (NSIS) and the portable build.
-#     v2.44: the app loads the production web platform — the bundled static
-#     export (v2.27–v2.43) was removed: it opened WITHOUT CSS/data.
+#     v2.84: + Linux support (AppImage + deb) from the same Electron app.
 #
 # Quando corre / When it runs:
 #   • manualmente (Actions → windows-build → Run workflow)
@@ -13,7 +13,7 @@
 #   • após o workflow 'release'  / after the 'release' workflow
 # Artefactos em "Actions → run → Artifacts" e anexados à Release.
 # Artifacts under "Actions → run → Artifacts" and attached to the Release.
-name: windows-build
+name: desktop-build
 
 on:
   push:
@@ -124,4 +124,82 @@ jobs:
             echo "|---|---|"
             echo "| CarsaiLMS-Setup-v${{ steps.vars.outputs.version }}.exe | Instalador / Installer (NSIS) |"
             echo "| CarsaiLMS-Portable-v${{ steps.vars.outputs.version }}.exe | Portátil / Portable |"
+          } >> $GITHUB_STEP_SUMMARY
+
+  linux:
+    name: Linux — Electron (AppImage + deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Variáveis / Variables
+        id: vars
+        run: |
+          git fetch --tags --force 2>/dev/null || true
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            echo "attach=true" >> $GITHUB_OUTPUT
+          elif [[ $GITHUB_REF == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "attach=true" >> $GITHUB_OUTPUT
+          else
+            VERSION="2.84.0"
+            echo "attach=false" >> $GITHUB_OUTPUT
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Alinhar versão com a tag / Align version with tag
+        run: |
+          cd desktop
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            p.version = '${{ steps.vars.outputs.version }}';
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');
+            console.log('desktop version →', p.version);
+          "
+
+      - name: Instalar dependências do desktop / Install desktop deps
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: 🔨 Build (AppImage + deb)
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --linux AppImage deb --publish never
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: carsai-lms-linux-v${{ steps.vars.outputs.version }}
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: 🚀 Anexar à Release / Attach to Release
+        if: steps.vars.outputs.attach == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.vars.outputs.version }}
+          files: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+
+      - name: Resumo / Summary
+        run: |
+          {
+            echo "### 🐧 Linux build v${{ steps.vars.outputs.version }}"
+            echo ""
+            echo "| Artefacto / Artifact | Tipo / Type |"
+            echo "|---|---|"
+            echo "| CarsaiLMS-${{ steps.vars.outputs.version }}-x86_64.AppImage | AppImage (universal) |"
+            echo "| CarsaiLMS-${{ steps.vars.outputs.version }}-amd64.deb | .deb (Debian/Ubuntu) |"
           } >> $GITHUB_STEP_SUMMARY

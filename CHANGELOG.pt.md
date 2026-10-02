@@ -1,3 +1,24 @@
+## [v2.84.0] — 2026-10-02
+
+### Corrigido — o botão «Reportar» dos anúncios voltou a funcionar (e a página «Denúncias» apareceu)
+- CAUSA-RAIZ descoberta em produção: o diálogo de denúncia (overlay e conteúdo a `z-50`) abria POR TRÁS da intersticial (`z-[60]`) — o utilizador carregava em «Reportar», o diálogo abria mesmo, mas INVISÍVEL atrás do anúncio; parece que «o botão não funciona». Diálogo e overlay passam a `z-[70]` (DialogContent ganhou prop `overlayClassName` para elevar os dois juntos)
+- O erro da escrita da denúncia passou a ser VERIFICADO no servidor: antes devolvia `ok:true` mesmo quando o insert falhava (ex.: tabela ausente numa base de dados sem o schema novo) — «Relatório enviado» sem nada ficar gravado; agora devolve 500 com instrução (Configurações → Reparar schema)
+- Secção «Denúncias de anúncios» (admin/ads) passou a estar SEMPRE visível — antes só aparecia quando já existiam denúncias; com zero denúncias mostra o estado vazio («Nenhuma denúncia para este filtro»), por isso o dono «não via página de denúncias»
+- `supabase/schema.sql`: políticas RLS de `ad_reports` (a tabela vivia SEM políticas — só a chave de serviço acedia): público insere denúncias; admin vê/actualiza/apaga; parceiro vê as denúncias dos seus anúncios — defesa em profundidade, idempotente
+
+### Corrigido — erro «Cannot read properties of undefined (reading 'filter')» e aviso de script
+- `fontRows` (tela de aparência) recebeu guardas `Array.isArray` — no dev com cache Turbopack velho chegou a rebentar com FONTS/customs indefinidos; não reproduz com cache limpa, agora é à prova de bala
+- O script anti-flash `themeInit` e os 2 blocos JSON-LD passaram de `<script>` cru para `next/script` (`strategy="beforeInteractive"`) — elimina o aviso «Encountered a script tag while rendering React component» na hidratação
+
+### Adicionado — APK Android com a UI COMPLETA embutida (build real, não um shell)
+- O APK volta a embutir a UI INTEIRA (export estático, como v2.27–2.43) em vez de redireccionar para o site: `scripts/build-app-export.mjs` restaurado da v2.43 + passo no `android-build.yml` antes do `cordova build` — o WebView serve a app localmente e os dados vêm da API de produção (HTTPS) com sessão Bearer (infra-estrutura da v2.27: CORS no `src/proxy.ts` para origens da app, `app-fetch` intercepta todos os fetch, `NEXT_PUBLIC_API_BASE` embutido no bundle)
+- VALIDADO localmente: export gerado (5,2 MB), servido estático, app inicia com CSS (4 stylesheets) e camada de cartões da v2.83 intacta, interceptor de fetch activo (`window.__carsaiFetchPatched`) e base da API embutida nos chunks
+- O próximo APK (a partir da tag v2.84.0) já é um build REAL com banco de dados via API do site
+
+### Adicionado — suporte Linux (desktop)
+- `desktop/package.json`: alvo Linux (AppImage + .deb x64, categoria Education, `icon.png` 512×512 gerado a partir do .ico) + script `dist:linux`
+- `windows-build.yml` → `desktop-build`: NOVO job Linux (ubuntu) que gera `CarsaiLMS-<versão>-x86_64.AppImage` e `CarsaiLMS-<versão>-amd64.deb`, com upload de artefactos e anexo à Release como o Windows
+
 ## [v2.83.0] — 2026-10-02
 
 ### Adicionado — os ambientes aplicam-se AGORA às cartões, no modo escuro e nos diálogos

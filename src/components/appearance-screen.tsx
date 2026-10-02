@@ -133,12 +133,14 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
     return LOOKS.filter((l) => t(`th.look_${l.key}`).toLowerCase().includes(q) || l.key.includes(q))
   }, [lookQuery, t])
 
-  /** lista completa de fontes = linha padrão + integradas + personalizadas (como o renderFonts do xcoder) */
+  /** lista completa de fontes = linha padrão + integradas + personalizadas (como o renderFonts do xcoder)
+   *  v2.84: guardas Array.isArray — no dev com cache Turbopack velho chegou a
+   *  rebentar com «Cannot read properties of undefined (reading 'filter')» */
   const fontRows = useMemo(() => {
-    const builtin = FONTS.filter((f) => f.key !== 'default').map((f) => ({
+    const builtin = (Array.isArray(FONTS) ? FONTS : []).filter((f) => f.key !== 'default').map((f) => ({
       choice: f.key as FontChoice, name: f.label, stack: f.stack, custom: undefined as CustomFontMeta | undefined,
     }))
-    const customRows = customs.map((c) => ({
+    const customRows = (Array.isArray(customs) ? customs : []).map((c) => ({
       choice: c.id as FontChoice, name: c.name, stack: fontStackFor(c.id), custom: c,
     }))
     const all = [...builtin, ...customRows]

@@ -245,8 +245,10 @@ export function AdsAdmin() {
         <div className="space-y-3">
           {/* v2.61 (Lote P-5): denúncias recebidas — moderação do admin
               v2.62 (Q-1): acções directas (desactivar/apagar/ignorar) +
-              notificação automática ao parceiro; resolvidas ficam com selo */}
-          {reports && (reports.length > 0 || repTotal > 0) && (
+              notificação automática ao parceiro; resolvidas ficam com selo
+              v2.84: secção SEMPRE visível — antes só aparecia quando já
+              existiam denúncias, e o dono «não via página de denúncias» */}
+          {(reports) && (
             <Card className="py-0 border-rose-500/30 bg-rose-500/5" data-testid="admin-ad-reports">
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-center gap-2 justify-between">

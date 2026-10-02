@@ -556,7 +556,14 @@ async function handleData(req: NextRequest) {
         }
         const exists = await db().from('ads').select('id').eq('id', adId).maybeSingle()
         if (!exists.data) return NextResponse.json({ error: 'Anúncio não encontrado' }, { status: 404 })
-        await db().from('ad_reports').insert({ ad_id: adId, reporter_id: uid || null, reason, note: note || null } as never)
+        // v2.84: verifica o ERRO do insert — antes devolvia ok:true mesmo
+        // quando a escrita falhava (ex.: tabela em falta numa BD sem o schema
+        // novo), e o utilizador via «Relatório enviado» sem nada ficar gravado
+        const ins = await db().from('ad_reports').insert({ ad_id: adId, reporter_id: uid || null, reason, note: note || null } as never)
+        if (ins.error) {
+          console.error('ad_report insert falhou:', ins.error.message)
+          return NextResponse.json({ error: 'Não foi possível registar a denúncia — verifica se o schema está actualizado (Configurações → Reparar schema)' }, { status: 500 })
+        }
         return NextResponse.json({ data: { ok: true } })
       }
       // v2.61: lista de denúncias para moderação (admin)
