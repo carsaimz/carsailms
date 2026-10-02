@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.77.0 — Slug editável em cursos e posts (2026-10-02)
+- [x] Campo «Endereço público (slug)» no editor de cursos (formador), no diálogo de edição de cursos (admin) e no diálogo de posts — com pré-visualização `/c/…` / `/b/…` e aviso de que o link partilhado muda
+- [x] Deixou de regenerar o slug a cada gravação (antes: título + sufixo aleatório em cada save → o link público mudava sozinho); estado sincroniza com o slug final do servidor
+- [x] Servidor normaliza e garante unicidade (sufixo -2/-3 só em colisão, excluindo o próprio id); vazio = gera do título
+- [x] i18n: `sl.label`/`sl.ph`/`sl.hint` × 8 línguas (24 entradas); bump 2.77.0 (27700); sem schema novo
+
 ### v2.76.3 — Pesquisa removida das áreas autenticadas (2026-10-02)
 - [x] Botão de pesquisa (lupa/⌘K) removido do header das áreas logadas (pedido do dono); header fica com tema · idioma · notificações · perfil
 - [x] Site público mantém a pesquisa intacta (offcanvas + CommandPalette `buttonless`); atalhos ⌘K e `/` continuam no site público

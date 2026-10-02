@@ -1,3 +1,12 @@
+## [v2.77.0] — 2026-10-02
+
+### Adicionado — slug editável em cursos e posts
+- feat: **"Deve ser possível editar slugs (posts e cursos)"** — novo campo «Endereço público (slug)» no editor de cursos (formador), no diálogo de edição de cursos (admin) e no diálogo de posts (admin); mostra a pré-visualização do link público (`/c/…` ou `/b/…`) e avisa que alterar o slug muda o link partilhado
+- correcção associada: o editor de cursos e o diálogo de posts REGENERAVAM o slug a cada gravação (título + sufixo aleatório) — o link público `/c/[slug]` e `/b/[slug]` mudava sozinho a cada «Guardar»; agora o slug do formulário é preservado e o estado sincroniza com o slug FINAL do servidor (que só sufixa -2/-3 em colisão)
+- servidor já normaliza e garante unicidade (`ensureUniqueSlug` da v2.7, agora também sobre o valor editado, excluindo o próprio id); campo vazio = gera a partir do título
+- i18n: 3 chaves novas (`sl.label` / `sl.ph` / `sl.hint`) × 8 línguas = 24 entradas
+- chore: sem schema novo; «Reparar schema» NÃO é preciso
+
 ## [v2.76.3] — 2026-10-02
 
 ### Alterado — botão de pesquisa removido das áreas autenticadas

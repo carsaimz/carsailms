@@ -915,7 +915,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     try {
       const payload = {
         title: meta.title,
-        slug: (meta.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6),
+        // v2.77: slug EDITÁVEL — usa o campo do formulário; vazio = gerado do título (+ sufixo nos novos);
+        // o servidor normaliza e garante unicidade (sufixo -2, -3) excluindo o próprio id
+        slug: meta.slug || (meta.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6),
         short_description: meta.short_description || '',
         description: meta.description || '',
         category_id: meta.category_id || null,
@@ -931,11 +933,20 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         status: meta.status || 'draft',
         instructor_id: profile.id,
       }
-      if (savedId) {
-        await api.data({ op: 'update', table: 'courses', filters: [{ op: 'eq', col: 'id', val: savedId }], payload })
+      let rowId = savedId
+      if (rowId) {
+        await api.data({ op: 'update', table: 'courses', filters: [{ op: 'eq', col: 'id', val: rowId }], payload })
       } else {
         const r = await api.data<Course>({ op: 'insert', table: 'courses', payload })
-        setSavedId((r.data as unknown as Course)?.id || null)
+        rowId = (r.data as unknown as Course)?.id || null
+        setSavedId(rowId)
+      }
+      // v2.77: sincroniza o slug FINAL (o servidor pode ter sufixado -2/-3 se colidisse) —
+      // sem isto, a gravação seguinte partiria de um slug desactualizado
+      if (rowId) {
+        api.data<Course>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'id', val: rowId }], single: true })
+          .then((r) => { const c = r.data as unknown as Course; if (c?.slug) setMeta((m) => (m.slug === c.slug ? m : { ...m, slug: c.slug })) })
+          .catch(() => {})
       }
       if (!silent) toast.success(meta.status === 'pending' ? t('in.submitted') : t('c.saved'))
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
@@ -1134,6 +1145,10 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       <Card className="py-0"><CardContent className="p-6 space-y-4">
         <div><Label>{t('in.courseTitle')} *</Label>
           <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
+        {/* v2.77: slug editável — endereço público /c/[slug] (pedido do dono) */}
+        <div><Label>{t('sl.label')}</Label>
+          <Input value={meta.slug || ''} onChange={(e) => setMeta({ ...meta, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="course-slug" />
+          <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{meta.slug ? ` — /c/${meta.slug}` : ''}</p></div>
         <div><Label>{t('in.shortDesc')}</Label>
           <div className="mt-1.5 flex gap-2">
             <Input value={meta.short_description || ''} onChange={(e) => setMeta({ ...meta, short_description: e.target.value })} />

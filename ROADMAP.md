@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.77.0 — Editable slugs for courses and posts (2026-10-02)
+- [x] "Public address (slug)" field in the course editor (instructor), in the admin course edit dialog and in the posts dialog — with `/c/…` / `/b/…` preview and a warning that the shared link changes
+- [x] No longer regenerates the slug on every save (before: title + random suffix on each save → the public link changed by itself); state syncs with the server's final slug
+- [x] Server normalizes and guarantees uniqueness (suffix -2/-3 only on collision, excluding the row's own id); empty = generated from the title
+- [x] i18n: `sl.label`/`sl.ph`/`sl.hint` × 8 languages (24 entries); bump 2.77.0 (27700); no schema change
+
 ### v2.76.3 — Search removed from authenticated areas (2026-10-02)
 - [x] Search button (magnifier/⌘K) removed from the logged-in areas header (owner's request); header keeps theme · language · notifications · profile
 - [x] Public site keeps its search untouched (offcanvas + `buttonless` CommandPalette); ⌘K and `/` shortcuts keep working there

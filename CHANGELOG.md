@@ -1,3 +1,12 @@
+## [v2.77.0] — 2026-10-02
+
+### Added — editable slugs for courses and posts
+- feat: **"It should be possible to edit slugs (posts and courses)"** — new "Public address (slug)" field in the course editor (instructor), in the admin course edit dialog and in the posts dialog (admin); it previews the public link (`/c/…` or `/b/…`) and warns that changing the slug changes the shared link
+- related fix: the course editor and the posts dialog used to REGENERATE the slug on every save (title + random suffix) — the public link `/c/[slug]` and `/b/[slug]` changed by itself on every "Save"; now the form's slug is preserved and the state syncs with the server's FINAL slug (which only suffixes -2/-3 on collision)
+- the server already normalizes and guarantees uniqueness (`ensureUniqueSlug` from v2.7, now also applied to the edited value, excluding the row's own id); empty field = generated from the title
+- i18n: 3 new keys (`sl.label` / `sl.ph` / `sl.hint`) × 8 languages = 24 entries
+- chore: no schema change; "Repair schema" is NOT needed
+
 ## [v2.76.3] — 2026-10-02
 
 ### Changed — search button removed from authenticated areas

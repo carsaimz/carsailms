@@ -2214,3 +2214,22 @@ Stage Summary:
 - Nenhuma chave i18n órfã: cp.* continua usada pelo público; nada a limpar nos dicionários
 - Sem schema novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.76.3 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 88
+Agent: Super Z (main)
+Task: v2.77.0 — Slug editável em cursos e posts (pedido: "Deve ser possível editar slugs (posts e cursos)")
+
+Work Log:
+- DIAGNÓSTICO: o servidor SEMPRE suportou slugs personalizados (ensureUniqueSlug da v2.7: normaliza + unicidade com sufixo -2/-3; no update só actua quando o slug vem no payload, excluindo o próprio id) — o problema era a UI: o editor de cursos (instructor.tsx saveMeta) e o diálogo de posts (admin.tsx PostsAdmin.save) REGENERAVAM o slug em TODA gravação (título + sufixo aleatório) → o link público /c/[slug] e /b/[slug] mudava sozinho a cada «Guardar»; o diálogo de edição de cursos do admin nem tocava no slug (preservava, mas sem poder editá-lo)
+- FIX ×3 formulários: campo «Endereço público (slug)» (t('sl.label')) com placeholder t('sl.ph') e dica t('sl.hint') + pré-visualização do link público (/c/{slug} no curso, /b/{slug} no post); payload passa a enviar meta.slug / edit.slug / dialog.slug — vazio = gerado do título (nos novos, com sufixo aleatório como antes)
+- SINCRONIZAÇÃO (instructor.tsx): após insert/update, re-select da linha sincroniza meta.slug com o slug FINAL do servidor (colisão → sufixo -2) — sem isto a gravação seguinte partiria de um slug desactualado; admin CoursesAdmin envia slug: edit.slug || '' (vazio = servidor regenera do título)
+- i18n: sl.label/sl.ph/sl.hint × 8 línguas via scripts/add-slugs-i18n-v277.py (âncora 'in.courseTitle' por secção; LIÇÃO: o guard de idempotência era por FICHEIRO mas dicts-1/2/3 têm 3 secções de língua cada — 1.ª corrida inseriu só PT/FR/SW; corrigido para guard por secção e re-corrido)
+- bump 2.77.0 via scripts/bump-version.mjs (27700) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2770-docs.py (âncora v2.76.3)
+- Verificação: i18n-check 0 em falta (3095 PT); key-usage-check 0; dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (instructor/admin/dicts ×3); build OK
+
+Stage Summary:
+- Slugs de cursos e posts editáveis em TODOS os pontos de edição (formador + admin); link público deixa de mudar sozinho a cada gravação
+- Servidor continua a garantir unicidade e normalização — nenhum risco de slug duplicado (colisão vira -2, -3)
+- Sem schema novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.77.0 continuam pendentes SEM novo push (incidente storage GitHub)

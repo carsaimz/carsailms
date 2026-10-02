@@ -686,7 +686,10 @@ export function CoursesAdmin() {
     setBusy(true)
     try {
       const payload: Record<string, unknown> = {
-        title: edit.title, category_id: edit.category_id || null, instructor_id: edit.instructor_id,
+        title: edit.title,
+        // v2.77: slug editável (vazio = servidor gera a partir do título; sempre normaliza + unicidade excluindo o próprio id)
+        slug: edit.slug || '',
+        category_id: edit.category_id || null, instructor_id: edit.instructor_id,
         price: Number(edit.price) || 0, discount_price: Number(edit.discount_price) > 0 ? Number(edit.discount_price) : null,
         currency: edit.currency || 'MZN', level: edit.level || 'beginner', language: edit.language || 'pt',
         duration: edit.duration ? Number(edit.duration) : null,
@@ -745,6 +748,10 @@ export function CoursesAdmin() {
             <div className="space-y-4">
               <div><Label>{t('in.courseTitle')} *</Label>
                 <Input value={edit.title || ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} className="mt-1.5" data-testid="course-edit-title" /></div>
+              {/* v2.77: slug editável — endereço público /c/[slug] (pedido do dono) */}
+              <div><Label>{t('sl.label')}</Label>
+                <Input value={edit.slug || ''} onChange={(e) => setEdit({ ...edit, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="course-edit-slug" />
+                <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{edit.slug ? ` — /c/${edit.slug}` : ''}</p></div>
               <div><Label>{t('in.shortDesc')}</Label>
                 <Textarea rows={2} value={edit.short_description || ''} onChange={(e) => setEdit({ ...edit, short_description: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('in.fullDesc')}</Label>
@@ -1468,7 +1475,8 @@ export function PostsAdmin() {
       // v2.43: thumbnail (imagem carregada) + categoria do post
       const payload: Record<string, unknown> = {
         title: dialog.title,
-        slug: (dialog.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60) + '-' + Math.random().toString(36).slice(2, 5),
+        // v2.77: slug editável — usa o campo do formulário; vazio = gerado do título + sufixo (servidor normaliza + unicidade)
+        slug: dialog.slug || (dialog.title as string).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60) + '-' + Math.random().toString(36).slice(2, 5),
         excerpt: dialog.excerpt || '', content: dialog.content || '', status: dialog.status || 'draft',
         category: (dialog as unknown as { category?: string | null }).category || null,
       }
@@ -1514,6 +1522,10 @@ export function PostsAdmin() {
           {dialog && (
             <div className="space-y-4">
               <div><Label>{t('bl.title')} *</Label><Input value={dialog.title || ''} onChange={(e) => setDialog({ ...dialog, title: e.target.value })} className="mt-1.5" /></div>
+              {/* v2.77: slug editável — endereço público /b/[slug] (pedido do dono) */}
+              <div><Label>{t('sl.label')}</Label>
+                <Input value={dialog.slug || ''} onChange={(e) => setDialog({ ...dialog, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="post-slug" />
+                <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{dialog.slug ? ` — /b/${dialog.slug}` : ''}</p></div>
               {/* v2.43: categoria + thumbnail do post */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div><Label>{t('bl.category')}</Label>
