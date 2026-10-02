@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.85.0 — Discord v2: built-in bot + /lms + 8 new events ✅
+- /lms commands answer from the site itself (Ed25519 interactions endpoint; deferred replies) — no external server; «Register /lms commands» button in the admin
+- 14 notification types: + sign-ups, courses, reviews, tickets, reports, ads, withdrawals and weekly digest
+
 ### v2.84.0 — Reports + real APK + Linux ✅
 - Report dialog now shows above the interstitial (z-[70]); insert error checked; Reports section always visible in admin; ad_reports RLS policies
 - APK embeds the full UI again (static export + production API with Bearer) — real build, not a shell

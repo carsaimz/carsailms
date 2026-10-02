@@ -15,7 +15,9 @@ const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret'
   // v2.18: segredos dos provedores de pagamento nunca saem do servidor
   'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key',
   // v2.38: webhook do Discord nunca sai do servidor (o convite é público)
-  'discord_webhook_url']
+  'discord_webhook_url',
+  // v2.85: token do bot integrado nunca sai do servidor (app id/chave pública são públicos)
+  'discord_bot_token']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
   site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
   contact_email: 'carsaimozambique@gmail.com', support_email: 'carimosaidempinda@gmail.com', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',

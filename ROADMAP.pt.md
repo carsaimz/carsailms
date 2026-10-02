@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.85.0 — Discord v2: bot integrado + /lms + 8 novos eventos ✅
+- Comandos /lms respondem do próprio site (endpoint de interacções com Ed25519; respostas deferidas) — sem servidor externo; botão «Registar comandos /lms» no admin
+- 14 tipos de notificações: + registos, cursos, avaliações, tickets, denúncias, anúncios, levantamentos e resumo semanal
+
 ### v2.84.0 — Reportar/Denúncias + APK real + Linux ✅
 - Diálogo de denúncia já aparece sobre a intersticial (z-[70]); erro de gravação verificado; secção Denúncias sempre visível no admin; políticas RLS de ad_reports
 - APK volta a embutir a UI completa (export estático + API de produção com Bearer) — build real, não shell

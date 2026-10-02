@@ -2538,6 +2538,8 @@ export function SettingsAdmin() {
   }
 
   const upd = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
+  // v2.85: URL do endpoint de interacções do Discord (mostrado na secção do bot)
+  const siteUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
   // v2.35: push Web (VAPID) — gerar par de chaves sem terminal
   const [pushBusy, setPushBusy] = useState(false)
   const [pushStatus, setPushStatus] = useState('')
@@ -2920,7 +2922,7 @@ export function SettingsAdmin() {
           </CardContent></Card>
         </TabsContent>
 
-        {/* v2.38: integração com Discord — webhook, convite público, eventos e bot */}
+        {/* v2.38: integração com Discord — webhook, convite público e eventos · v2.85: bot integrado /lms */}
         <TabsContent value="discord" className="mt-4">
           <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="discord-settings">
             <p className="text-sm text-muted-foreground">{t('dis.sub')}</p>
@@ -2933,7 +2935,7 @@ export function SettingsAdmin() {
             <div>
               <Label>{t('dis.events')}</Label>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements'] as const).map((ev) => {
+                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest'] as const).map((ev) => {
                   const list = String(form.discord_events || 'payments,enrollments,certificates,posts,donations').split(',').map((s) => s.trim()).filter(Boolean)
                   const on = list.includes(ev)
                   return (
@@ -2950,12 +2952,8 @@ export function SettingsAdmin() {
             </div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
             <DiscordTestBox webhook={String(form.discord_webhook_url || '')} />
-            <div className="rounded-xl border bg-muted/30 p-4 space-y-1.5">
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Bot className="w-4 h-4" /> {t('dis.botTitle')}</p>
-              <p className="text-xs text-muted-foreground leading-relaxed">{t('dis.botHint')}</p>
-              <code className="block text-[11px] bg-secondary rounded-lg px-3 py-2 overflow-x-auto" dir="ltr">node scripts/carsai-discord-bot.mjs</code>
-              <p className="text-xs text-muted-foreground">!carsai ajuda · !carsai stats · !carsai cursos · !carsai top · !carsai cert &lt;serial&gt;</p>
-            </div>
+            {/* v2.85: bot integrado — comandos /lms respondem directamente do site */}
+            <DiscordBotSection form={form} upd={upd} siteUrl={siteUrl} />
           </CardContent></Card>
         </TabsContent>
 
@@ -3146,6 +3144,67 @@ function DiscordTestBox({ webhook }: { webhook: string }) {
   return (
     <div className="border-t pt-4">
       <Button variant="outline" onClick={test} disabled={busy} data-testid="discord-test"><Send className="w-4 h-4 mr-1.5" /> {t('dis.test')}</Button>
+    </div>
+  )
+}
+
+// v2.85: bot integrado — /lms responde directamente do site (endpoint de interacções).
+// O admin cola Application ID + Chave pública + Token (dev portal do Discord),
+// guarda, clica «Registar comandos /lms» e cola a URL do endpoint no portal.
+function DiscordBotSection({ form, upd, siteUrl }: { form: Record<string, unknown>; upd: (k: string, v: unknown) => void; siteUrl: string }) {
+  const { t } = useI18n()
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState('')
+  const endpoint = `${siteUrl}/api/discord/interactions`
+  const register = async () => {
+    setBusy(true); setResult('')
+    try {
+      const res = await fetch('/api/discord/register-commands', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+      const r = await res.json() as { ok?: boolean; error?: string; detail?: string; scope?: string; count?: number }
+      if (res.ok && r.ok) {
+        setResult(`${t('dis.registerOk')} · ${r.scope === 'guild' ? t('dis.scopeGuild') : t('dis.scopeGlobal')}`)
+        toast.success(t('dis.registerOk'))
+      } else if (r.error === 'not_configured') {
+        setResult(t('dis.registerNeed')); toast.error(t('dis.registerNeed'))
+      } else if (r.error === 'invalid_token') {
+        setResult(t('dis.badToken')); toast.error(t('dis.badToken'))
+      } else {
+        setResult(`${t('dis.registerFail')}${r.detail ? ` (${r.detail})` : ''}`); toast.error(t('dis.registerFail'))
+      }
+    } catch { setResult(t('dis.registerFail')); toast.error(t('c.error')) } finally { setBusy(false) }
+  }
+  const copyEndpoint = async () => {
+    try { await navigator.clipboard.writeText(endpoint); toast.success(t('c.copied')) } catch { toast.error(t('c.error')) }
+  }
+  return (
+    <div className="rounded-xl border bg-muted/30 p-4 space-y-3" data-testid="discord-bot">
+      <p className="text-sm font-semibold flex items-center gap-1.5"><Bot className="w-4 h-4" /> {t('dis.botIntegratedTitle')}</p>
+      <p className="text-xs text-muted-foreground leading-relaxed">{t('dis.botIntegratedHint')}</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div><Label>{t('dis.appId')}</Label>
+          <Input value={String(form.discord_app_id || '')} onChange={(e) => upd('discord_app_id', e.target.value)} className="mt-1.5" placeholder="1234567890123456789" dir="ltr" /></div>
+        <div><Label>{t('dis.publicKey')}</Label>
+          <Input value={String(form.discord_public_key || '')} onChange={(e) => upd('discord_public_key', e.target.value)} className="mt-1.5" placeholder="a1b2c3…" dir="ltr" /></div>
+      </div>
+      <div><Label>{t('dis.botToken')}</Label>
+        <Input type="password" value={String(form.discord_bot_token || '')} onChange={(e) => upd('discord_bot_token', e.target.value)} className="mt-1.5" placeholder="MTA4NzY1…" dir="ltr" autoComplete="off" />
+        <p className="text-xs text-muted-foreground mt-1">{t('dis.botTokenHint')}</p></div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div><Label>{t('dis.guildId')}</Label>
+          <Input value={String(form.discord_guild_id || '')} onChange={(e) => upd('discord_guild_id', e.target.value)} className="mt-1.5" dir="ltr" />
+          <p className="text-xs text-muted-foreground mt-1">{t('dis.guildIdHint')}</p></div>
+        <div><Label>{t('dis.adminIds')}</Label>
+          <Input value={String(form.discord_admin_ids || '')} onChange={(e) => upd('discord_admin_ids', e.target.value)} className="mt-1.5" dir="ltr" />
+          <p className="text-xs text-muted-foreground mt-1">{t('dis.adminIdsHint')}</p></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={register} disabled={busy} data-testid="discord-register"><PlugZap className="w-4 h-4 mr-1.5" /> {t('dis.registerCmds')}</Button>
+        <code className="text-[11px] bg-secondary rounded-lg px-2.5 py-1.5 overflow-x-auto flex-1 min-w-[200px]" dir="ltr">{endpoint}</code>
+        <Button variant="ghost" size="icon" onClick={copyEndpoint} title={t('c.copy')}><Copy className="w-3.5 h-3.5" /></Button>
+      </div>
+      {result && <p className="text-xs font-medium">{result}</p>}
+      <p className="text-xs text-muted-foreground leading-relaxed">{t('dis.endpointHint')}</p>
+      <p className="text-xs text-muted-foreground">/lms ajuda · /lms stats · /lms cursos · /lms top · /lms verificar · /lms anuncio · /lms suporte</p>
     </div>
   )
 }

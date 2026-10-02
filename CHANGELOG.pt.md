@@ -1,3 +1,16 @@
+## [v2.85.0] — 2026-10-03
+
+### Adicionado — Discord v2: bot INTEGRADO no site com comandos /lms (sem servidor externo)
+- O bot deixou de exigir script/hospedagem própria: os comandos passam a responder DIRECTAMENTE do site através do endpoint de interacções `/api/discord/interactions` — o admin cola Application ID + Chave pública + Token em Admin → Definições → Discord, clica «Registar comandos /lms» e cola o endpoint no portal do Discord; a assinatura de cada pedido é verificada com Ed25519 (`crypto.verify`, construção SPKI a partir da chave hex de 32 bytes)
+- Comandos (todos sob o prefixo `/lms`): `ajuda` · `stats` · `cursos [busca]` · `top` · `verificar <serial>` · `anuncio <mensagem>` (restrito aos IDs Discord do staff configurados) · `suporte` (contactos + convite da comunidade)
+- Respostas DEFERIDAS (`type:5` + follow-up via `after()`): o Discord recebe «a pensar…» dentro do prazo de 3 s e o embed real segue de seguida — sem timeouts nas funções serverless; o legado `!carsai` (scripts/carsai-discord-bot.mjs) continua a funcionar, mas já não é necessário
+- Botão «Registar comandos /lms» no admin (PUT na API v10 do Discord; escopo de servidor = instantâneo quando o ID do servidor está preenchido, senão global ~1 h); erros legíveis (token inválido, não configurado); token do bot guardado como segredo (`SENSITIVE` — nunca sai do servidor; fallbacks por ambiente `DISCORD_APP_ID`/`DISCORD_BOT_TOKEN`/`DISCORD_PUBLIC_KEY`)
+- VALIDADO com testes de assinatura reais: PING assinado → `{type:1}` (o mesmo handshake que o portal do Discord faz ao guardar o endpoint), sem/mau assinatura → 401, `/lms ajuda` e `/lms anuncio` → `{type:5}` deferido; registo sem sessão → 403
+
+### Adicionado — 8 novos tipos de notificações no Discord (14 no total)
+- Novos eventos activáveis em Admin → Definições → Discord: **Novos registos** (contas criadas, incluindo via /api/auth), **Cursos publicados** (com formador e preço), **Avaliações de cursos** (⭐ + comentário), **Tickets de suporte** (prioridade em cor), **Denúncias de anúncios** (motivo + anúncio), **Anúncios para aprovação**, **Pedidos de levantamento** (valor + método) e **Resumo semanal da plataforma** (estudantes, inscrições, certificados e receita da semana + top estudante — enviado pelo cron do digest às segundas)
+- As notificações agora são mais RICAS: inscrições mostram o nome do aluno e o curso, certificados mantêm a série verificável, tudo com ligação directa à página certa do admin/site
+
 ## [v2.84.0] — 2026-10-02
 
 ### Corrigido — o botão «Reportar» dos anúncios voltou a funcionar (e a página «Denúncias» apareceu)

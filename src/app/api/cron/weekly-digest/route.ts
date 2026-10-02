@@ -20,6 +20,7 @@ import { db, verifySupabaseToken } from '@/lib/server-db'
 import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { sendPushAll } from '@/lib/push-send'
+import { discordPlatformDigest } from '@/lib/discord'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -324,6 +325,12 @@ export async function POST(req: NextRequest) {
       } catch { instrFailed++ }
     }
   }
+
+  // v2.85: resumo semanal da PLATAFORMA no Discord (evento «digest» — best-effort)
+  try {
+    const digestSent = await discordPlatformDigest(weekKey)
+    void digestSent
+  } catch { /* Discord nunca bloqueia o cron */ }
 
   return NextResponse.json({ ok: true, mode, week: weekKey, recipients: people.length, notified, emailed, pushed, emails_failed: emailsFailed, instructors_notified: instrNotified, instructors_emailed: instrEmailed, status: smtpOk ? 'sent' : 'smtp_not_configured' })
 }
