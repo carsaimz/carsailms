@@ -2297,3 +2297,24 @@ Stage Summary:
 - Gestor de fontes do xcoder portado com as LÓGICAS: destino site/editores/todos, adicionar ficheiro de fonte própria (IndexedDB), apagar com restauro dos alvos, busca e preview ao vivo
 - Sem schema novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.80.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 92
+Agent: Super Z (main)
+Task: v2.81.0 — VIP: ambientes e fontes exclusivos, pelo menos 2 free (pedido: "Pegue todos temas e fontes e seus layouts de seleção (incluindo lógicas). Também, selecione algumas fontes e temas só para VIP (pelo menos 2 podem ser free)" — a 1.ª parte já cumprida na v2.80.0: 28/28 temas + fontManager com lógicas; esta versão entrega a 2.ª parte)
+
+Work Log:
+- DIVISÃO: VIP = 10 ambientes (Aurora, Nord, Glass Dark, Moon, Obsidian, Neon, Cyberpunk, Bling, Blossom, Legacy — todos trazidos do xcoder) + 4 fontes (Montserrat, Merriweather, Fira Code, JetBrains Mono); FREE = 28 ambientes + 8 fontes + a Padrão + todas as personalizadas — «pelo menos 2 podem ser free» cumprido com folga
+- theme-provider: vip?: boolean em LOOKS e FONTS + helpers isVipLook()/isVipFont() (personalizadas e Padrão → sempre false); CORREÇÃO da v2.80.0: oled/ocean/neon/sunset/mint estavam DUPLICADOS na lista (entrada antiga hex + autêntica rgb — 43 cartões com chaves React repetidas no seletor e na tela); removidas as 5 entradas antigas → 38 ambientes únicos
+- NOVO useVipState() (appearance-screen.tsx, exportado): mesma régua da loja/perfil — api.view('my_cosmetics') → vip_until válido; null = a carregar, false inclui visitantes; só consulta quando menu/tela abertos (ThemeToggle também usa, via onOpenChange)
+- APARÊNCIA: cartões de ambiente VIP com coroa + selo dourado VIP e borda âmbar; linha de fonte VIP com coroa + selo + subtítulo «Exclusiva VIP» para não-VIP; clique de não-VIP (isVip === false explícito — VIP nunca bloqueado, nem durante o load) abre o diálogo «Tornar-se VIP» (th.vipLookLockHint/fontLockHint com {name}, hint de benefícios, CTA âmbar → fecha a tela e navega a 'premium' — rota pública); EXPIRAÇÃO: ao abrir a tela, se !isVip e look/font/editorFont guardados forem VIP → restaurados a classic/default com toast th.vipResetToast (mesmo espírito do restauro do deleteFont)
+- TOGGLE (atalho do cabeçalho): coroa no canto do swatch VIP + borda âmbar + title «— VIP»; clique de não-VIP num exclusivo abre a tela completa (setTimeout 10 como o item Personalizar, para o dropdown fechar primeiro) em vez de aplicar
+- i18n: 6 chaves (th.vipCta/vipCtaHint/vipLookLockHint/vipFontLockHint/vipResetToast/fontSubVip) ×8 línguas via scripts/add-vip-i18n-v281.py (âncora 'th.fontHint', sentinela th.vipCta, idempotente por secção; 3170 chaves PT)
+- bump 2.81.0 (28100) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2810-docs.py (âncora '### v2.80.0', idempotente)
+- LIÇÃO nova: eslint react-hooks/preserve-manual-memoization — função que lê um useMemo declarado DEPOIS dela (openTargetDialog antes de fontRows) quebra a preservação do React Compiler (erro em build local); resolvido movendo a função para depois do memo
+- Verificação: i18n-check 0 em falta (3170 PT); key-usage-check 0 (2531+100); dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (theme-provider/theme-toggle/appearance-screen + dicts ×3); build OK
+
+Stage Summary:
+- Itens VIP bloqueados na seleção (tela + atalho), upsell → /premium, e escolhas VIP de expirados repostas ao padrão — sem schema novo, «Reparar schema» NÃO é preciso
+- Bónus: lista de ambientes deixou de ter 5 duplicados (38 únicos)
+- APK/AAB reruns 2.47–2.81.0 continuam pendentes SEM novo push (incidente storage GitHub)

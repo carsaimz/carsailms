@@ -11,9 +11,15 @@
 //     personalizada/aplicada), BADGES dos alvos aplicados, diálogo de DESTINO
 //     (site / editores / todos) como o chooseApplyTarget, ADICIONAR fonte própria
 //     (.ttf/.otf/.woff → IndexedDB + @font-face) e APAGAR com restauro dos alvos.
+// v2.81.0: VIP (pedido do dono: "selecione algumas fontes e temas só para VIP
+// (pelo menos 2 podem ser free)") — ambientes/fontes marcados vip:true ficam
+// EXCLUSIVOS para membros VIP: coroa + selo VIP nos cartões, clique de não-VIP
+// abre o diálogo «Tornar-se VIP» (→ /premium); ao abrir a tela, escolhas VIP
+// guardadas de quem já não é VIP voltam ao padrão (toast). useVipState() lê o
+// mesmo estado da loja/perfil (my_cosmetics → vip_until).
 'use client'
 import React, { useMemo, useRef, useState } from 'react'
-import { Sun, Moon, Monitor, Check, Palette, Search, Plus, Trash2, Type } from 'lucide-react'
+import { Sun, Moon, Monitor, Check, Palette, Search, Plus, Trash2, Type, Crown } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -27,14 +33,44 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { useTheme, ACCENTS, LOOKS, FONTS, type ThemeMode, type ThemeFont, type FontChoice, fontStackFor } from '@/components/theme-provider'
+import { useTheme, ACCENTS, LOOKS, FONTS, isVipLook, isVipFont, type ThemeMode, type ThemeLook, type ThemeFont, type FontChoice, fontStackFor } from '@/components/theme-provider'
 import { listCustomFonts, addCustomFont, deleteCustomFont, isAllowedFontFile, type CustomFontMeta } from '@/lib/custom-fonts'
+import { api } from '@/lib/client'
+import type { MyCosmetics } from '@/lib/types'
+import { useApp } from '@/store/app'
 import { useI18n } from '@/lib/i18n'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{children}</h3>
+}
+
+/** v2.81.0: estado VIP do utilizador corrente — mesma régua da loja/perfil
+ *  (my_cosmetics → vip_until válido). null = a carregar; false inclui
+ *  visitantes sem sessão. Só consulta quando `active` (menu/tela abertos). */
+export function useVipState(active: boolean): boolean | null {
+  const { profile } = useApp()
+  const [isVip, setIsVip] = useState<boolean | null>(null)
+  React.useEffect(() => {
+    if (!active) return
+    if (!profile) { setIsVip(false); return }
+    let on = true
+    api.view<MyCosmetics>('my_cosmetics')
+      .then((r) => {
+        if (!on) return
+        const mine = (r.data || null) as MyCosmetics | null
+        setIsVip(!!mine?.vip_until && new Date(mine.vip_until) > new Date())
+      })
+      .catch(() => { if (on) setIsVip(false) })
+    return () => { on = false }
+  }, [active, profile])
+  return isVip
+}
+
+/** Selo VIP dos cartões/linhas exclusivos (gradiente âmbar como o badge do perfil). */
+function VipChip() {
+  return <span className="ml-auto shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-px text-[9px] font-bold leading-4 text-black">VIP</span>
 }
 
 /** Badge dos alvos aplicados (port dos font-manager-badge do xcoder: App/Editor/Terminal) */
@@ -54,9 +90,36 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
   const [nameDialog, setNameDialog] = useState<{ file: File; name: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CustomFontMeta | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  // v2.81.0: VIP — estado do utilizador + diálogo de upsell para itens exclusivos
+  const isVip = useVipState(open)
+  const [vipDialog, setVipDialog] = useState<{ kind: 'look' | 'font'; name: string } | null>(null)
 
   const refreshCustoms = React.useCallback(() => setCustoms(listCustomFonts()), [])
   React.useEffect(() => { if (open) refreshCustoms() }, [open, refreshCustoms])
+
+  /** v2.81.0: VIP expirou (ou sessão terminou) → escolhas exclusivas guardadas
+   *  voltam ao padrão gratuito (mesma lógica do restauro do deleteFont). */
+  React.useEffect(() => {
+    if (!open || isVip === null || isVip) return
+    let needs = false
+    if (isVipLook(look)) { setLook('classic'); needs = true }
+    if (isVipFont(font)) { setFont('default'); needs = true }
+    if (isVipFont(editorFont)) { setEditorFont('default'); needs = true }
+    if (needs) toast.info(t('th.vipResetToast'))
+  }, [open, isVip, look, font, editorFont, setLook, setFont, setEditorFont, t])
+
+  /** v2.81.0: escolha de ambiente — exclusivos VIP bloqueados para não-VIP */
+  const chooseLook = (key: ThemeLook, vipOnly?: boolean) => {
+    if (vipOnly && isVip === false) { setVipDialog({ kind: 'look', name: t(`th.look_${key}`) }); return }
+    setLook(key)
+  }
+
+  /** v2.81.0: CTA do diálogo VIP — fecha e leva à página premium */
+  const goPremium = () => {
+    setVipDialog(null)
+    onOpenChange(false)
+    useApp.getState().navigate('premium')
+  }
 
   const modes: { key: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'light', label: t('th.light'), Icon: Sun },
@@ -85,6 +148,15 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
 
   const isSite = (c: FontChoice) => font === c
   const isEditor = (c: FontChoice) => editorFont === c
+
+  /** v2.81.0: abre o diálogo de destino — fontes VIP bloqueadas para não-VIP */
+  const openTargetDialog = (choice: FontChoice, isDefault: boolean) => {
+    if (!isDefault && isVip === false && isVipFont(choice)) {
+      setVipDialog({ kind: 'font', name: fontRows.find((r) => r.choice === choice)?.name || choice })
+      return
+    }
+    setTargetDialog({ choice, isDefault })
+  }
 
   /** aplica ao destino escolhido (port do applyFontToTarget do xcoder) */
   const applyChoice = (choice: FontChoice, target: 'site' | 'editor' | 'all') => {
@@ -177,15 +249,17 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="appearance-looks">
               {filteredLooks.map((l) => (
-                <button key={l.key} onClick={() => setLook(l.key)} title={t(`th.look_${l.key}`)} data-testid={`appearance-look-${l.key}`}
+                <button key={l.key} onClick={() => chooseLook(l.key, l.vip)} title={t(`th.look_${l.key}`)} data-testid={`appearance-look-${l.key}`}
                   className={cn('rounded-xl border-2 p-2.5 text-left transition-colors',
-                    look === l.key ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground/40')}>
+                    look === l.key ? 'border-primary bg-primary/5' : l.vip ? 'border-amber-400/40 hover:border-amber-400/70' : 'border-border hover:border-muted-foreground/40')}>
                   <span className="flex h-8 w-full rounded-md overflow-hidden border border-black/10">
                     <span className="h-full w-1/2" style={{ backgroundColor: l.lightSwatch }} />
                     <span className="h-full w-1/2" style={{ backgroundColor: l.darkSwatch }} />
                   </span>
                   <span className="mt-1.5 flex items-center gap-1 text-xs font-medium">
+                    {l.vip && <Crown className="h-3 w-3 shrink-0 text-amber-500" />}
                     <span className="truncate">{t(`th.look_${l.key}`)}</span>
+                    {l.vip && <VipChip />}
                     {look === l.key && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}
                   </span>
                 </button>
@@ -248,14 +322,15 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
                   key={r.choice}
                   name={r.name}
                   stack={r.stack}
-                  subtitle={isSite(r.choice) || isEditor(r.choice) ? t('th.fontSubApplied') : r.custom ? t('th.fontSubCustom') : t('th.fontSubBuiltin')}
+                  subtitle={isVipFont(r.choice) && isVip === false ? t('th.fontSubVip') : isSite(r.choice) || isEditor(r.choice) ? t('th.fontSubApplied') : r.custom ? t('th.fontSubCustom') : t('th.fontSubBuiltin')}
                   preview={t('th.fontPreview')}
                   selected={isSite(r.choice) || isEditor(r.choice)}
+                  vip={isVipFont(r.choice)}
                   badges={[
                     ...(isSite(r.choice) ? [t('th.badgeSite')] : []),
                     ...(isEditor(r.choice) ? [t('th.badgeEditor')] : []),
                   ]}
-                  onSelect={() => setTargetDialog({ choice: r.choice, isDefault: false })}
+                  onSelect={() => openTargetDialog(r.choice, false)}
                   onDelete={r.custom ? () => setDeleteTarget(r.custom!) : undefined}
                   testid={`appearance-font-${r.choice}`}
                 />
@@ -328,20 +403,44 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* v2.81.0: item exclusivo VIP — upsell para quem não é VIP (→ /premium) */}
+        <Dialog open={!!vipDialog} onOpenChange={(v) => !v && setVipDialog(null)}>
+          <DialogContent className="max-w-sm" data-testid="appearance-vip-dialog">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Crown className="h-4 w-4 text-amber-500" /> {t('th.vipCta')}
+              </DialogTitle>
+              <DialogDescription>
+                {(vipDialog?.kind === 'font' ? t('th.vipFontLockHint') : t('th.vipLookLockHint')).replace('{name}', vipDialog?.name || '')}
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">{t('th.vipCtaHint')}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setVipDialog(null)} data-testid="appearance-vip-later">{t('c.cancel')}</Button>
+              <Button size="sm" onClick={goPremium} data-testid="appearance-vip-cta"
+                className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black hover:from-amber-500 hover:to-yellow-600">
+                <Crown className="mr-1 h-3.5 w-3.5" /> {t('th.vipCta')}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   )
 }
 
 /** Linha da lista de fontes — port do FontItem do xcoder: ícone, nome, subtítulo,
- *  pré-visualização NA PRÓPRIA fonte, badges dos alvos e ação de apagar. */
-function FontRow({ name, stack, subtitle, preview, selected, badges, onSelect, onDelete, testid }: {
+ *  pré-visualização NA PRÓPRIA fonte, badges dos alvos e ação de apagar.
+ *  v2.81.0: fontes VIP mostram o selo exclusivo. */
+function FontRow({ name, stack, subtitle, preview, selected, badges, vip, onSelect, onDelete, testid }: {
   name: string
   stack: string
   subtitle: string
   preview: string
   selected: boolean
   badges: string[]
+  vip?: boolean
   onSelect: () => void
   onDelete?: () => void
   testid: string
@@ -354,6 +453,7 @@ function FontRow({ name, stack, subtitle, preview, selected, badges, onSelect, o
       <Type className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
+          {vip && <Crown className="h-3.5 w-3.5 shrink-0 text-amber-500" />}
           <span className="truncate text-sm font-semibold">{name}</span>
           {selected && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
         </div>
@@ -363,6 +463,7 @@ function FontRow({ name, stack, subtitle, preview, selected, badges, onSelect, o
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pt-0.5">
+        {vip && <VipChip />}
         {badges.map((b) => <TargetBadge key={b} label={b} />)}
         {onDelete && (
           <button role="button" tabIndex={0} aria-label={`delete ${name}`} data-testid={`${testid}-delete`}

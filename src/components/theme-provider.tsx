@@ -19,6 +19,14 @@
 // mono do bundle (Fira Code, JetBrains Mono, Roboto Mono) e fontes PERSONALIZADAS
 // do utilizador (ficheiro .ttf/.otf/.woff → IndexedDB + @font-face, ver
 // src/lib/custom-fonts.ts).
+// v2.81.0: VIP — parte dos ambientes e das fontes passa a ser EXCLUSIVA para
+// membros VIP (pedido do dono: "selecione algumas fontes e temas só para VIP
+// (pelo menos 2 podem ser free)"). 10 ambientes VIP + 28 livres, 4 fontes VIP
+// + 8 livres (a Padrão e as personalizadas ficam sempre livres); o bloqueio é
+// na seleção (appearance-screen/theme-toggle) e escolhas VIP guardadas são
+// repostas quando o VIP expira. CORREÇÃO: oled/ocean/neon/sunset/mint estavam
+// DUPLICADOS na lista (entrada antiga + autêntica da v2.80.0) — ficam só as
+// autênticas (38 ambientes únicos, antes 43 cartões com chaves repetidas).
 'use client'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
@@ -41,54 +49,51 @@ export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
 ]
 
 /** Ambientes completos — mudam o fundo para além do claro/escuro (i18n via th.look*) */
-export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[] = [
+/** v2.81.0: `vip: true` = exclusivo para membros VIP (coroa no seletor; bloqueado para os restantes). */
+export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string; vip?: boolean }[] = [
   { key: 'classic', lightSwatch: '#ffffff', darkSwatch: '#0f0f10' },
   { key: 'cream', lightSwatch: '#f7f1e3', darkSwatch: '#221c14' },
-  { key: 'oled', lightSwatch: '#ffffff', darkSwatch: '#000000' },
-  { key: 'ocean', lightSwatch: '#eef6fb', darkSwatch: '#0a1626' },
   { key: 'forest', lightSwatch: '#eef6ef', darkSwatch: '#0b1a10' },
   { key: 'cherry', lightSwatch: '#fbf0f1', darkSwatch: '#1e0d10' },
-  { key: 'neon', lightSwatch: '#e8fbff', darkSwatch: '#07070f' },
-  { key: 'cyberpunk', lightSwatch: '#f2f7f2', darkSwatch: '#0c0f14' },
-  { key: 'sunset', lightSwatch: '#fdf3ec', darkSwatch: '#1a0f14' },
+  { key: 'cyberpunk', lightSwatch: '#f2f7f2', darkSwatch: '#0c0f14', vip: true },
   { key: 'candy', lightSwatch: '#fdf0f7', darkSwatch: '#1c0d18' },
   { key: 'coffee', lightSwatch: '#f6f1ea', darkSwatch: '#181009' },
   { key: 'sand', lightSwatch: '#faf5ec', darkSwatch: '#1c180e' },
   { key: 'lavender', lightSwatch: '#f5f2fb', darkSwatch: '#161226' },
-  { key: 'mint', lightSwatch: '#effaf4', darkSwatch: '#0c1c14' },
   { key: 'slate', lightSwatch: '#f3f5f8', darkSwatch: '#10141c' },
   // v2.79.0: temas do xcoder (Acode fork) — swatches tirados das próprias paletas
   { key: 'xcoder', lightSwatch: '#f0eff7', darkSwatch: '#2c2a3e' },
-  { key: 'aurora', lightSwatch: '#ebf5f4', darkSwatch: '#112832' },
-  { key: 'nord', lightSwatch: '#eceff4', darkSwatch: '#2e3440' },
+  { key: 'aurora', lightSwatch: '#ebf5f4', darkSwatch: '#112832', vip: true },
+  { key: 'nord', lightSwatch: '#eceff4', darkSwatch: '#2e3440', vip: true },
   { key: 'matcha', lightSwatch: '#f0f6ee', darkSwatch: '#16221d' },
   { key: 'mocha', lightSwatch: '#f6f0ea', darkSwatch: '#2b201a' },
   { key: 'sakura', lightSwatch: '#f8eaf0', darkSwatch: '#1e161b' },
   // v2.80.0: coleção COMPLETA do xcoder (28 paletas reais — system/custom não
-  // se aplicam: o Modo e o Destaque já fazem isso) + swatches atualizados dos
-  // 5 looks que passaram a usar paletas autênticas (oled/ocean/neon/sunset/mint)
+  // se aplicam: o Modo e o Destaque já fazem isso); oled/ocean/neon/sunset/mint
+  // com as paletas AUTÊNTICAS (as aproximações antigas foram removidas na
+  // v2.81.0 — estavam duplicadas nesta lista)
   { key: 'oled', lightSwatch: '#ffffff', darkSwatch: '#000000' },
   { key: 'ocean', lightSwatch: 'rgb(238, 238, 244)', darkSwatch: 'rgb(32, 32, 44)' },
-  { key: 'neon', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(15, 15, 17)' },
+  { key: 'neon', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(15, 15, 17)', vip: true },
   { key: 'sunset', lightSwatch: 'rgb(255, 251, 247)', darkSwatch: 'rgb(36, 28, 20)' },
   { key: 'mint', lightSwatch: 'rgb(250, 253, 252)', darkSwatch: 'rgb(20, 36, 31)' },
   { key: 'dark', lightSwatch: 'rgb(239, 241, 243)', darkSwatch: 'rgb(35, 39, 42)' },
   { key: 'light', lightSwatch: 'rgb(255, 255, 255)', darkSwatch: 'rgb(28, 28, 28)' },
   { key: 'glass', lightSwatch: 'rgb(255, 255, 255)', darkSwatch: 'rgb(28, 28, 28)' },
-  { key: 'glass-dark', lightSwatch: 'rgb(238, 238, 244)', darkSwatch: 'rgb(24, 24, 32)' },
+  { key: 'glass-dark', lightSwatch: 'rgb(238, 238, 244)', darkSwatch: 'rgb(24, 24, 32)', vip: true },
   { key: 'bump', lightSwatch: 'rgb(237, 239, 245)', darkSwatch: 'rgb(36, 40, 52)' },
-  { key: 'bling', lightSwatch: 'rgb(238, 235, 247)', darkSwatch: 'rgb(25, 20, 40)' },
-  { key: 'moon', lightSwatch: 'rgb(236, 240, 246)', darkSwatch: 'rgb(26, 32, 42)' },
+  { key: 'bling', lightSwatch: 'rgb(238, 235, 247)', darkSwatch: 'rgb(25, 20, 40)', vip: true },
+  { key: 'moon', lightSwatch: 'rgb(236, 240, 246)', darkSwatch: 'rgb(26, 32, 42)', vip: true },
   { key: 'atticus', lightSwatch: 'rgb(242, 241, 239)', darkSwatch: 'rgb(38, 36, 33)' },
   { key: 'tomyris', lightSwatch: 'rgb(247, 235, 243)', darkSwatch: 'rgb(32, 18, 28)' },
   { key: 'menes', lightSwatch: 'rgb(237, 240, 245)', darkSwatch: 'rgb(28, 32, 40)' },
-  { key: 'obsidian', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(28, 27, 31)' },
+  { key: 'obsidian', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(28, 27, 31)', vip: true },
   { key: 'ember', lightSwatch: 'rgb(246, 239, 236)', darkSwatch: 'rgb(32, 24, 20)' },
   { key: 'dusk', lightSwatch: 'rgb(237, 235, 247)', darkSwatch: 'rgb(20, 18, 35)' },
   { key: 'carbon', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(22, 22, 24)' },
   { key: 'sandstone', lightSwatch: 'rgb(252, 248, 242)', darkSwatch: 'rgb(36, 30, 20)' },
-  { key: 'blossom', lightSwatch: 'rgb(254, 250, 251)', darkSwatch: 'rgb(36, 20, 24)' },
-  { key: 'legacy', lightSwatch: 'rgb(235, 235, 247)', darkSwatch: 'rgb(153, 153, 255)' },
+  { key: 'blossom', lightSwatch: 'rgb(254, 250, 251)', darkSwatch: 'rgb(36, 20, 24)', vip: true },
+  { key: 'legacy', lightSwatch: 'rgb(235, 235, 247)', darkSwatch: 'rgb(153, 153, 255)', vip: true },
 ]
 
 /** v2.79.0: fontes do texto — 'default' = pilha do sistema (como sempre foi).
@@ -96,18 +101,20 @@ export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[
  *  Roboto Mono) — ideais para os editores de conteúdo; fontes PERSONALIZADAS
  *  (upload do utilizador) não estão aqui: têm registo próprio em
  *  src/lib/custom-fonts.ts e entram na lista dinamicamente. */
-export const FONTS: { key: ThemeFont; label: string; stack: string }[] = [
+/** v2.81.0: `vip: true` = fonte exclusiva para membros VIP; as PERSONALIZADAS
+ *  (fora desta lista) e a Padrão são sempre livres. */
+export const FONTS: { key: ThemeFont; label: string; stack: string; vip?: boolean }[] = [
   { key: 'default', label: 'System', stack: "ui-sans-serif, system-ui, sans-serif" },
   { key: 'inter', label: 'Inter', stack: "'Inter', sans-serif" },
   { key: 'roboto', label: 'Roboto', stack: "'Roboto', sans-serif" },
   { key: 'poppins', label: 'Poppins', stack: "'Poppins', sans-serif" },
-  { key: 'montserrat', label: 'Montserrat', stack: "'Montserrat', sans-serif" },
+  { key: 'montserrat', label: 'Montserrat', stack: "'Montserrat', sans-serif", vip: true },
   { key: 'nunito', label: 'Nunito', stack: "'Nunito', sans-serif" },
   { key: 'opensans', label: 'Open Sans', stack: "'Open Sans', sans-serif" },
-  { key: 'merriweather', label: 'Merriweather', stack: "'Merriweather', serif" },
+  { key: 'merriweather', label: 'Merriweather', stack: "'Merriweather', serif", vip: true },
   { key: 'lora', label: 'Lora', stack: "'Lora', serif" },
-  { key: 'firacode', label: 'Fira Code', stack: "'Fira Code', ui-monospace, monospace" },
-  { key: 'jetbrains', label: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace" },
+  { key: 'firacode', label: 'Fira Code', stack: "'Fira Code', ui-monospace, monospace", vip: true },
+  { key: 'jetbrains', label: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace", vip: true },
   { key: 'robotomono', label: 'Roboto Mono', stack: "'Roboto Mono', ui-monospace, monospace" },
 ]
 
@@ -119,6 +126,16 @@ export function fontStackFor(choice: FontChoice): string {
   const builtin = FONTS.find((f) => f.key === choice)
   if (builtin) return builtin.stack
   return `"${choice}", ui-sans-serif, system-ui, sans-serif`
+}
+
+/** v2.81.0: o ambiente é exclusivo VIP? */
+export function isVipLook(l: ThemeLook): boolean {
+  return !!LOOKS.find((x) => x.key === l)?.vip
+}
+
+/** v2.81.0: a fonte é exclusiva VIP? (personalizadas e Padrão → sempre false) */
+export function isVipFont(f: FontChoice): boolean {
+  return !!FONTS.find((x) => x.key === f)?.vip
 }
 
 interface ThemeCtx {

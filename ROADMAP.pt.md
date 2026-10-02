@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.81.0 — VIP: ambientes e fontes exclusivos ✅
+- 10 ambientes VIP (Aurora, Nord, Glass Dark, Moon, Obsidian, Néon, Cyberpunk, Bling, Blossom, Legacy) + 4 fontes VIP (Montserrat, Merriweather, Fira Code, JetBrains Mono) — 28 ambientes e 8 fontes continuam free
+- Coroa + selo VIP nos seletores; não-VIP vê o diálogo «Tornar-se VIP» (→ página premium); VIP expirado repõe as escolhas gratuitas automaticamente
+- Corrigida a duplicação de oled/oceano/néon/pôr-do-sol/menta na lista de ambientes (38 únicos)
+
 ### v2.80.0 — Todos os temas do xcoder + gestor de fontes (lógicas completas) (2026-10-02)
 - +17 ambientes do carsaimz/xcoder (Acode Dark/Light, Glass, Glass Dark, Bump, Bling, Moon, Atticus, Tomyris, Menes, Obsidian, Ember, Dusk, Carbon, Sandstone, Blossom, Legacy) — 38 no total; OLED/Oceano/Néon/Pôr-do-sol/Menta com paletas autênticas
 - Secção «Fonte» = port do fontManager do xcoder: busca, preview ao vivo, badges, diálogo de destino (site/editores/ambos), adicionar fonte própria (.ttf/.otf/.woff → IndexedDB) e apagar com restauro

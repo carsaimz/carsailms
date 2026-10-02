@@ -1,3 +1,13 @@
+## [v2.81.0] — 2026-10-02
+
+### Adicionado — VIP: ambientes e fontes exclusivos (pelo menos 2 free)
+- feat: **"selecione algumas fontes e temas só para VIP (pelo menos 2 podem ser free)"** — 10 ambientes passam a ser EXCLUSIVOS VIP (**Aurora**, **Nord**, **Glass Dark**, **Moon**, **Obsidian**, **Néon**, **Cyberpunk**, **Bling**, **Blossom**, **Legacy**) e 4 fontes (**Montserrat**, **Merriweather**, **Fira Code**, **JetBrains Mono**); os restantes **28 ambientes** e **8 fontes** (incluindo a Padrão e as personalizadas) continuam GRÁTIS para todos
+- nos seletores, os itens VIP mostram coroa + selo dourado «VIP»; quem não é VIP e clica vê o diálogo **«Tornar-se VIP»** — o botão leva à página premium
+- mesma régua da loja: estado VIP = `vip_until` válido (my_cosmetics); se o VIP expira, as escolhas exclusivas guardadas voltam automaticamente ao padrão gratuito (com aviso) ao abrir a tela de personalização
+- atalho rápido do cabeçalho: clicar num ambiente VIP sem ser VIP abre a tela de personalização, onde estão os selos e o CTA
+- CORREÇÃO: oled/oceano/néon/pôr-do-sol/menta apareciam DUPLICADOS na lista de ambientes (entrada antiga + autêntica da v2.80.0, 43 cartões com chaves repetidas) — agora são 38 ambientes únicos
+- i18n: 6 chaves (th.vipCta/vipCtaHint/vipLookLockHint/vipFontLockHint/vipResetToast/fontSubVip) ×8 línguas
+
 ## [v2.80.0] — 2026-10-02
 
 ### Adicionado — coleção COMPLETA dos temas do xcoder + gestor de fontes com as lógicas deles

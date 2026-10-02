@@ -2,16 +2,19 @@
 // v2.18: secção "Ambiente" — temas que mudam também o fundo da aplicação.
 // v2.79.0: item «Personalizar aparência» abre a tela completa (appearance-screen) —
 // modo + 21 ambientes + destaque + FONTE do texto, num só lugar.
+// v2.81.0: ambientes VIP — coroa no canto do swatch; não-VIP que clique num
+// exclusivo é levado à tela de personalização, onde vê o selo VIP e o CTA
+// «Tornar-se VIP» (estado via useVipState, carregado ao abrir o menu).
 'use client'
 import React, { useState } from 'react'
-import { Sun, Moon, Monitor, Check, Settings2 } from 'lucide-react'
+import { Sun, Moon, Monitor, Check, Settings2, Crown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useTheme, ACCENTS, LOOKS, type ThemeMode } from '@/components/theme-provider'
-import { AppearanceScreen } from '@/components/appearance-screen'
+import { AppearanceScreen, useVipState } from '@/components/appearance-screen'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -20,6 +23,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { mode, accent, look, setMode, setAccent, setLook } = useTheme()
   // v2.79.0: tela completa de personalização
   const [customize, setCustomize] = useState(false)
+  // v2.81.0: estado VIP — carregado quando o menu abre (mesma régua da loja)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const isVip = useVipState(menuOpen)
 
   const modes: { key: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'light', label: t('th.light'), Icon: Sun },
@@ -28,7 +34,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   ]
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size={compact ? 'icon' : 'sm'} aria-label={t('th.title')} title={t('th.title')}>
           <Sun className="w-5 h-5 dark:hidden" />
@@ -58,13 +64,21 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         <DropdownMenuLabel>{t('th.look')}</DropdownMenuLabel>
         <div className="grid grid-cols-6 gap-1.5 px-2 pb-2 pt-0.5" data-testid="theme-looks">
           {LOOKS.map((l) => (
-            <button key={l.key} onClick={() => setLook(l.key)} title={t(`th.look_${l.key}`)} aria-label={t(`th.look_${l.key}`)}
-              className={cn('h-7 rounded-lg border-2 overflow-hidden transition-transform hover:scale-105',
-                look === l.key ? 'border-foreground/70' : 'border-transparent')}>
-              <span className="flex h-full w-full">
+            <button key={l.key}
+              onClick={() => {
+                // v2.81.0: exclusivo VIP bloqueado no atalho — a tela completa mostra o selo e o CTA
+                if (l.vip && isVip === false) { setTimeout(() => setCustomize(true), 10); return }
+                setLook(l.key)
+              }}
+              title={l.vip ? `${t(`th.look_${l.key}`)} — VIP` : t(`th.look_${l.key}`)}
+              aria-label={t(`th.look_${l.key}`)}
+              className={cn('relative h-7 rounded-lg border-2 transition-transform hover:scale-105',
+                look === l.key ? 'border-foreground/70' : l.vip ? 'border-amber-400/50' : 'border-transparent')}>
+              <span className="flex h-full w-full overflow-hidden rounded-md">
                 <span className="h-full w-1/2" style={{ backgroundColor: l.lightSwatch }} />
                 <span className="h-full w-1/2" style={{ backgroundColor: l.darkSwatch }} />
               </span>
+              {l.vip && <Crown className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-background p-px text-amber-500" />}
             </button>
           ))}
         </div>

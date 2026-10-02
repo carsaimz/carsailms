@@ -1,3 +1,13 @@
+## [v2.81.0] — 2026-10-02
+
+### Added — VIP: exclusive themes and fonts (at least 2 free)
+- feat: **"select some fonts and themes VIP-only (at least 2 can be free)"** — 10 environments become VIP EXCLUSIVE (**Aurora**, **Nord**, **Glass Dark**, **Moon**, **Obsidian**, **Neon**, **Cyberpunk**, **Bling**, **Blossom**, **Legacy**) and 4 fonts (**Montserrat**, **Merriweather**, **Fira Code**, **JetBrains Mono**); the other **28 environments** and **8 fonts** (including System default and custom ones) stay FREE for everyone
+- selectors show crown + golden «VIP» chip on exclusive items; non-VIP clicks open the **"Become a VIP"** dialog — the button leads to the premium page
+- same rule as the shop: VIP state = valid `vip_until` (my_cosmetics); if VIP expires, saved exclusive choices automatically return to the free defaults (with a notice) when the appearance screen opens
+- header quick shortcut: clicking a VIP theme as non-VIP opens the full customization screen, where the chips and CTA live
+- FIX: oled/ocean/neon/sunset/mint appeared DUPLICATED in the environment list (old entry + authentic one from v2.80.0, 43 cards with repeated keys) — now 38 unique environments
+- i18n: 6 keys (th.vipCta/vipCtaHint/vipLookLockHint/vipFontLockHint/vipResetToast/fontSubVip) ×8 languages
+
 ## [v2.80.0] — 2026-10-02
 
 ### Added — complete xcoder theme collection + font manager with its logic

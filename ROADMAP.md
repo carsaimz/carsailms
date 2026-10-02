@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.81.0 — VIP: exclusive themes and fonts ✅
+- 10 VIP environments (Aurora, Nord, Glass Dark, Moon, Obsidian, Neon, Cyberpunk, Bling, Blossom, Legacy) + 4 VIP fonts (Montserrat, Merriweather, Fira Code, JetBrains Mono) — 28 environments and 8 fonts stay free
+- Crown + VIP chip in the selectors; non-VIP sees the "Become a VIP" dialog (→ premium page); expired VIP automatically restores the free choices
+- Fixed duplication of oled/ocean/neon/sunset/mint in the environment list (38 unique)
+
 ### v2.80.0 — All xcoder themes + font manager (full logic) ✅
 - +17 environments from carsaimz/xcoder (Acode Dark/Light, Glass, Glass Dark, Bump, Bling, Moon, Atticus, Tomyris, Menes, Obsidian, Ember, Dusk, Carbon, Sandstone, Blossom, Legacy) — 38 total; OLED/Ocean/Neon/Sunset/Mint with authentic palettes
 - «Font» section = port of the xcoder fontManager: search, live preview, badges, target dialog (site/editors/both), add your own font (.ttf/.otf/.woff → IndexedDB) and delete with restore
