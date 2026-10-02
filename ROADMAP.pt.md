@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.83.0 — camada de cartões dos ambientes ✅
+- Os 38 ambientes (+ Clássico) ganham superfície própria nos cartões/popovers/diálogos NOS DOIS MODOS — cartões elevados e tingidos com a matiz do ambiente (a causa-raiz era --card = --background nos escuros); sombras de assinatura também nos claros
+
 ### v2.82.1 — hotfix: paletas escuras dos ambientes preservadas ✅
 - Regras claras da identidade visual passam a :not(.dark) — néon escuro volta ao texto ciano autêntico e OLED escuro deixa de receber texto preto (ilegível)
 

@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.83.0 — environment card layer ✅
+- All 38 environments (+ Classic) get their own surface on cards/popovers/dialogs in BOTH modes — cards are lifted and tinted with the environment hue (root cause was --card = --background on dark looks); signature glows now exist in light mode too
+
 ### v2.82.1 — hotfix: dark palettes of environments preserved ✅
 - Light identity rules now use :not(.dark) — dark Neon is back to its authentic cyan text and dark OLED no longer gets black-on-black text
 

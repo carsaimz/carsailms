@@ -1,3 +1,14 @@
+## [v2.83.0] — 2026-10-02
+
+### Adicionado — os ambientes aplicam-se AGORA às cartões, no modo escuro e nos diálogos
+- pedido do dono: "Continue, melhore ambientes (devem aplicar-se nas cards, no modo escuro, etc.)"
+- CAUSA-RAIZ: os blocos originais dos ambientes ESCUROS definiam `--card` IGUAL a `--background` (ex.: Oceano escuro = rgb(32,32,44) nos dois) — os cartões desapareciam na página; nos claros a diferença era ~3% de branco. Agora CADA um dos 38 ambientes (+ o Clássico) tem uma CAMADA DE SUPERFÍCIE própria derivada do seu próprio fundo com `color-mix` (mais claros nos modos claros, ELEVADOS ~12% nos escuros) e um toque da matiz de identidade (`--look-hue`) — os cartões distinguem-se SEMPRE do fundo, nos DOIS modos
+- A camada aplica-se a: cartões (`bg-card`), dropdowns/popovers/selects/command (`bg-popover`) e DIÁLOGOS/SHEETS (nova regra que liga `dialog-content`/`alert-dialog-content`/`sheet-content` à camada sólida `--popover` — os diálogos de glass ficam quase opacos para o texto continuar legível)
+- SOMBRA/BRILHO de assinatura nos cartões NOS DOIS MODOS (a v2.82.0 só tinha escuros): cada ambiente tem um brilho suave da sua matiz; as assinaturas fortes mantêm-se (néon ciano+rosa, cyberpunk amarelo, bling/obsidian dourado, aurora, legacy, moon, tomyris, dusk, ember, sakura, mocha, matcha, sandstone, glass-dark)
+- AUTENTICIDADE preservada: OLED mantém cartões PRETO PURO/BRANCO PURO com anel azul; néon escuro = cartão ameixa com brilho rosa + anel ciano; glass/glass-dark mantêm cartões translúcidos; Clássico fica SUBTIL (toque de vermelho da marca a 3%) porque é o padrão de todos
+- Lição da v2.82.1 respeitada: TODAS as regras claras usam `:root:not(.dark)[data-look=…]` — as paletas escuras autênticas intatas
+- Validado no navegador: 9 ambientes medidos por estilo computado (ocean/neon/cream/classic/nord/legacy/oled/cyberpunk/glass × claro e escuro) — `--card` resolvido distinto do fundo em TODOS; capturas de ecrã de néon escuro, oceano escuro e creme claro confirmam a identidade visual
+
 ## [v2.82.1] — 2026-10-02
 
 ### Corrigido — as paletas escuras dos ambientes já não são esmagadas pelas claras

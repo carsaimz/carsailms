@@ -1,3 +1,14 @@
+## [v2.83.0] — 2026-10-02
+
+### Added — environments NOW apply to cards, dark mode and dialogs
+- owner request: "Continue, melhore ambientes (devem aplicar-se nas cards, no modo escuro, etc.)"
+- ROOT CAUSE: the original DARK look blocks set `--card` EQUAL to `--background` (e.g. dark Ocean = rgb(32,32,44) for both) — cards vanished into the page; light looks differed by only ~3% white. Now EACH of the 38 environments (+ Classic) has its own SURFACE LAYER derived from its own background via `color-mix` (brighter in light mode, LIFTED ~12% in dark) with a touch of its identity hue (`--look-hue`) — cards always stand out from the page, in BOTH modes
+- The layer covers: cards (`bg-card`), dropdowns/popovers/selects/command (`bg-popover`) and DIALOGS/SHEETS (new rule binding `dialog-content`/`alert-dialog-content`/`sheet-content` to the solid `--popover` layer — glass dialogs become near-opaque so text stays readable)
+- SIGNATURE glow/shadow on cards in BOTH modes (v2.82.0 only had dark): each environment gets a soft glow in its hue; strong signatures kept (neon cyan+pink, cyberpunk yellow, bling/obsidian gold, aurora, legacy, moon, tomyris, dusk, ember, sakura, mocha, matcha, sandstone, glass-dark)
+- AUTHENTICITY preserved: OLED keeps PURE BLACK/PURE WHITE cards with blue ring; dark Neon = plum card with pink glow + cyan ring; glass/glass-dark keep translucent cards; Classic stays SUBTLE (3% brand red touch) because it is everyone's default
+- v2.82.1 lesson respected: ALL light rules use `:root:not(.dark)[data-look=…]` — authentic dark palettes untouched
+- Browser-verified: 9 environments measured via computed styles (ocean/neon/cream/classic/nord/legacy/oled/cyberpunk/glass × light and dark) — resolved `--card` distinct from background in ALL; screenshots of dark Neon, dark Ocean and light Cream confirm the visual identity
+
 ## [v2.82.1] — 2026-10-02
 
 ### Fixed — dark palettes of environments are no longer crushed by the light ones

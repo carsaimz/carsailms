@@ -618,3 +618,248 @@ pre {
 :root:not(.dark)[data-look="glass-dark"] [data-slot="card"] { background-color: rgb(255 255 255 / 0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .dark[data-look="glass-dark"] [data-slot="card"] { background-color: rgb(28 27 38 / 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.18), 0 0 20px rgba(99, 102, 241, 0.08); }
 /* ═══ fim: [LOOK-IDENTITY-V282] ══════════════════════════════════════════════ */
+
+
+
+/* ═══ v2.83.0: Camada de cartões dos ambientes — [LOOK-CARDS-V283] ═══════
+
+   Pedido do dono: os ambientes DEVEM aplicar-se nas cartões e no modo escuro.
+   Raiz: os looks escuros originais punham --card = --background (cartões
+   invisíveis na página). Aqui, cada ambiente ganha uma camada de superfície
+   própria (cartões + popovers/dropdowns/selects + diálogos) e uma sombra de
+   assinatura NOS DOIS MODOS, com a matiz de identidade --look-hue.
+   As paletas escuras autênticas ficam intactas (regras claras = :not(.dark)). */
+
+/* — Diálogos e sheets usam a camada de elevação SÓLIDA (popover) — os cartões
+   de glass ficam translúcidos, mas um diálogo tem de manter o texto legível — */
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"] { background-color: var(--popover); }
+
+/* classic — camada de cartões com a matiz do ambiente */
+:root:not([data-look]):not(.dark) { --look-hue: rgb(220, 38, 38); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 78%, white), var(--look-hue) 3%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 78%, white), var(--look-hue) 3%); }
+.dark:not([data-look]) { --look-hue: rgb(220, 38, 38); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 3%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 3%); }
+:root:not([data-look]):not(.dark) [data-slot="card"] { box-shadow: 0 1px 2px rgb(220 38 38 / 0.08), 0 4px 16px rgb(220 38 38 / 0.06); }
+.dark:not([data-look]) [data-slot="card"] { box-shadow: 0 0 0 1px rgb(220 38 38 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(220 38 38 / 0.07); }
+
+/* cream — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cream"] { --look-hue: rgb(180, 140, 80); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="cream"] { --look-hue: rgb(180, 140, 80); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="cream"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(180 140 80 / 0.08), 0 4px 16px rgb(180 140 80 / 0.06); }
+.dark[data-look="cream"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(180 140 80 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(180 140 80 / 0.07); }
+
+/* forest — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="forest"] { --look-hue: rgb(34, 120, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="forest"] { --look-hue: rgb(34, 120, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="forest"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(34 120 70 / 0.08), 0 4px 16px rgb(34 120 70 / 0.06); }
+.dark[data-look="forest"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(34 120 70 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(34 120 70 / 0.07); }
+
+/* cherry — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cherry"] { --look-hue: rgb(200, 30, 45); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="cherry"] { --look-hue: rgb(200, 30, 45); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="cherry"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(200 30 45 / 0.08), 0 4px 16px rgb(200 30 45 / 0.06); }
+.dark[data-look="cherry"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(200 30 45 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(200 30 45 / 0.07); }
+
+/* cyberpunk — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cyberpunk"] { --look-hue: rgb(245, 197, 24); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 74%, white), var(--look-hue) 4%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 74%, white), var(--look-hue) 4%); }
+.dark[data-look="cyberpunk"] { --look-hue: rgb(245, 197, 24); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 4%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 4%); }
+:root:not(.dark)[data-look="cyberpunk"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(245 197 24 / 0.08), 0 4px 16px rgb(245 197 24 / 0.06); }
+.dark[data-look="cyberpunk"] [data-slot="card"] { box-shadow: 0 0 0 1px oklch(0.85 0.12 100 / 0.2), 0 0 20px oklch(0.86 0.18 100 / 0.09); }
+
+/* candy — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="candy"] { --look-hue: rgb(236, 72, 153); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="candy"] { --look-hue: rgb(236, 72, 153); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="candy"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(236 72 153 / 0.08), 0 4px 16px rgb(236 72 153 / 0.06); }
+.dark[data-look="candy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(236 72 153 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(236 72 153 / 0.07); }
+
+/* coffee — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="coffee"] { --look-hue: rgb(160, 110, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="coffee"] { --look-hue: rgb(160, 110, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="coffee"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(160 110 60 / 0.08), 0 4px 16px rgb(160 110 60 / 0.06); }
+.dark[data-look="coffee"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(160 110 60 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(160 110 60 / 0.07); }
+
+/* sand — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sand"] { --look-hue: rgb(202, 138, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sand"] { --look-hue: rgb(202, 138, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sand"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(202 138 90 / 0.08), 0 4px 16px rgb(202 138 90 / 0.06); }
+.dark[data-look="sand"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(202 138 90 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(202 138 90 / 0.07); }
+
+/* lavender — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="lavender"] { --look-hue: rgb(150, 100, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="lavender"] { --look-hue: rgb(150, 100, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="lavender"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(150 100 220 / 0.08), 0 4px 16px rgb(150 100 220 / 0.06); }
+.dark[data-look="lavender"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(150 100 220 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(150 100 220 / 0.07); }
+
+/* slate — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="slate"] { --look-hue: rgb(100, 116, 160); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="slate"] { --look-hue: rgb(100, 116, 160); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="slate"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(100 116 160 / 0.08), 0 4px 16px rgb(100 116 160 / 0.06); }
+.dark[data-look="slate"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(100 116 160 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(100 116 160 / 0.07); }
+
+/* xcoder — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="xcoder"] { --look-hue: rgb(99, 102, 241); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="xcoder"] { --look-hue: rgb(99, 102, 241); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="xcoder"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(99 102 241 / 0.08), 0 4px 16px rgb(99 102 241 / 0.06); }
+.dark[data-look="xcoder"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(99 102 241 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(99 102 241 / 0.07); }
+
+/* aurora — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="aurora"] { --look-hue: rgb(45, 220, 180); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="aurora"] { --look-hue: rgb(45, 220, 180); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="aurora"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(45 220 180 / 0.08), 0 4px 16px rgb(45 220 180 / 0.06); }
+.dark[data-look="aurora"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(45, 220, 180, 0.14), 0 0 20px rgba(45, 220, 180, 0.08); }
+
+/* nord — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="nord"] { --look-hue: rgb(136, 192, 208); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="nord"] { --look-hue: rgb(136, 192, 208); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="nord"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(136 192 208 / 0.08), 0 4px 16px rgb(136 192 208 / 0.06); }
+.dark[data-look="nord"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(136 192 208 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(136 192 208 / 0.07); }
+
+/* matcha — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="matcha"] { --look-hue: rgb(140, 200, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="matcha"] { --look-hue: rgb(140, 200, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="matcha"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(140 200 100 / 0.08), 0 4px 16px rgb(140 200 100 / 0.06); }
+.dark[data-look="matcha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(140, 200, 100, 0.15), 0 0 16px rgba(140, 200, 100, 0.06); }
+
+/* mocha — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="mocha"] { --look-hue: rgb(230, 150, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="mocha"] { --look-hue: rgb(230, 150, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="mocha"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(230 150 90 / 0.08), 0 4px 16px rgb(230 150 90 / 0.06); }
+.dark[data-look="mocha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(230, 150, 90, 0.15), 0 0 16px rgba(230, 150, 90, 0.06); }
+
+/* sakura — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sakura"] { --look-hue: rgb(225, 95, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sakura"] { --look-hue: rgb(225, 95, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sakura"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(225 95 145 / 0.08), 0 4px 16px rgb(225 95 145 / 0.06); }
+.dark[data-look="sakura"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(225, 95, 145, 0.15), 0 0 18px rgba(225, 95, 145, 0.06); }
+
+/* oled — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="oled"] { --look-hue: rgb(0, 122, 255); --card: rgb(255, 255, 255); --popover: rgb(255, 255, 255); }
+.dark[data-look="oled"] { --look-hue: rgb(0, 122, 255); --card: rgb(0, 0, 0); --popover: rgb(0, 0, 0); }
+:root:not(.dark)[data-look="oled"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(0 122 255 / 0.08), 0 4px 16px rgb(0 122 255 / 0.06); }
+.dark[data-look="oled"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(0 122 255 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(0 122 255 / 0.07); }
+
+/* ocean — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="ocean"] { --look-hue: rgb(51, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="ocean"] { --look-hue: rgb(51, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="ocean"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(51 153 255 / 0.08), 0 4px 16px rgb(51 153 255 / 0.06); }
+.dark[data-look="ocean"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(51 153 255 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(51 153 255 / 0.07); }
+
+/* neon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="neon"] { --look-hue: rgb(255, 20, 147); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="neon"] { --look-hue: rgb(255, 20, 147); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 92%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 92%, white), var(--look-hue) 5%); }
+:root:not(.dark)[data-look="neon"] [data-slot="card"] { box-shadow: 0 1px 10px rgb(255 20 147 / 0.09), 0 0 2px rgb(255 20 147 / 0.25); }
+.dark[data-look="neon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(10 255 200 / 0.12), 0 0 24px rgb(255 20 147 / 0.1), 0 0 64px rgb(255 20 147 / 0.05); }
+
+/* sunset — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sunset"] { --look-hue: rgb(234, 88, 12); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sunset"] { --look-hue: rgb(234, 88, 12); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sunset"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(234 88 12 / 0.08), 0 4px 16px rgb(234 88 12 / 0.06); }
+.dark[data-look="sunset"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(234 88 12 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(234 88 12 / 0.07); }
+
+/* mint — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="mint"] { --look-hue: rgb(16, 185, 129); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="mint"] { --look-hue: rgb(16, 185, 129); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="mint"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(16 185 129 / 0.08), 0 4px 16px rgb(16 185 129 / 0.06); }
+.dark[data-look="mint"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(16 185 129 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(16 185 129 / 0.07); }
+
+/* dark — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="dark"] { --look-hue: rgb(66, 133, 244); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="dark"] { --look-hue: rgb(66, 133, 244); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="dark"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(66 133 244 / 0.08), 0 4px 16px rgb(66 133 244 / 0.06); }
+.dark[data-look="dark"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(66 133 244 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(66 133 244 / 0.07); }
+
+/* light — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="light"] { --look-hue: rgb(100, 116, 139); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="light"] { --look-hue: rgb(100, 116, 139); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="light"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(100 116 139 / 0.08), 0 4px 16px rgb(100 116 139 / 0.06); }
+.dark[data-look="light"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(100 116 139 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(100 116 139 / 0.07); }
+
+/* glass — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="glass"] { --look-hue: rgb(99, 102, 241); --card: rgba(255, 255, 255, 0.72); --popover: rgba(255, 255, 255, 0.94); }
+.dark[data-look="glass"] { --look-hue: rgb(99, 102, 241); --card: rgba(28, 30, 38, 0.6); --popover: rgba(28, 30, 38, 0.94); }
+:root:not(.dark)[data-look="glass"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(99 102 241 / 0.08), 0 4px 16px rgb(99 102 241 / 0.06); }
+.dark[data-look="glass"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(99 102 241 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(99 102 241 / 0.07); }
+
+/* glass-dark — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="glass-dark"] { --look-hue: rgb(129, 140, 248); --card: rgba(255, 255, 255, 0.66); --popover: rgba(255, 255, 255, 0.94); }
+.dark[data-look="glass-dark"] { --look-hue: rgb(129, 140, 248); --card: rgba(26, 25, 35, 0.62); --popover: rgba(26, 25, 35, 0.94); }
+:root:not(.dark)[data-look="glass-dark"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(129 140 248 / 0.08), 0 4px 16px rgb(129 140 248 / 0.06); }
+.dark[data-look="glass-dark"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.18), 0 0 20px rgba(99, 102, 241, 0.08); }
+
+/* bump — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="bump"] { --look-hue: rgb(235, 80, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="bump"] { --look-hue: rgb(235, 80, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="bump"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(235 80 100 / 0.08), 0 4px 16px rgb(235 80 100 / 0.06); }
+.dark[data-look="bump"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(235 80 100 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(235 80 100 / 0.07); }
+
+/* bling — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="bling"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="bling"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="bling"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(212 175 55 / 0.08), 0 4px 16px rgb(212 175 55 / 0.06); }
+.dark[data-look="bling"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.18), 0 0 22px rgba(212, 175, 55, 0.09); }
+
+/* moon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="moon"] { --look-hue: rgb(0, 188, 194); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="moon"] { --look-hue: rgb(0, 188, 194); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="moon"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(0 188 194 / 0.08), 0 4px 16px rgb(0 188 194 / 0.06); }
+.dark[data-look="moon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(0, 188, 194, 0.15), 0 0 18px rgba(0, 188, 194, 0.07); }
+
+/* atticus — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="atticus"] { --look-hue: rgb(190, 160, 110); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="atticus"] { --look-hue: rgb(190, 160, 110); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="atticus"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(190 160 110 / 0.08), 0 4px 16px rgb(190 160 110 / 0.06); }
+.dark[data-look="atticus"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(190 160 110 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(190 160 110 / 0.07); }
+
+/* tomyris — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="tomyris"] { --look-hue: rgb(232, 75, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="tomyris"] { --look-hue: rgb(232, 75, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="tomyris"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(232 75 145 / 0.08), 0 4px 16px rgb(232 75 145 / 0.06); }
+.dark[data-look="tomyris"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(232, 75, 145, 0.16), 0 0 18px rgba(232, 75, 145, 0.07); }
+
+/* menes — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="menes"] { --look-hue: rgb(200, 160, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="menes"] { --look-hue: rgb(200, 160, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="menes"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(200 160 60 / 0.08), 0 4px 16px rgb(200 160 60 / 0.06); }
+.dark[data-look="menes"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(200 160 60 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(200 160 60 / 0.07); }
+
+/* obsidian — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="obsidian"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="obsidian"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="obsidian"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(212 175 55 / 0.08), 0 4px 16px rgb(212 175 55 / 0.06); }
+.dark[data-look="obsidian"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.15), 0 0 16px rgba(212, 175, 55, 0.06); }
+
+/* ember — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="ember"] { --look-hue: rgb(217, 130, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="ember"] { --look-hue: rgb(217, 130, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="ember"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(217 130 60 / 0.08), 0 4px 16px rgb(217 130 60 / 0.06); }
+.dark[data-look="ember"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(217, 130, 60, 0.18), 0 0 18px rgba(217, 130, 60, 0.08); }
+
+/* dusk — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="dusk"] { --look-hue: rgb(167, 105, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="dusk"] { --look-hue: rgb(167, 105, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="dusk"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(167 105 220 / 0.08), 0 4px 16px rgb(167 105 220 / 0.06); }
+.dark[data-look="dusk"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(167, 105, 220, 0.16), 0 0 18px rgba(167, 105, 220, 0.07); }
+
+/* carbon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="carbon"] { --look-hue: rgb(110, 120, 135); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="carbon"] { --look-hue: rgb(110, 120, 135); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="carbon"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(110 120 135 / 0.08), 0 4px 16px rgb(110 120 135 / 0.06); }
+.dark[data-look="carbon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(110 120 135 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(110 120 135 / 0.07); }
+
+/* sandstone — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sandstone"] { --look-hue: rgb(205, 108, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sandstone"] { --look-hue: rgb(205, 108, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sandstone"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(205 108 70 / 0.08), 0 4px 16px rgb(205 108 70 / 0.06); }
+.dark[data-look="sandstone"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(205, 108, 70, 0.16), 0 0 16px rgba(205, 108, 70, 0.06); }
+
+/* blossom — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="blossom"] { --look-hue: rgb(230, 110, 150); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="blossom"] { --look-hue: rgb(230, 110, 150); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="blossom"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(230 110 150 / 0.08), 0 4px 16px rgb(230 110 150 / 0.06); }
+.dark[data-look="blossom"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(230 110 150 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(230 110 150 / 0.07); }
+
+/* legacy — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="legacy"] { --look-hue: rgb(153, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 70%, white), var(--look-hue) 6%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 70%, white), var(--look-hue) 6%); }
+.dark[data-look="legacy"] { --look-hue: rgb(153, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="legacy"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(153 153 255 / 0.08), 0 4px 16px rgb(153 153 255 / 0.06); }
+.dark[data-look="legacy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(153, 153, 255, 0.25), 0 0 22px rgba(153, 153, 255, 0.12); }
+
+/* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
