@@ -10,13 +10,22 @@
 // completos trazidos do carsaimz/xcoder (fork do Acode): xcoder, aurora, nord,
 // matcha, mocha e sakura — paletas fiéis ao preInstalled.js (visual inteiro:
 // fundo, cartas, letras e destaque) + tela «Personalizar aparência».
+// v2.80.0: coleção COMPLETA do xcoder (pedido do dono: "Pegou só 6? Porque não
+// todos?") — +17 ambientes (dark, light, glass, glass-dark, bump, bling, moon,
+// atticus, tomyris, menes, obsidian, ember, dusk, carbon, sandstone, blossom,
+// legacy) e as paletas de oled/ocean/neon/sunset/mint passam a ser as autênticas.
+// FONTE: gestor de fontes do xcoder portado (pedido: "pegasse fontes e seu
+// layout de seleção, incluindo lógicas") — alvos «site» e «editores", +3 fontes
+// mono do bundle (Fira Code, JetBrains Mono, Roboto Mono) e fontes PERSONALIZADAS
+// do utilizador (ficheiro .ttf/.otf/.woff → IndexedDB + @font-face, ver
+// src/lib/custom-fonts.ts).
 'use client'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type ThemeAccent = 'carsai' | 'ocean' | 'forest' | 'royal' | 'mono' | 'rose' | 'gold' | 'teal' | 'sky' | 'magenta'
-export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry' | 'neon' | 'cyberpunk' | 'sunset' | 'candy' | 'coffee' | 'sand' | 'lavender' | 'mint' | 'slate' | 'xcoder' | 'aurora' | 'nord' | 'matcha' | 'mocha' | 'sakura'
-export type ThemeFont = 'default' | 'inter' | 'roboto' | 'poppins' | 'montserrat' | 'nunito' | 'opensans' | 'merriweather' | 'lora'
+export type ThemeLook = 'classic' | 'cream' | 'oled' | 'ocean' | 'forest' | 'cherry' | 'neon' | 'cyberpunk' | 'sunset' | 'candy' | 'coffee' | 'sand' | 'lavender' | 'mint' | 'slate' | 'xcoder' | 'aurora' | 'nord' | 'matcha' | 'mocha' | 'sakura' | 'dark' | 'light' | 'glass' | 'glass-dark' | 'bump' | 'bling' | 'moon' | 'atticus' | 'tomyris' | 'menes' | 'obsidian' | 'ember' | 'dusk' | 'carbon' | 'sandstone' | 'blossom' | 'legacy'
+export type ThemeFont = 'default' | 'inter' | 'roboto' | 'poppins' | 'montserrat' | 'nunito' | 'opensans' | 'merriweather' | 'lora' | 'firacode' | 'jetbrains' | 'robotomono'
 
 export const ACCENTS: { key: ThemeAccent; label: string; swatch: string }[] = [
   { key: 'carsai', label: 'Carsai Red', swatch: '#dc2626' },
@@ -55,9 +64,38 @@ export const LOOKS: { key: ThemeLook; lightSwatch: string; darkSwatch: string }[
   { key: 'matcha', lightSwatch: '#f0f6ee', darkSwatch: '#16221d' },
   { key: 'mocha', lightSwatch: '#f6f0ea', darkSwatch: '#2b201a' },
   { key: 'sakura', lightSwatch: '#f8eaf0', darkSwatch: '#1e161b' },
+  // v2.80.0: coleção COMPLETA do xcoder (28 paletas reais — system/custom não
+  // se aplicam: o Modo e o Destaque já fazem isso) + swatches atualizados dos
+  // 5 looks que passaram a usar paletas autênticas (oled/ocean/neon/sunset/mint)
+  { key: 'oled', lightSwatch: '#ffffff', darkSwatch: '#000000' },
+  { key: 'ocean', lightSwatch: 'rgb(238, 238, 244)', darkSwatch: 'rgb(32, 32, 44)' },
+  { key: 'neon', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(15, 15, 17)' },
+  { key: 'sunset', lightSwatch: 'rgb(255, 251, 247)', darkSwatch: 'rgb(36, 28, 20)' },
+  { key: 'mint', lightSwatch: 'rgb(250, 253, 252)', darkSwatch: 'rgb(20, 36, 31)' },
+  { key: 'dark', lightSwatch: 'rgb(239, 241, 243)', darkSwatch: 'rgb(35, 39, 42)' },
+  { key: 'light', lightSwatch: 'rgb(255, 255, 255)', darkSwatch: 'rgb(28, 28, 28)' },
+  { key: 'glass', lightSwatch: 'rgb(255, 255, 255)', darkSwatch: 'rgb(28, 28, 28)' },
+  { key: 'glass-dark', lightSwatch: 'rgb(238, 238, 244)', darkSwatch: 'rgb(24, 24, 32)' },
+  { key: 'bump', lightSwatch: 'rgb(237, 239, 245)', darkSwatch: 'rgb(36, 40, 52)' },
+  { key: 'bling', lightSwatch: 'rgb(238, 235, 247)', darkSwatch: 'rgb(25, 20, 40)' },
+  { key: 'moon', lightSwatch: 'rgb(236, 240, 246)', darkSwatch: 'rgb(26, 32, 42)' },
+  { key: 'atticus', lightSwatch: 'rgb(242, 241, 239)', darkSwatch: 'rgb(38, 36, 33)' },
+  { key: 'tomyris', lightSwatch: 'rgb(247, 235, 243)', darkSwatch: 'rgb(32, 18, 28)' },
+  { key: 'menes', lightSwatch: 'rgb(237, 240, 245)', darkSwatch: 'rgb(28, 32, 40)' },
+  { key: 'obsidian', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(28, 27, 31)' },
+  { key: 'ember', lightSwatch: 'rgb(246, 239, 236)', darkSwatch: 'rgb(32, 24, 20)' },
+  { key: 'dusk', lightSwatch: 'rgb(237, 235, 247)', darkSwatch: 'rgb(20, 18, 35)' },
+  { key: 'carbon', lightSwatch: 'rgb(240, 240, 242)', darkSwatch: 'rgb(22, 22, 24)' },
+  { key: 'sandstone', lightSwatch: 'rgb(252, 248, 242)', darkSwatch: 'rgb(36, 30, 20)' },
+  { key: 'blossom', lightSwatch: 'rgb(254, 250, 251)', darkSwatch: 'rgb(36, 20, 24)' },
+  { key: 'legacy', lightSwatch: 'rgb(235, 235, 247)', darkSwatch: 'rgb(153, 153, 255)' },
 ]
 
-/** v2.79.0: fontes do texto — 'default' = pilha do sistema (como sempre foi). */
+/** v2.79.0: fontes do texto — 'default' = pilha do sistema (como sempre foi).
+ *  v2.80.0: +3 fontes mono do bundle do xcoder (Fira Code, JetBrains Mono,
+ *  Roboto Mono) — ideais para os editores de conteúdo; fontes PERSONALIZADAS
+ *  (upload do utilizador) não estão aqui: têm registo próprio em
+ *  src/lib/custom-fonts.ts e entram na lista dinamicamente. */
 export const FONTS: { key: ThemeFont; label: string; stack: string }[] = [
   { key: 'default', label: 'System', stack: "ui-sans-serif, system-ui, sans-serif" },
   { key: 'inter', label: 'Inter', stack: "'Inter', sans-serif" },
@@ -68,26 +106,80 @@ export const FONTS: { key: ThemeFont; label: string; stack: string }[] = [
   { key: 'opensans', label: 'Open Sans', stack: "'Open Sans', sans-serif" },
   { key: 'merriweather', label: 'Merriweather', stack: "'Merriweather', serif" },
   { key: 'lora', label: 'Lora', stack: "'Lora', serif" },
+  { key: 'firacode', label: 'Fira Code', stack: "'Fira Code', ui-monospace, monospace" },
+  { key: 'jetbrains', label: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace" },
+  { key: 'robotomono', label: 'Roboto Mono', stack: "'Roboto Mono', ui-monospace, monospace" },
 ]
+
+/** v2.80.0: fonte de UM alvo — 'default', chave integrada ou id de fonte personalizada */
+export type FontChoice = ThemeFont | (string & {})
+
+/** Pilha CSS de uma escolha de fonte (integrada → stack fixo; personalizada → nome @font-face). */
+export function fontStackFor(choice: FontChoice): string {
+  const builtin = FONTS.find((f) => f.key === choice)
+  if (builtin) return builtin.stack
+  return `"${choice}", ui-sans-serif, system-ui, sans-serif`
+}
 
 interface ThemeCtx {
   mode: ThemeMode
   accent: ThemeAccent
   look: ThemeLook
-  font: ThemeFont
+  font: FontChoice
+  /** v2.80.0: fonte dos editores de conteúdo (textarea/contenteditable) — alvo «Editores» do gestor de fontes do xcoder */
+  editorFont: FontChoice
   resolved: 'light' | 'dark'
   setMode: (m: ThemeMode) => void
   setAccent: (a: ThemeAccent) => void
   setLook: (l: ThemeLook) => void
-  setFont: (f: ThemeFont) => void
+  setFont: (f: FontChoice) => void
+  setEditorFont: (f: FontChoice) => void
 }
 
-const Ctx = createContext<ThemeCtx>({ mode: 'system', accent: 'carsai', look: 'classic', font: 'default', resolved: 'light', setMode: () => {}, setAccent: () => {}, setLook: () => {}, setFont: () => {} })
+const Ctx = createContext<ThemeCtx>({ mode: 'system', accent: 'carsai', look: 'classic', font: 'default', editorFont: 'default', resolved: 'light', setMode: () => {}, setAccent: () => {}, setLook: () => {}, setFont: () => {}, setEditorFont: () => {} })
 
 const MODE_KEY = 'carsai_theme_mode'
 const ACCENT_KEY = 'carsai_theme_accent'
 const LOOK_KEY = 'carsai_theme_look'
 const FONT_KEY = 'carsai_theme_font'
+const EDITOR_FONT_KEY = 'carsai_editor_font'
+
+/** v2.80.0: aplica a fonte de um alvo ao <html> — integrada via data-atribute
+ *  (CSS estático), personalizada via variável inline com @font-face já injetado. */
+function applyFontToRoot(choice: FontChoice, editor: boolean) {
+  const root = document.documentElement
+  const isBuiltin = FONTS.some((f) => f.key === choice)
+  if (editor) {
+    if (choice === 'default') {
+      root.removeAttribute('data-editor-font')
+      root.style.removeProperty('--font-editor-custom')
+      return
+    }
+    if (isBuiltin) {
+      // integrada: a pilha vive no CSS estático (html[data-editor-font="..."])
+      root.setAttribute('data-editor-font', choice)
+      root.style.removeProperty('--font-editor-custom')
+    } else {
+      // personalizada: pilha inline (@font-face injetado por custom-fonts.ts)
+      root.setAttribute('data-editor-font', 'custom')
+      root.style.setProperty('--font-editor-custom', fontStackFor(choice))
+    }
+  } else {
+    if (choice === 'default') {
+      root.removeAttribute('data-font')
+      root.style.removeProperty('--font-app')
+      return
+    }
+    if (isBuiltin) {
+      root.setAttribute('data-font', choice)
+      root.style.removeProperty('--font-app')
+    } else {
+      // fonte personalizada: o CSS estático não a conhece — pilha inline (@font-face injetado por custom-fonts.ts)
+      root.removeAttribute('data-font')
+      root.style.setProperty('--font-app', fontStackFor(choice))
+    }
+  }
+}
 
 function systemDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -97,10 +189,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('system')
   const [accent, setAccentState] = useState<ThemeAccent>('carsai')
   const [look, setLookState] = useState<ThemeLook>('classic')
-  const [font, setFontState] = useState<ThemeFont>('default')
+  const [font, setFontState] = useState<FontChoice>('default')
+  const [editorFont, setEditorFontState] = useState<FontChoice>('default')
   const [resolved, setResolved] = useState<'light' | 'dark'>('light')
 
-  const apply = useCallback((m: ThemeMode, a: ThemeAccent, l: ThemeLook, f: ThemeFont) => {
+  const apply = useCallback((m: ThemeMode, a: ThemeAccent, l: ThemeLook, f: FontChoice, ef: FontChoice = 'default') => {
     const isDark = m === 'dark' || (m === 'system' && systemDark())
     const root = document.documentElement
     root.classList.toggle('dark', isDark)
@@ -110,8 +203,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (l === 'classic') root.removeAttribute('data-look')
     else root.setAttribute('data-look', l)
     // v2.79.0: fonte do texto no <html> — 'default' remove o atributo (pilha do sistema)
-    if (f === 'default') root.removeAttribute('data-font')
-    else root.setAttribute('data-font', f)
+    // v2.80.0: alvos separados «site» e «editores» (gestor de fontes do xcoder)
+    applyFontToRoot(f, false)
+    applyFontToRoot(ef, true)
     setResolved(isDark ? 'dark' : 'light')
   }, [])
 
@@ -119,8 +213,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const savedMode = (localStorage.getItem(MODE_KEY) as ThemeMode) || 'system'
     const savedAccent = (localStorage.getItem(ACCENT_KEY) as ThemeAccent) || 'carsai'
     const savedLook = (localStorage.getItem(LOOK_KEY) as ThemeLook) || 'classic'
-    const savedFont = (localStorage.getItem(FONT_KEY) as ThemeFont) || 'default'
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
+    const savedFont = (localStorage.getItem(FONT_KEY) as FontChoice) || 'default'
+    const savedEditorFont = (localStorage.getItem(EDITOR_FONT_KEY) as FontChoice) || 'default'
     setModeState(savedMode)
 
     setAccentState(savedAccent)
@@ -129,9 +223,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     setFontState(savedFont)
 
-    apply(savedMode, savedAccent, savedLook, savedFont)
+    setEditorFontState(savedEditorFont)
+
+    apply(savedMode, savedAccent, savedLook, savedFont, savedEditorFont)
+    // v2.80.0: fontes personalizadas (IndexedDB → @font-face) — re-aplicar depois
+    // de carregadas para o caso de uma delas ser a fonte ativa
+    import('@/lib/custom-fonts').then((m) => m.ensureCustomFonts()).then(() => {
+      apply(savedMode, savedAccent, savedLook, savedFont, savedEditorFont)
+    }).catch(() => {})
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => { if ((localStorage.getItem(MODE_KEY) as ThemeMode) === 'system' || !localStorage.getItem(MODE_KEY)) apply('system', savedAccent, savedLook, savedFont) }
+    const onChange = () => { if ((localStorage.getItem(MODE_KEY) as ThemeMode) === 'system' || !localStorage.getItem(MODE_KEY)) apply('system', savedAccent, savedLook, savedFont, savedEditorFont) }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [apply])
@@ -139,29 +240,36 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setMode = useCallback((m: ThemeMode) => {
     setModeState(m)
     localStorage.setItem(MODE_KEY, m)
-    apply(m, accent, look, font)
-  }, [accent, look, font, apply])
+    apply(m, accent, look, font, editorFont)
+  }, [accent, look, font, editorFont, apply])
 
   const setAccent = useCallback((a: ThemeAccent) => {
     setAccentState(a)
     localStorage.setItem(ACCENT_KEY, a)
-    apply(mode, a, look, font)
-  }, [mode, look, font, apply])
+    apply(mode, a, look, font, editorFont)
+  }, [mode, look, font, editorFont, apply])
 
   const setLook = useCallback((l: ThemeLook) => {
     setLookState(l)
     localStorage.setItem(LOOK_KEY, l)
-    apply(mode, accent, l, font)
-  }, [mode, accent, font, apply])
+    apply(mode, accent, l, font, editorFont)
+  }, [mode, accent, font, editorFont, apply])
 
   // v2.79.0: guarda e aplica a fonte escolhida
-  const setFont = useCallback((f: ThemeFont) => {
+  // v2.80.0: aceita também ids de fontes personalizadas + alvo «editores»
+  const setFont = useCallback((f: FontChoice) => {
     setFontState(f)
     localStorage.setItem(FONT_KEY, f)
-    apply(mode, accent, look, f)
-  }, [mode, accent, look, apply])
+    apply(mode, accent, look, f, editorFont)
+  }, [mode, accent, look, editorFont, apply])
 
-  return <Ctx.Provider value={{ mode, accent, look, font, resolved, setMode, setAccent, setLook, setFont }}>{children}</Ctx.Provider>
+  const setEditorFont = useCallback((f: FontChoice) => {
+    setEditorFontState(f)
+    localStorage.setItem(EDITOR_FONT_KEY, f)
+    apply(mode, accent, look, font, f)
+  }, [mode, accent, look, font, apply])
+
+  return <Ctx.Provider value={{ mode, accent, look, font, editorFont, resolved, setMode, setAccent, setLook, setFont, setEditorFont }}>{children}</Ctx.Provider>
 }
 
 export const useTheme = () => useContext(Ctx)

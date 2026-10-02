@@ -1,3 +1,13 @@
+## [v2.80.0] — 2026-10-02
+
+### Adicionado — coleção COMPLETA dos temas do xcoder + gestor de fontes com as lógicas deles
+- feat: **"Pegou só 6? Porque não todos?"** — agora TODOS os temas do carsaimz/xcoder estão no site: +17 ambientes novos (**Acode Dark**, **Acode Light**, **Glass**, **Glass Dark**, **Bump**, **Bling**, **Moon**, **Atticus**, **Tomyris**, **Menes**, **Obsidian**, **Ember**, **Dusk**, **Carbon**, **Sandstone**, **Blossom**, **Legacy**) — 38 ambientes no total
+- feat: **"Pegou só temas ou até as lógicas e layout de seleção? Gostaria que pegasse fontes e seu layout de seleção (incluindo lógicas)"** — a secção «Fonte» passou a ser uma cópia do **gestor de fontes do xcoder**: lista com BUSCA, pré-visualização ao vivo na própria fonte ("AaBbCc 123 — A raposa…"), subtítulos (padrão/integrada/personalizada/aplicada), badges dos alvos aplicados (Site/Editor), diálogo de DESTINO ao escolher (todo o site / apenas editores de conteúdo / ambos — port do chooseApplyTarget), restaurar padrões por alvo, ADICIONAR fonte própria (.ttf/.otf/.woff/.woff2 → guardada na IndexedDB com @font-face) e APAGAR com restauro automático dos alvos que a usavam
+- UPGRADE: os ambientes OLED, Oceano, Néon, Pôr-do-sol e Menta passam a usar as paletas AUTÊNTICAS do `preInstalled.js` (eram aproximações nossas da v2.18/2.43/2.47)
+- +3 FONTES mono do bundle do xcoder (Fira Code, JetBrains Mono, Roboto Mono) — 12 integradas no total; ideais para a fonte dos editores de conteúdo
+- busca por nome também na grelha de AMBIENTES (com 38, faz falta — port da searchBar do themeSetting do xcoder)
+- arquitectura: fonte dos editores via `data-editor-font` no `<html>` (textarea + contenteditable); fontes personalizadas em `src/lib/custom-fonts.ts` (IndexedDB → blob URL → @font-face injetado); script anti-flash estendido às duas fontes (site e editores); `sl.label` etc intactos
+
 ## [v2.79.0] — 2026-10-02
 
 ### Adicionado — tela «Personalizar aparência»: fonte do texto + 6 temas do xcoder (Acode)

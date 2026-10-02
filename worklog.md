@@ -2273,3 +2273,27 @@ Stage Summary:
 - Correção silenciosa importante: a fonte base da app agora é REAL (antes: variável órfã do template); anti-flash de look/fonte antes da hidratação
 - Sem schema novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.79.0 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 91
+Agent: Super Z (main)
+Task: v2.80.0 — TODOS os temas do xcoder + gestor de fontes com as lógicas deles (pedido: "Pegou só 6? Porque não todos?" / "Pegou só temas ou até as lógicas e layout de seleção? Gostaria que pegasse fontes e seu layout de seleção (incluindo lógicas)")
+
+Work Log:
+- ESTUDO COMPLETO: re-clone de carsaimz/xcoder + Acode-Foundation/acode — o preInstalled.js do xcoder tem 28 paletas reais (a v2.79.0 só portou 6); system/custom não se aplicam (Modo/Destaque já cobrem). Estudo do pages/fontManager (591 linhas): searchbar, FontItem com preview ao vivo + subtítulos + badges de alvos (App/Editor/Terminal), chooseApplyTarget (diálogo de destino), addNewFont (.ttf/.otf/.woff → storage + CSS @font-face editável + localStorage custom_fonts), deleteFont com restauro dos alvos; lib/fonts.js (injectFontFace, document.fonts.load); themeSetting.js (lista de temas com swatches + busca)
+- 17 NOVOS AMBIENTES: dark(Acode Dark), light, glass, glass-dark, bump, bling, moon, atticus, tomyris, menes, obsidian, ember, dusk, carbon, sandstone, blossom, legacy — paletas fiéis ao preInstalled.js; companheiros claro/escuro derivados por HSL via scripts/gen-xcoder-looks-v280.py (mesma técnica validada da v2.79.0 — fórmulas conferidas contra nord/sakura feitos à mão); Legacy = defaults do ThemeBuilder (único ajuste: foreground usa o popupText escuro — branco sobre lavanda era ilegível)
+- 5 UPGRADES: oled/ocean/neon/sunset/mint deixam as aproximações da v2.18/2.43/2.47 e usam as paletas AUTÊNTICAS ( OLED=preto puro com azul #007aff, ocean=índigo #20202c, neon=preto com texto ciano + rosa #ff1493, sunset=claro laranja, mint=claro verde) — blocos substituídos in-place no globals.css (38 ambientes, 73 blocos)
+- GESTOR DE FONTES (appearance-screen.tsx reescrito): busca de fontes; linha «Padrão» sempre em cima; linhas com ícone, nome, subtítulo (Padrão do site/Integrada/Personalizada/Aplicada), PRÉ-VISUALIZAÇÃO na própria fonte ("AaBbCc 123 — A raposa…"), badges Site/Editor dos alvos aplicados, ícone apagar nas personalizadas; DIÁLOGO DE DESTINO (port do chooseApplyTarget): Todo o site / Apenas editores de conteúdo / Todo o site e editores — e na linha Padrão: Restaurar site / editores / tudo; toasts sonner
+- FONTES PERSONALIZADAS (src/lib/custom-fonts.ts NOVO): upload .ttf/.otf/.woff/.woff2 → IndexedDB (blob persistente) → @font-face com blob URL injetado num <style> (marcador --carsai-cf para idempotência) + registo localStorage carsai_custom_fonts ({id slug, name}); slug com sufixo -2/-3 em colisão (como o ensureUniqueSlug); ensureCustomFonts() no boot do ThemeProvider re-injeta tudo e re-aplica o tema; apagar = remover blob + registo; SE a fonte estava em uso, os alvos voltam ao padrão (restauro portado do deleteFont) com toast a dizer o que foi restaurado
+- ALVO «EDITORES»: nova fonte independente para editores de conteúdo — localStorage carsai_editor_font; aplicação via data-editor-font no <html> (CSS para textarea + [contenteditable=true] + .font-editor-target, 12 integradas + var(--font-editor-custom) para personalizadas); theme-provider: editorFont/setEditorFont, FontChoice (= ThemeFont | string custom), fontStackFor(), applyFontToRoot() com via estática (data-attr) vs inline (--font-app/--font-editor-custom para custom)
+- +3 FONTES MONO do bundle do xcoder: Fira Code, JetBrains Mono, Roboto Mono (Google Fonts no layout; data-font CSS) — 12 integradas + personalizadas; anti-flash: themeInit estendido (multilinha legível) — lê as duas escolhas, resolve nomes no registo de personalizadas e aplica data-atributes + vars antes da hidratação
+- BUSCA DE AMBIENTES também na grelha (com 38, necessária — port da searchBar do themeSetting): filtra por nome i18n e chave
+- i18n: 37 chaves novas (th.lookSearch/fontSearch/noResults/fontAdd/fontSub*/fontPreview/badge*/fontApplyHint/fontResetHint/fontTarget*/fontReset*/toast*/fontName*/fontInvalid/fontExists/fontAdded/fontAddFailed/fontDelete*/toastRestored) + 17 nomes de looks (nomes próprios, iguais ×8) via scripts/add-fontmgr-i18n-v280.py (âncora 'th.fontHint', idempotência por secção — PT/EN/ES + FR/DE/AR + SW/ZH; 3164 chaves PT)
+- bump 2.80.0 via scripts/bump-version.mjs (28000) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2800-docs.py (âncora v2.79.0; ROADMAP.pt precisou correção de âncora '[v2.79.0]'→'### v2.79.0')
+- Verificação: i18n-check 0 em falta (3164 PT); i18n_usage_audit 0; dynamic-key-audit 0; audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (appearance-screen/theme-provider/custom-fonts/layout); build OK
+
+Stage Summary:
+- Coleção COMPLETA do xcoder: 28 de 28 paletas reais presentes (6 da v2.79.0 + 5 upgrades autênticos + 17 novos); 38 ambientes no seletor
+- Gestor de fontes do xcoder portado com as LÓGICAS: destino site/editores/todos, adicionar ficheiro de fonte própria (IndexedDB), apagar com restauro dos alvos, busca e preview ao vivo
+- Sem schema novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.80.0 continuam pendentes SEM novo push (incidente storage GitHub)

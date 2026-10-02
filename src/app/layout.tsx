@@ -9,8 +9,28 @@ import SwRegister from "@/components/sw-register"; // v2.51: offline shell + pus
 import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-/** Aplica o tema guardado antes da hidratação (evita flash de tema errado) */
-const themeInit = `(function(){try{var m=localStorage.getItem('carsai_theme_mode')||'system';var a=localStorage.getItem('carsai_theme_accent');var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;if(d){e.classList.add('dark');e.style.colorScheme='dark'}if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}var l=localStorage.getItem('carsai_theme_look');if(l&&l!=='classic'){e.setAttribute('data-look',l)}var f=localStorage.getItem('carsai_theme_font');if(f&&f!=='default'){e.setAttribute('data-font',f)}}catch(_){}})()`;
+/** Aplica o tema guardado antes da hidratação (evita flash de tema errado).
+ *  v2.80.0: fontes PERSONALIZADAS — se a escolha não for integrada, o nome vem
+ *  do registo carsai_custom_fonts (a pilha inline é aplicada até o
+ *  ThemeProvider re-aplicar tudo após o @font-face sair da IndexedDB). */
+const themeInit = `(function(){try{
+var m=localStorage.getItem('carsai_theme_mode')||'system';
+var a=localStorage.getItem('carsai_theme_accent');
+var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+var e=document.documentElement;
+if(d){e.classList.add('dark');e.style.colorScheme='dark'}
+if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}
+var l=localStorage.getItem('carsai_theme_look');
+if(l&&l!=='classic'){e.setAttribute('data-look',l)}
+var B={inter:1,roboto:1,poppins:1,montserrat:1,nunito:1,opensans:1,merriweather:1,lora:1,firacode:1,jetbrains:1,robotomono:1};
+function pick(id){var R;try{R=JSON.parse(localStorage.getItem('carsai_custom_fonts')||'[]')}catch(_){return null}
+for(var i=0;i<R.length;i++){if(R[i].id===id)return R[i]}return null}
+function stack(cf){return "'"+String(cf.name).replace(/'/g,'')+"', ui-sans-serif, system-ui, sans-serif"}
+var f=localStorage.getItem('carsai_theme_font');
+if(f&&f!=='default'){if(B[f]){e.setAttribute('data-font',f)}else{var cf=pick(f);e.removeAttribute('data-font');if(cf){e.style.setProperty('--font-app',stack(cf))}}}
+var ef=localStorage.getItem('carsai_editor_font');
+if(ef&&ef!=='default'){if(B[ef]){e.setAttribute('data-editor-font',ef)}else{var cf2=pick(ef);e.setAttribute('data-editor-font','custom');if(cf2){e.style.setProperty('--font-editor-custom',stack(cf2))}}}
+}catch(_){}})()`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
@@ -89,7 +109,8 @@ export default function RootLayout({
   const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
   // v2.79.0: fontes da tela «Personalizar aparência» — carregadas de uma vez só (display=swap;
   // quando o visitante não escolhe nenhuma, a pilha do sistema continua a ser usada)
-  const fontsHref = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Lora:wght@400;500;600;700&display=swap";
+  // v2.80.0: +3 fontes mono do bundle do xcoder (Fira Code, JetBrains Mono, Roboto Mono)
+  const fontsHref = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Lora:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap";
   return (
     <html lang="pt" suppressHydrationWarning>
       <head>

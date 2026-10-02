@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.80.0 — Todos os temas do xcoder + gestor de fontes (lógicas completas) (2026-10-02)
+- +17 ambientes do carsaimz/xcoder (Acode Dark/Light, Glass, Glass Dark, Bump, Bling, Moon, Atticus, Tomyris, Menes, Obsidian, Ember, Dusk, Carbon, Sandstone, Blossom, Legacy) — 38 no total; OLED/Oceano/Néon/Pôr-do-sol/Menta com paletas autênticas
+- Secção «Fonte» = port do fontManager do xcoder: busca, preview ao vivo, badges, diálogo de destino (site/editores/ambos), adicionar fonte própria (.ttf/.otf/.woff → IndexedDB) e apagar com restauro
+- +3 fontes mono (Fira Code, JetBrains Mono, Roboto Mono) e busca de ambientes
+
 ### v2.79.0 — Tela «Personalizar aparência»: fonte + 6 temas do xcoder/Acode (2026-10-02)
 - [x] Nova tela completa de personalização no seletor de tema: modo + 21 ambientes + 10 destaque + 9 fontes — com cartões e pré-visualização
 - [x] 6 temas completos trazidos do carsaimz/xcoder (fork do Acode): Xcoder, Aurora, Nord, Matcha, Mocha, Sakura (escuros autênticos + companheiros claros) — mudam fundo, cartas, bordas e cor das letras

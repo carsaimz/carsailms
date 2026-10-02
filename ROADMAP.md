@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.80.0 — All xcoder themes + font manager (full logic) ✅
+- +17 environments from carsaimz/xcoder (Acode Dark/Light, Glass, Glass Dark, Bump, Bling, Moon, Atticus, Tomyris, Menes, Obsidian, Ember, Dusk, Carbon, Sandstone, Blossom, Legacy) — 38 total; OLED/Ocean/Neon/Sunset/Mint with authentic palettes
+- «Font» section = port of the xcoder fontManager: search, live preview, badges, target dialog (site/editors/both), add your own font (.ttf/.otf/.woff → IndexedDB) and delete with restore
+- +3 mono fonts (Fira Code, JetBrains Mono, Roboto Mono) and environment search
+
 ### v2.79.0 — «Customize appearance» screen: fonts + 6 themes from xcoder/Acode (2026-10-02)
 - [x] New full appearance screen in the theme selector: mode + 21 themes + 10 accents + 9 fonts — with cards and previews
 - [x] 6 complete themes ported from carsaimz/xcoder (Acode fork): Xcoder, Aurora, Nord, Matcha, Mocha, Sakura (authentic darks + light companions) — they change background, cards, borders and text color

@@ -1,3 +1,13 @@
+## [v2.80.0] — 2026-10-02
+
+### Added — complete xcoder theme collection + font manager with its logic
+- feat: **"Pegou só 6? Porque não todos?" (Only 6? Why not all?)** — ALL themes from carsaimz/xcoder are now in the site: +17 new environments (**Acode Dark**, **Acode Light**, **Glass**, **Glass Dark**, **Bump**, **Bling**, **Moon**, **Atticus**, **Tomyris**, **Menes**, **Obsidian**, **Ember**, **Dusk**, **Carbon**, **Sandstone**, **Blossom**, **Legacy**) — 38 environments total
+- feat: **font manager ported from xcoder** — the «Font» section now mirrors the xcoder font manager: searchable list, live preview in the font itself ("AaBbCc 123 — The quick…"), subtitles (default/built-in/custom/applied), applied-target badges (Site/Editor), target dialog on pick (whole site / content editors only / both — port of chooseApplyTarget), per-target resets, ADD your own font (.ttf/.otf/.woff/.woff2 → stored in IndexedDB with @font-face) and DELETE with automatic restore of the targets that used it
+- UPGRADE: OLED, Ocean, Neon, Sunset and Mint environments now use the AUTHENTIC palettes from `preInstalled.js` (they were our approximations from v2.18/2.43/2.47)
+- +3 mono fonts from the xcoder bundle (Fira Code, JetBrains Mono, Roboto Mono) — 12 built-ins total; great as the content-editor font
+- search box also in the ENVIRONMENTS grid (with 38, needed — port of the xcoder themeSetting searchBar)
+- architecture: editor font via `data-editor-font` on `<html>` (textarea + contenteditable); custom fonts in `src/lib/custom-fonts.ts` (IndexedDB → blob URL → injected @font-face); anti-flash script extended to both fonts (site and editors)
+
 ## [v2.79.0] — 2026-10-02
 
 ### Added — «Customize appearance» screen: text font + 6 themes from xcoder (Acode)
