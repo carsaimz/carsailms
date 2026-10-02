@@ -1,3 +1,16 @@
+## [v2.86.1] — 2026-10-03
+
+### Corrigido — Miniatura/capa do post agora aparece em TODO o lado (não só no blog)
+- CAUSA RAIZ: o editor do admin grava a imagem do post na coluna `thumbnail_base64`, mas o HOME, a própria POSTAGEM (SPA) e a página SSR `/b/[slug]` só liam `cover_base64` (coluna que nenhum editor preenche) — por isso só a lista do blog, que já lia a miniatura primeiro, mostrava a imagem e os restantes ficavam no gradiente de fallback
+- Home (secção «Últimos artigos») e página da postagem mostram agora `thumbnail_base64 || cover_base64`; tipo `Post` ganhou `thumbnail_base64`/`category` oficiais (menos casts)
+- `/api/cover/[id]` (partilhas sociais/OG) faz FALLBACK para a miniatura quando não há capa — os previews do WhatsApp/Facebook/X/Twitter voltam a ter imagem
+- Página SSR `/b/[slug]` (SEO) ganhou a imagem de destaque do artigo (`<img>` servida por `/api/cover` com cache) quando o post tem imagem
+
+### Corrigido — «Falha ao registar» no bot do Discord (erro 50240 do Entry Point)
+- O Discord rejeita o registo em lote (PUT) que remove o comando de Entry Point (type 4) que a aplicação já tiver: «You cannot remove this app's Entry Point command in a bulk update operation» — mesmo com Application ID e Token correctos
+- «Registar comandos /lms» agora BUSCA os comandos existentes e PRESERVA o(s) do tipo 4 no payload do PUT (campos de escrita limpos, ignorando os read-only); se o PUT ainda assim falhar, faz fallback a POST individual por comando (que NÃO apaga nada)
+- Resultado: quem criou a app no portal do Discord e deixou o comando de Entry Point consegue registar `/lms` + `/chat` sem apagar nada
+
 ## [v2.86.0] — 2026-10-03
 
 ### Adicionado — IA no Discord: /chat e /lms chat com o MESMO CarsaiBot do site

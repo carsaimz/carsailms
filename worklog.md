@@ -2454,3 +2454,21 @@ Stage Summary:
 - O CarsaiBot do site agora TAMBÉM vive no Discord: /chat (raiz) e /lms chat respondem com a mesma IA (contexto da BD, RAG das aulas, câmbio/tempo/Wikipédia) — o admin só volta a clicar «Registar comandos /lms» para ganhar o /chat
 - Formadores, parceiros, autores e a equipa passam a receber notificações internas (sino), e-mails automáticos no idioma de cada um e espelho no Discord (18 eventos activáveis) em TODAS as acções importantes: mensagens, comentários, avaliações, inscrições, certificados, cursos, publicações, trabalhos, quizzes, levantamentos e resumo semanal por e-mail
 - APK/AAB reruns 2.47–2.86.0 continuam pendentes SEM novo push (incidente storage GitHub); a tag v2.86.0 dispara android-build + desktop-build
+
+---
+Task ID: 100
+Agent: Super Z (main)
+Task: v2.86.1 — miniatura/capa do post em todo o lado (home + postagem + SSR) + registo Discord sem erro 50240 (pedido: "Thumb/capa do post só aparece na página do blog, não aparece no home nem na postagem" / "Quando clico para registar /lms aparece Falha ao registar — You cannot remove this app's Entry Point command in a bulk update operation (code 50240)")
+
+Work Log:
+- DIAGNÓSTICO thumb: o editor do admin (admin.tsx save) grava a imagem em thumbnail_base64 (v2.43), mas home (public.tsx:199), postagem SPA (public.tsx:971) e SSR /b/[slug] só liam cover_base64 — coluna que NENHUM editor preenche; só a lista do blog lia thumbnail_base64 primeiro (linha 893) → "só aparece no blog"
+- FIX ×5: (1) types.ts Post ganhou thumbnail_base64 + category oficiais; (2) home mostra p.thumbnail_base64 || p.cover_base64; (3) PostDetailPage idem; (4) /api/cover/[id] faz fallback cover→thumbnail (partilhas sociais/OG voltam a ter imagem — antes 404 para todos os posts novos); (5) /b/[slug] selecciona thumbnail_base64 e renderiza <img src="/api/cover/{id}"> (aspect-video, border, cache) quando o post tem imagem
+- DIAGNÓSTICO 50240: register-commands fazia PUT bulk overwrite com [LMS_COMMAND, CHAT_COMMAND] — apps do portal com comando de Entry Point (type 4) rejeitam a sobrescrita que o removeria (código 50240), mesmo com credenciais correctas
+- FIX: o endpoint AGORA faz GET dos comandos existentes no mesmo escopo antes do PUT e PRESERVA os do type 4 no payload (função cleanCmd mantém só campos de escrita: id/type/name/description/options/contexts/integration_types/handler/…); se o PUT ainda falhar, FALLBACK a POST individual por comando (não apaga nada; 50035 «já existe» tratado como ok); resposta inclui via:'post' quando entrar no fallback
+- Verificação: tsc --noEmit 0; eslint 0 erros (1 warning pré-existente em public.tsx:1420, alheio); npm run build OK
+- bump 2.86.1 (28610) via bump-version.mjs (6 pontos) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2861-docs.py (âncora v2.86.0, idempotente); SEM schema novo; SEM chaves i18n novas
+
+Stage Summary:
+- A imagem do post (a que o dono carrega no editor) aparece AGORA no home, na postagem (SPA) e na página SSR /b/[slug] com OG/partilhas com imagem — era 1 coluna lida errada, não upload falhado
+- O botão «Registar comandos /lms» funciona mesmo em apps com Entry Point command — o dono só precisa de clicar de novo em Admin → Definições → Discord
+- APK/AAB reruns 2.47–2.86.1 continuam pendentes SEM novo push (incidente storage GitHub); sem schema novo — «Reparar schema» NÃO é preciso

@@ -196,7 +196,8 @@ export function HomePage() {
               <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
                 onClick={() => navigate(`post/${p.slug || p.id}`)} data-testid="home-post-card">
                 <div className="aspect-video overflow-hidden">
-                  <B64Image src={p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                  {/* v2.86.1: mostra a miniatura do post (thumbnail_base64, a que o editor grava) ou a capa antiga */}
+                  <B64Image src={p.thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
                 </div>
                 <CardContent className="p-5">
                   <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)}</p>
@@ -967,8 +968,9 @@ export function PostDetailPage({ id }: { id: string }) {
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold carsai-mt">{post.title}</h1>
       <p className="text-sm text-muted-foreground mt-2">{post.author_name} · {new Date(post.created_at).toLocaleDateString('pt-PT')}</p>
+      {/* v2.86.1: miniatura/capa do post na própria postagem (thumbnail_base64 || cover_base64) */}
       <div className="aspect-video rounded-2xl overflow-hidden mt-6">
-        <B64Image src={post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
+        <B64Image src={post.thumbnail_base64 || post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
       </div>
       {/* v2.45: conteúdo manual do post → tradução instantânea (carsai-mt); v2.60: com anúncios in-feed */}
       <PostContentWithAds html={post.content} className="mt-6 carsai-mt" />

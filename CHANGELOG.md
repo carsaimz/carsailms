@@ -1,3 +1,16 @@
+## [v2.86.1] — 2026-10-03
+
+### Fixed — Post thumbnail/cover now shows EVERYWHERE (not only on the blog)
+- ROOT CAUSE: the admin editor saves the post image into the `thumbnail_base64` column, but the HOME, the POST page itself (SPA) and the SSR `/b/[slug]` page only read `cover_base64` (a column no editor fills) — only the blog list, which already read the thumbnail first, showed the image while the others fell back to the gradient
+- Home (latest articles section) and the post page now render `thumbnail_base64 || cover_base64`; the `Post` type gained official `thumbnail_base64`/`category` fields (fewer casts)
+- `/api/cover/[id]` (social/OG shares) now FALLS BACK to the thumbnail when there is no cover — WhatsApp/Facebook/X/Twitter previews get their image back
+- SSR `/b/[slug]` page (SEO) gained the article's featured image (`<img>` served by `/api/cover` with caching) when the post has one
+
+### Fixed — Discord bot «Failed to register» (Entry Point error 50240)
+- Discord rejects a bulk overwrite (PUT) that would remove the app's Entry Point command (type 4): «You cannot remove this app's Entry Point command in a bulk update operation» — even with a perfectly correct Application ID and Token
+- «Register /lms commands» now FETCHES the existing commands and PRESERVES the type-4 one(s) in the PUT payload (writable fields only, read-only ones stripped); if the PUT still fails, it falls back to individual POST per command (which deletes NOTHING)
+- Result: apps created on the Discord portal with an Entry Point command can register `/lms` + `/chat` without wiping anything
+
 ## [v2.86.0] — 2026-10-03
 
 ### Added — AI on Discord: /chat and /lms chat with the SAME CarsaiBot as the site

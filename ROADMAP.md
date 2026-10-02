@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.86.1 — Post thumbnail everywhere + Discord registration without error 50240 ✅
+- Home, post page (SPA) and SSR `/b/[slug]` show the post thumbnail/cover; social shares have their image again (`/api/cover` → thumbnail fallback)
+- «Register /lms commands» preserves the Discord Entry Point command (type 4) and has an individual POST fallback — error 50240 solved
+
 ### v2.86.0 — AI on Discord (/chat) + notifications/emails for every area ✅
 - The SAME CarsaiBot as the site answers on Discord via `/chat` and `/lms chat` (shared engine, lesson RAG, real-time tools, 10/5 min cap)
 - Internal notifications + automatic emails for instructor/partner/team (messages, comments, reviews, enrollments, certificates, courses, articles, assignments, quizzes, withdrawals); 18 Discord events; weekly digest also by email

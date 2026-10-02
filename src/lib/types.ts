@@ -238,6 +238,9 @@ export interface Post {
   excerpt?: string | null
   content?: string | null
   cover_base64?: string | null
+  // v2.43: miniatura própria do post (carregada no editor; a capa antiga raramente existe)
+  thumbnail_base64?: string | null
+  category?: string | null
   status: 'draft' | 'published'
   created_at: string
   author_name?: string

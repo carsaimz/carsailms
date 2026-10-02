@@ -17,6 +17,8 @@ interface PagePost {
   excerpt?: string | null
   content?: string | null
   cover_base64?: string | null
+  thumbnail_base64?: string | null
+  has_image?: boolean
   author_name?: string | null
   created_at?: string | null
 }
@@ -26,7 +28,7 @@ async function getPost(slugOrId: string): Promise<PagePost | null> {
   if (!client) return null
   let { data } = await client
     .from('posts')
-    .select('id, title, slug, excerpt, content, cover_base64, author_id, status, created_at')
+    .select('id, title, slug, excerpt, content, cover_base64, thumbnail_base64, author_id, status, created_at')
     .eq('slug', slugOrId)
     .eq('status', 'published')
     .maybeSingle()
@@ -34,7 +36,7 @@ async function getPost(slugOrId: string): Promise<PagePost | null> {
   if (!data && UUID_RE.test(slugOrId)) {
     const byId = await client
       .from('posts')
-      .select('id, title, slug, excerpt, content, cover_base64, author_id, status, created_at')
+      .select('id, title, slug, excerpt, content, cover_base64, thumbnail_base64, author_id, status, created_at')
       .eq('id', slugOrId)
       .eq('status', 'published')
       .maybeSingle()
@@ -49,13 +51,17 @@ async function getPost(slugOrId: string): Promise<PagePost | null> {
       author_name = (prof as { full_name?: string } | null)?.full_name || null
     }
   } catch { /* ignore */ }
+  const cover = (post.cover_base64 as string) || null
+  const thumbnail = (post.thumbnail_base64 as string) || null
   return {
     id: String(post.id),
     title: String(post.title),
     slug: String(post.slug),
     excerpt: (post.excerpt as string) || null,
     content: (post.content as string) || null,
-    cover_base64: (post.cover_base64 as string) || null,
+    cover_base64: cover,
+    thumbnail_base64: thumbnail,
+    has_image: Boolean(cover || thumbnail),
     author_name,
     created_at: (post.created_at as string) || null,
   }
@@ -128,6 +134,15 @@ export default async function BlogLandingPage({ params }: { params: Promise<{ sl
           </div>
           {post.excerpt && <p className="text-lg text-muted-foreground">{post.excerpt}</p>}
         </header>
+
+        {/* v2.86.1: imagem de destaque do post (miniatura ou capa) servida por /api/cover — que agora também serve a miniatura */}
+        {post.has_image && (
+          <img
+            src={`/api/cover/${post.id}`}
+            alt={post.title}
+            className="w-full aspect-video object-cover rounded-2xl border bg-secondary"
+          />
+        )}
 
         {post.content && (
           <section className="prose-sm max-w-none text-foreground/90 leading-relaxed whitespace-pre-line">

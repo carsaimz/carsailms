@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.86.1 — Miniatura do post em todo o lado + registo Discord sem erro 50240 ✅
+- Home, postagem (SPA) e página SSR `/b/[slug]` mostram a miniatura/capa do post; partilhas sociais com imagem de novo (fallback `/api/cover` → thumbnail)
+- «Registar comandos /lms» preserva o comando Entry Point (type 4) do Discord e tem fallback POST individual — erro 50240 resolvido
+
 ### v2.86.0 — IA no Discord (/chat) + notificações/e-mails para todas as áreas ✅
 - O MESMO CarsaiBot do site responde no Discord por `/chat` e `/lms chat` (motor partilhado, RAG das aulas, ferramentas em tempo real, tecto de 10/5 min)
 - Notificações internas + e-mails automáticos para formador/parceiro/equipa (mensagens, comentários, avaliações, inscrições, certificados, cursos, publicações, trabalhos, quizzes, levantamentos); 18 eventos Discord; resumo semanal também por e-mail
