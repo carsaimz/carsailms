@@ -9,7 +9,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { CommandPalette } from '@/components/command-palette'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -232,7 +231,7 @@ export function AreaShell({ area, items, children }: {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <CommandPalette />
+            {/* v2.76.3: botão de pesquisa removido das áreas autenticadas (pedido do dono) — o site público mantém a sua pesquisa (header-footer, CommandPalette buttonless) */}
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -1,3 +1,11 @@
+## [v2.76.3] — 2026-10-02
+
+### Changed — search button removed from authenticated areas
+- change: **"Remove the search button in authenticated areas"** — the search button (magnifier / ⌘K) in the logged-in areas header (student, instructor, admin, organisation, partner) has been REMOVED; the header now keeps theme · language · notifications · profile
+- the PUBLIC SITE keeps its search untouched (sidebar with `buttonless` CommandPalette in header-footer) — only authenticated areas lose the button
+- in logged-in areas the ⌘K and `/` shortcuts no longer open the palette (no mounted instance; on the public site they keep working)
+- chore: no schema change and no new i18n keys; "Repair schema" is NOT needed
+
 ## [v2.76.2] — 2026-10-02
 
 ### Fixed — buttons stack vertically on phones (notifications page + whole app)

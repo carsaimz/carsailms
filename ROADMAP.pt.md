@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.76.3 — Pesquisa removida das áreas autenticadas (2026-10-02)
+- [x] Botão de pesquisa (lupa/⌘K) removido do header das áreas logadas (pedido do dono); header fica com tema · idioma · notificações · perfil
+- [x] Site público mantém a pesquisa intacta (offcanvas + CommandPalette `buttonless`); atalhos ⌘K e `/` continuam no site público
+- [x] bump 2.76.3 (27603); sem schema novo; sem i18n novo
+
 ### v2.76.2 — Botões empilham no telemóvel: notificações + app inteiro (2026-10-02)
 - [x] **Página de notificações**: no mobile, título em cima e botões um por linha (largura total) — «Só não lidas», «Apagar lidas», «Marcar todas como lidas»; a partir de `sm:` voltam à horizontal; modal de detalhes idem
 - [x] **App inteiro**: 46 fileiras de botões em 17 ficheiros com `flex-wrap` — cabem = lado a lado (exceção do dono); não cabem = passam para a linha de baixo; desktop intacto (detetor permanente scripts/find-button-rows.mjs)

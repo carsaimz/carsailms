@@ -2196,3 +2196,21 @@ Stage Summary:
 - Detetor permanente no repo (scripts/find-button-rows.mjs) — novas fileiras de botões sem wrap podem ser auditadas a qualquer momento
 - Sem schema novo e sem i18n novo — «Reparar schema» NÃO é preciso
 - APK/AAB reruns 2.47–2.76.2 continuam pendentes SEM novo push (incidente storage GitHub)
+
+---
+Task ID: 87
+Agent: Super Z (main)
+Task: v2.76.3 — Remover o botão de pesquisa das áreas autenticadas (pedido: "Tire botão de pesquisa nas áreas autenticadas")
+
+Work Log:
+- DIAGNÓSTICO: a pesquisa nas áreas logadas era o <CommandPalette /> (com botões: lupa desktop ⌘K + ícone mobile) no header de area-shell.tsx; no site público o mesmo componente é montado `buttonless` (header-footer.tsx) e aberto pelo próprio botão da offcanvas — públicos e privados nunca partilham instância (router monta um ou outro)
+- FIX: <CommandPalette /> + import removidos de area-shell.tsx — o header das áreas logadas fica com tema · idioma · notificações · perfil; comentário no local explica o pedido e que o público mantém a sua pesquisa
+- CONSEQUÊNCIAS ACEITES: ⌘K e `/` deixam de abrir a paleta nas áreas logadas (não há instância montada; o listener `/` do GlobalShortcuts passa a no-op silencioso aí) — no site público ambos continuam a funcionar; command-palette.tsx intocado (usado pelo público); diálogo de atalhos (?) mantido
+- bump 2.76.3 via scripts/bump-version.mjs (27603) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2763-docs.py (âncora v2.76.2, idempotente)
+- Verificação: i18n-check 0 (3092 PT); key-usage-check 0 (2480+95); dynamic-key-audit 0 (incl. docs.* 238); audit-schema-columns 0; tsc --noEmit limpo; eslint limpo (area-shell + health); build OK
+
+Stage Summary:
+- Áreas autenticadas sem botão de pesquisa (pedido do dono); site público intacto
+- Nenhuma chave i18n órfã: cp.* continua usada pelo público; nada a limpar nos dicionários
+- Sem schema novo — «Reparar schema» NÃO é preciso
+- APK/AAB reruns 2.47–2.76.3 continuam pendentes SEM novo push (incidente storage GitHub)

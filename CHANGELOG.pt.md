@@ -1,3 +1,11 @@
+## [v2.76.3] — 2026-10-02
+
+### Alterado — botão de pesquisa removido das áreas autenticadas
+- alteração: **"Tire botão de pesquisa nas áreas autenticadas"** — o botão de pesquisa (lupa / ⌘K) do header das áreas logadas (aluno, formador, admin, organização, parceiro) foi REMOVIDO; o header fica agora com tema · idioma · notificações · perfil
+- o SITE PÚBLICO mantém a pesquisa intacta (barra lateral com CommandPalette `buttonless` no header-rodapé) — só as áreas autenticadas perdem o botão
+- nas áreas logadas os atalhos ⌘K e `/` deixam de abrir a paleta (não há instância montada; no site público continuam a funcionar)
+- chore: sem schema novo e sem chaves i18n novas; «Reparar schema» NÃO é preciso
+
 ## [v2.76.2] — 2026-10-02
 
 ### Corrigido — botões empilham na vertical no telemóvel (página de notificações + app inteiro)

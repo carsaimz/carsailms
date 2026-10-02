@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.76.3 — Search removed from authenticated areas (2026-10-02)
+- [x] Search button (magnifier/⌘K) removed from the logged-in areas header (owner's request); header keeps theme · language · notifications · profile
+- [x] Public site keeps its search untouched (offcanvas + `buttonless` CommandPalette); ⌘K and `/` shortcuts keep working there
+- [x] bump 2.76.3 (27603); no schema change; no new i18n
+
 ### v2.76.2 — Buttons stack on phones: notifications + whole app (2026-10-02)
 - [x] **Notifications page**: on mobile, title on top and buttons one per line (full width) — "Only unread", "Delete read", "Mark all as read"; from `sm:` they return to horizontal; details dialog likewise
 - [x] **Whole app**: 46 button rows across 17 files with `flex-wrap` — fit = side by side (owner's exception); don't fit = move to the next line; desktop untouched (permanent detector scripts/find-button-rows.mjs)
