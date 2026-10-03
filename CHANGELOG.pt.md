@@ -1,3 +1,18 @@
+## [v2.87.0] — 2026-10-03
+
+### Alterado — App Android reconstruída com Capacitor (fim do «sem CSS e sem cliques»)
+
+**A app Android foi reconstruída de raiz sobre o Capacitor** (sucessor oficial do Cordova, mantido pela Ionic) a pedido do dono, depois de 3 gerações de APKs Cordova (v2.27–v2.43 e v2.84–v2.86.2) abrirem «sem estilização e sem cliques».
+
+- **Porquê Capacitor:** o WebViewAssetLoader do Cordova serve a app em `https://localhost/www/…` — qualquer descuido nos caminhos do export (`/_next/…` absoluto) dava 404 em TODOS os assets e abria HTML pelado. O Capacitor serve os assets no seu próprio servidor local **na raiz** de `https://localhost`, com MIME types correctos e caminhos relativos — a classe inteira de bugs desaparece.
+- **App REAL:** o APK continua a embutir a UI completa (export estático webpack, 5,5 MB) e a buscar dados à API de produção com sessão Bearer (`carsai_app_session`); não é um webview do site.
+- **Plugins nativos mantidos** pela camada de compatibilidade do Capacitor: statusbar (sincronia com o tema), device, network-information, inappbrowser (OAuth/links de anúncios) e file (PDF offline) + `@capacitor/splash-screen`.
+- **Ícones adaptativos da marca** (foreground/background, 5 densidades) + splash escuro `#1c1917`; versão/versionCode aplicados ao build.gradle no CI; assinatura release via gradle (`CARSAI_*`, mesmos segredos do keystore).
+- **🛟 Watchdog de hidratação (rede de segurança definitiva):** se a UI não arrancar em 7 s no dispositivo (WebView antigo, chunk falhado, o que for), aparece um banner com o botão **«Abrir versão web / Open web»** que abre a plataforma online DENTRO da app (`allowNavigation`), e o incidente é reportado a `/api/errors` — o dono passa a VER no admin se algum dispositivo ficou sem hidratação (com o user-agent). Se a hidratação chegar tarde, o banner desaparece sozinho.
+- **Observabilidade do problema original:** os relatórios do watchdog (mensagem `app_no_hydration`) chegam à gestão de erros do admin com o user-agent do WebView — acaba o diagnóstico às cegas.
+- `config.xml` (Cordova) removido; `bump-version.mjs` atualiza `capacitor.config.ts`; workflow `android-build` reescrito (`cap add android` → patch → `cap sync` → gradle assembleDebug/assembleRelease/bundleRelease).
+- Desktop (Windows/Linux Electron) usa o mesmo export corrigido — sem alterações necessárias.
+
 ## [v2.86.2] — 2026-10-03
 
 ### Corrigido — App Android REAL a funcionar: CSS, dados e cliques (era «tudo plano e sem cliques»)

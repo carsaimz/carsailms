@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.87.0
+- Android app rebuilt on **Capacitor 7.6.9** (local server at the root of https://localhost — ends the WebViewAssetLoader asset-404 era that left the app "without CSS and without clicks" in v2.27–v2.43 and v2.84–v2.86.2)
+- Complete bundled UI (webpack export, 5.5 MB) + production API data with Bearer session; native plugins (statusbar/device/network/inappbrowser/file + splash-screen) via the compatibility layer
+- 🛟 **Hydration watchdog** in APKs: UI not booted at 7 s → in-app "Open web version" button + automatic report to /api/errors (remote diagnosis in the admin, with user-agent)
+- Brand adaptive icons (5 densities) + dark splash; release signing via gradle with the same keystore secrets; android-build workflow rewritten (cap add → patch → cap sync → gradle)
+
 ### v2.86.2 — Real Android app: CSS + data + clicks working ✅
 - Export with relative paths + fetch shim (API_BASE/Bearer) + WEBPACK instead of Turbopack — the Cordova WebView (`localhost/www`) now loads styles, hydrates React and navigates on click; validated in a `/www/` simulation
 

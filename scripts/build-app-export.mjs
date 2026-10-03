@@ -25,6 +25,11 @@
  * (https://localhost/www/…): /_next/… absoluto dava 404 e os pedidos /api/…
  * saíam para o origin local. O export passa a usar WEBPACK (o Turbopack pendura-
  * se em silêncio no export estático — HTML sem hidratação, zero cliques).
+ * v2.87.0: WATCHDOG de hidratação — se a UI não arrancar em 7 s (WebView velho,
+ * chunk falhado, qualquer motivo), mostra um banner com «Abrir versão web»
+ * (navega para a plataforma online dentro da app — allowNavigation do
+ * capacitor.config.ts) e reporta o incidente a /api/errors (o admin vê em
+ * Gestão → erros). Garante que o utilizador NUNCA fica preso a um ecrã morto.
  */
 import { existsSync, mkdirSync, rmSync, renameSync, cpSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -37,6 +42,38 @@ const target = args[0] || 'www'
 const TARGET_DIR = path.isAbsolute(target) ? target : path.join(ROOT, target)
 
 const API_BASE = process.env.API_BASE || 'https://carsailms.vercel.app'
+
+/**
+ * v2.87.0 — WATCHDOG de hidratação (só no bundle nativo; o site web NUNCA o recebe).
+ * ES5 puro (setas/template strings fora — compatibilidade com WebViews antigos).
+ * Verifica a hidratação do React às 7 s e 20 s: se não houver fibras React nem
+ * next-route-announcer, mostra um banner fixo com o botão «Abrir versão web»
+ * (location → plataforma online, que fica dentro da app via allowNavigation) e
+ * faz POST /api/errors (o shim do fetch encaminha para a API de produção) para
+ * o dono receber o diagnóstico remoto (user-agent incluído pelo servidor).
+ * Se a hidratação acontecer tarde, o banner é removido na verificação seguinte.
+ */
+const WATCHDOG = `<script>(function(){
+if(window.__carsaiHydrationWatchdog)return;window.__carsaiHydrationWatchdog=1;
+var SITE='${API_BASE}';
+function hydrated(){try{if(document.querySelector('next-route-announcer'))return true;if(window.__next)return true;var b=document.body;if(b){for(var k in b){if(k.indexOf('__reactFiber')===0)return true}}}catch(e){}return false}
+function clear(){var o=document.getElementById('carsai-watchdog');if(o&&o.parentNode)o.parentNode.removeChild(o)}
+function show(n){
+ if(hydrated()){clear();return}
+ var off=false;try{off=navigator.onLine===false}catch(e){}
+ clear();
+ var d=document.createElement('div');d.id='carsai-watchdog';
+ d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#1c1917;color:#fff;font-family:system-ui,sans-serif;padding:14px 16px;box-shadow:0 -6px 24px rgba(0,0,0,.45)';
+ var msg=off?'⚠️ Sem ligação à internet / No internet connection':'⚠️ A app não arrancou neste dispositivo / App failed to start';
+ var html='<div style="max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap">'+'<span style="flex:1;min-width:220px;font-size:14px;line-height:1.45">'+msg+'</span>';
+ if(!off)html+='<button id="carsai-wd-open" style="background:#dc2626;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer">Abrir versão web / Open web</button>';
+ html+='</div>';d.innerHTML=html;
+ if(document.body)document.body.appendChild(d);
+ var b=document.getElementById('carsai-wd-open');if(b)b.onclick=function(){location.href=SITE};
+ if(n===1){try{fetch('/api/errors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'app_no_hydration',path:'capacitor-export',stack:'watchdog v2.87: React não hidratou no WebView da app (reportado automaticamente)'})}).catch(function(){})}catch(e){}}
+}
+setTimeout(function(){show(1)},7000);setTimeout(function(){show(2)},20000);
+})();</script>`
 
 /** caminhos server-only movidos à parte durante o build de export */
 const MOVE_ASIDE = [
@@ -138,13 +175,18 @@ function relativizeAssets(OUT, apiBase) {
         const shim = `<script>(function(){window.__carsaiAppApiBase='${apiBase}';if(window.__carsaiFetchPatched)return;window.__carsaiFetchPatched=!0;var o=window.fetch.bind(window);window.fetch=function(i,n){var r=typeof i==='string'?i:(i instanceof URL?i.toString():(i&&i.url)||'');if(r.indexOf('/api/')===0||r==='/api'){var h=new Headers((n&&n.headers)||(i instanceof Request?i.headers:void 0)||void 0);try{var s=window.localStorage.getItem('carsai_app_session');if(s&&s.length>10&&!h.has('Authorization'))h.set('Authorization','Bearer '+s)}catch(e){}h.has('X-Carsai-App')||h.set('X-Carsai-App','1');return o(window.__carsaiAppApiBase+r,Object.assign({},n,{headers:h}))}return o(i,n)}})();</script>`
         s = s.replace(/<head([^>]*)>/i, (m) => `${m}${shim}`)
       }
+      // v2.87.0: watchdog de hidratação — injetado no FIM do <head> (o shim do
+      // fetch tem de ficar antes; a verificação corre às 7 s/20 s com setTimeout)
+      if (!s.includes('__carsaiHydrationWatchdog')) {
+        s = s.replace(/<\/head>/i, (m) => `${WATCHDOG}${m}`)
+      }
       s = s.replace(/\b(src|href)="\/(?!\/)([^"]*)"/gi, (_m, at, v) => { refs++; return `${at}="./${v}"` })
       writeFileSync(p, s)
       htmlCount++
     }
   }
   walk(OUT)
-  console.log(`   🔗 Assets relativos: ${htmlCount} html, ${refs} refs → ./ ; TURBOPACK_CHUNK_BASE_PATH + fetch shim (${apiBase}) injetados`)
+  console.log(`   🔗 Assets relativos: ${htmlCount} html, ${refs} refs → ./ ; TURBOPACK_CHUNK_BASE_PATH + fetch shim + watchdog (${apiBase}) injetados`)
 }
 
 async function main() {

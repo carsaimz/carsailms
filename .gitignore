@@ -80,3 +80,8 @@ scripts/trilha-mobile*.png
 .app-export-test/
 .app-export-wp/
 .app-serve/
+
+# v2.87.0: plataforma Android Capacitor (criada de raiz em cada build de CI)
+/android/
+release.keystore
+build.json

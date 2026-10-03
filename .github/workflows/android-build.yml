@@ -1,12 +1,19 @@
-# 📱 Carsai LMS — Build Android com **Cordova** (100% GitHub Actions — sem PC / no PC needed)
-# PT: v2.25 migrou de Capacitor para Cordova (mais plugins nativos, ecossistema maior).
-#     v2.44: a app carrega a plataforma web de produção (carsailms.vercel.app) —
-#     o export estático embutido (v2.27–v2.43) foi retirado: no WebView abria
-#     SEM CSS e SEM dados. O shell www/index.html redireciona para o site.
-# EN: v2.25 migrated from Capacitor to Cordova. v2.44: the app loads the
-#     production web platform (carsailms.vercel.app) — the bundled static
-#     export (v2.27–v2.43) was removed: it opened WITHOUT CSS/data in the
-#     WebView. The www/index.html shell redirects to the site.
+# 📱 Carsai LMS — Build Android com **Capacitor** (100% GitHub Actions — sem PC / no PC needed)
+# PT: v2.87.0 migrou de Cordova para Capacitor (o sucessor oficial, mantido pela
+#     Ionic). A app REAL (UI completa embutida + dados da API de produção com
+#     sessão Bearer) é servida pelo servidor local do Capacitor na RAIZ de
+#     https://localhost — sem o caminho /www/ do WebViewAssetLoader do Cordova,
+#     cujos 404 de assets (/_next/…) deixavam a app «sem CSS e sem cliques»
+#     (v2.27–v2.43 e v2.84–v2.86.2). Se a UI não hidratar no dispositivo
+#     (WebView antigo), o watchdog do export mostra «Abrir versão web» —
+#     a navegação para carsailms.vercel.app fica dentro da app (allowNavigation).
+#     Plugins Cordova (statusbar/device/network/inappbrowser/file) continuam a
+#     funcionar pela camada de compatibilidade do Capacitor.
+# EN: v2.87.0 migrated from Cordova to Capacitor (official successor, maintained
+#     by Ionic). The real app (complete bundled UI + production API data with
+#     Bearer session) is served at the ROOT of https://localhost by Capacitor's
+#     local server — no /www/ WebViewAssetLoader path quirks. A hydration
+#     watchdog offers an in-app web fallback if the UI ever fails to boot.
 #
 # Artefactos sempre disponíveis em "Actions → run → Artifacts".
 # Artifacts always available under "Actions → run → Artifacts".
@@ -32,7 +39,7 @@ permissions:
 
 jobs:
   android:
-    name: Android — Cordova (APK debug + release + AAB)
+    name: Android — Capacitor (APK debug + release + AAB)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -66,30 +73,22 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "vcode=$(echo $VERSION | awk -F. '{print $1*10000+$2*100+$3}')" >> $GITHUB_OUTPUT
 
-      - name: Instalar dependências + Cordova / Install deps + Cordova
-        run: |
-          # v2.39: usa o Cordova do PRÓPRIO projecto (devDependency, mantida pelo
-          # dependabot) em vez de instalar uma versão fixa no runner.
-          # cordova-cli 13 corrige o bug de exit code com strings (ERR_UNHANDLED_ERROR)
-          # que, com Node 22, escondia o erro real do build ("The \"code\" argument
-          # must be of type number").
-          npm install --no-audit --no-fund
-          npx cordova --version
+      - name: Instalar dependências / Install deps
+        run: npm install --no-audit --no-fund
 
       - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
         run: node scripts/build-app-export.mjs www
 
-      - name: Preparar plataforma Android / Prepare Android platform
+      - name: Preparar plataforma Android (Capacitor) / Prepare Android platform
         run: |
-          # plataformas/plugins vêm do config.xml (cordova prepare instala tudo)
-          npx cordova platform add android@14
-          npx cordova prepare android
-
-      - name: Injectar versão no config.xml / Inject version into config.xml
-        run: |
-          sed -i "s/ version=\"[0-9.]*\"/ version=\"${{ steps.vars.outputs.version }}\"/" config.xml
-          sed -i "s/ android-versionCode=\"[0-9]*\"/ android-versionCode=\"${{ steps.vars.outputs.vcode }}\"/" config.xml
-          grep -o 'version="[^"]*" android-versionCode="[0-9]*"' config.xml || grep -E 'widget id=' config.xml
+          # plataforma criada de raiz a cada build (não vive no repo) — o patch
+          # aplica ícones da marca, splash, versão e a config de assinatura
+          rm -rf android
+          npx cap add android
+          CAP_VERSION="${{ steps.vars.outputs.version }}" \
+          CAP_VERSION_CODE="${{ steps.vars.outputs.vcode }}" \
+          node scripts/cap-android-patch.mjs
+          npx cap sync android
 
       - name: Decodificar keystore / Decode keystore
         id: keystore
@@ -99,43 +98,31 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
             echo "$KEYSTORE_B64" | base64 -d > release.keystore
-            cat > build.json <<EOF
-          {
-            "android": {
-              "release": {
-                "keystore": "$(pwd)/release.keystore",
-                "storePassword": "$KEYSTORE_PASS",
-                "alias": "${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }}",
-                "password" : "$KEYSTORE_PASS"
-              }
-            }
-          }
-          EOF
             echo "available=true" >> $GITHUB_OUTPUT
           else
             echo "available=false" >> $GITHUB_OUTPUT
             echo "::notice::Keystore ausente — build release ficará não-assinado. Gere um em 'android-keystore'. / Keystore missing — release build will be unsigned. Generate one in 'android-keystore'."
           fi
 
-      - name: 🔨 Build APK Debug (Cordova)
-        run: npx cordova build android --debug --no-telemetry
-
-      - name: Renomear APK debug / Rename debug APK
+      - name: 🔨 Build APK Debug (Capacitor/Gradle)
         run: |
+          cd android && ./gradlew assembleDebug --no-daemon --stacktrace
+          cd ..
           mkdir -p output
-          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
 
-      - name: 🔨 Build APK Release assinado / signed (Cordova)
+      - name: 🔨 Build APK Release + AAB assinados / signed (Capacitor/Gradle)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: |
-          npx cordova build android --release --no-telemetry --buildConfig=build.json
-          cp platforms/android/app/build/outputs/apk/release/app-release.apk output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk
-
-      - name: 🔨 Build AAB (Play Store) assinado / signed (Cordova)
-        if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
-        run: |
-          npx cordova build android --release --no-telemetry --buildConfig=build.json -- --packageType=bundle
-          cp platforms/android/app/build/outputs/bundle/release/app-release.aab output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab
+          cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace \
+            -PCARSAI_STORE_FILE="$GITHUB_WORKSPACE/release.keystore" \
+            -PCARSAI_STORE_PASSWORD="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+            -PCARSAI_KEY_ALIAS="${{ secrets.ANDROID_KEYSTORE_ALIAS || 'carsailms' }}" \
+            -PCARSAI_KEY_PASSWORD="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          cd ..
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab"
 
       - name: Aviso keystore ausente / Missing keystore warning
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
@@ -159,7 +146,9 @@ jobs:
       - name: Resumo / Summary
         run: |
           {
-            echo "### 📱 Android build (Cordova) v${{ steps.vars.outputs.version }}"
+            echo "### 📱 Android build (Capacitor) v${{ steps.vars.outputs.version }}"
+            echo ""
+            echo "App REAL embutida (UI completa + API de produção com Bearer) — servida na raiz de https://localhost pelo servidor local do Capacitor."
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"

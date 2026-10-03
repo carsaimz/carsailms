@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.87.0
+- App Android reconstruída sobre **Capacitor 7.6.9** (servidor local na raiz de https://localhost — fim dos 404 de assets do WebViewAssetLoader do Cordova que deixavam a app «sem CSS e sem cliques» em v2.27–v2.43 e v2.84–v2.86.2)
+- UI completa embutida (export webpack 5,5 MB) + dados da API de produção com sessão Bearer; plugins nativos (statusbar/device/network/inappbrowser/file + splash-screen) via camada de compatibilidade
+- 🛟 **Watchdog de hidratação** nos APKs: UI sem arrancar aos 7 s → botão «Abrir versão web» dentro da app + relatório automático a /api/errors (diagnóstico remoto no admin, com user-agent)
+- Ícones adaptativos da marca (5 densidades) + splash escuro; assinatura release via gradle com os mesmos segredos do keystore; workflow android-build reescrito (cap add → patch → cap sync → gradle)
+
 ### v2.86.2 — App Android real: CSS + dados + cliques a funcionar ✅
 - Export com caminhos relativos + shim de fetch (API_BASE/Bearer) + WEBPACK em vez de Turbopack — o WebView Cordova (`localhost/www`) agora carrega estilos, hidrata React e navega por cliques; validado em simulacro `/www/`
 

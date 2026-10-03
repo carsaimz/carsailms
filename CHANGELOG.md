@@ -1,3 +1,18 @@
+## [v2.87.0] — 2026-10-03
+
+### Changed — Android app rebuilt on Capacitor (end of the "no CSS, no clicks" era)
+
+**The Android app was rebuilt from scratch on Capacitor** (Cordova's official successor, maintained by Ionic), at the owner's request, after 3 generations of Cordova APKs (v2.27–v2.43 and v2.84–v2.86.2) opened "without styling and without clicks".
+
+- **Why Capacitor:** Cordova's WebViewAssetLoader serves the app under `https://localhost/www/…` — any slip in export paths (absolute `/_next/…`) made ALL assets 404 and opened bare HTML. Capacitor serves assets from its own local server **at the root** of `https://localhost` with correct MIME types and relative paths — the entire bug class is gone.
+- **REAL app:** the APK still bundles the complete UI (webpack static export, 5.5 MB) and fetches data from the production API with a Bearer session (`carsai_app_session`); it is not a website webview.
+- **Native plugins kept** through Capacitor's Cordova compatibility layer: statusbar (theme sync), device, network-information, inappbrowser (OAuth/ad links) and file (offline PDF) + `@capacitor/splash-screen`.
+- **Brand adaptive icons** (foreground/background, 5 densities) + dark `#1c1917` splash; version/versionCode injected into build.gradle on CI; release signing via gradle (`CARSAI_*`, same keystore secrets).
+- **🛟 Hydration watchdog (ultimate safety net):** if the UI fails to boot within 7 s on a device (old WebView, failed chunk, whatever), a banner appears with an **«Abrir versão web / Open web»** button that opens the online platform INSIDE the app (`allowNavigation`), and the incident is reported to `/api/errors` — the owner can now SEE in the admin panel when any device fails to hydrate (with its user-agent). If hydration arrives late, the banner removes itself.
+- **Observability for the original problem:** watchdog reports (`app_no_hydration`) land in the admin error management with the WebView user-agent — no more blind debugging.
+- `config.xml` (Cordova) removed; `bump-version.mjs` updates `capacitor.config.ts`; the `android-build` workflow rewritten (`cap add android` → patch → `cap sync` → gradle assembleDebug/assembleRelease/bundleRelease).
+- Desktop (Windows/Linux Electron) uses the same fixed export — no changes needed.
+
 ## [v2.86.2] — 2026-10-03
 
 ### Fixed — REAL Android app working: CSS, data and clicks (was «all flat, no clicks»)

@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
  * 📦 Carsai LMS — Version bump (bilingue / bilingual)
- * PT: Atualiza package.json + config.xml (Cordova) + desktop/package.json + rodapé com a nova versão.
- * EN: Updates package.json + config.xml (Cordova) + desktop/package.json + footer with the new version.
- * (v2.25: Capacitor foi substituído por Cordova — capacitor.config.ts já não existe)
+ * PT: Atualiza package.json + capacitor.config.ts (Capacitor/Android) +
+ *     desktop/package.json + rodapé com a nova versão.
+ * EN: Updates package.json + capacitor.config.ts (Capacitor/Android) +
+ *     desktop/package.json + footer with the new version.
+ * (v2.87.0: Cordova foi substituído por Capacitor — config.xml removido; o
+ *  versionCode do Android é calculado no workflow a partir da versão.)
  *
  * Uso / Usage: node scripts/bump-version.mjs 2.1.0
  */
@@ -24,15 +27,12 @@ pkg.version = ver
 writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
 touched.push('package.json')
 
-// config.xml (Cordova) — version + android-versionCode
-if (existsSync('config.xml')) {
-  let cx = readFileSync('config.xml', 'utf8')
-  cx = cx.replace(/ version="[0-9.]*"/, ` version="${ver}"`)
-  const parts = ver.split('.').map((n) => parseInt(n, 10))
-  const vcode = parts[0] * 10000 + parts[1] * 100 + parts[2]
-  cx = cx.replace(/ android-versionCode="[0-9]*"/, ` android-versionCode="${vcode}"`)
-  writeFileSync('config.xml', cx)
-  touched.push('config.xml')
+// capacitor.config.ts (Capacitor/Android) — version informativa
+if (existsSync('capacitor.config.ts')) {
+  let cc = readFileSync('capacitor.config.ts', 'utf8')
+  cc = cc.replace(/ version: '[0-9.]*'/, ` version: '${ver}'`)
+  writeFileSync('capacitor.config.ts', cc)
+  touched.push('capacitor.config.ts')
 }
 
 // desktop/package.json (Electron/Windows)
