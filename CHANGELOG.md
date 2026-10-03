@@ -1,3 +1,9 @@
+## [v2.87.2] — 2026-10-03
+
+### Fixed (Android shell)
+- **Splash screen showed the Capacitor logo instead of the Carsai brand** — the Capacitor 7 Android template ships `splash.png` in 11 drawable variants (`drawable/`, `drawable-land-mdpi…xxxhdpi/`, `drawable-port-mdpi…xxxhdpi/`) and Android ALWAYS picks the most specific qualifier — on a phone held in portrait that is `drawable-port-*/`, so replacing only `drawable/splash.png` (v2.87.0) left the stock Capacitor splash on screen. The patch now overwrites ALL variants (validated locally: 11/11 hashes equal to the brand 2732×2732 splash, launcher icons 5/5 densities + adaptive foreground/background already brand).
+- **Sidebar drawer went under the status bar** — the header already honoured `env(safe-area-inset-top)`, but both off-canvas sidebars (public right drawer and admin/mobile left drawer) did not, so their first rows were drawn behind the translucent status bar on edge-to-edge Android. Both now add `pt-[env(safe-area-inset-top)]` + `pb-[env(safe-area-inset-bottom)]`; the admin drawer's close button moves down accordingly (`top-[calc(env(safe-area-inset-top)+12px)]`). No visual change on desktop browsers (insets are 0).
+
 ## [v2.87.1] — 2026-10-03
 
 ### Fixed

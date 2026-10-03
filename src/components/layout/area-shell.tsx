@@ -316,10 +316,10 @@ export function AreaShell({ area, items, children }: {
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
         <aside aria-label={t(theme.titleKey)}
-          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden',
+          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"
-            className="absolute top-3 right-3"
+            className="absolute top-[calc(env(safe-area-inset-top)+12px)] right-3"
             onClick={() => setOpen(false)} aria-label={t('c.close')}>
             <X className="w-5 h-5" />
           </Button>

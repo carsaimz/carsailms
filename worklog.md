@@ -2539,3 +2539,22 @@ Stage Summary:
 - Se o registo Discord em escopo de servidor falhar por bot ausente, a mensagem diz exactamente o que fazer (convidar o bot + conferir o ID)
 - APK/AAB reruns 2.47–2.86.1 continuam pendentes SEM novo push (incidente storage GitHub); a tag v2.87.1 dispara android-build + desktop-build com o export Capacitor da v2.87.0 + polyfill incluído
 - Sem schema novo — «Reparar schema» NÃO é preciso
+---
+Task ID: 104
+Agent: Super Z (main)
+Task: v2.87.2 — shell Android: splash mostra logo do Capacitor + sidebar entra na status bar (pedido: "Header se encaixa com status bar, mas sidebar não, ainda entra no statusbar / Splash não mostra ícone da plataforma, mostra de Capacitor")
+
+Work Log:
+- AMBIENTE: sandbox foi revertido para snapshot v2.86.2 (sem commits/tags v2.87.x locais) — sincronizado com git fetch + reset --hard origin/main (7948e1a = v2.87.1; Task 102 = 81c6939); node_modules reinstall (@capacitor/* faltavam); produção já estava em 2.87.1 durante todo o turno
+- DIAGNÓSTICO SPLASH: o template Android do Capacitor 7 (node_modules/@capacitor/cli/assets/android-template.tar.gz) traz splash.png em 11 variantes — drawable/ + drawable-land-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ + drawable-port-{mesmas}/ — e o Android escolhe SEMPRE o qualificador mais específico; em telemóvel em RETRATO vence drawable-port-*/ → o patch v2.87.0 substituía SÓ drawable/splash.png e o dono via o logo CAPACITOR. Asset da marca confirmado correcto (res/cap/splash.png 2732², lido visualmente: logo Carsai vermelho em #1c1917) — nunca chegava a ser usado
+- FIX SPLASH: cap-android-patch.mjs agora percorre TODOS os dirs drawable* do res e sobrescreve splash.png em TODAS as variantes existentes (readdirSync; base criada se faltar). VALIDAÇÃO REAL: rm -rf android + npx cap add android + patch → «splash ×11», md5 das 11 variantes = c7056bd8 = res/cap/splash.png; launcher 5 densidades (ic_launcher.png = res/android/*.png, f12ce270) + anydpi-v26 XML + foreground/background = marca (e3ab6ba1); versionName/versionCode aplicados
+- DIAGNÓSTICO SIDEBAR: Android edge-to-edge (targetSdk 35) desenha sob a status bar; header-footer.tsx e area-shell.tsx já punham pt-[env(safe-area-inset-top)] nos HEADERS, mas as sidebars off-canvas não: pública (header-footer.tsx aside fixed inset-y-0 right-0) e admin/mobile (area-shell.tsx aside fixed inset-y-0 left-0) desenhavam a 1ª linha por baixo da status bar
+- FIX SIDEBAR: ambas as asides ganham pt-[env(safe-area-inset-top)] + pb-[env(safe-area-inset-bottom)] (0 em desktop — sem efeito web); botão X do admin (absolute top-3) passa a top-[calc(env(safe-area-inset-top)+12px)] para não ficar sob a status bar
+- Verificação: node --check no patch; tsc --noEmit 0; eslint 0 nos ficheiros alterados; npm run build OK; android/ gerado e depois APAGADO (gitignored); capacitor.config.ts tem androidScaleType CENTER_CROP + androidSplashResourceName splash (inalterado)
+- bump 2.87.2 (28720) via bump-version.mjs (6 pontos + capacitor.config.ts) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2872-docs.py (âncoras v2.87.1, idempotente); SEM schema novo
+
+Stage Summary:
+- Próximo APK (v2.87.2+) abre com o SPLASH da marca (logo Carsai vermelho sobre fundo escuro) em retrato E paisagem — o logo do Capacitor desaparece do arranque; launcher/adaptive icons já eram da marca e mantêm-se
+- Sidebars (pública e admin) nunca mais escondem a 1ª linha sob a status bar; em gestures navigation o fundo também respeita a barra inferior
+- O DONO deve instalar o APK v2.87.2 da release; reruns antigos continuam pendentes pelo incidente de storage (NÃO fazer push extra por isso)
+- Sem schema novo — «Reparar schema» NÃO é preciso

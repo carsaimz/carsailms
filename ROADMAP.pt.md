@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.87.2 — 2026-10-03
+- [x] Splash Android: imagem da marca nas 11 variantes drawable (antes: logo do Capacitor em retrato)
+- [x] Android edge-to-edge: sidebars respeitam os insets da status bar/barra de navegação (pública + admin)
+- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
+- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+
 ### v2.87.1 — 2026-10-03
 - [x] Analíticas do admin: polyfill de ResizeObserver + ChartGuard + gráficos sem animação (renderizam em WebViews Android antigos)
 - [x] Registo Discord: mensagem clara quando o bot não está no servidor configurado (403/404)

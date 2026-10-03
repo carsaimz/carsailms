@@ -230,7 +230,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.87.1</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.87.2</p>
       </div>
     </div>
   )
@@ -271,7 +271,7 @@ export function Header() {
       <aside
         aria-label="Menu"
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200',
+        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
         {sidebar}
@@ -392,7 +392,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.87.1</span>
+              <span>Carsai LMS v2.87.2</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

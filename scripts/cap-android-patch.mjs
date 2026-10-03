@@ -21,7 +21,7 @@
  * Env: CAP_VERSION=2.87.0 CAP_VERSION_CODE=28700 CARSAI_SIGNING=1 (opcional)
  * Uso: node scripts/cap-android-patch.mjs
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname || '.', '..')
@@ -76,13 +76,28 @@ try {
 }
 
 // ── 2. splash drawable ────────────────────────────────────────────────────────
+// v2.87.2: o template do Capacitor 7 tem splash.png em 11 variantes —
+// drawable/ + drawable-land-{mdpi…xxxhdpi}/ + drawable-port-{mdpi…xxxhdpi}/.
+// Android escolhe a variante com QUALIFICADOR mais específico (portrait do
+// telemóvel ganha ao drawable/ simples) — substituir só drawable/ deixava o
+// logo CAPACITOR no ecrã de arranque (bug reportado pelo dono). Agora
+// substituímos TODAS as variantes existentes (e criamos a base se faltar).
 const splashSrc = path.join(ROOT, 'res', 'cap', 'splash.png')
-const drawableDir = path.join(AND, 'app', 'src', 'main', 'res', 'drawable')
 if (existsSync(splashSrc)) {
   try {
-    mkdirSync(drawableDir, { recursive: true })
-    copyFileSync(splashSrc, path.join(drawableDir, 'splash.png'))
-    done.push('splash')
+    const resDir = path.join(AND, 'app', 'src', 'main', 'res')
+    const drawables = readdirSync(resDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && e.name.startsWith('drawable'))
+      .map((e) => e.name)
+    let n = 0
+    for (const d of drawables) {
+      const target = path.join(resDir, d, 'splash.png')
+      if (!existsSync(target) && d !== 'drawable') continue // só criamos na base
+      mkdirSync(path.join(resDir, d), { recursive: true })
+      copyFileSync(splashSrc, target)
+      n++
+    }
+    done.push(`splash ×${n}`)
   } catch (e) {
     console.warn(`⚠️ splash: ${e.message}`)
   }

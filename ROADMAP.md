@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.87.2 — 2026-10-03
+- [x] Android splash: brand image in ALL 11 drawable variants (was: Capacitor logo on portrait devices)
+- [x] Android edge-to-edge: sidebar drawers respect status bar/navigation bar insets (public + admin)
+- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
+- [ ] Announcement "Reportar" button + denúncias management page — pending
+
 ### v2.87.1 — 2026-10-03
 - [x] Admin analytics: ResizeObserver polyfill + ChartGuard + no-animation charts (charts render on old Android WebViews)
 - [x] Discord register: clear message when the bot is not in the configured guild (403/404)
