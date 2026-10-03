@@ -12,17 +12,24 @@
 
 ## ✅ Concluído / Completed
 
+### v2.91.0 — 2026-10-03
+- [x] **Fórum da comunidade (completo)**: /forum público com 5 categorias, pesquisa, respostas, autor apaga o próprio; moderação admin (fixar/bloquear/ocultar/apagar) inline; denúncias ocultam com mod_source='user_report' + razão; novas tabelas forum_threads/forum_replies com trigger de replies_count/last_activity (correr «Reparar schema» 1×); vistas forum_threads_list/forum_thread_detail; evento de espelho Discord «fórum» para novos tópicos
+- [x] **Modo offline completo — PDFs**: guardar PDFs das aulas no dispositivo (IndexedDB, máx. 10 × 30 MB) a partir do leitor da aula; a página de Leitura offline lista aulas de texto (v2.72) + PDFs com leitor embutido via blob URL; fecha o item «Modo de leitura offline para PDFs e texto das aulas na PWA»
+- [x] **Moderação do Q&A melhorada**: estudantes denunciam dúvidas de colegas (ocultas com mod_source='user_report'); separador «Denunciadas» + badge no admin; CORRIGIDO: os separadores do admin (Sinalizadas pela IA/Ocultas) mostravam contagem mas lista vazia desde a v2.51/v2.90 — a página pede agora status=all e popula
+- [x] **Bot do Discord pronto a activar (documentado)**: passo a passo de 7 passos dentro de Administração → Definições → Discord + docs/DISCORD-BOT-GUIA.md (PT) / DISCORD-BOT-GUIDE.md (EN); verificação explicada com honestidade (funciona sem verificação no teu servidor; só para bots públicos 100+ servidores)
+- [x] i18n: 61 chaves × 8 idiomas; Fórum na navegação do cabeçalho/rodapé/sidebar móvel
+
 ### v2.90.0 — 2026-10-03
 - [x] Moderação IA do Q&A — dúvidas sensíveis ocultadas com razão (mod_source/mod_reason), separador «Sinalizadas pela IA» no admin, botão do dono + reverter no cartão de dúvidas; fallback honesto sem IA
 - [x] Importação de programa com IA (PDF/DOCX/TXT/MD ou texto colado → rascunho com módulos/aulas) — /api/syllabus-import + extrator partilhado (DOCX via mammoth, também no RAG da base de conhecimento)
 - [x] i18n: 16 chaves × 8 idiomas para as duas funcionalidades
 - [ ] Legendas automáticas por IA para vídeos directos (precisa de provedor com transcrição)
-- [ ] Modo de leitura offline para PDFs e texto das aulas na PWA
+- [x] Modo de leitura offline para PDFs e texto das aulas na PWA — fechado na v2.91.0 (texto v2.72 + PDFs via IndexedDB)
 
 ### v2.89.1 — 2026-10-03
 - [x] Verdade no ROADMAP: «Reportar» + denúncias (entregue v2.61–v2.63, correcção de visibilidade v2.84.0) e AppImage/deb Linux (entregue v2.84.0) JÁ estavam em produção — verificado pela API de releases do GitHub; marcados como feitos
 - [x] Reruns de APK/AAB 2.47–2.86.1 encerrados: 43 releases auditadas — toda a tag ≥ v2.40 tem APK excepto v2.84.0 (incidente de storage) → re-run disparado pela API (sem push)
-- [ ] Confirmar o resultado do re-run: a release v2.84.0 deve ganhar APK/AAB + exe + AppImage/deb quando o attempt 2 terminar
+- [x] Resultado do re-run confirmado: a release v2.84.0 tem agora 5 assets (debug APK + Setup/Portable exe + AppImage + deb) após o attempt 2 SUCCESS — lacuna do incidente de storage é zero
 
 ### v2.89.0 — 2026-10-03
 - [x] Texto vertical no perfil social (esmagamento por flex-basis 0) — min-w na coluna de texto, público + próprio
@@ -783,7 +790,7 @@
 ### 🧪 Backlog da próxima fase (ideias priorizadas)
 - [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
 - [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver; depende de IA)
-- [ ] Modo leitura offline completo na PWA (PDF e texto das aulas em cache)
+- [x] Modo leitura offline completo na PWA (PDF e texto das aulas em cache) — fechado na v2.91.0
 - [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
 
 ---

@@ -323,6 +323,81 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.91: Fórum da comunidade ───────────────────────────
+      // Lista de tópicos. Regra de visibilidade: ocultos visíveis ao admin
+      // e ao PRÓPRIO autor (status=hidden lista SÓ os ocultos — só admin).
+      // Ordenação: fixados primeiro, depois actividade recente.
+      case 'forum_threads_list': {
+        const [threads, profiles] = await Promise.all([all('forum_threads'), all('profiles')])
+        const cat = String(params.category || '')
+        const q = String(params.q || '').toLowerCase()
+        const showHidden = String(params.status || '') === 'hidden'
+        let rows = threads
+        if (showHidden) {
+          if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+          rows = rows.filter((r) => !!r.hidden)
+        } else {
+          rows = rows.filter((r) => !r.hidden || isAdmin || String(r.author_id) === uid)
+        }
+        if (cat) rows = rows.filter((r) => String(r.category) === cat)
+        const data = rows.map((r) => {
+          const a = (profiles as unknown as Row[]).find((p) => p.id === r.author_id)
+          return {
+            id: r.id, category: r.category, title: r.title, body: r.body,
+            pinned: !!r.pinned, locked: !!r.locked, hidden: !!r.hidden,
+            mod_source: r.mod_source || null, mod_reason: r.mod_reason || null,
+            replies_count: Number(r.replies_count || 0),
+            last_activity_at: r.last_activity_at, created_at: r.created_at,
+            author_id: r.author_id,
+            author_name: String(a?.full_name || '') || 'Membro',
+            author_role: String(a?.role || 'student'),
+            author_avatar: (a?.avatar_base64 as string | null) || null,
+            is_mine: !!uid && String(r.author_id) === uid,
+          }
+        })
+        const filtered = q
+          ? data.filter((d) => String(d.title).toLowerCase().includes(q) || String(d.body).toLowerCase().includes(q) || String(d.author_name).toLowerCase().includes(q))
+          : data
+        filtered.sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || String(b.last_activity_at || '').localeCompare(String(a.last_activity_at || '')))
+        return NextResponse.json({ data: filtered.slice(0, 200) })
+      }
+
+      // Detalhe dum tópico + respostas. Oculto: só admin/autor; respostas
+      // ocultas: só admin (a do próprio aparece para o dono da resposta).
+      case 'forum_thread_detail': {
+        const [threads, replies, profiles] = await Promise.all([all('forum_threads'), all('forum_replies'), all('profiles')])
+        const th = threads.find((r) => r.id === String(params.id || ''))
+        if (!th) return NextResponse.json({ error: 'Tópico não encontrado' }, { status: 404 })
+        const mine = !!uid && String(th.author_id) === uid
+        if (!!th.hidden && !isAdmin && !mine) return NextResponse.json({ error: 'Tópico não encontrado' }, { status: 404 })
+        const prof = (p: Row | undefined) => ({
+          author_name: String(p?.full_name || '') || 'Membro',
+          author_role: String(p?.role || 'student'),
+          author_avatar: (p?.avatar_base64 as string | null) || null,
+        })
+        const thread = {
+          id: th.id, category: th.category, title: th.title, body: th.body,
+          pinned: !!th.pinned, locked: !!th.locked, hidden: !!th.hidden,
+          mod_source: th.mod_source || null, mod_reason: th.mod_reason || null,
+          created_at: th.created_at, author_id: th.author_id,
+          ...prof((profiles as unknown as Row[]).find((p) => p.id === th.author_id)),
+          is_mine: mine,
+        }
+        const data = (replies as unknown as Row[])
+          .filter((r) => String(r.thread_id) === String(th.id))
+          .filter((r) => !r.hidden || isAdmin || String(r.author_id) === uid)
+          .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+          .map((r) => ({
+            id: r.id, body: r.body, hidden: !!r.hidden,
+            mod_source: r.mod_source || null, mod_reason: r.mod_reason || null,
+            created_at: r.created_at, author_id: r.author_id,
+            ...prof((profiles as unknown as Row[]).find((x) => x.id === r.author_id)),
+            is_mine: !!uid && String(r.author_id) === uid,
+          }))
+        return NextResponse.json({ data: { thread, replies: data } })
+      }
+
+
       // ─── Estudante ────────────────────────────────────────────
       case 'student_dashboard': {
         if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
@@ -2805,10 +2880,15 @@ async function handleViews(req: NextRequest) {
         const q = String(params.q || '').toLowerCase()
         let rows = qas as unknown as Row[]
         // v2.90: filtro «ai» — sinalizadas pela moderação automática
+        // v2.91: filtro «user» — denunciadas por utilizadores (botão Denunciar)
         if (status === 'ai') rows = rows.filter((r) => !!r.hidden && r.mod_source === 'ai')
+        else if (status === 'user') rows = rows.filter((r) => !!r.hidden && r.mod_source === 'user_report')
         else if (status === 'hidden') rows = rows.filter((r) => !!r.hidden)
         else if (status === 'unanswered') rows = rows.filter((r) => !r.hidden && !r.answer)
         else if (status === 'answered') rows = rows.filter((r) => !r.hidden && !!r.answer)
+        // v2.91: «all» = TODAS (visíveis + ocultas) — o admin modera tudo;
+        // sem status devolve só visíveis (compatível com chamadas antigas)
+        else if (status === 'all') rows = rows
         else rows = rows.filter((r) => !r.hidden)
         const data = rows.map((r) => {
           const author = (profiles as unknown as Row[]).find((p) => p.id === r.user_id)
@@ -2837,7 +2917,7 @@ async function handleViews(req: NextRequest) {
           ? data.filter((d) => String(d.question).toLowerCase().includes(q) || String(d.user_name).toLowerCase().includes(q) || String(d.course_title).toLowerCase().includes(q))
           : data
         filtered.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-        return NextResponse.json({ data: filtered.slice(0, 500), stats: { total: rows.length, hidden: (qas as unknown as Row[]).filter((r) => !!r.hidden).length, ai_flagged: (qas as unknown as Row[]).filter((r) => !!r.hidden && r.mod_source === 'ai').length } })
+        return NextResponse.json({ data: filtered.slice(0, 500), stats: { total: rows.length, hidden: (qas as unknown as Row[]).filter((r) => !!r.hidden).length, ai_flagged: (qas as unknown as Row[]).filter((r) => !!r.hidden && r.mod_source === 'ai').length, user_reported: (qas as unknown as Row[]).filter((r) => !!r.hidden && r.mod_source === 'user_report').length } })
       }
 
       // ── v2.51 — B-4: pódio mensal por categoria ───────────────

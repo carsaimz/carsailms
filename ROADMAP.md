@@ -17,17 +17,24 @@
 
 ## ✅ Completed
 
+### v2.91.0 — 2026-10-03
+- [x] **Community forum (complete)**: public /forum with 5 categories, search, replies, author self-delete; admin moderation (pin/lock/hide/delete) inline; user reports hide content with mod_source='user_report' + reason; new tables forum_threads/forum_replies with replies_count/last_activity trigger (run "Repair schema" once); views forum_threads_list/forum_thread_detail; Discord mirror event «forum» for new topics
+- [x] **Offline mode completed — PDFs**: save lesson PDFs to the device (IndexedDB, max 10 × 30 MB) from the lesson viewer; Offline reader lists text lessons (v2.72) + PDFs with embedded blob-URL viewer; closes the "Full offline reading mode for lesson PDFs and text in the PWA" backlog item
+- [x] **Better Q&A moderation**: students can report classmates' questions (hidden with mod_source='user_report'); admin "Reported" tab + badge; FIXED: admin Q&A tabs (AI-flagged/Hidden) showed counts but empty lists since v2.51/v2.90 — the page now requests status=all and populates
+- [x] **Discord bot ready to activate (documented)**: 7-step guide inside Admin → Settings → Discord + docs/DISCORD-BOT-GUIA.md (PT) / DISCORD-BOT-GUIDE.md (EN); verification explained honestly (works unverified in your own server; needed only for public bots 100+ servers)
+- [x] i18n: 61 keys × 8 languages; Forum added to header/footer/mobile navigation
+
 ### v2.90.0 — 2026-10-03
 - [x] AI moderation of the Q&A — sensitive questions auto-hidden with reason (mod_source/mod_reason), AI-flagged tab in admin, owner toggle + revert in the course Q&A card; honest fallback when AI is unavailable
 - [x] AI syllabus import (PDF/DOCX/TXT/MD or pasted text → draft course with modules/lessons) — /api/syllabus-import + shared file-text lib (DOCX via mammoth, also added to the knowledge RAG)
 - [x] i18n: 16 keys × 8 languages for both features
 - [ ] AI auto-captions for direct videos (needs an AI provider with transcription)
-- [ ] Full offline reading mode for lesson PDFs and text in the PWA
+- [x] Full offline reading mode for lesson PDFs and text in the PWA — closed in v2.91.0 (text v2.72 + PDFs via IndexedDB)
 
 ### v2.89.1 — 2026-10-03
 - [x] ROADMAP truth-up: "Reportar" + denúncias page (shipped v2.61–v2.63, visibility fix v2.84.0) and Linux AppImage/deb (shipped v2.84.0) were ALREADY in production — verified via GitHub releases API; marked done
 - [x] APK/AAB reruns 2.47–2.86.1 closed: all 43 releases audited — every tag ≥ v2.40 has APK except v2.84.0 (storage incident) → re-run triggered via API (no push)
-- [ ] Test the re-run result: v2.84.0 release must gain APK/AAB + exe + AppImage/deb when attempt 2 finishes
+- [x] Re-run result confirmed: v2.84.0 release now has 5 assets (debug APK + Setup/Portable exe + AppImage + deb) after attempt 2 SUCCESS — storage-incident gap is zero
 
 ### v2.89.0 — 2026-10-03
 - [x] Social profile vertical text (flex-basis 0 squeeze) — min-w on text column, public + own profile
@@ -598,7 +605,7 @@
 ### 🧪 Backlog for the next phase (prioritised ideas)
 - [ ] AI auto-captions for direct videos (needs an AI provider)
 - [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
-- [ ] Full offline reading mode in the PWA (lesson PDFs and text cached)
+- [x] Full offline reading mode in the PWA (lesson PDFs and text cached) — closed in v2.91.0
 - [ ] AI syllabus import (PDF/DOCX → course draft)
 
 ---

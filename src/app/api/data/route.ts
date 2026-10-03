@@ -12,6 +12,7 @@ import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } 
 // v2.90: moderação IA de dúvidas (Q&A) — sinaliza sensível antes de o formador ver
 import { moderateQaInsert } from '@/lib/ai-moderate'
 import type { Profile } from '@/lib/types'
+import { FORUM_CATEGORIES } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export const dynamic = 'force-dynamic'
 // 'copy_enrollments' (table 'enrollments') — ops custom com resposta própria
 // v2.62 (Lote Q): 'ad_report_action' — moderação de denúncias (desactivar/
 // apagar/ignorar) com auditoria e notificação (in-app + email) ao parceiro
-type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'ad_report_action' | 'copy_enrollments'
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'ad_report_action' | 'copy_enrollments' | 'forum_report' | 'qa_report'
 type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
@@ -116,6 +117,10 @@ const ALLOWED: Record<string, string[]> = {
   team_members: ['id', 'name', 'role_title', 'bio', 'photo_base64', 'email', 'website', 'linkedin', 'github', 'x_url', 'instagram', 'sort_order', 'is_active'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
+  // v2.91: fórum da comunidade — tópicos e respostas (moderação: pinned/
+  // locked/hidden + mod_source/mod_reason; contagem via trigger na BD)
+  forum_threads: ['id', 'category', 'author_id', 'title', 'body', 'pinned', 'locked', 'hidden', 'mod_source', 'mod_reason', 'created_at'],
+  forum_replies: ['id', 'thread_id', 'author_id', 'body', 'hidden', 'mod_source', 'mod_reason', 'created_at'],
   // v2.31: verificação KYC · instituições · materiais · comissões
   // v2.34: KYC completo — identidade (frente/verso), certificado, CV, foto de passe
   kyc_submissions: ['id', 'user_id', 'full_name', 'doc_type', 'institution_name', 'doc_base64', 'doc_name', 'note', 'status', 'review_note', 'reviewed_by', 'reviewed_at', 'id_type', 'id_number', 'nationality', 'birth_date', 'profession', 'id_front_base64', 'id_front_name', 'id_back_base64', 'id_back_name', 'cert_base64', 'cert_name', 'cv_base64', 'cv_name', 'photo_base64', 'photo_name'],
@@ -1447,6 +1452,26 @@ async function handleData(req: NextRequest) {
     // responder é do formador DONO do curso (ou admin); autor apaga a própria
     // pergunta enquanto sem resposta.
     case 'lesson_qa': {
+      // v2.91: denúncia por utilizador — oculta com mod_source='user_report'
+      if (body.op === 'qa_report') {
+        if (!uid) return deny('Sessão necessária')
+        const limitedR = guard(req, 'content_report', 8, 300_000)
+        if (limitedR) return limitedR
+        const p = (body.payload || {}) as Record<string, unknown>
+        const id = String(p.id || filters.find((f) => f.col === 'id')?.val || '')
+        const reason = String(p.reason || '').trim().slice(0, 200)
+        if (!id) return deny('Dúvida em falta')
+        const cur = await db().from('lesson_qa').select('id, hidden').eq('id', id).maybeSingle()
+        const row = (cur.data || null) as Record<string, unknown> | null
+        if (!row) return NextResponse.json({ error: 'Dúvida não encontrada' }, { status: 404 })
+        if (!row.hidden) {
+          await db().from('lesson_qa').update({
+            hidden: true, mod_source: 'user_report',
+            mod_reason: reason ? `[denúncia] ${reason}` : '[denúncia] Denunciado por um utilizador',
+          } as never).eq('id', id)
+        }
+        return NextResponse.json({ data: { ok: true } })
+      }
       if (body.op === 'insert') {
         if (!uid) return deny('Sessão necessária')
         if (payload) {
@@ -1484,6 +1509,108 @@ async function handleData(req: NextRequest) {
         if (!dData) break
         const ownCourse = await isCourseOwner(user, String(dData.course_id))
         if (!(String(dData.user_id) === uid && !dData.answered_at) && !ownCourse) return deny('Sem permissão')
+        break
+      }
+      break
+    }
+    // ── v2.91: fórum da comunidade — tópicos + respostas ─────────
+    // Leitura pública (ocultos só para admin — as vistas tratam a regra
+    // fina «oculto visível ao autor»); escrever exige sessão; moderar é
+    // só admin; apagar é admin OU o próprio autor.
+    case 'forum_threads': {
+      // denúncia por utilizador — oculta com mod_source='user_report' (idempotente)
+      if (body.op === 'forum_report') {
+        if (!uid) return deny('Sessão necessária')
+        const limitedR = guard(req, 'content_report', 8, 300_000)
+        if (limitedR) return limitedR
+        const p = (body.payload || {}) as Record<string, unknown>
+        const id = String(p.id || filters.find((f) => f.col === 'id')?.val || '')
+        const reason = String(p.reason || '').trim().slice(0, 200)
+        if (!id) return deny('Tópico em falta')
+        const cur = await db().from('forum_threads').select('id, hidden').eq('id', id).maybeSingle()
+        const row = (cur.data || null) as Record<string, unknown> | null
+        if (!row) return NextResponse.json({ error: 'Tópico não encontrado' }, { status: 404 })
+        if (!row.hidden) {
+          await db().from('forum_threads').update({
+            hidden: true, mod_source: 'user_report',
+            mod_reason: reason ? `[denúncia] ${reason}` : '[denúncia] Denunciado por um utilizador',
+          } as never).eq('id', id)
+        }
+        return NextResponse.json({ data: { ok: true } })
+      }
+      if (body.op === 'select') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'hidden', val: false })
+        break
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        const limitedN = guard(req, 'forum_post', 10, 300_000)
+        if (limitedN) return limitedN
+        if (payload) {
+          payload.author_id = uid
+          payload.pinned = false
+          payload.locked = false
+          payload.hidden = false
+          payload.replies_count = 0
+          payload.last_activity_at = new Date().toISOString()
+          const cat = String(payload.category || 'general')
+          if (!(FORUM_CATEGORIES as readonly string[]).includes(cat)) payload.category = 'general'
+          const title = String(payload.title || '').trim()
+          if (title.length < 3 || title.length > 200) return deny('Título inválido (3–200 caracteres)')
+          if (String(payload.body || '').trim().length < 1) return deny('Escreve o conteúdo do tópico')
+          if (String(payload.body).length > 8000) return deny('Texto demasiado longo (máx. 8000 caracteres)')
+        }
+        break
+      }
+      if (body.op === 'update') {
+        if (!isAdmin) return deny('Apenas administradores')
+        break
+      }
+      if (body.op === 'delete') {
+        if (isAdmin) break
+        if (!uid) return deny('Sessão necessária')
+        const dId = filters.find((f) => f.col === 'id')?.val
+        const dRow = await db().from('forum_threads').select('author_id').eq('id', String(dId)).maybeSingle()
+        const dData = (dRow.data || null) as Record<string, unknown> | null
+        if (!dData || String(dData.author_id) !== uid) return deny('Sem permissão')
+        break
+      }
+      break
+    }
+    case 'forum_replies': {
+      if (body.op === 'select') {
+        if (!isAdmin) filters.push({ op: 'eq', col: 'hidden', val: false })
+        break
+      }
+      if (body.op === 'insert') {
+        if (!uid) return deny('Sessão necessária')
+        const limitedR2 = guard(req, 'forum_post', 10, 300_000)
+        if (limitedR2) return limitedR2
+        const tId = String(payload?.thread_id || '')
+        if (!tId) return deny('Tópico em falta')
+        const tRow = await db().from('forum_threads').select('locked, hidden').eq('id', tId).maybeSingle()
+        const tData = (tRow.data || null) as Record<string, unknown> | null
+        if (!tData || !!tData.hidden) return deny('Tópico não encontrado')
+        if (tData.locked && !isAdmin) return deny('Tópico bloqueado — novas respostas desactivadas')
+        if (payload) {
+          payload.author_id = uid
+          payload.hidden = false
+          if (String(payload.body || '').trim().length < 1) return deny('Resposta vazia')
+          if (String(payload.body).length > 4000) return deny('Resposta demasiado longa (máx. 4000 caracteres)')
+        }
+        break
+      }
+      if (body.op === 'update') {
+        if (!isAdmin) return deny('Apenas administradores')
+        break
+      }
+      if (body.op === 'delete') {
+        if (isAdmin) break
+        if (!uid) return deny('Sessão necessária')
+        const dId = filters.find((f) => f.col === 'id')?.val
+        const dRow = await db().from('forum_replies').select('author_id').eq('id', String(dId)).maybeSingle()
+        const dData = (dRow.data || null) as Record<string, unknown> | null
+        if (!dData || String(dData.author_id) !== uid) return deny('Sem permissão')
         break
       }
       break

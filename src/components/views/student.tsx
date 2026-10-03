@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil, WifiOff,
+  Target, Pencil, WifiOff, Flag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -26,9 +26,13 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
 import { apiUrl, authHeaders } from '@/lib/app-shell'
+// v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
+import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
+// v2.91: denúncia de dúvidas do Q&A (ReportDialog partilhado com o fórum)
+import { ReportDialog } from '@/components/views/forum'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
@@ -443,6 +447,35 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   useEffect(() => {
     setOffSaved(!!lesson && readOfflineLessons().some((l) => l.id === lesson.id))
   }, [lesson])
+  // v2.91: PDF offline — o PDF da aula guardado no IndexedDB (leitura sem rede)
+  // (setState só dentro de promessas — fora do corpo síncrono do effect)
+  const [pdfOffSaved, setPdfOffSaved] = useState(false)
+  useEffect(() => {
+    let alive = true
+    Promise.resolve().then(() => {
+      if (!alive) return
+      if (lesson?.lesson_type === 'pdf' && lesson.pdf_base64) {
+        listOfflinePdfs().then((l) => { if (alive) setPdfOffSaved(l.some((p) => p.id === lesson.id)) }).catch(() => { if (alive) setPdfOffSaved(false) })
+      } else setPdfOffSaved(false)
+    })
+    return () => { alive = false }
+  }, [lesson])
+  const toggleOfflinePdf = async () => {
+    if (!lesson?.pdf_base64) return
+    if (pdfOffSaved) {
+      await removeOfflinePdf(lesson.id)
+      setPdfOffSaved(false)
+      toast(t('off.removed'))
+      return
+    }
+    const ok = await saveOfflinePdf({
+      id: lesson.id, course: data?.course.title || '', title: lesson.title,
+      pdf: lesson.pdf_base64, size: Math.floor((lesson.pdf_base64.length * 3) / 4), savedAt: Date.now(),
+    })
+    if (!ok) { toast.error(t('off.pdfTooBig')); return }
+    setPdfOffSaved(true)
+    toast.success(t('off.savedToast'))
+  }
   const toggleOffline = () => {
     if (!lesson) return
     const list = readOfflineLessons()
@@ -853,10 +886,17 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     <div className="flex flex-wrap items-center gap-2" data-testid="pdf-actions">
                       {/* web: descarregar; app nativa (Cordova): guardar no dispositivo para uso offline */}
                       {!isNativeApp() ? (
-                        <a href={lesson.pdf_base64} download={`aula-${lesson.id.slice(0, 8)}.pdf`}
-                          className="inline-flex items-center gap-1.5 text-sm border rounded-lg px-3 py-1.5 hover:bg-secondary/60 transition-colors">
-                          <Download className="w-4 h-4" /> {t('pdf.download')}
-                        </a>
+                        <>
+                          <a href={lesson.pdf_base64} download={`aula-${lesson.id.slice(0, 8)}.pdf`}
+                            className="inline-flex items-center gap-1.5 text-sm border rounded-lg px-3 py-1.5 hover:bg-secondary/60 transition-colors">
+                            <Download className="w-4 h-4" /> {t('pdf.download')}
+                          </a>
+                          {/* v2.91: guardar no dispositivo (IndexedDB) para ler na página de Leitura offline */}
+                          <Button size="sm" variant={pdfOffSaved ? 'secondary' : 'outline'} onClick={() => void toggleOfflinePdf()} data-testid="pdf-save-web">
+                            {pdfOffSaved ? <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" /> : <WifiOff className="w-4 h-4 mr-1.5" />}
+                            {pdfOffSaved ? t('off.saved') : t('off.save')}
+                          </Button>
+                        </>
                       ) : cordovaFsReady() ? (
                         <Button size="sm" variant={pdfSave === 'saved' ? 'secondary' : 'outline'} disabled={pdfSave === 'saving' || pdfSave === 'saved'} onClick={() => void savePdfOffline()} data-testid="pdf-save-offline">
                           {pdfSave === 'saving' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : pdfSave === 'saved' ? <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" /> : <Download className="w-4 h-4 mr-1.5" />}
@@ -2816,6 +2856,8 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
   const [rows, setRows] = useState<QARow[] | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  // v2.91: denúncia de dúvida — oculta com mod_source='user_report' (admin reverte)
+  const [reportTarget, setReportTarget] = useState<QARow | null>(null)
 
   const load = useCallback((lid: string) => {
     if (!profile || !lid) return
@@ -2871,6 +2913,11 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
                   <p className="text-xs font-medium truncate">{r.user_name || 'Estudante'} <span className="text-muted-foreground font-normal">· {fmtDate(r.created_at)}</span></p>
                   <p className="text-sm mt-0.5 break-words">{r.question}</p>
                 </div>
+                {profile && r.user_id !== profile?.id && (
+                  <button onClick={() => setReportTarget(r)} className="text-muted-foreground/60 hover:text-rose-600 shrink-0" title={t('qa.report')} aria-label={t('qa.report')} data-testid={`qa-report-${r.id}`}>
+                    <Flag className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 {r.user_id === profile?.id && !r.answer && (
                   <button onClick={() => remove(r.id)} className="text-muted-foreground/60 hover:text-rose-600 shrink-0" title={t('qa.delete')} aria-label={t('qa.delete')}>
                     <Trash2 className="w-3.5 h-3.5" />
@@ -2889,6 +2936,16 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
           ))}
         </div>
       </CardContent>
+      {/* v2.91: denúncia de dúvida (reutiliza o diálogo do fórum) */}
+      <ReportDialog
+        open={reportTarget !== null}
+        onOpenChange={(v) => { if (!v) setReportTarget(null) }}
+        onSend={async (reason) => {
+          if (!reportTarget) return
+          await api.data({ op: 'qa_report', table: 'lesson_qa', payload: { id: reportTarget.id, reason } })
+          load(lessonId)
+        }}
+      />
     </Card>
   )
 }

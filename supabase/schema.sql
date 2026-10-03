@@ -3655,3 +3655,83 @@ create policy "team_members_write" on team_members for all
 alter table lesson_qa add column if not exists mod_source text;
 alter table lesson_qa add column if not exists mod_reason text;
 create index if not exists idx_lesson_qa_mod_source on lesson_qa(mod_source);
+
+-- ═══ v2.91 (Comunidade · Fórum) ══════════════════════════════
+
+-- ── F-1: fórum da comunidade — tópicos e respostas ────────────
+-- Tópicos por categoria (texto validado no servidor: general/courses/
+-- questions/suggestions/offtopic). Moderação: pinned/locked/hidden +
+-- mod_source ('user_report' quando denunciado por um utilizador) e
+-- mod_reason (razão curta). replies_count e last_activity_at são
+-- mantidos pelo trigger abaixo (contagem sempre exacta, sem round-trip).
+create table if not exists forum_threads (
+  id uuid primary key default uuid_generate_v4(),
+  category text not null default 'general',
+  author_id uuid not null,
+  title text not null default '',
+  body text not null default '',
+  pinned boolean not null default false,
+  locked boolean not null default false,
+  hidden boolean not null default false,
+  mod_source text,
+  mod_reason text,
+  replies_count integer not null default 0,
+  last_activity_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_forum_threads_activity on forum_threads(pinned, last_activity_at desc);
+create index if not exists idx_forum_threads_category on forum_threads(category);
+create index if not exists idx_forum_threads_hidden on forum_threads(hidden);
+alter table forum_threads enable row level security;
+drop policy if exists "forum_threads_read" on forum_threads;
+create policy "forum_threads_read" on forum_threads for select using (true);
+drop policy if exists "forum_threads_write" on forum_threads;
+create policy "forum_threads_write" on forum_threads for all
+  using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists forum_replies (
+  id uuid primary key default uuid_generate_v4(),
+  thread_id uuid not null references forum_threads(id) on delete cascade,
+  author_id uuid not null,
+  body text not null default '',
+  hidden boolean not null default false,
+  mod_source text,
+  mod_reason text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_forum_replies_thread on forum_replies(thread_id, created_at);
+alter table forum_replies enable row level security;
+drop policy if exists "forum_replies_read" on forum_replies;
+create policy "forum_replies_read" on forum_replies for select using (true);
+drop policy if exists "forum_replies_write" on forum_replies;
+create policy "forum_replies_write" on forum_replies for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- ── F-2: contagem de respostas + actividade do tópico ────────
+-- Insert incrementa; delete recalcula (a contagem fica SEMPRE certa).
+create or replace function forum_touch_thread() returns trigger as $ft$
+declare
+  tid uuid := coalesce(new.thread_id, old.thread_id);
+begin
+  if tg_op = 'INSERT' then
+    update forum_threads
+      set replies_count = replies_count + 1,
+          last_activity_at = coalesce(new.created_at, now()),
+          updated_at = now()
+      where id = tid;
+  else
+    update forum_threads t
+      set replies_count = greatest(0, (select count(*) from forum_replies r where r.thread_id = t.id)::int),
+          last_activity_at = greatest(
+            coalesce((select max(created_at) from forum_replies r where r.thread_id = t.id), t.created_at),
+            t.created_at)
+      where t.id = tid;
+  end if;
+  return null;
+end
+$ft$ language plpgsql;
+drop trigger if exists forum_replies_touch on forum_replies;
+create trigger forum_replies_touch
+  after insert or delete on forum_replies
+  for each row execute function forum_touch_thread();

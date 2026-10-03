@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -90,6 +90,8 @@ export function Header() {
     { key: 'n.paths', path: 'paths' },
     { key: 'n.premium', path: 'premium' },
     { key: 'n.ranking', path: 'ranking' },
+    // v2.91: fórum da comunidade
+    { key: 'n.forum', path: 'forum' },
     { key: 'n.verify', path: 'verify' },
     { key: 'n.tools', path: 'tools' },
     { key: 'n.testimonials', path: 'testimonials' },
@@ -105,6 +107,8 @@ export function Header() {
     { key: 'n.paths', path: 'paths', Icon: Route },
     { key: 'n.premium', path: 'premium', Icon: Crown },
     { key: 'n.ranking', path: 'ranking', Icon: Trophy },
+    // v2.91: fórum da comunidade
+    { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
     { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
     { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
@@ -230,7 +234,7 @@ export function Header() {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.90.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.91.0</p>
       </div>
     </div>
   )
@@ -362,6 +366,7 @@ export function Footer() {
         <div>
           <h4 className="font-semibold text-white mb-3">{t('n.platform')}</h4>
           <ul className="space-y-2 text-sm">
+            <li><button className="hover:text-orange-400" onClick={() => navigate('forum')}>{t('n.forum')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('testimonials')}>{t('n.testimonials')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('partners')}>{t('n.partners')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('donate')}>{t('n.donate')}</button></li>
@@ -392,7 +397,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.90.0</span>
+              <span>Carsai LMS v2.91.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

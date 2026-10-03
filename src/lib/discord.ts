@@ -1,9 +1,9 @@
 // Carsai LMS — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
 // O admin configura o webhook do canal Carsai (Admin → Definições → Discord) e
 // a plataforma espelha eventos importantes no servidor da comunidade.
-// Eventos activáveis (18): payments · enrollments · certificates · posts · donations ·
+// Eventos activáveis (19): payments · enrollments · certificates · posts · donations ·
 //   announcements · users · courses · reviews · tickets · reports · ads · withdrawals · digest ·
-//   comments · messages · submissions · quiz
+//   comments · messages · submissions · quiz · forum (v2.91 — novos tópicos do fórum)
 // v2.85: BOT INTEGRADO — os comandos /lms passam a responder DIRETAMENTE do site
 //   através do endpoint de interacções (/api/discord/interactions) com verificação
 //   de assinatura Ed25519. Sem servidor externo, sem correr scripts — o admin cola
@@ -172,6 +172,22 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
         description: String(row.excerpt || '').slice(0, 300),
         url: `${base}/post/${encodeURIComponent(slug)}`,
         color: 0x3b82f6,
+      })
+      return
+    }
+
+    // v2.91: fórum da comunidade — novo tópico espelhado no servidor (evento «forum»)
+    if (table === 'forum_threads' && ev('forum') && op === 'insert' && !row.hidden) {
+      let name = '—'
+      try {
+        const au = await client.from('profiles').select('full_name').eq('id', String(row.author_id || '')).maybeSingle()
+        name = String((au.data as Record<string, unknown> | null)?.full_name || '—')
+      } catch { /* opcional */ }
+      await discordSend(cfg, {
+        title: `💬 Novo tópico no fórum: ${String(row.title || '—')}`,
+        description: `**${name}** abriu um tópico em **${String(row.category || 'general')}**:\n${String(row.body || '').slice(0, 250)}`,
+        url: `${base}/forum/${String(row.id || '')}`,
+        color: 0x8b5cf6,
       })
       return
     }

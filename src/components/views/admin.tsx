@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight, Flag,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1632,12 +1632,15 @@ interface QAModRow {
 export function QAModerationPage() {
   const { t } = useI18n()
   const [rows, setRows] = useState<QAModRow[] | null>(null)
-  const [stats, setStats] = useState<{ total: number; hidden: number; ai_flagged?: number } | null>(null)
+  const [stats, setStats] = useState<{ total: number; hidden: number; ai_flagged?: number; user_reported?: number } | null>(null)
   const [status, setStatus] = useState<string>('all')
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const load = useCallback(() => {
-    api.view<{ data: QAModRow[]; stats: { total: number; hidden: number; ai_flagged?: number } }>('qa_moderation')
+    // v2.91: status='all' — a vista devolve TUDO (visíveis + ocultas); antes
+    // só vinham as visíveis e os separadores «Sinalizadas pela IA»/«Ocultas»
+    // mostravam a contagem mas a LISTA vazia (bug da v2.51/2.90)
+    api.view<{ data: QAModRow[]; stats: { total: number; hidden: number; ai_flagged?: number; user_reported?: number } }>('qa_moderation', { status: 'all' })
       .then((r) => { setRows(r.data.data); setStats(r.data.stats) })
       .catch(() => { setRows([]); setStats(null) })
   }, [])
@@ -1672,6 +1675,7 @@ export function QAModerationPage() {
     { key: 'unanswered', label: t('qaMod.unanswered') },
     { key: 'answered', label: t('qaMod.answered') },
     { key: 'ai', label: `${t('qaMod.aiFilter')} (${stats?.ai_flagged ?? 0})` },
+    { key: 'user', label: `${t('qaMod.userFilter')} (${stats?.user_reported ?? 0})` },
     { key: 'hidden', label: `${t('qaMod.hidden')} (${stats?.hidden ?? 0})` },
   ]
   return (
@@ -1698,7 +1702,7 @@ export function QAModerationPage() {
       </div>
       {rows.length === 0 ? <Empty title={t('qaMod.noData')} /> : (
         <div className="space-y-3">
-          {rows.filter((r) => status === 'all' || (status === 'ai' ? (r.hidden && r.mod_source === 'ai') : (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden)))).map((row) => (
+          {rows.filter((r) => status === 'all' || (status === 'ai' ? (r.hidden && r.mod_source === 'ai') : (status === 'user' ? (r.hidden && r.mod_source === 'user_report') : (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden))))).map((row) => (
             <Card key={row.id} className={`py-0 ${row.hidden ? 'opacity-60' : ''}`}>
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-start gap-3">
@@ -1716,6 +1720,12 @@ export function QAModerationPage() {
                     {row.hidden && row.mod_source === 'ai' && (
                       <Badge className="mt-2 mr-1 bg-amber-500/15 text-amber-700 border-amber-500/30" variant="outline" data-testid="qa-ai-flag">
                         <Bot className="w-3 h-3 mr-1" /> {t('qaMod.aiFlag')}
+                      </Badge>
+                    )}
+                    {/* v2.91: denunciada por um utilizador */}
+                    {row.hidden && row.mod_source === 'user_report' && (
+                      <Badge className="mt-2 mr-1 bg-rose-500/15 text-rose-700 border-rose-500/30" variant="outline" data-testid="qa-user-flag">
+                        <Flag className="w-3 h-3 mr-1" /> {t('qaMod.userFlag')}
                       </Badge>
                     )}
                     {row.hidden && <Badge className="mt-2 bg-rose-600/15 text-rose-700 border-rose-600/30" variant="outline">{t('qaMod.hidden')}</Badge>}
@@ -2964,7 +2974,7 @@ export function SettingsAdmin() {
             <div>
               <Label>{t('dis.events')}</Label>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest', 'comments', 'messages', 'submissions', 'quiz'] as const).map((ev) => {
+                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest', 'comments', 'messages', 'submissions', 'quiz', 'forum'] as const).map((ev) => {
                   const list = String(form.discord_events || 'payments,enrollments,certificates,posts,donations').split(',').map((s) => s.trim()).filter(Boolean)
                   const on = list.includes(ev)
                   return (
@@ -3211,6 +3221,19 @@ function DiscordBotSection({ form, upd, siteUrl }: { form: Record<string, unknow
     <div className="rounded-xl border bg-muted/30 p-4 space-y-3" data-testid="discord-bot">
       <p className="text-sm font-semibold flex items-center gap-1.5"><Bot className="w-4 h-4" /> {t('dis.botIntegratedTitle')}</p>
       <p className="text-xs text-muted-foreground leading-relaxed">{t('dis.botIntegratedHint')}</p>
+      {/* v2.91: passo a passo — activar o bot (aplicação ainda não verificada) */}
+      <details className="rounded-lg border bg-background/60 px-3 py-2.5" data-testid="discord-bot-steps">
+        <summary className="text-xs font-semibold cursor-pointer select-none">{t('dis.stepsTitle')}</summary>
+        <ol className="mt-2 space-y-1.5">
+          {(['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7'] as const).map((k, i) => (
+            <li key={k} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+              <span className="w-4 h-4 rounded bg-orange-500/10 text-orange-600 text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+              <span>{t(`dis.${k}`)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-2 leading-relaxed">{t('dis.verifiedNote')}</p>
+      </details>
       <div className="grid sm:grid-cols-2 gap-3">
         <div><Label>{t('dis.appId')}</Label>
           <Input value={String(form.discord_app_id || '')} onChange={(e) => upd('discord_app_id', e.target.value)} className="mt-1.5" placeholder="1234567890123456789" dir="ltr" /></div>

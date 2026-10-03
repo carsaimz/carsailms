@@ -1,0 +1,476 @@
+'use client'
+// Carsai LMS — v2.91: Fórum da comunidade (público)
+// Lista de tópicos por categoria + detalhe com respostas. Leitura livre
+// (convidados incluídos); publicar/responder exige sessão; moderar é do
+// admin (fixar, bloquear, ocultar, apagar) e o autor pode apagar o próprio
+// conteúdo. Denúncia («Denunciar») oculta o tópico/resposta com
+// mod_source='user_report' — o admin reverte na moderação.
+// O ReportDialog é REUTILIZADO pelo Q&A das aulas (denúncia de dúvidas).
+import React, { useEffect, useMemo, useState } from 'react'
+import {
+  MessagesSquare, Pin, Lock, EyeOff, Eye, Trash2, Flag, Send, ArrowLeft,
+  MessageCircle, Search, Plus, Loader2, Megaphone,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { toast } from 'sonner'
+import { useI18n } from '@/lib/i18n'
+import { useApp } from '@/store/app'
+import { api, fmtDate } from '@/lib/client'
+import { Empty, Loading, UserAvatar } from '@/components/lms/shared'
+import { askConfirm } from '@/components/lms/confirm'
+import { cn } from '@/lib/utils'
+import { FORUM_CATEGORIES } from '@/lib/types'
+
+// ─── Tipos ───────────────────────────────────────────────────────
+export interface ForumThread {
+  id: string; category: string; title: string; body: string
+  pinned: boolean; locked: boolean; hidden: boolean
+  mod_source?: string | null; mod_reason?: string | null
+  replies_count: number; last_activity_at?: string; created_at?: string
+  author_id: string; author_name: string; author_role: string; author_avatar?: string | null
+  is_mine?: boolean
+}
+export interface ForumReply {
+  id: string; body: string; hidden: boolean
+  mod_source?: string | null; mod_reason?: string | null
+  created_at?: string; author_id: string
+  author_name: string; author_role: string; author_avatar?: string | null
+  is_mine?: boolean
+}
+
+const snippet = (s: string, n = 150) => {
+  const flat = String(s || '').replace(/\s+/g, ' ').trim()
+  return flat.length > n ? `${flat.slice(0, n)}…` : flat
+}
+
+function RoleBadge({ role }: { role: string }) {
+  const { t } = useI18n()
+  if (role === 'admin') return <Badge variant="outline" className="bg-rose-600/10 text-rose-700 border-rose-600/30 text-[10px] px-1.5 py-0">{t('r.admin')}</Badge>
+  if (role === 'instructor') return <Badge variant="outline" className="bg-violet-500/10 text-violet-700 border-violet-500/30 text-[10px] px-1.5 py-0">{t('r.instructor')}</Badge>
+  return <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{t('r.student')}</Badge>
+}
+
+// ─── Diálogo de denúncia (fórum + Q&A das aulas) ─────────────────
+const REPORT_REASONS = ['spam', 'offensive', 'other'] as const
+
+function ReportForm({ onDone, onClose }: { onDone: (reason: string) => Promise<void> | void; onClose: () => void }) {
+  const { t } = useI18n()
+  // estado inicial FRESH a cada abertura (o formulário só monta com o diálogo aberto
+  // — sem effect de reset, que o eslint react-hooks proíbe)
+  const [reason, setReason] = useState<string>('spam')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async () => {
+    setBusy(true)
+    try {
+      const label = reason === 'other' && note.trim() ? note.trim().slice(0, 200) : t(`forum.report.${reason}`)
+      await onDone(label)
+      toast.success(t('forum.reportSent'))
+      onClose()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Erro')
+    } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <div className="space-y-2" role="radiogroup" aria-label={t('forum.reportTitle')}>
+        {REPORT_REASONS.map((r) => (
+          <label key={r} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === r && 'border-orange-500 bg-orange-500/5')}>
+            <input type="radio" name="report-reason" checked={reason === r} onChange={() => setReason(r)} className="accent-orange-600" data-testid={`report-reason-${r}`} />
+            {t(`forum.report.${r}`)}
+          </label>
+        ))}
+      </div>
+      {reason === 'other' && (
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('forum.reportOtherPh')} className="min-h-[64px] text-sm" maxLength={200} data-testid="report-note" />
+      )}
+      <Button className="w-full" onClick={() => void send()} disabled={busy || (reason === 'other' && !note.trim())} data-testid="report-send">
+        {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Flag className="w-4 h-4 mr-1.5" />} {t('forum.reportSend')}
+      </Button>
+    </>
+  )
+}
+
+export function ReportDialog({ open, onOpenChange, onSend }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  onSend: (reason: string) => Promise<void> | void
+}) {
+  const { t } = useI18n()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm" data-testid="report-dialog">
+        <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Flag className="w-4 h-4 text-rose-600" /> {t('forum.reportTitle')}</DialogTitle></DialogHeader>
+        {open && <ReportForm onDone={onSend} onClose={() => onOpenChange(false)} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ─── Página: lista de tópicos (/forum) ───────────────────────────
+export function ForumPage() {
+  const { t } = useI18n()
+  const { profile, navigate } = useApp()
+  const isAdmin = profile?.role === 'admin'
+  const [rows, setRows] = useState<ForumThread[] | null>(null)
+  const [cat, setCat] = useState('')
+  const [q, setQ] = useState('')
+  const [showHidden, setShowHidden] = useState(false)
+  const [newOpen, setNewOpen] = useState(false)
+  const [ntTitle, setNtTitle] = useState('')
+  const [ntCat, setNtCat] = useState('general')
+  const [ntBody, setNtBody] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = () => {
+    api.view<ForumThread[]>('forum_threads_list', {
+      ...(cat ? { category: cat } : {}),
+      ...(q.trim() ? { q: q.trim() } : {}),
+      ...(showHidden && isAdmin ? { status: 'hidden' } : {}),
+    }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }
+  useEffect(() => { load() }, [cat, showHidden])
+  useEffect(() => {
+    const id = setTimeout(() => { if (q !== '') load() }, 350)
+    return () => clearTimeout(id)
+  }, [q])
+
+  const create = async () => {
+    if (ntTitle.trim().length < 3 || !ntBody.trim()) return
+    setBusy(true)
+    try {
+      const res = await api.data<{ id?: string }>({ op: 'insert', table: 'forum_threads', payload: { title: ntTitle.trim(), category: ntCat, body: ntBody.trim() } })
+      setNewOpen(false); setNtTitle(''); setNtBody(''); setNtCat('general')
+      toast.success(t('forum.createdToast'))
+      if (res?.data?.id) navigate(`forum/${res.data.id}`)
+      else load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') } finally { setBusy(false) }
+  }
+
+  const mod = async (th: ForumThread, patch: Partial<ForumThread>) => {
+    try {
+      await api.data({ op: 'update', table: 'forum_threads', filters: [{ op: 'eq', col: 'id', val: th.id }], payload: patch as Record<string, unknown> })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
+  }
+  const removeThread = async (th: ForumThread) => {
+    if (!(await askConfirm({ message: t('forum.delConfirm') }))) return
+    try {
+      await api.data({ op: 'delete', table: 'forum_threads', filters: [{ op: 'eq', col: 'id', val: th.id }] })
+      toast.success(t('forum.deletedToast'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5" data-testid="forum-page">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-6 h-6 text-orange-600" /> {t('forum.title')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('forum.desc')}</p>
+        </div>
+        <Button onClick={() => (profile ? setNewOpen(true) : navigate('auth', { tab: 'login', redirect: 'forum' }))} data-testid="forum-new-btn">
+          <Plus className="w-4 h-4 mr-1.5" /> {t('forum.new')}
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[12rem]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('forum.searchPh')} className="pl-9" data-testid="forum-search" />
+        </div>
+        {isAdmin && (
+          <Button variant={showHidden ? 'default' : 'outline'} size="sm" onClick={() => setShowHidden((v) => !v)} data-testid="forum-hidden-toggle">
+            <EyeOff className="w-4 h-4 mr-1.5" /> {t('forum.showHidden')}
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('forum.categories')}>
+        <button onClick={() => setCat('')} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', !cat ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid="forum-cat-all">
+          {t('forum.all')}
+        </button>
+        {FORUM_CATEGORIES.map((c) => (
+          <button key={c} onClick={() => setCat(c)} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', cat === c ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid={`forum-cat-${c}`}>
+            {t(`forum.cat.${c}`)}
+          </button>
+        ))}
+      </div>
+
+      {rows === null && <Loading />}
+      {rows !== null && rows.length === 0 && (
+        <Empty icon={MessagesSquare} title={showHidden ? t('forum.noHidden') : t('forum.empty')} />
+      )}
+
+      <div className="space-y-2.5">
+        {rows?.map((th) => (
+          <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" />
+                <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`forum/${th.id}`)} data-testid={`forum-card-title-${th.id}`}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {th.pinned && <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-label={t('forum.pinned')} />}
+                    {th.locked && <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-label={t('forum.locked')} />}
+                    {th.hidden && <EyeOff className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-label={t('forum.hidden')} />}
+                    <span className="font-semibold text-sm truncate">{th.title}</span>
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">{t(`forum.cat.${th.category}`)}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{snippet(th.body)}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
+                    <span className="font-medium text-foreground/80">{th.author_name}</span>
+                    <RoleBadge role={th.author_role} />
+                    <span>· {fmtDate(th.created_at)}</span>
+                    <span className="flex items-center gap-1"><MessageCircle className="w-3 h-3" /> {th.replies_count}</span>
+                  </div>
+                  {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1.5">{th.mod_reason}</p>}
+                </button>
+                {(isAdmin || th.is_mine) && (
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {isAdmin && (
+                      <>
+                        <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.pin')} onClick={() => void mod(th, { pinned: !th.pinned })} data-testid={`forum-pin-${th.id}`}>
+                          <Pin className={cn('w-3.5 h-3.5', th.pinned && 'text-amber-600')} />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.lock')} onClick={() => void mod(th, { locked: !th.locked })} data-testid={`forum-lock-${th.id}`}>
+                          <Lock className={cn('w-3.5 h-3.5', th.locked && 'text-foreground')} />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7" title={th.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void mod(th, { hidden: !th.hidden })} data-testid={`forum-hide-${th.id}`}>
+                          {th.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
+                        </Button>
+                      </>
+                    )}
+                    {(isAdmin || th.is_mine) && (
+                      <Button size="icon" variant="ghost" className="h-7 w-7" title={t('c.delete')} onClick={() => void removeThread(th)} data-testid={`forum-del-${th.id}`}>
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="max-w-lg" data-testid="forum-new-dialog">
+          <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Megaphone className="w-4 h-4 text-orange-600" /> {t('forum.new')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>{t('forum.titlePh')}</Label>
+              <Input value={ntTitle} onChange={(e) => setNtTitle(e.target.value)} maxLength={200} className="mt-1.5" data-testid="forum-new-title" />
+            </div>
+            <div>
+              <Label>{t('forum.categories')}</Label>
+              <Select value={ntCat} onValueChange={setNtCat}>
+                <SelectTrigger className="mt-1.5" data-testid="forum-new-cat"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {FORUM_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{t(`forum.cat.${c}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>{t('forum.bodyPh')}</Label>
+              <Textarea value={ntBody} onChange={(e) => setNtBody(e.target.value)} maxLength={8000} className="mt-1.5 min-h-[140px]" data-testid="forum-new-body" />
+            </div>
+            <Button className="w-full" onClick={() => void create()} disabled={busy || ntTitle.trim().length < 3 || !ntBody.trim()} data-testid="forum-new-send">
+              {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />} {t('forum.newSend')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ─── Página: detalhe do tópico (/forum/<id>) ─────────────────────
+export function ForumThreadPage({ id }: { id: string }) {
+  const { t } = useI18n()
+  const { profile, navigate } = useApp()
+  const isAdmin = profile?.role === 'admin'
+  const [data, setData] = useState<{ thread: ForumThread; replies: ForumReply[] } | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [replyBusy, setReplyBusy] = useState(false)
+  const [reportTarget, setReportTarget] = useState<'thread' | ForumReply | null>(null)
+
+  const load = () => {
+    api.view<{ thread: ForumThread; replies: ForumReply[] }>('forum_thread_detail', { id })
+      .then((r) => { if (r.data) setData(r.data); else setMissing(true) })
+      .catch(() => setMissing(true))
+  }
+  useEffect(() => { load() }, [id])
+
+  const reply = async () => {
+    if (!body.trim() || !data) return
+    setReplyBusy(true)
+    try {
+      await api.data({ op: 'insert', table: 'forum_replies', payload: { thread_id: data.thread.id, body: body.trim() } })
+      setBody('')
+      toast.success(t('forum.replySent'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') } finally { setReplyBusy(false) }
+  }
+
+  const mod = async (patch: Partial<ForumThread>) => {
+    if (!data) return
+    setBusy(true)
+    try {
+      await api.data({ op: 'update', table: 'forum_threads', filters: [{ op: 'eq', col: 'id', val: data.thread.id }], payload: patch as Record<string, unknown> })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') } finally { setBusy(false) }
+  }
+  const removeThread = async () => {
+    if (!data) return
+    if (!(await askConfirm({ message: t('forum.delConfirm') }))) return
+    try {
+      await api.data({ op: 'delete', table: 'forum_threads', filters: [{ op: 'eq', col: 'id', val: data.thread.id }] })
+      toast.success(t('forum.deletedToast'))
+      navigate('forum')
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
+  }
+  const removeReply = async (r: ForumReply) => {
+    if (!(await askConfirm({ message: t('forum.delConfirm') }))) return
+    try {
+      await api.data({ op: 'delete', table: 'forum_replies', filters: [{ op: 'eq', col: 'id', val: r.id }] })
+      toast.success(t('forum.deletedToast'))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
+  }
+  const modReply = async (r: ForumReply, patch: Record<string, unknown>) => {
+    try {
+      await api.data({ op: 'update', table: 'forum_replies', filters: [{ op: 'eq', col: 'id', val: r.id }], payload: patch })
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
+  }
+  const sendReport = async (reason: string) => {
+    if (!reportTarget || !data) return
+    const isThread = reportTarget === 'thread'
+    await api.data({
+      op: 'forum_report', table: 'forum_threads',
+      payload: { id: isThread ? data.thread.id : (reportTarget as ForumReply).id, reason },
+    })
+    load()
+  }
+
+  if (missing) return (
+    <div className="max-w-3xl mx-auto py-16" data-testid="forum-missing">
+      <Empty icon={MessagesSquare} title={t('forum.notFound')} />
+      <div className="text-center mt-4"><Button variant="outline" onClick={() => navigate('forum')}><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button></div>
+    </div>
+  )
+  if (!data) return <Loading />
+  const th = data.thread
+  const locked = th.locked && !isAdmin
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-4" data-testid="forum-thread-page">
+      <div className="flex items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate('forum')} data-testid="forum-back"><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button>
+        <div className="flex items-center gap-0.5">
+          <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.report')} onClick={() => setReportTarget('thread')} data-testid="forum-report-btn"><Flag className="w-4 h-4 text-rose-600" /></Button>
+          {isAdmin && (
+            <>
+              <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.pin')} disabled={busy} onClick={() => void mod({ pinned: !th.pinned })}><Pin className={cn('w-4 h-4', th.pinned && 'text-amber-600')} /></Button>
+              <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.lock')} disabled={busy} onClick={() => void mod({ locked: !th.locked })}><Lock className={cn('w-4 h-4', th.locked && 'text-foreground')} /></Button>
+              <Button size="icon" variant="ghost" className="h-8 w-8" title={th.hidden ? t('forum.unhide') : t('forum.hide')} disabled={busy} onClick={() => void mod({ hidden: !th.hidden })} data-testid="forum-thread-hide">{th.hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-rose-600" />}</Button>
+            </>
+          )}
+          {(isAdmin || th.is_mine) && (
+            <Button size="icon" variant="ghost" className="h-8 w-8" title={t('c.delete')} onClick={() => void removeThread()}><Trash2 className="w-4 h-4 text-rose-600" /></Button>
+          )}
+        </div>
+      </div>
+
+      <Card className={cn('py-0', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-thread-header">
+        <CardContent className="p-5 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="secondary" className="text-[10px]">{t(`forum.cat.${th.category}`)}</Badge>
+            {th.pinned && <Badge variant="outline" className="bg-amber-500/10 text-amber-700 border-amber-500/30 text-[10px]"><Pin className="w-3 h-3 mr-1" />{t('forum.pinned')}</Badge>}
+            {th.locked && <Badge variant="outline" className="text-[10px]"><Lock className="w-3 h-3 mr-1" />{t('forum.locked')}</Badge>}
+            {th.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px]"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
+          </div>
+          <h1 className="text-xl font-bold break-words">{th.title}</h1>
+          <p className="text-sm whitespace-pre-wrap break-words text-foreground/90">{th.body}</p>
+          {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400">{th.mod_reason}</p>}
+          <div className="flex items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
+            <UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" />
+            <span className="font-medium text-foreground/80">{th.author_name}</span>
+            <RoleBadge role={th.author_role} />
+            <span>· {fmtDate(th.created_at)}</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-2.5">
+        <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5"><MessageCircle className="w-4 h-4" /> {t('forum.replies')} ({data.replies.length})</h2>
+        {data.replies.length === 0 && <Empty icon={MessageCircle} title={t('forum.noReplies')} />}
+        {data.replies.map((r) => (
+          <Card key={r.id} className={cn('py-0', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-2.5">
+                <UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium text-foreground/80">{r.author_name}</span>
+                    <RoleBadge role={r.author_role} />
+                    <span>· {fmtDate(r.created_at)}</span>
+                    {r.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px] px-1.5 py-0"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
+                  </p>
+                  <p className="text-sm mt-1 whitespace-pre-wrap break-words">{r.body}</p>
+                  {r.hidden && r.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1">{r.mod_reason}</p>}
+                </div>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {!r.is_mine && profile && (
+                    <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.report')} onClick={() => setReportTarget(r)}><Flag className="w-3.5 h-3.5 text-rose-600" /></Button>
+                  )}
+                  {isAdmin && (
+                    <Button size="icon" variant="ghost" className="h-7 w-7" title={r.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void modReply(r, { hidden: !r.hidden })}>
+                      {r.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
+                    </Button>
+                  )}
+                  {(isAdmin || r.is_mine) && (
+                    <Button size="icon" variant="ghost" className="h-7 w-7" title={t('c.delete')} onClick={() => void removeReply(r)}><Trash2 className="w-3.5 h-3.5 text-rose-600" /></Button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="py-0" data-testid="forum-reply-box">
+        <CardContent className="p-4">
+          {locked ? (
+            <p className="text-sm text-muted-foreground flex items-center gap-2"><Lock className="w-4 h-4" /> {t('forum.lockedNotice')}</p>
+          ) : profile ? (
+            <div className="space-y-2">
+              <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('forum.replyPh')} className="min-h-[80px] text-sm" maxLength={4000} data-testid="forum-reply-input" />
+              <div className="flex justify-end">
+                <Button size="sm" onClick={() => void reply()} disabled={replyBusy || !body.trim()} data-testid="forum-reply-send">
+                  {replyBusy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('forum.reply')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t('forum.needSession')}{' '}
+              <button className="text-orange-600 font-medium underline" onClick={() => navigate('auth', { tab: 'login', redirect: `forum/${id}` })}>{t('c.login')}</button>
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <ReportDialog open={reportTarget !== null} onOpenChange={(v) => { if (!v) setReportTarget(null) }} onSend={sendReport} />
+    </div>
+  )
+}

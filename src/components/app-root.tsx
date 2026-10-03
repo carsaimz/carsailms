@@ -64,6 +64,8 @@ import {
 } from '@/components/views/organisation'
 import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog, PartnerPlaybook } from '@/components/views/partner'
 import { FriendsPage, PublicProfilePage, GroupsPage } from '@/components/views/social'
+// v2.91: fórum da comunidade
+import { ForumPage, ForumThreadPage } from '@/components/views/forum'
 import { WizardPage } from '@/components/views/wizard'
 
 const STUDENT_NAV = [
@@ -242,6 +244,8 @@ function Router() {
     if (p.startsWith('u/') && p.length > 'u/'.length) return <PublicProfilePage username={slugFor('u/')} />
     // v2.50 — S-5: QR dos certificados aponta para /verify/<serial> (deep-link directo)
     if (p.startsWith('verify/') && p.length > 'verify/'.length) return <VerifyPage initialSerial={slugFor('verify/')} />
+    // v2.91 — fórum da comunidade: /forum (lista) e /forum/<id> (tópico)
+    if (p.startsWith('forum/') && p.length > 'forum/'.length) return <ForumThreadPage id={slugFor('forum/')} />
     // v2.51 — T-3: PDF do certificado de trilha (/certificate/path/<serial>)
     if (p.startsWith('certificate/path/') && p.length > 'certificate/path/'.length) return <PathCertificatePrintPage serial={slugFor('certificate/path/')} />
     // v2.64 — S-5: PDF do certificado de CURSO (/certificate/course/<serial>)
@@ -272,6 +276,8 @@ function Router() {
       case 'path': return <PathDetailPage id={q.id || ''} />
       case 'premium': return <PremiumPage />
       case 'ranking': return <RankingPage />
+      // v2.91: fórum da comunidade
+      case 'forum': return <ForumPage />
       case 'verify': return <VerifyPage />
       case 'instructor-profile': return <InstructorProfilePage id={q.id || ''} />
       case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />

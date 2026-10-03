@@ -29,7 +29,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 export interface DataReq {
-  op: 'select' | 'insert' | 'update' | 'upsert' | 'delete'
+  // v2.91: 'forum_report' / 'qa_report' — ops custom de denúncia (data route)
+  op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'forum_report' | 'qa_report'
   table: string
   filters?: Filter[]
   payload?: Record<string, unknown>

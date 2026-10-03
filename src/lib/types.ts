@@ -1,5 +1,11 @@
 // Carsai LMS — Tipos de base de dados (Supabase / Postgres)
 export type Role = 'admin' | 'instructor' | 'student'
+
+// v2.91: categorias do fórum da comunidade (fixas, validadas no servidor
+// no insert; o texto visível é i18n — forum.cat.*)
+export const FORUM_CATEGORIES = ['general', 'courses', 'questions', 'suggestions', 'offtopic'] as const
+export type ForumCategory = (typeof FORUM_CATEGORIES)[number]
+
 export type CourseStatus = 'draft' | 'pending' | 'published' | 'rejected'
 export type LessonType = 'video' | 'text' | 'pdf' | 'quiz' | 'assignment' | 'live'
 export type PaymentStatus = 'pending' | 'approved' | 'rejected'
