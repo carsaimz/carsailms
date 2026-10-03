@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.91.1 — 2026-10-04
+- [x] i18n do fórum: `forum.empty` em falta corrigida nos 8 idiomas — auditoria completa das 2.628 chaves usadas no código × 8 idiomas com zero lacunas (scripts/i18n-audit.mjs)
+- [x] Responsividade móvel do fórum: chips com scroll horizontal, acções de tópicos/respostas em linha inferior, «Voltar» compacto, paddings/tipografia adaptativos, botões primários em largura total
+- [x] CI: lint verde de novo — eslint revertido 10.11.0 → 9.39.5 (eslint-plugin-react incompatível com ESLint 10; o bump do dependabot tinha partido o job de qualidade)
+
 ### v2.91.0 — 2026-10-03
 - [x] **Fórum da comunidade (completo)**: /forum público com 5 categorias, pesquisa, respostas, autor apaga o próprio; moderação admin (fixar/bloquear/ocultar/apagar) inline; denúncias ocultam com mod_source='user_report' + razão; novas tabelas forum_threads/forum_replies com trigger de replies_count/last_activity (correr «Reparar schema» 1×); vistas forum_threads_list/forum_thread_detail; evento de espelho Discord «fórum» para novos tópicos
 - [x] **Modo offline completo — PDFs**: guardar PDFs das aulas no dispositivo (IndexedDB, máx. 10 × 30 MB) a partir do leitor da aula; a página de Leitura offline lista aulas de texto (v2.72) + PDFs com leitor embutido via blob URL; fecha o item «Modo de leitura offline para PDFs e texto das aulas na PWA»

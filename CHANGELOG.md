@@ -1,3 +1,11 @@
+## [v2.91.1] — 2026-10-04
+
+### Fixed / Improved
+- Forum i18n: missing `forum.empty` key added in all 8 languages (it rendered as the raw key on the empty list); full audit of every key used in code (2,628) across all 8 languages now reports zero gaps — new reusable script scripts/i18n-audit.mjs
+- Forum mobile responsiveness: category chips scroll horizontally on phones (no more 3 wrapped rows), topic/reply action buttons move to a bottom row on small screens (no more squeezed titles), compact icon-only back button, adaptive paddings/typography, full-width primary buttons, scrollable new-topic dialog on short screens
+- CI fix: reverted the eslint 10.11.0 bump (dependabot) back to 9.39.5 — eslint-plugin-react still crashes under ESLint 10 (context.getFilename removed) and broke the «bun run lint» quality job; `npm run lint` is green again (0 errors, 4 pre-existing warnings)
+- Housekeeping: generated scripts/tmp-i18n/ dict copies untracked and gitignored
+
 ## [v2.91.0] — 2026-10-03
 
 ### Added — Community forum + offline PDFs + user reports + Discord ready-to-activate

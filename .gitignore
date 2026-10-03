@@ -85,3 +85,4 @@ scripts/trilha-mobile*.png
 /android/
 release.keystore
 build.json
+tmp-i18n/

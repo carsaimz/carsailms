@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.91.1 — 2026-10-04
+- [x] Forum i18n: missing `forum.empty` fixed in all 8 languages — full audit of 2,628 keys used in code × 8 languages with zero gaps (scripts/i18n-audit.mjs)
+- [x] Forum mobile responsiveness: horizontal-scroll category chips, topic/reply actions on a bottom row, compact back button, adaptive paddings/typography, full-width primary buttons
+- [x] CI: lint green again — eslint reverted 10.11.0 → 9.39.5 (eslint-plugin-react incompatible with ESLint 10; dependabot bump had broken the quality job)
+
 ### v2.91.0 — 2026-10-03
 - [x] **Community forum (complete)**: public /forum with 5 categories, search, replies, author self-delete; admin moderation (pin/lock/hide/delete) inline; user reports hide content with mod_source='user_report' + reason; new tables forum_threads/forum_replies with replies_count/last_activity trigger (run "Repair schema" once); views forum_threads_list/forum_thread_detail; Discord mirror event «forum» for new topics
 - [x] **Offline mode completed — PDFs**: save lesson PDFs to the device (IndexedDB, max 10 × 30 MB) from the lesson viewer; Offline reader lists text lessons (v2.72) + PDFs with embedded blob-URL viewer; closes the "Full offline reading mode for lesson PDFs and text in the PWA" backlog item

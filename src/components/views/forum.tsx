@@ -168,15 +168,39 @@ export function ForumPage() {
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Erro') }
   }
+  // Ações de gestão do tópico — coluna direita no desktop, linha inferior no
+  // móvel (evita espremer o título em ecrãs estreitos). mob=true → testid -m
+  const threadActions = (th: ForumThread, mob = false) => (
+    <>
+      {isAdmin && (
+        <>
+          <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.pin')} onClick={() => void mod(th, { pinned: !th.pinned })} data-testid={`forum-pin-${th.id}${mob ? '-m' : ''}`}>
+            <Pin className={cn('w-3.5 h-3.5', th.pinned && 'text-amber-600')} />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.lock')} onClick={() => void mod(th, { locked: !th.locked })} data-testid={`forum-lock-${th.id}${mob ? '-m' : ''}`}>
+            <Lock className={cn('w-3.5 h-3.5', th.locked && 'text-foreground')} />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8" title={th.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void mod(th, { hidden: !th.hidden })} data-testid={`forum-hide-${th.id}${mob ? '-m' : ''}`}>
+            {th.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
+          </Button>
+        </>
+      )}
+      {(isAdmin || th.is_mine) && (
+        <Button size="icon" variant="ghost" className="h-8 w-8" title={t('c.delete')} onClick={() => void removeThread(th)} data-testid={`forum-del-${th.id}${mob ? '-m' : ''}`}>
+          <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+        </Button>
+      )}
+    </>
+  )
 
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="forum-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-6 h-6 text-orange-600" /> {t('forum.title')}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" /> {t('forum.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('forum.desc')}</p>
         </div>
-        <Button onClick={() => (profile ? setNewOpen(true) : navigate('auth', { tab: 'login', redirect: 'forum' }))} data-testid="forum-new-btn">
+        <Button onClick={() => (profile ? setNewOpen(true) : navigate('auth', { tab: 'login', redirect: 'forum' }))} className="w-full sm:w-auto" data-testid="forum-new-btn">
           <Plus className="w-4 h-4 mr-1.5" /> {t('forum.new')}
         </Button>
       </div>
@@ -193,12 +217,12 @@ export function ForumPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('forum.categories')}>
-        <button onClick={() => setCat('')} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', !cat ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid="forum-cat-all">
+      <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0" role="tablist" aria-label={t('forum.categories')}>
+        <button onClick={() => setCat('')} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0', !cat ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid="forum-cat-all">
           {t('forum.all')}
         </button>
         {FORUM_CATEGORIES.map((c) => (
-          <button key={c} onClick={() => setCat(c)} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', cat === c ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid={`forum-cat-${c}`}>
+          <button key={c} onClick={() => setCat(c)} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0', cat === c ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid={`forum-cat-${c}`}>
             {t(`forum.cat.${c}`)}
           </button>
         ))}
@@ -212,7 +236,7 @@ export function ForumPage() {
       <div className="space-y-2.5">
         {rows?.map((th) => (
           <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
-            <CardContent className="p-4">
+            <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-3">
                 <UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" />
                 <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`forum/${th.id}`)} data-testid={`forum-card-title-${th.id}`}>
@@ -232,36 +256,18 @@ export function ForumPage() {
                   </div>
                   {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1.5">{th.mod_reason}</p>}
                 </button>
-                {(isAdmin || th.is_mine) && (
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    {isAdmin && (
-                      <>
-                        <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.pin')} onClick={() => void mod(th, { pinned: !th.pinned })} data-testid={`forum-pin-${th.id}`}>
-                          <Pin className={cn('w-3.5 h-3.5', th.pinned && 'text-amber-600')} />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.lock')} onClick={() => void mod(th, { locked: !th.locked })} data-testid={`forum-lock-${th.id}`}>
-                          <Lock className={cn('w-3.5 h-3.5', th.locked && 'text-foreground')} />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7" title={th.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void mod(th, { hidden: !th.hidden })} data-testid={`forum-hide-${th.id}`}>
-                          {th.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
-                        </Button>
-                      </>
-                    )}
-                    {(isAdmin || th.is_mine) && (
-                      <Button size="icon" variant="ghost" className="h-7 w-7" title={t('c.delete')} onClick={() => void removeThread(th)} data-testid={`forum-del-${th.id}`}>
-                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                      </Button>
-                    )}
-                  </div>
-                )}
+                <div className="hidden sm:flex items-center gap-0.5 shrink-0">{threadActions(th)}</div>
               </div>
+              {(isAdmin || th.is_mine) && (
+                <div className="flex sm:hidden items-center justify-end gap-0.5 mt-2 border-t pt-1.5">{threadActions(th, true)}</div>
+              )}
             </CardContent>
           </Card>
         ))}
       </div>
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent className="max-w-lg" data-testid="forum-new-dialog">
+        <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto" data-testid="forum-new-dialog">
           <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Megaphone className="w-4 h-4 text-orange-600" /> {t('forum.new')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
@@ -361,6 +367,22 @@ export function ForumThreadPage({ id }: { id: string }) {
     })
     load()
   }
+  // Ações por resposta — coluna direita no desktop, linha inferior no móvel
+  const replyActions = (r: ForumReply) => (
+    <>
+      {!r.is_mine && profile && (
+        <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.report')} onClick={() => setReportTarget(r)}><Flag className="w-3.5 h-3.5 text-rose-600" /></Button>
+      )}
+      {isAdmin && (
+        <Button size="icon" variant="ghost" className="h-8 w-8" title={r.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void modReply(r, { hidden: !r.hidden })}>
+          {r.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
+        </Button>
+      )}
+      {(isAdmin || r.is_mine) && (
+        <Button size="icon" variant="ghost" className="h-8 w-8" title={t('c.delete')} onClick={() => void removeReply(r)}><Trash2 className="w-3.5 h-3.5 text-rose-600" /></Button>
+      )}
+    </>
+  )
 
   if (missing) return (
     <div className="max-w-3xl mx-auto py-16" data-testid="forum-missing">
@@ -374,8 +396,8 @@ export function ForumThreadPage({ id }: { id: string }) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4" data-testid="forum-thread-page">
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate('forum')} data-testid="forum-back"><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={() => navigate('forum')} data-testid="forum-back" className="-ml-2"><ArrowLeft className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">{t('forum.back')}</span></Button>
         <div className="flex items-center gap-0.5">
           <Button size="icon" variant="ghost" className="h-8 w-8" title={t('forum.report')} onClick={() => setReportTarget('thread')} data-testid="forum-report-btn"><Flag className="w-4 h-4 text-rose-600" /></Button>
           {isAdmin && (
@@ -392,17 +414,17 @@ export function ForumThreadPage({ id }: { id: string }) {
       </div>
 
       <Card className={cn('py-0', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-thread-header">
-        <CardContent className="p-5 space-y-3">
+        <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="secondary" className="text-[10px]">{t(`forum.cat.${th.category}`)}</Badge>
             {th.pinned && <Badge variant="outline" className="bg-amber-500/10 text-amber-700 border-amber-500/30 text-[10px]"><Pin className="w-3 h-3 mr-1" />{t('forum.pinned')}</Badge>}
             {th.locked && <Badge variant="outline" className="text-[10px]"><Lock className="w-3 h-3 mr-1" />{t('forum.locked')}</Badge>}
             {th.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px]"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
           </div>
-          <h1 className="text-xl font-bold break-words">{th.title}</h1>
+          <h1 className="text-lg sm:text-xl font-bold break-words">{th.title}</h1>
           <p className="text-sm whitespace-pre-wrap break-words text-foreground/90">{th.body}</p>
           {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400">{th.mod_reason}</p>}
-          <div className="flex items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
             <UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" />
             <span className="font-medium text-foreground/80">{th.author_name}</span>
             <RoleBadge role={th.author_role} />
@@ -416,7 +438,7 @@ export function ForumThreadPage({ id }: { id: string }) {
         {data.replies.length === 0 && <Empty icon={MessageCircle} title={t('forum.noReplies')} />}
         {data.replies.map((r) => (
           <Card key={r.id} className={cn('py-0', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
-            <CardContent className="p-4">
+            <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-2.5">
                 <UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" />
                 <div className="min-w-0 flex-1">
@@ -429,20 +451,13 @@ export function ForumThreadPage({ id }: { id: string }) {
                   <p className="text-sm mt-1 whitespace-pre-wrap break-words">{r.body}</p>
                   {r.hidden && r.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1">{r.mod_reason}</p>}
                 </div>
-                <div className="flex items-center gap-0.5 shrink-0">
-                  {!r.is_mine && profile && (
-                    <Button size="icon" variant="ghost" className="h-7 w-7" title={t('forum.report')} onClick={() => setReportTarget(r)}><Flag className="w-3.5 h-3.5 text-rose-600" /></Button>
-                  )}
-                  {isAdmin && (
-                    <Button size="icon" variant="ghost" className="h-7 w-7" title={r.hidden ? t('forum.unhide') : t('forum.hide')} onClick={() => void modReply(r, { hidden: !r.hidden })}>
-                      {r.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-rose-600" />}
-                    </Button>
-                  )}
-                  {(isAdmin || r.is_mine) && (
-                    <Button size="icon" variant="ghost" className="h-7 w-7" title={t('c.delete')} onClick={() => void removeReply(r)}><Trash2 className="w-3.5 h-3.5 text-rose-600" /></Button>
-                  )}
+                <div className="hidden sm:flex items-center gap-0.5 shrink-0">
+                  {replyActions(r)}
                 </div>
               </div>
+              {((profile && !r.is_mine) || isAdmin || r.is_mine) && (
+                <div className="flex sm:hidden items-center justify-end gap-0.5 mt-1.5 border-t pt-1.5">{replyActions(r)}</div>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -456,7 +471,7 @@ export function ForumThreadPage({ id }: { id: string }) {
             <div className="space-y-2">
               <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('forum.replyPh')} className="min-h-[80px] text-sm" maxLength={4000} data-testid="forum-reply-input" />
               <div className="flex justify-end">
-                <Button size="sm" onClick={() => void reply()} disabled={replyBusy || !body.trim()} data-testid="forum-reply-send">
+                <Button size="sm" className="w-full sm:w-auto" onClick={() => void reply()} disabled={replyBusy || !body.trim()} data-testid="forum-reply-send">
                   {replyBusy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('forum.reply')}
                 </Button>
               </div>

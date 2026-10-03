@@ -2665,3 +2665,24 @@ Stage Summary:
 - Discord bot: TUDO pronto — só falta o admin seguir os 7 passos quando quiser activar (app não verificada não impede o próprio servidor); guia passo a passo no painel e em docs/
 - Schema novo (forum_threads/forum_replies/trigger) → «Reparar schema» 1× obrigatória após deploy; sem ela o fórum devolve listas vazias (views degradam graciosamente [])
 - LIÇÕES: âncora de i18n deslocou-se (compact lines), setState-in-effect exige padrão Promise, MultiEdit não é 100% atómico neste ambiente (verificar após falha parcial)
+---
+Task ID: 110
+Agent: Super Z (main)
+Task: v2.91.1 — pedido do dono: «Melhore a responsividade no forum e cheque todas as chaves (vi forum.empty)»
+
+Work Log:
+- AUDITORIA i18n TOTAL (novo script reutilizável scripts/i18n-audit.mjs): extrai todas as chaves t('...') literais + template literals de todo o src (excl. i18n), importa os 3 dicts via type-stripping do Node 24 (cópias em scripts/tmp-i18n com import './dicts-1.ts' reescrito — dicts-2/3 importam PT runtime), expande wildcards conhecidos (forum.cat.*, forum.report.*) e cruza com os 8 idiomas; resultado: 2.628 chaves usadas, EXACTAMENTE 1 em falta em TODOS: forum.empty (forum.tsx:209) — a que o dono viu crua; os 30 wildcards não-expansíveis verificados por contagem de prefixo nos 8 dicts — todos com contagens idênticas (saudáveis)
+- CAUSA: v2.91 inseriu 61 chaves mas o Empty da lista usa forum.empty que nunca existiu; t() devolve a própria chave (d[key] || DICTS.pt[key] || fallback || key) → texto cru visível
+- FIX i18n: scripts/insert-i18n-v2911.py — forum.empty nos 8 idiomas ancorado em 'forum.noHidden' (texto por idioma); ARMADILHA corrigida: a 1.ª versão do script tinha SKIP por FICHEIRO mas há 3 idiomas por ficheiro → só a 1.ª âncora de cada foi inserida (en/es/de/ar/zh ficaram sem); versão final compara o BLOCO completo (idempotência por entrada) — 2.ª execução SKIPa tudo; re-auditoria: 0 em falta
+- RESPONSIVIDADE forum.tsx: (1) lista — h1 text-xl sm:text-2xl + ícone shrink-0; botão «Novo tópico» w-full sm:w-auto; chips de categoria com scroll horizontal no móvel (overflow-x-auto + whitespace-nowrap shrink-0 + scrollbar oculta via [scrollbar-width:none]) e flex-wrap no desktop; (2) cartões de tópico — helpers threadActions(th, mob) evitam duplicação: coluna direita hidden sm:flex (desktop) + linha inferior flex sm:hidden com border-t (móvel, só se isAdmin||is_mine); testids móveis com sufixo -m (sem duplicados no DOM); CardContent p-3 sm:p-4; (3) página do tópico — botão Voltar só com ícone no móvel (texto hidden sm:inline, -ml-2), header flex-wrap; cartão do tópico p-4 sm:p-5 e título text-lg sm:text-xl; rodapé do autor flex-wrap; (4) respostas — helper replyActions(r) com o mesmo padrão desktop/móvel (condição: (profile && !r.is_mine) || isAdmin || r.is_mine), CardContent p-3 sm:p-4; (5) caixa de resposta — botão w-full sm:w-auto; (6) diálogo de novo tópico max-h-[85dvh] overflow-y-auto
+- BUG DE AMBIENTE DETECTADO E RESOLVIDO (importante): bun.lock desatualizado no git (dizia eslint ^9.7.0 enquanto package.json tinha ^10.11.0 do bump dependabot e713889 — já contido na tag v2.91.0); um bun install nesta sessão re-resolveu → eslint 10.12.0 → npx eslint CRASHA: TypeError contextOrFilename.getFilename is not a function (eslint-plugin-react 7.37.5 incompatível com ESLint 10 — exactamente o motivo pelo qual a v2.44.0 tinha fixado eslint ^9.7.0); o CI corre «bun run lint» (ci.yml) → o job de qualidade estava partido desde o bump; FIX: package.json eslint fixado EXATO 9.39.5 (conhecido bom) + bun.lock regenerado e agora consistente; npm run lint → EXIT 0, 4 avisos pré-existentes (3× no-unused-expressions em scripts/smoke.mjs + 1× no-location-assign em public.tsx 1420) — a «baseline 50 problems» das tasks antigas vinha de invocações eslint 10 com node_modules antigo; o oficial «eslint .» fica 0 erros
+- LIMPEZA: scripts/tmp-i18n/ (cópias geradas de 500KB+) saíram do git (git rm --cached) + .gitignore; o script de auditoria recria-as on-demand
+- Verificação: tsc --noEmit 0 (corrido APÓS todos os edits do fórum); npm run build OK; auditoria i18n 0 lacunas; docs script 2.ª execução SKIPa
+- docs: scripts/insert-v2911-docs.py (CHANGELOG ×2 + ROADMAP ×2, âncoras v2.91.0, {today}→2026-10-04, idempotente); bump 2.91.1 (versionCode 29110 no workflow) via bump-version.mjs — 6 pontos
+- NOTA: dependabot voltará a propor eslint 10 — rejeitar até o eslint-plugin-react suportar ESLint 10 (a nota ficou no CHANGELOG)
+
+Stage Summary:
+- Fórum sem chaves cruas em NENHUM idioma — auditoria automática garante que o problema não regressa (script reutilizável para futuras releases)
+- Fórum utilizável no telemóvel: chips rodam, títulos respiram, acções ficam na linha inferior, botões em largura total
+- CI de qualidade (lint) verde de novo — causa raiz era dependência, não código do projecto
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

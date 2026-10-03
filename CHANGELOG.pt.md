@@ -1,3 +1,11 @@
+## [v2.91.1] — 2026-10-04
+
+### Corrigido / Melhorado
+- i18n do fórum: chave `forum.empty` em falta adicionada nos 8 idiomas (aparecia crua na lista vazia); auditoria completa de todas as chaves usadas no código (2.628) × 8 idiomas fica com zero lacunas — novo script reutilizável scripts/i18n-audit.mjs
+- Responsividade móvel do fórum: chips de categoria rodam horizontalmente no telemóvel (fim das 3 linhas embrulhadas), botões de acção de tópicos/respostas passam para uma linha inferior em ecrãs pequenos (fim dos títulos espremidos), botão «Voltar» compacto só com ícone, paddings/tipografia adaptativos, botões primários em largura total, diálogo de novo tópico com scroll em ecrãs baixos
+- Correcção de CI: revertido o bump do eslint 10.11.0 (dependabot) para 9.39.5 — o eslint-plugin-react ainda crasha com ESLint 10 (context.getFilename removido) e partia o job de qualidade «bun run lint»; «npm run lint» volta ao verde (0 erros, 4 avisos pré-existentes)
+- Limpeza: cópias geradas em scripts/tmp-i18n/ retiradas do git e ignoradas
+
 ## [v2.91.0] — 2026-10-03
 
 ### Adicionado — Fórum da comunidade + PDFs offline + denúncias + Discord pronto a activar
