@@ -1,3 +1,10 @@
+## [v2.89.1] — 2026-10-03
+
+### Maintenance — ROADMAP truth-up + the last APK gap closed (no app code changed)
+- **Audit of the two "pending" ROADMAP items against PRODUCTION: both were already delivered** — they had been carried forward release after release by the docs scripts. (1) The ad «Reportar» button + denúncias management page shipped in v2.61–v2.63 (table `ad_reports`, reasons, admin section with filters + deactivate/delete/dismiss + partner notification) and its visibility bug was fixed in v2.84.0 (dialog z-index + always-visible section); (2) Linux desktop packaging shipped in v2.84.0 — the `desktop-build` workflow has a full Linux job and the releases v2.87.2, v2.88.0 and v2.89.0 ALL carry `CarsaiLMS-x86_64.AppImage` (103 MB) + `CarsaiLMS-amd64.deb` (71 MB), verified via the GitHub API. Both items are now marked done in the ROADMAP.
+- **APK/AAB reruns 2.47–2.86.1: the backlog was already complete** — an audit of all 43 releases shows every tag from v2.40 onward has its APK, EXCEPT **v2.84.0** (the storage-incident victim: the builds SUCCEEDED but the uploads failed, so the release has zero assets). A re-run of both workflows (android-build + desktop-build) for v2.84.0 was triggered **via the API — no push needed** (run attempt 2); when it completes, the v2.84.0 release gains its APK/AAB + exe + AppImage/deb. v2.39.0 and v2.1.0 predate the APK-by-release policy and stay as they are.
+- No application code, schema or i18n changes in this version — documentation/version maintenance only.
+
 ## [v2.89.0] — 2026-10-03
 
 ### Fixed (mobile layout — 4 reports from the owner)

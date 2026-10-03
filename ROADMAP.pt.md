@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.89.1 — 2026-10-03
+- [x] Verdade no ROADMAP: «Reportar» + denúncias (entregue v2.61–v2.63, correcção de visibilidade v2.84.0) e AppImage/deb Linux (entregue v2.84.0) JÁ estavam em produção — verificado pela API de releases do GitHub; marcados como feitos
+- [x] Reruns de APK/AAB 2.47–2.86.1 encerrados: 43 releases auditadas — toda a tag ≥ v2.40 tem APK excepto v2.84.0 (incidente de storage) → re-run disparado pela API (sem push)
+- [ ] Confirmar o resultado do re-run: a release v2.84.0 deve ganhar APK/AAB + exe + AppImage/deb quando o attempt 2 terminar
+
 ### v2.89.0 — 2026-10-03
 - [x] Texto vertical no perfil social (esmagamento por flex-basis 0) — min-w na coluna de texto, público + próprio
 - [x] Painel admin: janelas mensais contínuas + auto-extensão + altura mínima das barras + notas honestas

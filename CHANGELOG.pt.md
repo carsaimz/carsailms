@@ -1,3 +1,10 @@
+## [v2.89.1] — 2026-10-03
+
+### Manutenção — verdade no ROADMAP + última falha de APK fechada (sem código novo na app)
+- **Auditoria dos dois itens «pendentes» do ROADMAP contra a PRODUÇÃO: ambos já estavam entregues** — vinham a ser arrastados de versão em versão pelos scripts de docs. (1) O botão «Reportar» do anúncio + a página de denúncias saíram na v2.61–v2.63 (tabela `ad_reports`, motivos, secção admin com filtros + desactivar/apagar/ignorar + notificação ao parceiro) e o bug de visibilidade foi corrigido na v2.84.0 (z-index do diálogo + secção sempre visível); (2) o empacotamento desktop Linux saiu na v2.84.0 — o workflow `desktop-build` tem um job Linux completo e as releases v2.87.2, v2.88.0 e v2.89.0 TODAS trazem `CarsaiLMS-x86_64.AppImage` (103 MB) + `CarsaiLMS-amd64.deb` (71 MB), verificado pela API do GitHub. Os dois itens ficam marcados como feitos no ROADMAP.
+- **Reruns de APK/AAB 2.47–2.86.1: a lista já estava cumprida** — a auditoria às 43 releases mostra que toda a tag desde a v2.40 tem o seu APK, EXCETO a **v2.84.0** (a vítima do incidente de storage: os builds EXISTIRAM mas os uploads falharam, e a release ficou sem ficheiros). Um re-run dos dois workflows (android-build + desktop-build) para a v2.84.0 foi disparado **pela API — sem precisar de push** (attempt 2); quando terminar, a release v2.84.0 ganha o APK/AAB + exe + AppImage/deb. A v2.39.0 e a v2.1.0 são anteriores à política de APK por release e ficam como estão.
+- Sem alterações de código, schema ou i18n nesta versão — apenas manutenção de documentação/versão.
+
 ## [v2.89.0] — 2026-10-03
 
 ### Corrigido (layout móvel — 4 relatos do dono)

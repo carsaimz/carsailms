@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.89.1 — 2026-10-03
+- [x] ROADMAP truth-up: "Reportar" + denúncias page (shipped v2.61–v2.63, visibility fix v2.84.0) and Linux AppImage/deb (shipped v2.84.0) were ALREADY in production — verified via GitHub releases API; marked done
+- [x] APK/AAB reruns 2.47–2.86.1 closed: all 43 releases audited — every tag ≥ v2.40 has APK except v2.84.0 (storage incident) → re-run triggered via API (no push)
+- [ ] Test the re-run result: v2.84.0 release must gain APK/AAB + exe + AppImage/deb when attempt 2 finishes
+
 ### v2.89.0 — 2026-10-03
 - [x] Social profile vertical text (flex-basis 0 squeeze) — min-w on text column, public + own profile
 - [x] Admin dashboard: contiguous month windows + auto-extend + min bar height + honest empty notes

@@ -2595,3 +2595,23 @@ Stage Summary:
 - Perfil social (público e próprio) nunca mais colapsa o nome em vertical — causa era flex-basis 0 + flex-wrap, não «texto comprido»
 - Painel admin (principal) mostra barras reais quando há dados e explica-se quando não há — sem «números soltos»
 - Pesquisa e janela KYC responsivas no telemóvel; sem schema novo — «Reparar schema» NÃO é preciso
+---
+Task ID: 107
+Agent: Super Z (main)
+Task: v2.89.1 — manutenção: ROADMAP truth-up (2 itens «pendentes» já entregues) + auditoria dos reruns APK/AAB + re-run v2.84.0 via API (pedido: "Continue")
+
+Work Log:
+- ESTADO INICIAL: v2.89.0 em produção (health ok), árvore limpa, local=origin — Task 106 já fechado
+- ROADMAP STALE #1 «Reportar + denúncias»: VERIFICADO EM PRODUÇÃO que JÁ FOI ENTREGUE — v2.61–v2.63 criaram tudo (ad_reports + ops ad_report/ad_reports_list/ad_report_action em data/route.ts + UI AdReportLink/AdReportDialog + secção Denúncias no marketing.tsx) e a v2.84.0 corrigiu a visibilidade (z-70 + secção sempre visível); i18n ads.report*/ads.reportsAdmin ×8 idiomas existem; origem do item: pedido original da Task 96 ("No anúncio, o botão 'Reportar' não funciona…")
+- ROADMAP STALE #2 «Linux desktop»: TAMBÉM JÁ ENTREGUE na v2.84.0 — desktop-build.yml tem job linux completo (AppImage+deb, ubuntu-latest, attach à release) e desktop/package.json tem dist:linux + bloco linux; PROVA via API do GitHub com token do remote: releases v2.87.2/v2.88.0/v2.89.0 TODAS trazem CarsaiLMS-x86_64.AppImage (103MB) + amd64.deb (71MB) + Setup/Portable .exe + APK
+- AUDIT RERUNS APK/AAB 2.47–2.86.1: as 43 releases do repo foram lidas via API — só 3 NÃO têm APK: v2.84.0 (0 assets — vítima do incidente de storage: builds success mas uploads falharam), v2.39.0 e v2.1.0 (anteriores à política); logo a lista 2.47–2.86.1 já estava CUMPRIDA excepto v2.84.0
+- RE-RUN v2.84.0 VIA API (sem push): POST /actions/runs/37032515795/rerun (android-build #64) e /37032515751/rerun (desktop-build #61) → 201; attempt 2 in_progress
+- FALSO-POSITIVO CRÍTICO (lição): rg/grep NESTE AMBIENTE mostram «branches: ain]» onde o ficheiro real tem «branches: [main]» — o sanitizador de output do sandbox come «[main» (padrão ANSI); o od -c provou que TODOS os 8 workflows SEMPRE tiveram [main] correcto (e o CHANGELOG 880 idem); um «fix» teria sido um commit nulo sobre um fantasma — SEMPRE confirmar output suspeito com od -c antes de corrigir; sed -i foi no-op (git status limpo)
+- docs: scripts/insert-v2891-docs.py (âncoras v2.89.0, idempotente — 2ª execução SKIPa, .replace('{today}')); bump 2.89.1 (28910) via bump-version.mjs — 6 pontos + capacitor.config.ts (config.xml já não existe desde a v2.87.0)
+- Verificação: sem código de app alterado → tsc/build desnecessários (só docs+versão); push + tag v2.89.1 dispara builds normais da tag
+
+Stage Summary:
+- ROADMAP fica VERDADEIRO: os 2 itens pendentes eram fantasmas arrastados pelos scripts de docs — ambos entregues e provados em produção (assets reais nas releases)
+- Reruns 2.47–2.86.1: encerrados — só faltava v2.84.0 e o re-run foi disparado pela API (sem push); confirmar assets quando attempt 2 terminar
+- LIÇÃO Registrada: sanitizador de output corrompe «[main]» para «ain]» em rg/grep — usar od -c para ground truth (evita commits-fantasma)
+- Sem schema novo — «Reparar schema» NÃO é preciso
