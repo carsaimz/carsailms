@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.87.1 — 2026-10-03
+- [x] Analíticas do admin: polyfill de ResizeObserver + ChartGuard + gráficos sem animação (renderizam em WebViews Android antigos)
+- [x] Registo Discord: mensagem clara quando o bot não está no servidor configurado (403/404)
+- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
+- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+
 ### v2.87.0
 - App Android reconstruída sobre **Capacitor 7.6.9** (servidor local na raiz de https://localhost — fim dos 404 de assets do WebViewAssetLoader do Cordova que deixavam a app «sem CSS e sem cliques» em v2.27–v2.43 e v2.84–v2.86.2)
 - UI completa embutida (export webpack 5,5 MB) + dados da API de produção com sessão Bearer; plugins nativos (statusbar/device/network/inappbrowser/file + splash-screen) via camada de compatibilidade

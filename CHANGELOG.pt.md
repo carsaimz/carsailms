@@ -1,3 +1,15 @@
+## [v2.87.1] — 2026-10-03
+
+### Corrigido
+- **Analíticas do admin: gráficos não aparecem em alguns dispositivos** — o `ResponsiveContainer` do recharts faz `new ResizeObserver(...)` sem guarda; em WebViews Android antigos (Chrome < 64) e browsers embutidos isso lança dentro de um `useEffect` e os gráficos morrem em silêncio.
+  - Polyfill minúsculo de `ResizeObserver` (≈25 linhas, ES5) injetado `beforeInteractive` no layout raiz — instala-se APENAS se a API faltar, entrega o tamanho inicial e as mudanças, e alimenta o `ResponsiveContainer` tal como a API nativa (validado em Chromium real com o polyfill forçado).
+  - Nova barreira de erro `ChartGuard` envolve os três gráficos do admin — se um gráfico falhar num dispositivo desconhecido, a página continua viva e mostra uma nota discreta «gráficos indisponíveis» em vez de morrer calada.
+  - Animações dos gráficos desligadas (`isAnimationActive={false}`): abas ao fundo / WebViews lentos suspendem o `requestAnimationFrame`, o que podia deixar gráficos animados invisíveis para sempre; agora desenham de imediato.
+- **Registo Discord com escopo de servidor agora explica 403/404**: quando `discord_guild_id` está definido mas o bot não está nesse servidor (ou o ID está errado), o painel mostra uma mensagem clara («convide o bot via OAuth2 → URL Generator e confirme o ID») em vez do erro cru do Discord.
+
+### I18n
+- Chaves novas nos 8 idiomas: `an.chartsFail`, `an.chartsFailHint`, `dis.botNotInGuild`.
+
 ## [v2.87.0] — 2026-10-03
 
 ### Alterado — App Android reconstruída com Capacitor (fim do «sem CSS e sem cliques»)

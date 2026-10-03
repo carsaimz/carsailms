@@ -2516,3 +2516,26 @@ Stage Summary:
 - 🛟 Garantia ao utilizador: se QUALQUER coisa falhar no arranque da UI, a app mostra «Abrir versão web» (plataforma online dentro da app) e reporta o incidente ao admin com user-agent — nunca mais um ecrã morto sem diagnóstico
 - O DONO deve instalar o novo APK da release v2.87.0 (ou rerun do workflow android-build se o incidente de storage do GitHub ainda impedir o anexo — os reruns 2.47–2.86.2 continuam pendentes, NÃO fazer push extra por isso)
 - Sem schema novo — «Reparar schema» NÃO é preciso; desktop Electron herda o mesmo export (sem mudanças)
+---
+Task ID: 103
+Agent: Super Z (main)
+Task: v2.87.1 — gráficos do painel de admin não aparecem (pedido: "No painel de admin, charts não aparecem (só no painel é onde vi, pode dar olhada em outros lugares também)") + Discord preenchido pelo dono (incl. ID do servidor)
+
+Work Log:
+- DIAGNÓSTICO: o único uso real de gráficos é recharts 2.15.4 em control.tsx (AnalyticsPage: AreaChart/BarChart/PieChart — reports/partner só têm números). A API /api/views/analytics é robusta desde a v2.63 (cada tabela em .catch, resposta sempre completa) → o problema é RENDERIZAÇÃO client-side
+- CAUSA RAIZ (linha 93 de node_modules/recharts/es6/component/ResponsiveContainer.js): `var observer = new ResizeObserver(callback)` SEM QUALQUER GUARDA — em WebView Android antigo (Chrome < 64, sem ResizeObserver) o useEffect LANÇA e os gráficos morrem em silêncio; a API no servidor nunca é o problema. Segunda via de falha coberta: react-smooth anima via requestAnimationFrame — aba ao fundo/WebView lento podia deixar o gráfico animado invisível para sempre
+- FIX 1 (polyfill): layout.tsx ganhou roPolyfill (ES5, ~25 linhas, Script beforeInteractive, id carsai-ro-polyfill) — só se instala se window.ResizeObserver FALTAR; entrega entry inicial (force) + mudanças >0.5px com {target, contentRect:{width,height,…}} exactamente o que o callback do recharts desestrutura (entries[0].contentRect); loop de 250 ms só enquanto houver elementos observados; abrange TODO o site + export da app
+- FIX 2 (resiliência): novo src/components/lms/chart-guard.tsx (ChartGuard, error boundary com getDerivedStateFromError + componentDidCatch→console.warn) envolvendo os 3 gráficos; ChartFallback (nota discreta com BarChart3 + an.chartsFail/an.chartsFailHint) — gráfico morto ≠ página morta, os KPIs continuam
+- FIX 3 (animações): isAnimationActive={false} nas 3 Area, no Bar e no Pie → desenho imediato, sem dependência de rAF
+- BÓNUS Discord (1ª frase do dono: "preenchi tudo… até mesmo ID de servidor"): register-commands agora mapeia 403/404 COM guild scope → error 'bot_not_in_guild'; admin.tsx mostra dis.botNotInGuild («O bot não está nesse servidor (ou o ID está errado) — convide o bot no portal do Discord (OAuth2 → URL Generator) e confirme o ID») em vez do erro cru
+- i18n: scripts/insert-i18n-v2871.py (idempotente, âncoras 'an.activity' e 'dis.registerFail' por bloco) → +3 chaves × 8 idiomas (PT/EN/ES/FR/DE/AR/SW/ZH) = 24 inserções verificadas; Dict = Record<string,string> (sem mudança de tipo)
+- VALIDAÇÃO REAL (build produção local + agent-browser/Chromium): rota temporária dev-chart-test com os mesmos 3 gráficos; cenário A (nativo): 8 svg.recharts-surface, 11 elementos desenhados (curvas/barras/sectores), 0 fallbacks; cenário B (polyfill FORÇADO a instalar sobre o nativo — simula WebView antigo): 8|11|0 fallbacks com polyfill:ACTIVE. Duas passagens limpas
+- Armadilhas destas provas: pastas src/app/_x são privadas no App Router (rota __dev ignorada — renomeada); pkill -f "next start" NÃO mata next-server (EADDRINUSE silencioso servia build antigo — matar por PID next-server); apagar rota exige limpar .next/dev/types antes do tsc
+- Verificação: tsc --noEmit 0; build OK; eslint — 4 erros PRÉ-EXISTENTES (set-state-in-effect admin.tsx 2528/2529/3104 + control.tsx 328; confirmados por git stash baseline), 0 nos ficheiros novos/alterados; rota de teste APAGADA e patch de teste revertido antes do push
+- bump 2.87.1 (28710) via bump-version.mjs (6 pontos + capacitor.config.ts) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2871-docs.py (âncoras ## [v2.87.0] / ### v2.87.0, idempotente); SEM schema novo; SEM mudanças de migração
+
+Stage Summary:
+- Gráficos do admin agora renderizam TAMBÉM em dispositivos sem ResizeObserver (WebViews antigos) e nunca mais morrem em silêncio: polyfill global + ChartGuard com nota visível + sem animação
+- Se o registo Discord em escopo de servidor falhar por bot ausente, a mensagem diz exactamente o que fazer (convidar o bot + conferir o ID)
+- APK/AAB reruns 2.47–2.86.1 continuam pendentes SEM novo push (incidente storage GitHub); a tag v2.87.1 dispara android-build + desktop-build com o export Capacitor da v2.87.0 + polyfill incluído
+- Sem schema novo — «Reparar schema» NÃO é preciso

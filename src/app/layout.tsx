@@ -32,6 +32,27 @@ var ef=localStorage.getItem('carsai_editor_font');
 if(ef&&ef!=='default'){if(B[ef]){e.setAttribute('data-editor-font',ef)}else{var cf2=pick(ef);e.setAttribute('data-editor-font','custom');if(cf2){e.style.setProperty('--font-editor-custom',stack(cf2))}}}
 }catch(_){}})()`;
 
+/** v2.87.1: polyfill MINÚSCULO de ResizeObserver (ES5, só instala se faltar).
+ *  WebViews Android antigos (Chrome < 64) não têm ResizeObserver e o
+ *  ResponsiveContainer do recharts faz `new ResizeObserver(...)` SEM guarda —
+ *  o useEffect lançava e os gráficos do admin morriam silenciosamente. A
+ *  sondagem por interval corre apenas enquanto houver elementos observados. */
+const roPolyfill = `(function(){
+if(typeof window==='undefined'||window.ResizeObserver)return;
+function RO(cb){this._cb=cb;this._m=new Map();this._t=null;this._s=false}
+RO.prototype._fire=function(force){var self=this;var es=[];this._m.forEach(function(p,el){
+var r=el.getBoundingClientRect();
+if(force||Math.abs(r.width-p.w)>0.5||Math.abs(r.height-p.h)>0.5){p.w=r.width;p.h=r.height;this._m.set(el,p);
+es.push({target:el,contentRect:{width:r.width,height:r.height,top:r.top,left:r.left,bottom:r.bottom,right:r.right,x:r.left,y:r.top}})}},this);
+if(es.length&&typeof this._cb==='function'){try{this._cb(es,this)}catch(_){}}};
+RO.prototype._loop=function(){var self=this;this._t=setTimeout(function(){self._fire();self._loop()},250)};
+RO.prototype.observe=function(el){if(!el||this._m.has(el))return;
+var r=el.getBoundingClientRect();this._m.set(el,{w:r.width,h:r.height});
+if(!this._s){this._s=true;var self=this;setTimeout(function(){self._fire(true)},60);this._loop()}};
+RO.prototype.unobserve=function(el){this._m.delete(el)};
+RO.prototype.disconnect=function(){this._m.clear()};
+window.ResizeObserver=RO})();`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
   title: "Carsai LMS — Aprende hoje, lidera amanhã",
@@ -115,6 +136,7 @@ export default function RootLayout({
     <html lang="pt" suppressHydrationWarning>
       <head>
         <Script id="carsai-theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <Script id="carsai-ro-polyfill" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: roPolyfill }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={fontsHref} />

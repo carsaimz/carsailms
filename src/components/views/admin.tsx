@@ -3168,6 +3168,8 @@ function DiscordBotSection({ form, upd, siteUrl }: { form: Record<string, unknow
         setResult(t('dis.registerNeed')); toast.error(t('dis.registerNeed'))
       } else if (r.error === 'invalid_token') {
         setResult(t('dis.badToken')); toast.error(t('dis.badToken'))
+      } else if (r.error === 'bot_not_in_guild') {
+        setResult(t('dis.botNotInGuild')); toast.error(t('dis.botNotInGuild'))
       } else {
         setResult(`${t('dis.registerFail')}${r.detail ? ` (${r.detail})` : ''}`); toast.error(t('dis.registerFail'))
       }

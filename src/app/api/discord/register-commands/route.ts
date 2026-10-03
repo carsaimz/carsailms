@@ -91,6 +91,11 @@ export async function POST(_req: NextRequest) {
     if (created.length) {
       return NextResponse.json({ ok: true, scope: cfg.guildId ? 'guild' : 'global', count: created.length, via: 'post', detail: lastErr })
     }
+    // v2.87.1: 403/404 com escopo de servidor = o bot NÃO está nesse servidor
+    // (ou o ID do servidor está errado) — mensagem clara em vez de erro cru
+    if ((res.status === 403 || res.status === 404) && cfg.guildId) {
+      return NextResponse.json({ ok: false, error: 'bot_not_in_guild', detail: lastErr }, { status: 502 })
+    }
     return NextResponse.json({ ok: false, error: res.status === 401 ? 'invalid_token' : `discord_${res.status}`, detail: lastErr }, { status: 502 })
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'network' }, { status: 502 })

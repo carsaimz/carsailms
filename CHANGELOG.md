@@ -1,3 +1,15 @@
+## [v2.87.1] — 2026-10-03
+
+### Fixed
+- **Admin analytics: charts not rendering on some devices** — recharts' `ResponsiveContainer` calls `new ResizeObserver(...)` with no guard; on older Android WebViews (Chrome < 64) and embedded browsers it throws inside a `useEffect` and the analytics charts die silently.
+  - Tiny ES5 `ResizeObserver` polyfill (≈25 lines) injected `beforeInteractive` in the root layout — installs itself ONLY when the API is missing, delivers initial + changed sizes, and drives `ResponsiveContainer` exactly like the native API (verified in a real Chromium run with the polyfill forced).
+  - New `ChartGuard` error boundary wraps all three admin charts — if a chart ever fails on an unknown device, the page keeps working and shows a polite "charts unavailable" note instead of dying silently.
+  - Chart animations disabled (`isAnimationActive={false}`): background tabs / slow WebViews throttle `requestAnimationFrame`, which could leave animated charts permanently invisible; charts now draw instantly.
+- **Discord registration with server scope now explains 403/404**: when `discord_guild_id` is set but the bot is not in that server (or the ID is wrong), the panel shows a clear message ("invite the bot via OAuth2 → URL Generator and double-check the ID") instead of a raw Discord error.
+
+### I18n
+- New keys in all 8 languages: `an.chartsFail`, `an.chartsFailHint`, `dis.botNotInGuild`.
+
 ## [v2.87.0] — 2026-10-03
 
 ### Changed — Android app rebuilt on Capacitor (end of the "no CSS, no clicks" era)

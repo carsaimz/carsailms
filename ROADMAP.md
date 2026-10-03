@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.87.1 — 2026-10-03
+- [x] Admin analytics: ResizeObserver polyfill + ChartGuard + no-animation charts (charts render on old Android WebViews)
+- [x] Discord register: clear message when the bot is not in the configured guild (403/404)
+- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
+- [ ] Announcement "Reportar" button + denúncias management page — pending
+
 ### v2.87.0
 - Android app rebuilt on **Capacitor 7.6.9** (local server at the root of https://localhost — ends the WebViewAssetLoader asset-404 era that left the app "without CSS and without clicks" in v2.27–v2.43 and v2.84–v2.86.2)
 - Complete bundled UI (webpack export, 5.5 MB) + production API data with Bearer session; native plugins (statusbar/device/network/inappbrowser/file + splash-screen) via the compatibility layer

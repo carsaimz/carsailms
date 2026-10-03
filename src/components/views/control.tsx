@@ -23,6 +23,7 @@ import { useI18n } from '@/lib/i18n'
 import { api, fmtDateTime, fmtMoney } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard } from '@/components/lms/shared'
+import { ChartGuard } from '@/components/lms/chart-guard'
 
 // ─── Tipos ───────────────────────────────────────────────────────
 interface AnalyticsData {
@@ -45,6 +46,17 @@ interface BrowseData {
 
 const PIE_COLORS = ['#f97316', '#8b5cf6', '#e11d48', '#10b981', '#f59e0b', '#3b82f6']
 const BASE64_HINT = '_base64'
+
+// v2.87.1: nota discreta mostrada pelo ChartGuard quando um gráfico falha no dispositivo
+function ChartFallback({ msg, hint }: { msg: string; hint?: string }) {
+  return (
+    <div className="h-64 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
+      <BarChart3 className="w-6 h-6 text-muted-foreground/60" />
+      <p className="text-sm text-muted-foreground">{msg}</p>
+      {hint ? <p className="text-xs text-muted-foreground/80 max-w-sm">{hint}</p> : null}
+    </div>
+  )
+}
 
 // v2.16: tipo de campo para o editor de linhas
 export type FieldKind = 'bool' | 'num' | 'json' | 'b64' | 'text'
@@ -99,10 +111,11 @@ export function AnalyticsPage() {
         <StatCard icon={Flame} label={t('an.activeStreaks')} value={data.active_streaks} tone="amber" />
       </div>
 
-      {/* Atividade 30 dias */}
+      {/* Atividade 30 dias — v2.87.1: ChartGuard (gráfico morto ≠ página morta) + sem animação (rAF de WebView lento/aba ao fundo deixava o gráfico invisível) */}
       <Card className="py-0">
         <CardContent className="p-5">
           <h3 className="font-semibold mb-4">{t('an.activity')}</h3>
+          <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
@@ -125,12 +138,13 @@ export function AnalyticsPage() {
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip />
                 <Legend />
-                <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} />
-                <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} />
-                <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} />
+                <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} isAnimationActive={false} />
+                <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} isAnimationActive={false} />
+                <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
+          </ChartGuard>
         </CardContent>
       </Card>
 
@@ -139,6 +153,7 @@ export function AnalyticsPage() {
         <Card className="py-0">
           <CardContent className="p-5">
             <h3 className="font-semibold mb-4">{t('an.revenueByMonth')}</h3>
+            <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
@@ -146,10 +161,11 @@ export function AnalyticsPage() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
-                  <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            </ChartGuard>
           </CardContent>
         </Card>
 
@@ -157,10 +173,11 @@ export function AnalyticsPage() {
         <Card className="py-0">
           <CardContent className="p-5">
             <h3 className="font-semibold mb-4">{t('an.usersByRole')}</h3>
+            <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={roles} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} strokeWidth={0}>
+                  <Pie data={roles} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} strokeWidth={0} isAnimationActive={false}>
                     {roles.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Pie>
                   <Tooltip />
@@ -168,6 +185,7 @@ export function AnalyticsPage() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
+            </ChartGuard>
           </CardContent>
         </Card>
       </div>
