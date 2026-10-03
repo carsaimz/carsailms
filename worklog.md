@@ -2577,3 +2577,21 @@ Stage Summary:
 - O tecto silencioso de 1000 linhas do PostgREST deixou de existir na API views — as analíticas continuam correctas quando as tabelas crescerem
 - Cadeia de auth da app re-verificada (sem alterações); polyfill/ChartGuard da v2.87.1 mantêm-se; reruns de APK 2.47–2.86.1 continuam pendentes pelo incidente de storage (NÃO fazer push extra por isso)
 - Sem schema novo — «Reparar schema» NÃO é preciso
+---
+Task ID: 106
+Agent: Super Z (main)
+Task: v2.89.0 — 4 relatos de layout móvel: perfil social em vertical; painel admin só números; barra de pesquisa comprida; janela de formador (KYC) sem responsividade
+
+Work Log:
+- PERFIL SOCIAL VERTICAL — REPRODUZIDO E PROVADO em browser real (agent-browser, viewport 360px) na página de PRODUÇÃO /u/carsaidev: coluna de texto do cabeçalho media 13px×252px (nome «CarsaiDev» em 9 linhas, uma letra por linha). CAUSA: a linha é flex flex-wrap e a coluna usava flex-1 (flex-basis 0) — o empacotamento do wrap só considera BASE sizes, avatar 80px + botões 161px cabem numa linha e o texto fica com o SOBRANTE (13px). FIX: min-w-[10rem] na coluna (botões descem de linha) — mecanismo validado EM VIVO por injecção de estilo ANTES de codificar (13px→190px, 9 linhas→1). Aplicado em social.tsx (perfil público /u/) + profile-shared.tsx ProfileIdentityCard (perfil próprio, todas as áreas)
+- PAINEL ADMIN SÓ NÚMEROS — (a) API admin_dashboard: buckets construídos SÓ com meses COM dados (Object.entries().slice(-6)) → sem pagamentos recentes = barras vazias/meses enganosos; agora meses CONTÍNUOS até ao mês corrente, 6→12 auto-extensão quando há histórico (política das analíticas v2.88.0); (b) UI AdminDashboard: barras com minHeight 3px quando >0 (valores pequenos eram 0px), rótulos MM/AA (antes só MM), valores <1000 sem «0k», e nota tracejada honesta com total quando o período está vazio (an.noDataPeriod + ad.totalRevenue / n.enrollments)
+- PESQUISA UTILIZADORES — w-64 fixa (256px ≈ 70% do ecrã) → w-44 sm:w-64 em UsersAdmin e InstructorsAdmin (mesmo padrão)
+- JANELA FORMADOR KYC — img de documentos com max-h-80 w-auto SEM max-w-full crescia até à largura intrínseca e transbordava a dialog no telemóvel → max-w-full adicionado (KycDocViewer, trust.tsx)
+- ARMADILHA: comentário JSX {/* */} dentro dum ramo de ternário = erro de parsing TS1005 (mesma lição histórica «TSX não leva comentário HTML») — removido, nota fica no CHANGELOG/worklog
+- Verificação: tsc --noEmit 0; eslint — TODOS os erros pré-existentes confirmados por baseline git stash (social 67, profile-shared 433/442, trust ×5 static-components, admin ×3 deslocados); build OK
+- bump 2.89.0 (28900) via bump-version.mjs + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2890-docs.py (âncoras v2.88.0, idempotente — 2ª execução SKIPa); SEM schema novo
+
+Stage Summary:
+- Perfil social (público e próprio) nunca mais colapsa o nome em vertical — causa era flex-basis 0 + flex-wrap, não «texto comprido»
+- Painel admin (principal) mostra barras reais quando há dados e explica-se quando não há — sem «números soltos»
+- Pesquisa e janela KYC responsivas no telemóvel; sem schema novo — «Reparar schema» NÃO é preciso

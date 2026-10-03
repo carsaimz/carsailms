@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.89.0 — 2026-10-03
+- [x] Social profile vertical text (flex-basis 0 squeeze) — min-w on text column, public + own profile
+- [x] Admin dashboard: contiguous month windows + auto-extend + min bar height + honest empty notes
+- [x] Users/Instructors search bar responsive width; KYC document dialog no longer overflows
+- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
+- [ ] Announcement "Reportar" button + denúncias management page — pending
+
 ### v2.88.0 — 2026-10-03
 - [x] Admin analytics: auto-extending windows (monthly history / 12-month revenue) + honest empty state + visible tiny data
 - [x] Views API: paginate `all()` — removes silent PostgREST 1000-row cap (analytics correctness as data grows)

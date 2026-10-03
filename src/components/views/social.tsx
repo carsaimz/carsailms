@@ -320,7 +320,10 @@ export function PublicProfilePage({ username }: { username: string }) {
         <CardContent className="p-5 -mt-10">
           <div className="flex flex-wrap items-end gap-4">
             <UserAvatar src={data.avatar_base64 || undefined} name={data.full_name || 'U'} className="w-20 h-20 text-2xl ring-4 ring-background" frame={data.frame || null} />
-            <div className="min-w-0 flex-1 pb-1">
+            {/* v2.89: min-w-[10rem] — com flex-1 (basis 0) a coluna de texto ficava só com
+                o SOBRANTE depois do avatar+botões na MESMA linha (o flex-wrap empacota por
+                base size) → 13px = nome em vertical, uma letra por linha no telemóvel */}
+            <div className="flex-1 pb-1 min-w-[10rem]">
               <h1 className="text-xl font-bold flex items-center gap-2 flex-wrap">
                 <span className="break-words">{data.full_name}</span>
                 {data.vip && <Crown className="w-5 h-5 text-amber-500" />}

@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.89.0 — 2026-10-03
+- [x] Texto vertical no perfil social (esmagamento por flex-basis 0) — min-w na coluna de texto, público + próprio
+- [x] Painel admin: janelas mensais contínuas + auto-extensão + altura mínima das barras + notas honestas
+- [x] Barra de pesquisa (Utilizadores/Formadores) responsiva; janela KYC sem overflow
+- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
+- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+
 ### v2.88.0 — 2026-10-03
 - [x] Analíticas do admin: janelas auto-expansíveis (histórico mensal / receita 12 meses) + estado vazio honesto + dados pequenos visíveis
 - [x] API views: `all()` paginado — remove o tecto silencioso de 1000 linhas do PostgREST (correctez das analíticas com o crescimento)

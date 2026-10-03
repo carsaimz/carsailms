@@ -1,3 +1,12 @@
+## [v2.89.0] — 2026-10-03
+
+### Corrigido (layout móvel — 4 relatos do dono)
+- **Nome e texto do perfil social quase em vertical (uma letra por linha)** — causa raiz provada em browser real à largura de telemóvel: a linha do cabeçalho é `flex flex-wrap` e a coluna de texto usava `flex-1` (flex-basis **0**). O empacotamento do flex-wrap só olha os tamaNHOS BASE, por isso avatar (80px) + botões (161px) cabiam na MESMA linha e a coluna de texto ficava só com o sobrante — medido: **13px de largura × 252px de altura (9 linhas)** para «CarsaiDev». Com `min-w-[10rem]` na coluna, os botões descem para a linha seguinte (validado em vivo: 13px → 190px, 9 linhas → 1). Aplicado ao perfil público (/u/…) E ao ProfileIdentityCard (perfil próprio em todas as áreas — mesmo padrão).
+- **Gráficos do painel admin «só mostram números»** — duas causas somadas: (a) a API construía os meses SÓ com meses que tinham dados (`Object.entries(...).slice(-6)`), portanto sem pagamentos recentes as mini-barras ficavam vazias ou mostravam meses espalhados enganosos; agora devolve meses CONTÍNUOS terminando no mês corrente (6 → estende para 12 quando há histórico, mesma política das analíticas v2.88.0); (b) com valores pequenos as barras CSS tinham 0px de altura (só se via o rótulo «0k»/contagem) — barras agora têm `minHeight: 3px` quando > 0, rótulos MM/AA (antes só MM), valores pequenos aparecem como número em vez de «0k», e quando o período está vazio a sério o cartão mostra a nota tracejada honesta com o total histórico («Sem registos neste período — Receita total: 0 MT»).
+- **Barra de pesquisa da página de utilizadores comprida no telemóvel** — `w-64` fixa (256px, ~70% do ecrã) passa a `w-44 sm:w-64` (igual na página de Formadores, que partilhava o padrão).
+- **Janela de documentos do formador (revisão KYC) sem responsividade / comprida** — as imagens inline usavam `max-h-80 w-auto` SEM `max-w-full`, e um documento digitalizado largo crescia até à largura intrínseca e ultrapassava a janela no telemóvel; agora limitada à largura da janela.
+- Validação: mecanismo da correcção provado EM VIVO na página de produção por injecção de estilo antes de codificar; tsc 0; eslint — só erros pré-existentes (baseline por git stash); build OK.
+
 ## [v2.88.0] — 2026-10-03
 
 ### Corrigido / Melhorado (analíticas do admin)

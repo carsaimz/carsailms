@@ -1,3 +1,12 @@
+## [v2.89.0] — 2026-10-03
+
+### Fixed (mobile layout — 4 reports from the owner)
+- **Social profile name/text rendered almost vertically (one letter per line)** — root cause proven in a real browser at phone width: the header row is `flex flex-wrap`, and the text column used `flex-1` (flex-basis **0**). Flex-wrap line-packing only considers BASE sizes, so avatar (80px) + action buttons (161px) fit on ONE line and the text column inherited just the leftover — measured **13px wide × 252px tall (9 lines)** for "CarsaiDev". Giving the column `min-w-[10rem]` makes the buttons wrap to the next line instead (validated live: 13px → 190px, 9 lines → 1). Applied to the public profile (/u/…) AND the ProfileIdentityCard (own profile in all areas — same pattern).
+- **Admin dashboard charts "only show some numbers"** — two stacked causes: (a) the API built month buckets ONLY from months that HAVE data (`Object.entries(...).slice(-6)`), so with no recent payments the revenue/enrollment mini-bars were empty or showed misleading scattered months; now it returns CONTIGUOUS months ending at the current one (6 → auto-extends to 12 when history exists, same policy as analytics v2.88.0); (b) with tiny values the CSS bars had 0px height (only the "0k"/count labels were visible) — bars now get `minHeight: 3px` when > 0, month labels show MM/YY (was MM only), small values print as raw numbers instead of "0k", and when a window is truly empty the card shows the honest dashed note with the historical total ("No records in this period — Total revenue: 0 MZN").
+- **Users page search bar too long on phones** — fixed `w-64` (256px, ~70% of the screen) now `w-44 sm:w-64` (same on the Instructors page, which shared the pattern).
+- **Trainer document window (KYC review) not responsive / too wide** — inline document images used `max-h-80 w-auto` with NO `max-w-full`, so a wide scanned document grew to its intrinsic width and overflowed the dialog on phones; now capped to the dialog width.
+- Validation: fix mechanism proven live on the production page via style injection before coding; tsc 0; eslint — only pre-existing errors (baseline via git stash); build OK.
+
 ## [v2.88.0] — 2026-10-03
 
 ### Fixed / Improved (admin analytics)

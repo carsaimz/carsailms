@@ -104,6 +104,13 @@ export function AdminDashboard() {
   const maxRev = Math.max(1, ...(data.revenue_by_month || []).map((m) => m.amount))
   const maxEnr = Math.max(1, ...(data.enrollments_by_month || []).map((m) => m.count))
   const maxTop = Math.max(1, ...(data.top_courses || []).map((c) => c.students))
+  // v2.89: transparência quando os meses não têm registos (igual às analíticas v2.88)
+  const revEmpty = (data.revenue_by_month || []).every((m) => !m.amount)
+  const enrEmpty = (data.enrollments_by_month || []).every((m) => !m.count)
+  // v2.89: rótulo MM/AA (antes só MM — meses de anos diferentes confundiam) e valor
+  // compacto (0.4k mostrava «0k»)
+  const mLabel = (k: string) => `${k.slice(5, 7)}/${k.slice(2, 4)}`
+  const shortMoney = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : `${Math.round(n)}`)
 
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-dashboard">
@@ -129,30 +136,43 @@ export function AdminDashboard() {
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="py-0"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
+          {revEmpty ? (
+            <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
+              <p className="text-sm text-muted-foreground">{t('an.noDataPeriod')}</p>
+              <p className="text-xs text-muted-foreground/80">{t('ad.totalRevenue')}: {fmtMoney(data.total_revenue)}</p>
+            </div>
+          ) : (
           <div className="flex items-end gap-2 h-40">
             {(data.revenue_by_month || []).map((m, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[10px] text-muted-foreground">{(m.amount / 1000).toFixed(0)}k</span>
-                <div className="w-full bg-gradient-to-t from-orange-600 to-orange-400 rounded-t-lg transition-all" style={{ height: `${(m.amount / maxRev) * 100}%` }} />
-                <span className="text-[10px] text-muted-foreground">{m.month.slice(5)}</span>
+                <span className="text-[10px] text-muted-foreground">{shortMoney(m.amount)}</span>
+                {/* v2.89: minHeight 3px — valores pequenos mostravam barra invisível (0px) */}
+                <div className="w-full bg-gradient-to-t from-orange-600 to-orange-400 rounded-t-lg transition-all" style={{ height: `${(m.amount / maxRev) * 100}%`, minHeight: m.amount > 0 ? 3 : 0 }} />
+                <span className="text-[10px] text-muted-foreground">{mLabel(m.month)}</span>
               </div>
             ))}
-            {(data.revenue_by_month || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
           </div>
+          )}
         </CardContent></Card>
 
         <Card className="py-0"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
+          {enrEmpty ? (
+            <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
+              <p className="text-sm text-muted-foreground">{t('an.noDataPeriod')}</p>
+              <p className="text-xs text-muted-foreground/80">{t('n.enrollments')}: {data.total_enrollments}</p>
+            </div>
+          ) : (
           <div className="flex items-end gap-2 h-40">
             {(data.enrollments_by_month || []).map((m, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <span className="text-[10px] text-muted-foreground">{m.count}</span>
-                <div className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-lg" style={{ height: `${(m.count / maxEnr) * 100}%` }} />
-                <span className="text-[10px] text-muted-foreground">{m.month.slice(5)}</span>
+                <div className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-lg" style={{ height: `${(m.count / maxEnr) * 100}%`, minHeight: m.count > 0 ? 3 : 0 }} />
+                <span className="text-[10px] text-muted-foreground">{mLabel(m.month)}</span>
               </div>
             ))}
-            {(data.enrollments_by_month || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
           </div>
+          )}
         </CardContent></Card>
       </div>
 
@@ -419,7 +439,7 @@ export function UsersAdmin() {
         <h1 className="text-2xl font-bold">{t('ad.manageUsers')} ({users.length})</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
-          <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <div className="relative w-44 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
         </div>
       </div>
@@ -610,7 +630,7 @@ export function InstructorsAdmin() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><Briefcase className="w-6 h-6 text-orange-500" /> {t('ad.instructorsTitle')}</h1>
           <p className="text-muted-foreground mt-1">{t('ad.instructorsSubtitle')}</p>
         </div>
-        <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <div className="relative w-44 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
       </div>
 

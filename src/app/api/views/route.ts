@@ -1475,6 +1475,21 @@ async function handleViews(req: NextRequest) {
         approved.forEach((p) => { const k = String(p.created_at).slice(0, 7); byMonth[k] = (byMonth[k] || 0) + p.amount })
         const enrByMonth: Record<string, number> = {}
         ;(enrollments as unknown as Enrollment[]).forEach((e) => { const k = String(e.created_at).slice(0, 7); enrByMonth[k] = (enrByMonth[k] || 0) + 1 })
+        // v2.89: janelas MENSAIS CONTÍNUAS terminando no mês corrente (antes: só os meses
+        // COM dados — buracos/ordem enganosa e «c.noData» com a barra vazia). Se os 6
+        // meses estão a zero mas existe histórico, estende para 12 — igual às analíticas.
+        const dashMonthKeys = (span: number): string[] => {
+          const a: string[] = []
+          for (let i = span - 1; i >= 0; i--) {
+            const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i)
+            a.push(d.toISOString().slice(0, 7))
+          }
+          return a
+        }
+        let revenue_by_month = dashMonthKeys(6).map((k) => ({ month: k, amount: byMonth[k] || 0 }))
+        if (approved.length > 0 && revenue_by_month.every((m) => !m.amount)) revenue_by_month = dashMonthKeys(12).map((k) => ({ month: k, amount: byMonth[k] || 0 }))
+        let enrollments_by_month = dashMonthKeys(6).map((k) => ({ month: k, count: enrByMonth[k] || 0 }))
+        if (enrollments.length > 0 && enrollments_by_month.every((m) => !m.count)) enrollments_by_month = dashMonthKeys(12).map((k) => ({ month: k, count: enrByMonth[k] || 0 }))
         const data = {
           total_users: profiles.length,
           total_students: profiles.filter((p) => p.role === 'student').length,
@@ -1486,8 +1501,7 @@ async function handleViews(req: NextRequest) {
           pending_payments: pays.filter((p) => p.status === 'pending').length,
           open_tickets: tickets.filter((t) => t.status !== 'closed').length,
           total_posts: posts.filter((p) => p.status === 'published').length,
-          revenue_by_month: Object.entries(byMonth).sort().slice(-6).map(([month, amount]) => ({ month, amount })),
-          enrollments_by_month: Object.entries(enrByMonth).sort().slice(-6).map(([month, count]) => ({ month, count })),
+          revenue_by_month, enrollments_by_month,
           top_courses: (courses as unknown as Course[]).map((c) => ({ title: c.title, students: enrollments.filter((e) => e.course_id === c.id).length })).sort((a, b) => b.students - a.students).slice(0, 5),
         }
         return NextResponse.json({ data })

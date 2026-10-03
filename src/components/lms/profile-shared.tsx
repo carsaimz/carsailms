@@ -169,7 +169,9 @@ export function ProfileIdentityCard({ core, stats }: { core: ProfileCore; stats?
       {cover && <div className="-m-6 mb-5 h-24 sm:h-28" style={cover} aria-hidden data-testid="profile-cover" />}
       <div className="flex flex-wrap items-center gap-4">
         <UserAvatar src={core.avatar} name={core.profile.full_name} rounded="rounded-2xl" className="w-16 h-16 text-2xl" frame={frame ? { color_from: frame.color_from, color_to: frame.color_to, shape: frame.shape, animation: frame.animation, media_url: frame.media_url } : null} />
-        <div className="min-w-0 flex-1">
+        {/* v2.89: min-w-[10rem] — igual ao perfil público: sem largura mínima, a coluna
+            do nome colapsava para o sobrante (13px) e o texto ficava em vertical */}
+        <div className="flex-1 min-w-[10rem]">
           <p className="font-bold text-lg flex items-center gap-2 flex-wrap">
             <span className="truncate">{core.profile.full_name}</span>
             {tag && <TagChip tag={{ name: tag.name, icon: tag.icon, color_from: tag.color_from, color_to: tag.color_to, shape: tag.shape, animation: tag.animation, media_url: tag.media_url, text_color: tag.text_color }} />}

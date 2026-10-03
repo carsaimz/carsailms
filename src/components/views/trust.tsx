@@ -366,7 +366,7 @@ function KycDocViewer({ id, field, labelKey }: { id: string; field: KycField; la
           : isPdf ? (
             <iframe src={src} title={t(labelKey)} className="w-full h-80 rounded-lg bg-white" data-testid={`kyc-view-${field}`} />
           ) : (
-            <img src={src} alt={t(labelKey)} className="max-h-80 w-auto rounded-lg object-contain" data-testid={`kyc-view-${field}`} />
+            <img src={src} alt={t(labelKey)} className="max-h-80 max-w-full w-auto rounded-lg object-contain" data-testid={`kyc-view-${field}`} />
           )}
       </div>
       {data && <p className="px-3 py-1.5 text-[10px] text-muted-foreground truncate" dir="ltr">{data.name}</p>}
