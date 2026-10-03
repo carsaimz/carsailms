@@ -2558,3 +2558,22 @@ Stage Summary:
 - Sidebars (pública e admin) nunca mais escondem a 1ª linha sob a status bar; em gestures navigation o fundo também respeita a barra inferior
 - O DONO deve instalar o APK v2.87.2 da release; reruns antigos continuam pendentes pelo incidente de storage (NÃO fazer push extra por isso)
 - Sem schema novo — «Reparar schema» NÃO é preciso
+---
+Task ID: 105
+Agent: Super Z (main)
+Task: v2.88.0 — "Gráficos de inscrições e receita não mostram nada" (analíticas do admin)
+
+Work Log:
+- DIAGNÓSTICO COM DADOS REAIS DE PRODUÇÃO: curl público /api/views public_stats → 3 estudantes, 1 formador, 3 inscrições TOTAIS, 8 cursos, 0 certificados; leaderboard mostra actividade ontem (dono). Verificações de código: auth Bearer da app → sessionFromRequest ✓ (views aceita header), schema tem created_at timestamptz default now() em enrollments/payments ✓, renderização corrigida na v2.87.1 (polyfill+ChartGuard) ✓. CONCLUSÃO: os gráficos FUNCIONAM — as JANELAS FIXAS (30 dias / 6 meses) é que não têm eventos (plataforma jovem) → linha plana a zero / sem barras = «não mostra nada» para o dono
+- CAUSA SECUNDÁRIA (bomba-relógio): helper all() da API views fazia select('*') SEM paginação — Supabase/PostgREST alojado corta em silêncio a 1000 linhas/pedido SEM erro, e a ordem física (heap) põe as mais ANTIGAS primeiro: ao crescer >1000 linhas, as analíticas perderiam os registos recentes silenciosamente (KPIs limitados, séries vazias)
+- FIX SERVIDOR (views/route.ts): (1) all() paginado com .range() — páginas de 1000 até 5000 linhas/tabela, para na página curta; erro → devolve o que acumulou (1ª página em erro → [] como antes); (2) analíticas com janelas auto-expansíveis: série 30 dias toda-zero + histórico existente → buckets MENSAIS desde o 1.º evento (máx 12 meses) + series_window:'all'; receita 6 meses toda-zero + approved existentes → 12 meses + revenue_window:'12m'; novos campos series_window/revenue_window na resposta
+- FIX UI (control.tsx): título do cartão de actividade troca para an.activityAll quando window=all; nota ChartEmptyNote (module-level, react-hooks/static-components compliant) substitui o gráfico quando o período está vazio a sério: «Sem registos neste período — os totais históricos continuam nos cartões acima» + totais (users·enrollments / receita total); Bar minPointSize={3}; Areas com dot r=3 quando ≤12 pontos (série mensal); XAxis interval adaptativo (>15 pontos → 4, senão 0)
+- i18n: scripts/insert-i18n-v2880.py (idempotente, âncora 'an.noData' × 8 blocos) → +3 chaves × 8 idiomas = 24 inserções verificadas (an.activityAll, an.revenue12, an.noDataPeriod)
+- VALIDAÇÃO: tsc --noEmit 0; eslint — só o erro PRÉ-EXISTENTE (set-state-in-effect, agora linha 353 por deslocamento; baseline Task 103); npm run build OK; scripts/test-analytics-v2880.mjs — 6 cenários (histórico antigo→mensal ✓, recente→30d ✓, vazio→nota ✓, >12m→cap 12 ✓, receita antiga→12m ✓, receita inexistente→nota ✓)
+- bump 2.88.0 (28800) via bump-version.mjs (6 pontos + capacitor.config.ts) + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2880-docs.py (âncoras v2.87.2, idempotente — 2ª execução SKIPa; nota: .format() rebentou com {3} literal → substituído por .replace('{today}')); SEM schema novo
+
+Stage Summary:
+- «Gráficos não mostram nada» fica resolvido em TODOS os cenários: com histórico → gráfico mensal mostra a história real da plataforma; sem registos a sério → nota explícita com os totais em vez de caixa muda; dados pequenos → barras/pontos visíveis
+- O tecto silencioso de 1000 linhas do PostgREST deixou de existir na API views — as analíticas continuam correctas quando as tabelas crescerem
+- Cadeia de auth da app re-verificada (sem alterações); polyfill/ChartGuard da v2.87.1 mantêm-se; reruns de APK 2.47–2.86.1 continuam pendentes pelo incidente de storage (NÃO fazer push extra por isso)
+- Sem schema novo — «Reparar schema» NÃO é preciso

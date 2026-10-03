@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.88.0 — 2026-10-03
+- [x] Admin analytics: auto-extending windows (monthly history / 12-month revenue) + honest empty state + visible tiny data
+- [x] Views API: paginate `all()` — removes silent PostgREST 1000-row cap (analytics correctness as data grows)
+- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
+- [ ] Announcement "Reportar" button + denúncias management page — pending
+
 ### v2.87.2 — 2026-10-03
 - [x] Android splash: brand image in ALL 11 drawable variants (was: Capacitor logo on portrait devices)
 - [x] Android edge-to-edge: sidebar drawers respect status bar/navigation bar insets (public + admin)

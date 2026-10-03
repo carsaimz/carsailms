@@ -1,3 +1,13 @@
+## [v2.88.0] — 2026-10-03
+
+### Corrigido / Melhorado (analíticas do admin)
+- **«Gráficos de inscrições e receita não mostram nada» — os gráficos estavam a funcionar; as JANELAS é que estavam vazias.** Auditoria à produção (API de stats públicas) mostrou uma plataforma jovem: as inscrições totais cabem em poucas linhas, por isso as janelas fixas «últimos 30 dias» / «últimos 6 meses» não tinham mesmo eventos e os gráficos desenhavam uma linha plana a zero / nenhumas barras — indistinguível de um gráfico partido. Três mudanças transformam «parece partido» em «explica-se a si próprio»:
+  - **Janelas auto-expansíveis (servidor):** quando os 30 dias estão todos a zero MAS existe histórico, a série de atividade passa a buckets MENSAIS desde o 1.º evento (máx. 12 meses) e o título muda para «Atividade — histórico completo (por mês)». Na receita, se os 6 meses estão a zero mas há pagamentos aprovados, estende para 12 meses («Receita por mês (12 meses)»). Novos campos `series_window` / `revenue_window` dizem à UI que título usar.
+  - **Estado vazio honesto (UI):** quando o período não tem registos a sério (e não há histórico para estender), a área do gráfico mostra uma nota tracejada clara — «Sem registos neste período — os totais históricos continuam nos cartões acima» — com os totais (utilizador · inscrições, ou receita total), em vez de uma caixa silenciosa com eixos.
+  - **Dados minúsculos visíveis:** as barras ganharam `minPointSize={3}` (até um pagamento pequeno mostra um filete) e a série mensal desenha pontos r=3, para 1-3 eventos lerem-se bem; a densidade dos rótulos do eixo X adapta-se (todos os pontos quando ≤ 15 buckets).
+- **Tecto silencioso de 1000 linhas removido (servidor, API `views`):** o helper `all()` fazia `select('*')` sem paginação — o PostgREST alojado do Supabase corta em silêncio a 1000 linhas/pedido (SEM erro!) e a ordem física (heap) põe as linhas MAIS ANTIGAS primeiro: bastava uma tabela passar 1000 linhas para as analíticas perderem todos os registos recentes (KPIs limitados, gráficos vazios). `all()` agora pagina com `.range()` até 5.000 linhas/tabela e mantém o contrato de resiliência (erro → o que conseguiu; tabela em falta → lista vazia).
+- i18n: 3 chaves novas × 8 idiomas (`an.activityAll`, `an.revenue12`, `an.noDataPeriod`) = 24 inserções. Cadeia de autenticação reverificada ponta a ponta (header Bearer da app → `sessionFromRequest` → verificação admin) — sem alterações necessárias; as correcções de renderização da v2.87.1 (polyfill ResizeObserver + ChartGuard) mantêm-se.
+
 ## [v2.87.2] — 2026-10-03
 
 ### Corrigido (shell Android)

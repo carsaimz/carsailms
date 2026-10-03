@@ -1,3 +1,13 @@
+## [v2.88.0] — 2026-10-03
+
+### Fixed / Improved (admin analytics)
+- **"Enrollment & revenue charts show nothing" — the charts were working, the WINDOWS were empty.** Production audit (public stats API) showed a young platform: total enrollments can fit in a few rows, so the fixed "last 30 days" / "last 6 months" windows genuinely hold zero events and the charts drew a flat zero line / no bars — indistinguishable from a broken chart. Three changes turn "looks broken" into "explains itself":
+  - **Auto-extending windows (server):** when the 30-day window is all zeros but the platform HAS history, the activity series switches to MONTHLY buckets since the first event (max 12 months) and the card title changes to "Activity — full history (monthly)". Same idea for revenue: if the 6-month window is all zeros but approved payments exist, it extends to 12 months ("Revenue by month (12 months)"). New fields `series_window` / `revenue_window` tell the UI which title to use.
+  - **Honest empty state (UI):** when a chart's period truly has no records (and no history to extend to), the chart area now shows a clear dashed note — "No records in this period — historical totals remain in the cards above" — with the historical totals (users · enrollments, or total revenue), instead of a silent blank box with axes.
+  - **Tiny data made visible:** bars got `minPointSize={3}` (even a small payment shows a sliver) and the monthly activity series draws r=3 dots on each point, so 1-3 events read clearly at chart scale; X-axis label density adapts (every point when ≤ 15 buckets).
+- **Silent 1000-row cap removed (server, `views` API):** the shared `all()` helper fetched `select('*')` without pagination — hosted Supabase/PostgREST truncates at 1000 rows per request WITHOUT any error, and physical (heap) order puts the OLDEST rows first, so once a table grew past 1000 rows the analytics would silently lose all recent records (KPIs capped, charts empty). `all()` now paginates with `.range()` up to 5,000 rows/table and keeps the resilience contract (error → whatever was fetched, missing table → empty list).
+- i18n: 3 new keys × 8 languages (`an.activityAll`, `an.revenue12`, `an.noDataPeriod`) = 24 insertions. Auth chain re-verified end-to-end (app Bearer header → `sessionFromRequest` → admin check) — no changes needed; chart rendering fixes from v2.87.1 (ResizeObserver polyfill + ChartGuard) remain.
+
 ## [v2.87.2] — 2026-10-03
 
 ### Fixed (Android shell)

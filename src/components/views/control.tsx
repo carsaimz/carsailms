@@ -32,7 +32,9 @@ interface AnalyticsData {
   certificates: number; active_streaks: number; published_courses: number; total_courses: number
   quiz_attempts: number; quiz_avg_score: number; chat_messages_7d: number; donations_total: number
   series: { date: string; users: number; enrollments: number; lessons: number }[]
+  series_window?: '30d' | 'all'
   revenue_by_month: { month: string; amount: number }[]
+  revenue_window?: '6m' | '12m'
   users_by_role: { name: string; value: number }[]
   top_courses: { title: string; students: number }[]
   pay_methods: { method: string; count: number }[]
@@ -54,6 +56,18 @@ function ChartFallback({ msg, hint }: { msg: string; hint?: string }) {
       <BarChart3 className="w-6 h-6 text-muted-foreground/60" />
       <p className="text-sm text-muted-foreground">{msg}</p>
       {hint ? <p className="text-xs text-muted-foreground/80 max-w-sm">{hint}</p> : null}
+    </div>
+  )
+}
+
+// v2.88: nota centrada no espaço do gráfico quando o período não tem registos —
+// o gráfico «vazio» (linha plana a zero / sem barras) parecia partido; agora explica-se
+function ChartEmptyNote({ lines }: { lines: string[] }) {
+  return (
+    <div className="h-64 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
+      <BarChart3 className="w-6 h-6 text-muted-foreground/60" />
+      <p className="text-sm text-muted-foreground">{lines[0]}</p>
+      {lines[1] ? <p className="text-xs text-muted-foreground/80">{lines[1]}</p> : null}
     </div>
   )
 }
@@ -88,6 +102,12 @@ export function AnalyticsPage() {
   const cur = data.revenue_currency || 'MZN'
   const roles = data.users_by_role.map((r) => ({ name: t(`r.${r.name}`), value: r.value }))
   const maxTop = Math.max(1, ...(data.top_courses || []).map((c) => c.students))
+  // v2.88: transparência quando o período não tem registos — gráfico «vazio» deixa
+  // de parecer partido: mostra uma nota com os totais históricos (dos cartões KPI)
+  const seriesLen = (data.series || []).length
+  const actEmpty = seriesLen === 0 || (data.series || []).every((d) => !d.users && !d.enrollments && !d.lessons)
+  const actAll = data.series_window === 'all' && !actEmpty
+  const revEmpty = (data.revenue_by_month || []).every((m) => !m.amount)
 
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-analytics">
@@ -114,8 +134,11 @@ export function AnalyticsPage() {
       {/* Atividade 30 dias — v2.87.1: ChartGuard (gráfico morto ≠ página morta) + sem animação (rAF de WebView lento/aba ao fundo deixava o gráfico invisível) */}
       <Card className="py-0">
         <CardContent className="p-5">
-          <h3 className="font-semibold mb-4">{t('an.activity')}</h3>
+          <h3 className="font-semibold mb-4">{t(actAll ? 'an.activityAll' : 'an.activity')}</h3>
           <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
+          {actEmpty ? (
+            <ChartEmptyNote lines={[t('an.noDataPeriod'), `${t('an.totalUsers')}: ${data.total_users} · ${t('an.enrollments')}: ${data.total_enrollments}`]} />
+          ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
@@ -134,16 +157,17 @@ export function AnalyticsPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} interval={4} tickLine={false} axisLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} interval={seriesLen > 15 ? 4 : 0} tickLine={false} axisLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip />
                 <Legend />
-                <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} isAnimationActive={false} />
-                <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} isAnimationActive={false} />
-                <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} isAnimationActive={false} />
+                <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
+          )}
           </ChartGuard>
         </CardContent>
       </Card>
@@ -152,8 +176,11 @@ export function AnalyticsPage() {
         {/* Receita por mês */}
         <Card className="py-0">
           <CardContent className="p-5">
-            <h3 className="font-semibold mb-4">{t('an.revenueByMonth')}</h3>
+            <h3 className="font-semibold mb-4">{t(data.revenue_window === '12m' && !revEmpty ? 'an.revenue12' : 'an.revenueByMonth')}</h3>
             <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
+            {revEmpty ? (
+              <ChartEmptyNote lines={[t('an.noDataPeriod'), `${t('an.totalRevenue')}: ${fmtMoney(data.total_revenue, cur)}`]} />
+            ) : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
@@ -161,10 +188,11 @@ export function AnalyticsPage() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
-                  <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} isAnimationActive={false} minPointSize={3} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            )}
             </ChartGuard>
           </CardContent>
         </Card>

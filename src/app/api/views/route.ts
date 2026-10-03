@@ -59,11 +59,22 @@ async function handleViews(req: NextRequest) {
   const C = db()
    
   // v2.10: resiliente — tabela em falta devolve lista vazia em vez de derrubar a view com 500
+  // v2.88: PAGINADO — o PostgREST alojado corta em silêncio a 1000 linhas/pedido
+  // (sem erro!), o que escondia os registos RECENTES das séries/analíticas quando
+  // uma tabela crescia (as primeiras 1000 linhas são as mais antigas). Agora pagina
+  // por .range() até 5000 linhas/tabela; erro na 1ª página → [] como antes.
   const all = async (t: string): Promise<Row[]> => {
     try {
-      const { data, error } = await C.from(t).select('*')
-      if (error) return []
-      return (data || []) as Row[]
+      const PAGE = 1000, MAX_ROWS = 5000
+      const out: Row[] = []
+      for (let from = 0; from < MAX_ROWS; from += PAGE) {
+        const { data, error } = await C.from(t).select('*').range(from, from + PAGE - 1)
+        if (error) break
+        const chunk = (data || []) as Row[]
+        out.push(...chunk)
+        if (chunk.length < PAGE) break
+      }
+      return out
     } catch { return [] }
   }
 
@@ -1880,18 +1891,60 @@ async function handleViews(req: NextRequest) {
           lessons: prog.filter((l) => l.is_completed && sameDay(l.completed_at || l.created_at, day)).length,
         }))
 
-        // receita dos últimos 6 meses (pagamentos aprovados)
-        const months: { key: string; label: string }[] = []
-        for (let i = 5; i >= 0; i--) {
-          const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i)
-          months.push({ key: d.toISOString().slice(0, 7), label: d.toISOString().slice(5, 7) + '/' + d.toISOString().slice(2, 4) })
+        // v2.88: plataforma jovem — se os últimos 30 dias estão VAZIOS mas existe
+        // histórico, o gráfico desenhava uma linha plana a zero («não mostra nada»).
+        // Nesse caso passamos a série para buckets MENSAIS desde o 1.º evento
+        // (máx. 12 meses) — o gráfico passa a contar a história real da plataforma.
+        const seriesEmpty = series.every((d) => !d.users && !d.enrollments && !d.lessons)
+        let finalSeries = series
+        let seriesWindow: '30d' | 'all' = '30d'
+        if (seriesEmpty && (prof.length > 0 || enr.length > 0)) {
+          const stamps = [...prof, ...enr]
+            .map((r) => (r.created_at ? new Date(String(r.created_at)).getTime() : NaN))
+            .filter((n) => !isNaN(n))
+          const start = new Date(stamps.length ? Math.min(...stamps) : Date.now())
+          start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0)
+          const span = Math.min(12, Math.max(1, Math.round((Date.now() - start.getTime()) / (30.5 * 86400000)) + 1))
+          const inMonth = (iso: string | undefined | null, key: string) =>
+            !!iso && utcDay(new Date(iso)).slice(0, 7) === key
+          const mKeys: string[] = []
+          for (let i = span - 1; i >= 0; i--) {
+            const d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0); d.setUTCMonth(d.getUTCMonth() - i)
+            mKeys.push(d.toISOString().slice(0, 7))
+          }
+          finalSeries = mKeys.map((k) => ({
+            date: k.slice(5, 7) + '/' + k.slice(2, 4),
+            users: prof.filter((u) => inMonth(u.created_at, k)).length,
+            enrollments: enr.filter((e) => inMonth(e.created_at, k)).length,
+            lessons: prog.filter((l) => l.is_completed && inMonth(l.completed_at || l.created_at, k)).length,
+          }))
+          seriesWindow = 'all'
         }
+
+        // receita dos últimos meses (pagamentos aprovados)
+        // v2.88: se os 6 meses estão a zero MAS há pagamentos aprovados mais antigos,
+        // estende para 12 meses — senão o gráfico de receita parecia partido.
         const approved = pay.filter((p) => p.status === 'approved')
-        const revenueByMonth = months.map((m) => ({
-          month: m.label,
-          amount: approved.filter((p) => p.created_at && utcDay(new Date(p.created_at)).slice(0, 7) === m.key)
-            .reduce((s, p) => s + Number(p.amount || 0), 0),
-        }))
+        const monthList = (span: number): { key: string; label: string }[] => {
+          const arr: { key: string; label: string }[] = []
+          for (let i = span - 1; i >= 0; i--) {
+            const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i)
+            arr.push({ key: d.toISOString().slice(0, 7), label: d.toISOString().slice(5, 7) + '/' + d.toISOString().slice(2, 4) })
+          }
+          return arr
+        }
+        const buildRevenue = (span: number) =>
+          monthList(span).map((m) => ({
+            month: m.label,
+            amount: approved.filter((p) => p.created_at && utcDay(new Date(p.created_at)).slice(0, 7) === m.key)
+              .reduce((s, p) => s + Number(p.amount || 0), 0),
+          }))
+        let revenueWindow: '6m' | '12m' = '6m'
+        let revenueByMonth = buildRevenue(6)
+        if (approved.length > 0 && revenueByMonth.every((m) => !m.amount)) {
+          revenueByMonth = buildRevenue(12)
+          revenueWindow = '12m'
+        }
 
         const roles = { student: 0, instructor: 0, admin: 0 }
         for (const u of prof) {
@@ -1936,7 +1989,9 @@ async function handleViews(req: NextRequest) {
           quiz_avg_score: scored.length ? Math.round(scored.reduce((s, a) => s + Number(a.score || 0), 0) / scored.length) : 0,
           chat_messages_7d: chat.filter((c) => c.created_at && new Date(c.created_at) >= new Date(Date.now() - 7 * 86400000)).length,
           donations_total: Math.round(don.filter((d) => d.status === 'confirmed').reduce((s, d) => s + Number(d.amount || 0), 0) * 100) / 100,
-          series, revenue_by_month: revenueByMonth, users_by_role: rolePie, top_courses: topCourses, pay_methods: payMethods,
+          series: finalSeries, series_window: seriesWindow,
+          revenue_by_month: revenueByMonth, revenue_window: revenueWindow,
+          users_by_role: rolePie, top_courses: topCourses, pay_methods: payMethods,
         }
         return NextResponse.json({ data })
       }

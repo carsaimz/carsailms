@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.88.0 — 2026-10-03
+- [x] Analíticas do admin: janelas auto-expansíveis (histórico mensal / receita 12 meses) + estado vazio honesto + dados pequenos visíveis
+- [x] API views: `all()` paginado — remove o tecto silencioso de 1000 linhas do PostgREST (correctez das analíticas com o crescimento)
+- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
+- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+
 ### v2.87.2 — 2026-10-03
 - [x] Splash Android: imagem da marca nas 11 variantes drawable (antes: logo do Capacitor em retrato)
 - [x] Android edge-to-edge: sidebars respeitam os insets da status bar/barra de navegação (pública + admin)
