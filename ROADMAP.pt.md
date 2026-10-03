@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.90.0 — 2026-10-03
+- [x] Moderação IA do Q&A — dúvidas sensíveis ocultadas com razão (mod_source/mod_reason), separador «Sinalizadas pela IA» no admin, botão do dono + reverter no cartão de dúvidas; fallback honesto sem IA
+- [x] Importação de programa com IA (PDF/DOCX/TXT/MD ou texto colado → rascunho com módulos/aulas) — /api/syllabus-import + extrator partilhado (DOCX via mammoth, também no RAG da base de conhecimento)
+- [x] i18n: 16 chaves × 8 idiomas para as duas funcionalidades
+- [ ] Legendas automáticas por IA para vídeos directos (precisa de provedor com transcrição)
+- [ ] Modo de leitura offline para PDFs e texto das aulas na PWA
+
 ### v2.89.1 — 2026-10-03
 - [x] Verdade no ROADMAP: «Reportar» + denúncias (entregue v2.61–v2.63, correcção de visibilidade v2.84.0) e AppImage/deb Linux (entregue v2.84.0) JÁ estavam em produção — verificado pela API de releases do GitHub; marcados como feitos
 - [x] Reruns de APK/AAB 2.47–2.86.1 encerrados: 43 releases auditadas — toda a tag ≥ v2.40 tem APK excepto v2.84.0 (incidente de storage) → re-run disparado pela API (sem push)

@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.89.1",
+  "version": "2.90.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
@@ -76,6 +76,7 @@
     "framer-motion": "^13.4.3",
     "input-otp": "^1.5.0",
     "lucide-react": "0.577.0",
+    "mammoth": "^1.13.0",
     "next": "^16.3.6",
     "next-intl": "^4.14.7",
     "next-themes": "^0.4.6",

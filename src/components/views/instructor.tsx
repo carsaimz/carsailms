@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, Fragment } from 'react'
 import {
   LayoutDashboard, BookOpen, Users, Wallet, Star, Plus, ArrowLeft, Save, Trash2,
-  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, ExternalLink, Database, Sparkles,
+  Pencil, PlayCircle, FileText, HelpCircle, Upload, GripVertical, Eye, EyeOff, ExternalLink, Database, Sparkles,
   MessageSquare, Bell, ClipboardList, ClipboardCheck, Video, CalendarClock, UserPlus,
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
@@ -24,7 +24,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
-import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, rawFileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -559,6 +559,10 @@ export function InstructorCourses() {
   // v2.61 (Lote P-4): counts.enroll = matrículas copiadas (opt-in no checkbox)
   const [dupDlg, setDupDlg] = useState<null | { title: string; step: number; done: number; total: number; counts: { lessons: number; quizzes: number; modules: number; enroll?: number } | null }>(null)
   const [dupCopyEnroll, setDupCopyEnroll] = useState(false)
+  // v2.90 (Lote AI-2): importação de PROGRAMA com IA — PDF/DOCX/TXT/MD ou texto
+  // colado → a IA estrutura módulos/aulas no rascunho do curso novo
+  const [impDlg, setImpDlg] = useState<null | { phase: 'pick' | 'working'; fileName: string; fileB64: string; mime: string; paste: string; error: string }>(null)
+  const impBusy = impDlg?.phase === 'working'
   const dupDoneStep = dupDlg?.step === DUP_STEPS.length
   useEffect(() => {
     if (!dupDoneStep) return
@@ -677,13 +681,66 @@ export function InstructorCourses() {
 
   if (!courses) return <Loading />
 
+  // v2.90: fluxo completo — 1) curso rascunho (título provisório) → 2) IA gera
+  // módulos/aulas no servidor → 3) abre o editor do curso criado. Se a IA falhar
+  // SEM ter escrito aulas, o rascunho vazio é apagado (sem lixo).
+  const runImport = async () => {
+    if (!profile || !impDlg) return
+    const hasFile = Boolean(impDlg.fileB64)
+    const paste = impDlg.paste.trim()
+    if (!hasFile && paste.length < 80) {
+      setImpDlg({ ...impDlg, error: t('in.aiImportShort') })
+      return
+    }
+    setImpDlg({ ...impDlg, phase: 'working', error: '' })
+    let courseNew = ''
+    try {
+      const title = t('in.aiImportDraftTitle').slice(0, 200)
+      const nr = await api.data<Course>({ op: 'insert', table: 'courses', payload: {
+        title,
+        slug: 'import-' + Math.random().toString(36).slice(2, 8),
+        short_description: '', description: '', category_id: null,
+        price: 0, discount_price: null, currency: 'MZN', level: 'beginner',
+        language: null, duration: null, is_free: true, is_featured: false,
+        thumbnail_base64: null, show_grades_on_verify: false,
+        status: 'draft', instructor_id: profile.id,
+      } })
+      courseNew = (nr.data as unknown as Course)?.id || ''
+      if (!courseNew) throw new Error(t('c.error'))
+      const r = await fetch('/api/syllabus-import', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          course_id: courseNew,
+          filename: impDlg.fileName, mime: impDlg.mime,
+          data_b64: impDlg.fileB64, text: paste,
+        }),
+      })
+      const j = await r.json() as { ok?: boolean; error?: string; created?: number; modules?: number }
+      if (!r.ok || j.error || !j.ok) throw new Error(j.error || t('c.error'))
+      toast.success(t('in.aiImportDone').replace('{m}', String(j.modules ?? 0)).replace('{l}', String(j.created ?? 0)))
+      setImpDlg(null)
+      load()
+      navigate('instructor/course-editor', { id: courseNew })
+    } catch (e) {
+      // rascunho vazio (IA falhou / texto rejeitado) → limpa, para não acumular lixo
+      if (courseNew) { api.data({ op: 'delete', table: 'courses', filters: [{ op: 'eq', col: 'id', val: courseNew }] }).catch(() => {}) }
+      setImpDlg((d) => (d ? { ...d, phase: 'pick', error: e instanceof Error ? e.message : t('c.error') } : null))
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-courses">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('in.myCourses')}</h1>
-        <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
-          <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setImpDlg({ phase: 'pick', fileName: '', fileB64: '', mime: '', paste: '', error: '' })} data-testid="ai-import-open">
+            <Sparkles className="w-4 h-4 mr-1.5" /> {t('in.aiImport')}
+          </Button>
+          <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
+            <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+          </Button>
+        </div>
       </div>
       {courses.length === 0 ? (
         <Empty icon={BookOpen} title={t('in.noCourses')}
@@ -752,6 +809,49 @@ export function InstructorCourses() {
                 <input type="checkbox" checked={dupCopyEnroll} onChange={(e) => setDupCopyEnroll(e.target.checked)} className="accent-orange-600" />
                 {t('co.copyEnrollments')}
               </label>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      {/* v2.90 (Lote AI-2): importar programa com IA — ficheiro ou texto colado */}
+      <Dialog open={!!impDlg} onOpenChange={(o) => { if (!o && !impBusy) setImpDlg(null) }}>
+        <DialogContent className="max-w-lg" data-testid="in-ai-import">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base"><Sparkles className="w-4 h-4 text-orange-500" /> {t('in.aiImport')}</DialogTitle>
+          </DialogHeader>
+          {impDlg && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">{t('in.aiImportSub')}</p>
+              {impDlg.phase === 'pick' ? (
+                <>
+                  <label className="block rounded-xl border border-dashed p-4 text-center cursor-pointer hover:border-orange-500/50 transition-colors" data-testid="in-ai-import-file">
+                    <input type="file" accept=".pdf,.docx,.txt,.md,application/pdf,text/plain" className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        if (!f || !impDlg) return
+                        try {
+                          const b64 = await rawFileToBase64(f)
+                          setImpDlg({ ...impDlg, fileName: f.name, mime: f.type || '', fileB64: b64, error: '' })
+                        } catch { setImpDlg({ ...impDlg, error: t('c.error') }) }
+                      }} />
+                    <Upload className="w-5 h-5 mx-auto text-muted-foreground" />
+                    <p className="text-sm mt-1.5 font-medium">{impDlg.fileName || t('in.aiImportFile')}</p>
+                    <p className="text-[11px] text-muted-foreground">PDF · DOCX · TXT · MD (máx. 8 MB)</p>
+                  </label>
+                  <Textarea value={impDlg.paste} onChange={(e) => setImpDlg({ ...impDlg, paste: e.target.value, error: '' })}
+                    placeholder={t('in.aiImportPaste')} className="min-h-[110px] text-sm" data-testid="in-ai-import-paste" />
+                  {impDlg.error && <p className="text-xs text-rose-600" data-testid="in-ai-import-error">{impDlg.error}</p>}
+                  <Button className="w-full" disabled={impBusy || (!impDlg.fileB64 && impDlg.paste.trim().length < 80)}
+                    onClick={() => void runImport()} data-testid="in-ai-import-run">
+                    <Sparkles className="w-4 h-4 mr-1.5" /> {t('in.aiImportRun')}
+                  </Button>
+                </>
+              ) : (
+                <div className="py-6 text-center space-y-2" data-testid="in-ai-import-working">
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-orange-500" />
+                  <p className="text-sm text-muted-foreground">{t('in.aiImportWorking')}</p>
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
@@ -2669,6 +2769,8 @@ type QACourseRow = {
   id: string; lesson_id: string; lesson_title?: string; question: string
   answer: string | null; answered_at: string | null; created_at: string
   user_name: string; user_avatar: string | null
+  // v2.90: moderação IA (presentes com include_hidden=1)
+  hidden?: boolean; mod_source?: string | null; mod_reason?: string | null
 }
 
 export function InstructorQACard({ courseId }: { courseId: string }) {
@@ -2678,12 +2780,15 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   // v2.51 — B-5: sugestão de resposta do CarsaiBot (RAG + IA)
   const [suggestId, setSuggestId] = useState<string | null>(null)
+  // v2.90: ver também as ocultas/sinalizadas pela IA (dono do curso)
+  const [showFlagged, setShowFlagged] = useState(false)
 
-  const load = useCallback((cid: string) => {
+  const load = useCallback((cid: string, flagged: boolean) => {
     if (!cid) return
-    api.view<QACourseRow[]>('lesson_qa_list', { course_id: cid }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
+    api.view<QACourseRow[]>('lesson_qa_list', flagged ? { course_id: cid, include_hidden: '1' } : { course_id: cid })
+      .then((r) => setRows(r.data || [])).catch(() => setRows([]))
   }, [])
-  useEffect(() => { load(courseId) }, [courseId, load])
+  useEffect(() => { load(courseId, showFlagged) }, [courseId, showFlagged, load])
 
   const suggest = async (row: QACourseRow) => {
     setSuggestId(row.id)
@@ -2703,30 +2808,51 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
     try {
       await api.data({ op: 'update', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { answer: text } })
       toast.success(t('qa.answeredToast'))
-      load(courseId)
+      load(courseId, showFlagged)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
   }
 
-  const unanswered = (rows || []).filter((r) => !r.answer).length
+  // v2.90: reverter o ocultamento (IA ou manual) — o dono do curso pode mostrar de novo
+  const unhide = async (row: QACourseRow) => {
+    setBusyId(row.id)
+    try {
+      await api.data({ op: 'update', table: 'lesson_qa', filters: [{ op: 'eq', col: 'id', val: row.id }], payload: { hidden: false } })
+      toast.success(t('qaMod.shownToast'))
+      load(courseId, showFlagged)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
+  }
+
+  const unanswered = (rows || []).filter((r) => !r.answer && !r.hidden).length
+  const flagged = (rows || []).filter((r) => r.hidden && r.mod_source === 'ai').length
 
   return (
     <Card className="py-0" data-testid="instructor-qa">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.instructorTitle')}</h2>
-          {unanswered > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-unanswered">{t('qa.unansweredBadge').replace('{n}', String(unanswered))}</Badge>}
+          <div className="flex items-center gap-2">
+            {flagged > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-ai-flagged-badge">{t('qa.aiBadge').replace('{n}', String(flagged))}</Badge>}
+            {unanswered > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-unanswered">{t('qa.unansweredBadge').replace('{n}', String(unanswered))}</Badge>}
+            <Button size="sm" variant={showFlagged ? 'default' : 'ghost'} className="h-7 text-[11px]" onClick={() => setShowFlagged((v) => !v)} data-testid="qa-toggle-flagged">
+              {showFlagged ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />} {showFlagged ? t('qa.aiHideFlagged') : t('qa.aiShowFlagged')}
+            </Button>
+          </div>
         </div>
         {rows === null ? <Loading /> : rows.length === 0 ? (
           <p className="text-xs text-muted-foreground py-1">{t('qa.instructorEmpty')}</p>
         ) : (
           <div className="space-y-3 max-h-[26rem] overflow-y-auto">
             {rows.map((r) => (
-              <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
+              <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.hidden ? 'border-rose-500/40 bg-rose-500/5' : r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
                 <div className="flex items-start gap-2.5">
                   <span className="w-7 h-7 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-xs font-bold shrink-0">{(r.user_name || 'E').slice(0, 1).toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted-foreground truncate">{r.user_name || 'Estudante'} · {r.lesson_title || '—'} · {fmtDate(r.created_at)}</p>
-                    <p className="text-sm mt-0.5 break-words">{r.question}</p>
+                    <p className={`text-sm mt-0.5 break-words ${r.hidden ? 'line-through decoration-rose-400/60' : ''}`}>{r.question}</p>
+                    {r.hidden && r.mod_source === 'ai' && (
+                      <p className="text-[11px] mt-1 text-amber-600 flex items-center gap-1" data-testid={`qa-ai-flag-${r.id}`}><Wand2 className="w-3 h-3" /> {t('qa.aiFlag')}{r.mod_reason ? ` — ${r.mod_reason}` : ''}</p>
+                    )}
+                    {r.hidden && <Button size="sm" variant="outline" className="h-6 text-[11px] mt-1.5" disabled={busyId === r.id} onClick={() => void unhide(r)} data-testid={`qa-unhide-${r.id}`}><Eye className="w-3 h-3 mr-1" /> {t('qa.aiUnhide')}</Button>}
                   </div>
                 </div>
                 <Textarea

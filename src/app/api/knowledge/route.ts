@@ -8,7 +8,9 @@ import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { getEmbedding, getChatbotConfig, chunkText } from '@/lib/ai-provider'
-import { extractText, getDocumentProxy } from 'unpdf'
+// v2.90: extracção partilhada (PDF/DOCX/TXT/MD) — mesma função usada pela
+// importação de programa com IA (/api/syllabus-import)
+import { extractFileText } from '@/lib/file-text'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -16,26 +18,8 @@ export const maxDuration = 60
 // limite por execução para respeitar o orçamento de 60s da serverless
 const MAX_CHUNKS_PER_RUN = 120
 
-/** v2.18: extrai texto de PDF/TXT/MD (base64) para indexação no RAG */
-async function extractFileText(name: string, mime: string, dataB64: string): Promise<{ text: string; error?: string }> {
-  const clean = dataB64.includes(',') ? dataB64.split(',')[1] : dataB64
-  const buf = Buffer.from(clean, 'base64')
-  if (buf.length > 8 * 1024 * 1024) return { text: '', error: 'Ficheiro demasiado grande (máx. 8 MB)' }
-  const isPdf = mime === 'application/pdf' || name.toLowerCase().endsWith('.pdf')
-  if (isPdf) {
-    try {
-      const pdf = await getDocumentProxy(new Uint8Array(buf))
-      const { text } = await extractText(pdf, { mergePages: true })
-      const stripped = String(text || '').replace(/\s+\n/g, '\n').trim()
-      if (!stripped || stripped.length < 40) return { text: '', error: 'PDF sem texto extraível (provavelmente digitalizado)' }
-      return { text: stripped }
-    } catch (e) {
-      return { text: '', error: e instanceof Error ? `Falha ao ler PDF: ${e.message}` : 'Falha ao ler PDF' }
-    }
-  }
-  // txt / md / outros texto-plano
-  return { text: buf.toString('utf-8').trim() }
-}
+/** v2.18: extrai texto de PDF/DOCX/TXT/MD (base64) para indexação no RAG
+ *  v2.90: movido para src/lib/file-text.ts (partilhado com a importação de programa) */
 
 export async function GET(req: NextRequest) {
   const limited = guard(req, 'knowledge', 60, 60_000)

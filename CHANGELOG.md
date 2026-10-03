@@ -1,3 +1,11 @@
+## [v2.90.0] — 2026-10-03
+
+### Added — Lote AI: Q&A moderation + syllabus import (2 ROADMAP backlog items)
+- **AI moderation of the Q&A** ("flag sensitive content before the instructor sees it"): every student question in a lesson is ALWAYS saved first, then classified by the platform's configured AI provider (Settings → Chatbot chain with env fallback). Clearly improper content (hate, harassment/bullying, sexual, violence, illegal/fraud, spam) is auto-hidden with `hidden=true` + `mod_source='ai'` + a short reason saved in `mod_reason` (written in Portuguese, prefixed by category like "[spam] …"). Everything else stays visible; if the AI is unavailable or times out (12 s cap) the question simply stays visible — honest fallback, content never lost. The admin moderation page gains an "AI-flagged" tab with the count and shows the AI reason under flagged rows; the INSTRUCTOR (course owner) gets a "Show flagged" toggle in the course Q&A card: hidden/flagged questions appear dimmed with the reason and a "Show again" button. Schema: `lesson_qa.mod_source` + `mod_reason` (idempotent — run "Repair schema" once after deploy).
+- **AI syllabus import (PDF/DOCX → course draft)**: new "Import syllabus with AI" button in My Courses — upload a PDF, DOCX, TXT or MD file (or paste text, min. 80 chars) and the AI structures it into modules → lessons (max 8 × 12) with one-line summaries, creating the draft course's lessons server-side (text lessons, course stays in draft until reviewed and published). Only EMPTY course fields are filled from the AI proposal (title/description/level) — the owner's content is never overwritten. If the AI fails or is not configured, nothing is written and the empty placeholder draft is cleaned up. New route `/api/syllabus-import` (owner/admin only, rate-limited 6/5 min, 45 s AI cap) + shared file extractor `src/lib/file-text.ts` (PDF via unpdf as before, DOCX via mammoth — the knowledge-base RAG now also accepts DOCX as a bonus).
+- i18n: 16 new keys × 8 languages (128 insertions, script-verified): `qaMod.aiFilter/aiFlag`, `qa.aiBadge/aiShowFlagged/aiHideFlagged/aiFlag/aiUnhide`, `in.aiImport*` (×9).
+- Validation: tsc 0; eslint — only the 3 pre-existing errors (baseline shifted +29 lines, same code); build OK.
+
 ## [v2.89.1] — 2026-10-03
 
 ### Maintenance — ROADMAP truth-up + the last APK gap closed (no app code changed)

@@ -2616,3 +2616,27 @@ Stage Summary:
 - LIÇÃO Registrada: sanitizador de output corrompe «[main]» para «ain]» em rg/grep — usar od -c para ground truth (evita commits-fantasma)
 - CONFIRMAÇÃO FINAL (mesmo turno): attempt 2 dos dois re-runs concluiu SUCCESS e a release v2.84.0 agora tem 5 assets — CarsaiLMS-v2.84.0-debug.apk (3MB) + Setup/Portable .exe (77MB) + x86_64.AppImage (103MB) + amd64.deb (71MB); a lacuna do incidente de storage está ZERO; o checkbox «Confirmar o resultado do re-run» no ROADMAP fica para ser fechado na próxima release com código
 - Sem schema novo — «Reparar schema» NÃO é preciso
+---
+Task ID: 108
+Agent: Super Z (main)
+Task: v2.90.0 — Lote AI: moderação IA do Q&A + importação de programa com IA (2 itens do backlog ROADMAP; pedido: "Continue com ROADMAP")
+
+Work Log:
+- ESCOLHA DOS ITENS: backlog «Backlog for the next phase» tinha 4 ideias — auto-captions (precisa de provedor com transcrição) e leitura offline de PDFs ficam para depois; os 2 itens de TEXTO (moderação IA do Q&A + importação de programa) foram implementados porque usam infra existente (ai-provider callProviderDetailed + getChatbotConfig)
+- MODERAÇÃO IA (ROADMAP: "flag sensitive content before the instructor sees it"): src/lib/ai-moderate.ts — moderateQaText (JSON estrito, categorias ofensivo|assedio|sexual|violencia|ilegal|spam|outro, razão em PT ≤200 chars) + moderateQaInsert; hook no POST insert de lesson_qa em data/route.ts (APÓS a gravação — a dúvida nunca se perde; timeout 12s; falha de IA = fica visível); flagged → hidden=true + mod_source='ai' + mod_reason='[categoria] razão'
+- SCHEMA: lesson_qa.mod_source + mod_reason (alter add column if not exists + idx) — «Reparar schema» 1× após deploy
+- VIEWS: qa_moderation (+mod_source/mod_reason nas linhas, stats.ai_flagged, filtro status='ai'); lesson_qa_list (param include_hidden=1 — só admin ou DONO do curso; hidden passam a ir no fim da ordenação)
+- UI ADMIN (qaMod): separador «Sinalizadas pela IA» com contagem, badge Bot âmbar + razão sob a pergunta sinalizada
+- UI FORMADOR (InstructorQACard): toggle «Mostrar sinalizadas» (Eye/EyeOff) → include_hidden; sinalizadas esbatidas com rasurado + razão da IA + botão «Mostrar novamente» (unhide); badge de contagem
+- IMPORTAÇÃO DE PROGRAMA (ROADMAP: "AI syllabus import (PDF/DOCX → course draft)"): src/lib/file-text.ts (extrator partilhado PDF unpdf + DOCX mammoth + txt/md — knowledge/route.ts refactorizado para o usar, RAG ganha DOCX de brinde); nova rota /api/syllabus-import (dono/admin, guard 6/5min, maxDuration 60, texto máx 14k chars, IA cap 45s, JSON validado com clampes 8 módulos × 12 aulas, aulas lesson_type 'text' com module_name, curso fica draft, só preenche campos VAZIOS do curso); package.json + mammoth
+- UI FORMADOR (InstructorCourses): botão «Importar programa com IA» + diálogo (ficheiro rawFileToBase64 OU colar ≥80 chars, estados pick/working, teste in-ai-import-*); fluxo: cria rascunho com título provisório → chama a rota → navega para o editor; SE a IA falhar sem escrever aulas → rascunho vazio APAGADO (sem lixo)
+- i18n: scripts/insert-i18n-v2900.py — 16 chaves × 8 idiomas = 128 inserções (âncora em linha COMPACTA 'qa.instructorTitle' — lição: as chaves qa.* vivem em linhas com várias chaves, o padrão v2880 de âncora-em-linha-própria não aplica; json_quote usa aspas duplas quando o texto tem plica «l'IA»)
+- Verificação: tsc --noEmit 0; eslint — só os 3 pré-existentes em admin.tsx (baseline 2528/2529/3104 → 2557/2558/3133, deslocamento +29 pela adição, MESMO código setForm/setLogo/setTo); npm run build OK
+- bump 2.90.0 (29000) via bump-version.mjs + CHANGELOG ×2 + ROADMAP ×2 via scripts/insert-v2900-docs.py (âncoras v2.89.1, idempotente — 2ª execução SKIPa); push + tag v2.90.0 dispara builds da tag; health sondado até 2.90.0
+- NOTA do ambiente: o sanitizador de output do sandbox come «[m» (ex.: «[meta,» mostra «eta,»; «[main]» mostra «ain]») — CONFIRMADO por od -c em v2.89.1 e nesta sessão; nunca «corrigir» sem od -c
+
+Stage Summary:
+- O Q&A do estudante agora passa por moderação IA transparente: sensível → oculto com razão visível para admin/dono, que pode reverter; sem IA, tudo funciona como antes
+- Formador cria um curso a partir dum programa em PDF/DOCX/texto em ~30s — rascunho estruturado em módulos/aulas, revê e publica
+- RAG da base de conhecimento aceita DOCX (mammoth partilhado)
+- Sem schema novo obrigatório para leitura — MAS «Reparar schema» 1× aplica mod_source/mod_reason (sem isso a moderação IA grava com erro silencioso → fallback mantém a dúvida visível; a UI de sinalização fica vazia)

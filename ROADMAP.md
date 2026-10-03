@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.90.0 — 2026-10-03
+- [x] AI moderation of the Q&A — sensitive questions auto-hidden with reason (mod_source/mod_reason), AI-flagged tab in admin, owner toggle + revert in the course Q&A card; honest fallback when AI is unavailable
+- [x] AI syllabus import (PDF/DOCX/TXT/MD or pasted text → draft course with modules/lessons) — /api/syllabus-import + shared file-text lib (DOCX via mammoth, also added to the knowledge RAG)
+- [x] i18n: 16 keys × 8 languages for both features
+- [ ] AI auto-captions for direct videos (needs an AI provider with transcription)
+- [ ] Full offline reading mode for lesson PDFs and text in the PWA
+
 ### v2.89.1 — 2026-10-03
 - [x] ROADMAP truth-up: "Reportar" + denúncias page (shipped v2.61–v2.63, visibility fix v2.84.0) and Linux AppImage/deb (shipped v2.84.0) were ALREADY in production — verified via GitHub releases API; marked done
 - [x] APK/AAB reruns 2.47–2.86.1 closed: all 43 releases audited — every tag ≥ v2.40 has APK except v2.84.0 (storage incident) → re-run triggered via API (no push)

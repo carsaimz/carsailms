@@ -3644,3 +3644,14 @@ create policy "team_members_read" on team_members for select using (true);
 drop policy if exists "team_members_write" on team_members;
 create policy "team_members_write" on team_members for all
   using (public.is_admin()) with check (public.is_admin());
+
+-- ═══ v2.90 (Lote AI) ════════════════════════════════════════
+
+-- ── AI-1: moderação IA do Q&A — sinalizar conteúdo sensível ─
+-- A IA classifica a dúvida do estudante após a gravação; se sensível,
+-- oculta (hidden=true) e guarda a razão. O formador/admin reverte.
+-- mod_source: 'ai' | null (null = moderação manual, só hidden)
+-- mod_reason: razão curta da IA (ex.: "[spam] Publicidade repetida")
+alter table lesson_qa add column if not exists mod_source text;
+alter table lesson_qa add column if not exists mod_reason text;
+create index if not exists idx_lesson_qa_mod_source on lesson_qa(mod_source);

@@ -9,6 +9,8 @@ import { notifyDataEvent, getSmtpConfig, isSmtpConfigured, sendMail, brandedEmai
 import { awardForMutation } from '@/lib/points'
 import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, issuePathCertificate, pathCertFeeAmount, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
+// v2.90: moderação IA de dúvidas (Q&A) — sinaliza sensível antes de o formador ver
+import { moderateQaInsert } from '@/lib/ai-moderate'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -58,7 +60,7 @@ const ALLOWED: Record<string, string[]> = {
   // v2.50 — S-6: cupões também para trilhas (path_id — desconto no certificado da trilha)
   coupons: ['id', 'code', 'discount_percent', 'max_uses', 'uses', 'valid_until', 'status', 'course_id', 'category_id', 'path_id'],
   // v2.50 — S-1/S-2: Q&A por aula + caderno do estudante (notas privadas)
-  lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at', 'hidden'],
+  lesson_qa: ['id', 'lesson_id', 'course_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at', 'hidden', 'mod_source', 'mod_reason'],
   lesson_notes: ['id', 'user_id', 'lesson_id', 'course_id', 'content', 'updated_at'],
   // v2.52 — U-3: avaliação rápida por aula (👍/👎 — um voto por utilizador)
   lesson_ratings: ['id', 'lesson_id', 'course_id', 'user_id', 'value', 'created_at', 'updated_at'],
@@ -2019,6 +2021,9 @@ async function handleData(req: NextRequest) {
       if (T === 'lesson_qa' && res.data) {
         const row = res.data as Record<string, unknown>
         void qaNotifyInstructor(String(row.course_id || ''), String(row.lesson_id || ''), uid || '', user?.full_name || 'Um estudante', String(row.question || '')).catch(() => {})
+        // v2.90: moderação IA — sinaliza conteúdo sensível ANTES de o formador ver
+        // (a dúvida já está gravada; a IA oculta com razão se for o caso; falha = fica visível)
+        await moderateQaInsert(client, row)
       }
       // v2.43: recalcula o progresso da inscrição no servidor
       if (T === 'lesson_progress' && (payload as Record<string, unknown>)?.is_completed === true && res.data) {

@@ -452,8 +452,15 @@ async function handleViews(req: NextRequest) {
       case 'lesson_qa_list': {
         if (!uid) return NextResponse.json({ data: [] })
         const [qas, profiles, lessons] = await Promise.all([all('lesson_qa'), all('profiles'), all('lessons')])
+        // v2.90: include_hidden=1 → formador DONO do curso (ou admin) também vê as
+        // ocultas/sinalizadas pela IA (badges + reverter); alunos continuam a ver só as visíveis
+        let canModerate = isAdmin
+        if (params.include_hidden === '1' && !canModerate) {
+          const cr = await db().from('courses').select('instructor_id').eq('id', String(params.course_id || '')).maybeSingle()
+          canModerate = (cr.data as unknown as { instructor_id?: string } | null)?.instructor_id === uid
+        }
         // v2.51: dúvidas ocultadas pela moderação não aparecem nas aulas nem no gestor
-        let rows = (qas as unknown as Row[]).filter((r) => !r.hidden)
+        let rows = (qas as unknown as Row[]).filter((r) => (canModerate && params.include_hidden === '1') || !r.hidden)
         if (params.lesson_id) rows = rows.filter((r) => String(r.lesson_id) === String(params.lesson_id))
         else if (params.course_id) rows = rows.filter((r) => String(r.course_id) === String(params.course_id))
         else return NextResponse.json({ data: [] })
@@ -469,6 +476,10 @@ async function handleViews(req: NextRequest) {
             answer: r.answer || null,
             answered_at: r.answered_at || null,
             created_at: r.created_at,
+            // v2.90: moderação IA — presentes quando include_hidden=1 (dono/admin)
+            hidden: !!r.hidden,
+            mod_source: r.mod_source || null,
+            mod_reason: r.mod_reason || null,
             user_id: r.user_id,
             user_name: author?.full_name || 'Estudante',
             user_avatar: author?.avatar_base64 || null,
@@ -477,6 +488,7 @@ async function handleViews(req: NextRequest) {
         })
         data.sort((a, b) => {
           if (!!a.answer !== !!b.answer) return a.answer ? 1 : -1
+          if (!!a.hidden !== !!b.hidden) return a.hidden ? 1 : -1
           return String(b.created_at).localeCompare(String(a.created_at))
         })
         return NextResponse.json({ data: data.slice(0, 200) })
@@ -2792,7 +2804,9 @@ async function handleViews(req: NextRequest) {
         const status = String(params.status || '')
         const q = String(params.q || '').toLowerCase()
         let rows = qas as unknown as Row[]
-        if (status === 'hidden') rows = rows.filter((r) => !!r.hidden)
+        // v2.90: filtro «ai» — sinalizadas pela moderação automática
+        if (status === 'ai') rows = rows.filter((r) => !!r.hidden && r.mod_source === 'ai')
+        else if (status === 'hidden') rows = rows.filter((r) => !!r.hidden)
         else if (status === 'unanswered') rows = rows.filter((r) => !r.hidden && !r.answer)
         else if (status === 'answered') rows = rows.filter((r) => !r.hidden && !!r.answer)
         else rows = rows.filter((r) => !r.hidden)
@@ -2804,6 +2818,9 @@ async function handleViews(req: NextRequest) {
             question: r.question,
             answer: r.answer || null,
             hidden: !!r.hidden,
+            // v2.90: moderação IA
+            mod_source: r.mod_source || null,
+            mod_reason: r.mod_reason || null,
             created_at: r.created_at,
             answered_at: r.answered_at || null,
             lesson_id: r.lesson_id,
@@ -2820,7 +2837,7 @@ async function handleViews(req: NextRequest) {
           ? data.filter((d) => String(d.question).toLowerCase().includes(q) || String(d.user_name).toLowerCase().includes(q) || String(d.course_title).toLowerCase().includes(q))
           : data
         filtered.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-        return NextResponse.json({ data: filtered.slice(0, 500), stats: { total: rows.length, hidden: (qas as unknown as Row[]).filter((r) => !!r.hidden).length } })
+        return NextResponse.json({ data: filtered.slice(0, 500), stats: { total: rows.length, hidden: (qas as unknown as Row[]).filter((r) => !!r.hidden).length, ai_flagged: (qas as unknown as Row[]).filter((r) => !!r.hidden && r.mod_source === 'ai').length } })
       }
 
       // ── v2.51 — B-4: pódio mensal por categoria ───────────────

@@ -1622,6 +1622,8 @@ export function CommentsAdmin() {
 // gestor do formador (lesson_qa_list filtra hidden server-side).
 interface QAModRow {
   id: string; question: string; answer: string | null; hidden: boolean
+  // v2.90: moderação IA
+  mod_source: string | null; mod_reason: string | null
   created_at: string; answered_at: string | null
   lesson_title: string; course_title: string
   user_id: string; user_name: string; user_email: string
@@ -1630,12 +1632,12 @@ interface QAModRow {
 export function QAModerationPage() {
   const { t } = useI18n()
   const [rows, setRows] = useState<QAModRow[] | null>(null)
-  const [stats, setStats] = useState<{ total: number; hidden: number } | null>(null)
+  const [stats, setStats] = useState<{ total: number; hidden: number; ai_flagged?: number } | null>(null)
   const [status, setStatus] = useState<string>('all')
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const load = useCallback(() => {
-    api.view<{ data: QAModRow[]; stats: { total: number; hidden: number } }>('qa_moderation')
+    api.view<{ data: QAModRow[]; stats: { total: number; hidden: number; ai_flagged?: number } }>('qa_moderation')
       .then((r) => { setRows(r.data.data); setStats(r.data.stats) })
       .catch(() => { setRows([]); setStats(null) })
   }, [])
@@ -1669,6 +1671,7 @@ export function QAModerationPage() {
     { key: 'all', label: t('qaMod.all') },
     { key: 'unanswered', label: t('qaMod.unanswered') },
     { key: 'answered', label: t('qaMod.answered') },
+    { key: 'ai', label: `${t('qaMod.aiFilter')} (${stats?.ai_flagged ?? 0})` },
     { key: 'hidden', label: `${t('qaMod.hidden')} (${stats?.hidden ?? 0})` },
   ]
   return (
@@ -1695,7 +1698,7 @@ export function QAModerationPage() {
       </div>
       {rows.length === 0 ? <Empty title={t('qaMod.noData')} /> : (
         <div className="space-y-3">
-          {rows.filter((r) => status === 'all' || (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden))).map((row) => (
+          {rows.filter((r) => status === 'all' || (status === 'ai' ? (r.hidden && r.mod_source === 'ai') : (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden)))).map((row) => (
             <Card key={row.id} className={`py-0 ${row.hidden ? 'opacity-60' : ''}`}>
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-start gap-3">
@@ -1710,7 +1713,13 @@ export function QAModerationPage() {
                         <span className="font-medium">{row.answered_by_name || '—'}:</span> {row.answer}
                       </p>
                     )}
+                    {row.hidden && row.mod_source === 'ai' && (
+                      <Badge className="mt-2 mr-1 bg-amber-500/15 text-amber-700 border-amber-500/30" variant="outline" data-testid="qa-ai-flag">
+                        <Bot className="w-3 h-3 mr-1" /> {t('qaMod.aiFlag')}
+                      </Badge>
+                    )}
                     {row.hidden && <Badge className="mt-2 bg-rose-600/15 text-rose-700 border-rose-600/30" variant="outline">{t('qaMod.hidden')}</Badge>}
+                    {row.hidden && row.mod_reason && <p className="text-[11px] text-muted-foreground mt-1 break-words" data-testid="qa-ai-reason">{row.mod_reason}</p>}
                   </div>
                   <div className="flex flex-col sm:flex-row gap-1 shrink-0">
                     <Button size="icon" variant="ghost" title={row.hidden ? t('qaMod.show') : t('qaMod.hide')} onClick={() => setHidden(row, !row.hidden)}>
