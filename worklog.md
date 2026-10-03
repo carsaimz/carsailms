@@ -2614,4 +2614,5 @@ Stage Summary:
 - ROADMAP fica VERDADEIRO: os 2 itens pendentes eram fantasmas arrastados pelos scripts de docs — ambos entregues e provados em produção (assets reais nas releases)
 - Reruns 2.47–2.86.1: encerrados — só faltava v2.84.0 e o re-run foi disparado pela API (sem push); confirmar assets quando attempt 2 terminar
 - LIÇÃO Registrada: sanitizador de output corrompe «[main]» para «ain]» em rg/grep — usar od -c para ground truth (evita commits-fantasma)
+- CONFIRMAÇÃO FINAL (mesmo turno): attempt 2 dos dois re-runs concluiu SUCCESS e a release v2.84.0 agora tem 5 assets — CarsaiLMS-v2.84.0-debug.apk (3MB) + Setup/Portable .exe (77MB) + x86_64.AppImage (103MB) + amd64.deb (71MB); a lacuna do incidente de storage está ZERO; o checkbox «Confirmar o resultado do re-run» no ROADMAP fica para ser fechado na próxima release com código
 - Sem schema novo — «Reparar schema» NÃO é preciso
