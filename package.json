@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.91.1",
+  "version": "2.92.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
@@ -72,6 +72,7 @@
     "cordova-plugin-network-information": "^3.0.0",
     "cordova-plugin-statusbar": "^4.0.0",
     "date-fns": "^4.4.0",
+    "dompurify": "^3.4.16",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^13.4.3",
     "input-otp": "^1.5.0",

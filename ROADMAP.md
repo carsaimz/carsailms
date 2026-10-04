@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.92.0 — 2026-10-04
+- [x] Forum rich text with Quill 2 (topic content field): toolbar with headers/lists/links/quote/code, safe DOMPurify rendering, pasted images discarded, HTML→text previews + Discord mirror, API body limit 8 000 → 20 000 (forum.bodyTooLong ×8)
+- [x] Forum page margins (px-3 sm:px-6 on list + topic pages)
+
 ### v2.91.1 — 2026-10-04
 - [x] Forum i18n: missing `forum.empty` fixed in all 8 languages — full audit of 2,628 keys used in code × 8 languages with zero gaps (scripts/i18n-audit.mjs)
 - [x] Forum mobile responsiveness: horizontal-scroll category chips, topic/reply actions on a bottom row, compact back button, adaptive paddings/typography, full-width primary buttons

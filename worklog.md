@@ -2686,3 +2686,23 @@ Stage Summary:
 - Fórum utilizável no telemóvel: chips rodam, títulos respiram, acções ficam na linha inferior, botões em largura total
 - CI de qualidade (lint) verde de novo — causa raiz era dependência, não código do projecto
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+---
+Task ID: 111
+Agent: Super Z (main)
+Task: v2.92.0 — pedido do dono: «Apague imagens na pasta download (aqui no ambiente de chat) / Adicione margens na página de forum / Adicione QuillJs no campo de conteúdo de forum»
+
+Work Log:
+- DOWNLOAD: pasta /home/z/my-project/download/ NÃO tem imagens (só README.md + carsai-lms-migracao-cursos-aulas.sql; glob recursivo de png/jpg/jpeg/webp/gif/svg/ico/bmp/avif = 0) — nada a apagar, reportado ao dono
+- MARGENS: o container público do app-root ([&>div]:w-full) NÃO tem padding horizontal → as páginas max-w-* mx-auto do fórum tocavam nas bordas; fix: px-3 py-2 sm:px-6 nas raízes de ForumPage, ForumThreadPage e do estado «não encontrado»
+- QUILL 2 (quill@2.0.3 + dompurify@3.4.16): campo de CONTEÚDO DO TÓPICO (diálogo de novo tópico) passa a editor rico — componentes partilhados novos: src/lib/rich-text.ts (htmlToText + isRichEmpty, puros/sem DOM, reutilizáveis no servidor) e src/components/lms/rich-text.tsx ('use client'): RichTextEditor (import dinâmico do Quill SÓ no browser — evita SSR; tema snow; toolbar mínima: headers 2/3, bold/italic/underline/strike, listas, citação, código, link, limpar; matcher IMG descarta imagens coladas — sem base64 no corpo; monta 1× por abertura do diálogo, rascunho repõe via dangerouslyPasteHTML) + RichTextView (DOMPurify sanitize USE_PROFILES html no cliente; fallback texto simples antes da hidratação; estilos p/ listas/citação/código/links; [ &_img]:hidden)
+- PADRÕES respeitados: setState dentro de Promise.resolve().then com flag alive (anti set-state-in-effect); sem eslint-disable desnecessário (directiva não usada gerava warning «Unused eslint-disable» — removida); dark mode do editor via seletores arbitrários (.ql-stroke/.ql-fill/.ql-picker)
+- SEGURANÇA: render de HTML de utilizador SEMPRE via RichTextView (sanitizado) — nunca dangerouslySetInnerHTML cru; snippets da lista e descrição do espelho Discord convertem HTML→texto (discord.ts usa htmlToText — não vaziam tags para o Discord); respostas mantêm texto simples de propósito
+- API: limite do body de forum_threads 8 000 → 20 000 (data/route.ts, HTML do Quill é verboso) + verificação client-side com toast i18n
+- i18n: scripts/insert-i18n-v2920.py — 1 chave (forum.bodyTooLong) × 8 idiomas ancorada em forum.bodyPh (idempotência POR BLOCO, lição v2.91.1); auditoria i18n: 2.629 chaves, 0 em falta
+- Verificação: tsc --noEmit 0; npm run lint EXIT 0 (4 avisos = baseline); npm run build OK; docs script 2.ª execução SKIPa
+- docs: scripts/insert-v2920-docs.py (CHANGELOG ×2 + ROADMAP ×2, âncoras v2.91.1, {today}→2026-10-04); bump 2.92.0 (versionCode 29200) via bump-version.mjs — 6 pontos; sem schema novo
+
+Stage Summary:
+- Fórum com editor rico no conteúdo do tópico, renderização sanitizada (XSS-safe) e margens — respostas em texto simples (decisão deliberada, fácil de mudar)
+- htmlToText partilhado cliente/servidor garante previews e Discord sem lixo de HTML
+- Limite de 20 000 caracteres com mensagem traduzida nos 8 idiomas

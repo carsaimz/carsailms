@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.92.0 — 2026-10-04
+- [x] Texto rico no fórum com Quill 2 (campo de conteúdo do tópico): toolbar com títulos/listas/links/citação/código, renderização segura com DOMPurify, imagens coladas descartadas, pré-visualizações HTML→texto + espelho Discord, limite da API 8 000 → 20 000 (forum.bodyTooLong ×8)
+- [x] Margens da página do fórum (px-3 sm:px-6 na lista e no tópico)
+
 ### v2.91.1 — 2026-10-04
 - [x] i18n do fórum: `forum.empty` em falta corrigida nos 8 idiomas — auditoria completa das 2.628 chaves usadas no código × 8 idiomas com zero lacunas (scripts/i18n-audit.mjs)
 - [x] Responsividade móvel do fórum: chips com scroll horizontal, acções de tópicos/respostas em linha inferior, «Voltar» compacto, paddings/tipografia adaptativos, botões primários em largura total

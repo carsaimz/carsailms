@@ -1,3 +1,12 @@
+## [v2.92.0] — 2026-10-04
+
+### Added / Improved
+- Forum rich text (Quill 2): the topic content field is now a full editor (headers, bold/italic/underline/strike, ordered/bullet lists, blockquote, code block, links, clear formatting) — new shared components RichTextEditor/RichTextView (src/components/lms/rich-text.tsx)
+- Safe rendering: topic HTML is sanitized with DOMPurify on the client (plain-text fallback before hydration); pasted images are discarded (no base64 blobs); list previews convert HTML → plain text (src/lib/rich-text.ts, also used by the Discord mirror so no tags leak into Discord)
+- API: forum topic body limit raised 8 000 → 20 000 chars to accommodate HTML (client-side check with a translated message, forum.bodyTooLong ×8 languages)
+- Forum page margins: horizontal padding on the list and topic pages (px-3 sm:px-6) — content no longer touches the screen edges
+- Replies stay plain text on purpose (simpler, safer); can gain the same editor later if wanted
+
 ## [v2.91.1] — 2026-10-04
 
 ### Fixed / Improved

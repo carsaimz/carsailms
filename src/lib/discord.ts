@@ -15,6 +15,7 @@
 
 import { db } from './server-db'
 import { answerDiscordChat } from './chatbot-engine'
+import { htmlToText } from './rich-text'
 
 export interface DiscordCfg {
   webhook: string
@@ -185,7 +186,7 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
       } catch { /* opcional */ }
       await discordSend(cfg, {
         title: `💬 Novo tópico no fórum: ${String(row.title || '—')}`,
-        description: `**${name}** abriu um tópico em **${String(row.category || 'general')}**:\n${String(row.body || '').slice(0, 250)}`,
+        description: `**${name}** abriu um tópico em **${String(row.category || 'general')}**:\n${htmlToText(String(row.body || '')).slice(0, 250)}`,
         url: `${base}/forum/${String(row.id || '')}`,
         color: 0x8b5cf6,
       })

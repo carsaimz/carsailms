@@ -1558,7 +1558,7 @@ async function handleData(req: NextRequest) {
           const title = String(payload.title || '').trim()
           if (title.length < 3 || title.length > 200) return deny('Título inválido (3–200 caracteres)')
           if (String(payload.body || '').trim().length < 1) return deny('Escreve o conteúdo do tópico')
-          if (String(payload.body).length > 8000) return deny('Texto demasiado longo (máx. 8000 caracteres)')
+          if (String(payload.body).length > 20000) return deny('Texto demasiado longo (máx. 20000 caracteres)')
         }
         break
       }

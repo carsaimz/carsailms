@@ -25,6 +25,8 @@ import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
 import { Empty, Loading, UserAvatar } from '@/components/lms/shared'
 import { askConfirm } from '@/components/lms/confirm'
+import { RichTextEditor, RichTextView } from '@/components/lms/rich-text'
+import { htmlToText, isRichEmpty } from '@/lib/rich-text'
 import { cn } from '@/lib/utils'
 import { FORUM_CATEGORIES } from '@/lib/types'
 
@@ -143,7 +145,8 @@ export function ForumPage() {
   }, [q])
 
   const create = async () => {
-    if (ntTitle.trim().length < 3 || !ntBody.trim()) return
+    if (ntTitle.trim().length < 3 || isRichEmpty(ntBody)) return
+    if (ntBody.length > 20000) { toast.error(t('forum.bodyTooLong')); return }
     setBusy(true)
     try {
       const res = await api.data<{ id?: string }>({ op: 'insert', table: 'forum_threads', payload: { title: ntTitle.trim(), category: ntCat, body: ntBody.trim() } })
@@ -194,7 +197,7 @@ export function ForumPage() {
   )
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5" data-testid="forum-page">
+    <div className="max-w-4xl mx-auto space-y-5 px-3 py-2 sm:px-6" data-testid="forum-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" /> {t('forum.title')}</h1>
@@ -247,7 +250,7 @@ export function ForumPage() {
                     <span className="font-semibold text-sm truncate">{th.title}</span>
                     <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">{t(`forum.cat.${th.category}`)}</Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{snippet(th.body)}</p>
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{snippet(htmlToText(th.body))}</p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
                     <span className="font-medium text-foreground/80">{th.author_name}</span>
                     <RoleBadge role={th.author_role} />
@@ -285,9 +288,11 @@ export function ForumPage() {
             </div>
             <div>
               <Label>{t('forum.bodyPh')}</Label>
-              <Textarea value={ntBody} onChange={(e) => setNtBody(e.target.value)} maxLength={8000} className="mt-1.5 min-h-[140px]" data-testid="forum-new-body" />
+              <div className="mt-1.5">
+                <RichTextEditor value={ntBody} onChange={setNtBody} placeholder={t('forum.bodyPh')} testid="forum-new-body" />
+              </div>
             </div>
-            <Button className="w-full" onClick={() => void create()} disabled={busy || ntTitle.trim().length < 3 || !ntBody.trim()} data-testid="forum-new-send">
+            <Button className="w-full" onClick={() => void create()} disabled={busy || ntTitle.trim().length < 3 || isRichEmpty(ntBody)} data-testid="forum-new-send">
               {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />} {t('forum.newSend')}
             </Button>
           </div>
@@ -385,7 +390,7 @@ export function ForumThreadPage({ id }: { id: string }) {
   )
 
   if (missing) return (
-    <div className="max-w-3xl mx-auto py-16" data-testid="forum-missing">
+    <div className="max-w-3xl mx-auto px-3 py-16 sm:px-6" data-testid="forum-missing">
       <Empty icon={MessagesSquare} title={t('forum.notFound')} />
       <div className="text-center mt-4"><Button variant="outline" onClick={() => navigate('forum')}><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button></div>
     </div>
@@ -395,7 +400,7 @@ export function ForumThreadPage({ id }: { id: string }) {
   const locked = th.locked && !isAdmin
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4" data-testid="forum-thread-page">
+    <div className="max-w-3xl mx-auto space-y-4 px-3 py-2 sm:px-6" data-testid="forum-thread-page">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={() => navigate('forum')} data-testid="forum-back" className="-ml-2"><ArrowLeft className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">{t('forum.back')}</span></Button>
         <div className="flex items-center gap-0.5">
@@ -422,7 +427,7 @@ export function ForumThreadPage({ id }: { id: string }) {
             {th.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px]"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
           </div>
           <h1 className="text-lg sm:text-xl font-bold break-words">{th.title}</h1>
-          <p className="text-sm whitespace-pre-wrap break-words text-foreground/90">{th.body}</p>
+          <RichTextView html={th.body} className="text-sm text-foreground/90" />
           {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400">{th.mod_reason}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
             <UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" />

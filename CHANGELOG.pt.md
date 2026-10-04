@@ -1,3 +1,12 @@
+## [v2.92.0] — 2026-10-04
+
+### Adicionado / Melhorado
+- Texto rico no fórum (Quill 2): o campo de conteúdo do tópico é agora um editor completo (títulos, negrito/itálico/sublinhado/rasurado, listas numeradas/pontuação, citação, bloco de código, links, limpar formatação) — novos componentes partilhados RichTextEditor/RichTextView (src/components/lms/rich-text.tsx)
+- Renderização segura: o HTML do tópico é sanitizado com DOMPurify no cliente (fallback para texto simples antes da hidratação); imagens coladas são descartadas (sem base64 no corpo); as pré-visualizações da lista convertem HTML → texto simples (src/lib/rich-text.ts, também usado pelo espelho Discord — não vaziam tags para o Discord)
+- API: limite do corpo do tópico subiu de 8 000 para 20 000 caracteres para acomodar o HTML (verificação no cliente com mensagem traduzida, forum.bodyTooLong ×8 idiomas)
+- Margens da página do fórum: padding horizontal na lista e na página do tópico (px-3 sm:px-6) — o conteúdo já não toca nas bordas do ecrã
+- As respostas continuam em texto simples de propósito (mais simples e seguro); podem ganhar o mesmo editor mais tarde, se quiseres
+
 ## [v2.91.1] — 2026-10-04
 
 ### Corrigido / Melhorado
