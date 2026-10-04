@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
+import { firebaseEnvStatus } from '@/lib/firebase'
 import { useI18n } from '@/lib/i18n'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
@@ -2993,6 +2994,8 @@ export function SettingsAdmin() {
             <DiscordTestBox webhook={String(form.discord_webhook_url || '')} />
             {/* v2.85: bot integrado — comandos /lms respondem directamente do site */}
             <DiscordBotSection form={form} upd={upd} siteUrl={siteUrl} />
+            {/* v2.93: Firebase pronto a activar — colar as chaves e fica verde */}
+            <FirebaseSection />
           </CardContent></Card>
         </TabsContent>
 
@@ -3190,6 +3193,49 @@ function DiscordTestBox({ webhook }: { webhook: string }) {
 // v2.85: bot integrado — /lms responde directamente do site (endpoint de interacções).
 // O admin cola Application ID + Chave pública + Token (dev portal do Discord),
 // guarda, clica «Registar comandos /lms» e cola a URL do endpoint no portal.
+// v2.93: Firebase PREPARADO (plug-and-play) - estado REAL das chaves no cliente.
+// O dono cola as chaves (Vercel env vars / .env.local + redeploy) e o painel
+// passa a tudo verde sem novo deploy de codigo. Guia: docs/FIREBASE-GUIA.md.
+function FirebaseSection() {
+  const { t } = useI18n()
+  const st = firebaseEnvStatus()
+  const vars: { k: keyof ReturnType<typeof firebaseEnvStatus>; label: string }[] = [
+    { k: 'apiKey', label: 'NEXT_PUBLIC_FIREBASE_API_KEY' },
+    { k: 'projectId', label: 'NEXT_PUBLIC_FIREBASE_PROJECT_ID' },
+    { k: 'messagingSenderId', label: 'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID' },
+    { k: 'appId', label: 'NEXT_PUBLIC_FIREBASE_APP_ID' },
+    { k: 'vapidKey', label: 'NEXT_PUBLIC_FIREBASE_VAPID_KEY' },
+  ]
+  return (
+    <div className="rounded-xl border bg-muted/30 p-4 space-y-3" data-testid="firebase-status">
+      <p className="text-sm font-semibold flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-600" /> {t('ad.fbTitle')}</p>
+      <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.fbDesc')}</p>
+      <div className="grid gap-1.5">
+        {vars.map((v) => (
+          <div key={v.k} className="flex items-center justify-between gap-2 rounded-lg border bg-background/60 px-2.5 py-1.5">
+            <code className="text-[10px] sm:text-xs truncate" dir="ltr">{v.label}</code>
+            <span className={`text-[10px] font-semibold shrink-0 px-1.5 py-0.5 rounded-full ${st[v.k] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-500'}`}>
+              {st[v.k] ? t('ad.fbOk') : t('ad.fbMissing')}
+            </span>
+          </div>
+        ))}
+      </div>
+      <details className="rounded-lg border bg-background/60 px-3 py-2.5" data-testid="firebase-steps">
+        <summary className="text-xs font-semibold cursor-pointer select-none">{t('ad.fbStepsTitle')}</summary>
+        <ol className="mt-2 space-y-1.5">
+          {(['fbStep1', 'fbStep2', 'fbStep3', 'fbStep4'] as const).map((k, i) => (
+            <li key={k} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+              <span className="w-4 h-4 rounded bg-orange-500/10 text-orange-600 text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+              <span>{t(`ad.${k}`)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-2 leading-relaxed">{t('ad.fbNote')}</p>
+      </details>
+    </div>
+  )
+}
+
 function DiscordBotSection({ form, upd, siteUrl }: { form: Record<string, unknown>; upd: (k: string, v: unknown) => void; siteUrl: string }) {
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)

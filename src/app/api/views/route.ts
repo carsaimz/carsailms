@@ -197,8 +197,12 @@ async function handleViews(req: NextRequest) {
         const fm = await equippedFrameMap()
         const course = (courses as unknown as Course[]).find((c) => c.id === params.id || c.slug === params.id)
         if (!course) return NextResponse.json({ error: 'Curso não encontrado' }, { status: 404 })
+        // v2.93: avaliador com avatar + username (perfil social clicável)
         const rv = (reviews as unknown as Review[]).filter((r) => r.course_id === course.id)
-          .map((r) => ({ ...r, user_name: profiles.find((p) => p.id === r.user_id)?.full_name || 'Anónimo' }))
+          .map((r) => {
+            const u = profiles.find((p) => p.id === r.user_id)
+            return { ...r, user_name: u?.full_name || 'Anónimo', user_avatar: (u?.avatar_base64 as string | null) || null, user_username: (u?.username as string | null) || null }
+          })
         const courseInstructor = profiles.find((p) => p.id === course.instructor_id) as Row | undefined
         // v2.40: cursos relacionados — primeiro os da MESMA TRILHA (learning_path_items),
         // depois da MESMA CATEGORIA; dedupe e máximo 4, publicados, sem o actual
@@ -318,7 +322,11 @@ async function handleViews(req: NextRequest) {
         const data = {
           ...post,
           author_name: profiles.find((pr) => pr.id === post.author_id)?.full_name || '',
-          comments: comments.filter((c) => c.post_id === post.id).map((c) => ({ ...c, user_name: profiles.find((pr) => pr.id === c.user_id)?.full_name || 'Anónimo' })),
+          // v2.93: comentador com avatar + username (perfil social clicável)
+          comments: comments.filter((c) => c.post_id === post.id).map((c) => {
+            const u = profiles.find((pr) => pr.id === c.user_id)
+            return { ...c, user_name: u?.full_name || 'Anónimo', user_avatar: (u?.avatar_base64 as string | null) || null, user_username: (u?.username as string | null) || null }
+          }),
         }
         return NextResponse.json({ data })
       }
@@ -352,6 +360,7 @@ async function handleViews(req: NextRequest) {
             author_name: String(a?.full_name || '') || 'Membro',
             author_role: String(a?.role || 'student'),
             author_avatar: (a?.avatar_base64 as string | null) || null,
+            author_username: (a?.username as string | null) || null,
             is_mine: !!uid && String(r.author_id) === uid,
           }
         })
@@ -374,6 +383,7 @@ async function handleViews(req: NextRequest) {
           author_name: String(p?.full_name || '') || 'Membro',
           author_role: String(p?.role || 'student'),
           author_avatar: (p?.avatar_base64 as string | null) || null,
+          author_username: (p?.username as string | null) || null,
         })
         const thread = {
           id: th.id, category: th.category, title: th.title, body: th.body,
@@ -558,6 +568,7 @@ async function handleViews(req: NextRequest) {
             user_id: r.user_id,
             user_name: author?.full_name || 'Estudante',
             user_avatar: author?.avatar_base64 || null,
+            user_username: (author?.username as string | null) || null,
             answered_by_name: answerer?.full_name || null,
           }
         })
@@ -982,7 +993,7 @@ async function handleViews(req: NextRequest) {
           // v2.60 (Lote O): prévia com anexo (📎 nome) quando o corpo está vazio
           const lastBody = String((last as Row | undefined)?.body || '').trim()
           const lastAtt = String((last as Row | undefined)?.attachment_name || '')
-          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_frame: fm.get(String(otherId)) || null, last_message: lastBody || (lastAtt ? `📎 ${lastAtt}` : ''), last_at: (last as Row | undefined)?.created_at || c.updated_at, unread }
+          return { ...c, other_id: otherId, other_name: other?.full_name || 'Utilizador', other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_role: other?.role || '', other_username: (other?.username as string | null) || null, other_frame: fm.get(String(otherId)) || null, last_message: lastBody || (lastAtt ? `📎 ${lastAtt}` : ''), last_at: (last as Row | undefined)?.created_at || c.updated_at, unread }
         }).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
         return NextResponse.json({ data })
       }
@@ -1011,7 +1022,7 @@ async function handleViews(req: NextRequest) {
               id: m.id, conversation_id: m.conversation_id, body: sBody || (sAtt ? `📎 ${sAtt}` : ''), created_at: (m as Row).created_at,
               sender_id: (m as Row).sender_id, sender_name: (profiles.find((p) => p.id === (m as Row).sender_id) as Row | undefined)?.full_name || '',
               other_id: otherId, other_name: (other as Row | undefined)?.full_name || 'Utilizador',
-              other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_frame: fm.get(String(otherId)) || null,
+              other_avatar: (other as Row | undefined)?.avatar_base64 || null, other_username: (other?.username as string | null) || null, other_frame: fm.get(String(otherId)) || null,
             }
           })
         return NextResponse.json({ data })
@@ -1382,7 +1393,7 @@ async function handleViews(req: NextRequest) {
           .filter((m) => m.conversation_id === params.conversation_id)
           .map((m) => {
             const sender = profiles.find((p) => p.id === m.sender_id)
-            return { ...m, sender_name: sender?.full_name || '', sender_avatar: (sender as Row | undefined)?.avatar_base64 || null, sender_frame: fm.get(String(m.sender_id)) || null }
+            return { ...m, sender_name: sender?.full_name || '', sender_avatar: (sender as Row | undefined)?.avatar_base64 || null, sender_username: (sender?.username as string | null) || null, sender_frame: fm.get(String(m.sender_id)) || null }
           })
           .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
         return NextResponse.json({ data })

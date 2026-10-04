@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
-import { Empty, Loading, UserAvatar } from '@/components/lms/shared'
+import { Empty, Loading, UserAvatar, ProfileLink } from '@/components/lms/shared'
 import { askConfirm } from '@/components/lms/confirm'
 import { RichTextEditor, RichTextView } from '@/components/lms/rich-text'
 import { htmlToText, isRichEmpty } from '@/lib/rich-text'
@@ -36,14 +36,14 @@ export interface ForumThread {
   pinned: boolean; locked: boolean; hidden: boolean
   mod_source?: string | null; mod_reason?: string | null
   replies_count: number; last_activity_at?: string; created_at?: string
-  author_id: string; author_name: string; author_role: string; author_avatar?: string | null
+  author_id: string; author_name: string; author_role: string; author_avatar?: string | null; author_username?: string | null
   is_mine?: boolean
 }
 export interface ForumReply {
   id: string; body: string; hidden: boolean
   mod_source?: string | null; mod_reason?: string | null
   created_at?: string; author_id: string
-  author_name: string; author_role: string; author_avatar?: string | null
+  author_name: string; author_role: string; author_avatar?: string | null; author_username?: string | null
   is_mine?: boolean
 }
 
@@ -241,7 +241,7 @@ export function ForumPage() {
           <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
             <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-3">
-                <UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" />
+                <ProfileLink userId={th.author_id} username={th.author_username}><UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" /></ProfileLink>
                 <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`forum/${th.id}`)} data-testid={`forum-card-title-${th.id}`}>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {th.pinned && <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-label={t('forum.pinned')} />}
@@ -252,7 +252,7 @@ export function ForumPage() {
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{snippet(htmlToText(th.body))}</p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
-                    <span className="font-medium text-foreground/80">{th.author_name}</span>
+                    <ProfileLink userId={th.author_id} username={th.author_username} className="font-medium text-foreground/80">{th.author_name}</ProfileLink>
                     <RoleBadge role={th.author_role} />
                     <span>· {fmtDate(th.created_at)}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="w-3 h-3" /> {th.replies_count}</span>
@@ -430,8 +430,8 @@ export function ForumThreadPage({ id }: { id: string }) {
           <RichTextView html={th.body} className="text-sm text-foreground/90" />
           {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400">{th.mod_reason}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
-            <UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" />
-            <span className="font-medium text-foreground/80">{th.author_name}</span>
+            <ProfileLink userId={th.author_id} username={th.author_username}><UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" /></ProfileLink>
+            <ProfileLink userId={th.author_id} username={th.author_username} className="font-medium text-foreground/80">{th.author_name}</ProfileLink>
             <RoleBadge role={th.author_role} />
             <span>· {fmtDate(th.created_at)}</span>
           </div>
@@ -445,10 +445,10 @@ export function ForumThreadPage({ id }: { id: string }) {
           <Card key={r.id} className={cn('py-0', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
             <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-2.5">
-                <UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" />
+                <ProfileLink userId={r.author_id} username={r.author_username}><UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" /></ProfileLink>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
-                    <span className="font-medium text-foreground/80">{r.author_name}</span>
+                    <ProfileLink userId={r.author_id} username={r.author_username} className="font-medium text-foreground/80">{r.author_name}</ProfileLink>
                     <RoleBadge role={r.author_role} />
                     <span>· {fmtDate(r.created_at)}</span>
                     {r.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px] px-1.5 py-0"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}

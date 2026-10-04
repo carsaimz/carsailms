@@ -26,14 +26,14 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, TagChip, VerifiedBadge, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, ProfileLink, TagChip, VerifiedBadge, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
 type CourseFull = Course & {
   instructor_name?: string; category_name?: string; total_students?: number
   total_lessons?: number; rating?: number; reviews_count?: number
-  instructor?: Profile; lessons?: Lesson[]; reviews?: (Review & { user_name?: string })[]; enrolled?: boolean
+  instructor?: Profile; lessons?: Lesson[]; reviews?: (Review & { user_name?: string; user_avatar?: string | null; user_username?: string | null })[]; enrolled?: boolean
   // v2.40: cursos relacionados (mesma categoria ou mesma trilha) — abaixo do curso
   related?: (Course & { instructor_name?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number })[]
 }
@@ -598,12 +598,13 @@ export function CourseDetailPage({ id }: { id: string }) {
               <div className="space-y-4">
                 {(course.reviews || []).map((r) => (
                   <div key={r.id} className="flex gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white text-sm font-bold flex items-center justify-center shrink-0 uppercase">
-                      {(r.user_name || 'A').charAt(0)}
-                    </div>
+                    {/* v2.93: avaliador com AVATAR real + clique para o perfil social */}
+                    <ProfileLink userId={r.user_id} username={r.user_username} className="shrink-0">
+                      <UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'A'} className="w-9 h-9 text-sm" />
+                    </ProfileLink>
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm">{r.user_name}</p>
+                        <p className="font-medium text-sm"><ProfileLink userId={r.user_id} username={r.user_username}>{r.user_name}</ProfileLink></p>
                         <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-3.5 h-3.5 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
                       </div>
                       <p className="text-sm text-muted-foreground">{r.comment}</p>
@@ -945,7 +946,7 @@ function PostContentWithAds({ html, className }: { html?: string | null; classNa
 export function PostDetailPage({ id }: { id: string }) {
   const { t } = useI18n()
   const { profile } = useApp()
-  const [post, setPost] = useState<(Post & { author_name?: string; comments?: (Comment & { user_name?: string })[] }) | null>(null)
+  const [post, setPost] = useState<(Post & { author_name?: string; comments?: (Comment & { user_name?: string; user_avatar?: string | null; user_username?: string | null })[] }) | null>(null)
   const [comment, setComment] = useState('')
 
   const load = useCallback(() => {
@@ -980,9 +981,12 @@ export function PostDetailPage({ id }: { id: string }) {
         <div className="space-y-4 mt-4">
           {(post.comments || []).map((c) => (
             <div key={c.id} className="flex gap-3">
-              <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center font-bold text-sm uppercase shrink-0">{(c.user_name || 'A').charAt(0)}</div>
+              {/* v2.93: comentador com AVATAR real + clique para o perfil social */}
+              <ProfileLink userId={c.user_id} username={c.user_username} className="shrink-0">
+                <UserAvatar src={c.user_avatar || undefined} name={c.user_name || 'A'} className="w-9 h-9 text-sm" />
+              </ProfileLink>
               <div className="flex-1 bg-secondary/50 rounded-xl px-4 py-3">
-                <p className="text-sm font-medium">{c.user_name}</p>
+                <p className="text-sm font-medium"><ProfileLink userId={c.user_id} username={c.user_username}>{c.user_name}</ProfileLink></p>
                 <p className="text-sm text-muted-foreground">{c.body}</p>
               </div>
             </div>

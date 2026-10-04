@@ -1,3 +1,13 @@
+## [v2.93.0] — 2026-10-04
+
+### Adicionado / Melhorado
+- Perfis sociais CLICÁVEIS em todos os lugares que mostram o perfil de alguém: fórum (lista, página do tópico e cada resposta), comentários das postagens do blog, avaliações de cursos, Q&A das aulas, chat directo (lista de conversas, cabeçalho, moderação admin), chat de grupos, amigos/pedidos/pesquisa e membros de grupos — novo componente partilhado `ProfileLink` leva a `/u/<username>` (ou `/u/<id>` quando o membro ainda não tem username); abre o perfil social público (botão de amizade, emblemas, cursos)
+- Avatar do comentador CORRIGIDO nas postagens: os comentários do blog e as avaliações de cursos mostravam só um círculo com letra — agora mostram o `avatar_base64` real via `UserAvatar` (as vistas `post_detail` e `course_detail` passam a juntar username + avatar do comentador/avaliador)
+- As vistas devolvem `author_username` / `user_username` / `other_username` / `sender_username` (fórum ×2, comentários, reviews, Q&A, conversas, pesquisa de chat, mensagens) para os links de perfil usarem URLs limpos de @username com fallback automático para o id
+- Toasts nunca mais cortados por cima: o Sonner agora respeita `env(safe-area-inset-*)` em todas as margens (`offset` desktop + `mobileOffset` <600px) — na app Android (barra de estado edge-to-edge) o topo do toast já não fica atrás da barra
+- Firebase PREPARADO (plug-and-play): novo `src/lib/firebase.ts` (SDK lazy — só carrega quando as chaves existem, custo zero no bundle caso contrário), helper de token FCM, helper de analytics que respeita Do-Not-Track, `/firebase-messaging-sw.js` gerado dinamicamente com as chaves injectadas no servidor; painel Admin → Configurações → Firebase com estado real das chaves (verde/âmbar) + guia de 4 passos; guias completos docs/FIREBASE-GUIA.md (PT) + docs/FIREBASE-GUIDE.md (EN); os mesmos nomes `NEXT_PUBLIC_FIREBASE_*` que o wizard (Passo 5) já guarda; dependência `firebase` v12 (import dinâmico)
+- i18n: 11 chaves novas ×8 idiomas (u.viewProfile + ad.fb.*) = 88 inserções; auditoria automática: 0 chaves em falta nas 2,640 chaves ×8 idiomas
+
 ## [v2.92.0] — 2026-10-04
 
 ### Adicionado / Melhorado

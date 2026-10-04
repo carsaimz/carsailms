@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
   appId: 'com.carsaimz.lms',
   appName: 'Carsai LMS',
   webDir: 'www',
-  version: '2.92.0',
+  version: '2.93.0',
   android: {
     allowMixedContent: false,
     backgroundColor: '#1c1917',

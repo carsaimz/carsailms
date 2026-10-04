@@ -152,7 +152,27 @@ export default function RootLayout({
           <AnalyticsScripts />
           {!isAppBundle ? <SwRegister /> : null}
           <Toaster />
-          <Sonner position="top-right" richColors closeButton />
+          {/* v2.93: toasts NUNCA cortados por cima — as margens respeitam a
+              safe-area (barra de estado edge-to-edge da app Android / notch do
+              iPhone). Antes o offset fixo deixava o topo do toast atrás da
+              barra de estado no APK. */}
+          <Sonner
+            position="top-right"
+            richColors
+            closeButton
+            offset={{
+              top: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 16px)',
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+              left: 'calc(env(safe-area-inset-left, 0px) + 16px)',
+            }}
+            mobileOffset={{
+              top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 12px)',
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+              left: 'calc(env(safe-area-inset-left, 0px) + 12px)',
+            }}
+          />
           <SpeedInsights />
         </ThemeProvider>
       </body>

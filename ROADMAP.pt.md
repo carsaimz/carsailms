@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.93.0 — 2026-10-04
+- [x] Perfis sociais clicáveis em todo o lado (fórum, comentários do blog, reviews, Q&A, chat, grupos, amigos) via ProfileLink partilhado → /u/<username|id>
+- [x] Avatar do comentador corrigido nas postagens (comentários do blog + reviews mostram o avatar real)
+- [x] Toasts com offset de safe-area (nunca mais cortados pela barra de estado Android/iPhone)
+- [x] Firebase plug-and-play (SDK lazy + service worker FCM + painel de estado no admin + guias PT/EN) — chaves pendentes do dono
+
 ### v2.92.0 — 2026-10-04
 - [x] Texto rico no fórum com Quill 2 (campo de conteúdo do tópico): toolbar com títulos/listas/links/citação/código, renderização segura com DOMPurify, imagens coladas descartadas, pré-visualizações HTML→texto + espelho Discord, limite da API 8 000 → 20 000 (forum.bodyTooLong ×8)
 - [x] Margens da página do fórum (px-3 sm:px-6 na lista e no tópico)

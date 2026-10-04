@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { UserAvatar, Loading, Empty, BadgeIcon, type AvatarFrame } from '@/components/lms/shared'
+import { UserAvatar, ProfileLink, Loading, Empty, BadgeIcon, type AvatarFrame } from '@/components/lms/shared'
 import type { ProfileCover } from '@/lib/types'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -161,8 +161,8 @@ export function FriendsPage() {
             <p className="text-sm font-semibold">{t('fr.requestsIn')} ({pendingIn.length})</p>
             {pendingIn.map((r) => (
               <div key={r.fid} className="flex items-center gap-3">
-                <UserAvatar src={r.avatar_base64 || undefined} name={r.full_name || 'U'} className="w-9 h-9 text-sm" frame={r.frame || null} />
-                <button className="min-w-0 flex-1 text-left" onClick={() => r.username && navigate(`u/${r.username}`)}>
+                <ProfileLink userId={r.id} username={r.username || null}><UserAvatar src={r.avatar_base64 || undefined} name={r.full_name || 'U'} className="w-9 h-9 text-sm" frame={r.frame || null} /></ProfileLink>
+                <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`u/${r.username || r.id}`)}>
                   <p className="text-sm font-medium truncate">{r.full_name}</p>
                   <p className="text-xs text-muted-foreground">{r.username ? `@${r.username}` : ''}</p>
                 </button>
@@ -182,8 +182,8 @@ export function FriendsPage() {
           {friends.map((f) => (
             <Card key={f.fid} className="py-0">
               <CardContent className="p-4 flex items-center gap-3">
-                <UserAvatar src={f.avatar_base64 || undefined} name={f.full_name || 'U'} className="w-10 h-10 text-sm" frame={f.frame || null} />
-                <button className="min-w-0 flex-1 text-left" onClick={() => f.username && navigate(`u/${f.username}`)} data-testid={`friend-${f.fid}`}>
+                <ProfileLink userId={f.id} username={f.username || null}><UserAvatar src={f.avatar_base64 || undefined} name={f.full_name || 'U'} className="w-10 h-10 text-sm" frame={f.frame || null} /></ProfileLink>
+                <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`u/${f.username || f.id}`)} data-testid={`friend-${f.fid}`}>
                   <p className="text-sm font-medium truncate flex items-center gap-1">
                     {f.full_name}
                     {f.vip && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
@@ -230,9 +230,9 @@ export function FriendsPage() {
             )}
             {results.map((p) => (
               <div key={p.id} className="flex items-center gap-3 rounded-xl border p-2.5">
-                <UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} className="w-9 h-9 text-sm" frame={p.frame || null} />
+                <ProfileLink userId={p.id} username={p.username || null}><UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} className="w-9 h-9 text-sm" frame={p.frame || null} /></ProfileLink>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{p.full_name}</p>
+                  <p className="text-sm font-medium truncate"><ProfileLink userId={p.id} username={p.username || null}>{p.full_name}</ProfileLink></p>
                   <p className="text-xs text-muted-foreground truncate">{p.username ? `@${p.username}` : ''}</p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => sendRequest(p)} data-testid={`fr-invite-${p.id}`}>{t('fr.invite')}</Button>
@@ -592,7 +592,7 @@ export function GroupsPage() {
                   const mine = m.user_id === profile.id
                   return (
                     <div key={m.id} className={cn('flex items-start gap-2.5', mine && 'flex-row-reverse')}>
-                      <UserAvatar src={m.avatar_base64 || undefined} name={m.user_name || 'U'} className="w-8 h-8 text-xs shrink-0" frame={m.frame || null} />
+                      <ProfileLink userId={m.user_id} username={m.username || null}><UserAvatar src={m.avatar_base64 || undefined} name={m.user_name || 'U'} className="w-8 h-8 text-xs shrink-0" frame={m.frame || null} /></ProfileLink>
                       <div className={cn('max-w-[75%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'bg-orange-600 text-white rounded-br-sm' : 'bg-secondary rounded-bl-sm')}>
                         {!mine && (
                           <p className="text-[10px] font-semibold opacity-60 mb-0.5">
@@ -628,7 +628,7 @@ export function GroupsPage() {
               )}
               {detail.members.map((m) => (
                 <div key={m.id} className="flex items-center gap-3 rounded-xl border p-2.5 flex-wrap">
-                  <UserAvatar src={m.avatar_base64 || undefined} name={m.full_name || 'U'} className="w-9 h-9 text-sm" frame={m.frame || null} />
+                  <ProfileLink userId={m.id} username={m.username || null}><UserAvatar src={m.avatar_base64 || undefined} name={m.full_name || 'U'} className="w-9 h-9 text-sm" frame={m.frame || null} /></ProfileLink>
                   <button className="min-w-0 flex-1 text-left" onClick={() => m.username && navigate(`u/${m.username}`)}>
                     <p className="text-sm font-medium truncate">
                       {m.full_name}
@@ -721,9 +721,9 @@ export function GroupsPage() {
             {candidates.length === 0 && <p className="text-xs text-muted-foreground text-center py-3">{t('gr.noCandidates')}</p>}
             {candidates.map((p) => (
               <div key={p.id} className="flex items-center gap-3 rounded-xl border p-2.5">
-                <UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} className="w-9 h-9 text-sm" frame={p.frame || null} />
+                <ProfileLink userId={p.id} username={p.username || null}><UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} className="w-9 h-9 text-sm" frame={p.frame || null} /></ProfileLink>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{p.full_name}</p>
+                  <p className="text-sm font-medium truncate"><ProfileLink userId={p.id} username={p.username || null}>{p.full_name}</ProfileLink></p>
                   <p className="text-xs text-muted-foreground truncate">{p.username ? `@${p.username}` : ''}</p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => addMember(p.id)}>{t('gr.add')}</Button>

@@ -22,18 +22,18 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
-import { Loading, UserAvatar, type AvatarFrame } from '@/components/lms/shared'
+import { Loading, UserAvatar, ProfileLink, type AvatarFrame } from '@/components/lms/shared'
 import { MentionText } from '@/components/views/social'
 import type { Profile } from '@/lib/types'
 
-type Conv = Record<string, unknown> & { other_name?: string; other_id?: string; other_avatar?: string; other_role?: string; other_frame?: AvatarFrame | null; last_message?: string; last_at?: string; unread?: number }
-type Msg = Record<string, unknown> & { sender_id?: string; sender_name?: string; sender_avatar?: string; sender_frame?: AvatarFrame | null; body?: string; created_at?: string; read_at?: string; reply_to?: string | null; attachment_url?: string | null; attachment_name?: string | null; attachment_size?: number | null }
-type Hit = { id?: string; conversation_id?: string; body?: string; created_at?: string; sender_id?: string; sender_name?: string; other_id?: string; other_name?: string; other_avatar?: string; other_frame?: AvatarFrame | null }
+type Conv = Record<string, unknown> & { other_name?: string; other_id?: string; other_avatar?: string; other_username?: string | null; other_role?: string; other_frame?: AvatarFrame | null; last_message?: string; last_at?: string; unread?: number }
+type Msg = Record<string, unknown> & { sender_id?: string; sender_name?: string; sender_avatar?: string; sender_username?: string | null; sender_frame?: AvatarFrame | null; body?: string; created_at?: string; read_at?: string; reply_to?: string | null; attachment_url?: string | null; attachment_name?: string | null; attachment_size?: number | null }
+type Hit = { id?: string; conversation_id?: string; body?: string; created_at?: string; sender_id?: string; sender_name?: string; other_id?: string; other_name?: string; other_avatar?: string; other_username?: string | null; other_frame?: AvatarFrame | null }
 type Grp = Record<string, unknown> & { id?: string; name?: string; description?: string; members_count?: number; owner_name?: string; my_role?: string; last_message?: { body?: string; created_at?: string; user_id?: string } | null }
 type GMsg = Record<string, unknown> & { user_id?: string; user_name?: string; avatar_base64?: string; frame?: AvatarFrame | null; body?: string; created_at?: string; reply_to?: string | null; attachment_url?: string | null; attachment_name?: string | null; attachment_size?: number | null }
 type GDetail = {
   id: string; name: string; description: string; owner_id: string; my_role: string | null
-  members: { id: string; group_role: string; full_name: string; avatar_base64: string | null; role: string; frame: AvatarFrame | null }[]
+  members: { id: string; group_role: string; full_name: string; username?: string | null; avatar_base64: string | null; role: string; frame: AvatarFrame | null }[]
 }
 type ModConv = Record<string, unknown> & { p1_name?: string; p2_name?: string; p1_role?: string; p2_role?: string; msg_count?: number; last_message?: string; last_at?: string; updated_at?: string }
 type Contact = Profile & { frame?: AvatarFrame | null }
@@ -530,7 +530,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                 {hits.map((h) => (
                   <button key={String(h.id)} onClick={() => openConv(String(h.conversation_id))} className="w-full text-left px-4 py-2 hover:bg-secondary/60">
                     <div className="flex items-center gap-2">
-                      <UserAvatar src={String(h.other_avatar || '') || undefined} name={String(h.other_name || 'U')} rounded="rounded-full" className="w-6 h-6 text-[10px]" frame={h.other_frame || null} />
+                      <ProfileLink userId={String(h.other_id || '') || undefined} username={h.other_username || null}><UserAvatar src={String(h.other_avatar || '') || undefined} name={String(h.other_name || 'U')} rounded="rounded-full" className="w-6 h-6 text-[10px]" frame={h.other_frame || null} /></ProfileLink>
                       <p className="text-xs font-medium truncate flex-1">{h.other_name}</p>
                       <span className="text-[9px] text-muted-foreground">{hhmm(String(h.created_at || ''))}</span>
                     </div>
@@ -547,7 +547,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
               <button key={String(c.id)} onClick={() => openConv(String(c.id))}
                 className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-orange-500/10' : ''}`}>
                 <div className="flex items-center gap-2.5">
-                  <UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-10 h-10 text-sm" frame={c.other_frame || null} />
+                  <ProfileLink userId={String(c.other_id || '') || undefined} username={c.other_username || null}><UserAvatar src={String(c.other_avatar || '') || undefined} name={String(c.other_name || 'U')} rounded="rounded-full" className="w-10 h-10 text-sm" frame={c.other_frame || null} /></ProfileLink>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-medium truncate">{c.other_name}</p>
@@ -568,9 +568,9 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
               <>
                 <div className="border-b px-3 py-2 flex items-center gap-2">
                   <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSel(null)} aria-label={t('c.back')}><ArrowLeft className="w-4 h-4" /></Button>
-                  <UserAvatar src={String(selConvRow?.other_avatar || '') || undefined} name={String(selConvRow?.other_name || 'U')} rounded="rounded-full" className="w-8 h-8 text-xs" frame={(selConvRow?.other_frame as AvatarFrame) || null} />
+                  <ProfileLink userId={String(selConvRow?.other_id || '') || undefined} username={selConvRow?.other_username || null}><UserAvatar src={String(selConvRow?.other_avatar || '') || undefined} name={String(selConvRow?.other_name || 'U')} rounded="rounded-full" className="w-8 h-8 text-xs" frame={(selConvRow?.other_frame as AvatarFrame) || null} /></ProfileLink>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{selConvRow?.other_name || '—'}</p>
+                    <p className="text-sm font-medium truncate"><ProfileLink userId={String(selConvRow?.other_id || '') || undefined} username={selConvRow?.other_username || null}>{selConvRow?.other_name || '—'}</ProfileLink></p>
                     {selConvRow?.other_role && <p className="text-[10px] text-muted-foreground">{t(`r.${String(selConvRow.other_role)}`)}</p>}
                   </div>
                   {q0.length >= 2 && <Badge variant="outline" className="ml-auto text-[10px] shrink-0">{shownMsgs.length} {t('msg.filterOn')}</Badge>}
@@ -763,9 +763,9 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                 <div ref={modScrollRef} className="flex-1 overflow-y-auto p-4 space-y-2 bg-muted/20">
                   {modMsgs.map((m) => (
                     <div key={String(m.id)} className="group flex items-start gap-2">
-                      <UserAvatar src={(m.sender_avatar as string) || undefined} name={String(m.sender_name || 'U')} className="w-7 h-7 text-xs" frame={(m.sender_frame as AvatarFrame) || null} />
+                      <ProfileLink userId={String(m.sender_id || '') || undefined} username={(m.sender_username as string | null) || null}><UserAvatar src={(m.sender_avatar as string) || undefined} name={String(m.sender_name || 'U')} className="w-7 h-7 text-xs" frame={(m.sender_frame as AvatarFrame) || null} /></ProfileLink>
                       <div id={`msg-${String(m.id)}`} className="max-w-[70%] rounded-2xl px-3.5 py-2 text-sm bg-secondary">
-                        <p className="text-[10px] font-semibold opacity-60 mb-0.5">{String(m.sender_name)} · {fmtDate(String(m.created_at))}</p>
+                        <p className="text-[10px] font-semibold opacity-60 mb-0.5"><ProfileLink userId={String(m.sender_id || '') || undefined} username={(m.sender_username as string | null) || null}>{String(m.sender_name)}</ProfileLink> · {fmtDate(String(m.created_at))}</p>
                         {/* v2.60: anexo em leitura (moderação continua read-only) */}
                         {typeof m.attachment_url === 'string' && m.attachment_url && (
                           String(m.attachment_url).startsWith('data:image') ? (
@@ -806,7 +806,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {contacts.map((i) => (
                 <button key={i.id} onClick={() => startConv(i.id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left">
-                  <UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" frame={i.frame || null} />
+                  <ProfileLink userId={i.id} username={i.username || null}><UserAvatar src={i.avatar_base64 || undefined} name={i.full_name || 'U'} rounded="rounded-full" className="w-9 h-9 text-sm" frame={i.frame || null} /></ProfileLink>
                   <div><p className="text-sm font-medium">{i.full_name}</p><p className="text-xs text-muted-foreground">{t(`r.${i.role}`)}</p></div>
                 </button>
               ))}
@@ -859,7 +859,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                   <div className="max-h-40 overflow-y-auto space-y-1">
                     {candidates.length === 0 ? <p className="text-xs text-muted-foreground text-center py-2">{t('gr.noCandidates')}</p> : candidates.map((p) => (
                       <button key={p.id} onClick={() => addMember(p.id)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-secondary text-left">
-                        <UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} rounded="rounded-full" className="w-7 h-7 text-xs" frame={p.frame || null} />
+                        <ProfileLink userId={p.id} username={p.username || null}><UserAvatar src={p.avatar_base64 || undefined} name={p.full_name || 'U'} rounded="rounded-full" className="w-7 h-7 text-xs" frame={p.frame || null} /></ProfileLink>
                         <div className="min-w-0 flex-1"><p className="text-xs font-medium truncate">{p.full_name}</p><p className="text-[10px] text-muted-foreground">{t(`r.${p.role}`)}</p></div>
                         <Plus className="w-4 h-4 text-orange-600" />
                       </button>
@@ -872,10 +872,10 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                   const isOwner = m.id === gdetail.owner_id
                   return (
                     <div key={m.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-secondary/50">
-                      <UserAvatar src={m.avatar_base64 || undefined} name={m.full_name || 'U'} rounded="rounded-full" className="w-8 h-8 text-xs" frame={m.frame || null} />
+                      <ProfileLink userId={m.id} username={m.username || null}><UserAvatar src={m.avatar_base64 || undefined} name={m.full_name || 'U'} rounded="rounded-full" className="w-8 h-8 text-xs" frame={m.frame || null} /></ProfileLink>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium truncate">
-                          {m.full_name || 'U'}
+                          <ProfileLink userId={m.id} username={m.username || null}>{m.full_name || 'U'}</ProfileLink>
                           {m.id === profile.id && <span className="text-xs text-muted-foreground"> ({t('gr.you')})</span>}
                         </p>
                         <p className="text-[10px] text-muted-foreground">{isOwner ? t('gr.owner') : t(`r.${m.role}`)}</p>

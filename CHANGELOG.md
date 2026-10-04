@@ -1,3 +1,13 @@
+## [v2.93.0] — 2026-10-04
+
+### Added / Improved
+- Social profiles are now CLICKABLE everywhere someone's profile appears: forum (topic list, topic page and every reply), blog post comments, course reviews, lesson Q&A, direct chat (conversation list, header, admin moderation), group chat, friends/requests/search and group members — new shared `ProfileLink` component navigates to `/u/<username>` (or `/u/<id>` when the member has no username yet); opens the public social profile (friend button, badges, courses)
+- Commenter avatars FIXED on posts: blog post comments and course reviews showed only a letter circle — now they show the real `avatar_base64` via `UserAvatar` (views `post_detail` and `course_detail` now join commenter/reviewer username + avatar)
+- Views now return `author_username` / `user_username` / `other_username` / `sender_username` (forum ×2, post comments, reviews, Q&A, conversations, chat search, messages) so profile links can use clean @username URLs with automatic id fallback
+- Toasts never clipped at the top anymore: the Sonner toaster now offsets by `env(safe-area-inset-*)` on all edges (desktop `offset` + `mobileOffset` for <600px) — in the Android app (edge-to-edge status bar) the toast top no longer hides behind the status bar
+- Firebase PREPARED (plug-and-play): new `src/lib/firebase.ts` (lazy SDK — loads ONLY when keys exist, zero bundle cost otherwise), FCM token helper, analytics helper honouring Do-Not-Track, `/firebase-messaging-sw.js` generated dynamically with the keys injected server-side; Admin → Settings → Firebase panel shows live key status (green/amber) + 4-step activation guide; full guides docs/FIREBASE-GUIA.md (PT) + docs/FIREBASE-GUIDE.md (EN); same `NEXT_PUBLIC_FIREBASE_*` names the wizard (step 5) already saves; `firebase` v12 dependency added (dynamic import)
+- i18n: 11 new keys ×8 languages (u.viewProfile + admin.fb.*) = 88 insertions; automated audit: 0 missing keys across 2,640 keys ×8 languages
+
 ## [v2.92.0] — 2026-10-04
 
 ### Added / Improved

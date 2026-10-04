@@ -289,6 +289,42 @@ export function UserAvatar({ src, name, className = 'w-10 h-10 text-sm', fallbac
   )
 }
 
+/** v2.93: PERFIL SOCIAL CLICÁVEL — wrapper leve que leva a /u/<username>
+ *  (ou /u/<id> quando o membro ainda não escolheu username). Usado em TODOS os
+ *  lugares que mostram o perfil de alguém: fórum, comentários do blog,
+ *  avaliações de cursos, Q&A das aulas, mensagens e páginas sociais.
+ *  stopPropagation() evita activar cartões/botões pais; acessível por teclado. */
+export function ProfileLink({ userId, username, children, className, title }: {
+  userId?: string | null
+  username?: string | null
+  children: React.ReactNode
+  className?: string
+  title?: string
+}) {
+  const navigate = useApp((s) => s.navigate)
+  const { t } = useI18n()
+  const target = username ? `u/${username}` : userId ? `u/${userId}` : null
+  if (!target) return <>{children}</>
+  const go = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    navigate(target)
+  }
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      data-profile-link={target}
+      title={title || t('u.viewProfile')}
+      className={cn('cursor-pointer rounded-sm outline-none hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring', className)}
+      onClick={go}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') go(e) }}
+    >
+      {children}
+    </span>
+  )
+}
+
 /** Chip de tag equipada (loja v2.18) — aparece ao lado do nome.
  *  v2.26: suporta formas (pill/rounded/square/hexagon/shield), animações
  *  (shine/pulse/rainbow/bounce/float/glow) e GIFs (media_url). */

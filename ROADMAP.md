@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.93.0 — 2026-10-04
+- [x] Clickable social profiles everywhere (forum, blog comments, reviews, Q&A, chat, groups, friends) via shared ProfileLink → /u/<username|id>
+- [x] Commenter avatar fix on posts (blog comments + course reviews now show real avatars)
+- [x] Toasts safe-area offset (never clipped behind the Android/iPhone status bar)
+- [x] Firebase plug-and-play (lazy SDK + FCM service worker + admin status panel + guides PT/EN) — keys pending from the owner
+
 ### v2.92.0 — 2026-10-04
 - [x] Forum rich text with Quill 2 (topic content field): toolbar with headers/lists/links/quote/code, safe DOMPurify rendering, pasted images discarded, HTML→text previews + Discord mirror, API body limit 8 000 → 20 000 (forum.bodyTooLong ×8)
 - [x] Forum page margins (px-3 sm:px-6 on list + topic pages)

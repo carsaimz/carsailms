@@ -28,7 +28,7 @@ import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd,
 import { apiUrl, authHeaders } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
-import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { MentionText } from '@/components/views/social'
 // v2.91: denúncia de dúvidas do Q&A (ReportDialog partilhado com o fórum)
@@ -2847,7 +2847,7 @@ export function LessonRating({ courseId, lessonId }: { courseId: string; lessonI
 type QARow = {
   id: string; lesson_id: string; course_id: string; lesson_title?: string
   question: string; answer: string | null; answered_at: string | null; created_at: string
-  user_id: string; user_name: string; user_avatar: string | null; answered_by_name: string | null
+  user_id: string; user_name: string; user_avatar: string | null; user_username: string | null; answered_by_name: string | null
 }
 
 export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lessonId: string }) {
@@ -2908,9 +2908,9 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
           {rows?.map((r) => (
             <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
               <div className="flex items-start gap-2.5">
-                <UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'U'} className="w-7 h-7 text-xs" />
+                <ProfileLink userId={r.user_id} username={r.user_username}><UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'U'} className="w-7 h-7 text-xs" /></ProfileLink>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium truncate">{r.user_name || 'Estudante'} <span className="text-muted-foreground font-normal">· {fmtDate(r.created_at)}</span></p>
+                  <p className="text-xs font-medium truncate"><ProfileLink userId={r.user_id} username={r.user_username}>{r.user_name || 'Estudante'}</ProfileLink> <span className="text-muted-foreground font-normal">· {fmtDate(r.created_at)}</span></p>
                   <p className="text-sm mt-0.5 break-words">{r.question}</p>
                 </div>
                 {profile && r.user_id !== profile?.id && (
