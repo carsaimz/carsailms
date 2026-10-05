@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.96.0 — 2026-10-06
+- [x] Firebase ganha ABA PRÓPRIA em Admin → Definições (estava enterrado no fundo da aba Discord): 6 campos da BD + badges de origem + passos + botão Guardar dedicado
+- [x] 1 chave i18n ×8 idiomas (ad.tabFirebase), auditoria 0 em falta
+
 ### v2.95.0 — 2026-10-06
 - [x] Configuração web do Firebase na BASE DE DADOS (site_settings.fb_*): inputs no admin + badges de origem (BD/env/em falta), funciona sem redeploy, fallback por campo nas env; resolvedor partilhado pelo SDK cliente e pelo SW de mensagens
 - [x] Chave de servidor FCM também da BD (push_fcm_key, segredo, nunca sai do servidor) com fallback FCM_SERVER_KEY

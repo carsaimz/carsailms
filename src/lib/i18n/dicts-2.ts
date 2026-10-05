@@ -1874,7 +1874,9 @@ export const FR: Dict = {
   'ad.fbDbHint': 'Enregistrez les Paramètres pour écrire dans la base de données — fonctionne immédiatement, sans redéploiement. Les champs vides retombent sur les variables d’environnement (Vercel), si définies.',
 'u.notFound': 'Profil introuvable',
   'u.viewProfile': 'Voir le profil',
-  'ad.fbTitle': 'Firebase (notifications push et analytique)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (notifications push et analytique)',
   'ad.fbDesc': 'Prêt à activer : collez les clés de votre projet Firebase et ce panneau passe au vert — sans nouveau déploy de code. Le SDK ne se charge que si les clés existent.',
   'ad.fbOk': 'OK',
   'ad.fbMissing': 'Manquant',
@@ -4133,7 +4135,9 @@ export const DE: Dict = {
   'fr.declined': 'Anfrage abgelehnt',
   'fr.removed': 'Freund entfernt',
   'u.viewProfile': 'Profil ansehen',
-  'ad.fbTitle': 'Firebase (Push-Benachrichtigungen & Analytics)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (Push-Benachrichtigungen & Analytics)',
   'ad.fbDesc': 'Bereit zur Aktivierung: Firebase-Projektschlüssel einfügen und dieses Panel wird grün — ohne neuen Code-Deploy. Das SDK lädt nur, wenn die Schlüssel existieren.',
   'ad.fbOk': 'OK',
   'ad.fbMissing': 'Fehlt',
@@ -6409,7 +6413,9 @@ export const AR: Dict = {
   // v2.39
   'n.friends': 'الأصدقاء',
   'u.viewProfile': 'عرض الملف الشخصي',
-  'ad.fbTitle': 'Firebase (إشعارات push وتحليلات)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (إشعارات push وتحليلات)',
   'ad.fbDesc': 'جاهز للتفعيل: الصق مفاتيح مشروع Firebase وسوف يصبح هذا اللوح أخضر — دون نشر كود جديد. لا يتم تحميل SDK إلا عندما توجد المفاتيح.',
   'ad.fbOk': 'موجود',
   'ad.fbMissing': 'مفقود',

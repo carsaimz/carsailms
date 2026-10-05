@@ -1,3 +1,9 @@
+## [v2.96.0] — 2026-10-06
+
+### Corrigido / Melhorado
+- Firebase FINALMENTE visível: ganhou ABA PRÓPRIA em Admin → Definições (relato do dono: «Não vejo nada sobre firebase nas configurações, só vejo abas: Visão geral / Métodos de pagamento / E-mail / Chatbot IA / Discord»). O painel Firebase estava enterrado no FUNDO da aba Discord desde a v2.95 — agora existe uma aba «Firebase» dedicada (ícone de chama, rótulo nos 8 idiomas) com os 6 campos da base de dados (fb_apikey, fb_project_id, fb_sender_id, fb_app_id, fb_vapid, fb_storage_bucket), badges de origem (BD/env/em falta), o guia passo a passo E o próprio botão Guardar (antes dependia do Guardar da aba Discord — fácil de perder)
+- i18n: 1 chave nova ×8 idiomas (ad.tabFirebase) — auditoria limpa: 2 650 chaves, 0 em falta
+
 ## [v2.95.0] — 2026-10-06
 
 ### Adicionado / Melhorado

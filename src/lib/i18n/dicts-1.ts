@@ -1960,7 +1960,9 @@ export const PT: Dict = {
   'ad.fbDbHint': 'Guarda as Definições para gravar na base de dados — funciona logo, sem redeploy. Campos vazios caem nas variáveis de ambiente (Vercel), se existirem.',
 'u.notFound': 'Perfil não encontrado',
   'u.viewProfile': 'Ver perfil',
-  'ad.fbTitle': 'Firebase (notificações push e analítica)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (notificações push e analítica)',
   'ad.fbDesc': 'Pronto a activar: cole as chaves do seu projecto Firebase e este painel fica verde — sem novo deploy de código. O SDK só carrega quando as chaves existem.',
   'ad.fbOk': 'OK',
   'ad.fbMissing': 'Em falta',
@@ -4161,7 +4163,9 @@ export const EN: Dict = {
   'fr.declined': 'Request declined',
   'fr.removed': 'Friend removed',
   'u.viewProfile': 'View profile',
-  'ad.fbTitle': 'Firebase (push notifications & analytics)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (push notifications & analytics)',
   'ad.fbDesc': 'Ready to activate: paste your Firebase project keys and this panel turns green — no code redeploy needed. The SDK only loads when the keys exist.',
   'ad.fbOk': 'OK',
   'ad.fbMissing': 'Missing',
@@ -6433,7 +6437,9 @@ export const ES: Dict = {
   // v2.39
   'n.friends': 'Amigos',
   'u.viewProfile': 'Ver perfil',
-  'ad.fbTitle': 'Firebase (notificaciones push y analítica)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (notificaciones push y analítica)',
   'ad.fbDesc': 'Listo para activar: pega las claves de tu proyecto Firebase y este panel se pone verde — sin nuevo deploy de código. El SDK sólo carga cuando existen las claves.',
   'ad.fbOk': 'OK',
   'ad.fbMissing': 'Falta',

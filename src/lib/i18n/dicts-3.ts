@@ -1874,7 +1874,9 @@ export const SW: Dict = {
   'ad.fbDbHint': 'Hifadhi Mipangilio kuandika kwenye hifadhidata — hufanya kazi mara moja, bila redeploy. Sehemu tupu zinatumia vigezo vya mazingira (Vercel), zikiwepo.',
 'u.notFound': 'Wasifu haupatikani',
   'u.viewProfile': 'Tazama wasifu',
-  'ad.fbTitle': 'Firebase (arifa za push na uchambuzi)',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase (arifa za push na uchambuzi)',
   'ad.fbDesc': 'Iko tayari kuwasha: weka funguo za mradi wako wa Firebase na jopo hili linakuwa kijani — bila kutuma kodi mpya. SDK inapakiwa tu funguo zikipatikana.',
   'ad.fbOk': 'Sawa',
   'ad.fbMissing': 'Inakosekana',
@@ -4133,7 +4135,9 @@ export const ZH: Dict = {
   'fr.declined': '请求已拒绝',
   'fr.removed': '好友已移除',
   'u.viewProfile': '查看个人资料',
-  'ad.fbTitle': 'Firebase（推送通知与分析）',
+    // v2.96: Firebase ganhou ABA PRÓPRIA nas Definições (antes vivia no fundo da aba Discord)
+  'ad.tabFirebase': 'Firebase',
+'ad.fbTitle': 'Firebase（推送通知与分析）',
   'ad.fbDesc': '随时可启用：粘贴你的 Firebase 项目密钥，此面板即变绿 — 无需重新部署代码。只有密钥存在时才会加载 SDK。',
   'ad.fbOk': '正常',
   'ad.fbMissing': '缺失',

@@ -2607,6 +2607,8 @@ export function SettingsAdmin() {
           <TabsTrigger value="email"><Mail className="w-3.5 h-3.5 mr-1" />{t('em.title')}</TabsTrigger>
           <TabsTrigger value="chatbot"><Bot className="w-3.5 h-3.5 mr-1" />{t('ad.chatbot')}</TabsTrigger>
           <TabsTrigger value="discord">{t('dis.title')}</TabsTrigger>
+          {/* v2.96: Firebase ganhou ABA PRÓPRIA — estava escondido no fundo da aba Discord e o dono não o encontrava */}
+          <TabsTrigger value="firebase"><Flame className="w-3.5 h-3.5 mr-1" />{t('ad.tabFirebase')}</TabsTrigger>
           <TabsTrigger value="security"><ShieldCheck className="w-3.5 h-3.5 mr-1" />{t('mfa.tab')}</TabsTrigger>
         </TabsList>
 
@@ -2994,9 +2996,15 @@ export function SettingsAdmin() {
             <DiscordTestBox webhook={String(form.discord_webhook_url || '')} />
             {/* v2.85: bot integrado — comandos /lms respondem directamente do site */}
             <DiscordBotSection form={form} upd={upd} siteUrl={siteUrl} />
-            {/* v2.93: Firebase pronto a activar · v2.95: chaves na BD (sem redeploy) */}
-            <FirebaseSection form={form} upd={upd} />
           </CardContent></Card>
+        </TabsContent>
+
+        {/* v2.96: ABA FIREBASE — colar as chaves (BD site_settings.fb_*) + Guardar, sem redeploy */}
+        <TabsContent value="firebase" className="mt-4">
+          <div className="space-y-4" data-testid="firebase-settings">
+            <FirebaseSection form={form} upd={upd} />
+            <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+          </div>
         </TabsContent>
 
         <TabsContent value="security" className="mt-4">

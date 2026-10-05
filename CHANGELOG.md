@@ -1,3 +1,9 @@
+## [v2.96.0] — 2026-10-06
+
+### Fixed / Improved
+- Firebase FINALLY visible: it had its own TAB in Admin → Settings (owner report: «I don't see anything about firebase in the settings, I only see tabs: Overview / Payment methods / Email / AI Chatbot / Discord»). The Firebase panel was buried at the BOTTOM of the Discord tab since v2.95 — now there is a dedicated «Firebase» tab (flame icon, label in all 8 languages) with the 6 database fields (fb_apikey, fb_project_id, fb_sender_id, fb_app_id, fb_vapid, fb_storage_bucket), origin badges (DB/env/missing), the step-by-step guide AND its own Save button (it previously depended on the Discord tab's Save, easy to miss)
+- i18n: 1 new key ×8 languages (ad.tabFirebase) — audit clean: 2,650 keys, 0 missing
+
 ## [v2.95.0] — 2026-10-06
 
 ### Added / Improved

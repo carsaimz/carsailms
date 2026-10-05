@@ -2778,3 +2778,19 @@ Stage Summary:
 - O login social é automático: activar o provedor no Supabase → botão aparece na autenticação (15 providers suportados); desactivar → desaparece
 - google-services.json no repo + plugin Gradle ligado no build Android quando o pacote coincide — FCM nativo plug-and-play no próximo APK
 - Sem schema novo; i18n 0 lacunas; CI verde (lint 0 errors)
+---
+Task ID: 115
+Agent: Super Z (main)
+Task: v2.96.0 — relato do dono: «Não vejo nada sobre firebase nas configurações, só vejo abas: Visão geral / Métodos de pagamento / E-mail / Chatbot IA / Discord»
+
+Work Log:
+- CAUSA RAIZ: a FirebaseSection (v2.95) foi renderizada DENTRO da aba Discord (fundo do card, sem aba própria e sem botão Guardar próprio) — o dono varreu a barra de abas (Visão geral/Pagamentos/E-mail/Chatbot/Discord/Segurança) e nunca a encontraria; a lista de abas que ele descreveu coincide exactamente com o TabsList de admin.tsx
+- FIX admin.tsx: (1) TabsTrigger novo value="firebase" com ícone Flame + t('ad.tabFirebase'), inserido entre Discord e Segurança; (2) FirebaseSection REMOVIDA do TabsContent "discord"; (3) TabsContent "firebase" NOVO (padrão MfaSection: div space-y-4 + testid firebase-settings) com FirebaseSection + botão Guardar PRÓPRIO (o save/busy do componente pai continuam no escopo — grava os mesmos site_settings.fb_*); nenhum fluxo de dados mudou, só posicionamento/visibilidade
+- i18n: scripts/insert-i18n-v2960.py — 1 chave (ad.tabFirebase = «Firebase», nome de marca igual nos 8 idiomas) ×8, âncora 'ad.fbTitle' com procura em avanço; ARMADILHA NOVA (variante da lição v2.91.1): valor IGUAL em todos os idiomas fez o check global `first_line in s` SKIPar 5 de 8 idiomas (só PT/FR/SW inseriram na 1.ª corrida); corrigido com teste LOCAL (chave tem de estar nos ~250 caracteres ANTES da âncora daquele idioma) — 5 inseridos na 2.ª corrida, 3.ª corrida SKIPa 8/8; auditoria scripts/i18n-audit.mjs: 2.650 chaves, 0 em falta
+- Verificação: tsc --noEmit 0; npm run lint EXIT 0 (4 avisos = baseline); npm run build OK ×2 (antes e depois do bump); docs script 2.ª execução SKIPa; bump 2.96.0 (versionCode 29600) via bump-version.mjs — 6 pontos; SEM schema novo
+- Lições para o futuro: (1) recursos novos de admin precisam de ABA PRÓPRIA visível, não secção aninhada noutro tema; (2) quando o valor i18n é idêntico em todos os idiomas, a idempotência tem de ser por POSIÇÃO (junto à âncora), nunca por string global
+
+Stage Summary:
+- Admin → Definições mostra a aba «Firebase» com chama — os 6 campos da BD, badges de origem, guia e Guardar num sítio óbvio; nada muda no runtime (mesmos site_settings.fb_*, env fallback intacto)
+- Auditoria i18n 2.650 chaves / 0 em falta; CI qualificado localmente (tsc/lint/build)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

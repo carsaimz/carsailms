@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.96.0 — 2026-10-06
+- [x] Firebase gets its own TAB in Admin → Settings (was buried at the bottom of the Discord tab): 6 DB fields + origin badges + steps + dedicated Save button
+- [x] 1 i18n key ×8 languages (ad.tabFirebase), audit 0 missing
+
 ### v2.95.0 — 2026-10-06
 - [x] Firebase web config in the DATABASE (site_settings.fb_*): admin inputs + origin badges (DB/env/missing), works without redeploy, env fallback per field; shared resolver for SDK client + messaging SW
 - [x] FCM server key from the DB too (push_fcm_key, secret, never leaves the server) with FCM_SERVER_KEY fallback
