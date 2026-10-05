@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.94.0 — 2026-10-05
+- [x] Overlay de arranque em página inteira até a BD responder (logo + spinner + boot.loading ×8, boot.slow após 4 s, fade-out de 300 ms)
+- [x] Arranques seguintes instantâneos com cache no sessionStorage (perfil + settings, TTL 10 min, revalidação em fundo)
+- [x] Deep links carsailms:// (intent-filter Android + @capacitor/app + parser rigoroso 13/13; web+carsailms + fallback ?link=)
+- [x] Anexos do chat gravam no dispositivo via cordova-plugin-file («guardado no dispositivo»)
+- [x] Splash/ícone do launcher corrigidos: logo dentro da zona segura (58%), variantes port/land, FIT_CENTER
+
 ### v2.93.0 — 2026-10-04
 - [x] Perfis sociais clicáveis em todo o lado (fórum, comentários do blog, reviews, Q&A, chat, grupos, amigos) via ProfileLink partilhado → /u/<username|id>
 - [x] Avatar do comentador corrigido nas postagens (comentários do blog + reviews mostram o avatar real)

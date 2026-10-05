@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading } from '@/components/lms/shared'
+import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
+import { deepLinkFromLocation, installDeepLinkHandler } from '@/lib/deep-links'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
   Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings,
@@ -553,6 +555,11 @@ function RouterWithErrorReporter() {
     })
     useApp.getState().loadSession()
     useApp.getState().loadSettings()
+    // v2.94.0: deep links carsailms:// (app nativa via @capacitor/app) +
+    // fallback web ?link=carsailms%3A%2F%2F… (QR codes / protocol_handlers)
+    void installDeepLinkHandler()
+    const dl = deepLinkFromLocation()
+    if (dl) useApp.getState().navigate(dl, {}, { replace: true })
     return cleanup
   }, [])
 
@@ -562,6 +569,8 @@ function RouterWithErrorReporter() {
 export default function AppRoot() {
   return (
     <I18nProvider>
+      {/* v2.94.0: overlay de arranque — cobre a página até a BD responder */}
+      <BootOverlay />
       <RouterWithErrorReporter />
       {/* v2.42: host dos modais de confirmação (substitui confirm()/prompt() nativos) */}
       <ConfirmHost />

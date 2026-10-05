@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.94.0 — 2026-10-05
+- [x] Full-page boot overlay until the DB responds (logo + spinner + boot.loading ×8, boot.slow after 4 s, 300 ms fade-out)
+- [x] Instant repeat boots via sessionStorage cache (profile + settings, 10 min TTL, background revalidate)
+- [x] Deep links carsailms:// (Android intent-filter + @capacitor/app + strict parser 13/13; web+carsailms + ?link= fallback)
+- [x] Chat attachments download on the APK via cordova-plugin-file («saved to device»)
+- [x] Splash/launcher icon fixed: logo inside the adaptive safe zone (58%), port/land splash variants, FIT_CENTER
+
 ### v2.93.0 — 2026-10-04
 - [x] Clickable social profiles everywhere (forum, blog comments, reviews, Q&A, chat, groups, friends) via shared ProfileLink → /u/<username|id>
 - [x] Commenter avatar fix on posts (blog comments + course reviews now show real avatars)

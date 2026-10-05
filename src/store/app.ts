@@ -126,13 +126,25 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   loadSession: async () => {
+    // v2.94.0: 1) pinta já com a cache (se fresca); 2) revalida sempre em fundo
+    const cached = readCache<ProfileLite | null>(BOOT_PROFILE_KEY, PROFILE_TTL)
+    if (cached.hit) {
+      set({ profile: cached.v, sessionLoaded: true })
+      if (cached.v && !get().cosmetics) void get().loadCosmetics()
+    }
     try {
       const res = await api.me()
-      set({ profile: res.profile, sessionLoaded: true })
+      writeCache(BOOT_PROFILE_KEY, res.profile)
+      // só substitui quando muda — evita re-render com objecto novo igual
+      const same = JSON.stringify(get().profile) === JSON.stringify(res.profile ?? null)
+      if (!same) set({ profile: res.profile })
+      set({ sessionLoaded: true })
       if (res.profile) void get().loadCosmetics()
       else set({ cosmetics: null })
     } catch {
-      set({ profile: null, sessionLoaded: true })
+      // falha de rede: se há cache fresca mantemos a UI viva; sem cache, visitante
+      set({ sessionLoaded: true })
+      if (!cached.hit) set({ profile: null, cosmetics: null })
     }
   },
 
@@ -148,12 +160,17 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const res = await api.me()
       set({ profile: res.profile })
+      writeCache(BOOT_PROFILE_KEY, res.profile)
     } catch { /* manter */ }
   },
 
   loadSettings: async () => {
+    // v2.94.0: mesmos padrão cache+revalida do loadSession (10 min)
+    const cached = readCache<Record<string, unknown>>(BOOT_SETTINGS_KEY, SETTINGS_TTL)
+    if (cached.hit) set({ settings: cached.v || {}, settingsLoaded: true })
     try {
       const res = await api.settings()
+      writeCache(BOOT_SETTINGS_KEY, res.settings || {})
       set({ settings: res.settings || {}, settingsLoaded: true })
     } catch {
       set({ settingsLoaded: true })
@@ -162,6 +179,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   logout: async () => {
     await api.auth('logout', {})
+    clearBootCache()
     set({ profile: null, cosmetics: null })
     get().navigate('home')
   },
@@ -183,6 +201,40 @@ export function initRouter(onChange: (r: Route) => void) {
     window.removeEventListener('popstate', handler)
     window.removeEventListener(NAV_EVENT, handler)
   }
+}
+
+// ─── v2.94.0: cache de arranque (site «rápido» — pedido do dono) ───────────
+// PT: O primeiro arranque espera pela API (cold start da Vercel + Supabase).
+//     Nas visitas seguintes o perfil e as settings voltam do sessionStorage
+//     (TTL curto) e a UI pinta INSTANTANEAMENTE; a rede revalida em fundo e
+//     corrige qualquer alteração — padrão stale-while-revalidate.
+// EN: First boot waits on the API (Vercel cold start + Supabase). Subsequent
+//     visits restore profile/settings from sessionStorage (short TTL) and the
+//     UI paints INSTANTLY; the network revalidates in the background.
+const BOOT_PROFILE_KEY = 'carsai:boot:v1:profile'
+const BOOT_SETTINGS_KEY = 'carsai:boot:v1:settings'
+const PROFILE_TTL = 10 * 60_000   // perfil: 10 min
+const SETTINGS_TTL = 10 * 60_000  // settings: 10 min (sempre revalidadas)
+
+function readCache<T>(key: string, ttl: number): { hit: boolean; v: T | null } {
+  try {
+    const raw = sessionStorage.getItem(key)
+    if (!raw) return { hit: false, v: null }
+    const j = JSON.parse(raw) as { ts?: number; v?: T }
+    if (!j || typeof j.ts !== 'number' || Date.now() - j.ts > ttl) return { hit: false, v: null }
+    return { hit: true, v: (j.v ?? null) as T | null }
+  } catch { return { hit: false, v: null } }
+}
+
+function writeCache(key: string, v: unknown): void {
+  try { sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), v })) } catch { /* ignore */ }
+}
+
+function clearBootCache(): void {
+  try {
+    sessionStorage.removeItem(BOOT_PROFILE_KEY)
+    sessionStorage.removeItem(BOOT_SETTINGS_KEY)
+  } catch { /* ignore */ }
 }
 
 // Compatibilidade com código existente

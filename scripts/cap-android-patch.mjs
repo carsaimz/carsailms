@@ -82,7 +82,15 @@ try {
 // telemóvel ganha ao drawable/ simples) — substituir só drawable/ deixava o
 // logo CAPACITOR no ecrã de arranque (bug reportado pelo dono). Agora
 // substituímos TODAS as variantes existentes (e criamos a base se faltar).
+// v2.94.0: variantes com PROPORÇÃO CERTA — res/cap/splash-port.png (1080×1920)
+// vai para drawable-port-* e res/cap/splash-land.png (1920×1080) para
+// drawable-land-*; a quadrada (2732²) fica só em drawable/. Com o mesmo PNG
+// quadrado em todas, o plugin FIT_CENTER letterboxava mas o template podia
+// escolher variantes «erradas» em ecrãs invulgares — agora cada orientação tem
+// o desenho certo, sem esticar nem cortar o logo (pedido do dono).
 const splashSrc = path.join(ROOT, 'res', 'cap', 'splash.png')
+const splashPortSrc = path.join(ROOT, 'res', 'cap', 'splash-port.png')
+const splashLandSrc = path.join(ROOT, 'res', 'cap', 'splash-land.png')
 if (existsSync(splashSrc)) {
   try {
     const resDir = path.join(AND, 'app', 'src', 'main', 'res')
@@ -93,14 +101,59 @@ if (existsSync(splashSrc)) {
     for (const d of drawables) {
       const target = path.join(resDir, d, 'splash.png')
       if (!existsSync(target) && d !== 'drawable') continue // só criamos na base
+      const src = d.includes('-port') && existsSync(splashPortSrc) ? splashPortSrc
+        : d.includes('-land') && existsSync(splashLandSrc) ? splashLandSrc
+        : splashSrc
       mkdirSync(path.join(resDir, d), { recursive: true })
-      copyFileSync(splashSrc, target)
+      copyFileSync(src, target)
       n++
     }
     done.push(`splash ×${n}`)
   } catch (e) {
     console.warn(`⚠️ splash: ${e.message}`)
   }
+}
+
+// ── 2.5 deep links carsailms:// ──────────────────────────────────────────────
+// v2.94.0: liga o esquema personalizado «carsailms» à MainActivity (pedido do
+// dono: «links que comecem com carsailms»). Injecta um intent-filter VIEW
+// idempotente dentro da activity principal — ex.: carsailms://course/<slug>
+// abre a app e a UI navega pela rota interna (src/lib/deep-links.ts). Também
+// aceite https://carsailms.vercel.app/… (sem autoVerify — o Android mostra o
+// chooser na 1.ª vez; a UI web continua a funcionar normalmente no browser).
+const manifestPath = path.join(AND, 'app', 'src', 'main', 'AndroidManifest.xml')
+try {
+  let manifest = readFileSync(manifestPath, 'utf8')
+  if (manifest.includes('android:scheme="carsailms"')) {
+    done.push('deep link (já aplicado)')
+  } else {
+    const DEEP_FILTER = [
+      '',
+      '            <!-- v2.94.0: deep links carsailms://<rota-interna> (ex.: carsailms://course/x) -->',
+      '            <intent-filter android:autoVerify="false">',
+      '                <action android:name="android.intent.action.VIEW" />',
+      '                <category android:name="android.intent.category.DEFAULT" />',
+      '                <category android:name="android.intent.category.BROWSABLE" />',
+      '                <data android:scheme="carsailms" />',
+      '            </intent-filter>',
+      '            <!-- https://carsailms.vercel.app/… também abre a app (chooser na 1.ª vez) -->',
+      '            <intent-filter android:autoVerify="false">',
+      '                <action android:name="android.intent.action.VIEW" />',
+      '                <category android:name="android.intent.category.DEFAULT" />',
+      '                <category android:name="android.intent.category.BROWSABLE" />',
+      '                <data android:scheme="https" android:host="carsailms.vercel.app" />',
+      '            </intent-filter>',
+      '',
+    ].join('\n')
+    // ancora segura: fim do bloco da MainActivity (1.º </activity> do manifest)
+    const anchor = manifest.indexOf('</activity>')
+    if (anchor === -1) throw new Error('</activity> não encontrado')
+    manifest = manifest.slice(0, anchor) + DEEP_FILTER + '        ' + manifest.slice(anchor)
+    writeFileSync(manifestPath, manifest)
+    done.push('deep link carsailms://')
+  }
+} catch (e) {
+  console.warn(`⚠️ deep link: ${e.message}`)
 }
 
 // ── 3. versão no build.gradle ────────────────────────────────────────────────

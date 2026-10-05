@@ -1,3 +1,13 @@
+## [v2.94.0] — 2026-10-05
+
+### Added / Improved
+- Full-page BOOT OVERLAY until the database is ready (owner request): brand logo (object-contain, never stretched) + translated text (boot.loading ×8 languages) + spinner; fades out in 300 ms as soon as the session check finishes; after 4 s on a slow network the message switches to boot.slow — new src/components/boot-overlay.tsx
+- FASTER startup (owner request: «site is a bit slow»): boot cache in sessionStorage — profile + settings are restored instantly on return visits (10-minute TTL) while the network revalidates in the background (stale-while-revalidate); first-ever boot still needs the API roundtrip, every other one paints immediately; logout clears the cache
+- Deep links `carsailms://` (owner request): the Android package now registers the custom scheme (intent-filter injected by cap-android-patch.mjs into AndroidManifest.xml, idempotent) AND https://carsailms.vercel.app; in-app navigation is handled by the new src/lib/deep-links.ts (strict route parser: 13/13 security tests — rejects embedded external URLs and double-slash tricks), with @capacitor/app v7 listening to appUrlOpen/getLaunchUrl; PWA/web side registers `web+carsailms` in the manifest (protocol_handlers → /?link=%s) and parses ?link= on boot
+- Downloads that actually work in the app (owner request): chat attachments (images + documents, DM and groups) now download on the APK via cordova-plugin-file (WebView ignores the download attribute for data-URLs) and show «saved to device»; on the browser the normal <a download> path is kept — shared helper src/lib/download-file.ts
+- Permissions clarified: sending documents/images needs NO Android permission — the chat paperclip opens the system document picker (SAF); the only future permission will be notifications, once Firebase keys are added (panel already prepared in v2.93)
+- Splash image FIXED (owner request: stretched vertically): the launcher foreground had the logo filling the WHOLE 1024px canvas, outside the adaptive-icon safe zone (66/108) — on Android 12+ the system splash crops/scales it into the icon circle (looks stretched). Now the foreground is regenerated with the logo at 58% centred (scripts/gen_splash_v294.py, sources preserved as assets/*-source.png), splash-port.png (1080×1920) and splash-land.png (1920×1080) give each orientation the right proportions, and the plugin scaleType changed CENTER_CROP → FIT_CENTER (no distortion, letterboxed on the brand background)
+
 ## [v2.93.0] — 2026-10-04
 
 ### Added / Improved

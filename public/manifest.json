@@ -7,6 +7,12 @@
   "background_color": "#0c0a09",
   "theme_color": "#ea580c",
   "lang": "pt",
+  "protocol_handlers": [
+    {
+      "protocol": "web+carsailms",
+      "url": "/?link=%s"
+    }
+  ],
   "icons": [
     {
       "src": "../icons/icon-48.webp",

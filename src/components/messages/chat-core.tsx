@@ -13,6 +13,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, FileText, LogOut, Paperclip, Plus, Search, Send, Shield, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { toast } from 'sonner'
+// v2.94.0: descarregar anexos também na app nativa (cordova-plugin-file)
+import { downloadAttachment } from '@/lib/download-file'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -140,6 +142,15 @@ function MsgBubble({ m, mine, isGroup, byId, whoOf, onReply }: {
   const attName = String(m.attachment_name || '')
   const isImage = attUrl.startsWith('data:image')
   const ref = m.reply_to ? byId.get(String(m.reply_to)) : undefined
+  // v2.94.0: o WebView da app ignora o atributo download para data-URLs —
+  // grava nativamente (cordova-plugin-file) e avisa; no browser usa a âncora.
+  const onDownload = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    try {
+      const how = await downloadAttachment(attName || (isImage ? 'imagem' : 'ficheiro'), attUrl)
+      if (how === 'device') toast.success(t('msgs.savedDevice'))
+    } catch { toast.error(t('c.error')) }
+  }
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div id={`msg-${id}`} className={`group max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${mine ? 'bg-orange-600 text-white rounded-br-md' : 'bg-secondary rounded-bl-md'}`}>
@@ -164,11 +175,11 @@ function MsgBubble({ m, mine, isGroup, byId, whoOf, onReply }: {
           </button>
         )}
         {attUrl && (isImage ? (
-          <a href={attUrl} download={attName || undefined} target="_blank" rel="noreferrer" className="block mb-1">
+          <a href={attUrl} download={attName || undefined} target="_blank" rel="noreferrer" onClick={onDownload} className="block mb-1">
             <img src={attUrl} alt={attName || t('msgs.imageMessage', 'Imagem')} className="max-h-56 rounded-lg cursor-zoom-in" data-testid="msg-attachment-image" />
           </a>
         ) : (
-          <a href={attUrl} download={attName || 'ficheiro'} className={`mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 ${mine ? 'bg-white/10' : 'bg-background/70'}`} data-testid="msg-attachment-file">
+          <a href={attUrl} download={attName || 'ficheiro'} onClick={onDownload} className={`mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 ${mine ? 'bg-white/10' : 'bg-background/70'}`} data-testid="msg-attachment-file">
             <FileText className="w-4 h-4 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-medium truncate">{attName || t('msgs.fileMessage', 'Ficheiro')}</span>

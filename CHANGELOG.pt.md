@@ -1,3 +1,13 @@
+## [v2.94.0] — 2026-10-05
+
+### Adicionado / Melhorado
+- OVERLAY de arranque em página inteira até a base de dados responder (pedido do dono): logo da marca (object-contain, nunca esticado) + texto traduzido (boot.loading ×8 idiomas) + spinner; fade-out de 300 ms assim que a verificação de sessão termina; em rede lenta, após 4 s a mensagem muda para boot.slow — novo src/components/boot-overlay.tsx
+- ARRANQUE mais rápido (pedido do dono: «o site é um pouco lento»): cache de boot no sessionStorage — perfil e settings voltam INSTANTANEAMENTE nas visitas seguintes (TTL de 10 minutos) enquanto a rede revalida em fundo (stale-while-revalidate); o primeiro arranque continua a precisar da API, todos os outros pintam logo; o logout limpa a cache
+- Deep links `carsailms://` (pedido do dono): o pacote Android passa a registar o esquema personalizado (intent-filter injectado pelo cap-android-patch.mjs no AndroidManifest.xml, idempotente) E o https://carsailms.vercel.app; a navegação interna é tratada pelo novo src/lib/deep-links.ts (parser rigoroso: 13/13 testes de segurança — rejeita URLs externas embutidas e truques de duplo slash), com @capacitor/app v7 a ouvir appUrlOpen/getLaunchUrl; no lado PWA/web o `web+carsailms` fica registado no manifest (protocol_handlers → /?link=%s) e o ?link= é lido no arranque
+- Descarregar que funciona na app (pedido do dono): os anexos do chat (imagens + documentos, DM e grupos) passam a gravar no dispositivo via cordova-plugin-file (o WebView ignora o atributo download para data-URLs) e mostram «guardado no dispositivo»; no navegador mantém-se a âncora normal com download — ajudante partilhado src/lib/download-file.ts
+- Permissões esclarecidas: enviar documentos/imagens NÃO precisa de permissão Android — o clip do chat abre o seletor de ficheiros do sistema (SAF); a única permissão futura será notificações, quando as chaves Firebase forem adicionadas (painel já preparado na v2.93)
+- Imagem do splash CORRIGIDA (pedido do dono: esticada na vertical): o foreground do launcher tinha o logo a preencher TODO o canvas de 1024px, fora da zona segura do ícone adaptativo (66/108) — no Android 12+ o splash do sistema recorta/escala o ícone para o círculo (parece esticado). Agora o foreground é regenerado com o logo a 58% centrado (scripts/gen_splash_v294.py, fontes preservadas como assets/*-source.png), splash-port.png (1080×1920) e splash-land.png (1920×1080) dão a proporção certa a cada orientação, e o scaleType do plugin mudou de CENTER_CROP para FIT_CENTER (sem distorção, letterbox no fundo da marca)
+
 ## [v2.93.0] — 2026-10-04
 
 ### Adicionado / Melhorado

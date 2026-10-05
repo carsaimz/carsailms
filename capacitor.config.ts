@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
   appId: 'com.carsaimz.lms',
   appName: 'Carsai LMS',
   webDir: 'www',
-  version: '2.93.0',
+  version: '2.94.0',
   android: {
     allowMixedContent: false,
     backgroundColor: '#1c1917',
@@ -42,7 +42,10 @@ const config: CapacitorConfig = {
       backgroundColor: '#1c1917',
       androidSplashResourceName: 'splash',
       showSpinner: false,
-      androidScaleType: 'CENTER_CROP',
+      // v2.94.0: era CENTER_CROP — escala a preencher e CORTA a imagem em ecrãs
+      // altos (logo «esticado»). FIT_CENTER mantém a proporção e letterboxa no
+      // backgroundColor da marca; os drawables port/land têm já a proporção certa.
+      androidScaleType: 'FIT_CENTER',
     },
   },
 }
