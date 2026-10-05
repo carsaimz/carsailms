@@ -1,3 +1,9 @@
+## [v2.96.1] — 2026-10-06
+
+### Corrigido
+- O build de export da app (APK/desktop) partia desde a v2.93: a rota dinâmica /firebase-messaging-sw.js (lê as chaves Firebase da BD no servidor) usa force-dynamic, incompatível com o export estático (output: export) do build-app-export.mjs — «Failed to collect page data for /firebase-messaging-sw.js». A rota entrou agora na lista server-only MOVE_ASIDE do script (movida à parte durante o build e restaurada no fim, o mesmo padrão de /api, /b, /c, /t, robots, sitemap e proxy). O site/PWA continua a servir o SW normalmente pela Vercel; a app nativa usa FCM NATIVO (plugin Gradle google-services desde a v2.95), por isso nada se perde
+- Verificado localmente: node scripts/build-app-export.mjs passa de ponta a ponta outra vez (exit 0, UI completa, assets relativos + fetch shim + watchdog injectados)
+
 ## [v2.96.0] — 2026-10-06
 
 ### Corrigido / Melhorado

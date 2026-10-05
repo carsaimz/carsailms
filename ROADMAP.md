@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.96.1 — 2026-10-06
+- [x] Export build fixed: /firebase-messaging-sw.js added to MOVE_ASIDE (force-dynamic × output: export); verified end-to-end locally
+
 ### v2.96.0 — 2026-10-06
 - [x] Firebase gets its own TAB in Admin → Settings (was buried at the bottom of the Discord tab): 6 DB fields + origin badges + steps + dedicated Save button
 - [x] 1 i18n key ×8 languages (ad.tabFirebase), audit 0 missing

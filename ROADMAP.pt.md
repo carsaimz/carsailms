@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.96.1 — 2026-10-06
+- [x] Build de export corrigido: /firebase-messaging-sw.js entrou no MOVE_ASIDE (force-dynamic × output: export); verificado de ponta a ponta em local
+
 ### v2.96.0 — 2026-10-06
 - [x] Firebase ganha ABA PRÓPRIA em Admin → Definições (estava enterrado no fundo da aba Discord): 6 campos da BD + badges de origem + passos + botão Guardar dedicado
 - [x] 1 chave i18n ×8 idiomas (ad.tabFirebase), auditoria 0 em falta

@@ -84,6 +84,11 @@ const MOVE_ASIDE = [
   'src/app/robots.ts',
   'src/app/sitemap.ts',
   'src/proxy.ts',
+  // v2.96.1: o SW do FCM é gerado DINAMICAMENTE no servidor (lê fb_* da BD) —
+  // force-dynamic é incompatível com output:export («Failed to collect page data»);
+  // na app nativa o push é FCM nativo (google-services Gradle, v2.95), o SW só
+  // serve o site/PWA — onde a rota Vercel continua a servi-lo normalmente.
+  'src/app/firebase-messaging-sw.js',
 ]
 
 /** variante do catch-all para export estático (só a raiz; navegação via hash) */

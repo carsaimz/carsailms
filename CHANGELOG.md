@@ -1,3 +1,9 @@
+## [v2.96.1] — 2026-10-06
+
+### Fixed
+- APK/desktop export build broke since v2.93: the dynamic /firebase-messaging-sw.js route (reads Firebase keys from the DB on the server) uses force-dynamic, which is incompatible with the static export (output: export) used by build-app-export.mjs — «Failed to collect page data for /firebase-messaging-sw.js». The route is now in the script's MOVE_ASIDE server-only list (moved aside during the export build, restored afterwards, same pattern as /api, /b, /c, /t, robots, sitemap, proxy). The web/PWA site keeps serving the SW normally from Vercel; the native app uses NATIVE FCM (google-services Gradle plugin since v2.95), so nothing is lost
+- Verified locally: node scripts/build-app-export.mjs passes end-to-end again (exit 0, UI complete, relative assets + fetch shim + watchdog injected)
+
 ## [v2.96.0] — 2026-10-06
 
 ### Fixed / Improved

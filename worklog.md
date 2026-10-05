@@ -2794,3 +2794,19 @@ Stage Summary:
 - Admin → Definições mostra a aba «Firebase» com chama — os 6 campos da BD, badges de origem, guia e Guardar num sítio óbvio; nada muda no runtime (mesmos site_settings.fb_*, env fallback intacto)
 - Auditoria i18n 2.650 chaves / 0 em falta; CI qualificado localmente (tsc/lint/build)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+---
+Task ID: 116
+Agent: Super Z (main)
+Task: v2.96.1 — dono colou erro do build de export: «export const dynamic = "force-dynamic" on page "/firebase-messaging-sw.js" cannot be used with "output: export" → Failed to collect page data» (❌ next build (export) falhou / ♻️ Ficheiros server-only restaurados)
+
+Work Log:
+- CAUSA RAIZ: a rota src/app/firebase-messaging-sw.js (v2.93, SW do FCM gerado no servidor com as chaves fb_*) usa export const dynamic = 'force-dynamic' — incompatível com output:export que o scripts/build-app-export.mjs activa via NEXT_PUBLIC_APP_BUNDLE=1; o MOVE_ASIDE do script (server-only movidos à parte durante o export) cobria /api, /b, /c, /t, robots, sitemap e proxy, mas NÃO a rota nova → «Failed to collect page data for /firebase-messaging-sw.js» desde a v2.93 (o site Vercel nunca foi afectado — build standalone)
+- FIX (1 linha + comentário): 'src/app/firebase-messaging-sw.js' adicionada ao MOVE_ASIDE do build-app-export.mjs — mesmo padrão dos restantes server-only (renameSync para .app-build-tmp, restaurada no finally); justificado no comentário: a app nativa usa FCM NATIVO (plugin Gradle google-services, v2.95), o SW só serve o site/PWA
+- VERIFICAÇÃO REAL (reproduzi o caminho que partia): node scripts/build-app-export.mjs .export-test → EXIT 0, UI completa 5.7 MB, 4 html / 62 refs relativas, fetch shim + watchdog injectados, restauração completa (rota de volta em src/app, tmp limpo, out/ e .export-test apagados)
+- Verificação: tsc n/a (só .mjs); npm run lint EXIT 0 (4 avisos = baseline); npm run build OK pós-bump; docs script 2.ª execução SKIPa; bump 2.96.1 (versionCode 29610) via bump-version.mjs — 6 pontos; SEM schema novo
+- Lição: CADA rota handler nova em src/app FORA de /api tem de entrar no MOVE_ASIDE do export (ou ser exportável estático) — a v2.93 esqueceu-o e o erro só apareceu no workflow do APK (o CI do site não corre o export)
+
+Stage Summary:
+- Workflow do APK/desktop volta a funcionar: o export estático já não colide com a rota dinâmica do SW do FCM
+- Site/PWA sem alterações: /firebase-messaging-sw.js continua dinâmico na Vercel (lê fb_* da BD, 404 honesto sem chaves)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release
