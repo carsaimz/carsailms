@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.97.0 — 2026-10-06
+- [x] Push settings (VAPID + generator + FCM keys) moved into the Firebase tab — no longer buried in the Overview tab
+- [x] FCM HTTP v1 via service-account JSON (JWT RS256 in-process + OAuth2 token cache) — the current path for new Firebase projects; legacy key demoted to fallback
+- [x] Push status now counts VAPID / service account / legacy key; SENSITIVE list guards the service account
+- [x] 3 i18n keys ×8 languages, audit 0 missing
+
 ### v2.96.1 — 2026-10-06
 - [x] Export build fixed: /firebase-messaging-sw.js added to MOVE_ASIDE (force-dynamic × output: export); verified end-to-end locally
 

@@ -1,6 +1,10 @@
 // Carsai LMS — v2.51: envio push partilhado (Web Push VAPID + FCM legado)
 // Extraído de src/app/api/notifications/route.ts para ser reutilizável
 // pelos lembretes do calendário e pelo digest semanal (sem duplicar código).
+// v2.97: FCM HTTP v1 (conta de serviço) — a API legada foi descontinuada
+// pela Google para projectos novos (carsai-lms incluído); o caminho ACTUAL
+// para enviar push às apps nativas é o v1 com OAuth2 (JWT RS256).
+import crypto from 'node:crypto'
 import webpush from 'web-push'
 import { db } from '@/lib/server-db'
 
@@ -79,14 +83,85 @@ export async function getFcmServerKey(client: DbClient): Promise<string> {
   return process.env.FCM_SERVER_KEY || ''
 }
 
-/** Fan-out completo de push (VAPID + FCM) — usado pelos lembretes e digest. */
+/** v2.97: conta de serviço FCM da BD (site_settings.fcm_service_account — JSON
+ *  completo colado pelo admin no painel). NULL quando ausente/inválida. */
+export async function getFcmServiceAccount(client: DbClient): Promise<{ email: string; key: string; projectId: string } | null> {
+  try {
+    const s = await client.from('site_settings').select('value').eq('key', 'fcm_service_account').maybeSingle()
+    const raw = String((s.data as { value?: unknown } | null)?.value ?? '').trim()
+    if (!raw) return null
+    const j = JSON.parse(raw) as { client_email?: string; private_key?: string; project_id?: string }
+    if (!j.client_email || !j.private_key || !j.project_id) return null
+    return { email: String(j.client_email), key: String(j.private_key), projectId: String(j.project_id) }
+  } catch { return null }
+}
+
+/** cache do access token OAuth2 por conta de serviço (evita assinar JWT a cada envio) */
+const fcmTokenCache = new Map<string, { token: string; exp: number }>()
+
+/** JWT RS256 → access token do OAuth2 da Google (scope firebase.messaging). */
+async function fcmV1AccessToken(sa: { email: string; key: string }): Promise<string | null> {
+  const cached = fcmTokenCache.get(sa.email)
+  if (cached && cached.exp > Date.now() + 60_000) return cached.token
+  try {
+    const now = Math.floor(Date.now() / 1000)
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const input = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: sa.email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`
+    const signature = crypto.createSign('RSA-SHA256').update(input).sign(sa.key.replace(/\\n/g, '\n'), 'base64url')
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${input}.${signature}` }).toString(),
+    })
+    const j = (await res.json()) as { access_token?: string; expires_in?: number }
+    if (!res.ok || !j.access_token) return null
+    fcmTokenCache.set(sa.email, { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 })
+    return j.access_token
+  } catch { return null }
+}
+
+/** v2.97: envio push via FCM HTTP v1 (conta de serviço) para tokens das apps
+ *  nativas — o mesmo registo push_tokens provider=fcm serve legado e v1. */
+export async function sendPushFcmV1(client: DbClient, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
+  const sa = await getFcmServiceAccount(client)
+  if (!sa) return { sent: 0, failed: 0, status: 'fcm_not_configured' }
+  const token = await fcmV1AccessToken(sa)
+  if (!token) return { sent: 0, failed: 0, status: 'fcm_auth_failed' }
+  const { data } = await client.from('push_tokens').select('token').in('user_id', userIds).eq('provider', 'fcm')
+  const tokens = ((data || []) as Record<string, unknown>[]).map((r) => String(r.token))
+  let sent = 0, failed = 0
+  for (const t of tokens) {
+    try {
+      const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.projectId}/messages:send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: t, notification: { title, body }, data: { link } } }),
+      })
+      if (res.ok) sent++; else failed++
+    } catch { failed++ }
+  }
+  // 'sent' mesmo com 0 tokens: a configuração está válida (agregação trata como configurado)
+  return { sent, failed, status: 'sent' }
+}
+
+/** Fan-out completo de push (VAPID + FCM) — usado pelos lembretes e digest.
+ *  v2.97: FCM HTTP v1 (conta de serviço) tem prioridade; a chave legada fica
+ *  como fallback para quem ainda a tiver activa. */
 export async function sendPushAll(client: DbClient, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
   if (!userIds.length) return { sent: 0, failed: 0, status: 'no_recipients' }
   const web = await sendPushWeb(client, userIds, title, body, link)
-  const fcmKey = await getFcmServerKey(client)
-  if (fcmKey) {
-    const fcm = await sendPushFcm(client, fcmKey, userIds, title, body, link)
-    return { sent: web.sent + fcm.sent, failed: web.failed + fcm.failed, status: web.status === 'sent' || fcm.sent ? 'sent' : web.status }
+  let fcm = { sent: 0, failed: 0 }
+  let fcmStatus = 'fcm_not_configured'
+  const v1 = await sendPushFcmV1(client, userIds, title, body, link)
+  if (v1.status !== 'fcm_not_configured') {
+    fcm = v1
+    fcmStatus = v1.status
+  } else {
+    const fcmKey = await getFcmServerKey(client)
+    if (fcmKey) {
+      fcm = await sendPushFcm(client, fcmKey, userIds, title, body, link)
+      fcmStatus = 'sent'
+    }
   }
-  return web
+  return { sent: web.sent + fcm.sent, failed: web.failed + fcm.failed, status: web.status === 'sent' || fcmStatus === 'sent' ? 'sent' : web.status }
 }

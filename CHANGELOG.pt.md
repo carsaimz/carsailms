@@ -1,3 +1,12 @@
+## [v2.97.0] — 2026-10-06
+
+### Adicionado / Melhorado
+- O PUSH FICA CONFIGURÁVEL EM 2 CLIQUES — o dono perguntou «porque diz as notificações 'push não configurado'?»: a resposta era que as chaves do LADO DO SERVIDOR nunca foram coladas (o google-services.json só ensina a APP a RECEBER; o servidor precisa das dele para ENVIAR) e o bloco de configuração de push estava enterrado no meio da enorme aba «Visão geral» desde a v2.35. O bloco completo (VAPID pública/privada + gerador de 1 clique + chave FCM) MOVEU-SE para a aba Firebase — uma casa óbvia para tudo o que é push
+- FCM HTTP v1 (conta de serviço) acrescentado — o caminho ACTUAL da Google para projectos novos (a API legada de chave de servidor foi desligada para projectos como o carsai-lms): cola-se o JSON da conta de serviço na aba Firebase e os tokens das apps nativas (push_tokens provider=fcm) recebem push real via https://fcm.googleapis.com/v1/projects/<id>/messages:send, autenticado com JWT RS256 assinado no próprio servidor (node:crypto, zero dependências novas) com cache do access token OAuth2 (1 h)
+- Estado/avisos corrigidos: o compositor de notificações passa a considerar o push «configurado» quando existir VAPID pública OU conta de serviço OU chave legada (antes só a legada contava); a ordem de envio é VAPID (navegadores) + conta de serviço v1 (Android), com a chave legada como fallback
+- fcm_service_account guardado em site_settings e acrescentado à lista SENSITIVE (contém uma private_key — nunca sai do servidor, só admins)
+- i18n: 3 chaves novas ×8 idiomas (set.pushSaLabel/set.pushSaHint/set.pushFcmLegacyNote) — auditoria limpa: 2 653 chaves, 0 em falta
+
 ## [v2.96.1] — 2026-10-06
 
 ### Corrigido

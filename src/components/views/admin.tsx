@@ -1827,7 +1827,7 @@ export function NotificationsAdmin() {
       const s = (r.settings || {}) as Record<string, unknown>
       setCfg({
         smtp: Boolean(s.smtp_host || s.smtp_user),
-        pushKey: Boolean(s.push_fcm_key),
+        pushKey: Boolean(s.push_fcm_key || s.fcm_service_account || s.push_vapid_public),
         emailEnabled: s.notifications_email_enabled !== 'false',
       })
     }).catch(() => {})
@@ -2848,26 +2848,7 @@ export function SettingsAdmin() {
               </div>
             </div>
 
-            {/* v2.35: push Web (VAPID) + FCM — chaves geradas sem terminal */}
-            <div className="border-t pt-4 space-y-3" data-testid="push-settings">
-              <p className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-orange-500" /> {t('set.pushTitle')}</p>
-              <p className="text-xs text-muted-foreground">{t('set.pushHint')}</p>
-              <div><Label>{t('set.pushVapidPublic')}</Label>
-                <Input value={String(form.push_vapid_public || '')} onChange={(e) => upd('push_vapid_public', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="BEl62iLYg…" data-testid="set-push-vapid-public" />
-                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPublicHint')}</p></div>
-              <div><Label>{t('set.pushVapidPrivate')}</Label>
-                <Input type="password" value={String(form.push_vapid_private || '')} onChange={(e) => upd('push_vapid_private', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-vapid-private" />
-                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPrivateHint')}</p></div>
-              <div><Label>{t('set.pushFcmKey')}</Label>
-                <Input type="password" value={String(form.push_fcm_key || '')} onChange={(e) => upd('push_fcm_key', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-fcm" />
-                <p className="text-xs text-muted-foreground mt-1">{t('set.pushFcmHint')}</p></div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" disabled={pushBusy} onClick={() => void generateVapid()} data-testid="set-push-generate">
-                  {pushBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <KeyRound className="w-4 h-4 mr-1.5" />} {t('set.pushGenerate')}
-                </Button>
-                {pushStatus && <span className="text-xs text-muted-foreground">{pushStatus}</span>}
-              </div>
-            </div>
+            {/* v2.97: o bloco de push (VAPID/FCM/conta de serviço) moveu-se para a ABA FIREBASE — era invisível aqui no meio da Visão geral (relato do dono) */}
 
             {/* v2.34: taxas da plataforma (antes "comissões") */}
             <div className="border-t pt-4 space-y-3" data-testid="fee-settings">
@@ -3000,9 +2981,33 @@ export function SettingsAdmin() {
         </TabsContent>
 
         {/* v2.96: ABA FIREBASE — colar as chaves (BD site_settings.fb_*) + Guardar, sem redeploy */}
+        {/* v2.97: HUB DE PUSH — VAPID (navegador) + conta de serviço FCM v1 (Android) + chave legada */}
         <TabsContent value="firebase" className="mt-4">
           <div className="space-y-4" data-testid="firebase-settings">
             <FirebaseSection form={form} upd={upd} />
+            <div className="border-t pt-4 space-y-3" data-testid="push-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-orange-500" /> {t('set.pushTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.pushHint')}</p>
+              <div><Label>{t('set.pushVapidPublic')}</Label>
+                <Input value={String(form.push_vapid_public || '')} onChange={(e) => upd('push_vapid_public', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="BEl62iLYg…" data-testid="set-push-vapid-public" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPublicHint')}</p></div>
+              <div><Label>{t('set.pushVapidPrivate')}</Label>
+                <Input type="password" value={String(form.push_vapid_private || '')} onChange={(e) => upd('push_vapid_private', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-vapid-private" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushVapidPrivateHint')}</p></div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" size="sm" disabled={pushBusy} onClick={() => void generateVapid()} data-testid="set-push-generate">
+                  {pushBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <KeyRound className="w-4 h-4 mr-1.5" />} {t('set.pushGenerate')}
+                </Button>
+                {pushStatus && <span className="text-xs text-muted-foreground">{pushStatus}</span>}
+              </div>
+              {/* v2.97: conta de serviço FCM (HTTP v1) — caminho ACTUAL da Google para projectos novos */}
+              <div><Label>{t('set.pushSaLabel')}</Label>
+                <Textarea rows={5} value={String(form.fcm_service_account || '')} onChange={(e) => upd('fcm_service_account', e.target.value)} className="mt-1 font-mono text-[11px]" dir="ltr" placeholder={`{ "project_id": "carsai-lms", "client_email": "firebase-adminsdk-…@carsai-lms.iam.gserviceaccount.com", "private_key": "-----BEGIN PRIVATE KEY-----\\n…" }`} data-testid="set-push-sa" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushSaHint')}</p></div>
+              <div><Label>{t('set.pushFcmKey')}</Label>
+                <Input type="password" value={String(form.push_fcm_key || '')} onChange={(e) => upd('push_fcm_key', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-fcm" />
+                <p className="text-xs text-muted-foreground mt-1">{t('set.pushFcmHint')} {t('set.pushFcmLegacyNote')}</p></div>
+            </div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </div>
         </TabsContent>

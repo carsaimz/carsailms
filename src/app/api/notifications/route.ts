@@ -13,7 +13,7 @@ import { guard } from '@/lib/rate-limit'
 import { discordAnnouncement } from '@/lib/discord'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { MAIL, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
-import { sendPushWeb, sendPushFcm } from '@/lib/push-send' // v2.51: push partilhado (também usado por lembretes/digest)
+import { sendPushWeb, sendPushFcm, sendPushFcmV1 } from '@/lib/push-send' // v2.51/v2.97: push partilhado (também usado por lembretes/digest)
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -189,12 +189,20 @@ export async function POST(req: NextRequest) {
     if (wantPush) {
       const ids = capped.map((c) => rowByUser.get(c.id)).filter(Boolean) as string[]
       const web = await sendPushWeb(client, capped.map((c) => c.id), title, message, link || '')
-      const key = settings.push_fcm_key || process.env.FCM_SERVER_KEY || ''
+      // v2.97: FCM HTTP v1 (conta de serviço) primeiro — a API legada foi
+      // descontinuada pela Google para projectos novos; chave legada = fallback.
       let fcm = { sent: 0, failed: 0 }
       let fcmStatus = 'fcm_not_configured'
-      if (key) {
-        fcm = await sendPushFcm(client, key, capped.map((c) => c.id), title, message, link || '')
-        fcmStatus = 'sent'
+      const v1 = await sendPushFcmV1(client, capped.map((c) => c.id), title, message, link || '')
+      if (v1.status !== 'fcm_not_configured') {
+        fcm = v1
+        fcmStatus = v1.status
+      } else {
+        const key = settings.push_fcm_key || process.env.FCM_SERVER_KEY || ''
+        if (key) {
+          fcm = await sendPushFcm(client, key, capped.map((c) => c.id), title, message, link || '')
+          fcmStatus = 'sent'
+        }
       }
       push = {
         sent: web.sent + fcm.sent,

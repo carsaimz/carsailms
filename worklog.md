@@ -2810,3 +2810,22 @@ Stage Summary:
 - Workflow do APK/desktop volta a funcionar: o export estático já não colide com a rota dinâmica do SW do FCM
 - Site/PWA sem alterações: /firebase-messaging-sw.js continua dinâmico na Vercel (lê fb_* da BD, 404 honesto sem chaves)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+---
+Task ID: 117
+Agent: Super Z (main)
+Task: v2.97.0 — dono: «Agora push vai aceitar? Porquê nas notificações diz "push não configurado"? Continue com melhorias»
+
+Work Log:
+- RESPOSTA À PERGUNTA (raiz verdadeira): (1) o google-services.json que o dono colou configura a APP para RECEBER — o servidor precisa das CHAVES DELE para ENVIAR (VAPID para navegadores + chave de servidor FCM/conta de serviço para Android), e nenhuma estava na BD; (2) o bloco de push (VAPID + gerador + chave FCM, v2.35) estava ENTERRADO no meio da aba «Visão geral» — invisível na prática; o «push não configurado» vinha de cfg.pushKey = Boolean(s.push_fcm_key) no compositor de notificações (nf.pushHint) e do status fcm_not_configured da rota
+- ABA FIREBASE = HUB DE PUSH: o bloco push-settings (testids preservados: set-push-vapid-public/private, set-push-fcm, set-push-generate) moveu-se da Visão geral para a aba Firebase (antes de FirebaseSection e do Guardar); generateVapid/pushBusy/pushStatus continuam no escopo do componente pai — zero mudança de fluxo
+- FCM HTTP v1 (conta de serviço) — o caminho ACTUAL da Google (a API legada de server key está DESLIGADA para projectos novos como o carsai-lms): push-send.ts ganhou getFcmServiceAccount() (site_settings.fcm_service_account = JSON completo), fcmV1AccessToken() (JWT RS256 assinado com node:crypto — zero dependências novas — trocado por access token OAuth2 com cache de 1 h por conta) e sendPushFcmV1() (POST v1/projects/<id>/messages:send para os mesmos tokens provider=fcm); sendPushAll() e /api/notifications passam a usar v1 PRIMEIRO, chave legada como fallback; fcm_service_account na lista SENSITIVE (contém private_key — nunca sai do servidor)
+- ESTADO CORRIGIDO: cfg.pushKey = Boolean(push_fcm_key || fcm_service_account || push_vapid_public) — o painel de notificações deixa de dizer «não configurado» quando só a VAPID existe (push de navegador funciona só com VAPID)
+- i18n: scripts/insert-i18n-v2970.py — 3 chaves (set.pushSaLabel/pushSaHint/pushFcmLegacyNote) ×8, âncora set.pushFcmHint; ARMADILHA NOVA: idempotência por JANELA local de 250 chars falhou (os hint texts são maiores que a janela) → 2.ª corrida inseriu 7 DUPLICADOS; limpos com python (B+B→B, blocos idênticos adjacentes) e o script corrigido para check de BLOCO COMPLETO global (seguro porque os textos diferem por idioma) — 3.ª corrida SKIPa 8/8; auditoria: 2.653 chaves, 0 em falta
+- ARMADILHA DO SANITIZADOR (nova variante): o placeholder do textarea continha «-----BEGIN PRIVATE KEY-----» e o OUTPUT dos tools (echo do MultiEdit, grep, repr do python) mostrava [REDACTED:ssh_private_key] — o FICHEIRO estava intacto ('BEGIN PRIVATE' in s = True, subn=0); lição: confirmar SEMPRE com check no conteúdo real antes de «corrigir»
+- Verificação: tsc --noEmit 0; npm run lint EXIT 0 (4 avisos = baseline); npm run build OK ×2 (antes e depois do bump); docs script 2.ª execução SKIPa; bump 2.97.0 (versionCode 29700) — 6 pontos; SEM schema novo (site_settings aguenta novas chaves)
+
+Stage Summary:
+- Push configurável em 2 cliques: Configurações → Firebase → gerar VAPID (navegadores) e/ou colar conta de serviço JSON (Android via HTTP v1) → Guardar
+- O «push não configurado» do painel agora respeita VAPID/conta de serviço; ordem de envio v1 → legado
+- Explicado ao dono: google-services.json = receber; servidor envia com VAPID + conta de serviço (campos prontos na aba Firebase)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

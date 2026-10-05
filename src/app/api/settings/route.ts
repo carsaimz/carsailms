@@ -12,6 +12,8 @@ const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret'
   'push_fcm_key',
   // v2.35: chave privada VAPID (Web Push) nunca sai do servidor
   'push_vapid_private',
+  // v2.97: conta de serviço FCM (HTTP v1) contém uma private_key — nunca sai do servidor
+  'fcm_service_account',
   // v2.18: segredos dos provedores de pagamento nunca saem do servidor
   'pm_stripe_secret_key', 'pm_paypal_client_id_secret', 'pm_paypal_secret', 'pm_mpesa_api_key', 'pm_mpesa_public_key', 'pm_emola_api_key',
   // v2.38: webhook do Discord nunca sai do servidor (o convite é público)

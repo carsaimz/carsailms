@@ -1,3 +1,12 @@
+## [v2.97.0] — 2026-10-06
+
+### Added / Improved
+- PUSH IS NOW CONFIGURABLE IN 2 CLICKS — owner asked «why does notifications say push not configured?»: the answer was that the SERVER-side keys were never pasted (the google-services.json only teaches the APP to RECEIVE; the server needs its own keys to SEND) AND the push settings block was buried in the middle of the huge "Overview" tab since v2.35. The whole push block (VAPID public/private + one-click generator + FCM key) MOVED into the Firebase tab — one obvious home for everything push
+- FCM HTTP v1 (service account) added — the CURRENT Google path for new projects (the legacy server-key API is shut off for projects like carsai-lms): paste the service-account JSON in the Firebase tab and native-app push tokens (push_tokens provider=fcm) receive real push via https://fcm.googleapis.com/v1/projects/<id>/messages:send, authenticated with a JWT RS256 signed in-process (node:crypto, no new dependencies) with an OAuth2 access-token cache (1 h)
+- Status/hints fixed: the notifications composer now considers push "configured" when VAPID public OR service account OR legacy key exists (previously only the legacy key counted); sending order is VAPID (browsers) + service account v1 (Android), legacy key as fallback
+- fcm_service_account stored in site_settings, added to the SENSITIVE list (contains a private key — never leaves the server, admins only)
+- i18n: 3 new keys ×8 languages (set.pushSaLabel/set.pushSaHint/set.pushFcmLegacyNote) — audit clean: 2,653 keys, 0 missing
+
 ## [v2.96.1] — 2026-10-06
 
 ### Fixed

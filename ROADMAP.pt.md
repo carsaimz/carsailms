@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.97.0 — 2026-10-06
+- [x] Bloco de push (VAPID + gerador + chaves FCM) movido para a aba Firebase — deixou de estar enterrado na Visão geral
+- [x] FCM HTTP v1 via JSON de conta de serviço (JWT RS256 no próprio servidor + cache do token OAuth2) — o caminho actual para projectos Firebase novos; chave legada rebaixada a fallback
+- [x] Estado do push conta VAPID / conta de serviço / chave legada; lista SENSITIVE protege a conta de serviço
+- [x] 3 chaves i18n ×8 idiomas, auditoria 0 em falta
+
 ### v2.96.1 — 2026-10-06
 - [x] Build de export corrigido: /firebase-messaging-sw.js entrou no MOVE_ASIDE (force-dynamic × output: export); verificado de ponta a ponta em local
 
