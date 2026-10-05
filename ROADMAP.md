@@ -17,6 +17,13 @@
 
 ## ✅ Completed
 
+### v2.95.0 — 2026-10-06
+- [x] Firebase web config in the DATABASE (site_settings.fb_*): admin inputs + origin badges (DB/env/missing), works without redeploy, env fallback per field; shared resolver for SDK client + messaging SW
+- [x] FCM server key from the DB too (push_fcm_key, secret, never leaves the server) with FCM_SERVER_KEY fallback
+- [x] Generic social login: every provider activated in Supabase gets a button automatically (closed safe-list of 15; nothing to deploy)
+- [x] google-services.json in the repo (carsai-lms, com.carsailms + com.carsaimz.lms) + google-services Gradle plugin wired by cap-android-patch.mjs when the package matches
+- [x] 11 i18n keys ×8 languages (au.ssoWith + ad.fb*), audit 0 missing
+
 ### v2.94.0 — 2026-10-05
 - [x] Full-page boot overlay until the DB responds (logo + spinner + boot.loading ×8, boot.slow after 4 s, 300 ms fade-out)
 - [x] Instant repeat boots via sessionStorage cache (profile + settings, 10 min TTL, background revalidate)

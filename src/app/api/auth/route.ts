@@ -393,8 +393,18 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   // ── v2.20: provedores OAuth activados no Supabase (para os botões da autenticação) ──
+  // v2.95: devolve TODOS os providers que o Supabase reporta como activos
+  // (pedido do dono: «só quando activados») — o login social é sempre via
+  // Supabase third-party OAuth; os botões aparecem sozinhos quando o dono
+  // activa o provedor na consola. Lista fechada = chaves estranhas nunca passam.
   if (new URL(req.url).searchParams.get('providers')) {
-    const providers = { google: false, github: false }
+    const SAFE: Record<string, string> = {
+      google: 'Google', github: 'GitHub', facebook: 'Facebook', apple: 'Apple',
+      azure: 'Microsoft', gitlab: 'GitLab', bitbucket: 'Bitbucket', discord: 'Discord',
+      linkedin_oidc: 'LinkedIn', keycloak: 'Keycloak', twitter: 'X (Twitter)',
+      spotify: 'Spotify', twitch: 'Twitch', workos: 'WorkOS', figma: 'Figma',
+    }
+    const providers: Record<string, boolean> = {}
     if (SUPABASE_URL && SUPABASE_ANON_KEY) {
       try {
         const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
@@ -403,8 +413,9 @@ export async function GET(req: NextRequest) {
         })
         if (r.ok) {
           const s = (await r.json()) as { external?: Record<string, boolean> }
-          providers.google = !!s.external?.google
-          providers.github = !!s.external?.github
+          for (const [k, on] of Object.entries(s.external || {})) {
+            if (SAFE[k] && on === true) providers[k] = true
+          }
         }
       } catch { /* indisponível → botões escondidos */ }
     }

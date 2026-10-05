@@ -12,6 +12,13 @@
 
 ## ✅ Concluído / Completed
 
+### v2.95.0 — 2026-10-06
+- [x] Configuração web do Firebase na BASE DE DADOS (site_settings.fb_*): inputs no admin + badges de origem (BD/env/em falta), funciona sem redeploy, fallback por campo nas env; resolvedor partilhado pelo SDK cliente e pelo SW de mensagens
+- [x] Chave de servidor FCM também da BD (push_fcm_key, segredo, nunca sai do servidor) com fallback FCM_SERVER_KEY
+- [x] Login social genérico: cada provider activado no Supabase ganha botão sozinho (lista fechada de 15; nada para deployar)
+- [x] google-services.json no repo (carsai-lms, com.carsailms + com.carsaimz.lms) + plugin Gradle google-services ligado pelo cap-android-patch.mjs quando o pacote coincide
+- [x] 11 chaves i18n ×8 idiomas (au.ssoWith + ad.fb*), auditoria 0 em falta
+
 ### v2.94.0 — 2026-10-05
 - [x] Overlay de arranque em página inteira até a BD responder (logo + spinner + boot.loading ×8, boot.slow após 4 s, fade-out de 300 ms)
 - [x] Arranques seguintes instantâneos com cache no sessionStorage (perfil + settings, TTL 10 min, revalidação em fundo)

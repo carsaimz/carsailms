@@ -35,24 +35,67 @@ export function firebaseEnvStatus(): FirebaseEnvStatus {
   }
 }
 
+// ─── v2.95: configuração também na BASE DE DADOS (site_settings.fb_*) ──────
+// Pedido do dono: «Vapid e outras coisas vamos botar via banco de dados» —
+// o Admin cola as chaves em Admin → Definições e fica a funcionar SEM redeploy.
+// Ordem de resolução por campo: BD (fb_*) → env (NEXT_PUBLIC_FIREBASE_*).
+export interface FirebaseCfg {
+  apiKey: string
+  projectId: string
+  messagingSenderId: string
+  appId: string
+  vapidKey: string
+  storageBucket: string
+}
+
+let dbCfg: Partial<FirebaseCfg> = {}
+
+/** Chamado pelo store quando as settings chegam (e a cada revalidação). */
+export function setFirebaseDbConfig(s: Record<string, unknown> | null | undefined): void {
+  if (!s || typeof s !== 'object') return
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  dbCfg = {
+    apiKey: str(s.fb_apikey),
+    projectId: str(s.fb_project_id),
+    messagingSenderId: str(s.fb_sender_id),
+    appId: str(s.fb_app_id),
+    vapidKey: str(s.fb_vapid),
+    storageBucket: str(s.fb_storage_bucket),
+  }
+}
+
+/** Config efectiva: BD primeiro, env como fallback (campo a campo). */
+export function resolveFirebaseConfig(): FirebaseCfg {
+  const e = process.env
+  return {
+    apiKey: dbCfg.apiKey || e.NEXT_PUBLIC_FIREBASE_API_KEY || '',
+    projectId: dbCfg.projectId || e.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+    messagingSenderId: dbCfg.messagingSenderId || e.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+    appId: dbCfg.appId || e.NEXT_PUBLIC_FIREBASE_APP_ID || '',
+    vapidKey: dbCfg.vapidKey || e.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '',
+    storageBucket: dbCfg.storageBucket || e.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+  }
+}
+
 /** Completo para arrancar a app (4 chaves base). O VAPID só é exigido para FCM web push. */
 export function isFirebaseConfigured(): boolean {
-  const s = firebaseEnvStatus()
-  return s.apiKey && s.projectId && s.messagingSenderId && s.appId
+  const c = resolveFirebaseConfig()
+  return !!(c.apiKey && c.projectId && c.messagingSenderId && c.appId)
 }
 
 /** App Firebase inicializada (lazy — só carrega o SDK se configurado). */
 export async function getFirebaseApp(): Promise<import('firebase/app').FirebaseApp | null> {
   if (typeof window === 'undefined' || !isFirebaseConfigured()) return null
+  const c = resolveFirebaseConfig()
   try {
     const { initializeApp, getApps, getApp } = await import('firebase/app')
     return getApps().length ? getApp() : initializeApp({
-      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY as string,
-      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || `${(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID as string || '')}.firebaseapp.com`,
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID as string,
-      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID as string,
-      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID as string,
-      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || undefined,
+      apiKey: c.apiKey,
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || `${c.projectId}.firebaseapp.com`,
+      projectId: c.projectId,
+      messagingSenderId: c.messagingSenderId,
+      appId: c.appId,
+      storageBucket: c.storageBucket || undefined,
     })
   } catch (err) {
     console.warn('[firebase] init falhou (chaves inválidas?):', err)
@@ -79,7 +122,8 @@ export async function requestFcmToken(): Promise<string | null> {
     if (!reg) return null
     const perm = await Notification.requestPermission()
     if (perm !== 'granted') return null
-    const vapid = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY
+    // v2.95: VAPID da BD (fb_vapid) com fallback para env — nunca mais redeploy
+    const vapid = resolveFirebaseConfig().vapidKey
     return await getToken(getMessaging(app), {
       vapidKey: vapid || undefined,
       serviceWorkerRegistration: reg,

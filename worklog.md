@@ -2753,3 +2753,28 @@ Stage Summary:
 - Anexos do chat (imagens e documentos) descarregam no APK («guardado no dispositivo») e no browser
 - Enviar documentos/imagens nunca precisou de permissão: 📎 no chat → seletor do sistema; notificações fica para quando as chaves Firebase chegarem
 - Splash do APK deixa de esticar: logo na zona segura do ícone adaptativo + FIT_CENTER + drawables port/land com proporção certa (efeito visível no PRÓXIMO rebuild do APK)
+
+---
+Task ID: 114
+Agent: Super Z (main)
+Task: v2.95.0 — o dono trouxe a config Firebase (google-services.json: projecto carsai-lms, apps com.carsailms + com.carsaimz.lms) e decidiu: «Sobre login social, será via Supabase (third-party Oauth), só quando activados · Vapid e outras coisas vamos botar via banco de dados»
+
+Work Log:
+- FIREBASE NA BD (pedido explícito): site_settings.fb_* — fb_apikey, fb_project_id, fb_sender_id, fb_app_id, fb_vapid, fb_storage_bucket (PÚBLICAS por natureza; nomes SEM api_key/_pk/secret de propósito porque a rota /api/settings tira chaves que parecem segredos de não-admins e estas têm de chegar ao cliente); PUBLIC_DEFAULTS na settings/route.ts
+- RESOLVEDOR (src/lib/firebase.ts): setFirebaseDbConfig() chamado pelo loadSettings do store (cache E rede — o FCM arranca já com a config da cache) + resolveFirebaseConfig() = BD primeiro, env NEXT_PUBLIC_FIREBASE_* campo a campo como fallback; isFirebaseConfigured/getFirebaseApp/requestFcmToken passam a usar a config resolvida; import dinâmico mantém bundle zero sem chaves
+- SW DO FCM (/firebase-messaging-sw.js): lê fb_* de site_settings no SERVIDOR (try/catch → env); 404 honesto quando nem BD nem env têm as 4 chaves base
+- FCM SERVER KEY: push-send.ts getFcmServerKey() lê push_fcm_key da BD (SENSITIVE — nunca sai do servidor) com fallback FCM_SERVER_KEY; par VAPID web-push já era da BD desde a v2.35 (nada a fazer)
+- ADMIN → DEFINIÇÕES → FIREBASE: FirebaseSection reescrita (form/upd props) — 6 inputs (placeholders reais: carsai-lms, 33259620207, AIzaSy…, 1:…:web:…, BB…, carsai-lms.firebasestorage.app) + badge por campo (ad.fbViaDb/ad.fbViaEnv/ad.fbMissing) + testids firebase-db-<chave>; nota honesta ad.fbWebNote (App ID WEB vem de app Web na consola — google-services.json só traz Android); guarda pelo botão Guardar já existente do tab
+- LOGIN SOCIAL GENÉRICO («só quando activados»): /api/auth?providers=1 devolve TODOS os external.*=true do Supabase filtrados por lista fechada de 15 (google, github, facebook, apple, azure, gitlab, bitbucket, discord, linkedin_oidc, keycloak, twitter, spotify, twitch, workos, figma); client.ts authProviders() → {providers: Record<string,boolean>, authorize_base}; public.tsx AuthPage com OAUTH_PROVIDERS (ordem/nome/ícone — GoogleIcon/GithubIcon SVG, Linkedin/Twitter/Facebook lucide, Globe para o resto) + oauthProviders() que mantém labels traduzidas v2.20 para google/github e «Continuar com <Nome>» (au.ssoWith) para os restantes; testids auth-google/auth-github preservados + auth-oauth-<provider> novos; startOAuth/startAppOAuth aceitam provider:string — os fluxos de retorno (fragmento → action=oauth; ponte InAppBrowser) já eram agnósticos, ZERO mudanças
+- GOOGLE-SERVICES.JSON no raiz do repo (JSON válido verificado); cap-android-patch.mjs passo 2.6: copia para android/app/ + liga plugin Gradle google-services 4.4.2 (classpath no build.gradle do projecto + apply plugin após o último apply da app) SÓ quando applicationId ∈ package_names do JSON (com.carsaimz.lms coincide com o appId do capacitor.config.ts) — idempotente, defensivo, sem build breaks
+- i18n: scripts/insert-i18n-v2950.py — 11 chaves ×8 = 88 entradas, âncora u.notFound com procura em avanço, idempotência POR BLOCO (2.ª corrida: 8 SKIP); auditoria scripts/i18n-audit.mjs: 2.649 chaves, 0 em falta; ad.fbOk ficou órfã (definida, não usada — inofensivo, não se apaga para não partir 8 dicts)
+- docs: scripts/patch-firebase-docs-v295.py (FIREBASE-GUIA.md/GUIDE.md: secção v2.95 com onde colar, segurança, App ID web ≠ Android, APK plug-and-play, social login Supabase) + scripts/insert-v2950-docs.py (CHANGELOG ×2 + ROADMAP ×2, âncoras v2.94.0); ambos SKIPam na 2.ª execução
+- bump 2.95.0 (versionCode 29500) via bump-version.mjs — 6 pontos; SEM schema novo (fb_* em site_settings = sem migration — «Reparar schema» NÃO é preciso)
+- Verificação: tsc --noEmit 0; npm run lint EXIT 0 (4 avisos = baseline); npm run build OK ×2 (antes e depois do bump; /firebase-messaging-sw.js continua dinâmica)
+- NOTA para o dono: falta SÓ o App ID WEB (consola Firebase → registar app Web </> → copiar 1:33259620207:web:xxx) e a VAPID pública (Cloud Messaging → Web Push certificates) — colar ambos em Admin → Definições → Firebase + Guardar; depois activar os providers OAuth na consola SUPABASE (Authentication → Providers) e os botões aparecem sozinhos
+
+Stage Summary:
+- As chaves Firebase (e a VAPID do FCM) colam-se agora no painel admin e ficam gravadas na base de dados — funcionam SEM redeploy; env continua como fallback campo a campo
+- O login social é automático: activar o provedor no Supabase → botão aparece na autenticação (15 providers suportados); desactivar → desaparece
+- google-services.json no repo + plugin Gradle ligado no build Android quando o pacote coincide — FCM nativo plug-and-play no próximo APK
+- Sem schema novo; i18n 0 lacunas; CI verde (lint 0 errors)

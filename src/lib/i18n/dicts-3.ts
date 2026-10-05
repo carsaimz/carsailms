@@ -1859,6 +1859,19 @@ export const SW: Dict = {
   'boot.slow': 'Bado inapakia… mtandao unaonekana mwende.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'Faili imehifadhiwa kwenye kifaa',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Endelea na',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'Ufunguo wa API (wavuti)',
+  'ad.fbFProject': 'Kitambulisho cha mradi',
+  'ad.fbFSender': 'Kitambulisho cha mtumaji (messaging)',
+  'ad.fbFApp': 'Kitambulisho cha programu (wavuti)',
+  'ad.fbFVapid': 'VAPID (Web Push ya FCM)',
+  'ad.fbFBucket': 'Sehemu ya hifadhi (hiari)',
+  'ad.fbViaDb': 'Hifadhidata',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'Funguo za wavuti za Firebase ni ZA UMMA kwa asili (vitambulisho, si siri). Kitambulisho cha programu hapa ni cha programu ya WAVUTI katika console ya Firebase — google-services.json ina programu za Android pekee.',
+  'ad.fbDbHint': 'Hifadhi Mipangilio kuandika kwenye hifadhidata — hufanya kazi mara moja, bila redeploy. Sehemu tupu zinatumia vigezo vya mazingira (Vercel), zikiwepo.',
 'u.notFound': 'Wasifu haupatikani',
   'u.viewProfile': 'Tazama wasifu',
   'ad.fbTitle': 'Firebase (arifa za push na uchambuzi)',
@@ -4144,6 +4157,19 @@ export const ZH: Dict = {
   'boot.slow': '仍在加载…网络似乎较慢。',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': '文件已保存到设备',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': '继续使用',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'API 密钥（Web）',
+  'ad.fbFProject': '项目 ID',
+  'ad.fbFSender': '发送者 ID（Messaging）',
+  'ad.fbFApp': '应用 ID（Web）',
+  'ad.fbFVapid': 'VAPID（FCM 网页推送）',
+  'ad.fbFBucket': '存储桶（可选）',
+  'ad.fbViaDb': '数据库',
+  'ad.fbViaEnv': '环境变量',
+  'ad.fbWebNote': 'Firebase 网络密钥本质上是公开的（是标识符而非机密）。这里的 App ID 来自 Firebase 控制台中的 Web 应用——google-services.json 只包含 Android 应用。',
+  'ad.fbDbHint': '保存设置即可写入数据库——立即生效，无需重新部署。留空的字段将回退使用环境变量（Vercel，如已设置）。',
 'u.notFound': '未找到个人资料',
   'u.since': '加入于',
   'u.courses': '已报名课程',

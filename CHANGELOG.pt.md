@@ -1,3 +1,13 @@
+## [v2.95.0] — 2026-10-06
+
+### Adicionado / Melhorado
+- A configuração Firebase passa a viver na BASE DE DADOS (pedido do dono: «Vapid e outras coisas vamos botar via banco de dados»): novos campos em Admin → Definições → Discord/Firebase (fb_apikey, fb_project_id, fb_sender_id, fb_app_id, fb_vapid, fb_storage_bucket) gravam no site_settings com o botão Guardar habitual e funcionam SEM redeploy; as env vars NEXT_PUBLIC_FIREBASE_* continuam como fallback campo a campo — novo resolvedor em src/lib/firebase.ts (BD primeiro, env depois) partilhado pelo SDK cliente e pelo /firebase-messaging-sw.js dinâmico
+- A chave de servidor FCM legada também vem da base de dados (site_settings.push_fcm_key — continua na lista SENSITIVE, nunca sai do servidor) com fallback para a env FCM_SERVER_KEY (src/lib/push-send.ts); o par VAPID do Web Push já vinha da BD desde a v2.35
+- O login social fica GENÉRICO (pedido do dono: «login social via Supabase third-party OAuth, só quando activados»): o /api/auth?providers=1 devolve TODOS os providers activados na consola Supabase e a página de autenticação desenha um botão para cada, sozinho — Google, GitHub, Facebook, Apple, Microsoft, Discord, LinkedIn, GitLab, Bitbucket, Keycloak, X, Spotify, Twitch, WorkOS, Figma (lista fechada; chaves desconhecidas nunca passam). Activar no Supabase → o botão aparece; desactivar → desaparece; zero deploys. Os fluxos de retorno (fragmento web → /api/auth action=oauth; ponte InAppBrowser na app) já eram agnósticos de provider
+- google-services.json no raiz do repo (projecto carsai-lms — apps com.carsailms + com.carsaimz.lms); o cap-android-patch.mjs copia-o para o build Android e liga o plugin Gradle google-services (4.4.2) SÓ quando o applicationId do APK existe no JSON (idempotente e defensivo) — o FCM nativo fica plug-and-play no próximo APK
+- Painel Firebase do admin reescrito: inputs para os 6 campos da BD, badges de origem por campo (BD / env / em falta) e uma nota honesta: o App ID WEB vem de uma app Web na consola Firebase (o google-services.json só traz apps Android)
+- i18n: 11 chaves novas ×8 idiomas (au.ssoWith + ad.fbFApi/fbFProject/fbFSender/fbFApp/fbFVapid/fbFBucket/fbViaDb/fbViaEnv/fbWebNote/fbDbHint) — auditoria limpa: 2 649 chaves, 0 em falta
+
 ## [v2.94.0] — 2026-10-05
 
 ### Adicionado / Melhorado

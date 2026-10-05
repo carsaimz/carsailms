@@ -1859,6 +1859,19 @@ export const FR: Dict = {
   'boot.slow': 'Toujours en chargement… le réseau semble lent.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'Fichier enregistré sur l’appareil',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Continuer avec',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'Clé d’API (web)',
+  'ad.fbFProject': 'ID du projet',
+  'ad.fbFSender': 'ID de l’expéditeur (messaging)',
+  'ad.fbFApp': 'ID de l’application (web)',
+  'ad.fbFVapid': 'VAPID (Web Push du FCM)',
+  'ad.fbFBucket': 'Bucket de stockage (optionnel)',
+  'ad.fbViaDb': 'BD',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'Les clés web Firebase sont PUBLIQUES par nature (identifiants, pas des secrets). L’App ID ici est celui de l’app WEB de la console Firebase — le google-services.json ne contient que les apps Android.',
+  'ad.fbDbHint': 'Enregistrez les Paramètres pour écrire dans la base de données — fonctionne immédiatement, sans redéploiement. Les champs vides retombent sur les variables d’environnement (Vercel), si définies.',
 'u.notFound': 'Profil introuvable',
   'u.viewProfile': 'Voir le profil',
   'ad.fbTitle': 'Firebase (notifications push et analytique)',
@@ -4144,6 +4157,19 @@ export const DE: Dict = {
   'boot.slow': 'Lädt noch … das Netzwerk wirkt langsam.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'Datei auf dem Gerät gespeichert',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Weiter mit',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'API-Schlüssel (Web)',
+  'ad.fbFProject': 'Projekt-ID',
+  'ad.fbFSender': 'Absender-ID (Messaging)',
+  'ad.fbFApp': 'App-ID (Web)',
+  'ad.fbFVapid': 'VAPID (Web-Push von FCM)',
+  'ad.fbFBucket': 'Storage-Bucket (optional)',
+  'ad.fbViaDb': 'DB',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'Firebase-Web-Keys sind von Natur aus ÖFFENTLICH (Kennungen, keine Geheimnisse). Die App-ID hier stammt aus der WEB-App der Firebase-Konsole — die google-services.json enthält nur die Android-Apps.',
+  'ad.fbDbHint': 'Speichere die Einstellungen, um in die Datenbank zu schreiben — wirkt sofort, ohne Redeploy. Leere Felder greifen auf Umgebungsvariablen (Vercel) zurück, falls gesetzt.',
 'u.notFound': 'Profil nicht gefunden',
   'u.since': 'Mitglied seit',
   'u.courses': 'Belegte Kurse',
@@ -6418,6 +6444,19 @@ export const AR: Dict = {
   'boot.slow': 'لا يزال التحميل جارياً… تبدو الشبكة بطيئة.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'تم حفظ الملف على الجهاز',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'المتابعة باستخدام',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'مفتاح API (الويب)',
+  'ad.fbFProject': 'معرّف المشروع',
+  'ad.fbFSender': 'معرّف المرسل (messaging)',
+  'ad.fbFApp': 'معرّف التطبيق (الويب)',
+  'ad.fbFVapid': 'VAPID (إشعارات الويب من FCM)',
+  'ad.fbFBucket': 'حافظة التخزين (اختياري)',
+  'ad.fbViaDb': 'قاعدة البيانات',
+  'ad.fbViaEnv': 'متغيرات البيئة',
+  'ad.fbWebNote': 'مفاتيح الويب في Firebase عامة بطبيعتها (معرّفات وليست أسراراً). معرّف التطبيق هنا هو الخاص بتطبيق الويب في لوحة Firebase — ملف google-services.json يخص تطبيقات أندرويد فقط.',
+  'ad.fbDbHint': 'احفظ الإعدادات للكتابة في قاعدة البيانات — يعمل فوراً دون إعادة نشر. الحقول الفارغة ترجع إلى متغيرات البيئة (Vercel) إن وُجدت.',
 'u.notFound': 'الملف الشخصي غير موجود',
   'u.since': 'عضو منذ',
   'u.courses': 'الدورات المسجل فيها',

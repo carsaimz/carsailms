@@ -88,14 +88,16 @@ export const api = {
     if (APP_BUNDLE && action === 'logout') setAppSession(null) // v2.27: limpa a sessão local da app
     return post<AuthResponse>('/api/auth', { action, ...payload })
   },
-  /** v2.20: provedores OAuth activados no Supabase (Google/GitHub) — botões só aparecem quando activos
+  /** v2.20: provedores OAuth activados no Supabase — botões só aparecem quando activos
+   *  v2.95: devolve TODOS os activos (Google, GitHub, Facebook, Apple… via Supabase
+   *  third-party OAuth; «só quando activados» = automático pela consola Supabase)
    *  v2.27: authorize_base permite iniciar o fluxo na app nativa (bundle sem env) */
-  authProviders: async (): Promise<{ google: boolean; github: boolean; authorize_base?: string }> => {
+  authProviders: async (): Promise<{ providers: Record<string, boolean>; authorize_base: string }> => {
     try {
       const r = await fetch(apiUrl('/api/auth?providers=1'), { headers: authHeaders() })
-      const j = (await r.json()) as { providers?: { google: boolean; github: boolean }; authorize_base?: string }
-      return { ...(j.providers || { google: false, github: false }), authorize_base: j.authorize_base || '' }
-    } catch { return { google: false, github: false, authorize_base: '' } }
+      const j = (await r.json()) as { providers?: Record<string, boolean>; authorize_base?: string }
+      return { providers: j.providers || {}, authorize_base: j.authorize_base || '' }
+    } catch { return { providers: {}, authorize_base: '' } }
   },
   me: async () => {
     const r = await fetch(apiUrl('/api/auth'), { headers: authHeaders() })

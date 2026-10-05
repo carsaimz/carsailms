@@ -1945,6 +1945,19 @@ export const PT: Dict = {
   'boot.slow': 'Ainda a carregar… a rede parece lenta.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'Ficheiro guardado no dispositivo',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Continuar com',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'Chave de API (web)',
+  'ad.fbFProject': 'ID do projecto',
+  'ad.fbFSender': 'ID do remetente (messaging)',
+  'ad.fbFApp': 'ID da aplicação (web)',
+  'ad.fbFVapid': 'VAPID (Web Push do FCM)',
+  'ad.fbFBucket': 'Storage bucket (opcional)',
+  'ad.fbViaDb': 'BD',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'As chaves web do Firebase são PÚBLICAS por natureza (identificadores, não segredos). O App ID aqui é o da app WEB da consola Firebase — o google-services.json só traz as apps Android.',
+  'ad.fbDbHint': 'Guarda as Definições para gravar na base de dados — funciona logo, sem redeploy. Campos vazios caem nas variáveis de ambiente (Vercel), se existirem.',
 'u.notFound': 'Perfil não encontrado',
   'u.viewProfile': 'Ver perfil',
   'ad.fbTitle': 'Firebase (notificações push e analítica)',
@@ -4172,6 +4185,19 @@ export const EN: Dict = {
   'boot.slow': 'Still loading… the network seems slow.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'File saved to device',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Continue with',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'API key (web)',
+  'ad.fbFProject': 'Project ID',
+  'ad.fbFSender': 'Sender ID (messaging)',
+  'ad.fbFApp': 'App ID (web)',
+  'ad.fbFVapid': 'VAPID (FCM web push)',
+  'ad.fbFBucket': 'Storage bucket (optional)',
+  'ad.fbViaDb': 'DB',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'Firebase web keys are PUBLIC by design (identifiers, not secrets). The App ID here is the WEB app’s from the Firebase console — google-services.json only carries the Android apps.',
+  'ad.fbDbHint': 'Save Settings to write to the database — works immediately, no redeploy needed. Empty fields fall back to environment variables (Vercel), if set.',
 'u.notFound': 'Profile not found',
   'u.since': 'Member since',
   'u.courses': 'Enrolled courses',
@@ -6442,6 +6468,19 @@ export const ES: Dict = {
   'boot.slow': 'Todavía cargando… la red parece lenta.',
   // v2.94.0: anexo gravado nativamente na app (cordova-plugin-file)
   'msgs.savedDevice': 'Archivo guardado en el dispositivo',
+  // v2.95: OAuth genérico — «Continuar com <Provider>» (só providers activos no Supabase)
+  'au.ssoWith': 'Continuar con',
+  // v2.95: Firebase NA BASE DE DADOS (site_settings.fb_*) — colar + guardar, sem redeploy
+  'ad.fbFApi': 'Clave de API (web)',
+  'ad.fbFProject': 'ID del proyecto',
+  'ad.fbFSender': 'ID del remitente (messaging)',
+  'ad.fbFApp': 'ID de la aplicación (web)',
+  'ad.fbFVapid': 'VAPID (Web Push de FCM)',
+  'ad.fbFBucket': 'Storage bucket (opcional)',
+  'ad.fbViaDb': 'BD',
+  'ad.fbViaEnv': 'env',
+  'ad.fbWebNote': 'Las claves web de Firebase son PÚBLICAS por naturaleza (identificadores, no secretos). El App ID aquí es el de la app WEB de la consola Firebase — el google-services.json sólo trae las apps Android.',
+  'ad.fbDbHint': 'Guarda las Definiciones para grabar en la base de datos — funciona de inmediato, sin redeploy. Los campos vacíos usan las variables de entorno (Vercel), si existen.',
 'u.notFound': 'Perfil no encontrado',
   'u.since': 'Miembro desde',
   'u.courses': 'Cursos inscritos',

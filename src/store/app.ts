@@ -4,6 +4,7 @@
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
 import { APP_BUNDLE } from '@/lib/app-shell'
+import { setFirebaseDbConfig } from '@/lib/firebase'
 import type { MyCosmetics } from '@/lib/types'
 
 export interface Route {
@@ -167,11 +168,15 @@ export const useApp = create<AppState>((set, get) => ({
   loadSettings: async () => {
     // v2.94.0: mesmos padrão cache+revalida do loadSession (10 min)
     const cached = readCache<Record<string, unknown>>(BOOT_SETTINGS_KEY, SETTINGS_TTL)
-    if (cached.hit) set({ settings: cached.v || {}, settingsLoaded: true })
+    if (cached.hit) {
+      set({ settings: cached.v || {}, settingsLoaded: true })
+      setFirebaseDbConfig(cached.v) // v2.95: FCM pode arrancar já com a config da cache
+    }
     try {
       const res = await api.settings()
       writeCache(BOOT_SETTINGS_KEY, res.settings || {})
       set({ settings: res.settings || {}, settingsLoaded: true })
+      setFirebaseDbConfig(res.settings) // v2.95: fb_* da BD (VAPID etc. sem redeploy)
     } catch {
       set({ settingsLoaded: true })
     }

@@ -51,6 +51,13 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   discord_invite_url: '',
   // v2.44: scripts de terceiros (Google Analytics/Tag, Firebase…) injectados no <head>
   custom_head_html: '',
+  // v2.95: configuração web do Firebase (FCM) na BD — pública por natureza
+  // (as chaves NEXT_PUBLIC do Firebase são identificadores, não segredos).
+  // Nomes sem «api_key»/«_pk»/«secret» de propósito: a rota tira chaves que
+  // parecem segredos, e estas NÃO são segredos — precisam de chegar ao cliente.
+  // Ordem de resolução: BD → env NEXT_PUBLIC_FIREBASE_* (src/lib/firebase.ts).
+  fb_apikey: '', fb_project_id: '', fb_sender_id: '', fb_app_id: '',
+  fb_storage_bucket: '', fb_vapid: '',
 }
 
 async function isAdminUser() {

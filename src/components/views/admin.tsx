@@ -2994,8 +2994,8 @@ export function SettingsAdmin() {
             <DiscordTestBox webhook={String(form.discord_webhook_url || '')} />
             {/* v2.85: bot integrado — comandos /lms respondem directamente do site */}
             <DiscordBotSection form={form} upd={upd} siteUrl={siteUrl} />
-            {/* v2.93: Firebase pronto a activar — colar as chaves e fica verde */}
-            <FirebaseSection />
+            {/* v2.93: Firebase pronto a activar · v2.95: chaves na BD (sem redeploy) */}
+            <FirebaseSection form={form} upd={upd} />
           </CardContent></Card>
         </TabsContent>
 
@@ -3194,32 +3194,52 @@ function DiscordTestBox({ webhook }: { webhook: string }) {
 // O admin cola Application ID + Chave pública + Token (dev portal do Discord),
 // guarda, clica «Registar comandos /lms» e cola a URL do endpoint no portal.
 // v2.93: Firebase PREPARADO (plug-and-play) - estado REAL das chaves no cliente.
-// O dono cola as chaves (Vercel env vars / .env.local + redeploy) e o painel
-// passa a tudo verde sem novo deploy de codigo. Guia: docs/FIREBASE-GUIA.md.
-function FirebaseSection() {
+// v2.95: as chaves vivem NA BASE DE DADOS (site_settings.fb_*) — o dono cola-as
+// AQUI (Admin → Definições → Discord/Firebase) e guarda: funciona sem redeploy.
+// Guia: docs/FIREBASE-GUIA.md.
+function FirebaseSection({ form, upd }: { form: Record<string, unknown>; upd: (k: string, v: unknown) => void }) {
   const { t } = useI18n()
-  const st = firebaseEnvStatus()
-  const vars: { k: keyof ReturnType<typeof firebaseEnvStatus>; label: string }[] = [
-    { k: 'apiKey', label: 'NEXT_PUBLIC_FIREBASE_API_KEY' },
-    { k: 'projectId', label: 'NEXT_PUBLIC_FIREBASE_PROJECT_ID' },
-    { k: 'messagingSenderId', label: 'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID' },
-    { k: 'appId', label: 'NEXT_PUBLIC_FIREBASE_APP_ID' },
-    { k: 'vapidKey', label: 'NEXT_PUBLIC_FIREBASE_VAPID_KEY' },
+  const env = firebaseEnvStatus()
+  // v2.95: configuração NA BASE DE DADOS (site_settings.fb_*) — o dono pediu
+  // «Vapid e outras coisas vamos botar via banco de dados». Colar aqui + guardar
+  // = funciona sem redeploy; as env vars continuam como fallback.
+  const fields: { k: string; label: string; ph: string; env: keyof ReturnType<typeof firebaseEnvStatus> }[] = [
+    { k: 'fb_apikey', label: t('ad.fbFApi'), ph: 'AIzaSy…', env: 'apiKey' },
+    { k: 'fb_project_id', label: t('ad.fbFProject'), ph: 'carsai-lms', env: 'projectId' },
+    { k: 'fb_sender_id', label: t('ad.fbFSender'), ph: '33259620207', env: 'messagingSenderId' },
+    { k: 'fb_app_id', label: t('ad.fbFApp'), ph: '1:33259…:web:…', env: 'appId' },
+    { k: 'fb_vapid', label: t('ad.fbFVapid'), ph: 'BB…', env: 'vapidKey' },
+    { k: 'fb_storage_bucket', label: t('ad.fbFBucket'), ph: 'carsai-lms.firebasestorage.app', env: 'projectId' },
   ]
+  const dbVal = (k: string) => String(form[k] ?? '').trim()
   return (
     <div className="rounded-xl border bg-muted/30 p-4 space-y-3" data-testid="firebase-status">
       <p className="text-sm font-semibold flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-600" /> {t('ad.fbTitle')}</p>
       <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.fbDesc')}</p>
       <div className="grid gap-1.5">
-        {vars.map((v) => (
-          <div key={v.k} className="flex items-center justify-between gap-2 rounded-lg border bg-background/60 px-2.5 py-1.5">
-            <code className="text-[10px] sm:text-xs truncate" dir="ltr">{v.label}</code>
-            <span className={`text-[10px] font-semibold shrink-0 px-1.5 py-0.5 rounded-full ${st[v.k] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-500'}`}>
-              {st[v.k] ? t('ad.fbOk') : t('ad.fbMissing')}
-            </span>
-          </div>
-        ))}
+        {fields.map((f) => {
+          const inDb = !!dbVal(f.k)
+          const viaEnv = !inDb && env[f.env]
+          return (
+            <div key={f.k}>
+              <Label className="text-xs">{f.label}</Label>
+              <Input value={dbVal(f.k)} onChange={(e) => upd(f.k, e.target.value)} className="mt-1" placeholder={f.ph} dir="ltr" autoComplete="off" />
+              <div className="flex items-center gap-1.5 mt-1">
+                {inDb ? (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" data-testid={`firebase-db-${f.k}`}>{t('ad.fbViaDb')}</span>
+                ) : viaEnv ? (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" data-testid={`firebase-db-${f.k}`}>{t('ad.fbViaEnv')}</span>
+                ) : (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-500" data-testid={`firebase-db-${f.k}`}>{t('ad.fbMissing')}</span>
+                )}
+                <span className="text-[10px] text-muted-foreground truncate" dir="ltr">{f.k}</span>
+              </div>
+            </div>
+          )
+        })}
       </div>
+      <p className="text-[11px] text-amber-600 dark:text-amber-500 leading-relaxed">{t('ad.fbWebNote')}</p>
+      <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.fbDbHint')}</p>
       <details className="rounded-lg border bg-background/60 px-3 py-2.5" data-testid="firebase-steps">
         <summary className="text-xs font-semibold cursor-pointer select-none">{t('ad.fbStepsTitle')}</summary>
         <ol className="mt-2 space-y-1.5">

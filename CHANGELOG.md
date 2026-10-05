@@ -1,3 +1,13 @@
+## [v2.95.0] — 2026-10-06
+
+### Added / Improved
+- Firebase configuration now lives in the DATABASE (owner request: «VAPID and other things we'll put via database»): new fields in Admin → Settings → Discord/Firebase (fb_apikey, fb_project_id, fb_sender_id, fb_app_id, fb_vapid, fb_storage_bucket) are saved to site_settings with the regular Save button and work WITHOUT redeploy; the NEXT_PUBLIC_FIREBASE_* env vars remain as per-field fallback — new src/lib/firebase.ts resolver (BD first, env after) shared by the client SDK and the dynamic /firebase-messaging-sw.js
+- FCM legacy server key also read from the database (site_settings.push_fcm_key — stays in the SENSITIVE list, never leaves the server) with FCM_SERVER_KEY env fallback (src/lib/push-send.ts); the VAPID web-push pair was already DB-based since v2.35
+- Social login is now GENERIC (owner request: «social login via Supabase third-party OAuth, only when activated»): /api/auth?providers=1 returns EVERY provider activated in the Supabase console and the auth page renders a button for each automatically — Google, GitHub, Facebook, Apple, Microsoft, Discord, LinkedIn, GitLab, Bitbucket, Keycloak, X, Spotify, Twitch, WorkOS, Figma (closed safe-list; unknown keys never pass). Activate in Supabase → button appears; deactivate → disappears; zero deploys. The callback flows (web fragment → /api/auth action=oauth; native InAppBrowser bridge) were already provider-agnostic
+- google-services.json committed to the repo root (project carsai-lms — apps com.carsailms + com.carsaimz.lms); cap-android-patch.mjs copies it into the Android build and wires the google-services Gradle plugin (4.4.2) ONLY when the APK applicationId matches a package in the JSON (idempotent, defensive) — native FCM is now plug-and-play for the next APK
+- Admin Firebase panel rewritten: inputs for all 6 database fields, per-field origin badges (DB / env / missing) and an honest note that the WEB App ID comes from a Web app in the Firebase console (google-services.json only carries Android apps)
+- i18n: 11 new keys ×8 languages (au.ssoWith + ad.fbFApi/fbFProject/fbFSender/fbFApp/fbFVapid/fbFBucket/fbViaDb/fbViaEnv/fbWebNote/fbDbHint) — audit clean: 2,649 keys, 0 missing
+
 ## [v2.94.0] — 2026-10-05
 
 ### Added / Improved

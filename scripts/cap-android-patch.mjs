@@ -156,6 +156,60 @@ try {
   console.warn(`⚠️ deep link: ${e.message}`)
 }
 
+// ── 2.6 Firebase (google-services.json) ──────────────────────────────────────
+// v2.95.0: o dono trouxe a config Firebase do projecto «carsai-lms» (2 apps
+// Android: com.carsailms e com.carsaimz.lms). Se google-services.json existir
+// na raiz do repo, copia-o para android/app/ e liga o plugin Gradle
+// google-services (necessário para FCM nativo futuro, ex.
+// @capacitor-firebase/messaging). IDEMPOTENTE e defensivo: o plugin só é
+// aplicado quando o applicationId do APK existe no JSON (senão o build
+// falharia com «File google-services.json is missing»/mismatch).
+const gsSrc = path.join(ROOT, 'google-services.json')
+if (existsSync(gsSrc)) {
+  try {
+    const gsApp = path.join(AND, 'app', 'google-services.json')
+    copyFileSync(gsSrc, gsApp)
+    done.push('google-services.json')
+    const gs = JSON.parse(readFileSync(gsSrc, 'utf8'))
+    const pkgs = new Set((gs.client || []).map((c) => c?.client_info?.android_client_info?.package_name).filter(Boolean))
+    const appIdMatch = readFileSync(path.join(AND, 'app', 'build.gradle'), 'utf8').match(/applicationId\s+"([^"]+)"/)
+    const appId = appIdMatch ? appIdMatch[1] : ''
+    if (appId && pkgs.has(appId)) {
+      // 1) classpath no build.gradle do PROJECTO (dependencies do buildscript)
+      const projGradlePath = path.join(AND, 'build.gradle')
+      let proj = readFileSync(projGradlePath, 'utf8')
+      const GP = 'com.google.gms:google-services:4.4.2'
+      if (!proj.includes(GP)) {
+        const depsAnchor = proj.match(/dependencies\s*\{/)
+        if (depsAnchor) {
+          const idx = depsAnchor.index + depsAnchor[0].length
+          proj = proj.slice(0, idx) + `\n        classpath '${GP}'` + proj.slice(idx)
+          writeFileSync(projGradlePath, proj)
+          done.push('gradle: classpath google-services')
+        }
+      } else done.push('gradle: classpath (já aplicado)')
+      // 2) apply plugin no build.gradle da APP (a seguir aos apply plugin existentes)
+      let app = readFileSync(path.join(AND, 'app', 'build.gradle'), 'utf8')
+      const APPLY = "apply plugin: 'com.google.gms.google-services'"
+      if (!app.includes(APPLY)) {
+        const lastApply = [...app.matchAll(/apply plugin:[^\n]*\n/g)].pop()
+        if (lastApply) {
+          const idx = lastApply.index + lastApply[0].length
+          app = app.slice(0, idx) + `${APPLY}\n` + app.slice(idx)
+          writeFileSync(path.join(AND, 'app', 'build.gradle'), app)
+          done.push('gradle: apply google-services')
+        } else done.push('gradle: sem apply plugin no template — plugin NÃO ligado')
+      } else done.push('gradle: apply (já aplicado)')
+    } else {
+      done.push(`google-services: applicationId ${appId || '?'} fora do JSON — plugin ignorado`)
+    }
+  } catch (e) {
+    console.warn(`⚠️ google-services: ${e.message}`)
+  }
+} else {
+  done.push('sem google-services.json (FCM nativo inactivo)')
+}
+
 // ── 3. versão no build.gradle ────────────────────────────────────────────────
 const gradlePath = path.join(AND, 'app', 'build.gradle')
 let gradle = readFileSync(gradlePath, 'utf8')

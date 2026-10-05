@@ -71,7 +71,48 @@ da Web Push* (só é necessária para notificações push no navegador/PWA).
   (*Google Cloud Console → Credenciais → Restrições de sites*) para
   `carsailms.vercel.app` e o seu domínio próprio.
 
+
+
+## Novidade v2.95 — chaves na base de dados (sem redeploy)
+
+O dono pediu: «VAPID e outras coisas vamos botar via banco de dados». Feito:
+
+1. **Onde colar agora:** Admin → Definições → separador Discord/Firebase →
+   secção Firebase. São 6 campos (`fb_apikey`, `fb_project_id`, `fb_sender_id`,
+   `fb_app_id`, `fb_vapid`, `fb_storage_bucket`). Clica **Guardar** e fica a
+   funcionar de imediato — **sem redeploy**.
+2. **Continua a funcionar por env:** qualquer campo vazio na BD cai na
+   `NEXT_PUBLIC_FIREBASE_*` correspondente (campo a campo). Podes misturar:
+   p.ex. tudo na BD e o VAPID por env, ou o contrário.
+3. **Segurança:** as chaves web do Firebase são PÚBLICAS por natureza
+   (identificadores, não segredos) — por isso podem ir para a BD e chegar ao
+   navegador. O que NÃO vai para o navegador: `push_fcm_key` (chave de servidor
+   FCM) e o par `push_vapid_private` — esses continuam na lista de segredos do
+   servidor e também aceitam BD (o admin grava-os nas Definições; o servidor
+   lê-los-á sozinho).
+4. **Onde buscar cada valor** (consola Firebase → Project settings):
+   - API key, Project ID, Sender ID: separador **General**.
+   - App ID: cuidado — o `google-services.json` traz só os **App ID Android**
+     (`…:android:…`). Para o push no navegador precisas do App ID de uma **app
+     Web**: na mesma página, carrega no ícone **Web (`</>`)** para registar
+     `carsai-lms` web e copiar o `appId…:web:…`.
+   - VAPID: **Cloud Messaging** → **Web Push certificates** → gera/copiar a
+     chave pública (par `BB…`).
+5. **APK:** o `google-services.json` (projecto `carsai-lms`, apps
+   `com.carsailms` + `com.carsaimz.lms`) está agora no **raiz do repo**; o
+   `cap-android-patch.mjs` copia-o para o build e liga o plugin Gradle
+   `google-services` 4.4.2 quando o `applicationId` coincide — FCM nativo
+   plug-and-play num futuro @capacitor-firebase/messaging.
+6. **Login social = Supabase third-party OAuth** (decisão do dono: «só quando
+   activados»). Não há nada para configurar no Carsai: activa o provedor na
+   consola **Supabase** (Authentication → Providers) e o botão aparece sozinho
+   na página de autenticação (Google, GitHub, Facebook, Apple, Microsoft,
+   Discord, LinkedIn, GitLab, Bitbucket, Keycloak, X, Spotify, Twitch, WorkOS,
+   Figma). Desactivar → o botão desaparece. O retorno (fragmento `#access_token`
+   → `/api/auth action=oauth`) já existia desde a v2.20 e é agnóstico.
+
 ## Perguntas rápidas
+
 
 **Preciso disto para a APK funcionar?** Não. A APK (Capacitor) funciona sem
 Firebase; o FCM acrescenta push no navegador/PWA e, mais tarde, push nativo.

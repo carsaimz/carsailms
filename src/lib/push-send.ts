@@ -68,11 +68,22 @@ export async function sendPushWeb(client: DbClient, userIds: string[], title: st
   return { sent, failed, status: 'sent' }
 }
 
+/** v2.95: chave de servidor FCM da BD (site_settings.push_fcm_key) com fallback
+ *  para env FCM_SERVER_KEY — o dono pediu «Vapid e outras coisas via banco de dados». */
+export async function getFcmServerKey(client: DbClient): Promise<string> {
+  try {
+    const s = await client.from('site_settings').select('value').eq('key', 'push_fcm_key').maybeSingle()
+    const v = String((s.data as { value?: unknown } | null)?.value ?? '').trim()
+    if (v) return v
+  } catch { /* segue para env */ }
+  return process.env.FCM_SERVER_KEY || ''
+}
+
 /** Fan-out completo de push (VAPID + FCM) — usado pelos lembretes e digest. */
 export async function sendPushAll(client: DbClient, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
   if (!userIds.length) return { sent: 0, failed: 0, status: 'no_recipients' }
   const web = await sendPushWeb(client, userIds, title, body, link)
-  const fcmKey = process.env.FCM_SERVER_KEY || ''
+  const fcmKey = await getFcmServerKey(client)
   if (fcmKey) {
     const fcm = await sendPushFcm(client, fcmKey, userIds, title, body, link)
     return { sent: web.sent + fcm.sent, failed: web.failed + fcm.failed, status: web.status === 'sent' || fcm.sent ? 'sent' : web.status }

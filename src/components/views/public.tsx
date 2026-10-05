@@ -1371,6 +1371,37 @@ function GithubIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
+// ── v2.95: OAuth genérico via Supabase third-party («só quando activados») ──
+// O endpoint /api/auth?providers=1 devolve os providers ACTIVOS na consola
+// Supabase; esta lista define ordem, nome de exibição e ícone de cada um.
+type OauthIconCmp = React.ComponentType<{ className?: string }>
+const OAUTH_PROVIDERS: { key: string; name: string; Icon: OauthIconCmp }[] = [
+  { key: 'google', name: 'Google', Icon: GoogleIcon },
+  { key: 'github', name: 'GitHub', Icon: GithubIcon },
+  { key: 'facebook', name: 'Facebook', Icon: Facebook as OauthIconCmp },
+  { key: 'apple', name: 'Apple', Icon: Globe },
+  { key: 'azure', name: 'Microsoft', Icon: Globe },
+  { key: 'discord', name: 'Discord', Icon: Globe },
+  { key: 'linkedin_oidc', name: 'LinkedIn', Icon: Linkedin as OauthIconCmp },
+  { key: 'gitlab', name: 'GitLab', Icon: Globe },
+  { key: 'bitbucket', name: 'Bitbucket', Icon: Globe },
+  { key: 'keycloak', name: 'Keycloak', Icon: Globe },
+  { key: 'twitter', name: 'X (Twitter)', Icon: Twitter as OauthIconCmp },
+  { key: 'spotify', name: 'Spotify', Icon: Globe },
+  { key: 'twitch', name: 'Twitch', Icon: Globe },
+  { key: 'workos', name: 'WorkOS', Icon: Globe },
+  { key: 'figma', name: 'Figma', Icon: Globe },
+]
+function oauthProviders(on: Record<string, boolean>, t: (k: string) => string): { key: string; label: string; Icon: OauthIconCmp }[] {
+  return OAUTH_PROVIDERS.filter((p) => on[p.key]).map((p) => ({
+    key: p.key,
+    // Google/GitHub mantêm as labels traduzidas da v2.20; os restantes usam
+    // «Continuar com» + nome próprio (nomes de marca não se traduzem)
+    label: p.key === 'google' ? t('au.continueGoogle') : p.key === 'github' ? t('au.continueGithub') : `${t('au.ssoWith')} ${p.name}`,
+    Icon: p.Icon,
+  }))
+}
+
 export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: string; redirect?: string }) {
   const { t, lang } = useI18n()
   const { loadSession, refreshSession } = useApp()
@@ -1380,8 +1411,10 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // v2.20: OAuth (Google/GitHub) — botões só aparecem quando activados no Supabase
-  const [oauth, setOauth] = useState<{ google: boolean; github: boolean; authorize_base?: string } | null>(null)
+  // v2.20: OAuth — botões só aparecem quando activados no Supabase
+  // v2.95: genérico — TODOS os providers que o Supabase reporta (Google, GitHub,
+  // Facebook, Apple, Microsoft…) aparecem sozinhos quando o dono os activa
+  const [oauth, setOauth] = useState<{ providers: Record<string, boolean>; authorize_base: string } | null>(null)
   const [oauthError, setOauthError] = useState('')
   // v2.24: 2.º passo do login — código TOTP quando a conta tem 2FA activo
   const [mfaStep, setMfaStep] = useState(false)
@@ -1401,7 +1434,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
 
   // v2.20: provedores activados no Supabase + erro do callback OAuth (se existir)
   useEffect(() => {
-    api.authProviders().then(setOauth).catch(() => setOauth({ google: false, github: false }))
+    api.authProviders().then(setOauth).catch(() => setOauth({ providers: {}, authorize_base: '' }))
     try {
       const saved = sessionStorage.getItem('carsai:oauth-error')
       if (saved) {
@@ -1414,7 +1447,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   /** v2.20: inicia o fluxo OAuth do Supabase (redirect completo para o provedor).
    *  O retorno cai no useOAuthCallback (app-root) que conclui a sessão.
    *  v2.27: na app nativa abre numa janela nativa (InAppBrowser) com ponte de sessão. */
-  const startOAuth = (provider: 'google' | 'github') => {
+  const startOAuth = (provider: string) => {
     const supabaseUrl = oauth?.authorize_base || process.env.NEXT_PUBLIC_SUPABASE_URL
     if (!supabaseUrl) return
     try {
@@ -1427,7 +1460,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   /** v2.27 — OAuth na app nativa: o provedor devolve ao site com ?src=app-oauth;
    *  a página do site troca os tokens pela sessão assinada e guarda-a no localStorage
    *  do site; aqui lemos por executeScript, guardamos na app e fechamos a janela. */
-  const startAppOAuth = (provider: 'google' | 'github', supabaseUrl: string) => {
+  const startAppOAuth = (provider: string, supabaseUrl: string) => {
     type InAppRef = { close?: () => void; executeScript?: (o: { code: string }, cb: (r: unknown) => void) => void }
     const iab = (window as unknown as { cordova?: { InAppBrowser?: { open: (u: string, t: string, o: string) => InAppRef | null } } }).cordova?.InAppBrowser
     if (!iab) { toast.error(t('au.oauthFailed')); return }
@@ -1624,7 +1657,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                     </p>
                   )}
                   {oauthError ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-oauth-error">{oauthError}</p> : null}
-                  {oauth && (oauth.google || oauth.github) ? (
+                  {oauth && oauthProviders(oauth.providers, t).length > 0 ? (
                     <>
                       <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
                         <span className="h-px flex-1 bg-border" />
@@ -1632,16 +1665,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                         <span className="h-px flex-1 bg-border" />
                       </div>
                       <div className="grid gap-2">
-                        {oauth.google && (
-                          <Button type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth('google')} data-testid="auth-google">
-                            <GoogleIcon className="w-4 h-4 mr-2" /> {t('au.continueGoogle')}
+                        {oauthProviders(oauth.providers, t).map((p) => (
+                          <Button key={p.key} type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth(p.key)}
+                            data-testid={p.key === 'google' ? 'auth-google' : p.key === 'github' ? 'auth-github' : `auth-oauth-${p.key}`}>
+                            <p.Icon className="w-4 h-4 mr-2" /> {p.label}
                           </Button>
-                        )}
-                        {oauth.github && (
-                          <Button type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth('github')} data-testid="auth-github">
-                            <GithubIcon className="w-4 h-4 mr-2" /> {t('au.continueGithub')}
-                          </Button>
-                        )}
+                        ))}
                       </div>
                     </>
                   ) : null}
