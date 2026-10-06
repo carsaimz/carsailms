@@ -212,9 +212,12 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
             <Download className="w-4 h-4 mr-2" /> {t('inv.downloadPdf')}
           </Button>
-          <Button size="sm" onClick={printInvoice} data-testid="invoice-print">
-            <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
-          </Button>
+          {/* v2.104 (dono): IMPRIMIR fica para admin/outros — estudante baixa e guarda */}
+          {profile?.role !== 'student' && (
+            <Button size="sm" onClick={printInvoice} data-testid="invoice-print">
+              <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
+            </Button>
+          )}
         </div>
       </div>
 

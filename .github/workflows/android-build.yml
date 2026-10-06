@@ -19,8 +19,12 @@
 # Artifacts always available under "Actions → run → Artifacts".
 name: android-build
 
+# v2.104 (dono: «Sempre acione build android»): o build corre em TODOS os
+# pushes para main — o APK acompanha cada versão publicada e é anexado à
+# GitHub Release (é dele que a verificação de atualização da app baixa).
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
@@ -33,6 +37,11 @@ on:
     workflows: [release]
     types: [completed]
     branches: [main]
+
+# vários pushes em sequência não acumulam builds em fila (o último em pé vence)
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -75,6 +84,11 @@ jobs:
             echo "attach=true" >> $GITHUB_OUTPUT
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
+            echo "attach=true" >> $GITHUB_OUTPUT
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # v2.104: push em main → versão do package.json e ANEXA à Release
+            # (a verificação de atualização da app lê da última release)
+            VERSION="$PKG_VERSION"
             echo "attach=true" >> $GITHUB_OUTPUT
           else
             # workflow_dispatch em branch: NUNCA usar o nome da branch como versão
@@ -171,6 +185,10 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.vars.outputs.version }}
+          # v2.104: em push sem tag, a release é criada/actualizada na hora —
+          # fica como «latest» e alimenta a atualização directa na app
+          generate_release_notes: true
+          make_latest: true
           files: output/*
 
       - name: 📤 Upload artefactos / Upload artifacts

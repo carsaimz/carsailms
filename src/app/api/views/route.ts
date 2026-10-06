@@ -463,9 +463,14 @@ async function handleViews(req: NextRequest) {
 
       case 'my_certificates': {
         if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-        const [certs, courses, profiles] = await Promise.all([all('certificates'), all('courses'), all('profiles')])
+        // v2.104: course_category (nome da categoria) — ícone dinâmico do certificado
+        const [certs, courses, profiles, cats] = await Promise.all([all('certificates'), all('courses'), all('profiles'), all('categories')])
         const data = (certs as unknown as Certificate[]).filter((c) => c.user_id === uid || isStaff)
-          .map((c) => ({ ...c, course_title: courses.find((x) => x.id === c.course_id)?.title || '', student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '' }))
+          .map((c) => {
+            const crs = courses.find((x) => x.id === c.course_id)
+            const cat = crs ? cats.find((k) => String(k.id) === String(crs.category_id)) : null
+            return { ...c, course_title: crs?.title || '', student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '', course_category: (cat?.name as string | undefined) || (crs?.category_id as string | undefined) || null }
+          })
         return NextResponse.json({ data })
       }
 
@@ -2394,17 +2399,24 @@ async function handleViews(req: NextRequest) {
                   course: (ptr.data as unknown as { title: string } | null)?.title || '—',
                   course_slug: (ptr.data as unknown as { slug: string } | null)?.slug || null,
                   kind: 'path',
+                  category: null,
                   instructor: null,
                   signatory: pickSignatory((teamR.data as unknown as unknown[]) || []),
                 },
               })
             } catch { return NextResponse.json({ data: null }) }
           }
-          const [pr, cr] = await Promise.all([
+          const [pr, cr, catR] = await Promise.all([
             C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
-            C.from('courses').select('title, slug, duration, show_grades_on_verify, instructor_id').eq('id', cert.course_id).maybeSingle(),
+            C.from('courses').select('title, slug, duration, show_grades_on_verify, instructor_id, category_id').eq('id', cert.course_id).maybeSingle(),
+            // v2.104: categorias — escolhem o ÍCONE DINÂMICO do fundo do certificado
+            C.from('categories').select('id, name, slug'),
           ])
-          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null; instructor_id?: string | null } | null) || null
+          const catRows = (catR.data as unknown as { id: string; name: string; slug: string | null }[] | null) || []
+          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null; instructor_id?: string | null; category_id?: string | null } | null) || null
+          // v2.104: nome/slug da categoria (para o ícone dinâmico do PDF)
+          const catRow = course?.category_id ? catRows.find((c) => String(c.id) === String(course.category_id)) : null
+          const catName: string | null = catRow?.name || course?.category_id || null
           // v2.65 (T-5): dados do curso na verificação pública — carga horária
           // (horas declaradas) e nota final (média das MELHORES tentativas de
           // quiz do curso) APENAS quando o formador/admin activou o opt-in
@@ -2445,6 +2457,7 @@ async function handleViews(req: NextRequest) {
               course: course?.title || '—',
               course_slug: course?.slug || null,
               kind: 'course',
+              category: catName,
               workload,
               final_grade,
               instructor,

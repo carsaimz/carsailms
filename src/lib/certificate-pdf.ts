@@ -1,4 +1,4 @@
-// Carsai LMS — v2.103.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
+// Carsai LMS — v2.104.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
 // PT: o dono pediu «melhore certificado para melhor design e moderno. Logo acima
 //     do nome da plataforma, selo, traduções». Redesign v2.101:
 //      • LOGO CENTRADO no topo, com o NOME da plataforma ABAIXO (era banda larga)
@@ -17,6 +17,16 @@
 //        Formador > Carsai Mozambique > Carsai LMS (ordem do dono), com os
 //        CARIMBOS CIRCULARES novos (assets /brand/stamp-*.png) sobre as
 //        assinaturas das duas direcões
+// v2.104 (dono: «Ficou ANIMAL … mais detalhes no fundo (desenhos, ícones
+//        dinâmicos com base do tipo de curso)» + «textos mais formal e
+//        profissional»):
+//      • FUNDO RICO — grelha de pontos muito clara + 2 medalhas guilhoché
+//        (arcos concêntricos) nas laterais + 2 MEDALHÕES espelhados com o
+//        ÍCONE DINÂMICO da categoria do curso (código/monitor/megafone/
+//        pasta/paleta; trilha usa rota; genérico usa louros) — tudo vectorial
+//        e suficientemente claro para nunca atrapalhar a leitura
+//      • FÓRMULA DE ENCERRAMENTO formal (L.closing — «E, para constar aos
+//        devidos fins, se lavrou o presente certificado.»)
 // EN: Modern landscape-A4 certificate PDF: centered logo above the platform
 //     name, vector authenticity seal, thin frame with corner accents, highlighted
 //     course box, translated labels (6 Latin-script languages). Zero dependencies.
@@ -37,6 +47,8 @@ export interface CertificatePdfInput {
   issuedStr: string
   student: string
   course: string
+  // v2.104: nome/slug da categoria do curso — escolhe o ÍCONE DINÂMICO do fundo
+  category?: string | null
   workload?: number | null
   finalGrade?: number | null
   // formador do curso (assinatura esquerda) — trilhas não têm formador único
@@ -57,8 +69,128 @@ const ORANGE = '0.918 0.345 0.047'      // #EA580C
 const ORANGE_SOFT = '0.945 0.643 0.373' // #F1A45F
 const ORANGE_WASH = '0.992 0.957 0.906' // caixa do curso (#FDF4E7)
 const DARK = '0.263 0.078 0.027'        // #431407
+// v2.104: tons CLAROS do fundo — mais discretos que ORANGE_SOFT para nunca
+// competir com o conteúdo (o dono: «desenhos bonitos, mas que não atrapalhe»)
+const BG_DOT = '0.953 0.922 0.882'      // pontos da grelha (#F3EBE1)
+const BG_GUIDE = '0.962 0.906 0.843'    // arcos guilhoché (#F6E7D7)
+const BG_ICON = '0.951 0.843 0.722'     // ícone da categoria (#F2D7B8)
 
 const CEO_FALLBACK = 'Carimo S. Mpinda'
+
+/** Motivo do ícone dinâmico — v2.104 (dono: «ícones dinâmicos com base do tipo
+ *  de curso»). Mapeia o nome/slug da categoria para um desenho vectorial.
+ *  Exportado para o fallback HTML usar o MESMO mapeamento (lucide). */
+export type CertMotif = 'code' | 'monitor' | 'megaphone' | 'briefcase' | 'palette' | 'route' | 'laurel'
+export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path'): CertMotif {
+  if (kind === 'path') return 'route'
+  const s = String(category || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (!s) return 'laurel'
+  if (/(cod|program|dev|softwar|web|comput|inform|produt|office|dados|data)/.test(s)) return 'code'
+  if (/(marketing|mega|vend|public|trafego|social|comunic)/.test(s)) return 'megaphone'
+  if (/(negoci|business|empreend|gesta|financ|contabil|econom)/.test(s)) return 'briefcase'
+  if (/(design|arte|grafic|paleta|visual|multim|fotograf)/.test(s)) return 'palette'
+  if (/(informatic|monitor|computad|inform|produtiv|excel|word)/.test(s)) return 'monitor'
+  return 'laurel'
+}
+
+/**
+ * v2.104: desenha UM medalhão de categoria centrado em (cx, cyTop) — círculo
+ * duplo fino + ícone vectorial do motivo. Tudo em tons claros (fundo).
+ * Coordenadas em TOPO (cyTop), como o resto do gerador.
+ */
+function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r: number) {
+  const X = (dx: number) => (cx + dx).toFixed(2)
+  const Y = (dy: number) => (H - cyTop + dy).toFixed(2) // dy em TOPO: +para baixo
+  const line = (x1: number, y1: number, x2: number, y2: number, w = 1) =>
+    ops.push(`${BG_ICON} RG ${w} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S`)
+  const dotFill = (dx: number, dy: number, s = 1.6) =>
+    ops.push(`${BG_ICON} rg ${X(dx - s / 2)} ${Y(dy - s / 2)} ${s} ${s} re f`)
+  const arc = (dx: number, dy: number, rad: number, a0: number, a1: number, w = 1) => {
+    // arco aproximado por Béziers (pos-fixo PDF) — passo de 45°
+    const K = 0.2652 // kappa·4/π ≈ tangente para 45°
+    const pts: string[] = [`${X(dx + rad * Math.cos(a0))} ${Y(-dy - rad * Math.sin(a0))} m`]
+    for (let a = a0 + Math.PI / 4; a <= a1 + 1e-6; a += Math.PI / 4) {
+      const p0x = dx + rad * Math.cos(a - Math.PI / 8), p0y = -dy - rad * Math.sin(a - Math.PI / 8)
+      const p3x = dx + rad * Math.cos(a), p3y = -dy - rad * Math.sin(a)
+      const c1x = dx + rad * Math.cos(a - Math.PI / 8) + K * rad * Math.cos(a - Math.PI / 8 + Math.PI / 2)
+      const c1y = -dy - rad * Math.sin(a - Math.PI / 8) + K * rad * Math.sin(a - Math.PI / 8 + Math.PI / 2)
+      pts.push(`${c1x.toFixed(2)} ${c1y.toFixed(2)} ${(p0x + (p3x - p0x) * 0.5).toFixed(2)} ${(p0y + (p3y - p0y) * 0.5).toFixed(2)} ${p3x.toFixed(2)} ${p3y.toFixed(2)} c`)
+    }
+    ops.push(`${BG_ICON} RG ${w} w 1 J ${pts.join(' ')} S`)
+  }
+  // círculos do medalhão (Bézier pos-fixo, como sealOps/circlePath)
+  const circle = (rad: number, w: number, gray: string) => {
+    const seg = 14
+    const parts: string[] = []
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2
+      const px = (cx + rad * Math.cos(a)).toFixed(2)
+      const py = (H - cyTop + rad * Math.sin(a)).toFixed(2)
+      parts.push(i === 0 ? `${px} ${py} m` : `${px} ${py} l`)
+    }
+    ops.push(`${gray} RG ${w} w ${parts.join(' ')} S`)
+  }
+  circle(r, 1.1, BG_ICON)
+  circle(r - 3.2, 0.6, BG_GUIDE)
+  switch (motif) {
+    case 'code': { // < / >
+      line(-11, -7, -17, 0, 1.2); line(-17, 0, -11, 7, 1.2)
+      line(11, -7, 17, 0, 1.2); line(17, 0, 11, 7, 1.2)
+      line(-3.5, 9, 3.5, -9, 1.2)
+      break
+    }
+    case 'monitor': { // ecrã + suporte
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      line(0, -9, 0, -13); line(-6, -13, 6, -13)
+      break
+    }
+    case 'megaphone': { // corneta + ondas
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-15)} ${Y(-4)} m ${X(-2)} ${Y(-9)} l ${X(-2)} ${Y(9)} l ${X(-15)} ${Y(4)} l h S`)
+      line(-2, 0, 3, 0); line(3, -5, 3, 5, 0.9)
+      arc(6, 0, 5, -Math.PI / 3, Math.PI / 3, 0.9)
+      arc(6, 0, 9, -Math.PI / 3, Math.PI / 3, 0.9)
+      break
+    }
+    case 'briefcase': { // maleta
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-8)} ${26} ${16} re S`)
+      ops.push(`${BG_ICON} RG 0.9 w ${X(-5)} ${Y(8)} m ${X(-5)} ${Y(12)} l ${X(5)} ${Y(12)} l ${X(5)} ${Y(8)} l S`)
+      line(-13, 0, 13, 0, 0.9)
+      break
+    }
+    case 'palette': { // paleta + tintas (círculo interno + 3 pontos de tinta)
+      const pr: string[] = []
+      const seg = 14
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2
+        pr.push(i === 0 ? `${X(10 * Math.cos(a))} ${Y(10 * Math.sin(a))} m` : `${X(10 * Math.cos(a))} ${Y(10 * Math.sin(a))} l`)
+      }
+      ops.push(`${BG_ICON} RG 1.1 w ${pr.join(' ')} S`)
+      dotFill(-4, 4, 2); dotFill(4, 4, 2); dotFill(0, -4, 2)
+      break
+    }
+    case 'route': { // rota da trilha: curva + paragens + bandeira
+      ops.push(`${BG_ICON} RG 1 w ${X(-15)} ${Y(-8)} m ${X(-5)} ${Y(-8)} ${X(-5)} ${Y(6)} ${X(5)} ${Y(6)} c S`)
+      ops.push(`${BG_ICON} RG 1 w ${X(5)} ${Y(6)} m ${X(12)} ${Y(6)} ${X(13)} ${Y(9)} ${X(15)} ${Y(9)} c S`)
+      dotFill(-15, -8, 3); dotFill(0, -1, 2.4)
+      line(15, 9, 15, 15, 1); ops.push(`${BG_ICON} rg ${X(15)} ${Y(15)} 6 3.6 re f`)
+      break
+    }
+    default: { // laurel: ramos + estrela
+      arc(-9, 0, 9, Math.PI * 0.75, Math.PI * 1.45, 1.1)
+      arc(9, 0, 9, Math.PI * 1.55, Math.PI * 2.25, 1.1)
+      dotFill(-15, -6, 1.7); dotFill(-12, -11, 1.7); dotFill(-7, -14, 1.7)
+      dotFill(15, -6, 1.7); dotFill(12, -11, 1.7); dotFill(7, -14, 1.7)
+      // estrela de 5 pontas (linhas)
+      const star: string[] = []
+      for (let i = 0; i <= 5; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
+        star.push(`${X(4.5 * Math.cos(a))} ${Y(4.5 * Math.sin(a))} ${i === 0 ? 'm' : 'l'}`)
+      }
+      ops.push(`${BG_ICON} rg ${star.join(' ')} h f`)
+      break
+    }
+  }
+}
 
 export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promise<string> {
   const y = (top: number) => (H - top).toFixed(2)
@@ -123,6 +255,37 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(`${ORANGE} RG 1.4 w 1 J 1 j ${P(cx0, cy0, dx, dy, 39, 46)} m ${P(cx0, cy0, dx, dy, 48, 48)} l ${P(cx0, cy0, dx, dy, 46, 39)} l S`)
   }
 
+  // ── FUNDO RICO (v2.104 — dono: «mais detalhes no fundo (desenhos, ícones
+  //    dinâmicos com base do tipo de curso, etc.)»): grelha de pontos +
+  //    guilhoché lateral + medalhões com o ícone da categoria. Tudo MUITO
+  //    claro (tons BG_*) — embelez sem nunca atrapalhar a leitura ──
+  const motif = certMotifFor(input.category, input.kind)
+  // 1) grelha de pontos (1pt, passo 26) — só nas bandas superior/inferior
+  //    laterais (x<250 ou x>W-250) para não texturizar atrás do texto central
+  for (let gx = 44; gx <= W - 44; gx += 26) {
+    for (const gy of [64, 90, 116, H - 64, H - 90, H - 116]) {
+      ops.push(`${BG_DOT} rg ${gx.toFixed(2)} ${(H - gy).toFixed(2)} 1 1 re f`)
+    }
+  }
+  // 2) medalhas guilhoché nas laterais (meia-saída da página) — arcos concêntricos
+  const guilloche = (cx: number, cyTop: number) => {
+    for (const [rad, w] of [[92, 0.7], [78, 0.5], [64, 0.5]] as [number, number][]) {
+      const seg = 20
+      const parts: string[] = []
+      for (let i = 0; i <= seg; i++) {
+        const a = -Math.PI / 2 + (i / seg) * Math.PI // meia-volta virada para dentro
+        parts.push(i === 0 ? `${(cx + rad * Math.cos(a)).toFixed(2)} ${(H - cyTop + rad * Math.sin(a)).toFixed(2)} m` : `${(cx + rad * Math.cos(a)).toFixed(2)} ${(H - cyTop + rad * Math.sin(a)).toFixed(2)} l`)
+      }
+      ops.push(`${BG_GUIDE} RG ${w} w ${parts.join(' ')} S`)
+    }
+  }
+  guilloche(0, H / 2 + 8)
+  guilloche(W, H / 2 + 8)
+  // 3) MEDALHÕES DINÂMICOS espelhados na banda do meio (flanqueiam data/QR —
+  //    áreas vazias x≈270 e x≈572; nada colide)
+  motifOps(ops, motif, 270, 398, 27)
+  motifOps(ops, motif, W - 270, 398, 27)
+
   // ── marca d'água (FUNDO — preto e branco, muito clara) ──
   if (markImg) {
     const mh = 290
@@ -164,6 +327,8 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   if (input.workload && input.workload > 0) extras.push(`${L.workload}: ${input.workload}h`)
   if (input.finalGrade != null) extras.push(`${L.finalGrade}: ${String(input.finalGrade).replace('.', dec)}%`)
   if (extras.length) center(W / 2, 336, 9.5, 'F1', extras.join('   ·   '), '0.35 0.35 0.35')
+  // v2.104: FÓRMULA DE ENCERRAMENTO formal («E, para constar aos devidos fins…»)
+  center(W / 2, 350, 8.5, 'F1', L.closing, '0.5 0.5 0.5')
 
   // ── banda do meio: data+serial | QR (o SELO foi para o canto superior direito) ──
   text(88, 366, 8, 'F1', L.issuedOn, '0.45 0.45 0.45')

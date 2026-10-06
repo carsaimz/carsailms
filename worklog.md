@@ -3017,3 +3017,28 @@ Stage Summary:
 - Cantos do certificado com L duplo + listras + losango + setas; selo minúsculo no canto superior direito
 - i18n: varredura completa fechou as 8 lacunas ×8 idiomas + fallback humanizado — nf.type.message nunca mais aparece cru
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 125
+Agent: Super Z (main)
+Task: v2.104.0 — dono: «Ficou ANIMAL, gostei» + mais detalhes no fundo (ícones dinâmicos por tipo de curso) · tirar imprimir (estudante só baixa) · verificação de atualização + download direto no APP · textos mais formais · SEMPRE build android
+
+Work Log:
+- FUNDO RICO (certificate-pdf.ts): tons BG_* claríssimos (BG_DOT #F3EBE1, BG_GUIDE #F6E7D7, BG_ICON #F2D7B8) — (1) grelha de pontos 1pt nas bandas superior/inferior (30×6=180 pontos, longe do texto central); (2) medalhas guilhoché (arcos concêntricos 92/78/64, meia-volta virada para dentro) nas 2 laterais; (3) DOIS medalhões espelhados (cx=270 e cx=W−270, y=398, r=27; círculo duplo) com o ÍCONE DINÂMICO vectorial da categoria
+- ÍCONES DINÂMICOS (certMotifFor exportado): normaliza acentos e casa por regex — code (Programação/dev/web: chevrons < / > + slash), megaphone (marketing/vendas: corneta + 2 arcos), briefcase (negócios/finanças), palette (design/arte: círculo + 3 tintas), monitor (excel/word/informática: ecrã + suporte), route (TRILHAS sempre: curva + paragens + bandeira), laurel (default: ramos + estrela 5 pontas); motifOps desenha com Bézier pos-fixo (lição v2.101); fallback HTML usa o MESMO mapeamento → lucide (CertCategoryBackground novo em cert-signatures.tsx: pontos radial-gradient + ícone espelhado 2×)
+- DADOS: verify_certificate passa a devolver `category` (categories.name via courses.category_id; trilha = null) e my_certificates devolve `course_category` — CertDataForPdf + buildCertPdfFromData transmitem; student.tsx/paths.tsx passam nas 4 chamadas (2 preview + 2 download)
+- TEXTOS FORMAIS (doc-labels.ts ×6): «Certifica-se de que» → «Certificamos que» (ES «Certificamos que»; EN/FR/DE/SW mantidos, já formais); conectores → pt «concluiu com aproveitamento o curso», en «has successfully completed», es «ha completado satisfactoriamente», fr «a validé avec succès»; subtítulos em Title Case (pt); qrHint/rodapé em registo documental; NOVO campo closing ×6 — pt «E, para constar aos devidos fins, se lavrou o presente certificado.», en «In witness whereof…», fr «…pour valoir ce que de droit», es/de/sw próprios — desenhado em topo 350 (y=245.28, 8.5pt cinza); HTML: pc.printClosing após a caixa do curso
+- IMPRIMIR SÓ STAFF (dono: «excepto estudantes»): canPrint = profile?.role !== 'student' — botão IMPRIMIR escondido para estudantes em CourseCertificatePrintPage, PathCertificatePrintPage e InvoicePage (baixar continua para todos)
+- APP UPDATE (só na app): rota NOVA /api/app-version (proxy de releases/latest do GitHub, User-Agent próprio, GITHUB_TOKEN opcional, APK release preferido com fallback debug, nunca derruba — devolve version:null); settings.tsx: secção «Atualização da aplicação» gated por APP_BUNDLE — botão Verificar atualizações (spinner), semver compare vs APP_VERSION, painel «Nova versão disponível — vX» + Baixar atualização; openExternalUrl novo em download-file.ts (InAppBrowser '_system' → browser do sistema instala o APK); i18n st.up{Title,Hint,Check,ToDate,Available,Download,Fail} ×8
+- ANDROID SEMPRE (dono: «Sempre acione build android»): android-build.yml — on.push.branches [main] (além de tags), fix `branches: ain]` → `[main]` no workflow_run, concurrency group android-ref; push→main agora attach=true (softprops cria/actualiza a Release v$PKG com make_latest) — é da última release que o updater da app baixa
+- i18n (insert-i18n-v2104.py + fix-i18n-v2104.py): lição AMARGA — o 1.º script usava re.search do INÍCIO do ficheiro e o 1.º bloco de idioma apanhou substituições de OUTRO idioma (pt recebeu conectores ES, fr recebeu os de DE, sw os de ZH; en ficou antigo) e st.up* só entrou no 1.º idioma de cada ficheiro; a CORREÇÃO opera POR LINHA (cada bloco de idioma = 1 linha, âncora pc.printClosing valor único) — 8/8 corrigidas e verificadas; idempotência confirmada
+- TESTES (test-cert-pdf.mjs): +13 — mapeamento de motivos ×8 (unidade), fórmula y=245.28, grelha ≥150 pontos, guilhoché ≥6, medalhões esq 297.00/dir 598.89, motivo ROTA (255.00 189.28 m), motivo CÓDIGO com categoria (esq 259.00/dir 560.89 — ARMADILHA: o medalhão direito tem coordenadas próprias), conectores formais + extinção dos antigos (PT+EN), pypdf «Certificamos que» — TODOS verdes; invoice 21/21 intacto; QA visual pdftoppm (curso+trilha): medalhões, pontos e guilhoché sem NENHUMA colisão
+- Verificação: tsc 0; lint EXIT 0 (1 aviso pré-existente em public.tsx); build OK; bump 2.104.0 (versionCode 210400) — 6 pontos; docs 4/4 (âncora v2.103.0, SKIP 4/4 na 2.ª); auditoria i18n 2.683 usadas, 0 em falta; SEM schema novo
+
+Stage Summary:
+- O certificado ganhou FUNDO RICO com o ícone do TIPO DE CURSO dinâmico (código/megafone/maleta/paleta/monitor/rota/louros) — PDF e fallback HTML na mesma linguagem
+- Textos formais: «Certificamos que … com aproveitamento …» + fórmula de encerramento lavrada em 6 idiomas
+- Estudante SÓ baixa/guarda; imprimir ficou para admin/formador
+- APP: Configurações verifica atualizações e abre o APK da última release — a 1.ª funcionalidade exclusiva da app
+- Android build corre em TODO push main e publica APK/AAB na Release (updater alimentado)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildCertificatePdfUrl } from '../src/lib/certificate-pdf.ts'
+import { buildCertificatePdfUrl, certMotifFor } from '../src/lib/certificate-pdf.ts'
 
 // node fetch não lê file:// — shim para os assets locais (logo/marca d'água/fonte)
 const realFetch = globalThis.fetch
@@ -28,6 +28,15 @@ let fails = 0
 const check = (cond, msg) => { console.log(cond ? `✅ ${msg}` : `❌ ${msg}`); if (!cond) fails++ }
 
 const serial = 'CARSC-2026-000123'
+// v2.104: mapeamento do ÍCONE DINÂMICO por categoria (unidade)
+check(certMotifFor('Programação', 'course') === 'code', 'motivo: Programação → código (</>)')
+check(certMotifFor('Marketing Digital', 'course') === 'megaphone', 'motivo: Marketing → megafone')
+check(certMotifFor('Negócios', 'course') === 'briefcase', 'motivo: Negócios → maleta')
+check(certMotifFor('Design', 'course') === 'palette', 'motivo: Design → paleta')
+check(certMotifFor('Informática', 'course') === 'code', 'motivo: Informática → código (informática também casa code)')
+check(certMotifFor('Excel para Empresas', 'course') === 'monitor', 'motivo: Excel/Word → monitor')
+check(certMotifFor('Trilha XYZ', 'path') === 'route', 'motivo: TRILHA → rota (sempre)')
+check(certMotifFor(null, 'course') === 'laurel', 'motivo: sem categoria → louros')
 const url1 = await buildCertificatePdfUrl({
   kind: 'course',
   serial,
@@ -62,15 +71,26 @@ const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
 const rects = (content.match(/re f/g) || []).length
 check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
 check(content.includes('(CERTIFICADO)'), 'título CERTIFICADO presente')
-// v2.102: FRASE CONTÍNUA — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]»
-check(content.includes('(Certifica-se de que)'), 'frase: «Certifica-se de que» presente')
-check(content.includes('(concluiu com sucesso o curso)'), 'frase: conector «concluiu com sucesso o curso»')
+// v2.102/2.104: FRASE CONTÍNUA FORMAL — «Certificamos que [Nome] concluiu com
+// aproveitamento o curso [Curso]» + fórmula de encerramento
+check(content.includes('(Certificamos que)'), 'frase formal: «Certificamos que» presente (v2.104)')
+check(!content.includes('(Certifica-se de que)'), 'frase impessoal antiga EXTINTA (v2.104)')
+check(content.includes('(concluiu com aproveitamento o curso)'), 'frase formal: conector «com aproveitamento» (v2.104)')
+check(!content.includes('(concluiu com sucesso o curso)'), 'conector antigo «com sucesso» EXTINTO (v2.104)')
 check(!content.includes('Concede-se a'), 'frase: «Concede-se a» EXTINTO (v2.102)')
 check(!content.includes('conclusão verificada'), 'corpo antigo de 2 linhas EXTINTO')
 // invariantes de posição (PDF-y = 595.28 − topo): 191→404.28, 223→372.28, 252→343.28, caixa em 295.28
-check(/404\.28 Tm \(Certifica-se de que\)/.test(content), 'frase: «Certifica-se de que» em cima (y=404.28)')
-check(/343\.28 Tm \(concluiu com sucesso o curso\)/.test(content), 'frase: conector entre o nome e a caixa (y=343.28)')
+check(/404\.28 Tm \(Certificamos que\)/.test(content), 'frase formal: «Certificamos que» em cima (y=404.28)')
+check(/343\.28 Tm \(concluiu com aproveitamento o curso\)/.test(content), 'frase formal: conector entre o nome e a caixa (y=343.28)')
 check(/295\.28 540 34 re f/.test(content), 'caixa do curso desceu para a posição v2.102 (y=295.28)')
+// v2.104: fórmula de encerramento formal (topo 350 → y=245.28)
+check(/245\.28 Tm \(E, para constar aos devidos fins/.test(content), 'v2.104: fórmula de encerramento formal (y=245.28)')
+// v2.104: FUNDO RICO — pontos + guilhoché + medalhões dinâmicos
+check((content.match(/0\.953 0\.922 0\.882 rg/g) || []).length >= 150, `v2.104: grelha de pontos do fundo (${(content.match(/0\.953 0\.922 0\.882 rg/g) || []).length} pontos ≥ 150)`)
+check((content.match(/0\.962 0\.906 0\.843 RG/g) || []).length >= 6, 'v2.104: arcos guilhoché nas 2 laterais (≥6)')
+check(content.includes('297.00 197.28 m'), 'v2.104: medalhão ESQUERDO do ícone (cx=270, y=398)')
+check(content.includes('598.89 197.28 m'), 'v2.104: medalhão DIREITO do ícone (cx=W−270)')
+check((content.match(/0\.951 0\.843 0\.722 (RG|rg)/g) || []).length >= 10, 'v2.104: ícone vectorial da categoria presente (2×)')
 check(content.includes('(Formador)'), 'assinatura do FORMADOR (legenda)')
 // v2.103: SECÇÃO DE ASSINATURAS — 3 colunas na ordem do dono
 check(content.includes('(Diretor Geral · Carsai Mozambique)'), 'v2.103: coluna Carsai Mozambique (CEO como Diretor Geral)')
@@ -118,9 +138,11 @@ const pdfEn = bufEn.toString('latin1')
 const streamsEn = [...pdfEn.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 const contentEn = streamsEn.filter((s) => s.includes(' Tj')).pop() || ''
 check(contentEn.includes('(Course Completion Certificate)'), 'tradução EN: subtítulo em inglês')
-// v2.102: frase contínua traduzida
+// v2.102/2.104: frase contínua traduzida + registo formal
 check(contentEn.includes('(This is to certify that)'), 'tradução EN: «This is to certify that»')
-check(contentEn.includes('(successfully completed the course)'), 'tradução EN: conector «successfully completed the course»')
+check(contentEn.includes('(has successfully completed the course)'), 'tradução EN: conector formal «has successfully completed» (v2.104)')
+check(!contentEn.includes('(successfully completed the course)'), 'tradução EN: conector antigo sem «has» EXTINTO')
+check(contentEn.includes('(In witness whereof'), 'tradução EN: fórmula de encerramento formal (v2.104)')
 check(!contentEn.includes('(Certifica-se de que)'), 'tradução EN: sem frase PT')
 check(contentEn.includes('(General Director · Carsai Mozambique)'), 'tradução EN: coluna Carsai Mozambique traduzida')
 check(contentEn.includes('(Instructor)'), 'tradução EN: legenda «Instructor»')
@@ -148,8 +170,29 @@ const streams2 = [...pdf2.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) =>
 const content2 = streams2.filter((s) => s.includes(' Tj')).pop() || ''
 check(content2.includes('(Ana Secretária)'), 'direção usa o MEMBRO da equipa quando existe')
 check(content2.includes('(Secretária Geral · Carsai LMS)'), 'cargo do membro + entidade (Carsai LMS)')
-check(content2.includes('(concluiu com sucesso a trilha de aprendizagem)'), 'trilha: conector da TRILHA (não do curso)')
+check(content2.includes('(concluiu com aproveitamento a trilha de aprendizagem)'), 'trilha: conector FORMAL da TRILHA (v2.104)')
+check(!content2.includes('(concluiu com sucesso a trilha'), 'trilha: conector antigo EXTINTO')
 check(!content2.includes('(Carga horária'), 'trilha: sem carga horária quando não existe')
+// v2.104: TRILHA → motivo ROTA (curva + paragens + bandeira)
+check(content2.includes('255.00 189.28 m'), 'v2.104: motivo ROTA nos medalhões (trilha)')
+
+// v2.104: variante com CATEGORIA — «Programação» → motivo CÓDIGO (< / >)
+const urlCat = await buildCertificatePdfUrl({
+  kind: 'course',
+  serial: 'CARSC-2026-000124',
+  issuedStr: '06/10/2026',
+  student: 'João Macuácua',
+  course: 'Curso de Programação Web',
+  category: 'Programação',
+  verifyUrl: 'https://carsailms.vercel.app/verify/x2',
+  assetBase: ASSETS,
+  lang: 'pt',
+})
+const bufCat = Buffer.from(urlCat.slice(urlCat.indexOf(',') + 1), 'base64')
+const pdfCat = bufCat.toString('latin1')
+const streamsCat = [...pdfCat.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+const contentCat = streamsCat.filter((s) => s.includes(' Tj')).pop() || ''
+check((contentCat.match(/0\.951 0\.843 0\.722 RG 1\.2 w (259\.00|560\.89)/g) || []).length === 2, 'v2.104: motivo CÓDIGO (< / >) nos 2 medalhões (categoria «Programação» — esq. 259.00/dir. 560.89)')
 
 // pypdf: páginas + texto principal extraível
 try {
@@ -160,7 +203,7 @@ for f in ['/home/z/my-project/scripts/.test-cert.pdf', '/home/z/my-project/scrip
     r = PdfReader(f)
     p = r.pages[0]
     t = p.extract_text() or ''
-    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Carsai Mozambique' in t, 'Certifica-se de que' in t)
+    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Carsai Mozambique' in t, 'Certificamos que' in t)
 EOF`, { encoding: 'utf8' })
   console.log(out.trim())
   const lines = out.trim().split('\n').map((l) => l.split(' '))
@@ -169,7 +212,7 @@ EOF`, { encoding: 'utf8' })
   check(lines.every((l) => l[4] === 'True'), 'pypdf: título CERTIFICADO extraído')
   check(lines[0][5] === 'True' && lines[0][6] === 'True', 'pypdf: estudante e Formador extraídos (curso)')
   check(lines[0][7] === 'True', 'pypdf: «Carsai Mozambique» (coluna de assinatura) extraído')
-  check(lines.every((l) => l[8] === 'True'), 'pypdf: frase «Certifica-se de que» extraída em ambas')
+  check(lines.every((l) => l[8] === 'True'), 'pypdf: frase formal «Certificamos que» extraída em ambas')
 } catch (e) {
   console.log('⚠️ pypdf indisponível — validação estrutural apenas')
 }

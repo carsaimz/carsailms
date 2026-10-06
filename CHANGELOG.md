@@ -1,3 +1,22 @@
+## [v2.104.0] — 2026-10-07
+
+Owner's verdict on the certificate: «Ficou ANIMAL, gostei» — and the next level: richer background, more formal wording, restricted printing and the first feature EXCLUSIVE to the installed app.
+
+### Added
+- **Rich certificate background** («Pode adicionar mais detalhes no fundo»): ultra-light dot grid on the top/bottom bands, guilloche medallions (concentric arcs) on the side edges and TWO mirrored medallions carrying the course category icon — vector, light tints that never disturb reading.
+- **Dynamic icons by course type**: Programming/dev → code `< / >`; Marketing/sales → megaphone; Business/finance → briefcase; Design/art → palette; Excel/Word/IT → monitor; LEARNING PATHS → route with flag; no category → laurel with star. The mapping (`certMotifFor`) is shared by the PDF and the HTML fallback (lucide) — one language for both.
+- **Formal closing formula**: «E, para constar aos devidos fins, se lavrou o presente certificado.» — ×6 document languages (EN «In witness whereof…», FR «…pour valoir ce que de droit», ES/DE/SW equivalents) + ×8 in the HTML fallback.
+- **In-app update check + direct download** (installed app only): new Settings section «Atualização da aplicação» — asks the latest GitHub release via the new `/api/app-version` route, semver-compares with the installed version and opens the release APK in the system browser (InAppBrowser `_system`) for a one-tap install. ×8 languages.
+- **Android build ALWAYS** («Sempre acione build android»): `android-build.yml` now runs on EVERY push to main and attaches the APK/AAB to the GitHub Release (tag created on the spot, marked «latest») — the app downloads updates from it; broken trigger `branches: ain]` fixed to `[main]` + concurrency.
+
+### Changed
+- **More formal certificate wording**: «Certifica-se de que» → «Certificamos que» (institutional voice); «concluiu com sucesso o curso» → «concluiu com aproveitamento o curso» (classic Lusophone certificate phrase); Title-Case subtitles; QR hint and footer in document register. doc-labels ×6 + i18n ×8 (HTML fallback matches).
+- **Printing restricted to decision makers**: the PRINT button disappears for students on the certificate (course/path) and invoice pages — students download and keep; admin and instructor keep printing.
+
+### Tests
+- `test-cert-pdf.mjs`: +13 checks (motif mapping ×8, closing formula at y=245.28, dot grid ≥150, guilloche ≥6, left/right medallions, route motif on paths, code motif with category «Programação», formal PT/EN connectors + old ones extinct, pypdf «Certificamos que») — all green; invoice 21/21 intact.
+- tsc 0 · eslint 0 errors (1 pre-existing warning) · build OK · i18n audit 2.683 used, 0 missing.
+
 ## [v2.103.0] — 2026-10-06
 
 ### Fixed

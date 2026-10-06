@@ -11,8 +11,9 @@
 import React, { useState } from 'react'
 import {
   Sun, Moon, Monitor, Check, ChevronRight, LogOut, User, Bell, Globe,
-  Palette, Info, Languages, SlidersHorizontal,
+  Palette, Info, Languages, SlidersHorizontal, RefreshCw, Download,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AppearanceScreen } from '@/components/appearance-screen'
@@ -20,6 +21,8 @@ import { useTheme, ACCENTS, FONTS, type ThemeMode } from '@/components/theme-pro
 import { useI18n, LANGS } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { APP_VERSION } from '@/lib/version'
+import { APP_BUNDLE, API_BASE } from '@/lib/app-shell'
+import { openExternalUrl } from '@/lib/download-file'
 import { cn } from '@/lib/utils'
 
 /** Linha clicável das secções Conta/Sobre (seta à direita, como as listas do sistema) */
@@ -51,6 +54,50 @@ export function SettingsPage({ area }: { area: string }) {
   const { navigate, logout, profile } = useApp()
   // tela completa de temas e fontes (a mesma do botão sol/lua do cabeçalho)
   const [customize, setCustomize] = useState(false)
+
+  // ── v2.104: VERIFICAÇÃO DE ATUALIZAÇÕES (SÓ na app — dono: «funcionalidades
+  //    possíveis apenas no APP») — pergunta a última release do GitHub e
+  //    oferece o download DIRECTO do APK no browser do sistema ──
+  const [upBusy, setUpBusy] = useState(false)
+  const [upState, setUpState] = useState<'idle' | 'uptodate' | 'available' | 'error'>('idle')
+  const [upVersion, setUpVersion] = useState<string | null>(null)
+  const [upUrl, setUpUrl] = useState<string | null>(null)
+  /** semver X.Y.Z: verdade se a > b */
+  const newerThan = (a: string, b: string) => {
+    const pa = a.replace(/^v/i, '').split('.').map(Number)
+    const pb = b.replace(/^v/i, '').split('.').map(Number)
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
+    return false
+  }
+  const checkUpdate = async () => {
+    if (upBusy) return
+    setUpBusy(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/app-version`, { headers: { Accept: 'application/json' } })
+      const j = (await res.json()) as { version?: string | null; apk?: string | null }
+      if (!j.version) throw new Error('sem versão')
+      setUpVersion(j.version)
+      setUpUrl(j.apk || null)
+      if (newerThan(j.version, APP_VERSION) && j.apk) {
+        setUpState('available')
+        toast.success(`${t('st.upAvailable')} — v${j.version}`)
+      } else {
+        setUpState('uptodate')
+        toast.success(t('st.upToDate'))
+      }
+    } catch {
+      setUpState('error')
+      toast.error(t('st.upFail'))
+    } finally {
+      setUpBusy(false)
+    }
+  }
+  /** download DIRECTO: abre o APK no browser do sistema (fora da WebView) */
+  const downloadUpdate = () => {
+    if (!upUrl) return
+    const ok = openExternalUrl(upUrl)
+    if (!ok) toast.error(t('st.upFail'))
+  }
 
   const notifPath = profile?.role === 'student' ? 'student/notifications'
     : profile?.role === 'instructor' ? 'instructor/notifications'
@@ -133,6 +180,33 @@ export function SettingsPage({ area }: { area: string }) {
           <LinkRow icon={LogOut} label={t('c.logout')} onClick={() => logout()} danger testid="settings-logout" />
         </CardContent>
       </Card>
+
+      {/* ── v2.104: Atualização (SÓ na app instalada) ── */}
+      {APP_BUNDLE && (
+        <Card data-testid="settings-update">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><RefreshCw className="w-4 h-4 text-primary" /> {t('st.upTitle')}</CardTitle>
+            <CardDescription>{t('st.upHint')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {upState === 'available' && upVersion ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-500/10 px-3 py-2.5 text-sm" data-testid="settings-update-available">
+                <span className="font-medium">{t('st.upAvailable')} — v{upVersion}</span>
+                <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
+                  <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
+                </Button>
+              </div>
+            ) : (
+              <button onClick={checkUpdate} disabled={upBusy} data-testid="settings-update-check"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-secondary">
+                <RefreshCw className={cn('w-4 h-4 shrink-0', upBusy && 'animate-spin')} />
+                <span className="min-w-0 flex-1 font-medium">{t('st.upCheck')}</span>
+                {upState === 'uptodate' && <Check className="w-4 h-4 shrink-0 text-emerald-600" />}
+              </button>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Sobre ── */}
       <Card data-testid="settings-about">

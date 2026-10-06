@@ -39,7 +39,7 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 // e baixar PDF DIRECTO (serial como nome) — já não abre a página de impressão
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
-import { CertSignatures, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA (diálogo partilhado) + rótulos traduzidos
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
 import { toDocLang } from '@/lib/doc-labels'
@@ -2201,10 +2201,13 @@ export function CertificatesPage() {
 // formador e direção em fonte manuscrita, carimbo e marca d'água.
 export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const { t, lang } = useI18n()
+  const { profile } = useApp()
+  // v2.104 (dono): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
+  const canPrint = profile?.role !== 'student'
   // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
   // quando o opt-in do formador (courses.show_grades_on_verify) está activo
-  // v2.100: + formador e direção (assinaturas)
-  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>(null)
+  // v2.100: + formador e direção (assinaturas) · v2.104: + categoria (ícone do fundo)
+  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; category?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -2224,7 +2227,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     let alive = true
-    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>('verify_certificate', { serial }).then((r) => {
+    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; category?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>('verify_certificate', { serial }).then((r) => {
       if (!alive) return
       if (r.data && r.data.kind === 'course') setCert(r.data)
       else setNotFound(true)
@@ -2249,7 +2252,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         const origin = window.location.origin
         const url = await buildCertPdfFromData({
           serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-          kind: 'course', workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+          kind: 'course', category: cert.category ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
           instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
         }, origin, '', docLang)
         if (alive) setPdfUrl(url)
@@ -2281,7 +2284,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
       const origin = window.location.origin
       const url = await buildCertPdfFromData({
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-        kind: 'course', workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+        kind: 'course', category: cert.category ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
         instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
       }, origin, '', chosen)
       if (canEmbedPdf()) setPdfUrl(url)
@@ -2310,9 +2313,12 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="course-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          <Button variant="outline" onClick={printDoc} data-testid="course-cert-print-btn">
-            <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
-          </Button>
+          {/* v2.104 (dono): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
+          {canPrint && (
+            <Button variant="outline" onClick={printDoc} data-testid="course-cert-print-btn">
+              <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -2333,6 +2339,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
+          {/* v2.104: fundo dinâmico — pontos + ícone da categoria (paridade com o PDF) */}
+          <CertCategoryBackground category={cert.category} kind="course" />
           <DocWatermark />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
@@ -2355,6 +2363,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
               )}
             </div>
           ) : null}
+          {/* v2.104: fórmula de encerramento formal (paridade com o PDF) */}
+          <p className="text-xs italic text-[#78350f]/60">{t('pc.printClosing')}</p>
           <div className="flex flex-wrap items-end justify-center gap-8 pt-1">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>

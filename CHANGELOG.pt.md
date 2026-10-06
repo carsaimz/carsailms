@@ -1,3 +1,22 @@
+## [v2.104.0] — 2026-10-07
+
+O dono avaliou o certificado: «Ficou ANIMAL, gostei» — e pediu o próximo nível: mais detalhes no fundo, textos mais formais, impressão restrita e a primeira funcionalidade EXCLUSIVA da app instalada.
+
+### Added
+- **Fundo rico do certificado** («Pode adicionar mais detalhes no fundo»): grelha de pontos muito clara nas bandas superior/inferior, medalhas guilhoché (arcos concêntricos) nas laterais e DOIS medalhões espelhados com o ícone da categoria do curso — vectorial, em tons claros que nunca atrapalham a leitura.
+- **Ícones dinâmicos por tipo de curso**: Programação/dev → código `< / >`; Marketing/vendas → megafone; Negócios/finanças → maleta; Design/arte → paleta; Excel/Word/informática → monitor; TRILHAS → rota com bandeira; sem categoria → louros com estrela. O mapeamento (`certMotifFor`) é partilhado entre o PDF e o fallback HTML (lucide) — mesma linguagem nos dois.
+- **Fórmula de encerramento formal** nos certificados: «E, para constar aos devidos fins, se lavrou o presente certificado.» — ×6 idiomas de documento (EN «In witness whereof…», FR «…pour valoir ce que de droit», ES/DE/SW próprios) + ×8 no fallback HTML.
+- **Verificação de atualização + download direto na APP** (só na app instalada): nova secção nas Configurações → «Atualização da aplicação» — consulta a última release do GitHub via `/api/app-version` (nova rota), compara semver com a versão instalada e abre o APK release no browser do sistema (InAppBrowser `_system`) para instalar com um toque. ×8 idiomas.
+- **Build Android SEMPRE** («Sempre acione build android»): `android-build.yml` corre em TODOS os push para main, anexa os APK/AAB à GitHub Release (tag criada na hora, marcada «latest») — é dela que a app descarrega a atualização; fix do trigger quebrado `branches: ain]` → `[main]` + concurrency.
+
+### Changed
+- **Textos do certificado mais formais e profissionais** («Torne textos mais formal e profissional»): «Certifica-se de que» → «Certificamos que» (voz institucional; ES «Certificamos que»); «concluiu com sucesso o curso» → «concluiu com aproveitamento o curso» (expressão clássica dos certificados lusófonos; EN «has successfully completed», ES «ha completado satisfactoriamente», FR «a validé avec succès»); subtítulos em Capitalização formal; QR hint e rodapé em registo documental («A autenticidade deste documento pode ser confirmada através do código QR» / «documento oficial · verificação digital»). doc-labels ×6 + i18n ×8 (fallback HTML igual).
+- **Impressão restrita a quem decide** («Tire botão de imprimir — opções de impressão ficam pro admin e outros, excepto estudantes»): o botão IMPRIMIR desaparece para estudantes nas páginas do certificado (curso e trilha) e da factura — estudante baixa e guarda; admin e formador mantêm a impressão.
+
+### Tests
+- `test-cert-pdf.mjs`: +13 verificações (mapeamento de motivos ×8, fórmula de encerramento em y=245.28, grelha de pontos ≥150, guilhoché ≥6, medalhões esq/dir, motivo ROTA na trilha, motivo CÓDIGO com categoria «Programação», conectores formais PT/EN e extinção dos antigos, pypdf «Certificamos que») — todas verdes; invoice 21/21 intacto.
+- tsc 0 · eslint 0 erros (1 aviso pré-existente) · build OK · auditoria i18n 2.683 usadas, 0 em falta.
+
 ## [v2.103.0] — 2026-10-06
 
 ### Corrigido

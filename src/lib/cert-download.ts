@@ -19,6 +19,8 @@ export interface CertDataForPdf {
   student: string
   course: string
   kind: 'course' | 'path'
+  // v2.104: categoria do curso (ícone dinâmico do fundo) — opcional
+  category?: string | null
   workload?: number | null
   final_grade?: number | null
   instructor?: string | null
@@ -38,6 +40,7 @@ export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string,
     issuedStr: fmtDate(cert.issued_at),
     student: cert.student,
     course: cert.course,
+    category: cert.category ?? null,
     workload: cert.workload ?? null,
     finalGrade: cert.final_grade ?? null,
     instructor: cert.instructor ?? null,

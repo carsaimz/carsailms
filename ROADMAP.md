@@ -17,6 +17,17 @@
 
 ## ✅ Completed
 
+### v2.104.0 — 2026-10-07
+
+**Certificate level 2 + the 1st APP-ONLY feature** — owner: «Ficou ANIMAL, gostei».
+
+- Rich background: soft dots + side guilloche + 2 medallions with the category's DYNAMIC ICON (code/megaphone/briefcase/palette/monitor; path = route; default = laurel) — `certMotifFor` shared PDF↔HTML, light tints that never disturb.
+- Formal wording: «Certificamos que … concluiu com aproveitamento o curso …» + closing formula (doc-labels ×6, i18n ×8).
+- PRINT only for admin/instructor (course/path certificate + invoice); students download and keep.
+- APP: update check + direct APK download (Settings → new route `/api/app-version` → GitHub «latest» release → system browser).
+- Android: build on EVERY push→main, APK/AAB attached to the Release (updater feed); broken `branches: ain]` fixed.
+- i18n: +pc.printClosing ×8, +st.up* ×7 ×8, formal connectors — audit 2.683 used, 0 missing. No schema change.
+
 ### v2.103.0 — 2026-10-06
 - Shipped: invoice issuer fixed to "Carsai LMS" (was pulling the org name from the DB), circular stamps baked into assets from the owner's uploads (stamp-lms + stamp-carsaimz, stamped over the direction signatures), third signature column Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), rich corner ornaments (brackets + stripes + diamonds + chevron arrows), tiny seal in the top-right corner, signatures as a fixed bottom-only section
 - Under the hood: stamps-v2103.py (arc text, rings, alpha normalisation), i18n complete dynamic-key sweep (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + humanized badge fallback (audit 0 missing), tests extended (seal coordinates, chevrons, 3 captions, invoice issuer override)

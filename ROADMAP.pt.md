@@ -12,6 +12,17 @@
 
 ## ✅ Concluído / Completed
 
+### v2.104.0 — 2026-10-07
+
+**Certificado nível 2 + a 1.ª funcionalidade SÓ na app** — o dono: «Ficou ANIMAL, gostei».
+
+- Fundo rico: pontos suaves + guilhoché lateral + 2 medalhões com o ÍCONE DINÂMICO da categoria (código/megafone/maleta/paleta/monitor; trilha = rota; genérico = louros) — `certMotifFor` partilhado PDF↔HTML, tons claros que nunca atrapalham.
+- Textos formais: «Certificamos que … concluiu com aproveitamento o curso …» + fórmula de encerramento «E, para constar aos devidos fins, se lavrou o presente certificado.» (doc-labels ×6, i18n ×8).
+- IMPRIMIR só para admin/formador (certificado curso/trilha + factura); estudante baixa e guarda.
+- APP: verificação de atualização + download directo do APK (Configurações → rota nova `/api/app-version` → release «latest» do GitHub → browser do sistema).
+- Android: build SEMPRE em push→main, APK/AAB anexados à Release (alimento do updater); trigger `branches: ain]` corrigido.
+- i18n: +pc.printClosing ×8, +st.up* ×7 ×8, conectores formais — auditoria 2.683 usadas, 0 em falta. Sem schema novo.
+
 ### v2.103.0 — 2026-10-06
 - Lançado: emissor da factura fixo em «Carsai LMS» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens do dono (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
 - Por baixo do capô: stamps-v2103.py (texto em arco, aros, normalização de alfa), varredura i18n completa das chaves dinâmicas (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + fallback humanizado nos badges (auditoria 0 em falta), testes alargados (coordenadas do selo, chevrons, 3 legendas, emissor da factura)

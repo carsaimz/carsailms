@@ -87,3 +87,4 @@ release.keystore
 build.json
 tmp-i18n/
 scripts/.test-inv*.pdf
+scripts/.qa-*.png

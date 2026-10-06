@@ -8,9 +8,33 @@
 //   /brand/stamp-carsaimz.png (projecto-mãe) e /brand/stamp-lms.png (plataforma)
 // — transparentes, sobre as assinaturas de direcão como carimbo real.
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
+// v2.104: FUNDO DINÂMICO do fallback HTML (paridade com o PDF) — pontos suaves
+// + ícone lucide da CATEGORIA do curso (mesmo mapeamento certMotifFor do PDF).
 'use client'
+import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { certMotifFor, type CertMotif } from '@/lib/certificate-pdf'
 
 export interface CertSignatory { name: string; role_title: string }
+
+const MOTIF_ICON: Record<CertMotif, ComponentType<{ className?: string }>> = {
+  code: Code2, monitor: Monitor, megaphone: Megaphone,
+  briefcase: Briefcase, palette: Palette, route: Route, laurel: Award,
+}
+
+/** Fundo dinâmico do cartão HTML: grelha de pontos + ícone da categoria
+ *  espelhado nas laterais (tudo MUITO suave — nunca atrapalha a leitura). */
+export function CertCategoryBackground({ category, kind }: { category?: string | null; kind: 'course' | 'path' }) {
+  const Icon = MOTIF_ICON[certMotifFor(category, kind)]
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: 'radial-gradient(circle, rgba(234,88,12,0.07) 1px, transparent 1.5px)', backgroundSize: '24px 24px' }} />
+      <Icon aria-hidden className="pointer-events-none absolute left-[5%] top-[38%] w-20 h-20 text-orange-400/20" />
+      <Icon aria-hidden className="pointer-events-none absolute right-[5%] top-[38%] w-20 h-20 text-orange-400/20 -scale-x-100" />
+    </>
+  )
+}
 
 const CEO_FALLBACK = 'Carimo S. Mpinda'
 const DG_FALLBACK = 'Diretor Geral'

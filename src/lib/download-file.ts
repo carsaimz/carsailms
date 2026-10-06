@@ -56,3 +56,18 @@ export async function downloadAttachment(name: string, url: string): Promise<'de
   a.remove()
   return 'browser'
 }
+
+/**
+ * v2.104: abre um URL EXTERNO no browser do SISTEMA (fora da WebView) — usado
+ * pela verificação de atualizações da app: o APK descarrega no gestor de
+ * downloads do Android e o utilizador instala-o com um toque.
+ * Mesmo padrão do openAdLink (InAppBrowser '_system' quando disponível).
+ */
+export function openExternalUrl(url: string): boolean {
+  try {
+    const cordova = (window as { cordova?: { InAppBrowser?: { open: (u: string, t: string, o?: string) => void } } }).cordova
+    if (cordova?.InAppBrowser?.open) { cordova.InAppBrowser.open(url, '_system'); return true }
+  } catch { /* fora da app nativa */ }
+  const w = window.open(url, '_blank', 'noopener,noreferrer')
+  return !!w
+}

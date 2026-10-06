@@ -33,7 +33,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
-import { CertSignatures, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
 import { toDocLang } from '@/lib/doc-labels'
@@ -729,10 +729,14 @@ export function PathsAdmin() {
 interface VerifiedCert {
   serial: string; issued_at: string; student: string
   course: string; kind: 'course' | 'path'
+  category?: string | null
   instructor?: string | null; signatory?: CertSignatory | null
 }
 export function PathCertificatePrintPage({ serial }: { serial: string }) {
   const { t, lang } = useI18n()
+  const { profile } = useApp()
+  // v2.104 (dono): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
+  const canPrint = profile?.role !== 'student'
   const [cert, setCert] = useState<VerifiedCert | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
@@ -775,7 +779,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
         const origin = window.location.origin
         const url = await buildCertPdfFromData({
           serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-          kind: 'path', instructor: null, signatory: cert.signatory ?? null,
+          kind: 'path', category: cert.category ?? null, instructor: null, signatory: cert.signatory ?? null,
         }, origin, '', docLang)
         if (alive) setPdfUrl(url)
       } catch { /* sem preview — o cartão HTML continua */ }
@@ -804,7 +808,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
       const origin = window.location.origin
       const url = await buildCertPdfFromData({
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-        kind: 'path', instructor: null, signatory: cert.signatory ?? null,
+        kind: 'path', category: cert.category ?? null, instructor: null, signatory: cert.signatory ?? null,
       }, origin, '', chosen)
       if (canEmbedPdf()) setPdfUrl(url)
       const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
@@ -831,9 +835,12 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="path-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          <Button variant="outline" onClick={printDoc} data-testid="path-cert-print-btn">
-            <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
-          </Button>
+          {/* v2.104 (dono): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
+          {canPrint && (
+            <Button variant="outline" onClick={printDoc} data-testid="path-cert-print-btn">
+              <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -853,6 +860,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
+          {/* v2.104: fundo dinâmico — pontos + ícone de ROTA (trilha), paridade com o PDF */}
+          <CertCategoryBackground category={cert.category} kind="path" />
           <DocWatermark />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
@@ -863,6 +872,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
             <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
           </div>
+          {/* v2.104: fórmula de encerramento formal (paridade com o PDF) */}
+          <p className="text-xs italic text-[#78350f]/60">{t('pc.printClosing')}</p>
           <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>
