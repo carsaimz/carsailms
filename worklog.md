@@ -2902,3 +2902,27 @@ Stage Summary:
 - Factura: botão «Baixar PDF» real (navegador + nativa) e impressão sai com a factura (preto sobre branco)
 - Lição i18n registada: âncoras por idioma têm de ser únicas no ficheiro (3 idiomas/ficheiro)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 120
+Agent: Super Z (main)
+Task: v2.99.0 — dono: facturas divididas por tipo · PDF com data/DETALHES/PAGO empilhados · botões empilhados · aprovar pagamento de certificado emite certificado · emissão manual de certificados · Discord/notificação na emissão · chat (input escondido + Enter)
+
+Work Log:
+- PDF (invoice-pdf.ts): LAYOUT REFEITO — a coluna direita (FACTURA/número/DATA/PAGO) era encadeada na altura do bloco esquerdo (hdrY = top+2) e o selo PAGO a hdrY+45 descia para dentro da banda CLIENTE/DETALHES (ex.: top=120 → DATA@152, PAGO@167 vs DETALHES@154/Metodo@142 — tudo colidindo). Agora coluna direita em posição FIXA (66/81/99/116) e regra+banda começam abaixo do MÁXIMO das duas colunas (ruleY = max(top+14, 132)); Metodo/Referencia com deslocamentos fixos (não encadeiam no email) + linha NOVA «Tipo:» no bloco DETALHES; teste test-invoice-pdf.mjs reescrito com INVARIANTES DE COORDENADAS (parse do stream: DATA→PAGO 17 pt, PAGO→DETALHES 42 pt) + pypdf (1 página, acentos, «Certificado») — 14/14 ✅
+- Factura (invoice.tsx): botões «Baixar PDF»/«Imprimir» EMPILHADOS (flex-col items-end — regra do dono: texto > 1 palavra ⇒ nunca lado a lado); selo de TIPO no ecrã (junto ao PAGO); InvoiceData.payment ganhou pay_kind/prem_plan; typeLabel passado ao PDF
+- TIPO de documento: PaymentsAdmin com Select novo (Todos/Inscrição/Certificado/Premium) + selo por linha (GraduationCap/Award/Crown) substituindo o badge isolado de Premium; helper typeOf (pay_kind certificate/premium ou prem_plan → senão course)
+- APROVAÇÃO COMPLETA: a aprovação manual antiga fazia update directo + insert de inscrição — BYPASSAVA approveCoursePayment (certificados nunca emitidos, cupões não contabilizados, comissões não repartidas, factura RPC não corria). Nova rota POST /api/payments/approve (staff; formador só nos seus cursos) chama approveCoursePayment — pay_kind='certificate' ⇒ issueCertificate/issuePathCertificate IMEDIATO; admin.tsx setStatus agora usa api.paymentsApprove com busy state
+- EMISSÃO MANUAL: vista nova certificates_eligible (staff; inscrições concluídas SEM certificado, com pay_status pago/pendente/não pago) + rota POST /api/certificates/issue (valida progress≥100/is_completed, NÃO exige pagamento — de propósito) + CertificatesAdmin reescrito com Tabs «Emitidos/Elegíveis» e botão «Emitir» (toast com serial)
+- DISCORD: a emissão server-side (issueCertificate) não passa por /api/data ⇒ o espelho discordFromDataEvent nunca disparava; helper voidDiscordCertIssued (fire-and-forget, respeita evento 'certificates') envia embed com NOME do estudante (profiles) e curso/trilha (courses/learning_paths via kind) — chamado em issueCertificate e issuePathCertificate; notificação in-app do estudante mantida (e-mail/push quando activos)
+- CHAT (chat-core.tsx): Enter deixou de ENVIAR — Input→Textarea rows=2 (Enter insere nova linha por omissão; envio só no botão) em DM e grupos; janela com altura CONSTRAÍDA: grid-rows-[minmax(0,1fr)] auto-rows-min + min-h-0 nas colunas + shrink-0 em headers/footers — no telemóvel (1 coluna) a coluna do chat crescia além do contentor e o overflow-hidden cortava o input
+- i18n: scripts/insert-i18n-v2990.py — 11 chaves ×8 (pay.typeAll/typeCourse/typeCertificate/typePremium, cert.issuedTab/eligibleTab/payPaid/payPending/payUnpaid/issue/issueOk/already/noEligible); ARMADILHA REPETIDA: a 1.ª versão checava a PRIMEIRA linha do bloco na janela de idempotência — mas o bloco fica ANTES da âncora, a linha mais próxima é a ÚLTIMA ⇒ 2.ª corrida duplicou; restaurado via git checkout, corrigido para splitlines()[-1], 2.ª corrida SKIP 8/8; auditoria 2.669 chaves, 0 em falta
+- Verificação: tsc 0; lint EXIT 0 (4 avisos = baseline); build OK (/firebase-messaging-sw.js ƒ, /api/payments/approve ƒ, /api/certificates/issue ƒ); bump 2.99.0 (versionCode 29900) — 6 pontos; docs 4/4 (SKIP 4/4); SEM schema novo
+
+Stage Summary:
+- Factura = qualquer documento da plataforma, agora DIVIDIDO POR TIPO com selo no ecrã, no PDF e no admin
+- PDF sem elementos empilhados (verificado por coordenadas); botões da factura empilhados
+- Aprovar pagamento de certificado ⇒ certificado no acto; emissão manual com elegíveis (pago ou não)
+- Discord + notificação em cada emissão (nome do estudante + curso)
+- Chat: Enter = nova linha, envio só no botão; input sempre visível (header/footer fixos)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release
