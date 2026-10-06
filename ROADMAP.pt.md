@@ -12,6 +12,14 @@
 
 ## ✅ Concluído / Completed
 
+### v2.99.0 — 2026-10-06
+- Facturas/pagamentos divididos por tipo (inscrição/certificado/premium) com filtro e selos
+- PDF da factura: data/DETALHES/PAGO desempilhados + linha «Tipo:»
+- Aprovar pagamento de certificado → certificado emitido de imediato
+- Emissão manual de certificados (elegíveis = curso concluído, pago ou não)
+- Discord notificado com nome do estudante e curso/trilha em cada emissão
+- Botões da factura empilhados; chat com Enter = nova linha e input sempre visível
+
 ### v2.98.0 — 2026-10-06
 - [x] Menu admin: a opção Equipa tem chave própria ad.team (mostrava «Depoimentos» via tm.title)
 - [x] A moderação de dúvidas volta a carregar (duplo-embrulho r.data.data da v2.91 corrigido ×3, incl. pódio dos campeões escondido no public/gamification)

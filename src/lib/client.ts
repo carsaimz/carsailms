@@ -173,6 +173,13 @@ export const api = {
    *  inscrição + pagamento 0 MT aprovado + factura a 0; idempotente */
   paymentsZeroEnroll: (payload: { course_id: string; coupon_code?: string }) =>
     post<{ ok: boolean; already?: boolean; coupon?: string | null; error?: string }>('/api/payments/zero-enroll', payload),
+  /** v2.99: aprovação manual (admin/formador) pelo fluxo COMPLETO do servidor —
+   *  aprovar um pagamento de certificado EMITE o certificado imediatamente */
+  paymentsApprove: (payload: { payment_id: string; action: 'approve' | 'reject' }) =>
+    post<{ ok: boolean; already?: boolean; error?: string }>('/api/payments/approve', payload),
+  /** v2.99: emissão MANUAL de certificado (staff) — curso concluído, pago ou não */
+  certIssue: (payload: { user_id: string; course_id: string }) =>
+    post<{ ok: boolean; serial?: string; already?: boolean; error?: string }>('/api/certificates/issue', payload),
   /** v2.18: loja — comprar/equipar itens com pontos */
   shop: (action: 'purchase' | 'equip', itemId: string, on = true) =>
     post<{ ok: boolean; kind?: string; equipped?: boolean; vip_until?: string; error?: string }>('/api/shop', { action, item_id: itemId, on }),

@@ -10,6 +10,10 @@
 import 'server-only'
 import { db } from '@/lib/server-db'
 import { notifyDataEvent } from '@/lib/mailer'
+// v2.99: o dono quer o certificado ANUNCIADO no Discord com o nome do estudante e o
+// curso — a emissão server-side (issueCertificate) não passa por /api/data, por isso
+// o espelho discordFromDataEvent nunca dispara; chamamos o webhook directamente.
+import { discordSend, loadDiscordCfg } from '@/lib/discord'
 
 type Row = Record<string, unknown>
 
@@ -143,6 +147,35 @@ function genCertSerial(courseId: string): string {
   return `CARS-${courseId.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${pick(6)}`
 }
 
+/** v2.99: anúncio no Discord de um certificado emitido — com o NOME do estudante
+ *  e o CURSO/TRILHA (pedido do dono). Respeita o evento 'certificates' do webhook.
+ *  Fire-and-forget: falhas são silenciosas e nunca bloqueiam a emissão. */
+function voidDiscordCertIssued(studentId: string, kind: 'course' | 'path', itemId: string, serial: string): void {
+  void (async () => {
+    try {
+      const cfg = await loadDiscordCfg()
+      if (!cfg.webhook || !cfg.events.includes('certificates')) return
+      const client = db()
+      const [st, it] = await Promise.all([
+        client.from('profiles').select('full_name').eq('id', studentId).maybeSingle(),
+        kind === 'course'
+          ? client.from('courses').select('title').eq('id', itemId).maybeSingle()
+          : client.from('learning_paths').select('title').eq('id', itemId).maybeSingle(),
+      ])
+      const studentName = String((st.data as Record<string, unknown> | null)?.full_name || '—')
+      const itemName = String((it.data as Record<string, unknown> | null)?.title || '—')
+      const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+      const title = kind === 'course' ? 'Certificado' : 'Certificado de trilha'
+      await discordSend(cfg, {
+        title: '🏅 Certificado emitido',
+        description: `**${studentName}** — ${title} de **${itemName}**.\nSerial: \`${serial}\` — verificar em ${base}/verify`,
+        url: `${base}/verify`,
+        color: 0xeab308,
+      })
+    } catch { /* silencioso */ }
+  })()
+}
+
 /** Emite o certificado de um estudante num curso concluído (idempotente). */
 export async function issueCertificate(userId: string, courseId: string): Promise<{ ok: boolean; already?: boolean; serial?: string; error?: string }> {
   const client = db()
@@ -162,6 +195,8 @@ export async function issueCertificate(userId: string, courseId: string): Promis
     type: 'success',
     link: 'profile',
   } as never).then(() => {}, () => {})
+  // v2.99: anúncio no Discord (nome do estudante + curso)
+  voidDiscordCertIssued(userId, 'course', courseId, serial)
   return { ok: true, serial }
 }
 
@@ -244,6 +279,8 @@ export async function issuePathCertificate(userId: string, pathId: string): Prom
     type: 'success',
     link: 'student/paths',
   } as never).then(() => {}, () => {})
+  // v2.99: anúncio no Discord (nome do estudante + trilha)
+  voidDiscordCertIssued(userId, 'path', pathId, serial)
   return { ok: true, serial }
 }
 

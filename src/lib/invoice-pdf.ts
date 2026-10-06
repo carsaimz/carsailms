@@ -18,6 +18,9 @@ export interface InvoicePdfInput {
   itemTitle: string; amountStr: string
   subtotalStr: string | null; taxLabel: string | null; taxAmountStr: string | null
   method: string; reference: string
+  // v2.99: tipo do documento (Inscrição / Certificado / Premium / Doação) —
+  // o dono define «factura» como QUALQUER documento da plataforma e quer o tipo visível
+  typeLabel?: string | null
 }
 
 const A4W = 595.28
@@ -66,6 +69,12 @@ export function buildInvoicePdfUrl(input: InvoicePdfInput): string {
   }
 
   // ── cabeçalho ──────────────────────────────────────────────────────────
+  // v2.99: LAYOUT REFEITO — antes, a coluna direita (FACTURA/número/DATA/PAGO)
+  // era encadeada na ALTURA do bloco esquerdo (hdrY = top+2) e o selo PAGO a
+  // hdrY+45 descia PARA DENTRO da banda CLIENTE/DETALHES → data, «DETALHES» e
+  // «PAGO» ficavam empilhados/colidindo. Agora a coluna direita tem POSIÇÃO
+  // FIXA (66–121) e a regra + banda CLIENTE/DETALHES começam SEMPRE abaixo
+  // do máximos das duas colunas — impossível colidir.
   const right = A4W - MR
   text(ML, 66, 15, 'F2', input.orgName || 'Carsai LMS')
   let top = 84
@@ -74,26 +83,33 @@ export function buildInvoicePdfUrl(input: InvoicePdfInput): string {
     top += 12
   }
   if (input.orgNif) { text(ML, top, 9, 'F1', `NIF: ${input.orgNif}`, 0.42); top += 12 }
-  const hdrY = Math.max(top + 2, 66)
-  textRight(right, hdrY, 8, 'F A C T U R A', 'F1', 0.5)
-  textRight(right, hdrY + 15, 11, input.number || '', 'F3')
-  textRight(right, hdrY + 30, 9, input.dateStr || '', 'F1', 0.42)
-  colorText(right - wa('P A G O').length * 0.5 * 9, hdrY + 45, 9, 'F2', 'P A G O', [0, 0.55, 0.3])
-  hline(ML, right, Math.max(top + 14, 128), 0.75, 1)
+  // coluna direita FIXA (não depende do bloco esquerdo)
+  textRight(right, 66, 8, 'F A C T U R A', 'F1', 0.5)
+  textRight(right, 81, 11, input.number || '', 'F3')
+  textRight(right, 99, 9, input.dateStr || '', 'F1', 0.42)
+  colorText(right - wa('P A G O').length * 0.5 * 9, 116, 9, 'F2', 'P A G O', [0, 0.55, 0.3])
+  const RIGHT_BOTTOM = 125 // base do selo PAGO (116) + ~9 pt de fonte
+  const ruleY = Math.max(top + 14, RIGHT_BOTTOM + 7, 132)
+  hline(ML, right, ruleY, 0.75, 1)
 
   // ── cliente + detalhes ────────────────────────────────────────────────
-  let yb = Math.max(top + 34, 150)
+  let yb = ruleY + 24
   text(ML, yb, 8, 'F1', 'CLIENTE', 0.5)
   textRight(right, yb, 8, 'DETALHES', 'F1', 0.5)
   yb += 15
   text(ML, yb, 10.5, 'F2', input.buyerName || '-')
   yb += 13
   if (input.buyerEmail) { text(ML, yb, 9, 'F1', input.buyerEmail, 0.42); yb += 12 }
-  textRight(right, yb - (input.buyerEmail ? 12 : 0) - 0, 9, `Metodo: ${input.method || '-'}`, 'F1')
-  if (input.reference) textRight(right, yb + 1, 9, `Referencia: ${input.reference}`, 'F1', 0.42)
-
-  // ── tabela ────────────────────────────────────────────────────────────
-  let yt = yb + 26
+  // coluna DETALHES: Tipo (v2.99) + Metodo + Referencia — deslocamentos FIXOS
+  // (antes encadeavam no email e cruzavam o nome do cliente)
+  let yr = yb - (input.buyerEmail ? 12 : 0)
+  if (input.typeLabel) { textRight(right, yr, 9, `Tipo: ${input.typeLabel}`, 'F1'); yr += 13 }
+  textRight(right, yr, 9, `Metodo: ${input.method || '-'}`, 'F1')
+  yr += 13
+  if (input.reference) textRight(right, yr, 9, `Referencia: ${input.reference}`, 'F1', 0.42)
+  // a tabela começa abaixo do MAIOR das duas colunas (cliente vs detalhes)
+  const bandBottom = Math.max(yb, yr + 10)
+  let yt = bandBottom + 14
   rect(ML, yt, right - ML, 20, 0.93)
   text(ML + 10, yt + 14, 9, 'F2', 'ITEM')
   textRight(right - 10, yt + 14, 9, `VALOR (${input.currency || 'MZN'})`, 'F2')

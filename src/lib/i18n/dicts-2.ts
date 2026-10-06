@@ -609,7 +609,12 @@ export const FR: Dict = {
   'inv.title': 'Facture',
   'inv.open': 'Facture',
     // v2.98 : boutons de la facture (PDF réel + impression corrigée)
-  'inv.downloadPdf': 'Télécharger le PDF', 'inv.downloaded': 'Facture téléchargée', 'inv.savedDevice': 'Facture enregistrée sur l\'appareil',
+    // v2.99 : facture divisée par type + délivrance manuelle des certificats
+  'pay.typeAll': 'Tous les types', 'pay.typeCourse': 'Inscription', 'pay.typeCertificate': 'Certificat', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Délivrés', 'cert.eligibleTab': 'Éligibles',
+  'cert.payPaid': 'Payé', 'cert.payPending': 'En attente', 'cert.payUnpaid': 'Non payé',
+  'cert.issue': 'Délivrer', 'cert.issueOk': 'Certificat délivré', 'cert.already': 'Le certificat existait déjà', 'cert.noEligible': 'Aucun étudiant éligible — aucun cours terminé en attente de certificat',
+'inv.downloadPdf': 'Télécharger le PDF', 'inv.downloaded': 'Facture téléchargée', 'inv.savedDevice': 'Facture enregistrée sur l\'appareil',
 'inv.print': 'Imprimer / PDF',
   'inv.billedTo': 'Facturé à',
   'inv.details': 'Détails',
@@ -2906,7 +2911,12 @@ export const DE: Dict = {
   'inv.title': 'Rechnung',
   'inv.open': 'Rechnung',
     // v2.98: Rechnungs-Buttons (echtes PDF + korrigierter Druck)
-  'inv.downloadPdf': 'PDF herunterladen', 'inv.downloaded': 'Rechnung heruntergeladen', 'inv.savedDevice': 'Rechnung auf dem Gerät gespeichert',
+    // v2.99: Rechnungen nach Art getrennt + manuelle Zertifikatsausstellung
+  'pay.typeAll': 'Alle Arten', 'pay.typeCourse': 'Einschreibung', 'pay.typeCertificate': 'Zertifikat', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Ausgestellt', 'cert.eligibleTab': 'Geeignet',
+  'cert.payPaid': 'Bezahlt', 'cert.payPending': 'Ausstehend', 'cert.payUnpaid': 'Unbezahlt',
+  'cert.issue': 'Ausstellen', 'cert.issueOk': 'Zertifikat ausgestellt', 'cert.already': 'Zertifikat existierte bereits', 'cert.noEligible': 'Keine geeigneten Teilnehmer — noch keine abgeschlossenen Kurse ohne Zertifikat',
+'inv.downloadPdf': 'PDF herunterladen', 'inv.downloaded': 'Rechnung heruntergeladen', 'inv.savedDevice': 'Rechnung auf dem Gerät gespeichert',
 'inv.print': 'Drucken / PDF',
   'inv.billedTo': 'Rechnung an',
   'inv.details': 'Details',
@@ -5203,7 +5213,12 @@ export const AR: Dict = {
   'inv.title': 'فاتورة',
   'inv.open': 'فاتورة',
     // v2.98: أزرار الفاتورة (PDF حقيقي + طباعة مصححة)
-  'inv.downloadPdf': 'تحميل PDF', 'inv.downloaded': 'تم تنزيل الفاتورة', 'inv.savedDevice': 'تم حفظ الفاتورة على الجهاز',
+    // v2.99: الفواتير مقسمة حسب النوع + الإصدار اليدوي للشهادات
+  'pay.typeAll': 'كل الأنواع', 'pay.typeCourse': 'تسجيل', 'pay.typeCertificate': 'شهادة', 'pay.typePremium': 'بريميوم',
+  'cert.issuedTab': 'صادرة', 'cert.eligibleTab': 'مؤهلون',
+  'cert.payPaid': 'مدفوع', 'cert.payPending': 'قيد الانتظار', 'cert.payUnpaid': 'غير مدفوع',
+  'cert.issue': 'إصدار', 'cert.issueOk': 'تم إصدار الشهادة', 'cert.already': 'الشهادة كانت موجودة بالفعل', 'cert.noEligible': 'لا يوجد طلاب مؤهلون — لا توجد دورات مكتملة بانتظار شهادة',
+'inv.downloadPdf': 'تحميل PDF', 'inv.downloaded': 'تم تنزيل الفاتورة', 'inv.savedDevice': 'تم حفظ الفاتورة على الجهاز',
 'inv.print': 'طباعة / PDF',
   'inv.billedTo': 'فاتورة إلى',
   'inv.details': 'التفاصيل',

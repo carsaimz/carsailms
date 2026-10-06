@@ -1,3 +1,20 @@
+## [v2.99.0] — 2026-10-06
+
+### Corrigido
+- **Factura em PDF: data, «DETALHES» e «PAGO» deixaram de sair empilhados** — a coluna direita (número/data/selo) era posicionada a partir da altura do bloco da esquerda e o selo PAGO descia para dentro da banda CLIENTE/DETALHES; agora a coluna direita tem posição fixa e a regra + banda começam sempre abaixo do maior das duas colunas (testado com invariantes de coordenadas + pypdf)
+- **Botões da factura empilhados** — «Baixar PDF» e «Imprimir» ficam um acima do outro (regra do dono: botões com texto de mais de uma palavra nunca lado a lado)
+
+### Adicionado
+- **Facturas e pagamentos divididos por TIPO** — na área administrativa há um filtro novo (Todos os tipos / Inscrição / Certificado / Premium) e cada linha/página/factura mostra o selo do tipo; «factura» passa a significar qualquer documento que sai da plataforma
+- **Tipo visível na factura** — no ecrã (selo junto ao PAGO) e no PDF baixado (linha «Tipo:» nos detalhes)
+- **Aprovar pagamento de certificado emite o certificado IMEDIATAMENTE** — a aprovação manual do admin passou a seguir o fluxo completo do servidor (a antiga fazia um update directo que saltava certificados, cupões, comissões e a factura fiscal)
+- **Emissão manual de certificados** — novo separador «Elegíveis» em Gestão › Certificados: estudantes com curso concluído, com o estado da taxa (Pago/Pendente/Não pago), e botão «Emitir» — funciona mesmo sem pagamento, de propósito
+- **Certificado anunciado no Discord** — ao emitir (por pagamento aprovado ou manualmente), o webhook recebe o nome do estudante e o curso/trilha; o estudante continua a receber a notificação in-app (com e-mail/push quando activos)
+
+### Técnico
+- Rotas novas: POST /api/payments/approve (staff — fluxo completo) e POST /api/certificates/issue (staff — valida conclusão, não exige pagamento); vista certificates_eligible
+- Chat: Enter insere nova linha (não envia — o envio é só no botão) e a janela passou a ter altura constrangida com header/footer fixos (no telemóvel o campo de escrita deixava de ser visível); i18n 11 chaves ×8 (auditoria 2.669, 0 em falta)
+
 ## [v2.98.0] — 2026-10-06
 
 ### Corrigido

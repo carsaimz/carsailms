@@ -609,7 +609,12 @@ export const SW: Dict = {
   'inv.title': 'Ankara',
   'inv.open': 'Ankara',
     // v2.98: vitufe vya Ankara (PDF halisi + uchapishaji uliorekebishwa)
-  'inv.downloadPdf': 'Pakua PDF', 'inv.downloaded': 'Ankara imepakuliwa', 'inv.savedDevice': 'Ankara imehifadhiwa kwenye kifaa',
+    // v2.99: Ankara kugawanywa kwa aina + kutoa cheti kwa mkono
+  'pay.typeAll': 'Aina zote', 'pay.typeCourse': 'Usajili', 'pay.typeCertificate': 'Cheti', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Zilizotolewa', 'cert.eligibleTab': 'Wanaofaa',
+  'cert.payPaid': 'Imelipwa', 'cert.payPending': 'Inasubtili', 'cert.payUnpaid': 'Haijalipwa',
+  'cert.issue': 'Toa', 'cert.issueOk': 'Cheti kitolewa', 'cert.already': 'Cheti kilikuwepo tayari', 'cert.noEligible': 'Hakuna wanafunzi wanaofaa — hakuna kozi zilizokamilika zinazosubiri cheti',
+'inv.downloadPdf': 'Pakua PDF', 'inv.downloaded': 'Ankara imepakuliwa', 'inv.savedDevice': 'Ankara imehifadhiwa kwenye kifaa',
 'inv.print': 'Chapisha / PDF',
   'inv.billedTo': 'Imetumwa kwa',
   'inv.details': 'Maelezo',
@@ -2906,7 +2911,12 @@ export const ZH: Dict = {
   'inv.title': '发票',
   'inv.open': '发票',
     // v2.98：发票按钮（真实 PDF + 修复打印）
-  'inv.downloadPdf': '下载 PDF', 'inv.downloaded': '发票已下载', 'inv.savedDevice': '发票已保存到设备',
+    // v2.99：发票按类型分类 + 手动颁发证书
+  'pay.typeAll': '所有类型', 'pay.typeCourse': '报名', 'pay.typeCertificate': '证书', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': '已颁发', 'cert.eligibleTab': '符合条件',
+  'cert.payPaid': '已付款', 'cert.payPending': '待定', 'cert.payUnpaid': '未付款',
+  'cert.issue': '颁发', 'cert.issueOk': '证书已颁发', 'cert.already': '证书已存在', 'cert.noEligible': '暂无符合条件的学生——没有已完成待发证书的课程',
+'inv.downloadPdf': '下载 PDF', 'inv.downloaded': '发票已下载', 'inv.savedDevice': '发票已保存到设备',
 'inv.print': '打印 / PDF',
   'inv.billedTo': '开票对象',
   'inv.details': '详情',

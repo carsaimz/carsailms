@@ -17,6 +17,14 @@
 
 ## ✅ Completed
 
+### v2.99.0 — 2026-10-06
+- Invoices/payments split by type (enrollment/certificate/premium) with filter and badges
+- Invoice PDF: date/DETAILS/PAID unstacked + "Tipo:" line
+- Approving a certificate payment → certificate issued immediately
+- Manual certificate issuing (eligible = completed course, paid or not)
+- Discord notified with student name and course/path on every issuance
+- Invoice buttons stacked; chat with Enter = newline and always-visible input
+
 ### v2.98.0 — 2026-10-06
 - [x] Admin menu: Team option got its own ad.team key (was showing «Testimonials» via tm.title)
 - [x] Q&A moderation loads again (v2.91 double-wrap r.data.data fixed ×3, incl. hidden champions podium in public/gamification)

@@ -524,8 +524,8 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
 
       {/* ─── CONVERSAS (DM) ─── */}
       {tab === 'chats' && (
-        <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
-          <div className={`border-r flex flex-col ${sel ? 'max-md:hidden' : ''}`}>
+        <div className="grid md:grid-cols-3 grid-rows-[minmax(0,1fr)] auto-rows-min border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
+          <div className={`border-r flex flex-col min-h-0 ${sel ? 'max-md:hidden' : ''}`}>
             {/* v2.59 (N-1): pesquisa de conversas e mensagens */}
             <div className="p-2 border-b">
               <div className="relative">
@@ -574,10 +574,10 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
             ))}
             </div>
           </div>
-          <div className="md:col-span-2 flex flex-col">
+          <div className="md:col-span-2 flex flex-col min-h-0">
             {sel ? (
               <>
-                <div className="border-b px-3 py-2 flex items-center gap-2">
+                <div className="border-b px-3 py-2 flex items-center gap-2 shrink-0">
                   <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSel(null)} aria-label={t('c.back')}><ArrowLeft className="w-4 h-4" /></Button>
                   <ProfileLink userId={String(selConvRow?.other_id || '') || undefined} username={selConvRow?.other_username || null}><UserAvatar src={String(selConvRow?.other_avatar || '') || undefined} name={String(selConvRow?.other_name || 'U')} rounded="rounded-full" className="w-8 h-8 text-xs" frame={(selConvRow?.other_frame as AvatarFrame) || null} /></ProfileLink>
                   <div className="min-w-0">
@@ -600,7 +600,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                     )
                   })}
                 </div>
-                <div className="border-t p-3 space-y-2">
+                <div className="border-t p-3 space-y-2 shrink-0">
                   {replyTo && (() => {
                     const rm = dmById.get(replyTo)
                     return (
@@ -629,11 +629,11 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                       <button onClick={() => setDmAttach(null)} data-testid="msg-remove-attach" aria-label={t('msgs.removeAttach', 'Remover anexo')} className="text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
                     </div>
                   )}
-                  <div className="flex gap-2">
+                  <div className="flex items-end gap-2">
                     <input ref={dmFileRef} type="file" accept={ATTACH_ACCEPT} className="hidden" data-testid="msg-attach-input"
                       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickFile(f, setDmAttach) }} />
                     <Button size="icon" variant="ghost" onClick={() => dmFileRef.current?.click()} data-testid="msg-attach" aria-label={t('msgs.attach', 'Anexar ficheiro')}><Paperclip className="w-4 h-4" /></Button>
-                    <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={`${t('c.send')}…`} data-testid="message-input" />
+                    <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={`${t('c.send')}…`} rows={2} data-testid="message-input" className="flex-1 min-h-[46px] max-h-40 resize-none" aria-label={t('c.send')} />
                     <Button size="icon" onClick={send} data-testid="message-send" aria-label={t('c.send')}><Send className="w-4 h-4" /></Button>
                   </div>
                 </div>
@@ -647,8 +647,8 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
 
       {/* ─── GRUPOS ─── */}
       {tab === 'groups' && (
-        <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
-          <div className={`border-r overflow-y-auto ${selG ? 'max-md:hidden' : ''}`}>
+        <div className="grid md:grid-cols-3 grid-rows-[minmax(0,1fr)] auto-rows-min border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
+          <div className={`border-r overflow-y-auto min-h-0 ${selG ? 'max-md:hidden' : ''}`}>
             {!groups ? <Loading /> : groups.length === 0 ? (
               <p className="text-xs text-muted-foreground p-4 text-center">{t('msg.emptyGroups')}</p>
             ) : groups.map((g) => (
@@ -669,10 +669,10 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
               </button>
             ))}
           </div>
-          <div className="md:col-span-2 flex flex-col">
+          <div className="md:col-span-2 flex flex-col min-h-0">
             {selG ? (
               <>
-                <div className="border-b px-3 py-2 flex items-center gap-2">
+                <div className="border-b px-3 py-2 flex items-center gap-2 shrink-0">
                   <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSelG(null)} aria-label={t('c.back')}><ArrowLeft className="w-4 h-4" /></Button>
                   <span className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-white flex items-center justify-center"><Users className="w-4 h-4" /></span>
                   <button className="min-w-0 text-left flex-1" onClick={() => { setMembersOpen(true); loadGdetail() }} data-testid="group-members-open">
@@ -694,7 +694,7 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                     )
                   })}
                 </div>
-                <div className="border-t p-3 space-y-2">
+                <div className="border-t p-3 space-y-2 shrink-0">
                   {gReplyTo && (() => {
                     const rm = gById.get(gReplyTo)
                     return (
@@ -723,11 +723,11 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
                       <button onClick={() => setGAttach(null)} data-testid="group-remove-attach" aria-label={t('msgs.removeAttach', 'Remover anexo')} className="text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
                     </div>
                   )}
-                  <div className="flex gap-2">
+                  <div className="flex items-end gap-2">
                     <input ref={gFileRef} type="file" accept={ATTACH_ACCEPT} className="hidden" data-testid="group-attach-input"
                       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pickFile(f, setGAttach) }} />
                     <Button size="icon" variant="ghost" onClick={() => gFileRef.current?.click()} data-testid="group-attach" aria-label={t('msgs.attach', 'Anexar ficheiro')}><Paperclip className="w-4 h-4" /></Button>
-                    <Input value={gtext} onChange={(e) => setGtext(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sendGroup()} placeholder={`${t('c.send')}…`} data-testid="group-message-input" />
+                    <Textarea value={gtext} onChange={(e) => setGtext(e.target.value)} placeholder={`${t('c.send')}…`} rows={2} data-testid="group-message-input" className="flex-1 min-h-[46px] max-h-40 resize-none" aria-label={t('c.send')} />
                     <Button size="icon" onClick={sendGroup} aria-label={t('c.send')}><Send className="w-4 h-4" /></Button>
                   </div>
                 </div>
@@ -741,8 +741,8 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
 
       {/* ─── MODERAÇÃO (admin) ─── */}
       {tab === 'moderation' && isAdmin && (
-        <div className="grid md:grid-cols-3 border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
-          <div className={`border-r overflow-y-auto ${selMod ? 'max-md:hidden' : ''}`}>
+        <div className="grid md:grid-cols-3 grid-rows-[minmax(0,1fr)] auto-rows-min border rounded-2xl overflow-hidden bg-card" style={{ height: 'calc(100vh - 19rem)', minHeight: 420 }}>
+          <div className={`border-r overflow-y-auto min-h-0 ${selMod ? 'max-md:hidden' : ''}`}>
             {!modConvs ? <Loading /> : modConvs.length === 0 ? (
               <p className="text-xs text-muted-foreground p-4 text-center">{t('msg.emptyChats')}</p>
             ) : modConvs.map((c) => (
@@ -757,10 +757,10 @@ export function MessagesChat({ area, testid }: { area: 'student' | 'instructor' 
               </button>
             ))}
           </div>
-          <div className="md:col-span-2 flex flex-col">
+          <div className="md:col-span-2 flex flex-col min-h-0">
             {selMod ? (
               <>
-                <div className="border-b px-3 py-2 flex items-center justify-between gap-2">
+                <div className="border-b px-3 py-2 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSelMod(null)} aria-label={t('c.back')}><ArrowLeft className="w-4 h-4" /></Button>
                     <p className="text-sm font-medium truncate">

@@ -608,7 +608,12 @@ export const PT: Dict = {
   'inv.open': 'Factura',
   'inv.print': 'Imprimir / PDF',
     // v2.98: botões da factura (PDF real + impressão corrigida)
-  'inv.downloadPdf': 'Baixar PDF', 'inv.downloaded': 'Factura descarregada', 'inv.savedDevice': 'Factura guardada no dispositivo',
+    // v2.99: factura dividida por tipo + emissão manual de certificados
+  'pay.typeAll': 'Todos os tipos', 'pay.typeCourse': 'Inscrição', 'pay.typeCertificate': 'Certificado', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Emitidos', 'cert.eligibleTab': 'Elegíveis',
+  'cert.payPaid': 'Pago', 'cert.payPending': 'Pendente', 'cert.payUnpaid': 'Não pago',
+  'cert.issue': 'Emitir', 'cert.issueOk': 'Certificado emitido', 'cert.already': 'O certificado já existia', 'cert.noEligible': 'Nenhum estudante elegível — ainda sem cursos concluídos por certificar',
+'inv.downloadPdf': 'Baixar PDF', 'inv.downloaded': 'Factura descarregada', 'inv.savedDevice': 'Factura guardada no dispositivo',
 'inv.billedTo': 'Facturado a',
   'inv.details': 'Detalhes',
   'inv.item': 'Descrição',
@@ -2860,7 +2865,12 @@ export const EN: Dict = {
   'inv.title': 'Invoice',
   'inv.open': 'Invoice',
     // v2.98: invoice buttons (real PDF + fixed print)
-  'inv.downloadPdf': 'Download PDF', 'inv.downloaded': 'Invoice downloaded', 'inv.savedDevice': 'Invoice saved to device',
+    // v2.99: invoices split by type + manual certificate issuing
+  'pay.typeAll': 'All types', 'pay.typeCourse': 'Enrollment', 'pay.typeCertificate': 'Certificate', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Issued', 'cert.eligibleTab': 'Eligible',
+  'cert.payPaid': 'Paid', 'cert.payPending': 'Pending', 'cert.payUnpaid': 'Unpaid',
+  'cert.issue': 'Issue', 'cert.issueOk': 'Certificate issued', 'cert.already': 'Certificate already existed', 'cert.noEligible': 'No eligible students — no completed courses awaiting a certificate',
+'inv.downloadPdf': 'Download PDF', 'inv.downloaded': 'Invoice downloaded', 'inv.savedDevice': 'Invoice saved to device',
 'inv.print': 'Print / PDF',
   'inv.billedTo': 'Billed to',
   'inv.details': 'Details',
@@ -5100,7 +5110,12 @@ export const ES: Dict = {
   'inv.open': 'Factura',
   'inv.print': 'Imprimir / PDF',
     // v2.98: botones de la factura (PDF real + impresión corregida)
-  'inv.downloadPdf': 'Descargar PDF', 'inv.downloaded': 'Factura descargada', 'inv.savedDevice': 'Factura guardada en el dispositivo',
+    // v2.99: factura dividida por tipo + emisión manual de certificados
+  'pay.typeAll': 'Todos los tipos', 'pay.typeCourse': 'Inscripción', 'pay.typeCertificate': 'Certificado', 'pay.typePremium': 'Premium',
+  'cert.issuedTab': 'Emitidos', 'cert.eligibleTab': 'Elegibles',
+  'cert.payPaid': 'Pagado', 'cert.payPending': 'Pendiente', 'cert.payUnpaid': 'No pagado',
+  'cert.issue': 'Emitir', 'cert.issueOk': 'Certificado emitido', 'cert.already': 'El certificado ya existía', 'cert.noEligible': 'Ningún estudiante elegible — aún sin cursos completos por certificar',
+'inv.downloadPdf': 'Descargar PDF', 'inv.downloaded': 'Factura descargada', 'inv.savedDevice': 'Factura guardada en el dispositivo',
 'inv.billedTo': 'Facturado a',
   'inv.details': 'Detalles',
   'inv.item': 'Descripción',

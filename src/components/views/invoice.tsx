@@ -24,7 +24,8 @@ interface InvoiceData {
     id: string; number: string; amount: number; currency: string; status: string
     created_at: string; kind: string; invoice_meta?: Record<string, unknown> | null
   }
-  payment: { method: string; reference: string | null; status: string; created_at: string } | null
+  // v2.99: pay_kind exposto (o documento é DIVIDIDO POR TIPO — inscrição/certificado/premium)
+  payment: { method: string; reference: string | null; status: string; created_at: string; pay_kind?: string | null; prem_plan?: string | null } | null
   donation: { donor_name: string; method: string; reference: string | null; status: string } | null
   course_title: string
   org: { name: string; nif: string; address: string; footer_note: string }
@@ -79,6 +80,14 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const netAmount = meta.net_amount !== undefined ? Number(meta.net_amount) : null
   const taxAmount = meta.tax_amount !== undefined ? Number(meta.tax_amount) : null
 
+  // v2.99: TIPO do documento — o dono: «factura é qualquer documento que sai da
+  // plataforma», dividido por tipo (inscrição, certificado, premium, doação)
+  const payKind = String(data.payment?.pay_kind || '')
+  const typeLabel = inv.kind === 'donation' ? t('inv.donation')
+    : payKind === 'certificate' ? t('pay.typeCertificate')
+    : payKind === 'premium' || data.payment?.prem_plan ? t('pay.typePremium')
+    : t('pay.typeCourse')
+
   // v2.98: imprimir SÓ a factura — escolhe o alvo e LIMPA no afterprint (antes
   // o papel saía em branco: a regra print global escondia toda a página)
   const printInvoice = () => {
@@ -107,6 +116,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
         taxLabel: taxRate > 0 ? `${taxName} (${taxRate}%)` : null,
         taxAmountStr: taxRate > 0 && taxAmount !== null ? fmtMoney(taxAmount, inv.currency || 'MZN') : null,
         method, reference,
+        typeLabel,
       })
       const how = await downloadAttachment(`factura-${inv.number}.pdf`, url)
       toast.success(how === 'device' ? t('inv.savedDevice') : t('inv.downloaded'))
@@ -119,11 +129,12 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="invoice-page">
-      <div className="flex items-center justify-between mb-6 print:hidden">
-        <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
+      <div className="flex items-center justify-between gap-3 mb-6 print:hidden">
+        <Button variant="ghost" size="sm" className="-ml-2 shrink-0" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        <div className="flex items-center gap-2">
+        {/* v2.99: regra do dono — botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        <div className="flex flex-col items-end gap-2">
           <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
             <Download className="w-4 h-4 mr-2" /> {t('inv.downloadPdf')}
           </Button>
@@ -146,7 +157,11 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('inv.title')}</p>
               <p className="text-xl font-bold font-mono mt-1" dir="ltr" data-testid="invoice-number">{inv.number}</p>
               <p className="text-sm text-muted-foreground mt-1">{fmtDate(inv.created_at)}</p>
-              <Badge className="mt-2 bg-emerald-600 text-white border-0 print:bg-emerald-600 print-keep-white">{t('inv.paid')}</Badge>
+              {/* v2.99: tipo do documento visível (qualquer documento da plataforma tem tipo) */}
+              <div className="mt-2 flex flex-col items-end gap-1.5">
+                <Badge variant="outline" className="text-[11px]" data-testid="invoice-type">{typeLabel}</Badge>
+                <Badge className="bg-emerald-600 text-white border-0 print:bg-emerald-600 print-keep-white">{t('inv.paid')}</Badge>
+              </div>
             </div>
           </div>
 

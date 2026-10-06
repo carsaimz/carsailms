@@ -1215,6 +1215,9 @@ export function PaymentsAdmin() {
   const [pays, setPays] = useState<(Payment & { user_name?: string; course_title?: string })[] | null>(null)
   const [proof, setProof] = useState<string | null>(null)
   const [filter, setFilter] = useState('all')
+  // v2.99: facturas/pagamentos DIVIDIDOS POR TIPO (inscrição, certificado, premium)
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [busyId, setBusyId] = useState<string | null>(null)
   // v2.22: map payment_id → invoice id
   const [invoiceMap, setInvoiceMap] = useState<Record<string, string>>({})
 
@@ -1226,21 +1229,35 @@ export function PaymentsAdmin() {
   }, [])
   useEffect(() => { load() }, [load])
 
+  // v2.99: tipo do documento — o dono: «factura é qualquer documento que sai da
+  // plataforma» · inscrição (curso), certificado (taxa) e premium (assinatura)
+  const typeOf = (p: Payment): 'course' | 'certificate' | 'premium' => {
+    const pk = String((p as unknown as { pay_kind?: string | null }).pay_kind || '')
+    if (pk === 'certificate') return 'certificate'
+    if (pk === 'premium' || (p as unknown as { prem_plan?: string | null }).prem_plan) return 'premium'
+    return 'course'
+  }
+  const TYPE_META: Record<string, { icon: typeof Award; label: string; cls: string }> = {
+    course: { icon: GraduationCap, label: t('pay.typeCourse'), cls: 'border-sky-500/40 text-sky-700 dark:text-sky-400' },
+    certificate: { icon: Award, label: t('pay.typeCertificate'), cls: 'border-yellow-500/40 text-yellow-700 dark:text-yellow-400' },
+    premium: { icon: Crown, label: t('pay.typePremium'), cls: 'border-amber-500/40 text-amber-700 dark:text-amber-400' },
+  }
+
   const setStatus = async (p: Payment, status: string) => {
+    setBusyId(p.id)
     try {
-      await api.data({ op: 'update', table: 'payments', filters: [{ op: 'eq', col: 'id', val: p.id }], payload: { status } })
-      if (status === 'approved') {
-        // criar/atualizar inscrição
-        try {
-          await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: p.course_id, student_id: p.user_id, status: 'active', progress: 0 } })
-        } catch { /* inscrição pode já existir */ }
-      }
+      // v2.99: aprovação pelo FLUXO COMPLETO do servidor — um pagamento de
+      // certificado aprovado EMITE o certificado imediatamente (pedido do dono);
+      // cupões, comissões e factura fiscal também deixam de ser saltados
+      const res = await api.paymentsApprove({ payment_id: p.id, action: status === 'approved' ? 'approve' : 'reject' })
+      if (!res.ok) throw new Error(res.error || t('c.error'))
       toast.success(t('c.saved')); load()
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
   }
 
   if (!pays) return <Loading />
   const filtered = filter === 'all' ? pays : pays.filter((p) => p.status === filter)
+  const byType = typeFilter === 'all' ? filtered : filtered.filter((p) => typeOf(p) === typeFilter)
 
   const exportCsv = () => {
     downloadCSV(`carsai-pagamentos-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(pays as unknown as Record<string, unknown>[], [
@@ -1255,8 +1272,18 @@ export function PaymentsAdmin() {
     <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-payments">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('n.payments')}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
+          {/* v2.99: filtro por TIPO de documento (inscrição / certificado / premium) */}
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-44" data-testid="payments-type-filter"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('pay.typeAll')}</SelectItem>
+              <SelectItem value="course">{t('pay.typeCourse')}</SelectItem>
+              <SelectItem value="certificate">{t('pay.typeCertificate')}</SelectItem>
+              <SelectItem value="premium">{t('pay.typePremium')}</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={filter} onValueChange={setFilter}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -1268,17 +1295,15 @@ export function PaymentsAdmin() {
           </Select>
         </div>
       </div>
-      {filtered.length === 0 ? <Empty icon={Wallet} title={t('st.noPayments')} /> : (
+      {byType.length === 0 ? <Empty icon={Wallet} title={t('st.noPayments')} /> : (
         <div className="space-y-3">
-          {filtered.map((p) => (
+          {byType.map((p) => (
             <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-52">
                 <p className="font-medium text-sm flex items-center gap-1.5">
-                  {p.course_title || '—'}
-                  {/* v2.23: assinatura Premium (course_id nulo + prem_plan) */}
-                  {(p as unknown as { prem_plan?: string | null }).prem_plan && (
-                    <Badge variant="outline" className="gap-1 border-amber-500/40 text-amber-700 dark:text-amber-400"><Crown className="w-3 h-3" /> Premium</Badge>
-                  )}
+                  {p.course_title || (typeOf(p) === 'premium' ? t('inv.premMonthly') : '—')}
+                  {/* v2.99: selo de TIPO do documento (substitui o badge isolado de Premium) */}
+                  {(() => { const m = TYPE_META[typeOf(p)]; const Ic = m.icon; return <Badge variant="outline" className={`gap-1 ${m.cls}`}><Ic className="w-3 h-3" />{m.label}</Badge> })()}
                 </p>
                 <p className="text-xs text-muted-foreground">{p.user_name} · {p.method} · {p.reference || '—'} · {fmtDateTime(p.created_at)}</p>
               </div>
@@ -1292,8 +1317,10 @@ export function PaymentsAdmin() {
               )}
               {p.status === 'pending' && (
                 <div className="flex gap-1.5 flex-wrap">
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setStatus(p, 'approved')}><Check className="w-3.5 h-3.5 mr-1" />{t('ad.approve')}</Button>
-                  <Button size="sm" variant="destructive" onClick={() => setStatus(p, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('ad.reject')}</Button>
+                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" disabled={busyId === p.id} onClick={() => setStatus(p, 'approved')}>
+                    {busyId === p.id ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Check className="w-3.5 h-3.5 mr-1" />}{t('ad.approve')}
+                  </Button>
+                  <Button size="sm" variant="destructive" disabled={busyId === p.id} onClick={() => setStatus(p, 'rejected')}><X className="w-3.5 h-3.5 mr-1" />{t('ad.reject')}</Button>
                 </div>
               )}
             </CardContent></Card>
@@ -1427,26 +1454,67 @@ export function CouponsAdmin() {
 }
 
 // ─── Certificados (admin) ────────────────────────────────────
+// v2.99: linha da lista de elegíveis para certificado (vista certificates_eligible)
+type CertEligRow = {
+  user_id: string; course_id: string; student_name: string; email: string
+  course_title: string; progress: number; completed_at: string
+  pay_status: 'paid' | 'pending' | 'unpaid'
+}
+
 export function CertificatesAdmin() {
   const { t } = useI18n()
   const [certs, setCerts] = useState<(Certificate & { student_name?: string; course_title?: string })[] | null>(null)
-  useEffect(() => {
+  // v2.99: emissão MANUAL — o dono: «mostrar estudantes elegíveis com curso
+  // concluído, pago ou não, mas deve dar para emitir sem ser pago»
+  const [tab, setTab] = useState<'issued' | 'eligible'>('issued')
+  const [elig, setElig] = useState<CertEligRow[] | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const loadCerts = useCallback(() => {
     api.view<(Certificate & { student_name?: string; course_title?: string })[]>('certificates_admin').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [])
-  if (!certs) return <Loading />
+  const loadElig = useCallback(() => {
+    api.view<CertEligRow[]>('certificates_eligible').then((r) => setElig(r.data)).catch(() => setElig([]))
+  }, [])
+  useEffect(() => { loadCerts() }, [loadCerts])
+  useEffect(() => { loadElig() }, [loadElig])
+
+  const issue = async (row: CertEligRow) => {
+    const key = `${row.user_id}|${row.course_id}`
+    setBusy(key)
+    try {
+      const res = await api.certIssue({ user_id: row.user_id, course_id: row.course_id })
+      if (!res.ok) throw new Error(res.error || t('c.error'))
+      toast.success(res.already ? t('cert.already') : `${t('cert.issueOk')} · ${res.serial || ''}`)
+      loadCerts(); loadElig()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(null) }
+  }
+
+  if (!certs || !elig) return <Loading />
   const exportCsv = () => {
     downloadCSV(`carsai-certificados-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(certs as unknown as Record<string, unknown>[], [
       { key: 'student_name', label: t('r.student') }, { key: 'course_title', label: t('n.courses') },
       { key: 'serial', label: t('st.certSerial') }, { key: 'issued_at', label: t('st.issuedAt') },
     ]))
   }
+  const PAY_BADGE: Record<string, { label: string; cls: string }> = {
+    paid: { label: t('cert.payPaid'), cls: 'bg-emerald-600 text-white border-0' },
+    pending: { label: t('cert.payPending'), cls: 'border-amber-500/40 text-amber-700 dark:text-amber-400' },
+    unpaid: { label: t('cert.payUnpaid'), cls: 'text-muted-foreground' },
+  }
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-certificates">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('n.certificates')} ({certs.length})</h1>
-        {certs.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>}
+        <h1 className="text-2xl font-bold">{t('n.certificates')} ({tab === 'issued' ? certs.length : elig.length})</h1>
+        {tab === 'issued' && certs.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>}
       </div>
-      {certs.length === 0 ? <Empty icon={Award} title={t('c.noData')} /> : (
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'issued' | 'eligible')}>
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger value="issued">{t('cert.issuedTab')} ({certs.length})</TabsTrigger>
+          <TabsTrigger value="eligible" data-testid="cert-eligible-tab">{t('cert.eligibleTab')} ({elig.length})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {tab === 'issued' && (certs.length === 0 ? <Empty icon={Award} title={t('c.noData')} /> : (
         <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-muted/50 text-left">
@@ -1467,7 +1535,39 @@ export function CertificatesAdmin() {
             </tbody>
           </table>
         </CardContent></Card>
-      )}
+      ))}
+      {tab === 'eligible' && (elig.length === 0 ? <Empty icon={Award} title={t('cert.noEligible')} /> : (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <table className="w-full text-sm" data-testid="cert-eligible-table">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium">{t('r.student')}</th>
+              <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
+              <th className="px-4 py-3 font-medium">{t('st.issuedAt')}</th>
+              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('c.actions')}</th>
+            </tr></thead>
+            <tbody>
+              {elig.map((r) => {
+                const key = `${r.user_id}|${r.course_id}`
+                const pb = PAY_BADGE[r.pay_status] || PAY_BADGE.unpaid
+                return (
+                  <tr key={key} className="border-b last:border-0">
+                    <td className="px-4 py-3 font-medium">{r.student_name}<p className="text-xs font-normal text-muted-foreground" dir="ltr">{r.email}</p></td>
+                    <td className="px-4 py-3">{r.course_title}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{r.completed_at || '—'}</td>
+                    <td className="px-4 py-3"><Badge variant="outline" className={pb.cls}>{pb.label}</Badge></td>
+                    <td className="px-4 py-3 text-right">
+                      <Button size="sm" disabled={busy === key} onClick={() => issue(r)} data-testid={`cert-issue-${r.user_id.slice(0, 6)}`}>
+                        {busy === key ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Award className="w-3.5 h-3.5 mr-1.5" />}{t('cert.issue')}
+                      </Button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      ))}
     </div>
   )
 }

@@ -1741,6 +1741,42 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.99: ELEGÍVEIS para certificado (emissão manual do admin) ───
+      // O dono: «mostrar estudantes elegíveis com curso concluído, pago ou não».
+      // Só entram inscrições CONCLUÍDAS sem certificado ainda emitido; o estado
+      // de pagamento da taxa (pago/pendente/não pago) é apenas informativo —
+      // emitir SEM pagamento é permitido de propósito (rota /api/certificates/issue).
+      case 'certificates_eligible': {
+        if (!isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const [enrollments, profiles, courses, certs, pays] = await Promise.all([
+          all('enrollments'), all('profiles'), all('courses'), all('certificates'), all('payments'),
+        ])
+        const certKeys = new Set((certs as unknown as Row[]).map((c) => `${String(c.user_id)}|${String(c.course_id)}`))
+        const certPays = (pays as unknown as Row[]).filter((p) => String(p.pay_kind || '') === 'certificate')
+        const rows = (enrollments as unknown as Row[])
+          .filter((e) => e.is_completed || Number(e.progress || 0) >= 100)
+          .filter((e) => !certKeys.has(`${String(e.student_id)}|${String(e.course_id)}`))
+          .filter((e) => courses.find((c) => String(c.id) === String(e.course_id))) // curso ainda existe
+          .map((e) => {
+            const st = (profiles as unknown as Row[]).find((p) => String(p.id) === String(e.student_id))
+            const course = (courses as unknown as Row[]).find((c) => String(c.id) === String(e.course_id))
+            const related = certPays.filter((p) => String(p.user_id) === String(e.student_id) && String(p.course_id) === String(e.course_id))
+            const pay_status = related.some((p) => String(p.status) === 'approved') ? 'paid'
+              : related.some((p) => String(p.status) === 'pending') ? 'pending' : 'unpaid'
+            return {
+              user_id: String(e.student_id), course_id: String(e.course_id),
+              student_name: String(st?.full_name || st?.email || '—'),
+              email: String(st?.email || ''),
+              course_title: String(course?.title || '—'),
+              progress: Number(e.progress || 0),
+              completed_at: e.completed_at ? String(e.completed_at).slice(0, 10) : '',
+              pay_status,
+            }
+          })
+          .sort((a, b) => a.course_title.localeCompare(b.course_title) || a.student_name.localeCompare(b.student_name))
+        return NextResponse.json({ data: rows })
+      }
+
       case 'logs_admin': {
         if (!isAdmin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const logs = await all('activity_logs')

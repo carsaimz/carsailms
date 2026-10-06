@@ -1,3 +1,20 @@
+## [v2.99.0] — 2026-10-06
+
+### Fixed
+- **Invoice PDF: date, "DETAILS" and "PAID" no longer print stacked** — the right column (number/date/stamp) was positioned off the left block's height and the PAID stamp fell inside the CLIENTE/DETAILS band; the right column now has a fixed position and the rule + band always start below both columns (verified with coordinate invariants + pypdf)
+- **Invoice buttons stacked** — "Download PDF" and "Print" now sit one above the other (owner rule: buttons with multi-word text are never side by side)
+
+### Added
+- **Invoices and payments split by TYPE** — the admin area gains a new filter (All types / Enrollment / Certificate / Premium) and every row/page/invoice shows a type badge; "invoice" now means any document issued by the platform
+- **Type shown on the invoice** — on screen (badge next to PAID) and in the downloaded PDF ("Tipo:" line in the details block)
+- **Approving a certificate payment now issues the certificate IMMEDIATELY** — manual admin approval follows the full server-side flow (the old one did a bare update that skipped certificates, coupon counting, earnings split and the fiscal invoice)
+- **Manual certificate issuing** — new "Eligible" tab in Admin › Certificates: students with a completed course plus the fee status (Paid/Pending/Unpaid) and an "Issue" button — works without payment on purpose
+- **Certificates announced on Discord** — when issued (via approved payment or manually) the webhook receives the student's name and the course/path; the student still gets the in-app notification (email/push when enabled)
+
+### Technical
+- New routes: POST /api/payments/approve (staff — full flow) and POST /api/certificates/issue (staff — validates completion, payment not required); certificates_eligible view
+- Chat: Enter inserts a newline (no longer sends — sending is button-only) and the chat window now has a constrained height with fixed header/footer (on mobile the input used to disappear off-screen); i18n 11 keys ×8 (audit 2.669, 0 missing)
+
 ## [v2.98.0] — 2026-10-06
 
 ### Fixed
