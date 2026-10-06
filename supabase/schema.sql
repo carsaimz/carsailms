@@ -3735,3 +3735,5 @@ drop trigger if exists forum_replies_touch on forum_replies;
 create trigger forum_replies_touch
   after insert or delete on forum_replies
   for each row execute function forum_touch_thread();
+
+-- v2.104.0: toque para sincronizar GITHUB_TOKEN na Vercel (rota /api/app-download)
