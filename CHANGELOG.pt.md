@@ -1,3 +1,14 @@
+## [v2.102.0] — 2026-10-06
+
+### Alterado
+- **O certificado lê-se como UMA frase** — por ordem do dono, o corpo do certificado é a frase contínua «**Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]**»; o corpo antigo de duas linhas («pela conclusão de todas as aulas… com conclusão verificada pela plataforma») e o rótulo «Concede-se a» saíram. A frase abre por cima do nome grande do estudante, um conector traduzido liga o nome à caixa destacada do curso («concluiu com sucesso o curso») e o nome do curso completa a leitura — o mesmo fluxo nos 6 idiomas de documento (EN: «This is to certify that … successfully completed the course»; DE mantém a ordem alemã com «dass … hat:»; ES/FR/SW adaptados)
+- O cartão HTML de reserva (WebView sem leitor de PDF) acompanha a mesma estrutura de frase (chaves novas `pc.printCertifies`, `pc.printCompletedCourse`, `pc.printCompletedPath` ×8 idiomas, incluindo árabe e chinês; as 3 chaves reformadas foram removidas)
+
+### Técnico
+- `doc-labels.ts`: `awardedTo`/`bodyCourse`/`bodyPath` deram lugar a `certifiesThat`/`completedCourse`/`completedPath` (×6); o PDF do certificado perdeu o bloco de quebra do corpo e a caixa do curso desceu 24 pt (topo 266–300)
+- Testes: `test-cert-pdf.mjs` com verificações da frase (PT + EN presentes, redacção antiga extinta, invariantes de posição y=404.28/343.28/295.28, conector da trilha) e extracção pypdf da frase — todos verdes
+- i18n: 3 chaves novas ×8 idiomas + 3 chaves mortas removidas ×8 (âncoras únicas por idioma, idempotente); auditoria 2.675 chaves usadas, 0 em falta
+
 ## [v2.101.0] — 2026-10-06
 
 ### Adicionado

@@ -1,3 +1,14 @@
+## [v2.102.0] — 2026-10-06
+
+### Changed
+- **Certificate now reads as one sentence** — per the owner, the body of the certificate is the continuous phrase "**Certifica-se de que [Student] concluiu com sucesso o curso [Course]**" (PT); the old two-line body ("for completing all lessons… with completion verified by the platform") and the "Awarded to" label are gone. The sentence opens above the big student name, a translated connector links the name to the highlighted course box ("concluiu com sucesso o curso"), and the course/trailing phrase completes it — the same reading flow in all 6 document languages (EN: "This is to certify that … successfully completed the course"; DE keeps German word order with "dass … hat:"; ES/FR/SW adapted)
+- The HTML fallback card (WebView without PDF viewer) mirrors the same sentence structure (new keys `pc.printCertifies`, `pc.printCompletedCourse`, `pc.printCompletedPath` ×8 languages, including Arabic and Chinese; the 3 retired keys were removed)
+
+### Tech
+- `doc-labels.ts`: `awardedTo`/`bodyCourse`/`bodyPath` replaced by `certifiesThat`/`completedCourse`/`completedPath` (×6); the certificate PDF lost the body-wrap block and the course box moved down 24 pt (top 266–300)
+- Tests: `test-cert-pdf.mjs` extended with sentence checks (PT + EN present, old wording extinct, position invariants y=404.28/343.28/295.28, path connector) and pypdf text extraction of the sentence — all green
+- i18n: 3 new keys ×8 languages + 3 dead keys removed ×8 (per-language unique anchors, idempotent); audit 2,675 used keys, 0 missing
+
 ## [v2.101.0] — 2026-10-06
 
 ### Added

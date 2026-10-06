@@ -2975,3 +2975,22 @@ Stage Summary:
 - Certificado moderno: logo acima do nome, cantos em L, caixa do curso, SELO vectorial; rótulos em 6 idiomas à escolha no download (certificados e facturas)
 - Discord recebe SÓ anúncios públicos; aprovação de curso anuncia a todos (Discord + sino de cada utilizador); mensagens privadas/grupos/fórum nunca mais saem da plataforma
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 123
+Agent: Super Z (main)
+Task: v2.102.0 — dono: «Continue com melhorias do certificado. Deve ser algo como "Certifica-se de que Xxx Bbb Ttt (Nome do estudante) concluiu com sucesso curso Ddddd (Curso)"»
+
+Work Log:
+- FRASE CONTÍNUA (doc-labels.ts): awardedTo/bodyCourse/bodyPath EXTINTOS — novas chaves certifiesThat («Certifica-se de que») + completedCourse («concluiu com sucesso o curso») + completedPath («concluiu com sucesso a trilha de aprendizagem») ×6 idiomas; EN «This is to certify that … successfully completed the course»; ES «Se certifica que … completó con éxito el curso»; FR «Ce certificat atteste que … a terminé avec succès le cours»; DE mantém ordem alemã «Hiermit wird bestätigt, dass … folgenden Kurs erfolgreich abgeschlossen hat:»; SW «Imethibitishwa kuwa … amekamilisha kwa mafanikio kozi ifuatayo»
+- LAYOUT (certificate-pdf.ts): sai o bloco de quebra do corpo em 2 linhas (300/312) — a frase abre em 191 (era «Concede-se a»), nome grande em 223 (intacto), conector NOVO em 252, caixa do curso desceu 24 pt (re em H−300, texto em 288 — antes 276/264); extras (carga/nota) ficam em 336; TUDO o resto (logo/nome/selo/QR/assinaturas/carimbo) intocado
+- HTML FALLBACK (student.tsx curso + paths.tsx trilha): mesma estrutura de frase — pc.printCertifies → nome → pc.printCompletedCourse/Path → caixa; linha do corpo antigo removida
+- i18n (scripts/insert-i18n-v2102.py): 3 chaves novas ×8 (pc.printCertifies/pc.printCompletedCourse/pc.printCompletedPath — inclui AR «تشهد المنصة بأن … لقد أتمّ بنجاح الدورة التالية» e ZH «兹证明 … 已成功完成下列课程») + 3 chaves mortas REMOVIDAS ×8 (pc.printAwardedTo/pc.printBody/pc.printBodyCourse) — remoção com scanner que respeita \' e consome «, » final; token de busca inclui aspas de fecho do nome ('pc.printBody':) para não colidir com o prefixo de pc.printBodyCourse; 2.ª corrida SKIP 8/8; auditoria 2.675 usadas, 0 em falta
+- TESTES (test-cert-pdf.mjs): +9 verificações da frase — PT presente, EN presente, «Concede-se a» e «conclusão verificada» EXTINTOS, invariantes de posição (y=404.28 frase, y=343.28 conector, y=295.28 caixa — ARMAZANADA: a 1.ª versão do assert procurava «295.28 re f» mas o op é «x y 540 34 re f»), conector da TRILHA distinto, pypdf extrai «Certifica-se de que» em ambas as variantes — TODOS verdes; test-invoice-pdf.mjs 21/21 (regressão intacta); QA VISUAL pdftoppm: curso («Certifica-se de que / João Macuácua / concluiu com sucesso o curso / [caixa]») e trilha INSPECIONADOS — sem sobreposições, assinaturas manuscritas legíveis
+- Verificação: tsc 0; lint EXIT 0 (1 aviso pré-existente em public.tsx); build OK; bump 2.102.0 (versionCode 210200) — 6 pontos; docs 4/4 (âncora v2.101.0, SKIP 4/4 na 2.ª); SEM schema novo
+
+Stage Summary:
+- O certificado lê-se EXACTAMENTE como o dono pediu: «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» — PDF, pré-visualização e fallback HTML com a mesma frase
+- Corpo antigo de 2 linhas e «Concede-se a» extintos; frase traduzida nos 6 idiomas de documento (ordem alemã respeitada) e no fallback HTML ×8 (árabe/chinês incluídos)
+- Caixa do curso desceu 24 pt para dar o ritmo da frase; resto do desenho moderno intacto
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

@@ -1,9 +1,10 @@
-// Teste do gerador de PDF do CERTIFICADO (v2.101.0) — importa o TS directamente
+// Teste do gerador de PDF do CERTIFICADO (v2.102.0) — importa o TS directamente
 // (node 24 type-stripping). Valida: paisagem, fonte manuscrita EMBUTIDA
 // (/FontFile2), marca d'água + LOGO acima do nome (sem banda larga), SELO
 // vectorial (roseta + visto), QR vectorial, NENHUM URL do site, assinaturas
-// (Formador + fallback «Carimo S. Mpinda / Diretor Geral»), RÓTULOS TRADUZIDOS
-// (lang: 'en') e pypdf.
+// (Formador + fallback «Carimo S. Mpinda / Diretor Geral»), FRASE CONTÍNUA
+// («Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» — v2.102),
+// RÓTULOS TRADUZIDOS (lang: 'en') e pypdf.
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -60,6 +61,15 @@ const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
 const rects = (content.match(/re f/g) || []).length
 check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
 check(content.includes('(CERTIFICADO)'), 'título CERTIFICADO presente')
+// v2.102: FRASE CONTÍNUA — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]»
+check(content.includes('(Certifica-se de que)'), 'frase: «Certifica-se de que» presente')
+check(content.includes('(concluiu com sucesso o curso)'), 'frase: conector «concluiu com sucesso o curso»')
+check(!content.includes('Concede-se a'), 'frase: «Concede-se a» EXTINTO (v2.102)')
+check(!content.includes('conclusão verificada'), 'corpo antigo de 2 linhas EXTINTO')
+// invariantes de posição (PDF-y = 595.28 − topo): 191→404.28, 223→372.28, 252→343.28, caixa em 295.28
+check(/404\.28 Tm \(Certifica-se de que\)/.test(content), 'frase: «Certifica-se de que» em cima (y=404.28)')
+check(/343\.28 Tm \(concluiu com sucesso o curso\)/.test(content), 'frase: conector entre o nome e a caixa (y=343.28)')
+check(/295\.28 540 34 re f/.test(content), 'caixa do curso desceu para a posição v2.102 (y=295.28)')
 check(content.includes('(Formador)'), 'assinatura do FORMADOR (legenda)')
 check(content.includes('(Carimo S. Mpinda)'), 'fallback da direção: CEO «Carimo S. Mpinda»')
 check(content.includes('(Diretor Geral)'), 'cargo do fallback: «Diretor Geral»')
@@ -97,6 +107,10 @@ const pdfEn = bufEn.toString('latin1')
 const streamsEn = [...pdfEn.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 const contentEn = streamsEn.filter((s) => s.includes(' Tj')).pop() || ''
 check(contentEn.includes('(Course Completion Certificate)'), 'tradução EN: subtítulo em inglês')
+// v2.102: frase contínua traduzida
+check(contentEn.includes('(This is to certify that)'), 'tradução EN: «This is to certify that»')
+check(contentEn.includes('(successfully completed the course)'), 'tradução EN: conector «successfully completed the course»')
+check(!contentEn.includes('(Certifica-se de que)'), 'tradução EN: sem frase PT')
 check(contentEn.includes('(Instructor)'), 'tradução EN: legenda «Instructor»')
 check(contentEn.includes('Final grade: 85.5%'), 'tradução EN: nota com ponto decimal')
 check(!contentEn.includes('(Formador)'), 'tradução EN: sem rótulos PT')
@@ -123,6 +137,7 @@ const streams2 = [...pdf2.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) =>
 const content2 = streams2.filter((s) => s.includes(' Tj')).pop() || ''
 check(content2.includes('(Ana Secretária)'), 'direção usa o MEMBRO da equipa quando existe')
 check(content2.includes('(Secretária Geral)'), 'cargo do membro visível')
+check(content2.includes('(concluiu com sucesso a trilha de aprendizagem)'), 'trilha: conector da TRILHA (não do curso)')
 check(!content2.includes('(Carga horária'), 'trilha: sem carga horária quando não existe')
 
 // pypdf: páginas + texto principal extraível
@@ -134,7 +149,7 @@ for f in ['/home/z/my-project/scripts/.test-cert.pdf', '/home/z/my-project/scrip
     r = PdfReader(f)
     p = r.pages[0]
     t = p.extract_text() or ''
-    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Diretor Geral' in t)
+    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Diretor Geral' in t, 'Certifica-se de que' in t)
 EOF`, { encoding: 'utf8' })
   console.log(out.trim())
   const lines = out.trim().split('\n').map((l) => l.split(' '))
@@ -143,6 +158,7 @@ EOF`, { encoding: 'utf8' })
   check(lines.every((l) => l[4] === 'True'), 'pypdf: título CERTIFICADO extraído')
   check(lines[0][5] === 'True' && lines[0][6] === 'True', 'pypdf: estudante e Formador extraídos (curso)')
   check(lines[0][7] === 'True', 'pypdf: «Diretor Geral» extraído')
+  check(lines.every((l) => l[8] === 'True'), 'pypdf: frase «Certifica-se de que» extraída em ambas')
 } catch (e) {
   console.log('⚠️ pypdf indisponível — validação estrutural apenas')
 }

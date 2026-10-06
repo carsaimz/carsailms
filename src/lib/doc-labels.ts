@@ -1,9 +1,15 @@
-// Carsai LMS — v2.101.0: RÓTULOS dos documentos (certificado/factura) por IDIOMA.
+// Carsai LMS — v2.102.0: RÓTULOS dos documentos (certificado/factura) por IDIOMA.
 // PT: o dono pediu «ao clicar em baixar, deve pedir idioma e retornar certificado
 //     traduzido, o mesmo vale para facturas». O PDF artesanal (WinAnsi/latin-1)
 //     cobre 6 idiomas com escrita latina — árabe exigiria shaping + fonte árabe
 //     embutida e chinês fontes CID (podem vir depois). Nomes próprios e títulos
 //     de cursos mantêm o original; só os RÓTULOS fixos são traduzidos.
+// v2.102: o dono pediu a FRASE contínua «Certifica-se de que [Nome] concluiu
+//     com sucesso curso [Curso]» — o corpo antigo («pela conclusão de todas
+//     as aulas…») saiu; certifiesThat abre a frase, o nome fica grande e
+//     completedCourse/completedPath ligam ao nome do curso/trilha na caixa.
+//     DE usa ordem «dass … hat» (verbo no fim); SW/AR/CH fazem o mesmo papel
+//     nas cartas HTML (ver insert-i18n-v2102.py).
 // EN: Fixed document labels per language for the hand-rolled PDF builders.
 'use client'
 
@@ -32,9 +38,12 @@ export interface CertLabels {
   title: string
   subtitleCourse: string
   subtitlePath: string
-  awardedTo: string
-  bodyCourse: string
-  bodyPath: string
+  /** v2.102: abre a frase — «Certifica-se de que» */
+  certifiesThat: string
+  /** v2.102: liga o nome ao curso na caixa — «concluiu com sucesso o curso» */
+  completedCourse: string
+  /** v2.102: liga o nome à trilha na caixa */
+  completedPath: string
   workload: string
   finalGrade: string
   issuedOn: string
@@ -53,9 +62,9 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'CERTIFICADO',
     subtitleCourse: 'Certificado de conclusão de curso',
     subtitlePath: 'Certificado de conclusão de trilha',
-    awardedTo: 'Concede-se a',
-    bodyCourse: 'pela conclusão de todas as aulas do curso, com conclusão verificada pela plataforma.',
-    bodyPath: 'pela conclusão de todas as aulas da trilha de aprendizagem, com conclusão verificada pela plataforma.',
+    certifiesThat: 'Certifica-se de que',
+    completedCourse: 'concluiu com sucesso o curso',
+    completedPath: 'concluiu com sucesso a trilha de aprendizagem',
     workload: 'Carga horária',
     finalGrade: 'Nota final',
     issuedOn: 'Emitido em',
@@ -70,9 +79,9 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'CERTIFICATE',
     subtitleCourse: 'Course Completion Certificate',
     subtitlePath: 'Learning Path Completion Certificate',
-    awardedTo: 'This certificate is awarded to',
-    bodyCourse: 'for completing all lessons of the course, with completion verified by the platform.',
-    bodyPath: 'for completing all lessons of the learning path, with completion verified by the platform.',
+    certifiesThat: 'This is to certify that',
+    completedCourse: 'successfully completed the course',
+    completedPath: 'successfully completed the learning path',
     workload: 'Workload',
     finalGrade: 'Final grade',
     issuedOn: 'Issued on',
@@ -87,9 +96,9 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'CERTIFICADO',
     subtitleCourse: 'Certificado de finalización de curso',
     subtitlePath: 'Certificado de finalización de trayectoria',
-    awardedTo: 'Se concede a',
-    bodyCourse: 'por completar todas las lecciones del curso, con finalización verificada por la plataforma.',
-    bodyPath: 'por completar todas las lecciones de la trayectoria de aprendizaje, con finalización verificada por la plataforma.',
+    certifiesThat: 'Se certifica que',
+    completedCourse: 'completó con éxito el curso',
+    completedPath: 'completó con éxito la trayectoria de aprendizaje',
     workload: 'Carga horaria',
     finalGrade: 'Nota final',
     issuedOn: 'Emitido el',
@@ -104,9 +113,9 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'CERTIFICAT',
     subtitleCourse: 'Certificat de fin de cours',
     subtitlePath: 'Certificat de fin de parcours',
-    awardedTo: 'Décerné à',
-    bodyCourse: 'pour avoir suivi toutes les leçons du cours, achèvement vérifié par la plateforme.',
-    bodyPath: 'pour avoir suivi toutes les leçons du parcours d’apprentissage, achèvement vérifié par la plateforme.',
+    certifiesThat: 'Ce certificat atteste que',
+    completedCourse: 'a terminé avec succès le cours',
+    completedPath: 'a terminé avec succès le parcours d’apprentissage',
     workload: 'Charge horaire',
     finalGrade: 'Note finale',
     issuedOn: 'Délivré le',
@@ -121,9 +130,10 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'ZERTIFIKAT',
     subtitleCourse: 'Kursabschluss-Zertifikat',
     subtitlePath: 'Abschlusszertifikat des Lernpfads',
-    awardedTo: 'Wird verliehen an',
-    bodyCourse: 'für den Abschluss aller Kurseinheiten, bestätigt von der Plattform.',
-    bodyPath: 'für den Abschluss aller Einheiten des Lernpfads, bestätigt von der Plattform.',
+    // ordem alemã: «dass» abre, o verbo «hat» fecha antes da caixa do curso
+    certifiesThat: 'Hiermit wird bestätigt, dass',
+    completedCourse: 'folgenden Kurs erfolgreich abgeschlossen hat:',
+    completedPath: 'folgenden Lernpfad erfolgreich abgeschlossen hat:',
     workload: 'Zeitaufwand',
     finalGrade: 'Endnote',
     issuedOn: 'Ausgestellt am',
@@ -138,9 +148,9 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     title: 'CHETI',
     subtitleCourse: 'Cheti cha kumaliza kozi',
     subtitlePath: 'Cheti cha kumaliza njia ya kujifunza',
-    awardedTo: 'Imetunukiwa kwa',
-    bodyCourse: 'kwa kukamilisha masomo yote ya kozi, ukamilishaji umethibitishwa na jukwaa.',
-    bodyPath: 'kwa kukamilisha masomo yote ya njia ya kujifunza, ukamilishaji umethibitishwa na jukwaa.',
+    certifiesThat: 'Imethibitishwa kuwa',
+    completedCourse: 'amekamilisha kwa mafanikio kozi ifuatayo',
+    completedPath: 'amekamilisha kwa mafanikio njia ifuatayo ya kujifunza',
     workload: 'Muda wa masomo',
     finalGrade: 'Alama ya mwisho',
     issuedOn: 'Imetolewa tarehe',

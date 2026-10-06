@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.102.0 — 2026-10-06
+- Lançado: o certificado lê-se como UMA frase — «Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]» (redacção do dono); corpo antigo de duas linhas e «Concede-se a» removidos; a mesma estrutura de frase no cartão HTML de reserva e nos 6 idiomas de documento (ordem alemã respeitada no DE)
+- Por baixo do capô: doc-labels certifiesThat/completedCourse/completedPath (×6), caixa do curso desceu 24 pt, i18n 3 chaves ×8 + 3 chaves mortas removidas ×8 (auditoria 0 em falta), teste do PDF alargado com a frase e invariantes de posição
 ### v2.101.0 — 2026-10-06
 - Entregue: páginas do certificado/factura WYSIWYG (a página mostra o próprio PDF descarregado; imprimir = o mesmo ficheiro), certificado moderno (logo acima do nome, cantos em L, caixa do curso destacada, selo vectorial de autenticidade), descargas PEDEN O IDIOMA (6 idiomas de escrita latina, rótulos traduzidos, separador decimal por idioma), Discord reduzido a ANÚNCIOS PÚBLICOS
 - Aprovação de curso é notícia pública: anúncio no Discord + fan-out para todos os utilizadores («curso X foi adicionado e aprovado com sucesso»); mensagens individuais de certificado saíram do Discord (a in-app mantém-se)

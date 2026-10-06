@@ -854,12 +854,13 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <DocWatermark />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
-          <p className="text-sm">{t('pc.printAwardedTo')}</p>
+          {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso a trilha [Trilha]» */}
+          <p className="text-sm">{t('pc.printCertifies')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          <p className="text-sm">{t('pc.printCompletedPath')}</p>
           <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
             <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
           </div>
-          <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBody')}</p>
           <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>

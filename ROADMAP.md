@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.102.0 — 2026-10-06
+- Shipped: certificate reads as ONE sentence — «Certifica-se de que [Student] concluiu com sucesso o curso [Course]» (owner's wording); old two-line body and "Awarded to" removed; same sentence structure in the HTML fallback card and in all 6 document languages (DE word order respected)
+- Under the hood: doc-labels certifiesThat/completedCourse/completedPath (×6), course box moved down 24 pt, i18n 3 keys ×8 + 3 dead keys removed ×8 (audit 0 missing), cert PDF test extended with sentence + position invariants
 ### v2.101.0 — 2026-10-06
 - Shipped: WYSIWYG certificate/invoice pages (the page shows the very PDF that gets downloaded; print = the same file), modern certificate (logo above the name, corner accents, highlighted course box, vector authenticity seal), downloads ask the LANGUAGE (6 Latin-script languages, translated labels, decimal separator per language), Discord reduced to PUBLIC announcements only
 - Course approval is now public news: Discord announcement + fan-out notification to every user («course X was added and approved with success»); individual certificate messages removed from Discord (in-app stays)

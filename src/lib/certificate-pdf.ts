@@ -1,4 +1,4 @@
-// Carsai LMS — v2.101.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
+// Carsai LMS — v2.102.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
 // PT: o dono pediu «melhore certificado para melhor design e moderno. Logo acima
 //     do nome da plataforma, selo, traduções». Redesign v2.101:
 //      • LOGO CENTRADO no topo, com o NOME da plataforma ABAIXO (era banda larga)
@@ -9,6 +9,10 @@
 //        nomes próprios e títulos mantêm o original
 //      • mantém: marca d'água P&B, assinaturas manuscritas (formador + direção),
 //        carimbo transparente, QR vectorial, serial, zero dependências
+// v2.102: o dono pediu a FRASE contínua «Certifica-se de que [Nome] concluiu
+//     com sucesso curso [Curso]» — sai o corpo de 2 linhas («pela conclusão
+//     de todas as aulas…»); a frase abre acima do nome, o conector (completed-
+//     Course/Path) liga o nome à caixa do curso, que desceu 24 pt.
 // EN: Modern landscape-A4 certificate PDF: centered logo above the platform
 //     name, vector authenticity seal, thin frame with corner accents, highlighted
 //     course box, translated labels (6 Latin-script languages). Zero dependencies.
@@ -112,34 +116,24 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   centerSpaced(W / 2, 106, 15, 'F2', 'CARSAI LMS', 3, DARK)
   ops.push(`${ORANGE} rg ${(W - 56) / 2} ${(H - 114).toFixed(2)} 56 2.4 re f`)
 
-  // ── títulos ──
+  // ── títulos + FRASE CONTÍNUA (v2.102 — pedido do dono) ──
   centerSpaced(W / 2, 142, 27, 'F2', L.title, 5, DARK)
   center(W / 2, 163, 10.5, 'F1', input.kind === 'path' ? L.subtitlePath : L.subtitleCourse, '0.45 0.45 0.45')
-  center(W / 2, 191, 9.5, 'F1', L.awardedTo, '0.45 0.45 0.45')
+  // «Certifica-se de que» abre a frase…
+  center(W / 2, 191, 9.5, 'F1', L.certifiesThat, '0.45 0.45 0.45')
   // nome do estudante (grande; trunca para caber numa linha)
   const student = input.student || '—'
   center(W / 2, 223, 27, 'F2', student.length > 44 ? `${student.slice(0, 43)}…` : student, DARK)
+  // …e o conector liga o nome à caixa do curso («concluiu com sucesso o curso»)
+  center(W / 2, 252, 10.5, 'F1', input.kind === 'path' ? L.completedPath : L.completedCourse, '0.45 0.45 0.45')
 
-  // curso/trilha numa CAIXA destacada com barra lateral laranja
+  // curso/trilha numa CAIXA destacada com barra lateral laranja (v2.102: desceu
+  // 24 pt — ocupa o espaço do corpo antigo, que saiu)
   const course = input.course || '—'
   const courseTxt = course.length > 72 ? `${course.slice(0, 71)}…` : course
-  ops.push(`${ORANGE_WASH} rg ${(W / 2 - 270).toFixed(2)} ${(H - 276).toFixed(2)} 540 34 re f`)
-  ops.push(`${ORANGE} rg ${(W / 2 - 270).toFixed(2)} ${(H - 276).toFixed(2)} 5 34 re f`)
-  center(W / 2, 264, 13.5, 'F2', courseTxt, DARK)
-
-  // corpo (quebra em 2 linhas por largura)
-  {
-    const words = (input.kind === 'path' ? L.bodyPath : L.bodyCourse).split(' ')
-    const lines: string[] = []
-    let cur = ''
-    for (const wd of words) {
-      const t = cur ? `${cur} ${wd}` : wd
-      if (helvWidth(wa(t), 9.5) > 520 && cur) { lines.push(cur); cur = wd } else cur = t
-      if (lines.length === 2) break
-    }
-    if (cur && lines.length < 2) lines.push(cur)
-    lines.forEach((ln, i) => center(W / 2, 300 + i * 12, 9.5, 'F1', ln, '0.42 0.42 0.42'))
-  }
+  ops.push(`${ORANGE_WASH} rg ${(W / 2 - 270).toFixed(2)} ${(H - 300).toFixed(2)} 540 34 re f`)
+  ops.push(`${ORANGE} rg ${(W / 2 - 270).toFixed(2)} ${(H - 300).toFixed(2)} 5 34 re f`)
+  center(W / 2, 288, 13.5, 'F2', courseTxt, DARK)
   // carga horária + nota final (opt-in do formador)
   // v2.101: separador decimal segue o idioma do documento (en = ponto)
   const dec = toDocLang(input.lang) === 'en' ? '.' : ','

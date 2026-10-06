@@ -2334,13 +2334,14 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <DocWatermark />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
-          <p className="text-sm">{t('pc.printAwardedTo')}</p>
+          {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» */}
+          <p className="text-sm">{t('pc.printCertifies')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          <p className="text-sm">{t('pc.printCompletedCourse')}</p>
           {/* v2.101: curso em caixa destacada (como no PDF) */}
           <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
             <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
           </div>
-          <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBodyCourse')}</p>
           {/* v2.66 (U-5): carga horária + nota final (só com o opt-in activo) */}
           {(cert.workload && cert.workload > 0) || cert.final_grade != null ? (
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
