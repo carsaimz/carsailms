@@ -2865,3 +2865,20 @@ Stage Summary:
 - O APK v2.97.1 compila e é entregue na Release v2.97.1 mesmo que a cota de artefactos volte a encher (attach ANTES do upload)
 - Cota purgada (120 artefactos, 9,7 GB) + auto-limpeza >24 h + retenção 7 dias — a cota deixa de esgotar
 - Site/PWA intocados; sem schema; sem i18n
+
+---
+Task ID: 118-c
+Agent: Super Z (main)
+Task: v2.97.1 (desfecho) — re-disparo da tag no commit ede32c3: APK COMPILOU E FOI ANEXADO À RELEASE
+
+Work Log:
+- Run 37430374958 (tag v2.97.1 no commit novo): Variáveis ✅ (package.json), 🧹 limpeza ✅, export ✅, patch ✅ (versionCode 29701), assembleDebug ✅ — e «🚀 Anexar à Release» ✅ ANTES do upload (a reordenação entregou o APK apesar da cota); só «📤 Upload artefactos» falhou (a cota do GitHub recalcula em 6-12 h — o purge ainda não refletiu no contador)
+- RELEASE v2.97.1 PUBLICADA com 5 assets: CarsaiLMS-v2.97.1-debug.apk (6,7 MB), Setup-v2.97.1.exe (81,2 MB), Portable-v2.97.1.exe (81 MB), AppImage (108 MB), .deb (74,7 MB) — build_type dispatch/debug não assina (keystore ausente — release/AAB pulados com aviso honesto, como planeado)
+- desktop-build (windows+linux): mesmo padrão — os 4 assets chegaram à release; failure restante = upload de conveniência
+- Estado final: nas próximas corridas (após recálculo da cota) os uploads voltam a passar — retenção 7 dias + auto-limpeza >24 h mantêm a cota sob controlo; o «failure» residual hoje é APENAS o passo de conveniência e NÃO afeta a entrega
+- Nota técnica: o watch-actions.sh precisa do SHA COMPLETO (git rev-parse HEAD) no filtro head_sha — o SHA curto devolvia lista vazia
+
+Stage Summary:
+- Dono servido: Release v2.97.1 com APK + desktop (5 assets)
+-Erro original («versionCode is set to 0») morto e verificado em produção de CI; cota purgada e blindada (retenção 7 d + limpeza automática + attach antes do upload)
+- Site/PWA intocados; package.json permanece 2.97.1 = tag = release
