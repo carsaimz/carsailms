@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.101.0 — 2026-10-06
+- Entregue: páginas do certificado/factura WYSIWYG (a página mostra o próprio PDF descarregado; imprimir = o mesmo ficheiro), certificado moderno (logo acima do nome, cantos em L, caixa do curso destacada, selo vectorial de autenticidade), descargas PEDEN O IDIOMA (6 idiomas de escrita latina, rótulos traduzidos, separador decimal por idioma), Discord reduzido a ANÚNCIOS PÚBLICOS
+- Aprovação de curso é notícia pública: anúncio no Discord + fan-out para todos os utilizadores («curso X foi adicionado e aprovado com sucesso»); mensagens individuais de certificado saíram do Discord (a in-app mantém-se)
+- Por baixo do capô: doc-labels.ts com pacotes por idioma, selo vectorial sealOps/circlePath (Bézier pos-fixo), geometria da factura intacta (14 invariantes + variante EN), i18n 4 chaves ×8 + 2 valores actualizados (auditoria 0 em falta)
 ### v2.100.0 — 2026-10-06
 - Entregue: identidade da marca em todos os documentos (nome + logo em vez de URL), assinaturas do certificado (formador + direção) com fonte manuscrita, carimbo transparente da plataforma, marca d'água P&B, baixar PDF do certificado directamente com o serial no nome (A4 paisagem, QR vectorial)
 - Instruções de autenticação com URL removidas dos documentos (o QR autentica); «Imprimir» mantido como secundário; botões empilhados pela regra do dono

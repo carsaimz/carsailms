@@ -1,3 +1,20 @@
+## [v2.101.0] — 2026-10-06
+
+### Added
+- **WYSIWYG documents** — the certificate page and the invoice page now render the SAME PDF that the download button produces (embedded viewer); what you see is byte-for-byte what you download and print, so stamps/positions never differ from the downloaded file. Print now prints the PDF itself (identical positions); browsers/WebViews without an inline PDF viewer keep the HTML card as fallback (`navigator.pdfViewerEnabled`)
+- **Modern certificate redesign** — centred logo ABOVE the platform name, thin frame with orange corner accents, the course inside a highlighted box with a side accent bar, and a vector AUTHENTICITY SEAL (scalloped rosette + round check, drawn by hand — zero images) between the serial and the QR; the HTML fallback card mirrors the new design (SVG seal)
+- **Translated downloads** — every certificate/invoice download now ASKS THE LANGUAGE first (shared picker with the 6 Latin-script languages: Português, English, Español, Français, Deutsch, Kiswahili — native names); the fixed labels of the PDF are translated per language (title, subtitle, body, "Issued on", "Serial", QR hint, captions, fiscal labels of the invoice), names and course titles keep the original; decimal separator follows the language (85.5 / 85,5); the preview follows the chosen language too
+- **Discord = public channel only** — per the owner, NO in-platform message ever reaches Discord anymore: private/group messages, forum topics and every individual event (payments, enrolments, individual certificates, quizzes, tickets, withdrawals, new members…) were removed from the mirror; only PUBLIC announcements remain (course approved/published, blog posts, staff announcements, weekly digest)
+
+### Changed
+- **Course approval is public news** — when an admin approves a course, the announcement "course X was added and approved with success" goes to the community channel AND to every user's notification bell (public fan-out, guarded by state transition so edits don't repeat it); the certificate-issuance Discord message (individual) was removed — the student still gets the in-app notification
+- Discord settings panel now lists only the 4 public events and explains the policy
+
+### Tech
+- `src/lib/doc-labels.ts`: label packs per document language (certificate + invoice); geometry of the invoice is UNTOUCHED (the 14 coordinate invariants still pass, proven with a translated variant rendered at the same positions)
+- `pdf-core.ts`: new `sealOps`/`circlePath` — Bézier circles in POSTFIX order (the first attempt used SVG-style prefix `C`/args and poppler rejected it — caught by visual QA); letter-spaced titles via PDF `Tc`
+- i18n: 4 new keys ×8 languages (document-language dialog ×3 + Discord public note) + refreshed values for `dis.ev.courses` and `dis.step7`; audit 0 missing
+- Tests: `test-cert-pdf.mjs` 18 checks (incl. logo-above-name coordinates, seal segments, EN translation) and `test-invoice-pdf.mjs` 21 checks (incl. EN variant at the same coordinates) — all green
 ## [v2.100.0] — 2026-10-06
 
 ### Added

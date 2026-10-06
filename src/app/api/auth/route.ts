@@ -6,7 +6,6 @@ import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, S
 import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions, sessionFromRequest, isAppRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
-import { discordNewUser } from '@/lib/discord'
 import { normalizeMailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
 
@@ -177,7 +176,7 @@ export async function POST(req: NextRequest) {
       const regPayload = { u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 }
       await setSessionCookie(regPayload)
       void sendWelcomeEmail(email, name, lang) // e-mail de boas-vindas (silencioso se SMTP ausente)
-      void discordNewUser(name, email) // v2.85: espelho «Novo membro» no Discord (evento users)
+      // v2.101: Discord NÃO recebe eventos individuais (dono: só notícias públicas)
       return NextResponse.json({ profile, ...(isAppRequest(req) ? { session: encodeSession(regPayload) } : {}) })
     }
     void sendWelcomeEmail(email, name, lang)

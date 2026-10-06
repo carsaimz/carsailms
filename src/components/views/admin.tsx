@@ -3069,9 +3069,12 @@ export function SettingsAdmin() {
               <p className="text-xs text-muted-foreground mt-1">{t('dis.webhookHint')}</p></div>
             <div>
               <Label>{t('dis.events')}</Label>
+              {/* v2.101 (dono): o Discord é canal PÚBLICO — só anúncios de conteúdo.
+                  Mensagens privadas/de grupos e eventos individuais nunca são enviados. */}
+              <p className="text-xs text-muted-foreground mt-1">{t('dis.pubOnly')}</p>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                {(['payments', 'enrollments', 'certificates', 'posts', 'donations', 'announcements', 'users', 'courses', 'reviews', 'tickets', 'reports', 'ads', 'withdrawals', 'digest', 'comments', 'messages', 'submissions', 'quiz', 'forum'] as const).map((ev) => {
-                  const list = String(form.discord_events || 'payments,enrollments,certificates,posts,donations').split(',').map((s) => s.trim()).filter(Boolean)
+                {(['courses', 'posts', 'announcements', 'digest'] as const).map((ev) => {
+                  const list = String(form.discord_events || 'courses,posts,announcements,digest').split(',').map((s) => s.trim()).filter(Boolean)
                   const on = list.includes(ev)
                   return (
                     <label key={ev} className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border px-3 py-2">

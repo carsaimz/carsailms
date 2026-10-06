@@ -2953,3 +2953,25 @@ Stage Summary:
 - Botão de baixar gera o PDF na hora com o SERIAL como nome — a página de impressão deixou de ser o caminho
 - Factura e certificado partilham o mesmo núcleo PDF artesanal (zero dependências) validado por pypdf + QA visual
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 122
+Agent: Super Z (main)
+Task: v2.101.0 — dono: páginas = PDF real (WYSIWYG) · certificado moderno (logo acima do nome + selo) · baixar PEDE IDIOMA (traduzido) · Discord SÓ notícias públicas (mensagens privadas/grupos nunca mais)
+
+Work Log:
+- WYSIWYG (dono: «a página não devia mostrar o mesmo certificado renderizado em PDF? E para factura?»): CourseCertificatePrintPage, PathCertificatePrintPage e InvoicePage geram o MESMO PDF da descarga e mostram-no num IFRAME (data:application/pdf); imprimir = contentWindow.print() do iframe → posições sempre iguais às do ficheiro (fim do «carimbo um pouco longe»); fallback HTML automático quando navigator.pdfViewerEnabled === false (WebView do APK) com o cartão antigo; canEmbedPdf/printPdfIframe partilhados (student.tsx)
+- CERTIFICADO MODERNO (certificate-pdf.ts reescrito): LOGO centrado em cima e NOME «CARSAI LMS» ABAIXO (era banda larga — ImBand extinto, agora ImLogo); moldura fina com CANTOS EM L laranja; curso em CAIXA destacada (540×34, barra lateral); SELO VECTORIAL de autenticidade entre serial e QR (pdf-core.ts sealOps: roseta serrilhada r(θ)=r·(1+0.06·cos 14θ) com 112 segmentos + aro duplo + visto 1 J 1 j; circlePath com Bézier); HTML ganhou CertSeal SVG com o MESMO desenho
+- ARMADILHA QA VISUAL: a 1.ª versão do círculo usava estilo SVG (C maiúscula com argumentos à frente) — o poppler rejeitou («Unknown operator 'C'» e «Too few (0) args to 'c'»); PDF é POS-FIXO: 6 coordenadas ANTES do operador c minúscula; apanhado pelo pdftoppm e corrigido
+- TRADUÇÕES NO DOWNLOAD (dono: «ao clicar em baixar, deve pedir idiome… o mesmo vale para facturas»): doc-lang-dialog.tsx NOVO (useDocLang com padrão promise; 6 idiomas de escrita latina — pt/en/es/fr/de/sw — nomes nativos; árab exige shaping, chinês fontes CID); doc-labels.ts NOVO com os rótulos do certificado E da factura ×6; botões de download de student.tsx (×2), paths.tsx (×2) e invoice.tsx pedem o idioma; pré-visualização acompanha o idioma; decimal segue o idioma (en ponto, resto vírgula); título do certificado também traduzido (CERTIFICATE/ZERTIFIKAT/CHETI…); geometria da factura INTOCADA (invariantes com variante EN nas MESMAS coordenadas)
+- DISCORD PÚBLICO (dono: «mensagens privadas e de grupos não podem ser notificadas… só notificações públicas e não individuais»): scripts/discord-public-v2101.py — discordFromDataEvent reduzido a cursos aprovados/publicados («✅ Curso aprovado e publicado: X — foi adicionado e aprovado com sucesso») + posts publicados; REMOVIDOS os espelhos de payments, enrollments, certificates, donations, fórum, users, reviews, tickets, reports, ads, withdrawals ×2, comments, MENSAGENS (DM/grupos), submissions e quiz; discordNewUser removido (+ rota auth); voidDiscordCertIssued removido de payments-approve.ts (notificação IN-APP do estudante mantida); DEFAULT_EVENTS = courses,posts,announcements,digest; painel admin lista só os 4 públicos + nota dis.pubOnly
+- APROVAÇÃO = NOTÍCIA PÚBLICA: mailer.ts internalNotifications (nova assinatura com extra) — courses→publicated faz FAN-OUT para TODOS os utilizadores («Novo curso publicado 🎉 — “X” foi adicionado e aprovado com sucesso») em lotes de 500, com guarda prev.status=published para edições não repetirem
+- i18n: scripts/insert-i18n-v2101.py — 4 chaves ×8 (dl.title, dl.hint, dl.note, dis.pubOnly; âncora pc.certSavedDevice única por idioma) + valores de dis.ev.courses e dis.step7 actualizados ×8 (scanner que respeita \' francês); 2.ª corrida SKIP 8/8; auditoria 2.667 usadas, 0 em falta
+- TESTES: test-cert-pdf.mjs 18 verificações (logo y=507.28 acima do nome y=489.28, banda extinta, selo 230 segmentos, EN traduzido, pypdf) e test-invoice-pdf.mjs 21 (14 invariantes + variante EN na mesma posição) — TODOS VERDES; QA visual pdftoppm: certificado PT+EN e factura INSPECIONADOS (sem sobreposições; assinaturas a 17pt depois de 22pt colidirem com o QR — colL/colR movidas para 588/750, QR 70pt em x=340)
+- Verificação: tsc 0; lint EXIT 0 (4 avisos = baseline); build OK; bump 2.101.0 (versionCode 210100) — 6 pontos; docs 4/4 (âncora v2.100.0, SKIP 4/4 na 2.ª); SEM schema novo
+
+Stage Summary:
+- A página do certificado e da factura mostram o PRÓPRIO PDF — ver = baixar = imprimir (zero diferenças de posição)
+- Certificado moderno: logo acima do nome, cantos em L, caixa do curso, SELO vectorial; rótulos em 6 idiomas à escolha no download (certificados e facturas)
+- Discord recebe SÓ anúncios públicos; aprovação de curso anuncia a todos (Discord + sino de cada utilizador); mensagens privadas/grupos/fórum nunca mais saem da plataforma
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

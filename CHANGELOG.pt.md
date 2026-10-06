@@ -1,3 +1,20 @@
+## [v2.101.0] — 2026-10-06
+
+### Adicionado
+- **Documentos WYSIWYG** — a página do certificado e a página da factura mostram AGORA o MESMO PDF que o botão de baixar produz (leitor embutido); o que se vê é byte a byte o que se descarrega e imprime — carimbo/posições nunca mais diferem do ficheiro descarregado. Imprimir imprime o PRÓPRIO PDF (posições idênticas); ambientes sem leitor de PDF embutido (WebView do APK) mantêm o cartão HTML como reserva (`navigator.pdfViewerEnabled`)
+- **Redesign moderno do certificado** — logo CENTRADO por cima do nome da plataforma, moldura fina com cantos em L laranja, o curso dentro de uma caixa destacada com barra lateral, e um SELO vectorial de autenticidade (roseta serrilhada + visto de traço redondo, desenhado à mão — zero imagens) entre o serial e o QR; o cartão HTML de reserva acompanha o novo desenho (selo em SVG)
+- **Descargas traduzidas** — todas as descargas de certificado/factura PEDEM O IDIOMA primeiro (diálogo partilhado com os 6 idiomas de escrita latina: Português, English, Español, Français, Deutsch, Kiswahili — nomes nativos); os rótulos fixos do PDF ficam traduzidos (título, subtítulo, corpo, «Emitido em», «Serial», dica do QR, legendas, rótulos fiscais da factura); nomes próprios e títulos de cursos mantêm o original; separador decimal segue o idioma (85,5 / 85.5); a pré-visualização acompanha o idioma escolhido
+- **Discord = canal SÓ público** — por ordem do dono, NENHUMA mensagem dentro da plataforma volta a chegar ao Discord: mensagens privadas/de grupos, fórum e todos os eventos individuais (pagamentos, inscrições, certificados individuais, quizzes, tickets, levantamentos, novos membros…) saíram do espelho; restam apenas os ANÚNCIOS PÚBLICOS (curso aprovado/publicado, posts do blog, anúncios do staff, resumo semanal)
+
+### Alterado
+- **Aprovação de curso é notícia pública** — quando o admin aprova um curso, o aviso «curso X foi adicionado e aprovado com sucesso» vai ao canal da comunidade E ao sino de TODOS os utilizadores (fan-out público, com guarda de transição para as edições não repetirem); a mensagem no Discord do certificado emitido (individual) foi removida — o estudante continua a receber a notificação in-app
+- O painel de Definições → Discord lista só os 4 eventos públicos e explica a política
+
+### Técnico
+- `src/lib/doc-labels.ts`: pacotes de rótulos por idioma do documento (certificado + factura); a geometria da factura está INTOCADA (as 14 invariantes de coordenadas continuam a passar, provado com uma variante traduzida nas MESMAS posições)
+- `pdf-core.ts`: novos `sealOps`/`circlePath` — círculos de Bézier em ordem POS-FIXA (a 1.ª tentativa usava estilo SVG com `C`/argumentos à frente e o poppler rejeitou — apanhado no QA visual); títulos com espaçamento de letras via `Tc`
+- i18n: 4 chaves novas ×8 idiomas (diálogo do idioma ×3 + nota pública do Discord) + valores actualizados de `dis.ev.courses` e `dis.step7`; auditoria 0 em falta
+- Testes: `test-cert-pdf.mjs` 18 verificações (incl. coordenadas logo-acima-do-nome, segmentos do selo, tradução EN) e `test-invoice-pdf.mjs` 21 (incl. variante EN nas mesmas coordenadas) — todos verdes
 ## [v2.100.0] — 2026-10-06
 
 ### Adicionado

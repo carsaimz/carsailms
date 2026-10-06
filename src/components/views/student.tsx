@@ -39,8 +39,27 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 // e baixar PDF DIRECTO (serial como nome) — já não abre a página de impressão
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
-import { CertSignatures, DocWatermark, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
+// v2.101: baixar PEDIR IDIOMA (diálogo partilhado) + rótulos traduzidos
+import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
+import { toDocLang } from '@/lib/doc-labels'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
+
+// v2.101: o navegador consegue MOSTRAR PDF embutido? (desktop sim; WebView do
+// APK devolve pdfViewerEnabled=false → fallback para o cartão HTML)
+export function canEmbedPdf(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (navigator as unknown as { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false
+}
+
+/** v2.101: imprime o PRÓPRIO PDF (iframe) — posições idênticas às da descarga. */
+export function printPdfIframe(frame: HTMLIFrameElement | null): void {
+  const w = frame?.contentWindow
+  if (w) {
+    try { w.focus(); w.print(); return } catch { /* cai para o print global */ }
+  }
+  window.print()
+}
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
 export { AreaShell } from '@/components/layout/area-shell'
@@ -2082,6 +2101,8 @@ export function CertificatesPage() {
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
   // v2.100: baixar PDF directo por cartão (evita duplos cliques)
   const [pdfBusySerial, setPdfBusySerial] = useState<string | null>(null)
+  // v2.101: pedir o IDIOMA do documento antes de gerar o PDF
+  const dlg = useDocLang()
 
   useEffect(() => {
     if (!profile) return
@@ -2141,11 +2162,14 @@ export function CertificatesPage() {
                     como nome de ficheiro) sem passar pela página de impressão */}
                 <Button variant="outline" size="sm" className="w-full" disabled={pdfBusySerial === c.serial}
                   onClick={async () => {
+                    // v2.101: o dono — «ao clicar em baixar, deve pedir idioma»
+                    const lang = await dlg.ask()
+                    if (!lang) return
                     setPdfBusySerial(c.serial)
                     try {
                       const cert = await fetchCertForPdf(c.serial, 'course')
                       const origin = typeof window !== 'undefined' ? window.location.origin : ''
-                      const url = await buildCertPdfFromData(cert, origin)
+                      const url = await buildCertPdfFromData(cert, origin, '', lang)
                       const how = await downloadAttachment(certificatePdfFilename(c.serial), url)
                       toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
                     } catch (e) {
@@ -2162,6 +2186,8 @@ export function CertificatesPage() {
           ))}
         </div>
       )}
+      {/* v2.101: diálogo do IDIOMA do documento (partilhado por todos os cartões) */}
+      <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
     </div>
   )
 }
@@ -2174,7 +2200,7 @@ export function CertificatesPage() {
 // documento tem NOME+LOGO (nada de URL — o QR autentica), assinaturas de
 // formador e direção em fonte manuscrita, carimbo e marca d'água.
 export function CourseCertificatePrintPage({ serial }: { serial: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
   // quando o opt-in do formador (courses.show_grades_on_verify) está activo
   // v2.100: + formador e direção (assinaturas)
@@ -2182,6 +2208,14 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
+  // v2.101: PRÉ-VISUALIZAÇÃO = o PRÓPRIO PDF (dono: «a página não devia mostrar
+  // o mesmo certificado renderizado em PDF?»). iframe com o ficheiro REAL que a
+  // descarga devolve — zero diferenças; impressão sai do mesmo PDF (o carimbo
+  // fica onde está no ficheiro, nunca «um pouco longe»).
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const dlg = useDocLang()
+  const docLang = toDocLang(lang)
 
   useEffect(() => {
     document.documentElement.classList.add('print-cert')
@@ -2205,6 +2239,25 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 
+  // v2.101: gera o PDF de pré-visualização (mesmo gerador da descarga) —
+  // se o ambiente não mostrar PDFs (WebView do APK) mantemos o cartão HTML
+  useEffect(() => {
+    if (!cert || !canEmbedPdf()) return
+    let alive = true
+    ;(async () => {
+      try {
+        const origin = window.location.origin
+        const url = await buildCertPdfFromData({
+          serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
+          kind: 'course', workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+          instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
+        }, origin, '', docLang)
+        if (alive) setPdfUrl(url)
+      } catch { /* sem preview — o cartão HTML continua */ }
+    })()
+    return () => { alive = false }
+  }, [cert, docLang])
+
   if (notFound) {
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="course-cert-print-notfound">
@@ -2217,8 +2270,12 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   if (!cert) return <Loading />
   const issued = fmtDate(cert.issued_at)
   // v2.100: baixar PDF REAL (não o diálogo de impressão) — serial como nome
+  // v2.101: pede o IDIOMA antes (o dono: «retornar certificado traduzido») e
+  // actualiza a pré-visualização para o idioma escolhido (paridade total)
   const downloadPdf = async () => {
     if (!cert || pdfBusy) return
+    const chosen = await dlg.ask()
+    if (!chosen) return
     setPdfBusy(true)
     try {
       const origin = window.location.origin
@@ -2226,7 +2283,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
         kind: 'course', workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
         instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
-      }, origin)
+      }, origin, '', chosen)
+      if (canEmbedPdf()) setPdfUrl(url)
       const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
       toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
     } catch (e) {
@@ -2234,6 +2292,12 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
     } finally {
       setPdfBusy(false)
     }
+  }
+  // v2.101: imprimir = imprimir o PDF em si (posições fiéis; o carimbo deixa de
+  // «ficar um pouco longe» — é o MESMO ficheiro descarregado)
+  const printDoc = () => {
+    if (canEmbedPdf() && pdfUrl) { printPdfIframe(frameRef.current); return }
+    window.print()
   }
   return (
     <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="course-cert-print">
@@ -2246,26 +2310,36 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="course-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          <Button variant="outline" onClick={() => window.print()} data-testid="course-cert-print-btn">
+          <Button variant="outline" onClick={printDoc} data-testid="course-cert-print-btn">
             <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
           </Button>
         </div>
       </div>
 
-      {/* Cartão A4 paisagem */}
+      {/* v2.101: PRÉ-VISUALIZAÇÃO = PDF REAL (iframe). Fallback: cartão HTML */}
+      {canEmbedPdf() && pdfUrl ? (
+        <div className="rounded-2xl border-4 border-orange-500/70 bg-white shadow-xl overflow-hidden" data-testid="course-cert-pdf-preview">
+          <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
+        </div>
+      ) : (
       <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
-        {/* v2.100: NOME + LOGO no topo (nada de URL — a autenticação é pelo QR) */}
-        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-4 text-center">
-          <img src="/brand/logo-white.png" alt="Carsai LMS" className="h-12 w-auto mx-auto mb-1" />
-          <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+        {/* v2.101: LOGO em cima, NOME da plataforma ABAIXO + SELO — mesmo
+            desenho do PDF moderno (paridade com a versão descarregada) */}
+        <div className="px-8 pt-6 pb-3 text-center">
+          <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
+          <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
+          <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
           <DocWatermark />
-          <div className="relative px-8 py-7 text-center space-y-4">
+          <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{cert.course}</h1>
           <p className="text-sm">{t('pc.printAwardedTo')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          {/* v2.101: curso em caixa destacada (como no PDF) */}
+          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
+            <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
+          </div>
           <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBodyCourse')}</p>
           {/* v2.66 (U-5): carga horária + nota final (só com o opt-in activo) */}
           {(cert.workload && cert.workload > 0) || cert.final_grade != null ? (
@@ -2278,16 +2352,16 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
               )}
             </div>
           ) : null}
-          <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
+          <div className="flex flex-wrap items-end justify-center gap-8 pt-1">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>
               <p className="font-semibold">{issued}</p>
-            </div>
-            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
-            <div className="text-left">
-              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printSerial')}</p>
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
+            {/* v2.101: SELO vectorial (paridade com o PDF) */}
+            <CertSeal className="w-20 h-20" />
+            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
           </div>
           {/* v2.100: assinaturas (formador + direção) com carimbo da plataforma */}
           <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
@@ -2298,6 +2372,9 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>
       </div>
+      )}
+      {/* v2.101: diálogo do idioma do documento */}
+      <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
     </div>
   )
 }

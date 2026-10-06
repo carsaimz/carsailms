@@ -1,8 +1,10 @@
-// Teste do gerador de PDF da factura (v2.99.0 → actualizado v2.100.0) — importa
+// Teste do gerador de PDF da factura (v2.99.0 → actualizado v2.101.0) — importa
 // o TS directamente (node 24 faz type-stripping nativo), valida estrutura com
-// pypdf, as INVARIANTES DE LAYOUT e o NOVO branding (logo + marca d'água).
+// pypdf, as INVARIANTES DE LAYOUT e o branding (logo + marca d'água).
 // v2.100: buildInvoicePdfUrl é ASSÍNCRONA e o PDF tem MÚLTIPLOS streams
 // (marca d'água + logo + conteúdo) — opsOf escolhe o stream de conteúdo.
+// v2.101: rótulos traduzidos (lang) — os invariantes correm com lang: 'pt'
+// (texto original) + 1 variante EN para provar a tradução sem quebrar geometria.
 import { writeFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { buildInvoicePdfUrl } from '../src/lib/invoice-pdf.ts'
@@ -42,6 +44,7 @@ const base = {
   subtotalStr: '10 869,57 MZN', taxLabel: 'IVA (16%)', taxAmountStr: '1 630,43 MZN',
   method: 'M-Pesa', reference: 'MP241006.1234.A56789',
   assetBase: ASSETS,
+  lang: 'pt',
 }
 
 // ── variante 1: COM tipo (Certificado) — sem assets (rede indisponível no teste) ──
@@ -87,6 +90,22 @@ const det2 = find(ops2, 'DETALHES')
 const met2 = find(ops2, 'Metodo:')
 check(pago2 && det2 && det2.top - pago2.top >= 20, 'sem tipo: PAGO→DETALHES continuam afastados')
 check(det2 && met2 && met2.top > det2.top + 10, 'sem tipo: DETALHES acima do Metodo')
+
+// ── v2.101: variante TRADUZIDA (lang: 'en') — mesma geometria, rótulos EN ──
+const urlEn = await buildInvoicePdfUrl({ ...base, typeLabel: 'Certificate', lang: 'en' })
+const { ops: opsEn } = opsOf(urlEn)
+const paidEn = find(opsEn, 'P A I D')
+const detEn = find(opsEn, 'DETAILS')
+const tipoEn = find(opsEn, 'Type: Certificate')
+const metEn = find(opsEn, 'Method:')
+check(!!paidEn && !!detEn, 'tradução EN: PAID e DETAILS presentes')
+check(paidEn && detEn && detEn.top - paidEn.top >= 20, `tradução EN: P A I D→DETAILS afastados (${paidEn && detEn ? (detEn.top - paidEn.top).toFixed(1) : '?'} pt >= 20) — geometria intacta`)
+check(!!tipoEn, 'tradução EN: «Type: Certificate» presente')
+check(!!metEn, 'tradução EN: «Method:» presente')
+const invTitleEn = find(opsEn, 'I N V O I C E')
+check(!!invTitleEn, 'tradução EN: título «I N V O I C E» presente')
+const diffTop = paidEn && pago ? Math.abs(paidEn.top - pago.top) : -1
+check(diffTop < 0.5, 'tradução EN: PAID na MESMA posição do PAGO pt (geometria imutável)')
 
 // pypdf (se disponível): 1 página + acentos + Tipo
 writeFileSync('/home/z/my-project/scripts/.test-inv2.pdf', Buffer.from(url2.slice(url2.indexOf(',') + 1), 'base64'))

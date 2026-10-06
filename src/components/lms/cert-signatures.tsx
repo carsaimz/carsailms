@@ -51,3 +51,28 @@ export function DocWatermark() {
     </div>
   )
 }
+
+// ── v2.101: SELO de autenticidade (SVG) — MESMO desenho da roseta do PDF ──
+// (pdf-core.ts sealOps: bordo serrilhado r(θ)=r·(1+0.06·cos 14θ), aro duplo,
+//  visto central de traço largo) — paridade visual entre o cartão HTML e o PDF.
+function scallopD(cx: number, cy: number, r: number): string {
+  const N = 112
+  let d = ''
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * Math.PI * 2
+    const rr = r * (1 + 0.06 * Math.cos(14 * th))
+    d += `${i === 0 ? 'M' : 'L'}${(cx + rr * Math.cos(th)).toFixed(2)} ${(cy + rr * Math.sin(th)).toFixed(2)} `
+  }
+  return `${d}Z`
+}
+
+export function CertSeal({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 128 128" className={className} aria-hidden data-testid="cert-seal">
+      <path d={scallopD(64, 64, 56)} fill="#FDF4E7" stroke="#EA580C" strokeWidth="2.2" />
+      <circle cx="64" cy="64" r="44" fill="none" stroke="#EA580C" strokeWidth="1.8" />
+      <circle cx="64" cy="64" r="40.5" fill="none" stroke="#EA580C" strokeWidth="0.9" />
+      <path d="M46 66 L58 78 L84 48" fill="none" stroke="#EA580C" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

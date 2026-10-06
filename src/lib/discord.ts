@@ -1,9 +1,10 @@
 // Carsai LMS — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
 // O admin configura o webhook do canal Carsai (Admin → Definições → Discord) e
 // a plataforma espelha eventos importantes no servidor da comunidade.
-// Eventos activáveis (19): payments · enrollments · certificates · posts · donations ·
-//   announcements · users · courses · reviews · tickets · reports · ads · withdrawals · digest ·
-//   comments · messages · submissions · quiz · forum (v2.91 — novos tópicos do fórum)
+// v2.101: SÓ ANÚNCIOS PÚBLICOS chegam ao Discord (dono): courses · posts ·
+//   announcements · digest. Mensagens privadas/de grupos, fórum e eventos
+//   individuais (pagamentos, inscrições, certificados por aluno, quiz…)
+//   NUNCA são enviados — o Discord é o canal PÚBLICO da comunidade.
 // v2.85: BOT INTEGRADO — os comandos /lms passam a responder DIRETAMENTE do site
 //   através do endpoint de interacções (/api/discord/interactions) com verificação
 //   de assinatura Ed25519. Sem servidor externo, sem correr scripts — o admin cola
@@ -15,7 +16,6 @@
 
 import { db } from './server-db'
 import { answerDiscordChat } from './chatbot-engine'
-import { htmlToText } from './rich-text'
 
 export interface DiscordCfg {
   webhook: string
@@ -33,7 +33,7 @@ export interface DiscordBotCfg {
   adminIds: string[]
 }
 
-const DEFAULT_EVENTS = ['payments', 'enrollments', 'certificates', 'posts', 'donations']
+const DEFAULT_EVENTS = ['courses', 'posts', 'announcements', 'digest']
 
 export async function loadDiscordCfg(): Promise<DiscordCfg> {
   const out: DiscordCfg = { webhook: '', invite: '', events: DEFAULT_EVENTS, raw: {} }
@@ -119,8 +119,13 @@ async function profileName(client: ReturnType<typeof db>, id: unknown): Promise<
 }
 
 /** Espelho dos eventos de dados no Discord (chamado de notifyDataEvent — antes do gate SMTP).
- *  `extra.prev` (v2.86) traz a linha ANTES do update, para detectar transições de estado
- *  (ex.: curso publicado agora, levantamento aprovado agora) sem re-notificar. */
+ *  v2.101 (dono): «nenhuma mensagem dentro da plataforma deve ser ir pro Discord,
+ *  só notificações PÚBLICAS e não individuais ou específicas». Restaram APENAS os
+ *  anúncios públicos de conteúdo: curso aprovado/publicado e post publicado.
+ *  Mensagens privadas/de grupos, fórum, pagamentos, inscrições, certificados
+ *  individuais, quiz, trabalhos, etc. NUNCA mais chegam ao Discord.
+ *  `extra.prev` (v2.86) traz a linha ANTES do update — transições de estado sem
+ *  re-notificar (ex.: curso que já estava publicado não repete anúncio). */
 export async function discordFromDataEvent(table: string, op: string, row: Record<string, unknown>, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
     if (!row || (op !== 'insert' && op !== 'update')) return
@@ -130,109 +135,18 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
     const ev = (e: string) => cfg.events.includes(e)
     const client = db()
 
-    if (table === 'payments' && ev('payments') && String(row.status) === 'approved') {
-      await discordSend(cfg, {
-        title: '💰 Pagamento aprovado',
-        description: 'Uma nova receita foi confirmada na plataforma.',
-        url: `${base}/admin/payments`,
-        color: 0x22c55e,
-        fields: [
-          { name: 'Valor', value: `${row.amount ?? '—'} ${row.currency || 'MZN'}`, inline: true },
-          { name: 'Método', value: String(row.method || '—'), inline: true },
-          { name: 'Tipo', value: String(row.pay_kind || 'curso'), inline: true },
-        ],
-      })
-      return
-    }
-
-    if (table === 'enrollments' && ev('enrollments') && op === 'insert' && String(row.status || 'active') !== 'cancelled') {
-      const course = await client.from('courses').select('title').eq('id', String(row.course_id || '')).maybeSingle()
-      const name = await profileName(client, row.user_id)
-      await discordSend(cfg, {
-        title: '🎓 Nova inscrição',
-        description: `**${name}** inscreveu-se em **${String((course.data as Record<string, unknown> | null)?.title || 'um curso')}**.`,
-        url: `${base}/courses`,
-        color: 0xf97316,
-      })
-      return
-    }
-
-    if (table === 'certificates' && ev('certificates') && op === 'insert') {
-      await discordSend(cfg, {
-        title: '🏅 Certificado emitido',
-        description: `Série \`${String(row.serial || '—')}\` — verificar em ${base}/verify`,
-        color: 0xeab308,
-      })
-      return
-    }
-
-    if (table === 'posts' && ev('posts') && String(row.status) === 'published') {
-      const slug = row.slug ? String(row.slug) : String(row.id || '')
-      await discordSend(cfg, {
-        title: `📝 Post publicado: ${String(row.title || '—')}`,
-        description: String(row.excerpt || '').slice(0, 300),
-        url: `${base}/post/${encodeURIComponent(slug)}`,
-        color: 0x3b82f6,
-      })
-      return
-    }
-
-    // v2.91: fórum da comunidade — novo tópico espelhado no servidor (evento «forum»)
-    if (table === 'forum_threads' && ev('forum') && op === 'insert' && !row.hidden) {
-      let name = '—'
-      try {
-        const au = await client.from('profiles').select('full_name').eq('id', String(row.author_id || '')).maybeSingle()
-        name = String((au.data as Record<string, unknown> | null)?.full_name || '—')
-      } catch { /* opcional */ }
-      await discordSend(cfg, {
-        title: `💬 Novo tópico no fórum: ${String(row.title || '—')}`,
-        description: `**${name}** abriu um tópico em **${String(row.category || 'general')}**:\n${htmlToText(String(row.body || '')).slice(0, 250)}`,
-        url: `${base}/forum/${String(row.id || '')}`,
-        color: 0x8b5cf6,
-      })
-      return
-    }
-
-    if (table === 'donations' && ev('donations') && String(row.status) === 'approved') {
-      await discordSend(cfg, {
-        title: '❤️ Doação aprovada',
-        description: 'Obrigado por apoiar a plataforma!',
-        url: `${base}/donate`,
-        color: 0xef4444,
-        fields: [
-          { name: 'Valor', value: `${row.amount ?? '—'} ${row.currency || 'MZN'}`, inline: true },
-          { name: 'Nome', value: String(row.donor_name || row.anonymous ? 'Anónimo' : row.donor_name || '—'), inline: true },
-        ],
-      })
-      return
-    }
-
-    // ── v2.85: novos tipos de notificação ──────────────────────────────
-    if (table === 'profiles' && ev('users') && op === 'insert') {
-      await discordSend(cfg, {
-        title: '👋 Novo membro',
-        description: `**${String(row.full_name || 'Alguém')}** criou conta na plataforma.`,
-        url: `${base}/admin/users`,
-        color: 0x8b5cf6,
-        fields: [
-          { name: 'Papel', value: String(row.role || 'student'), inline: true },
-          { name: 'E-mail', value: String(row.email || '—').slice(0, 80), inline: true },
-        ],
-      })
-      return
-    }
-
+    // v2.101: aprovação de curso = notícia PÚBLICA — «curso X foi adicionado e
+    // aprovado com sucesso» (exemplo literal do dono)
     if (table === 'courses' && ev('courses') && String(row.status) === 'published') {
-      // v2.86: só espelha a TRANSIÇÃO para published (insert novo ou update que veio de outro estado)
       const prev = extra?.prev as Record<string, unknown> | null | undefined
       if (op === 'update' && prev && String(prev.status) === 'published') return
       const instructor = await profileName(client, row.instructor_id)
       const price = row.is_free ? '🆓 Grátis' : `${row.discount_price ?? row.price ?? 0} ${row.currency || 'MZN'}`
       await discordSend(cfg, {
-        title: `📚 Curso publicado: ${String(row.title || '—')}`,
-        description: String(row.short_description || row.description || '').slice(0, 300),
+        title: `✅ Curso aprovado e publicado: ${String(row.title || '—')}`,
+        description: `O curso **${String(row.title || '—')}** foi adicionado e aprovado com sucesso — já está disponível no catálogo público.`,
         url: `${base}/course/${encodeURIComponent(String(row.slug || row.id || ''))}`,
-        color: 0x0ea5e9,
+        color: 0x22c55e,
         fields: [
           { name: 'Formador', value: instructor, inline: true },
           { name: 'Preço', value: price, inline: true },
@@ -241,163 +155,14 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
       return
     }
 
-    if (table === 'reviews' && ev('reviews') && op === 'insert') {
-      const stars = '⭐'.repeat(Math.min(5, Math.max(1, Number(row.rating) || 1)))
-      const course = await client.from('courses').select('title, slug').eq('id', String(row.course_id || '')).maybeSingle()
-      const cd = (course.data as Record<string, unknown> | null) || null
+    // conteúdo público do blog (anúncio público — mantido)
+    if (table === 'posts' && ev('posts') && String(row.status) === 'published') {
+      const slug = row.slug ? String(row.slug) : String(row.id || '')
       await discordSend(cfg, {
-        title: `${stars} Nova avaliação (${Number(row.rating) || 1}/5)`,
-        description: [cd ? `Curso: **${String(cd.title || '—')}**` : '', String(row.comment || '').slice(0, 280)].filter(Boolean).join('\n') || undefined,
-        url: cd ? `${base}/course/${encodeURIComponent(String(cd.slug || row.course_id))}` : `${base}/courses`,
-        color: 0xeab308,
-      })
-      return
-    }
-
-    if (table === 'tickets' && ev('tickets') && op === 'insert') {
-      const name = await profileName(client, row.user_id)
-      const prio = String(row.priority || 'medium')
-      await discordSend(cfg, {
-        title: `🎫 Novo ticket de suporte (${prio === 'high' ? '🔴 alta' : prio === 'low' ? '🟢 baixa' : '🟡 média'})`,
-        description: `**${String(row.subject || '—')}**`,
-        url: `${base}/admin/tickets`,
-        color: prio === 'high' ? 0xef4444 : 0xf97316,
-        fields: [
-          { name: 'Utilizador', value: name, inline: true },
-          { name: 'Categoria', value: String(row.category || 'Geral'), inline: true },
-        ],
-      })
-      return
-    }
-
-    if (table === 'ad_reports' && ev('reports') && op === 'insert') {
-      const ad = await client.from('ads').select('name, placement').eq('id', String(row.ad_id || '')).maybeSingle()
-      const add = (ad.data as Record<string, unknown> | null) || null
-      await discordSend(cfg, {
-        title: '🚩 Denúncia de anúncio',
-        description: `Motivo: **${String(row.reason || 'other')}**${row.note ? ` — ${String(row.note).slice(0, 200)}` : ''}`,
-        url: `${base}/admin/ads`,
-        color: 0xdc2626,
-        fields: [
-          { name: 'Anúncio', value: String(add?.name || row.ad_id || '—'), inline: true },
-          { name: 'Local', value: String(add?.placement || '—'), inline: true },
-        ],
-      })
-      return
-    }
-
-    if (table === 'ads' && ev('ads') && op === 'insert') {
-      await discordSend(cfg, {
-        title: '📢 Novo anúncio para aprovação',
-        description: `**${String(row.name || '—')}** — local \`${String(row.placement || '—')}\``,
-        url: `${base}/admin/ads`,
-        color: 0x8b5cf6,
-      })
-      return
-    }
-
-    if (table === 'withdrawals' && ev('withdrawals') && op === 'insert') {
-      const name = await profileName(client, row.user_id)
-      await discordSend(cfg, {
-        title: '💳 Pedido de levantamento',
-        description: `**${name}** pediu o levantamento de ganhos.`,
-        url: `${base}/admin/withdrawals`,
-        color: 0x0ea5e9,
-        fields: [
-          { name: 'Valor', value: `${row.amount ?? '—'} ${row.currency || 'MZN'}`, inline: true },
-          { name: 'Método', value: String(row.method_kind || '—'), inline: true },
-        ],
-      })
-      return
-    }
-
-    // ── v2.86: mais tipos de notificação (formador / parceiro / equipa) ──
-
-    // Decisão sobre um levantamento (aprovado / pago / recusado)
-    if (table === 'withdrawals' && ev('withdrawals') && op === 'update') {
-      const st = String(row.status || '')
-      const prev = extra?.prev as Record<string, unknown> | null | undefined
-      if (prev && String(prev.status || 'pending') === st) return
-      if (!['approved', 'paid', 'rejected'].includes(st)) return
-      const name = await profileName(client, row.user_id)
-      const label = st === 'approved' ? '✅ aprovado' : st === 'paid' ? '💸 pago' : '❌ recusado'
-      await discordSend(cfg, {
-        title: `💳 Levantamento ${label}`,
-        description: `Levantamento de **${name}** (${row.amount ?? '—'} ${row.currency || 'MZN'}) passou para **${label}**.`,
-        url: `${base}/admin/withdrawals`,
-        color: st === 'rejected' ? 0xef4444 : 0x22c55e,
-      })
-      return
-    }
-
-    // Curso submetido para aprovação (status pending — o admin decide)
-    if (table === 'courses' && ev('courses') && String(row.status) === 'pending') {
-      const instructor = await profileName(client, row.instructor_id)
-      await discordSend(cfg, {
-        title: '📚 Curso à espera de aprovação',
-        description: `**${String(row.title || '—')}** foi submetido por **${instructor}** e aguarda revisão do staff.`,
-        url: `${base}/admin/courses`,
-        color: 0xf59e0b,
-      })
-      return
-    }
-
-    // Novo comentário no blog
-    if (table === 'comments' && ev('comments') && op === 'insert') {
-      const post = await client.from('posts').select('title, slug, author_id').eq('id', String(row.post_id || '')).maybeSingle()
-      const p = (post.data as Record<string, unknown> | null) || null
-      const name = await profileName(client, row.user_id)
-      await discordSend(cfg, {
-        title: '💬 Novo comentário no blog',
-        description: [p ? `Artigo: **${String(p.title || '—')}**` : '', `**${name}**: ${String(row.body || '').slice(0, 280)}`].filter(Boolean).join('\n'),
-        url: p ? `${base}/post/${encodeURIComponent(String(p.slug || row.post_id))}` : `${base}/blog`,
+        title: `📝 Post publicado: ${String(row.title || '—')}`,
+        description: String(row.excerpt || '').slice(0, 300),
+        url: `${base}/post/${encodeURIComponent(slug)}`,
         color: 0x3b82f6,
-      })
-      return
-    }
-
-    // Nova mensagem directa (opt-in — pode ser muito frequente)
-    if (table === 'messages' && ev('messages') && op === 'insert') {
-      const name = await profileName(client, row.sender_id)
-      const body = String(row.body || '').trim()
-      if (!body && !row.attachment_name) return
-      await discordSend(cfg, {
-        title: '✉️ Nova mensagem directa',
-        description: `**${name}**: ${(body || `📎 ${String(row.attachment_name || 'anexo')}`).slice(0, 300)}`,
-        url: `${base}/admin/messages`,
-        color: 0x0ea5e9,
-      })
-      return
-    }
-
-    // Trabalho prático submetido (formador tem de avaliar)
-    if (table === 'assignment_submissions' && ev('submissions') && op === 'insert') {
-      const asg = await client.from('assignments').select('title, course_id').eq('id', String(row.assignment_id || '')).maybeSingle()
-      const a = (asg.data as Record<string, unknown> | null) || null
-      const course = a?.course_id ? await client.from('courses').select('title, instructor_id').eq('id', String(a.course_id)).maybeSingle() : null
-      const cd = (course?.data as Record<string, unknown> | null) || null
-      const name = await profileName(client, row.user_id)
-      await discordSend(cfg, {
-        title: '📦 Trabalho submetido para avaliação',
-        description: [a ? `Trabalho: **${String(a.title || '—')}**` : '', cd ? `Curso: **${String(cd.title || '—')}**` : '', `Aluno: **${name}**`].filter(Boolean).join('\n'),
-        url: cd ? `${base}/instructor/courses` : `${base}/instructor`,
-        color: 0x8b5cf6,
-      })
-      return
-    }
-
-    // Resultado de quiz (nota do estudante)
-    if (table === 'quiz_attempts' && ev('quiz') && op === 'insert' && ['submitted', 'graded'].includes(String(row.status || ''))) {
-      const quiz = await client.from('quizzes').select('title, course_id').eq('id', String(row.quiz_id || '')).maybeSingle()
-      const qz = (quiz.data as Record<string, unknown> | null) || null
-      const name = await profileName(client, row.user_id)
-      const score = Math.round(Number(row.score) || 0)
-      const pass = score >= 50
-      await discordSend(cfg, {
-        title: `${pass ? '🧪' : '🧪❗'} Quiz concluído: ${score}%`,
-        description: [qz ? `Quiz: **${String(qz.title || '—')}**` : '', `Aluno: **${name}**`].filter(Boolean).join('\n'),
-        url: `${base}/instructor/courses`,
-        color: pass ? 0x22c55e : 0xf59e0b,
       })
       return
     }
@@ -416,22 +181,6 @@ export async function discordAnnouncement(title: string, message: string, link?:
       description: message || undefined,
       url,
       color: 0xf97316,
-    })
-  } catch { /* silencioso */ }
-}
-
-/** v2.85: novo membro registado (rota /api/auth — os inserts de profiles do signup não passam por /api/data). */
-export async function discordNewUser(name: string, email: string): Promise<void> {
-  try {
-    const cfg = await loadDiscordCfg()
-    if (!cfg.webhook || !cfg.events.includes('users')) return
-    const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
-    await discordSend(cfg, {
-      title: '👋 Novo membro',
-      description: `**${name || 'Alguém'}** criou conta na plataforma.`,
-      url: `${base}/admin/users`,
-      color: 0x8b5cf6,
-      fields: [{ name: 'Papel', value: 'student', inline: true }, { name: 'E-mail', value: String(email || '—').slice(0, 80), inline: true }],
     })
   } catch { /* silencioso */ }
 }

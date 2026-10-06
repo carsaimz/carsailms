@@ -1,7 +1,9 @@
-// Teste do gerador de PDF do CERTIFICADO (v2.100.0) — importa o TS directamente
+// Teste do gerador de PDF do CERTIFICADO (v2.101.0) — importa o TS directamente
 // (node 24 type-stripping). Valida: paisagem, fonte manuscrita EMBUTIDA
-// (/FontFile2), marca d'água + logo de banda, QR vectorial, NENHUM URL do site,
-// assinaturas (Formador + fallback «Carimo S. Mpinda / Diretor Geral») e pypdf.
+// (/FontFile2), marca d'água + LOGO acima do nome (sem banda larga), SELO
+// vectorial (roseta + visto), QR vectorial, NENHUM URL do site, assinaturas
+// (Formador + fallback «Carimo S. Mpinda / Diretor Geral»), RÓTULOS TRADUZIDOS
+// (lang: 'en') e pypdf.
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +49,8 @@ const pdf1 = buf1.toString('latin1')
 // estrutura
 check(pdf1.includes('/FontFile2'), 'fonte manuscrita EMBUTIDA (/FontFile2 — Dancing Script)')
 check(pdf1.includes('/ImMark'), 'marca d\u2019água presente (ImMark)')
-check(pdf1.includes('/ImBand'), 'logo da banda do cabeçalho presente (ImBand)')
+check(pdf1.includes('/ImLogo'), 'logo do cabeçalho presente (ImLogo)')
+check(!pdf1.includes('/ImBand'), 'banda larga antiga EXTINTA (ImBand removido na v2.101)')
 check(!pdf1.includes('/ImStamp'), 'carimbo ausente em node (sem canvas — no browser é desenhado)')
 check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
 check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595.28)')
@@ -62,6 +65,43 @@ check(content.includes('(Carimo S. Mpinda)'), 'fallback da direção: CEO «Cari
 check(content.includes('(Diretor Geral)'), 'cargo do fallback: «Diretor Geral»')
 check(content.includes('Carga horária: 12h'), 'carga horária presente')
 check(content.includes('Nota final: 85,5%'), 'nota final presente (com vírgula PT)')
+// v2.101: logo ACIMA do nome (logo cm y=507.28 > baseline do nome 489.28)
+check(/507\.28 cm \/ImLogo/.test(content), 'logo desenhado no topo (y=507.28)')
+check(/489\.28 Tm \(CARSAI LMS\)/.test(content), 'nome da plataforma ABAIXO do logo (y=489.28)')
+check(!/rg 20 /.test(content), 'sem rect da banda antiga (x=20 largura W-40)')
+check(content.includes('540 34 re f'), 'curso em caixa destacada (540×34)')
+// v2.101: SELO vectorial — roseta serrilhada (96 segmentos 'l') + visto (1 J 1 j)
+check(content.includes('1 J 1 j'), 'SELO: visto central de traço redondo (1 J 1 j)')
+const sealSegs = (content.match(/\d+\.\d+ \d+\.\d+ l /g) || []).length
+check(sealSegs >= 96, `SELO: roseta serrilhada (${sealSegs} segmentos ≥ 96)`)
+check(content.includes('0.992 0.957 0.906 rg'), 'SELO: preenchimento claro presente')
+
+// v2.101: variante TRADUZIDA (lang: 'en') — rótulos em INGLÊS
+const urlEn = await buildCertificatePdfUrl({
+  kind: 'course',
+  serial: 'CARSC-2026-000123',
+  issuedStr: '06/10/2026',
+  student: 'João Macuácua',
+  course: 'Curso de Programação Web',
+  workload: 12,
+  finalGrade: 85.5,
+  instructor: 'Formador Exemplar Silva',
+  signatoryName: null,
+  signatoryRole: null,
+  verifyUrl: 'https://carsailms.vercel.app/verify/x',
+  assetBase: ASSETS,
+  lang: 'en',
+})
+const bufEn = Buffer.from(urlEn.slice(urlEn.indexOf(',') + 1), 'base64')
+const pdfEn = bufEn.toString('latin1')
+const streamsEn = [...pdfEn.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+const contentEn = streamsEn.filter((s) => s.includes(' Tj')).pop() || ''
+check(contentEn.includes('(Course Completion Certificate)'), 'tradução EN: subtítulo em inglês')
+check(contentEn.includes('(Instructor)'), 'tradução EN: legenda «Instructor»')
+check(contentEn.includes('Final grade: 85.5%'), 'tradução EN: nota com ponto decimal')
+check(!contentEn.includes('(Formador)'), 'tradução EN: sem rótulos PT')
+check(contentEn.includes('(General Director)'), 'tradução EN: cargo do fallback traduzido')
+check(contentEn.includes('(CERTIFICATE)'), 'tradução EN: título «CERTIFICATE»')
 
 // variante TRILHA: sem formador, sem extras — e assinatura da direção explícita
 const url2 = await buildCertificatePdfUrl({
@@ -74,6 +114,7 @@ const url2 = await buildCertificatePdfUrl({
   signatoryName: 'Ana Secretária',
   signatoryRole: 'Secretária Geral',
   assetBase: ASSETS,
+  lang: 'pt',
 })
 const buf2 = Buffer.from(url2.slice(url2.indexOf(',') + 1), 'base64')
 writeFileSync('/home/z/my-project/scripts/.test-cert2.pdf', buf2)

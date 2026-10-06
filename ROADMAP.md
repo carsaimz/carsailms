@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.101.0 — 2026-10-06
+- Shipped: WYSIWYG certificate/invoice pages (the page shows the very PDF that gets downloaded; print = the same file), modern certificate (logo above the name, corner accents, highlighted course box, vector authenticity seal), downloads ask the LANGUAGE (6 Latin-script languages, translated labels, decimal separator per language), Discord reduced to PUBLIC announcements only
+- Course approval is now public news: Discord announcement + fan-out notification to every user («course X was added and approved with success»); individual certificate messages removed from Discord (in-app stays)
+- Under the hood: doc-labels.ts per-language packs, sealOps/circlePath vector seal (postfix Bézier), invoice geometry untouched (14 invariants + EN variant), i18n 4 keys ×8 + 2 value refreshes (audit 0 missing)
 ### v2.100.0 — 2026-10-06
 - Shipped: brand identity on every document (name + logo instead of URL), certificate signatures (trainer + direction) with handwriting font, transparent platform stamp, B&W watermark, direct certificate PDF download with serial filename (A4 landscape, vector QR)
 - Removed URL verification instructions from documents (QR is the authenticator); print kept as secondary action; buttons stacked per the owner's rule

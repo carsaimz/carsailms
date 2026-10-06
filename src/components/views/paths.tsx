@@ -4,7 +4,7 @@
 // Admin: /admin/paths (CRUD + ordenar cursos da trilha)
 // v2.35: certificado de trilha — pedido com taxa (path_cert_fee) na página "As minhas trilhas"
 'use client'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Route, BookOpen, Clock, Users, ArrowRight, ArrowLeft, Plus, Trash2,
   ChevronUp, ChevronDown, Star, CheckCircle2, Circle, GraduationCap, Lock, Award, Hourglass, Download, Printer,
@@ -33,7 +33,11 @@ import { askConfirm } from '@/components/lms/confirm'
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
-import { CertSignatures, DocWatermark, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
+// v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
+import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
+import { toDocLang } from '@/lib/doc-labels'
+import { canEmbedPdf, printPdfIframe } from '@/components/views/student'
 
 // ─── Tipos ───────────────────────────────────────────────────
 export interface PathCourse {
@@ -321,6 +325,8 @@ export function MyPathsPage() {
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
   // v2.100: baixar PDF directo (evita duplos cliques por trilha)
   const [pdfBusySerial, setPdfBusySerial] = useState<string | null>(null)
+  // v2.101: pedir o IDIOMA do documento antes de gerar o PDF
+  const dlg = useDocLang()
 
   useEffect(() => {
     api.view<LearningPath[]>('paths_student').then((r) => setPaths(r.data || [])).catch(() => setPaths([]))
@@ -357,6 +363,8 @@ export function MyPathsPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="student-paths">
+      {/* v2.101: diálogo do idioma do documento (partilhado pelos cartões) */}
+      <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('lp.myPaths')}</h1>
         <Button variant="outline" size="sm" onClick={() => navigate('paths')} data-testid="explore-paths">
@@ -428,12 +436,15 @@ export function MyPathsPage() {
                       {/* v2.51 — T-3: PDF da trilha · v2.100: baixar PDF DIRECTO (serial no nome) */}
                       <Button size="sm" variant="outline" className="shrink-0" disabled={pdfBusySerial === p.path_cert_serial}
                         onClick={async () => {
+                          // v2.101: o dono — «ao clicar em baixar, deve pedir idioma»
+                          const lang = await dlg.ask()
+                          if (!lang) return
                           const serial = p.path_cert_serial!
                           setPdfBusySerial(serial)
                           try {
                             const cert = await fetchCertForPdf(serial, 'path')
                             const origin = typeof window !== 'undefined' ? window.location.origin : ''
-                            const url = await buildCertPdfFromData(cert, origin)
+                            const url = await buildCertPdfFromData(cert, origin, '', lang)
                             const how = await downloadAttachment(certificatePdfFilename(serial), url)
                             toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
                           } catch (e) {
@@ -721,11 +732,16 @@ interface VerifiedCert {
   instructor?: string | null; signatory?: CertSignatory | null
 }
 export function PathCertificatePrintPage({ serial }: { serial: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [cert, setCert] = useState<VerifiedCert | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
+  // v2.101: pré-visualização = o PRÓPRIO PDF + pedir idioma ao baixar (como no curso)
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const dlg = useDocLang()
+  const docLang = toDocLang(lang)
 
   useEffect(() => {
     document.documentElement.classList.add('print-cert')
@@ -749,6 +765,24 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 
+  // v2.101: gera a pré-visualização com o MESMO gerador da descarga
+  // (ANTES dos retornos antecipados — regras dos hooks)
+  useEffect(() => {
+    if (!cert || !canEmbedPdf()) return
+    let alive = true
+    ;(async () => {
+      try {
+        const origin = window.location.origin
+        const url = await buildCertPdfFromData({
+          serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
+          kind: 'path', instructor: null, signatory: cert.signatory ?? null,
+        }, origin, '', docLang)
+        if (alive) setPdfUrl(url)
+      } catch { /* sem preview — o cartão HTML continua */ }
+    })()
+    return () => { alive = false }
+  }, [cert, docLang])
+
   if (notFound) {
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="path-cert-print-notfound">
@@ -760,16 +794,19 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
   }
   if (!cert) return <Loading />
   const issued = fmtDate(cert.issued_at)
-  // v2.100: baixar PDF REAL (serial como nome do ficheiro)
+  // v2.100: baixar PDF REAL (serial como nome do ficheiro) · v2.101: pede o IDIOMA
   const downloadPdf = async () => {
     if (!cert || pdfBusy) return
+    const chosen = await dlg.ask()
+    if (!chosen) return
     setPdfBusy(true)
     try {
       const origin = window.location.origin
       const url = await buildCertPdfFromData({
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
         kind: 'path', instructor: null, signatory: cert.signatory ?? null,
-      }, origin)
+      }, origin, '', chosen)
+      if (canEmbedPdf()) setPdfUrl(url)
       const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
       toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
     } catch (e) {
@@ -777,6 +814,11 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
     } finally {
       setPdfBusy(false)
     }
+  }
+  // v2.101: imprimir = o MESMO PDF da descarga (posições fiéis)
+  const printDoc = () => {
+    if (canEmbedPdf() && pdfUrl) { printPdfIframe(frameRef.current); return }
+    window.print()
   }
   return (
     <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="path-cert-print">
@@ -789,37 +831,44 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="path-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          <Button variant="outline" onClick={() => window.print()} data-testid="path-cert-print-btn">
+          <Button variant="outline" onClick={printDoc} data-testid="path-cert-print-btn">
             <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
           </Button>
         </div>
       </div>
 
-      {/* Cartão A4 paisagem */}
+      {/* v2.101: PRÉ-VISUALIZAÇÃO = PDF REAL (iframe). Fallback: cartão HTML */}
+      {canEmbedPdf() && pdfUrl ? (
+        <div className="rounded-2xl border-4 border-orange-500/70 bg-white shadow-xl overflow-hidden" data-testid="path-cert-pdf-preview">
+          <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
+        </div>
+      ) : (
       <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
-        {/* v2.100: NOME + LOGO no topo (nada de URL — a autenticação é pelo QR) */}
-        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-4 text-center">
-          <img src="/brand/logo-white.png" alt="Carsai LMS" className="h-12 w-auto mx-auto mb-1" />
-          <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+        {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
+        <div className="px-8 pt-6 pb-3 text-center">
+          <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
+          <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
+          <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
           <DocWatermark />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{cert.course}</h1>
           <p className="text-sm">{t('pc.printAwardedTo')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
+          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
+            <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
+          </div>
           <p className="text-sm text-[#78350f]/80 max-w-md mx-auto">{t('pc.printBody')}</p>
           <div className="flex flex-wrap items-end justify-center gap-8 pt-2">
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printIssued')}</p>
               <p className="font-semibold">{issued}</p>
-            </div>
-            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
-            <div className="text-left">
-              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printSerial')}</p>
+              <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
+            <CertSeal className="w-20 h-20" />
+            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
           </div>
           {/* v2.100: assinaturas (direção; trilha não tem formador único) com carimbo */}
           <CertSignatures instructor={null} signatory={cert.signatory} />
@@ -830,6 +879,9 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>
       </div>
+      )}
+      {/* v2.101: diálogo do idioma do documento */}
+      <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
     </div>
   )
 }

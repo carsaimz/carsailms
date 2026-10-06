@@ -5,8 +5,13 @@
 // botão IMPRIMIR corrigido — antes saía papel EM BRANCO (a regra print global
 // escondia tudo; agora usa body[data-print-target=student_invoice] e limpa
 // o atributo no afterprint).
+// v2.101 (dono): «a página de factura não devia mostrar o mesmo documento
+// renderizado em PDF?» — a página mostra o PRÓPRIO PDF num iframe (a descarga e
+// a impressão saem do MESMO ficheiro — zero diferenças de posição); baixar PEDE
+// IDIOMA (certificado traduzido como pedido). Fallback: cartão HTML em WebViews
+// sem leitor de PDF (APK), que continua a usar o print-target antigo.
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Printer, ArrowLeft, FileText, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,6 +25,10 @@ import { buildInvoicePdfUrl } from '@/lib/invoice-pdf'
 import { Loading, Empty } from '@/components/lms/shared'
 // v2.100: nome + logo em TODO documento (marca d'água incluída)
 import { DocWatermark } from '@/components/lms/cert-signatures'
+// v2.101: pedir IDIOMA ao baixar + pré-visualização/impressão do PDF real
+import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
+import { toDocLang } from '@/lib/doc-labels'
+import { canEmbedPdf, printPdfIframe } from '@/components/views/student'
 
 interface InvoiceData {
   invoice: {
@@ -34,11 +43,16 @@ interface InvoiceData {
 }
 
 export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { navigate, profile, settings } = useApp()
   const [data, setData] = useState<InvoiceData | null>(null)
   const [err, setErr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
+  // v2.101: pré-visualização = o PRÓPRIO PDF + diálogo do idioma
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const dlg = useDocLang()
+  const docLang = toDocLang(lang)
   // v2.22: nome do site lido directamente das configurações (sem estado duplicado)
   const siteName = String(settings.site_name || 'Carsai LMS')
 
@@ -51,6 +65,47 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
       .then((r) => setData(r.data))
       .catch((e) => setErr(e instanceof Error ? e.message : 'error'))
   }, [profile, id, paymentId])
+
+  // v2.101: PRÉ-VISUALIZAÇÃO — gera o MESMO PDF que a descarga devolve.
+  // (antes dos retornos antecipados — regras dos hooks; recalcula os campos
+  // a partir do documento para não depender de closures intermédias)
+  useEffect(() => {
+    if (!data || !canEmbedPdf()) return
+    let alive = true
+    ;(async () => {
+      try {
+        const inv = data.invoice
+        const meta = inv.invoice_meta || {}
+        const buyerName = String(meta.buyer_name || data.donation?.donor_name || profile?.full_name || '')
+        const buyerEmail = String(meta.buyer_email || profile?.email || '')
+        const raw = inv.kind === 'donation' ? t('inv.donation') : (data.course_title || String(meta.item_title || ''))
+        const itemTitle = raw === 'premium_monthly' ? t('inv.premMonthly') : raw === 'premium_yearly' ? t('inv.premYearly') : raw
+        const method = data.payment?.method || data.donation?.method || String(meta.method || '—')
+        const reference = data.payment?.reference || data.donation?.reference || (meta.reference as string) || ''
+        const taxRate = Number(meta.tax_rate || 0)
+        const taxName = String(meta.tax_name || t('inv.tax'))
+        const netAmount = meta.net_amount !== undefined ? Number(meta.net_amount) : null
+        const taxAmount = meta.tax_amount !== undefined ? Number(meta.tax_amount) : null
+        const payKind = String(data.payment?.pay_kind || '')
+        const typeLabel = inv.kind === 'donation' ? t('inv.donation')
+          : payKind === 'certificate' ? t('pay.typeCertificate')
+          : payKind === 'premium' || data.payment?.prem_plan ? t('pay.typePremium')
+          : t('pay.typeCourse')
+        const url = await buildInvoicePdfUrl({
+          orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
+          number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
+          buyerName: buyerName || '-', buyerEmail,
+          itemTitle: itemTitle || '-', amountStr: fmtMoney(Number(inv.amount), inv.currency || 'MZN'),
+          subtotalStr: taxRate > 0 && netAmount !== null ? fmtMoney(netAmount, inv.currency || 'MZN') : null,
+          taxLabel: taxRate > 0 ? `${taxName} (${taxRate}%)` : null,
+          taxAmountStr: taxRate > 0 && taxAmount !== null ? fmtMoney(taxAmount, inv.currency || 'MZN') : null,
+          method, reference, typeLabel, lang: docLang,
+        })
+        if (alive) setPdfUrl(url)
+      } catch { /* sem preview — o cartão HTML continua */ }
+    })()
+    return () => { alive = false }
+  }, [data, docLang])
 
   if (!profile) return <div className="max-w-3xl mx-auto px-4 py-12"><Loading /></div>
   if (err) {
@@ -92,7 +147,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
 
   // v2.98: imprimir SÓ a factura — escolhe o alvo e LIMPA no afterprint (antes
   // o papel saía em branco: a regra print global escondia toda a página)
-  const printInvoice = () => {
+  const printInvoiceLegacy = () => {
     const b = document.body as { dataset: Record<string, string> }
     try { b.dataset.printTarget = 'student_invoice' } catch { /* ignora */ }
     const cleanup = () => {
@@ -103,23 +158,39 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
     window.print()
     setTimeout(cleanup, 60_000) // fallback: alguns navegadores não disparam afterprint
   }
+  // v2.101: imprimir = o MESMO PDF da descarga (posições fiéis — o carimbo/rodapé
+  // ficam onde estão no ficheiro). Sem leitor de PDF: alvo HTML antigo.
+  const printInvoice = () => {
+    if (canEmbedPdf() && pdfUrl) { printPdfIframe(frameRef.current); return }
+    printInvoiceLegacy()
+  }
+
+  // v2.101: campos do PDF partilhados pela descarga (pré-visualização é o
+  // efeito acima — mesmo gerador, mesmo ficheiro)
+  const pdfInput = (langVal: string) => ({
+    orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
+    number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
+    buyerName: buyerName || '-', buyerEmail,
+    itemTitle: itemTitle || '-', amountStr: fmtMoney(Number(inv.amount), inv.currency || 'MZN'),
+    subtotalStr: taxRate > 0 && netAmount !== null ? fmtMoney(netAmount, inv.currency || 'MZN') : null,
+    taxLabel: taxRate > 0 ? `${taxName} (${taxRate}%)` : null,
+    taxAmountStr: taxRate > 0 && taxAmount !== null ? fmtMoney(taxAmount, inv.currency || 'MZN') : null,
+    method, reference,
+    typeLabel,
+    lang: langVal,
+  })
 
   // v2.98: PDF REAL (não é o diálogo de impressão) — gera no navegador e
   // descarrega; na app nativa grava no dispositivo (cordova-plugin-file)
+  // v2.101: PEDE O IDIOMA antes (o dono: «o mesmo vale para facturas») e
+  // actualiza a pré-visualização para o idioma escolhido
   const downloadPdf = async () => {
+    const chosen = await dlg.ask()
+    if (!chosen) return
     setPdfBusy(true)
     try {
-      const url = await buildInvoicePdfUrl({
-        orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
-        number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
-        buyerName: buyerName || '-', buyerEmail,
-        itemTitle: itemTitle || '-', amountStr: fmtMoney(Number(inv.amount), inv.currency || 'MZN'),
-        subtotalStr: taxRate > 0 && netAmount !== null ? fmtMoney(netAmount, inv.currency || 'MZN') : null,
-        taxLabel: taxRate > 0 ? `${taxName} (${taxRate}%)` : null,
-        taxAmountStr: taxRate > 0 && taxAmount !== null ? fmtMoney(taxAmount, inv.currency || 'MZN') : null,
-        method, reference,
-        typeLabel,
-      })
+      const url = await buildInvoicePdfUrl(pdfInput(chosen))
+      if (canEmbedPdf()) setPdfUrl(url)
       // v2.100: o PDF da factura leva LOGO no cabeçalho e marca d'água (dentro do gerador)
       const how = await downloadAttachment(`factura-${inv.number}.pdf`, url)
       toast.success(how === 'device' ? t('inv.savedDevice') : t('inv.downloaded'))
@@ -147,6 +218,13 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
         </div>
       </div>
 
+      {/* v2.101: PRÉ-VISUALIZAÇÃO = o PRÓPRIO PDF (a descarga/impressão saem
+          deste ficheiro — posições sempre iguais). Fallback: cartão HTML. */}
+      {canEmbedPdf() && pdfUrl ? (
+        <div className="rounded-2xl border bg-white shadow-sm overflow-hidden" data-testid="invoice-pdf-preview">
+          <iframe ref={frameRef} title="Carsai LMS — Factura" src={pdfUrl} className="block w-full aspect-[595/842]" />
+        </div>
+      ) : (
       <Card className="py-0 print:border-0 print:shadow-none" id="inv-print">
         <CardContent className="p-8 sm:p-10 relative">
           {/* v2.100: marca d'água (logo preto e branco) + LOGO no cabeçalho */}
@@ -229,6 +307,9 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           </div>
         </CardContent>
       </Card>
+      )}
+      {/* v2.101: diálogo do idioma do documento */}
+      <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
     </div>
   )
 }

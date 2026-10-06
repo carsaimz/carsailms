@@ -253,3 +253,53 @@ export function qrOps(m: QrMatrix, x: number, top: number, pt: number, yOf: (top
 export function drawImageOp(name: string, x: number, top: number, w: number, h: number, yOf: (top: number) => string): string {
   return `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(parseFloat(yOf(top + h))).toFixed(2)} cm /${name} Do Q`
 }
+
+// ── v2.101: SELO vectorial de autenticidade (roseta serrilhada + visto) ──
+// PT: o dono pediu um «selo» no certificado moderno. Desenhado à mão (sem
+//     imagens): roseta com bordo serrilhado r(θ)=r·(1+0.06·cos 14θ), aro
+//     interior duplo e um VISTO de traço largo com pontas redondas.
+// EN: vector authenticity seal — scalloped rosette + inner rings + round check.
+
+/** Caminho de círculo fechado (4 curvas de Bézier, constante 0.5523).
+ *  ⚠️ PDF é POS-FIXO: as 6 coordenadas vêm ANTES do operador «c» (e «c» é
+ *  minúscula — «C» não existe no PDF; o poppler reclamava das duas formas). */
+export function circlePath(cx: number, cy: number, r: number): string {
+  const k = 0.5523 * r
+  const f = (n: number) => n.toFixed(2)
+  return (
+    `${f(cx + r)} ${f(cy)} m ` +
+    `${f(cx + r)} ${f(cy + k)} ${f(cx + k)} ${f(cy + r)} ${f(cx)} ${f(cy + r)} c ` +
+    `${f(cx - k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + k)} ${f(cx - r)} ${f(cy)} c ` +
+    `${f(cx - r)} ${f(cy - k)} ${f(cx - k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} c ` +
+    `${f(cx + k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - k)} ${f(cx + r)} ${f(cy)} c h `
+  )
+}
+
+/**
+ * SELO de autenticidade — coordenadas no ESPAÇO PDF (y de baixo para cima).
+ * fillSoft = preenchimento claro («r g b»), stroke = cor dos traços.
+ * Devolve as ops prontas (preencher roseta, contornar, aros, visto).
+ */
+export function sealOps(cx: number, cy: number, r: number, fillSoft: string, stroke: string): string {
+  const ops: string[] = []
+  const N = 112
+  const edge = (th: number) => r * (1 + 0.06 * Math.cos(14 * th))
+  let path = ''
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * Math.PI * 2
+    path += `${(cx + edge(th) * Math.cos(th)).toFixed(2)} ${(cy + edge(th) * Math.sin(th)).toFixed(2)} ${i === 0 ? 'm' : 'l'} `
+  }
+  ops.push(`${fillSoft} rg ${path}h f`)
+  ops.push(`${stroke} RG 1.1 w ${path}h S`)
+  ops.push(`${stroke} RG 0.9 w ${circlePath(cx, cy, r * 0.8)}S`)
+  ops.push(`${stroke} RG 0.45 w ${circlePath(cx, cy, r * 0.73)}S`)
+  // visto central — traço largo, pontas/junções redondas
+  const w = r * 0.115
+  ops.push(
+    `${stroke} RG ${w.toFixed(2)} w 1 J 1 j ` +
+      `${(cx - r * 0.32).toFixed(2)} ${cy.toFixed(2)} m ` +
+      `${(cx - r * 0.06).toFixed(2)} ${(cy - r * 0.24).toFixed(2)} l ` +
+      `${(cx + r * 0.36).toFixed(2)} ${(cy + r * 0.28).toFixed(2)} l S`,
+  )
+  return ops.join('\n')
+}

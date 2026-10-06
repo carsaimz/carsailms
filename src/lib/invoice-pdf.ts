@@ -13,12 +13,17 @@
 //     • MARCA D'ÁGUA preto e branco (logo cinza claro, primeira operação = fundo)
 //     • núcleo partilhado src/lib/pdf-core.ts (assembler binário + xref em bytes)
 //     • ASSÍNCRONA: busca os assets /brand antes de montar — degrada sem logo
+// v2.101: RÓTULOS TRADUZIDOS (DocLang — pt/en/es/fr/de/sw, doc-labels.ts);
+//     geometria INTACTA (as 14 invariantes de coordenadas mantêm-se) — o idioma
+//     só troca o TEXTO dos rótulos. Padrão: pt (documento fiscal original).
 // EN: Real invoice PDF built in-browser, zero dependencies (PDF 1.4 by hand),
-//     WinAnsi encoding, fixed Portuguese fiscal labels, brand logo + B&W watermark.
+//     WinAnsi encoding, translated labels (6 Latin-script languages), brand logo
+//     + B&W watermark. Geometry unchanged since v2.99.
 'use client'
 
 import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, loadJpeg, addJpegObject, drawImageOp } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
+import { INVOICE_LABELS, toDocLang, type DocLang } from './doc-labels.ts'
 
 export interface InvoicePdfInput {
   orgName: string; orgNif: string; orgAddress: string; footerNote: string
@@ -32,6 +37,8 @@ export interface InvoicePdfInput {
   typeLabel?: string | null
   // v2.100: base para buscar assets (testes node usam file://; vazio = mesma origem)
   assetBase?: string
+  // v2.101: idioma dos RÓTULOS (o dono: baixar pede idioma; nomes mantêm o original)
+  lang?: DocLang | string | null
 }
 
 const A4W = 595.28
@@ -43,6 +50,10 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
   const ops: string[] = []
   const y = (top: number) => (A4H - top).toFixed(2) // mede do topo (mais legível)
   const base = input.assetBase || ''
+  // v2.101: rótulos do idioma escolhido (fallback pt)
+  const L = INVOICE_LABELS[toDocLang(input.lang)]
+  /** «FACTURA» → «F A C T U R A» (títulos espalhados como na v2.98). */
+  const spaced = (s: string) => s.split('').join(' ')
 
   const text = (x: number, top: number, size: number, font: 'F1' | 'F2' | 'F3', s: string, gray = 0) => {
     ops.push(`BT /${font} ${size} Tf ${gray} ${gray} ${gray} rg 1 0 0 1 ${x.toFixed(2)} ${y(top)} Tm (${wa(s)}) Tj ET`)
@@ -105,34 +116,36 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
   }
   if (input.orgNif) { text(addrX, top, 9, 'F1', `NIF: ${input.orgNif}`, 0.42); top += 12 }
   // coluna direita FIXA (não depende do bloco esquerdo)
-  textRight(right, 66, 8, 'F A C T U R A', 'F1', 0.5)
+  const docTitle = spaced(L.docTitle)
+  const paid = spaced(L.paid)
+  textRight(right, 66, 8, docTitle, 'F1', 0.5)
   textRight(right, 81, 11, input.number || '', 'F3')
   textRight(right, 99, 9, input.dateStr || '', 'F1', 0.42)
-  colorText(right - wa('P A G O').length * 0.5 * 9, 116, 9, 'F2', 'P A G O', [0, 0.55, 0.3])
+  colorText(right - wa(paid).length * 0.5 * 9, 116, 9, 'F2', paid, [0, 0.55, 0.3])
   const RIGHT_BOTTOM = 125 // base do selo PAGO (116) + ~9 pt de fonte
   const ruleY = Math.max(top + 14, RIGHT_BOTTOM + 7, 132)
   hline(ML, right, ruleY, 0.75, 1)
 
   // ── cliente + detalhes ────────────────────────────────────────────────
   let yb = ruleY + 24
-  text(ML, yb, 8, 'F1', 'CLIENTE', 0.5)
-  textRight(right, yb, 8, 'DETALHES', 'F1', 0.5)
+  text(ML, yb, 8, 'F1', L.client, 0.5)
+  textRight(right, yb, 8, L.details, 'F1', 0.5)
   yb += 15
   text(ML, yb, 10.5, 'F2', input.buyerName || '-')
   yb += 13
   if (input.buyerEmail) { text(ML, yb, 9, 'F1', input.buyerEmail, 0.42); yb += 12 }
   // coluna DETALHES: Tipo (v2.99) + Metodo + Referencia — deslocamentos FIXOS
   let yr = yb - (input.buyerEmail ? 12 : 0)
-  if (input.typeLabel) { textRight(right, yr, 9, `Tipo: ${input.typeLabel}`, 'F1'); yr += 13 }
-  textRight(right, yr, 9, `Metodo: ${input.method || '-'}`, 'F1')
+  if (input.typeLabel) { textRight(right, yr, 9, `${L.type}: ${input.typeLabel}`, 'F1'); yr += 13 }
+  textRight(right, yr, 9, `${L.method}: ${input.method || '-'}`, 'F1')
   yr += 13
-  if (input.reference) textRight(right, yr, 9, `Referencia: ${input.reference}`, 'F1', 0.42)
+  if (input.reference) textRight(right, yr, 9, `${L.reference}: ${input.reference}`, 'F1', 0.42)
   // a tabela começa abaixo do MAIOR das duas colunas (cliente vs detalhes)
   const bandBottom = Math.max(yb, yr + 10)
   let yt = bandBottom + 14
   rect(ML, yt, right - ML, 20, 0.93)
-  text(ML + 10, yt + 14, 9, 'F2', 'ITEM')
-  textRight(right - 10, yt + 14, 9, `VALOR (${input.currency || 'MZN'})`, 'F2')
+  text(ML + 10, yt + 14, 9, 'F2', L.item)
+  textRight(right - 10, yt + 14, 9, `${L.value} (${input.currency || 'MZN'})`, 'F2')
   yt += 20
   // linha do item (trunca a ~66 chars — cabe na largura com folga)
   const item = input.itemTitle || '-'
@@ -140,7 +153,7 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
   textRight(right - 10, yt + 16, 10, input.amountStr)
   yt += 30
   if (input.subtotalStr && input.taxLabel && input.taxAmountStr) {
-    text(ML + 10, yt + 12, 9, 'F1', 'Subtotal', 0.42)
+    text(ML + 10, yt + 12, 9, 'F1', L.subtotal, 0.42)
     textRight(right - 10, yt + 12, 9, input.subtotalStr, 'F3', 0.42)
     yt += 24
     text(ML + 10, yt + 12, 9, 'F1', input.taxLabel, 0.42)
@@ -148,7 +161,7 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
     yt += 24
   }
   rect(ML, yt, right - ML, 24, 0.96)
-  text(ML + 10, yt + 16, 11, 'F2', 'TOTAL')
+  text(ML + 10, yt + 16, 11, 'F2', L.total)
   textRight(right - 10, yt + 16, 11, input.amountStr)
   yt += 24
   hline(ML, right, yt + 10, 0.75, 1)
@@ -160,7 +173,7 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
       if (line.trim()) { textCenter(A4W / 2, yf, 8, line, 'F1', 0.45); yf += 11 }
     }
   }
-  textCenter(A4W / 2, Math.max(yf, A4H - 40), 8, 'Processado por Carsai LMS', 'F1', 0.55)
+  textCenter(A4W / 2, Math.max(yf, A4H - 40), 8, L.processedBy, 'F1', 0.55)
 
   // ── montagem do PDF (ordem: imagens → fontes → conteúdo → page/pages/cat) ──
   const builder = new PdfBuilder()

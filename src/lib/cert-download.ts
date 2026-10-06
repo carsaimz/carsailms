@@ -11,6 +11,7 @@
 
 import { api, fmtDate } from './client'
 import { buildCertificatePdfUrl } from './certificate-pdf'
+import type { DocLang } from './doc-labels.ts'
 
 export interface CertDataForPdf {
   serial: string
@@ -28,8 +29,9 @@ export function certificatePdfFilename(serial: string): string {
   return `certificado-${serial}.pdf`
 }
 
-/** Gera o PDF do certificado a partir dos dados (URL de verificação = só QR). */
-export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string, assetBase = ''): Promise<string> {
+/** Gera o PDF do certificado a partir dos dados (URL de verificação = só QR).
+ *  v2.101: `lang` escolhe o idioma dos RÓTULOS (o dono: baixar pede idioma). */
+export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string, assetBase = '', lang: DocLang | string = 'pt'): Promise<string> {
   return buildCertificatePdfUrl({
     kind: cert.kind,
     serial: cert.serial,
@@ -43,6 +45,7 @@ export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string,
     signatoryRole: cert.signatory?.role_title ?? null,
     verifyUrl: `${origin}/verify/${encodeURIComponent(cert.serial)}`,
     assetBase,
+    lang,
   })
 }
 

@@ -172,7 +172,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
     // v2.38: espelhar eventos no Discord — independente do SMTP (não bloqueia o e-mail)
     void discordFromDataEvent(table, op, row, extra).catch(() => {})
     // v2.86: notificações internas (sino do painel) — também independente do SMTP
-    await internalNotifications(table, op, row)
+    await internalNotifications(table, op, row, extra)
     const cfg = await getSmtpConfig()
     if (!isSmtpConfigured(cfg)) return
     const client = getAdminClient()
@@ -607,7 +607,7 @@ function emailThrottle(key: string, windowMs: number): boolean {
 
 // ── v2.86: notificações internas (sino do painel) para as partes interessadas ──
 // Independente do SMTP e do Discord. O actor nunca se notifica a si próprio.
-async function internalNotifications(table: string, op: string, row: Record<string, unknown>): Promise<void> {
+async function internalNotifications(table: string, op: string, row: Record<string, unknown>, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
     const client = getAdminClient()
     if (!client) return
@@ -697,13 +697,28 @@ async function internalNotifications(table: string, op: string, row: Record<stri
     }
 
     if (table === 'courses' && String(row.status) === 'published') {
-      const instrId = String(row.instructor_id || '')
-      if (!instrId) return
-      await ins({
-        user_id: instrId, title: 'Curso publicado 🎉',
-        message: `“${String(row.title || '—').slice(0, 80)}” já está visível no catálogo público.`,
-        link: `/course/${encodeURIComponent(String(row.slug || row.id || ''))}`, type: 'success',
-      })
+      // v2.101 (dono): a aprovação de um curso é NOTÍCIA PÚBLICA — «curso X foi
+      // adicionado e aprovado com sucesso» chega a TODOS os utilizadores (antes
+      // era só para o formador). Guard: só na TRANSIÇÃO para published.
+      const prev = extra?.prev as Record<string, unknown> | null | undefined
+      if (prev && String(prev.status) === 'published') return
+      const cTitle = String(row.title || '—').slice(0, 80)
+      const pubMsg = `“${cTitle}” foi adicionado e aprovado com sucesso — já está disponível no catálogo.`
+      const pubLink = `/course/${encodeURIComponent(String(row.slug || row.id || ''))}`
+      // fan-out público (como o «Enviar a todos» do admin) — em lotes de 500
+      try {
+        const { data: users } = await client.from('profiles').select('id').limit(2000)
+        const ids = ((users || []) as Record<string, unknown>[]).map((u) => String(u.id)).filter(Boolean)
+        const now = new Date().toISOString()
+        for (let i = 0; i < ids.length; i += 500) {
+          await client.from('notifications').insert(
+            ids.slice(i, i + 500).map((uid) => ({
+              user_id: uid, title: 'Novo curso publicado 🎉', message: pubMsg, link: pubLink,
+              type: 'success', created_at: now,
+            })) as never,
+          ).then(() => undefined, () => undefined)
+        }
+      } catch { /* notificação pública nunca bloqueia */ }
       return
     }
 
