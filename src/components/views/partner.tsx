@@ -264,9 +264,15 @@ export function PartnerAds() {
     const [y, mo] = m.split('-').map(Number)
     return new Date(Date.UTC(y, (mo || 1) - 1, 1)).toLocaleDateString(lang || undefined, { month: 'long', year: 'numeric' })
   }
+  // v2.98: limpa o alvo de impressão no afterprint — antes o body ficava com
+  // data-print-target preso para sempre e o Ctrl+P noutra página saía errado
   const printMonthly = () => {
-    try { (document.body as { dataset: Record<string, string> }).dataset.printTarget = 'monthly' } catch { /* ignora */ }
+    const b = document.body as { dataset: Record<string, string> }
+    try { b.dataset.printTarget = 'monthly' } catch { /* ignora */ }
+    const cleanup = () => { try { delete b.dataset.printTarget } catch { /* ignora */ } window.removeEventListener('afterprint', cleanup) }
+    window.addEventListener('afterprint', cleanup)
     window.print()
+    setTimeout(cleanup, 60_000)
   }
   // v2.66 (U-2): relatório mensal em CSV — série diária + linha TOTAL
   const exportMonthlyCsv = () => {
@@ -676,7 +682,7 @@ export function PartnerAds() {
         <Card className="py-0" data-testid="partner-invoice"><CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-sm flex items-center gap-2"><Receipt className="w-4 h-4 text-sky-500" /> {t('ads.invoiceTitle')}</h3>
-            <Button size="sm" variant="outline" onClick={() => { try { (document.body as { dataset: Record<string, string> }).dataset.printTarget = 'invoice' } catch { /* ignora */ } window.print() }} data-testid="partner-invoice-print">
+            <Button size="sm" variant="outline" onClick={() => { try { const b = document.body as { dataset: Record<string, string> }; b.dataset.printTarget = 'invoice'; const cleanup = () => { try { delete b.dataset.printTarget } catch { /* ignora */ } window.removeEventListener('afterprint', cleanup) }; window.addEventListener('afterprint', cleanup); window.print(); setTimeout(cleanup, 60_000) } catch { /* ignora */ } }} data-testid="partner-invoice-print">
               <Printer className="w-3.5 h-3.5 mr-1.5" /> {t('ads.invoicePrint')}
             </Button>
           </div>

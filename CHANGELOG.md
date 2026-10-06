@@ -1,3 +1,12 @@
+## [v2.98.0] — 2026-10-06
+
+### Fixed
+- ADMIN MENU: the «Team» option (team_members management) showed «Testimonials» — it reused the tm.title key, which belongs to the TESTIMONIALS module (both entries displayed the same label since the team page was added). The page body already had its own team.adminTitle keys; now the menu has its own ad.team key ×8 languages
+- Q&A MODERATION PAGE STUCK LOADING FOREVER — a v2.91 double-wrap bug: api.view() already returns the response BODY { data: [...], stats: {...} }, but the client read «r.data.data» (= undefined) → setRows(undefined) → <Loading> forever. Fixed in 3 places (qa_moderation in admin.tsx; category_champions in public.tsx and gamification.tsx — those two silently hid the champions podium since the same bug), all with defensive Array.isArray handling of both shapes
+- INVOICE: real «Download PDF» button added — generates a true PDF in the browser with ZERO new dependencies (hand-built PDF 1.4: catalog/page/content-stream/xref, Helvetica/Helvetica-Bold/Courier, WinAnsi encoding, fixed Portuguese fiscal labels, green PAID stamp); in the native app it saves to the device via cordova-plugin-file (same path as chat attachments)
+- INVOICE: the print button returned BLANK paper (2 empty pages) — the v2.63 global print rule «body * { visibility: hidden }» applied to EVERY page in print, so any page without a data-print-target printed nothing. Now the blanket hiding only applies when a target is chosen; the student invoice got its own target (student_invoice) with BLACK text on paper (in dark theme white text was invisible on the un-printed dark background), the PAID badge keeps white-on-green via print-color-adjust, and all print buttons (invoice + partner monthly/invoice) clean the target on afterprint so it never stays stuck on the body
+- i18n: 4 new keys ×8 languages (ad.team, inv.downloadPdf, inv.downloaded, inv.savedDevice) — audit clean: 2,656 keys, 0 missing; lesson logged: per-language anchors must be UNIQUE inside each dict file (3 languages per file) or insertion duplicates
+
 ## [v2.97.1] — 2026-10-06
 
 ### Fixed

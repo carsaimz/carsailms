@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.98.0 — 2026-10-06
+- [x] Menu admin: a opção Equipa tem chave própria ad.team (mostrava «Depoimentos» via tm.title)
+- [x] A moderação de dúvidas volta a carregar (duplo-embrulho r.data.data da v2.91 corrigido ×3, incl. pódio dos campeões escondido no public/gamification)
+- [x] Factura: botão Baixar PDF real (gerador PDF 1.4 sem dependências; app nativa grava no dispositivo)
+- [x] A factura imprime correctamente (CSS print restrito a data-print-target; preto sobre branco em tema escuro; limpeza no afterprint em todos)
+
 ### v2.97.1 — 2026-10-06
 - [x] Workflow do APK: versão sempre do package.json + sanitização X.Y.Z obrigatória + versionCode garantido positivo (o erro «versionCode is set to 0» do Gradle morreu)
 - [x] cap-android-patch.mjs nunca escreve versionCode <= 0 — deriva da X.Y.Z ou mantém o 1 do template

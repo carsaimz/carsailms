@@ -608,7 +608,9 @@ export const SW: Dict = {
   'lp.lockHint': 'Kamilisha kwanza kozi iliyotangulia ya njia',
   'inv.title': 'Ankara',
   'inv.open': 'Ankara',
-  'inv.print': 'Chapisha / PDF',
+    // v2.98: vitufe vya Ankara (PDF halisi + uchapishaji uliorekebishwa)
+  'inv.downloadPdf': 'Pakua PDF', 'inv.downloaded': 'Ankara imepakuliwa', 'inv.savedDevice': 'Ankara imehifadhiwa kwenye kifaa',
+'inv.print': 'Chapisha / PDF',
   'inv.billedTo': 'Imetumwa kwa',
   'inv.details': 'Maelezo',
   'inv.item': 'Maelezo ya kipengele',
@@ -1421,7 +1423,9 @@ export const SW: Dict = {
   'dn.confirmNote': 'Baada ya kulipa, tuma uthibitisho — timu inathibitisha na mchango wako unapita orodha.',
   'dn.error': 'Weka kiasi halali na jina lako.',
   'ad.reject': 'Kataa', 'ad.viewProof': 'Ona uthibitisho',
-  'ad.testimonials': 'Pima maoni', 'ad.partnersMgmt': 'Simamia washirika', 'ad.donationsMgmt': 'Michango',
+    // v2.98: menyu ya Timu (ilitumia tm.title = Maoni — hitilafu ya menyu)
+  'ad.team': 'Timu',
+'ad.testimonials': 'Pima maoni', 'ad.partnersMgmt': 'Simamia washirika', 'ad.donationsMgmt': 'Michango',
   'ad.newApplications': 'Maombi mapya', 'ad.markHandled': 'Weka alama imehudumiwa',
   'ad.kind': 'Aina', 'ad.name': 'Jina', 'ad.description': 'Maelezo', 'ad.sortOrder': 'Mpangilio',
   'ad.logo': 'Nembo', 'ad.logoChoose': 'Chagua picha',
@@ -2901,7 +2905,9 @@ export const ZH: Dict = {
   'lp.lockHint': '请先完成路径中的上一门课程',
   'inv.title': '发票',
   'inv.open': '发票',
-  'inv.print': '打印 / PDF',
+    // v2.98：发票按钮（真实 PDF + 修复打印）
+  'inv.downloadPdf': '下载 PDF', 'inv.downloaded': '发票已下载', 'inv.savedDevice': '发票已保存到设备',
+'inv.print': '打印 / PDF',
   'inv.billedTo': '开票对象',
   'inv.details': '详情',
   'inv.item': '项目',
@@ -3714,7 +3720,9 @@ export const ZH: Dict = {
   'dn.confirmNote': '付款后请提交凭证——团队确认后，您的捐赠将显示在列表中。',
   'dn.error': '请输入有效金额和您的姓名。',
   'ad.reject': '拒绝', 'ad.viewProof': '查看凭证',
-  'ad.testimonials': '审核评价', 'ad.partnersMgmt': '管理合作伙伴', 'ad.donationsMgmt': '捐赠管理',
+    // v2.98：团队菜单（之前使用 tm.title＝学员评价——菜单错误）
+  'ad.team': '团队',
+'ad.testimonials': '审核评价', 'ad.partnersMgmt': '管理合作伙伴', 'ad.donationsMgmt': '捐赠管理',
   'ad.newApplications': '新申请', 'ad.markHandled': '标记为已处理',
   'ad.kind': '类型', 'ad.name': '名称', 'ad.description': '描述', 'ad.sortOrder': '排序',
   'ad.logo': '标志', 'ad.logoChoose': '选择图片',

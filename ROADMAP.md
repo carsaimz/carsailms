@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.98.0 — 2026-10-06
+- [x] Admin menu: Team option got its own ad.team key (was showing «Testimonials» via tm.title)
+- [x] Q&A moderation loads again (v2.91 double-wrap r.data.data fixed ×3, incl. hidden champions podium in public/gamification)
+- [x] Invoice: real Download PDF button (zero-dependency PDF 1.4 generator, native app saves to device)
+- [x] Invoice prints correctly now (print CSS scoped to data-print-target; black-on-white in dark theme; afterprint cleanup everywhere)
+
 ### v2.97.1 — 2026-10-06
 - [x] APK workflow: version always from package.json + mandatory X.Y.Z sanitization + versionCode guaranteed positive (the «versionCode is set to 0» Gradle error is dead)
 - [x] cap-android-patch.mjs never writes versionCode <= 0 — derives from X.Y.Z or keeps the template's 1

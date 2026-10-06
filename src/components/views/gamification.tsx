@@ -385,11 +385,17 @@ function CategoryPodium() {
   const [period, setPeriod] = useState('')
 
   useEffect(() => {
+    // v2.98: FIX duplo-embrulho — «api.view» já devolve o CORPO { data, periods };
+    // «r.data.data» era undefined e o pódio ficava sempre escondido
     api.view<{ data: ChampRow[]; periods: string[] }>('category_champions')
-      .then((r) => {
-        setPeriods(r.data.periods || [])
-        setPeriod(r.data.periods?.[0] || '')
-        setRows(r.data.data || [])
+      .then((res) => {
+        const body = res as unknown as { data?: ChampRow[] | { data?: ChampRow[] }; periods?: string[] }
+        const d = body?.data
+        const rows = Array.isArray(d) ? d : Array.isArray((d as { data?: ChampRow[] } | undefined)?.data) ? (d as { data: ChampRow[] }).data : []
+        const periods = body?.periods || (d as { periods?: string[] } | undefined)?.periods || []
+        setPeriods(periods)
+        setPeriod(periods[0] || '')
+        setRows(rows)
       })
       .catch(() => setRows([]))
   }, [])

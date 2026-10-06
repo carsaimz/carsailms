@@ -1,3 +1,12 @@
+## [v2.98.0] — 2026-10-06
+
+### Corrigido
+- MENU ADMIN: a opção «Equipa» (gestão de team_members) mostrava «Depoimentos» — reutilizava a chave tm.title, que é do módulo de TESTEMUNHOS (as duas entradas mostravam o mesmo rótulo desde que a página de equipa foi criada). O corpo da página já tinha as chaves próprias team.adminTitle; agora o menu tem a chave própria ad.team ×8 idiomas
+- PÁGINA DE MODERAÇÃO DE DÚVIDAS PRESA A CARREGAR — bug de duplo-embrulho da v2.91: api.view() já devolve o CORPO da resposta { data: [...], stats: {...} }, mas o cliente lia «r.data.data» (= undefined) → setRows(undefined) → <Loading> eterno. Corrigido em 3 sítios (qa_moderation no admin.tsx; category_champions no public.tsx e no gamification.tsx — esses dois escondiam o pódio dos campeões silenciosamente pelo mesmo bug), todos com defesa Array.isArray das duas formas
+- FACTURA: botão «Baixar PDF» REAL acrescentado — gera um PDF verdadeiro no próprio navegador com ZERO dependências novas (PDF 1.4 feito à mão: catálogo/página/stream/xref, Helvetica/Helvetica-Bold/Courier, codificação WinAnsi, rótulos fixos em português fiscal, selo PAGO verde); na app nativa grava no dispositivo via cordova-plugin-file (mesmo caminho dos anexos do chat)
+- FACTURA: o botão imprimir devolvia papel EM BRANCO (2 páginas vazias) — a regra print global da v2.63 «body * { visibility: hidden }» aplicava-se a TODAS as páginas em impressão, portanto qualquer página sem data-print-target imprimia nada. Agora o esconder-tudo só acontece quando há um alvo escolhido; a factura do estudante ganhou alvo próprio (student_invoice) com texto PRETO no papel (em tema escuro o texto branco ficava invisível sobre o fundo escuro que o navegador não imprime), o selo PAGO mantém branco-sobre-verde via print-color-adjust, e todos os botões de imprimir (factura + mensal/recibo do parceiro) limpam o alvo no afterprint para nunca ficar preso no body
+- i18n: 4 chaves novas ×8 idiomas (ad.team, inv.downloadPdf, inv.downloaded, inv.savedDevice) — auditoria limpa: 2 656 chaves, 0 em falta; lição registada: as âncoras por idioma têm de ser ÚNICAS dentro de cada ficheiro de dict (3 idiomas por ficheiro) ou a inserção duplica
+
 ## [v2.97.1] — 2026-10-06
 
 ### Corrigido

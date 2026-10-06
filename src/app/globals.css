@@ -534,17 +534,36 @@ pre {
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
    #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
    v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-
-   se com body[data-print-target] para os dois botões imprimirem só a sua área */
+   se com body[data-print-target] para os dois botões imprimirem só a sua área
+   v2.98 (BUG DO PAPEL EM BRANCO) — «body * { visibility: hidden }» aplicava-se
+   a TODAS as páginas em impressão: a factura do estudante (sem data-print-
+   -target) saía LITERALMENTE EM BRANCO (relato do dono: «documento em branco
+   de 2 páginas»). Agora o esconder-tudo só acontece quando existe um alvo de
+   impressão escolhido; a factura do estudante ganhou o alvo «student_invoice»
+   com texto PRETO no papel (em tema escuro o texto branco ficava invisível
+   sobre o fundo que o navegador não imprime). */
 @media print {
-  body * { visibility: hidden !important; }
+  body[data-print-target] * { visibility: hidden !important; }
   body[data-print-target="invoice"] #ad-invoice-print,
   body[data-print-target="invoice"] #ad-invoice-print *,
   body[data-print-target="monthly"] #ad-monthly-print,
-  body[data-print-target="monthly"] #ad-monthly-print * { visibility: visible !important; }
+  body[data-print-target="monthly"] #ad-monthly-print *,
+  body[data-print-target="student_invoice"] #inv-print,
+  body[data-print-target="student_invoice"] #inv-print * { visibility: visible !important; }
   body[data-print-target="invoice"] #ad-invoice-print,
-  body[data-print-target="monthly"] #ad-monthly-print {
+  body[data-print-target="monthly"] #ad-monthly-print,
+  body[data-print-target="student_invoice"] #inv-print {
     position: absolute !important; left: 0; top: 0; width: 100%;
     border: none !important; border-radius: 0 !important; padding: 0 !important;
+    box-shadow: none !important; background: #fff !important;
+  }
+  /* papel branco = texto preto, mesmo em tema escuro */
+  body[data-print-target="student_invoice"] #inv-print,
+  body[data-print-target="student_invoice"] #inv-print * { color: #000 !important; }
+  /* o selo «Pago» mantém verde/branco (fundo impresso com color-adjust exact) */
+  body[data-print-target="student_invoice"] #inv-print .print-keep-white {
+    color: #fff !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 }
 

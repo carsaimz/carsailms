@@ -1,14 +1,22 @@
 // Carsai LMS — v2.22: Factura com número fiscal (página de impressão)
 // Acessível ao dono da conta e ao admin; impressão PDF via ⌘P/Ctrl+P.
+// v2.98: BOTÃO «BAIXAR PDF» (PDF real gerado no navegador, src/lib/invoice-pdf.ts,
+// zero dependências — via downloadAttachment funciona também na app nativa) e o
+// botão IMPRIMIR corrigido — antes saía papel EM BRANCO (a regra print global
+// escondia tudo; agora usa body[data-print-target=student_invoice] e limpa
+// o atributo no afterprint).
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Printer, ArrowLeft, FileText } from 'lucide-react'
+import { Printer, ArrowLeft, FileText, Download } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
+import { downloadAttachment } from '@/lib/download-file'
+import { buildInvoicePdfUrl } from '@/lib/invoice-pdf'
 import { Loading, Empty } from '@/components/lms/shared'
 
 interface InvoiceData {
@@ -27,6 +35,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const { navigate, profile, settings } = useApp()
   const [data, setData] = useState<InvoiceData | null>(null)
   const [err, setErr] = useState('')
+  const [pdfBusy, setPdfBusy] = useState(false)
   // v2.22: nome do site lido directamente das configurações (sem estado duplicado)
   const siteName = String(settings.site_name || 'Carsai LMS')
 
@@ -70,18 +79,61 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const netAmount = meta.net_amount !== undefined ? Number(meta.net_amount) : null
   const taxAmount = meta.tax_amount !== undefined ? Number(meta.tax_amount) : null
 
+  // v2.98: imprimir SÓ a factura — escolhe o alvo e LIMPA no afterprint (antes
+  // o papel saía em branco: a regra print global escondia toda a página)
+  const printInvoice = () => {
+    const b = document.body as { dataset: Record<string, string> }
+    try { b.dataset.printTarget = 'student_invoice' } catch { /* ignora */ }
+    const cleanup = () => {
+      try { delete b.dataset.printTarget } catch { /* ignora */ }
+      window.removeEventListener('afterprint', cleanup)
+    }
+    window.addEventListener('afterprint', cleanup)
+    window.print()
+    setTimeout(cleanup, 60_000) // fallback: alguns navegadores não disparam afterprint
+  }
+
+  // v2.98: PDF REAL (não é o diálogo de impressão) — gera no navegador e
+  // descarrega; na app nativa grava no dispositivo (cordova-plugin-file)
+  const downloadPdf = async () => {
+    setPdfBusy(true)
+    try {
+      const url = buildInvoicePdfUrl({
+        orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
+        number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
+        buyerName: buyerName || '-', buyerEmail,
+        itemTitle: itemTitle || '-', amountStr: fmtMoney(Number(inv.amount), inv.currency || 'MZN'),
+        subtotalStr: taxRate > 0 && netAmount !== null ? fmtMoney(netAmount, inv.currency || 'MZN') : null,
+        taxLabel: taxRate > 0 ? `${taxName} (${taxRate}%)` : null,
+        taxAmountStr: taxRate > 0 && taxAmount !== null ? fmtMoney(taxAmount, inv.currency || 'MZN') : null,
+        method, reference,
+      })
+      const how = await downloadAttachment(`factura-${inv.number}.pdf`, url)
+      toast.success(how === 'device' ? t('inv.savedDevice') : t('inv.downloaded'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="invoice-page">
       <div className="flex items-center justify-between mb-6 print:hidden">
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        <Button size="sm" onClick={() => window.print()} data-testid="invoice-print">
-          <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
+            <Download className="w-4 h-4 mr-2" /> {t('inv.downloadPdf')}
+          </Button>
+          <Button size="sm" onClick={printInvoice} data-testid="invoice-print">
+            <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
+          </Button>
+        </div>
       </div>
 
-      <Card className="py-0 print:border-0 print:shadow-none">
+      <Card className="py-0 print:border-0 print:shadow-none" id="inv-print">
         <CardContent className="p-8 sm:p-10 space-y-8">
           {/* cabeçalho: organização + número */}
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -94,7 +146,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('inv.title')}</p>
               <p className="text-xl font-bold font-mono mt-1" dir="ltr" data-testid="invoice-number">{inv.number}</p>
               <p className="text-sm text-muted-foreground mt-1">{fmtDate(inv.created_at)}</p>
-              <Badge className="mt-2 bg-emerald-600 text-white border-0 print:bg-emerald-600">{t('inv.paid')}</Badge>
+              <Badge className="mt-2 bg-emerald-600 text-white border-0 print:bg-emerald-600 print-keep-white">{t('inv.paid')}</Badge>
             </div>
           </div>
 

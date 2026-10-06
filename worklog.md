@@ -2882,3 +2882,23 @@ Stage Summary:
 - Dono servido: Release v2.97.1 com APK + desktop (5 assets)
 -Erro original («versionCode is set to 0») morto e verificado em produção de CI; cota purgada e blindada (retenção 7 d + limpeza automática + attach antes do upload)
 - Site/PWA intocados; package.json permanece 2.97.1 = tag = release
+
+---
+Task ID: 119
+Agent: Super Z (main)
+Task: v2.98.0 — dono: «Opção de membros ficou 'Depoimentos'» + «moderação de dúvidas só fica carregando» + «factura deve ter baixar PDF e imprimir (só devolve documento em branco de 2 páginas)»
+
+Work Log:
+- BUG 1 (menu): a opção «Equipa» (admin/team, team_members) usava a chave 'tm.title' do módulo de TESTEMUNHOS → o menu mostrava «Depoimentos» 2× (n.testimonials e tm.title). A página interna já usava team.adminTitle; o menu agora usa a chave NOVA ad.team ×8
+- BUG 2 (Loading eterno): duplo-embrulho da v2.91 — api.view() devolve o CORPO {data,stats} e o cliente lia «r.data.data» (= undefined) → setRows(undefined) → <Loading> infinito. Corrigidos 3 sítios com defesa Array.isArray: qa_moderation (admin.tsx:1645) e category_champions ×2 (public.tsx:2215, gamification.tsx:392 — o pódio dos campeões estava escondido silenciosamente pelo MESMO bug)
+- BUG 3a (papel em branco): a regra print da v2.63 «body * { visibility: hidden !important }» aplicava-se a TODAS as páginas — a factura do estudante (sem data-print-target) imprimia VAZIA. Agora o esconder-tudo fica condicionado a body[data-print-target]; a factura ganhou alvo 'student_invoice' (#inv-print) com texto PRETO no papel (tema escuro: texto branco invisível sobre fundo não-impresso) + selo PAGO branco-sobre-verde (print-keep-white, print-color-adjust: exact)
+- BUG 3b (PDF real): src/lib/invoice-pdf.ts — gerador de PDF 1.4 à MÃO (zero dependências): catálogo/pages/page/stream/xref calculado, Helvetica/Helvetica-Bold/Courier WinAnsi (valores em Courier = alinhamento à direita exacto), rótulos fixos PT fiscal, selo PAGO verde, WinAnsi normaliza aspas/travessões e substitui fora-latin1 por '?'; VALIDADO com pypdf: 1 página, acentos PT (João Macuácua, Moçambique, é á ç ã), IVA+subtotal+total, variante sem IVA OK
+- BUG 3c (botões): invoice.tsx ganhou «Baixar PDF» (buildInvoicePdfUrl → downloadAttachment: web = descarga, app nativa = grava no dispositivo, mesmo caminho dos anexos v2.94) + «Imprimir» com data-print-target='student_invoice' e LIMPEZA no afterprint (+fallback 60 s); partner.tsx (mensal + recibo) também limpa o afterprint — antes o body ficava com data-print-target preso para sempre
+- i18n: scripts/insert-i18n-v2980.py — 4 chaves ×8 (ad.team, inv.downloadPdf, inv.downloaded, inv.savedDevice); ARMADILHA NOVA: a 1.ª versão do script usava âncora genérica repetida (3 idiomas por ficheiro) e o insert no «primeiro match» DUPLICOU 9×/4× — restaurado via git checkout e reescrito com ÂNCORAS ÚNICAS por idioma (par chave+valor; PT/ES partilham «Imprimir / PDF» → desambiguado com composto inv.billedTo+inv.details Detalhes/Detalles); 2.ª corrida SKIP 16/16; auditoria 2.656 chaves, 0 em falta
+- Verificação: tsc 0; lint EXIT 0 (4 avisos = baseline, em smoke.mjs/public.tsx); build OK pós-bump; bump 2.98.0 (versionCode 29800) — 6 pontos; SEM schema novo
+
+Stage Summary:
+- Menu admin mostra «Equipa» outra vez; moderação de dúvidas carrega; pódio dos campeões visível
+- Factura: botão «Baixar PDF» real (navegador + nativa) e impressão sai com a factura (preto sobre branco)
+- Lição i18n registada: âncoras por idioma têm de ser únicas no ficheiro (3 idiomas/ficheiro)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

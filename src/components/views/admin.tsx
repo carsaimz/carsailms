@@ -77,7 +77,10 @@ export const ADMIN_NAV = [
   { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'er.nav', path: 'admin/errors', icon: Bug },
-  { key: 'tm.title', path: 'admin/team', icon: Users },
+  // v2.98: a opção «Equipa» (team_members) usava a chave 'tm.title' do módulo de
+  // TESTEMUNHOS — o menu mostrava «Depoimentos» duas vezes (relato do dono).
+  // A página interna já usava team.adminTitle; o menu agora tem chave própria.
+  { key: 'ad.team', path: 'admin/team', icon: Users },
   { key: 'col.title', path: 'admin/collaboration', icon: Images },
   { key: 'n.settings', path: 'admin/settings', icon: Settings },
   { key: 'n.profile', path: 'admin/profile', icon: User },
@@ -1641,8 +1644,17 @@ export function QAModerationPage() {
     // v2.91: status='all' — a vista devolve TUDO (visíveis + ocultas); antes
     // só vinham as visíveis e os separadores «Sinalizadas pela IA»/«Ocultas»
     // mostravam a contagem mas a LISTA vazia (bug da v2.51/2.90)
+    // v2.98: FIX duplo-embrulho — «api.view» já devolve o CORPO { data: [...],
+    // stats: {...} }; a v2.91 lia «r.data.data» (= undefined) e a página ficava
+    // A CARREGAR para sempre. Ler o corpo com defesa (aceita as duas formas).
     api.view<{ data: QAModRow[]; stats: { total: number; hidden: number; ai_flagged?: number; user_reported?: number } }>('qa_moderation', { status: 'all' })
-      .then((r) => { setRows(r.data.data); setStats(r.data.stats) })
+      .then((res) => {
+        const body = res as unknown as { data?: QAModRow[] | { data?: QAModRow[] }; stats?: { total: number; hidden: number; ai_flagged?: number; user_reported?: number } }
+        const d = body?.data
+        const rows = Array.isArray(d) ? d : Array.isArray((d as { data?: QAModRow[] } | undefined)?.data) ? (d as { data: QAModRow[] }).data : []
+        setRows(rows)
+        setStats(body?.stats ?? (d as { stats?: typeof body.stats } | undefined)?.stats ?? null)
+      })
       .catch(() => { setRows([]); setStats(null) })
   }, [])
   useEffect(() => { load() }, [load])
