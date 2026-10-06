@@ -4,12 +4,14 @@
 // PT: A app (Capacitor/WebView) consulta esta rota nas Configurações → Sobre.
 //     A fonte da verdade é a ÚLTIMA RELEASE do GitHub (o workflow android-build
 //     anexa os APK/AAB a cada release — v2.104 passou a anexar também nos
-//     pushes para main). Devolvemos a versão e o URL DIRECTO do APK release
-//     para a app descarregar e o utilizador instalar.
-//     Repo público → a API do GitHub aceita pedidos sem token; se existir um
-//     GITHUB_TOKEN no ambiente (Vercel), usamo-lo para evitar limites de rate.
-// EN: In-app update check — the Android app asks this route; we proxy GitHub's
-//     latest release and return the direct APK download URL.
+//     pushes para main). O REPOSITÓRIO É PRIVADO: a leitura da API e o
+//     DOWNLOAD do APK precisam de token — por isso o download vai pela rota
+//     proxy /api/app-download (token do LADO DO SERVIDOR, via GITHUB_TOKEN na
+//     Vercel; sincronizada pelo workflow vercel-env-sync a partir do segredo
+//     GitHub APP_GITHUB_TOKEN). Sem token no ambiente, devolve version:null —
+//     a app mostra «não foi possível verificar» e nada parte.
+// EN: In-app update check — proxies GitHub's latest release; the APK itself is
+//     streamed by /api/app-download (server-side token, private repo).
 export const dynamic = 'force-dynamic'
 
 interface GhRelease {
@@ -22,39 +24,45 @@ interface GhRelease {
 
 const REPO = 'carsaimz/carsailms'
 
-export async function GET() {
+function ghHeaders(): Record<string, string> {
+  const h: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'CarsaiLMS-App',
+  }
+  if (process.env.GITHUB_TOKEN) h.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  return h
+}
+
+export async function GET(req: Request) {
   try {
-    const headers: Record<string, string> = {
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'CarsaiLMS-App',
-    }
-    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers,
+      headers: ghHeaders(),
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
+      // 404 sem token (repo privado) ou rate limit — a app trata como «sem versão»
       return Response.json({ version: null, apk: null, reason: `github ${res.status}` }, { status: 200 })
     }
     const rel = (await res.json()) as GhRelease
     const version = (rel.tag_name || rel.name || '').replace(/^v/i, '') || null
     const assets = rel.assets || []
     // preferimos o APK release assinado; fallback: debug (sempre existe)
-    const apk =
-      assets.find((a) => a.name.endsWith('-release.apk'))?.browser_download_url ||
-      assets.find((a) => a.name.endsWith('-debug.apk'))?.browser_download_url ||
+    const apkName =
+      assets.find((a) => a.name.endsWith('-release.apk'))?.name ||
+      assets.find((a) => a.name.endsWith('-debug.apk'))?.name ||
       null
-    const apkSize = assets.find((a) => a.name.endsWith('-release.apk'))?.size
-      ?? assets.find((a) => a.name.endsWith('-debug.apk'))?.size
-      ?? null
+    const apkSize = assets.find((a) => a.name === apkName)?.size ?? null
+    // o APK é servido PELA NOSSA proxy (repo privado exige token server-side)
+    const origin = new URL(req.url).origin
+    const apk = apkName ? `${origin}/api/app-download` : null
     return Response.json(
       {
         version,
         apk,
+        apk_name: apkName,
         apk_size: apkSize,
         published_at: rel.published_at || null,
-        release_url: rel.html_url || null,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )
