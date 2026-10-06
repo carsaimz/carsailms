@@ -18,6 +18,8 @@ import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { downloadAttachment } from '@/lib/download-file'
 import { buildInvoicePdfUrl } from '@/lib/invoice-pdf'
 import { Loading, Empty } from '@/components/lms/shared'
+// v2.100: nome + logo em TODO documento (marca d'água incluída)
+import { DocWatermark } from '@/components/lms/cert-signatures'
 
 interface InvoiceData {
   invoice: {
@@ -107,7 +109,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const downloadPdf = async () => {
     setPdfBusy(true)
     try {
-      const url = buildInvoicePdfUrl({
+      const url = await buildInvoicePdfUrl({
         orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
         number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
         buyerName: buyerName || '-', buyerEmail,
@@ -118,6 +120,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
         method, reference,
         typeLabel,
       })
+      // v2.100: o PDF da factura leva LOGO no cabeçalho e marca d'água (dentro do gerador)
       const how = await downloadAttachment(`factura-${inv.number}.pdf`, url)
       toast.success(how === 'device' ? t('inv.savedDevice') : t('inv.downloaded'))
     } catch (e) {
@@ -145,13 +148,19 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
       </div>
 
       <Card className="py-0 print:border-0 print:shadow-none" id="inv-print">
-        <CardContent className="p-8 sm:p-10 space-y-8">
-          {/* cabeçalho: organização + número */}
+        <CardContent className="p-8 sm:p-10 relative">
+          {/* v2.100: marca d'água (logo preto e branco) + LOGO no cabeçalho */}
+          <DocWatermark />
+          <div className="relative space-y-8">
+          {/* cabeçalho: LOGO + organização + número */}
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-2xl font-extrabold tracking-tight">{data.org.name || siteName}</p>
-              {data.org.address && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{data.org.address}</p>}
-              {data.org.nif && <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{t('inv.nif')}: {data.org.nif}</p>}
+            <div className="flex items-start gap-3">
+              <img src="/brand/logo-print.jpg" alt={data.org.name || siteName} className="h-14 w-auto rounded-lg shrink-0" />
+              <div>
+                <p className="text-2xl font-extrabold tracking-tight">{data.org.name || siteName}</p>
+                {data.org.address && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{data.org.address}</p>}
+                {data.org.nif && <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{t('inv.nif')}: {data.org.nif}</p>}
+              </div>
             </div>
             <div className="text-right">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('inv.title')}</p>
@@ -217,6 +226,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           {data.org.footer_note && (
             <p className="text-xs text-muted-foreground text-center border-t pt-4 whitespace-pre-line">{data.org.footer_note}</p>
           )}
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -1,0 +1,255 @@
+// Carsai LMS — v2.100.0: NÚCLEO do gerador de PDF desenhado à mão (zero dependências).
+// PT: a v2.98 criou o PDF da factura por causa do «papel em branco»; a v2.100
+//     estende a ideia a TODOS os documentos (pedido do dono: «nome e logo em todo
+//     documento», carimbo transparente, marca d'água preto e branco e assinaturas
+//     com aspecto manuscrito). Este módulo fornece:
+//      • PdfBuilder   — assembler binário (objectos/xref com offsets em bytes)
+//      • JPEG directo — /DCTDecode passthrough (sem re-codificar, ideal p/ logo)
+//      • Transparência — canvas → máscara alfa (/SMask) p/ o CARIMBO do logo
+//      • QR vectorial — desenhado a rectângulos (nítido em qualquer zoom)
+//      • Fonte manuscrita — TrueType embutido (/FontFile2, Dancing Script subset)
+// EN: hand-rolled PDF 1.4 core shared by invoice + certificate builders.
+'use client'
+
+import { SIGNATURE_FONT } from './signature-font.ts'
+import QRCode from 'qrcode'
+// ── WinAnsi: normaliza para latin-1 imprimível e escapa literais PDF ──
+export function wa(s: string): string {
+  return (s || '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2015]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[^\x20-\x7E\u00A1-\u00FF]/g, '?')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+}
+
+const latin1 = (s: string): Uint8Array => {
+  const b = new Uint8Array(s.length)
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff
+  return b
+}
+/** Converte texto latin-1 (WinAnsi) para bytes — NUNCA UTF-8 (corromperia acentos). */
+export const latin1Bytes = latin1
+
+// ── assembler ────────────────────────────────────────────────────────────
+interface PdfObj { head: string; stream?: Uint8Array }
+
+export class PdfBuilder {
+  private objs: PdfObj[] = []
+  /** Número de objectos já acrescentados (o PRÓXIMO add devolve count+1). */
+  get count(): number {
+    return this.objs.length
+  }
+  /** Acrescenta um objecto e devolve o NÚMERO (1-based). */
+  add(head: string, stream?: Uint8Array): number {
+    this.objs.push({ head, stream })
+    return this.objs.length
+  }
+  /** Monta o ficheiro completo (cabeçalho + objectos + xref em offsets de BYTE). */
+  build(catalogNum: number): Uint8Array {
+    const parts: (Uint8Array)[] = []
+    let len = 0
+    const push = (b: Uint8Array) => { parts.push(b); len += b.length }
+    push(latin1('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'))
+    const offsets: number[] = []
+    this.objs.forEach((o, i) => {
+      offsets.push(len)
+      push(latin1(`${i + 1} 0 obj\n${o.head}\n`))
+      if (o.stream) {
+        push(latin1('stream\n'))
+        push(o.stream)
+        push(latin1('\nendstream\n'))
+      }
+      push(latin1('endobj\n'))
+    })
+    const xrefPos = len
+    let xref = `xref\n0 ${this.objs.length + 1}\n0000000000 65535 f \n`
+    for (const off of offsets) xref += `${String(off).padStart(10, '0')} 00000 n \n`
+    xref += `trailer\n<< /Size ${this.objs.length + 1} /Root ${catalogNum} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`
+    push(latin1(xref))
+    const out = new Uint8Array(len)
+    let at = 0
+    for (const p of parts) { out.set(p, at); at += p.length }
+    return out
+  }
+}
+
+export function bytesToDataUrl(bytes: Uint8Array): string {
+  let bin = ''
+  const CH = 0x8000
+  for (let i = 0; i < bytes.length; i += CH) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CH)) as unknown as number[])
+  }
+  return `data:application/pdf;base64,${btoa(bin)}`
+}
+
+// ── JPEG directo (logo/cabeçalho/marca d'água) ──────────────────────────
+export interface JpegImage { bytes: Uint8Array; w: number; h: number }
+
+/** Dimensões lidas do marcador SOF do JPEG (sem decodificar). */
+export function jpegDims(b: Uint8Array): { w: number; h: number } {
+  let i = 2
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) { i++; continue }
+    const m = b[i + 1]
+    if (m === 0xc0 || m === 0xc1 || m === 0xc2 || m === 0xc3 || (m >= 0xc5 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc)) {
+      return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] }
+    }
+    const seg = (b[i + 2] << 8) | b[i + 3]
+    i += 2 + seg
+  }
+  return { w: 0, h: 0 }
+}
+
+export async function loadJpeg(src: string, base = ''): Promise<JpegImage> {
+  const r = await fetch(base + src)
+  if (!r.ok) throw new Error(`fetch ${src} → ${r.status}`)
+  const bytes = new Uint8Array(await r.arrayBuffer())
+  const { w, h } = jpegDims(bytes)
+  if (!w || !h) throw new Error(`SOF ausente em ${src}`)
+  return { bytes, w, h }
+}
+
+// ── transparência real (carimbo): canvas → JPEG (RGB) + máscara alfa ────
+export interface AlphaImage { jpeg: Uint8Array; w: number; h: number; alpha: Uint8Array; flate: boolean }
+
+async function deflateBytes(data: Uint8Array): Promise<{ bytes: Uint8Array; flate: boolean } | null> {
+  try {
+    if (typeof CompressionStream === 'undefined') return null
+    const cs = new CompressionStream('deflate') // wrapper zlib = /FlateDecode
+    const wr = cs.writable.getWriter()
+    void wr.write(data as unknown as BufferSource)
+    void wr.close()
+    const buf = await new Response(cs.readable).arrayBuffer()
+    return { bytes: new Uint8Array(buf), flate: true }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Carrega PNG/JPG com alpha: o canal RGB vira JPEG (passthrough /DCTDecode) e o
+ * alfa vira /SMask (FlateDecode quando CompressionStream existe). Em contexto
+ * sem canvas (testes node) lança — o chamador usa o fallback JPEG achatado.
+ */
+export async function loadImageWithAlpha(src: string, base = '', alphaScale = 1): Promise<AlphaImage> {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') throw new Error('sem canvas')
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  await new Promise<void>((res, rej) => {
+    img.onload = () => res()
+    img.onerror = () => rej(new Error(`img ${src}`))
+    img.src = base + src
+  })
+  const cv = document.createElement('canvas')
+  cv.width = img.naturalWidth
+  cv.height = img.naturalHeight
+  const ctx = cv.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('canvas 2d indisponível')
+  ctx.drawImage(img, 0, 0)
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data
+  const n = cv.width * cv.height
+  const rgb = new Uint8Array(n * 3)
+  const alpha = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    rgb[i * 3] = px[i * 4]
+    rgb[i * 3 + 1] = px[i * 4 + 1]
+    rgb[i * 3 + 2] = px[i * 4 + 2]
+    // alphaScale: carimbo é desenhado SEMI-TRANSPARENTE (o dono: «logo, transparente»)
+    alpha[i] = Math.round(px[i * 4 + 3] * alphaScale)
+  }
+  // RGB → JPEG via canvas (qualidade alta, passthrough DCTDecode)
+  const blob = await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), 'image/jpeg', 0.95))
+  if (!blob) throw new Error('toBlob falhou')
+  const jpeg = new Uint8Array(await blob.arrayBuffer())
+  const d = await deflateBytes(alpha)
+  return { jpeg, w: cv.width, h: cv.height, alpha: d ? d.bytes : alpha, flate: !!d }
+}
+
+/** Objecto XObject de imagem JPEG (/DCTDecode). */
+export function addJpegObject(builder: PdfBuilder, img: JpegImage): number {
+  return builder.add(
+    `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>`,
+    img.bytes,
+  )
+}
+
+/** Objectos de imagem COM transparência: devolve o número do XObject (SMask incluído). */
+export function addAlphaImageObject(builder: PdfBuilder, img: AlphaImage): number {
+  const smask = builder.add(
+    `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceGray /BitsPerComponent 8` +
+    (img.flate ? ' /Filter /FlateDecode' : '') +
+    ` /Length ${img.alpha.length} >>`,
+    img.alpha,
+  )
+  return builder.add(
+    `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /SMask ${smask} 0 R /Length ${img.jpeg.length} >>`,
+    img.jpeg,
+  )
+}
+
+// ── fonte manuscrita (TrueType embutido) ────────────────────────────────
+/** Embute a Dancing Script subset (/FontFile2) e devolve o número do objecto da fonte. */
+export function addSignatureFontObject(builder: PdfBuilder, ttf: Uint8Array): number {
+  const F = SIGNATURE_FONT
+  const file = builder.add(`<< /Length ${ttf.length} /Length1 ${ttf.length} >>`, ttf)
+  const desc = builder.add(
+    `<< /Type /FontDescriptor /FontName /${F.name} /Flags 40 /FontBBox [${F.bbox.join(' ')}] ` +
+    `/ItalicAngle ${F.italicAngle} /Ascent ${F.ascent} /Descent ${F.descent} /CapHeight ${F.capHeight} /StemV 80 /FontFile2 ${file} 0 R >>`,
+  )
+  return builder.add(
+    `<< /Type /Font /Subtype /TrueType /BaseFont /${F.name} /FirstChar 32 /LastChar 255 ` +
+    `/Widths [${F.widths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${desc} 0 R >>`,
+  )
+}
+
+export async function loadSignatureTtf(base = ''): Promise<Uint8Array> {
+  const r = await fetch(base + SIGNATURE_FONT.file)
+  if (!r.ok) throw new Error(`fonte ${SIGNATURE_FONT.file} → ${r.status}`)
+  return new Uint8Array(await r.arrayBuffer())
+}
+
+// ── QR vectorial ─────────────────────────────────────────────────────────
+export interface QrMatrix { size: number; data: Uint8Array }
+
+export async function qrMatrix(text: string): Promise<QrMatrix> {
+  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' })
+  const size = qr.modules.size
+  const raw = qr.modules.data as unknown as Uint8Array
+  return { size, data: raw }
+}
+
+/**
+ * Desenha o QR a rectângulos (agrupa sequências horizontais escuras — menos
+ * operadores, ficheiro mais pequeno). `pt` = lado total do QR em pontos.
+ */
+export function qrOps(m: QrMatrix, x: number, top: number, pt: number, yOf: (top: number) => string): string {
+  const cell = pt / m.size
+  const ops: string[] = ['0 0 0 rg']
+  for (let r = 0; r < m.size; r++) {
+    let c = 0
+    while (c < m.size) {
+      if (m.data[r * m.size + c]) {
+        let run = 1
+        while (c + run < m.size && m.data[r * m.size + c + run]) run++
+        const rx = (x + c * cell).toFixed(2)
+        const rw = (run * cell).toFixed(2)
+        const ry = (parseFloat(yOf(top + (r + 1) * cell))).toFixed(2)
+        const rh = (cell + 0.15).toFixed(2)
+        ops.push(`${rx} ${ry} ${rw} ${rh} re f`)
+        c += run
+      } else c++
+    }
+  }
+  ops.push('0 0 0 rg')
+  return ops.join(' ')
+}
+
+/** Op de desenho de imagem: q W H x y cm /Name Do Q (y medido do TOPO). */
+export function drawImageOp(name: string, x: number, top: number, w: number, h: number, yOf: (top: number) => string): string {
+  return `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(parseFloat(yOf(top + h))).toFixed(2)} cm /${name} Do Q`
+}

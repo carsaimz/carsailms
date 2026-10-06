@@ -35,6 +35,11 @@ import { MentionText } from '@/components/views/social'
 import { ReportDialog } from '@/components/views/forum'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
+// v2.100: certificado com identidade completa (assinaturas, carimbo, marca d'água)
+// e baixar PDF DIRECTO (serial como nome) — já não abre a página de impressão
+import { downloadAttachment } from '@/lib/download-file'
+import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
+import { CertSignatures, DocWatermark, type CertSignatory } from '@/components/lms/cert-signatures'
 import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuestion, QuizAttempt, Ticket, TicketReply, Profile, Assignment, AssignmentSubmission } from '@/lib/types'
 
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
@@ -2075,6 +2080,8 @@ export function CertificatesPage() {
   const { profile, navigate } = useApp()
   const [certs, setCerts] = useState<(Certificate & { course_title?: string })[] | null>(null)
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
+  // v2.100: baixar PDF directo por cartão (evita duplos cliques)
+  const [pdfBusySerial, setPdfBusySerial] = useState<string | null>(null)
 
   useEffect(() => {
     if (!profile) return
@@ -2130,10 +2137,25 @@ export function CertificatesPage() {
                     </div>
                   </div>
                 )}
-                {/* v2.64 (S-5): PDF dedicado — abre a vista imprimível A4 paisagem
-                    com QR verificável (igual ao certificado de trilha) */}
-                <Button variant="outline" size="sm" className="w-full" onClick={() => navigate(`certificate/course/${encodeURIComponent(c.serial)}`)} data-testid="student-cert-pdf">
-                  <Printer className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
+                {/* v2.64 (S-5): PDF dedicado — v2.100: baixar PDF DIRECTO (serial
+                    como nome de ficheiro) sem passar pela página de impressão */}
+                <Button variant="outline" size="sm" className="w-full" disabled={pdfBusySerial === c.serial}
+                  onClick={async () => {
+                    setPdfBusySerial(c.serial)
+                    try {
+                      const cert = await fetchCertForPdf(c.serial, 'course')
+                      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+                      const url = await buildCertPdfFromData(cert, origin)
+                      const how = await downloadAttachment(certificatePdfFilename(c.serial), url)
+                      toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : t('c.error'))
+                    } finally {
+                      setPdfBusySerial(null)
+                    }
+                  }}
+                  data-testid="student-cert-pdf">
+                  <Download className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
                 </Button>
               </CardContent>
             </Card>
@@ -2145,17 +2167,21 @@ export function CertificatesPage() {
 }
 
 // ─── v2.64 — S-5: certificado de CURSO em PDF (/certificate/course/<serial>) ──
-// Vista imprimível dedicada (A4 paisagem) com QR verificável — o mesmo fluxo
-// do certificado de trilha (T-3): o botão "Descarregar" abre esta página e o
-// utilizador escolhe "Guardar como PDF" no diálogo do browser. Rota pública
+// Vista imprimível dedicada (A4 paisagem) com QR verificável. Rota pública
 // (igual a /verify/<serial>): quem tiver o serial consegue verificar/imprimir.
+// v2.100 (dono): o botão de baixar NÃO abre a impressão — gera o PDF no
+// navegador e descarrega DIRECTAMENTE (serial como nome do ficheiro); o
+// documento tem NOME+LOGO (nada de URL — o QR autentica), assinaturas de
+// formador e direção em fonte manuscrita, carimbo e marca d'água.
 export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const { t } = useI18n()
   // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
   // quando o opt-in do formador (courses.show_grades_on_verify) está activo
-  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; workload?: number | null; final_grade?: number | null } | null>(null)
+  // v2.100: + formador e direção (assinaturas)
+  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.add('print-cert')
@@ -2164,7 +2190,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     let alive = true
-    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; workload?: number | null; final_grade?: number | null } | null>('verify_certificate', { serial }).then((r) => {
+    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>('verify_certificate', { serial }).then((r) => {
       if (!alive) return
       if (r.data && r.data.kind === 'course') setCert(r.data)
       else setNotFound(true)
@@ -2190,24 +2216,52 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   }
   if (!cert) return <Loading />
   const issued = fmtDate(cert.issued_at)
+  // v2.100: baixar PDF REAL (não o diálogo de impressão) — serial como nome
+  const downloadPdf = async () => {
+    if (!cert || pdfBusy) return
+    setPdfBusy(true)
+    try {
+      const origin = window.location.origin
+      const url = await buildCertPdfFromData({
+        serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
+        kind: 'course', workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+        instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
+      }, origin)
+      const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
+      toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+    } finally {
+      setPdfBusy(false)
+    }
+  }
   return (
     <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="course-cert-print">
-      <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+      <div className="flex flex-wrap items-start justify-between gap-2 no-print">
         <Button variant="outline" size="sm" onClick={() => window.history.back()}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        <Button onClick={() => window.print()} data-testid="course-cert-print-btn">
-          <Printer className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
-        </Button>
+        {/* regra do dono: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        <div className="flex flex-col items-end gap-2">
+          <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="course-cert-pdf-btn">
+            <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
+          </Button>
+          <Button variant="outline" onClick={() => window.print()} data-testid="course-cert-print-btn">
+            <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
+          </Button>
+        </div>
       </div>
 
       {/* Cartão A4 paisagem */}
       <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
-        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-5 text-center">
+        {/* v2.100: NOME + LOGO no topo (nada de URL — a autenticação é pelo QR) */}
+        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-8 py-4 text-center">
+          <img src="/brand/logo-white.png" alt="Carsai LMS" className="h-12 w-auto mx-auto mb-1" />
           <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
-          <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
         </div>
-        <div className="px-8 py-8 text-center space-y-4">
+        <div className="relative">
+          <DocWatermark />
+          <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
           <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{cert.course}</h1>
           <p className="text-sm">{t('pc.printAwardedTo')}</p>
@@ -2233,12 +2287,14 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
             <div className="text-left">
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
-              <p className="text-[10px] text-[#78350f]/60 mt-1">carsailms.vercel.app/verify/{cert.serial}</p>
             </div>
           </div>
+          {/* v2.100: assinaturas (formador + direção) com carimbo da plataforma */}
+          <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
+          </div>
         </div>
-        <div className="border-t border-orange-500/30 px-8 py-3 flex items-center justify-between text-[10px] text-[#78350f]/70">
-          <span>{t('pc.printVerifyHint')}</span>
+        <div className="border-t border-orange-500/30 px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
+          <span>{t('pc.printVerifyQr')}</span>
           <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>
       </div>

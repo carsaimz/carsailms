@@ -2354,6 +2354,18 @@ async function handleViews(req: NextRequest) {
       case 'verify_certificate': {
         const serial = String(params.serial || '').trim()
         if (!serial) return NextResponse.json({ data: null })
+        // v2.100: assinatura da DIREÇÃO — membro da equipa com cargo de
+        // director/secretário (o dono: «se nenhum estiver, use nome de CEO,
+        // mas como director geral» — o fallback vive no cliente: Carimo S. Mpinda)
+        const pickSignatory = (rows: unknown[]): { name: string; role_title: string } | null => {
+          for (const r of rows as { name?: string; role_title?: string | null }[]) {
+            const t = String(r.role_title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            if (r.name && /diret|director|secret/.test(t)) return { name: String(r.name), role_title: String(r.role_title || '') }
+          }
+          return null
+        }
+        const teamQuery = () =>
+          C.from('team_members').select('name, role_title').eq('is_active', true).order('sort_order', { ascending: true }).limit(50)
         try {
           const r = await C.from('certificates')
             .select('serial, issued_at, user_id, course_id')
@@ -2369,9 +2381,10 @@ async function handleViews(req: NextRequest) {
                 .maybeSingle()
               const pcert = (pr.data as unknown as { serial: string; issued_at: string; user_id: string; path_id: string } | null) || null
               if (!pcert) return NextResponse.json({ data: null })
-              const [prr, ptr] = await Promise.all([
+              const [prr, ptr, teamR] = await Promise.all([
                 C.from('profiles').select('full_name, avatar_base64').eq('id', pcert.user_id).maybeSingle(),
                 C.from('learning_paths').select('title, slug').eq('id', pcert.path_id).maybeSingle(),
+                teamQuery(),
               ])
               return NextResponse.json({
                 data: {
@@ -2381,15 +2394,17 @@ async function handleViews(req: NextRequest) {
                   course: (ptr.data as unknown as { title: string } | null)?.title || '—',
                   course_slug: (ptr.data as unknown as { slug: string } | null)?.slug || null,
                   kind: 'path',
+                  instructor: null,
+                  signatory: pickSignatory((teamR.data as unknown as unknown[]) || []),
                 },
               })
             } catch { return NextResponse.json({ data: null }) }
           }
           const [pr, cr] = await Promise.all([
             C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
-            C.from('courses').select('title, slug, duration, show_grades_on_verify').eq('id', cert.course_id).maybeSingle(),
+            C.from('courses').select('title, slug, duration, show_grades_on_verify, instructor_id').eq('id', cert.course_id).maybeSingle(),
           ])
-          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null } | null) || null
+          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null; instructor_id?: string | null } | null) || null
           // v2.65 (T-5): dados do curso na verificação pública — carga horária
           // (horas declaradas) e nota final (média das MELHORES tentativas de
           // quiz do curso) APENAS quando o formador/admin activou o opt-in
@@ -2414,6 +2429,14 @@ async function handleViews(req: NextRequest) {
               } catch { /* nota é best-effort — nunca derruba a verificação */ }
             }
           }
+          // v2.100: formador (assinatura) + direção (assinatura/carimbo)
+          const [ir, teamR] = await Promise.all([
+            course?.instructor_id
+              ? C.from('profiles').select('full_name').eq('id', course.instructor_id).maybeSingle()
+              : Promise.resolve({ data: null } as { data: unknown }),
+            teamQuery(),
+          ])
+          const instructor = (ir.data as unknown as { full_name: string } | null)?.full_name || null
           return NextResponse.json({
             data: {
               serial: cert.serial,
@@ -2424,6 +2447,8 @@ async function handleViews(req: NextRequest) {
               kind: 'course',
               workload,
               final_grade,
+              instructor,
+              signatory: pickSignatory((teamR.data as unknown as unknown[]) || []),
             },
           })
         } catch { return NextResponse.json({ data: null }) }

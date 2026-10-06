@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.100.0 — 2026-10-06
+- Entregue: identidade da marca em todos os documentos (nome + logo em vez de URL), assinaturas do certificado (formador + direção) com fonte manuscrita, carimbo transparente da plataforma, marca d'água P&B, baixar PDF do certificado directamente com o serial no nome (A4 paisagem, QR vectorial)
+- Instruções de autenticação com URL removidas dos documentos (o QR autentica); «Imprimir» mantido como secundário; botões empilhados pela regra do dono
+- Por baixo do capô: núcleo PDF artesanal partilhado (assembler binário, JPEG directo, transparência /SMask, QR vectorial, TrueType embutido), assets da marca + subset manuscrito, i18n 3 chaves ×8 (auditoria 0 em falta)
 ### v2.99.0 — 2026-10-06
 - Facturas/pagamentos divididos por tipo (inscrição/certificado/premium) com filtro e selos
 - PDF da factura: data/DETALHES/PAGO desempilhados + linha «Tipo:»

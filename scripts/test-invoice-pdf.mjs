@@ -1,20 +1,33 @@
-// Teste do gerador de PDF da factura (v2.99.0) — importa o TS directamente
-// (node 24 faz type-stripping nativo), valida estrutura com pypdf e AGORA
-// também as INVARIANTES DE LAYOUT (o dono viu data/DETALHES/PAGO empilhados).
-import { writeFileSync } from 'node:fs'
+// Teste do gerador de PDF da factura (v2.99.0 → actualizado v2.100.0) — importa
+// o TS directamente (node 24 faz type-stripping nativo), valida estrutura com
+// pypdf, as INVARIANTES DE LAYOUT e o NOVO branding (logo + marca d'água).
+// v2.100: buildInvoicePdfUrl é ASSÍNCRONA e o PDF tem MÚLTIPLOS streams
+// (marca d'água + logo + conteúdo) — opsOf escolhe o stream de conteúdo.
+import { writeFileSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { buildInvoicePdfUrl } from '../src/lib/invoice-pdf.ts'
 
+// node fetch não lê file:// — shim para os assets de marca (logo/marca d'água)
+const realFetch = globalThis.fetch
+globalThis.fetch = async (input, init) => {
+  const u = String(input instanceof Request ? input.url : input)
+  if (u.startsWith('file://')) return new Response(readFileSync(fileURLToPath(u)))
+  return realFetch(input, init)
+}
+const ASSETS = 'file:///home/z/my-project/public'
+
 const A4H = 841.89
-/** extrai [x, y(do topo), texto] do stream (Tm é medido do fundo → converte) */
+/** extrai [x, y(do topo), texto] do stream de CONTEÚDO (o último; contém Tj) */
 function opsOf(url) {
   const b64 = url.slice(url.indexOf(',') + 1)
   const pdf = Buffer.from(b64, 'base64').toString('latin1')
-  const m = pdf.match(/stream\n([\s\S]*?)\nendstream/)
+  const streams = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+  const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
   const out = []
   const re = /1 0 0 1 ([\d.]+) ([\d.]+) Tm \(([^)]*)\) Tj/g
   let mm
-  while ((mm = re.exec(m[1]))) out.push({ x: +mm[1], top: A4H - +mm[2], text: mm[3] })
-  return out
+  while ((mm = re.exec(content))) out.push({ x: +mm[1], top: A4H - +mm[2], text: mm[3] })
+  return { ops: out, content, pdf, nStreams: streams.length }
 }
 const find = (ops, prefix) => ops.find((o) => o.text.startsWith(prefix))
 
@@ -28,16 +41,17 @@ const base = {
   itemTitle: 'Curso de Programação Web — acesso vitalício (acentos: é á ç ã)', amountStr: '12 500,00 MZN',
   subtotalStr: '10 869,57 MZN', taxLabel: 'IVA (16%)', taxAmountStr: '1 630,43 MZN',
   method: 'M-Pesa', reference: 'MP241006.1234.A56789',
+  assetBase: ASSETS,
 }
 
-// ── variante 1: COM tipo (Certificado) ──
-const url1 = buildInvoicePdfUrl({ ...base, typeLabel: 'Certificado' })
+// ── variante 1: COM tipo (Certificado) — sem assets (rede indisponível no teste) ──
+const url1 = await buildInvoicePdfUrl({ ...base, typeLabel: 'Certificado' })
 if (!url1.startsWith('data:application/pdf;base64,')) { console.error('❌ URL inválido'); process.exit(1) }
 const buf1 = Buffer.from(url1.slice(url1.indexOf(',') + 1), 'base64')
 writeFileSync('/home/z/my-project/scripts/.test-inv.pdf', buf1)
 console.log(`✅ PDF gerado: ${buf1.length} bytes → scripts/.test-inv.pdf`)
 
-const ops = opsOf(url1)
+const { ops, content, pdf } = opsOf(url1)
 const date = find(ops, '06/10/2026')
 const pago = find(ops, 'P A G O')
 const detalhes = find(ops, 'DETALHES')
@@ -58,9 +72,16 @@ check(metodo && ref && ref.top - metodo.top >= 10, 'Metodo→Referencia espaçad
 check(cliente && detalhes && Math.abs(cliente.top - detalhes.top) < 0.5, 'CLIENTE e DETALHES na mesma linha')
 check(detalhes && metodo && metodo.top > detalhes.top + 10, 'DETALHES acima do Metodo (coluna direita coerente)')
 
+// ── v2.100: branding nos documentos ──
+check(content.includes('/ImMark'), 'marca d\u2019água desenhada no conteúdo (ImMark) — quando o asset existe')
+const firstOp = content.split('\n')[0] || ''
+if (content.includes('/ImMark')) check(firstOp.includes('ImMark'), 'marca d\u2019água é a PRIMEIRA operação (fundo)')
+check(content.includes('/ImLogo'), 'logo da marca no cabeçalho (ImLogo) — quando o asset existe')
+check(!pdf.includes('carsailms.vercel.app'), 'nenhum URL do site no documento (nome+logo em vez de link)')
+
 // ── variante 2: SEM tipo (compatibilidade) e SEM IVA ──
-const url2 = buildInvoicePdfUrl({ ...base, typeLabel: null, subtotalStr: null, taxLabel: null, taxAmountStr: null })
-const ops2 = opsOf(url2)
+const url2 = await buildInvoicePdfUrl({ ...base, typeLabel: null, subtotalStr: null, taxLabel: null, taxAmountStr: null })
+const { ops: ops2 } = opsOf(url2)
 const pago2 = find(ops2, 'P A G O')
 const det2 = find(ops2, 'DETALHES')
 const met2 = find(ops2, 'Metodo:')

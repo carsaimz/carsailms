@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.100.0 — 2026-10-06
+- Shipped: brand identity on every document (name + logo instead of URL), certificate signatures (trainer + direction) with handwriting font, transparent platform stamp, B&W watermark, direct certificate PDF download with serial filename (A4 landscape, vector QR)
+- Removed URL verification instructions from documents (QR is the authenticator); print kept as secondary action; buttons stacked per the owner's rule
+- Under the hood: shared hand-rolled PDF core (binary assembler, JPEG passthrough, /SMask transparency, vector QR, TrueType embedding), brand assets + handwriting subset, i18n 3 keys ×8 (audit 0 missing)
 ### v2.99.0 — 2026-10-06
 - Invoices/payments split by type (enrollment/certificate/premium) with filter and badges
 - Invoice PDF: date/DETAILS/PAID unstacked + "Tipo:" line

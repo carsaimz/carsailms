@@ -2926,3 +2926,30 @@ Stage Summary:
 - Discord + notificação em cada emissão (nome do estudante + curso)
 - Chat: Enter = nova linha, envio só no botão; input sempre visível (header/footer fixos)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 121
+Agent: Super Z (main)
+Task: v2.100.0 — dono: documentos com identidade (nome+logo em vez de URL), certificado com assinaturas manuscritas (formador + direção), carimbo, marca d'água P&B, PDF directo por serial (sem página de impressão)
+
+Work Log:
+- CONTEXTO: a sessão anterior já tinha entregue v2.98.0 (Task 119) e v2.99.0 (Task 120) — produção confirmada em 2.99.0; este lote foi o novo pedido de branding dos documentos
+- ASSETS: scripts/brand-assets-v2100.py — public/brand/{logo-print.jpg (vermelho no branco), logo-white.png (silhueta com alfa p/ banda HTML), logo-white-orange.jpg (achatado no #EA580C p/ banda PDF), logo-watermark.jpg (P&B ~8%), logo-stamp.jpg (fallback)}; ARMADILHA QA REAL: RGBA→L ignora o alfa e o fundo transparente do logo-black virava PRETO → a marca d'água saía como QUADRADO cinza no papel — corrigido compondo sobre BRANCO antes de escalar + JPEG q97/subsampling 0 (branco 255 exacto, verificado com numpy)
+- FONTE MANUSCRITA: Dancing Script (SIL OFL) → instância wght=500 → subset latino (48.9 KB) em public/fonts/signature.ttf; scripts/signature-font-v2100.py gera src/lib/signature-font.ts (métricas + larguras WinAnsi 32..255); scripts/gen-helvetica-v2100.py gera src/lib/helvetica-metrics.ts (Liberation Sans métrica-compatível p/ centralização exacta); @font-face + .font-signature no globals.css
+- PDF CORE (src/lib/pdf-core.ts): assembler binário (xref com offsets de BYTE), JPEG directo (/DCTDecode), transparência REAL do carimbo via canvas → /SMask (FlateDecode com CompressionStream; sem canvas salta), QR VECTORIAL (rectângulos com agrupamento de runs — 286 no teste), TrueType embutido (/FontFile2 + Widths), loadJpeg com parse do SOF; BUG apanhado pelo teste: TextEncoder (UTF-8) corrompia acentos WinAnsi (João→JoÃ£o) — streams de conteúdo em latin-1 (latin1Bytes), pypdf confirma é á ç ã
+- FACTURA (invoice-pdf.ts): assíncrona (busca assets, degrada sem eles); LOGO no cabeçalho (endereço/NIF indentados alinhados ao nome) + MARCA D'ÁGUA como PRIMEIRA operação (fundo); layout v2.99 intacto (14 invariantes de coordenadas ✅); textRight agora usa larguras Helvetica reais
+- CERTIFICADO (certificate-pdf.ts, NOVO): A4 PAISAGEM espelhando o cartão — moldura dupla laranja, banda com logo branco+CARSAI LMS (NADA de URL), CERTIFICADO + subtítulo, «Concede-se a» + nome, curso, corpo, carga/nota (opt-in), Emitido/QR vectorial 86pt/Serial, ASSINATURAS (Formador | Direção) com nomes em F5 manuscrito + linhas + legendas, CARIMBO (logo.png, alphaScale 0.5, sobre a direção), rodapé «Carsai Mozambique · CarsaiDev»; rótulos fixos PT; degradação suave em todas as dependências
+- ASSINATURA DIREÇÃO: verify_certificate devolve instructor (profiles via courses.instructor_id) e signatory (team_members activos; cargo normalizado sem acentos casa /diret|director|secret/; sem membro → cliente usa «Carimo S. Mpinda / Diretor Geral»)
+- BAIXAR PDF DIRECTO: src/lib/cert-download.ts (fetchCertForPdf → buildCertPdfFromData → certificatePdfFilename = certificado-<serial>.pdf); botões nos cartões (student.tsx CertificatesPage + paths.tsx MyPathsPage) e nas duas páginas de impressão já NÃO navegam — geram e descarregam (downloadAttachment: nativa grava no dispositivo); «Imprimir» manual mantido como secundário; botões EMPILHADOS (regra do dono: >1 palavra)
+- HTML dos documentos: certificados (curso+trilha) com logo branco na banda (sem carsailms.vercel.app), linha do serial sem link, rodapé com pc.printVerifyQr (QR basta), marca d'água + CertSignatures partilhados (src/components/lms/cert-signatures.tsx); factura com logo-print + marca d'água no ecrã
+- i18n: scripts/insert-i18n-v2100.py — 3 chaves ×8 (pc.printVerifyQr, pc.certDownloaded, pc.certSavedDevice); ARMADILHA CORRIGIDA a tempo: idempotência tem de ser POR IDIOMA (par chave+valor), não por ficheiro — a 1.ª corrida só inseriu PT/FR/SW e marcou os blocos vizinhos como «presentes»; 2.ª corrida com o check certo: 8/8; auditoria 2.672 chaves, 0 em falta
+- TESTES: test-invoice-pdf.mjs (await + escolhe o stream de conteúdo + checks de branding: marca d'água é a 1.ª op, logo presente, NENHUM URL); test-cert-pdf.mjs NOVO (shim fetch file:// — node não lê; paisagem, /FontFile2, ImMark/ImBand, sem /ImStamp em node, sem URL de verify, 286 rects do QR, fallback CEO/DG, membro real na variante trilha, pypdf 1 página 842×595) — 18/18 ✅; QA VISUAL com pdftoppm: certificado e factura renderizados e INSPECIONADOS (assinaturas manuscritas legíveis, marca d'água subtil sem quadrado)
+- tsconfig: allowImportingTsExtensions (noEmit já estava) — os testes node importam a cadeia TS (.ts explícito em pdf-core/invoice-pdf/certificate-pdf/helvetica-metrics/signature-font)
+- Verificação: tsc 0; lint EXIT 0 (4 avisos = baseline); build OK; bump 2.100.0 (versionCode 210000) via bump-version.mjs — 6 pontos; docs 4/4 (âncora v2.99.0, SKIP 4/4 na 2.ª); SEM schema novo
+
+Stage Summary:
+- Todos os documentos da plataforma mostram NOME + LOGO (nunca link) e levam marca d'água P&B; instruções de autenticação com URL extintas — o QR autentica
+- Certificados com assinatura de formador e direção em fonte manuscrita + carimbo transparente; direção = membro (director/secretário) ou CEO como Diretor Geral
+- Botão de baixar gera o PDF na hora com o SERIAL como nome — a página de impressão deixou de ser o caminho
+- Factura e certificado partilham o mesmo núcleo PDF artesanal (zero dependências) validado por pypdf + QA visual
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

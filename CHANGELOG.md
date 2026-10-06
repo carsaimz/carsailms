@@ -1,3 +1,19 @@
+## [v2.100.0] — 2026-10-06
+
+### Added
+- **Brand identity on every document (certificate, invoice, …)** — instead of the site URL, documents now show the platform NAME + LOGO; since the QR code already authenticates, the URL verification instructions were removed from the paper ("read the QR code" hint only)
+- **Certificate signatures** — dedicated signature places for the TRAINER and the DIRECTION; names are rendered with a HANDWRITING font (Dancing Script, SIL OFL, embedded subset in the PDF); the direction signatory is a team member with a director/secretary role when available, otherwise the CEO "Carimo S. Mpinda" signs as "Diretor Geral"
+- **Platform STAMP** — the logo is stamped over the signature area, semi-transparent (real alpha via PDF /SMask in browsers)
+- **Black & white WATERMARK** — a very light grayscale logo is drawn in the background of certificates and invoices (baked pixels, prints faithfully)
+- **Direct certificate PDF download** — download buttons no longer open the print page: the PDF is generated in-browser and downloaded straight away, with the SERIAL as filename (`certificado-<serial>.pdf`); A4 landscape layout mirrors the on-screen card (brand band, vector QR, verify data, signatures)
+
+### Fixed
+- Certificate print pages (course + path): header shows logo + name (no URL), the serial line lost the raw link, footer now explains the QR; buttons stacked per the owner's rule; manual "Print" kept as a secondary action
+
+### Tech
+- Hand-rolled PDF core shared by invoice + certificate (`src/lib/pdf-core.ts`): binary assembler with byte-exact xref, JPEG passthrough (/DCTDecode) for brand images, canvas-based transparency (/SMask) for the stamp, vector QR (drawn as rectangles), TrueType embedding (/FontFile2) with a WinAnsi widths table; latin-1 encoding audited (accents verified with pypdf)
+- New brand assets under `public/brand/` (header logo, white band logo, B&W watermark) + handwriting subset at `public/fonts/signature.ttf`; tsconfig gains `allowImportingTsExtensions` so node tests can import the TS chain directly
+- i18n: 3 new keys ×8 languages (verify-by-QR hint, certificate download toasts); audit 0 missing
 ## [v2.99.0] — 2026-10-06
 
 ### Fixed

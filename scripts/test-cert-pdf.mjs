@@ -1,0 +1,110 @@
+// Teste do gerador de PDF do CERTIFICADO (v2.100.0) — importa o TS directamente
+// (node 24 type-stripping). Valida: paisagem, fonte manuscrita EMBUTIDA
+// (/FontFile2), marca d'água + logo de banda, QR vectorial, NENHUM URL do site,
+// assinaturas (Formador + fallback «Carimo S. Mpinda / Diretor Geral») e pypdf.
+import { writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { buildCertificatePdfUrl } from '../src/lib/certificate-pdf.ts'
+
+// node fetch não lê file:// — shim para os assets locais (logo/marca d'água/fonte)
+const realFetch = globalThis.fetch
+globalThis.fetch = async (input, init) => {
+  const u = String(input instanceof Request ? input.url : input)
+  if (u.startsWith('file://')) {
+    const b = readFileSync(fileURLToPath(u))
+    return new Response(b)
+  }
+  return realFetch(input, init)
+}
+
+const ASSETS = 'file:///home/z/my-project/public'
+
+let fails = 0
+const check = (cond, msg) => { console.log(cond ? `✅ ${msg}` : `❌ ${msg}`); if (!cond) fails++ }
+
+const serial = 'CARSC-2026-000123'
+const url1 = await buildCertificatePdfUrl({
+  kind: 'course',
+  serial,
+  issuedStr: '06/10/2026',
+  student: 'João Macuácua',
+  course: 'Curso de Programação Web (acentos: é á ç ã)',
+  workload: 12,
+  finalGrade: 85.5,
+  instructor: 'Formador Exemplar Silva',
+  signatoryName: null, // fallback: CEO como Diretor Geral
+  signatoryRole: null,
+  verifyUrl: `https://carsailms.vercel.app/verify/${encodeURIComponent(serial)}`,
+  assetBase: ASSETS,
+})
+check(url1.startsWith('data:application/pdf;base64,'), 'URL de PDF válido')
+const buf1 = Buffer.from(url1.slice(url1.indexOf(',') + 1), 'base64')
+writeFileSync('/home/z/my-project/scripts/.test-cert.pdf', buf1)
+console.log(`✅ PDF gerado: ${buf1.length} bytes → scripts/.test-cert.pdf`)
+const pdf1 = buf1.toString('latin1')
+
+// estrutura
+check(pdf1.includes('/FontFile2'), 'fonte manuscrita EMBUTIDA (/FontFile2 — Dancing Script)')
+check(pdf1.includes('/ImMark'), 'marca d\u2019água presente (ImMark)')
+check(pdf1.includes('/ImBand'), 'logo da banda do cabeçalho presente (ImBand)')
+check(!pdf1.includes('/ImStamp'), 'carimbo ausente em node (sem canvas — no browser é desenhado)')
+check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
+check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595.28)')
+// QR vectorial: muitos rectângulos 're f' no stream de conteúdo
+const streams = [...pdf1.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
+const rects = (content.match(/re f/g) || []).length
+check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
+check(content.includes('(CERTIFICADO)'), 'título CERTIFICADO presente')
+check(content.includes('(Formador)'), 'assinatura do FORMADOR (legenda)')
+check(content.includes('(Carimo S. Mpinda)'), 'fallback da direção: CEO «Carimo S. Mpinda»')
+check(content.includes('(Diretor Geral)'), 'cargo do fallback: «Diretor Geral»')
+check(content.includes('Carga horária: 12h'), 'carga horária presente')
+check(content.includes('Nota final: 85,5%'), 'nota final presente (com vírgula PT)')
+
+// variante TRILHA: sem formador, sem extras — e assinatura da direção explícita
+const url2 = await buildCertificatePdfUrl({
+  kind: 'path',
+  serial: 'CARSP-2026-000009',
+  issuedStr: '06/10/2026',
+  student: 'Maria Manuela',
+  course: 'Trilha Completa de Marketing Digital',
+  verifyUrl: 'https://carsailms.vercel.app/verify/CARSP-2026-000009',
+  signatoryName: 'Ana Secretária',
+  signatoryRole: 'Secretária Geral',
+  assetBase: ASSETS,
+})
+const buf2 = Buffer.from(url2.slice(url2.indexOf(',') + 1), 'base64')
+writeFileSync('/home/z/my-project/scripts/.test-cert2.pdf', buf2)
+const pdf2 = buf2.toString('latin1')
+const streams2 = [...pdf2.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+const content2 = streams2.filter((s) => s.includes(' Tj')).pop() || ''
+check(content2.includes('(Ana Secretária)'), 'direção usa o MEMBRO da equipa quando existe')
+check(content2.includes('(Secretária Geral)'), 'cargo do membro visível')
+check(!content2.includes('(Carga horária'), 'trilha: sem carga horária quando não existe')
+
+// pypdf: páginas + texto principal extraível
+try {
+  const { execSync } = await import('node:child_process')
+  const out = execSync(`python3 - <<'EOF'
+from pypdf import PdfReader
+for f in ['/home/z/my-project/scripts/.test-cert.pdf', '/home/z/my-project/scripts/.test-cert2.pdf']:
+    r = PdfReader(f)
+    p = r.pages[0]
+    t = p.extract_text() or ''
+    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Diretor Geral' in t)
+EOF`, { encoding: 'utf8' })
+  console.log(out.trim())
+  const lines = out.trim().split('\n').map((l) => l.split(' '))
+  check(lines.every((l) => l[1] === '1'), 'pypdf: 1 página em ambas as variantes')
+  check(lines.every((l) => l[2] === '842' && l[3] === '595'), 'pypdf: paisagem 842×595')
+  check(lines.every((l) => l[4] === 'True'), 'pypdf: título CERTIFICADO extraído')
+  check(lines[0][5] === 'True' && lines[0][6] === 'True', 'pypdf: estudante e Formador extraídos (curso)')
+  check(lines[0][7] === 'True', 'pypdf: «Diretor Geral» extraído')
+} catch (e) {
+  console.log('⚠️ pypdf indisponível — validação estrutural apenas')
+}
+
+console.log(fails === 0 ? '\n🎉 TODOS OS CHECKS PASSARAM' : `\n💥 ${fails} check(s) falharam`)
+process.exit(fails === 0 ? 0 : 1)

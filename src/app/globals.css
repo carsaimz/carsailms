@@ -309,6 +309,30 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
   html.print-cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* ─── v2.100: identidade dos DOCUMENTOS (dono: «nome e logo em todo documento») ── */
+/* Fonte manuscrita das assinaturas (formador/direção) — Dancing Script (SIL OFL) */
+@font-face {
+  font-family: 'SignatureFont';
+  src: url('/fonts/signature.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+.font-signature { font-family: 'SignatureFont', 'Segoe Script', 'Comic Sans MS', cursive; }
+
+/* Marca d'água dos documentos (logo PRETO E BRANCO muito claro ao fundo) */
+.doc-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+.doc-watermark > img { width: 46%; max-width: 300px; height: auto; }
+/* no papel a imagem (não é fundo CSS) imprime sempre; clareza garantida pelo JPEG */
+
 /* ─── v2.18: Anúncios (AdSlot) ──────────────────────────────── */
 .ad-slot img { max-width: 100%; height: auto; border-radius: 0.75rem; display: block; }
 .ad-slot video { max-width: 100%; border-radius: 0.75rem; display: block; }

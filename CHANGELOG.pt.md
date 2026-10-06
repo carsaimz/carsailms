@@ -1,3 +1,19 @@
+## [v2.100.0] — 2026-10-06
+
+### Adicionado
+- **Identidade da marca em TODOS os documentos (certificado, factura, …)** — em vez do link do site, os documentos mostram o NOME + LOGO da plataforma; como o código QR já autentica, as instruções de verificação com URL saíram do papel (fica só «leia o código QR»)
+- **Assinaturas no certificado** — lugar de assinatura do FORMADOR e da DIREÇÃO; os nomes aparecem com aspecto MANUSCRITO (Dancing Script, SIL OFL, subset embutido no PDF); a direção é um membro da equipa com cargo de director/secretário quando existe, senão o CEO «Carimo S. Mpinda» assina como «Diretor Geral»
+- **CARIMBO da plataforma** — o logo é carimbado sobre a área das assinaturas, SEMI-TRANSPARENTE (alfa real via /SMask no navegador)
+- **MARCA D'ÁGUA preto e branco** — logo em cinza muito claro ao fundo dos certificados e facturas (pixels cozidos no JPEG — imprime fiel)
+- **Baixar PDF do certificado DIRECTAMENTE** — o botão já não abre a página de impressão: o PDF é gerado no navegador e descarregado na hora, com o SERIAL como nome do ficheiro (`certificado-<serial>.pdf`); A4 paisagem espelha o cartão do ecrã (banda da marca, QR vectorial, dados de verificação, assinaturas)
+
+### Corrigido
+- Páginas de impressão dos certificados (curso + trilha): topo com logo + nome (sem URL), linha do serial sem link cru, rodapé explica o QR; botões empilhados pela regra do dono; «Imprimir» manual mantido como acção secundária
+
+### Técnico
+- Núcleo PDF artesanal partilhado por factura + certificado (`src/lib/pdf-core.ts`): assembler binário com xref exacta em bytes, JPEG directo (/DCTDecode) para as imagens da marca, transparência via canvas (/SMask) para o carimbo, QR VECTORIAL (rectângulos), TrueType embutido (/FontFile2) com tabela de larguras WinAnsi; codificação latin-1 auditada (acentos verificados com pypdf)
+- Assets novos em `public/brand/` (logo do cabeçalho, logo branco da banda, marca d'água P&B) + subset manuscrito em `public/fonts/signature.ttf`; tsconfig ganha `allowImportingTsExtensions` para os testes node importarem a cadeia TS directamente
+- i18n: 3 chaves novas ×8 idiomas (dica de verificação por QR, toasts do download do certificado); auditoria 0 em falta
 ## [v2.99.0] — 2026-10-06
 
 ### Corrigido
