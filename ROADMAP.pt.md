@@ -12,6 +12,9 @@
 
 ## ✅ Concluído / Completed
 
+### v2.103.0 — 2026-10-06
+- Lançado: emissor da factura fixo em «Carsai LMS» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens do dono (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
+- Por baixo do capô: stamps-v2103.py (texto em arco, aros, normalização de alfa), varredura i18n completa das chaves dinâmicas (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + fallback humanizado nos badges (auditoria 0 em falta), testes alargados (coordenadas do selo, chevrons, 3 legendas, emissor da factura)
 ### v2.102.0 — 2026-10-06
 - Lançado: o certificado lê-se como UMA frase — «Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]» (redacção do dono); corpo antigo de duas linhas e «Concede-se a» removidos; a mesma estrutura de frase no cartão HTML de reserva e nos 6 idiomas de documento (ordem alemã respeitada no DE)
 - Por baixo do capô: doc-labels certifiesThat/completedCourse/completedPath (×6), caixa do curso desceu 24 pt, i18n 3 chaves ×8 + 3 chaves mortas removidas ×8 (auditoria 0 em falta), teste do PDF alargado com a frase e invariantes de posição

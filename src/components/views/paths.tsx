@@ -845,7 +845,9 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
       ) : (
       <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
         {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
-        <div className="px-8 pt-6 pb-3 text-center">
+        <div className="relative px-8 pt-6 pb-3 text-center">
+          {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF) */}
+          <CertSeal className="w-10 h-10 absolute top-3 right-4" />
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
@@ -868,10 +870,10 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
-            <CertSeal className="w-20 h-20" />
+            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão */}
             {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
           </div>
-          {/* v2.100: assinaturas (direção; trilha não tem formador único) com carimbo */}
+          {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai LMS */}
           <CertSignatures instructor={null} signatory={cert.signatory} />
           </div>
         </div>

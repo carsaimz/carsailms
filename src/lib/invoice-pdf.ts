@@ -107,7 +107,9 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
     ops.push(drawImageOp('ImLogo', ML, 60, lw, LOGO_H, y))
     nameX = ML + lw + 10
   }
-  text(nameX, 66, 15, 'F2', input.orgName || 'Carsai LMS')
+  // v2.103 (dono): a factura é um documento da PLATAFORMA — o emissor é sempre
+  // «Carsai LMS» (o org.name da BD podia estar com o nome do projecto-mãe)
+  text(nameX, 66, 15, 'F2', 'Carsai LMS')
   const addrX = logoImg ? nameX : ML
   let top = 84
   for (const line of String(input.orgAddress || '').split('\n').slice(0, 4)) {

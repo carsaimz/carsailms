@@ -85,6 +85,12 @@ check(!pdf.includes('carsailms.vercel.app'), 'nenhum URL do site no documento (n
 // ── variante 2: SEM tipo (compatibilidade) e SEM IVA ──
 const url2 = await buildInvoicePdfUrl({ ...base, typeLabel: null, subtotalStr: null, taxLabel: null, taxAmountStr: null })
 const { ops: ops2 } = opsOf(url2)
+// ── v2.103 (dono): o EMISSOR é sempre «Carsai LMS» — mesmo que os dados da
+//    organização tragam outro nome (era isso que o dono viu na factura) ──
+const url3 = await buildInvoicePdfUrl({ ...base, orgName: 'Carsai Mozambique', typeLabel: 'Certificado' })
+const { ops: ops3 } = opsOf(url3)
+const name3 = find(ops3, 'Carsai ')
+check(name3 && name3.text === 'Carsai LMS', `v2.103: emissor SEMPRE «Carsai LMS» (org dizia «${name3 ? name3.text : '?'}»)`)
 const pago2 = find(ops2, 'P A G O')
 const det2 = find(ops2, 'DETALHES')
 const met2 = find(ops2, 'Metodo:')

@@ -1,3 +1,21 @@
+## [v2.103.0] — 2026-10-06
+
+### Fixed
+- **Invoice issuer is always "Carsai LMS"** — the invoice header pulled the organisation name from the database (which now read "Carsai Mozambique"); per the owner, the invoice is a PLATFORM document, so the issuer is hardcoded to "Carsai LMS" in the PDF and the HTML card (address/NIF still come from settings; proven by a test variant where the org says "Carsai Mozambique" and the paper still reads "Carsai LMS")
+
+### Added
+- **Circular STAMPS from assets** — per the owner ("carimbo circular com logo no meio … guardar nos assets, assim como logo, e preparar as rotas/URLs para pegar carimbo"): two new baked assets built from the owner's uploaded images — `/brand/stamp-lms.png` (double ring, "CARSAI LMS" top arc, "VERIFICADO" bottom arc, the C-mark in the centre) and `/brand/stamp-carsaimz.png` ("CARSAI MOZAMBIQUE" + stars + CarsaiMz logo) — transparent red, stamped over the direction signatures (75 % alpha in the PDF via /SMask, opacity-75 in HTML); swapping a stamp = replacing the file in assets
+- **Third signature: Carsai Mozambique** — the signatures section now has THREE columns in the owner's order: **Formador > Carsai Mozambique > Carsai LMS**; the parent project signs with CEO "Carimo S. Mpinda" as "Diretor Geral · Carsai Mozambique"; the platform column keeps the team director/secretary (or the CEO fallback) as "… · Carsai LMS"
+- **Rich corner ornaments** — per the owner ("nos cantos, uns gráficos/desenhos ou setas, símbolos ou listras"): every corner of the certificate now has a double L-bracket, three diagonal stripes (the outer chord linking the bracket tips), a filled diamond and a chevron ARROW pointing to the centre — all vector, subtle orange, nothing collides
+
+### Changed
+- **Authenticity seal moved & shrunk** — the big rosette left the middle band and now sits TINY in the TOP-RIGHT corner (owner's choice), both in the PDF (r=16) and the HTML fallback card (w-10); the date/serial/QR band moved up to fill the space
+- **Signatures are a fixed bottom section** — a divider now separates the signatures area at the bottom of the certificate; NOTHING else is joined to it (owner: "única, sem junção de mais nada, apenas secção de assinaturas"); the HTML card mirrors it with a border-top section
+- **i18n complete sweep of dynamic keys** — the owner saw a raw "nf.type.message" badge; every dynamic family was audited against the dictionaries and the gaps closed ×8 languages: `nf.type.message/comment/review/assignment/live` (types actually inserted by the platform), `s.archived`, `lty.multiple_choice/short_answer`; badge renderers also gained a humanized fallback so any future unknown type shows "Message"-style text instead of the raw key
+
+### Tech
+- `scripts/stamps-v2103.py` bakes the circular stamps (PIL: per-character arc text, rings, normalised 50 %-alpha uploads → solid red on transparent); `certificate-pdf.ts` loads both stamps with alpha; tests assert the seal coordinates moved, 4 corner chevrons, filled diamonds, the 3 signature captions (PT + EN + member variant) and the invoice issuer override — all green; i18n audit 2,675 used keys, 0 missing
+
 ## [v2.102.0] — 2026-10-06
 
 ### Changed

@@ -2325,7 +2325,9 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
       <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
         {/* v2.101: LOGO em cima, NOME da plataforma ABAIXO + SELO — mesmo
             desenho do PDF moderno (paridade com a versão descarregada) */}
-        <div className="px-8 pt-6 pb-3 text-center">
+        <div className="relative px-8 pt-6 pb-3 text-center">
+          {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF) */}
+          <CertSeal className="w-10 h-10 absolute top-3 right-4" />
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
@@ -2360,11 +2362,10 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
-            {/* v2.101: SELO vectorial (paridade com o PDF) */}
-            <CertSeal className="w-20 h-20" />
+            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão */}
             {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
           </div>
-          {/* v2.100: assinaturas (formador + direção) com carimbo da plataforma */}
+          {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai LMS */}
           <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
           </div>
         </div>
@@ -2516,6 +2517,11 @@ export function SupportPage() {
 
 // ─── v2.19: Notificações — página partilhada (estudante, formador e caixa de entrada admin) ───
 // v2.29: clicar abre um modal com os detalhes completos + botão do link anexado
+// v2.103 (dono: «faça varredura sempre completa»): qualquer tipo sem tradução
+// mostra «Mensagem»-estilo (capitalizado) em vez da chave crua nf.type.x
+const nfBadge = (t: (k: string, f?: string) => string, ty: string) =>
+  t(`nf.type.${ty}`, ty.charAt(0).toUpperCase() + ty.slice(1))
+
 export function NotificationsPage({ testid = 'notifications', showTitle = true }: { testid?: string; showTitle?: boolean }) {
   const { t } = useI18n()
   const { navigate } = useApp()
@@ -2616,7 +2622,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
           <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''}`} onClick={() => open(n)}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
+                <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{nfBadge(t, String(n.type || 'info'))}</Badge>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm flex items-center gap-2">
                     {isUnread && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden />}
@@ -2652,7 +2658,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
         <DialogContent className="max-w-lg" data-testid="notification-detail">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pr-6">
-              {detail && <Badge variant="outline" className={`shrink-0 ${typeStyle(String(detail.type || 'info'))}`}>{t(`nf.type.${String(detail.type || 'info')}`)}</Badge>}
+              {detail && <Badge variant="outline" className={`shrink-0 ${typeStyle(String(detail.type || 'info'))}`}>{nfBadge(t, String(detail.type || 'info'))}</Badge>}
               <span className="line-clamp-2 text-base">{detail ? String(detail.title) : ''}</span>
             </DialogTitle>
           </DialogHeader>

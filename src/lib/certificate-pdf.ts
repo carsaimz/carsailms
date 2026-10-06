@@ -1,18 +1,22 @@
-// Carsai LMS — v2.102.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
+// Carsai LMS — v2.103.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
 // PT: o dono pediu «melhore certificado para melhor design e moderno. Logo acima
 //     do nome da plataforma, selo, traduções». Redesign v2.101:
 //      • LOGO CENTRADO no topo, com o NOME da plataforma ABAIXO (era banda larga)
-//      • SELO vectorial de autenticidade (roseta serrilhada + visto — sealOps)
 //      • moldura fina com cantos em L (accent) — visual moderno
 //      • curso dentro de uma caixa destacada com barra lateral laranja
 //      • RÓTULOS TRADUZIDOS (DocLang — pt/en/es/fr/de/sw; ver doc-labels.ts);
 //        nomes próprios e títulos mantêm o original
-//      • mantém: marca d'água P&B, assinaturas manuscritas (formador + direção),
-//        carimbo transparente, QR vectorial, serial, zero dependências
-// v2.102: o dono pediu a FRASE contínua «Certifica-se de que [Nome] concluiu
-//     com sucesso curso [Curso]» — sai o corpo de 2 linhas («pela conclusão
-//     de todas as aulas…»); a frase abre acima do nome, o conector (completed-
-//     Course/Path) liga o nome à caixa do curso, que desceu 24 pt.
+//      • mantém: marca d'água P&B, assinaturas manuscritas, QR vectorial, serial
+// v2.102: FRASE contínua «Certifica-se de que [Nome] concluiu com sucesso o
+//     curso [Curso]» — corpo antigo de 2 linhas extinto.
+// v2.103 (dono):
+//      • CANTOS RICOS — gráficos/setas/símbolos/listras: L duplo + 3 listras
+//        diagonais + losango + seta (chevron) apontando ao centro, por canto
+//      • SELO minúsculo no canto SUPERIOR DIREITO (era grande na banda do meio)
+//      • SECÇÃO DE ASSINATURAS fixa por baixo (única, separada por divisor):
+//        Formador > Carsai Mozambique > Carsai LMS (ordem do dono), com os
+//        CARIMBOS CIRCULARES novos (assets /brand/stamp-*.png) sobre as
+//        assinaturas das duas direcões
 // EN: Modern landscape-A4 certificate PDF: centered logo above the platform
 //     name, vector authenticity seal, thin frame with corner accents, highlighted
 //     course box, translated labels (6 Latin-script languages). Zero dependencies.
@@ -77,27 +81,46 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   }
 
   // ── assets (falha suave — o PDF nunca depende da rede) ──
-  const [rMark, rLogo, rStamp, rTtf] = await Promise.allSettled([
+  // v2.103: carimbos CIRCULARES nos assets (dono: «guardar nos assets, assim
+  // como logo, e preparar as rotas/URLs para pegar carimbo») — /brand/*.png
+  const [rMark, rLogo, rStampMz, rStampLms, rTtf] = await Promise.allSettled([
     loadJpeg('/brand/logo-watermark.jpg', base),
     loadJpeg('/brand/logo-print.jpg', base),
-    loadImageWithAlpha('/logo.png', base, 0.5), // carimbo SEMI-TRANSPARENTE
+    loadImageWithAlpha('/brand/stamp-carsaimz.png', base, 0.75),
+    loadImageWithAlpha('/brand/stamp-lms.png', base, 0.75),
     loadSignatureTtf(base),
   ])
   const markImg = rMark.status === 'fulfilled' ? rMark.value : null
   const logoImg = rLogo.status === 'fulfilled' ? rLogo.value : null
-  const stampImg = rStamp.status === 'fulfilled' ? rStamp.value : null
+  const stampMz = rStampMz.status === 'fulfilled' ? rStampMz.value : null
+  const stampLms = rStampLms.status === 'fulfilled' ? rStampLms.value : null
   const ttf = rTtf.status === 'fulfilled' ? rTtf.value : null
 
-  // ── moldura moderna: linha fina + CANTOS em L ──
+  // ── moldura + ORNAMENTOS de canto (v2.103 — «gráficos/desenhos ou setas,
+  //    símbolos ou listras … que não atrapalhe nada») ──
   ops.push(`${ORANGE_SOFT} RG 0.9 w 16 16 ${W - 32} ${H - 32} re S`)
-  const arm = 34
   const ci = 27 // recuo dos cantos
   const corners: [number, number, number, number][] = [
     [ci, ci, 1, 1], [W - ci, ci, -1, 1], [ci, H - ci, 1, -1], [W - ci, H - ci, -1, -1],
   ]
+  // ponto canónico (lx, ly ≥ 0 a partir do canto) transformado por canto
+  const P = (cx0: number, cy0: number, dx: number, dy: number, lx: number, ly: number) =>
+    `${(cx0 + dx * lx).toFixed(2)} ${(cy0 + dy * ly).toFixed(2)}`
   for (const [cx0, cy0, dx, dy] of corners) {
-    ops.push(`${ORANGE} RG 2.4 w ${cx0} ${cy0} m ${cx0 + dx * arm} ${cy0} l S`)
-    ops.push(`${ORANGE} RG 2.4 w ${cx0} ${cy0} m ${cx0} ${cy0 + dy * arm} l S`)
+    // L externo (armadura)
+    ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 34, 0)} l S`)
+    ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 0, 34)} l S`)
+    // L interno fino
+    ops.push(`${ORANGE_SOFT} RG 0.8 w ${P(cx0, cy0, dx, dy, 6.5, 6.5)} m ${P(cx0, cy0, dx, dy, 24.5, 6.5)} l S`)
+    ops.push(`${ORANGE_SOFT} RG 0.8 w ${P(cx0, cy0, dx, dy, 6.5, 6.5)} m ${P(cx0, cy0, dx, dy, 6.5, 24.5)} l S`)
+    // LISTRAS diagonais — a corda exterior liga as pontas do L
+    ops.push(`${ORANGE} RG 1.2 w ${P(cx0, cy0, dx, dy, 14, 34)} m ${P(cx0, cy0, dx, dy, 34, 14)} l S`)
+    ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 10, 26)} m ${P(cx0, cy0, dx, dy, 26, 10)} l S`)
+    ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 7, 19)} m ${P(cx0, cy0, dx, dy, 19, 7)} l S`)
+    // LOSANGO (símbolo) preenchido
+    ops.push(`${ORANGE} rg ${P(cx0, cy0, dx, dy, 30, 34)} m ${P(cx0, cy0, dx, dy, 34, 30)} l ${P(cx0, cy0, dx, dy, 30, 26)} l ${P(cx0, cy0, dx, dy, 26, 30)} l h f`)
+    // SETA (chevron) apontando ao centro
+    ops.push(`${ORANGE} RG 1.4 w 1 J 1 j ${P(cx0, cy0, dx, dy, 39, 46)} m ${P(cx0, cy0, dx, dy, 48, 48)} l ${P(cx0, cy0, dx, dy, 46, 39)} l S`)
   }
 
   // ── marca d'água (FUNDO — preto e branco, muito clara) ──
@@ -142,32 +165,36 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   if (input.finalGrade != null) extras.push(`${L.finalGrade}: ${String(input.finalGrade).replace('.', dec)}%`)
   if (extras.length) center(W / 2, 336, 9.5, 'F1', extras.join('   ·   '), '0.35 0.35 0.35')
 
-  // ── banda inferior: data+serial | SELO | QR | assinaturas ──
-  text(88, 382, 8, 'F1', L.issuedOn, '0.45 0.45 0.45')
-  text(88, 398, 13, 'F2', input.issuedStr || '-', DARK)
-  text(88, 426, 8, 'F1', L.serial, '0.45 0.45 0.45')
-  text(88, 441, 9, 'F3', input.serial || '')
-
-  // SELO de autenticidade (vectorial) — entre o serial e o QR
-  ops.push(sealOps(258, H - 405, 33, ORANGE_WASH, ORANGE))
+  // ── banda do meio: data+serial | QR (o SELO foi para o canto superior direito) ──
+  text(88, 366, 8, 'F1', L.issuedOn, '0.45 0.45 0.45')
+  text(88, 382, 13, 'F2', input.issuedStr || '-', DARK)
+  text(88, 406, 8, 'F1', L.serial, '0.45 0.45 0.45')
+  text(88, 421, 9, 'F3', input.serial || '')
 
   const QR_PT = 70
-  const qrX = 340 // QR mais à esquerda — as assinaturas precisam da direita
-  const qrTop = 372
+  const qrX = 340 // QR mais à esquerda — a secção de assinaturas ocupa a direita
+  const qrTop = 356
   {
     const m = await qrMatrix(input.verifyUrl)
     ops.push(qrOps(m, qrX, qrTop, QR_PT, y))
   }
-  center(qrX + QR_PT / 2, 457, 7.5, 'F1', L.qrHint, '0.45 0.45 0.45')
+  center(qrX + QR_PT / 2, 441, 7.5, 'F1', L.qrHint, '0.45 0.45 0.45')
 
-  // assinaturas: FORMADOR | DIREÇÃO (nomes em MANUSCRITO) — v2.101: colunas
-  // mais à direita e nome a 17pt (22pt sobrepunha o QR e a moldura)
-  const colL = 588
-  const colR = 750
-  const lineW = 118
-  const nameTop = 396
-  const lineTop = 424
-  const capTop = 438
+  // SELO de autenticidade — MINÚSCULO no canto SUPERIOR DIREITO (v2.103, dono:
+  // «tirar selo ou colocar no canto superior direito (minúsculo)»)
+  ops.push(sealOps(W - 64, H - 124, 16, ORANGE_WASH, ORANGE))
+
+  // ── SECÇÃO DE ASSINATURAS (v2.103): fixa POR BAIXO, única, separada por
+  //    divisor — nada aqui além das assinaturas. Ordem do dono:
+  //    Formador > Carsai Mozambique > Carsai LMS ──
+  ops.push(`${ORANGE_SOFT} RG 0.8 w 88 ${y(470)} m ${(W - 88).toFixed(2)} ${y(470)} l S`)
+  const col1 = 150
+  const col2 = W / 2
+  const col3 = W - 150
+  const lineW = 150
+  const nameTop = 500
+  const lineTop = 528
+  const capTop = 542
   // a fonte manuscrita SÓ existe quando o TTF foi embutido (fallback: bold)
   const FS: 'F5' | 'F2' = ttf ? 'F5' : 'F2'
   const sig = (cx: number, name: string, caption: string) => {
@@ -176,14 +203,20 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(`0.35 0.35 0.35 RG 0.7 w ${(cx - lineW / 2).toFixed(2)} ${y(lineTop)} m ${(cx + lineW / 2).toFixed(2)} ${y(lineTop)} l S`)
     center(cx, capTop, 8.5, 'F1', caption, '0.45 0.45 0.45')
   }
-  sig(colL, input.instructor || '', L.instructor)
-  sig(colR, input.signatoryName || CEO_FALLBACK, input.signatoryRole || L.dgRole)
+  sig(col1, input.instructor || '', L.instructor)
+  sig(col2, CEO_FALLBACK, `${L.dgRole} · Carsai Mozambique`)
+  sig(col3, input.signatoryName || CEO_FALLBACK, `${input.signatoryRole || L.dgRole} · Carsai LMS`)
 
-  // ── carimbo (logo SEMI-TRANSPARENTE sobre a assinatura da direção) ──
-  if (stampImg) {
-    const sh = 84
-    const sw = (sh * stampImg.w) / stampImg.h
-    ops.push(drawImageOp('ImStamp', colR - sw / 2 + 10, 354, sw, sh, y))
+  // ── CARIMBOS CIRCULARES (assets) sobre as duas assinaturas de direcão ──
+  const stampTop = 462
+  const stampH = 72
+  if (stampMz) {
+    const sw = (stampH * stampMz.w) / stampMz.h
+    ops.push(drawImageOp('ImStampMz', col2 - sw / 2 + 26, stampTop, sw, stampH, y))
+  }
+  if (stampLms) {
+    const sw = (stampH * stampLms.w) / stampLms.h
+    ops.push(drawImageOp('ImStampLms', col3 - sw / 2 + 26, stampTop, sw, stampH, y))
   }
 
   // ── rodapé ──
@@ -199,7 +232,8 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const xobj: string[] = []
   if (markImg) xobj.push(`/ImMark ${addJpegObject(builder, markImg)} 0 R`)
   if (logoImg) xobj.push(`/ImLogo ${addJpegObject(builder, logoImg)} 0 R`)
-  if (stampImg) xobj.push(`/ImStamp ${addAlphaImageObject(builder, stampImg)} 0 R`)
+  if (stampMz) xobj.push(`/ImStampMz ${addAlphaImageObject(builder, stampMz)} 0 R`)
+  if (stampLms) xobj.push(`/ImStampLms ${addAlphaImageObject(builder, stampLms)} 0 R`)
   const f1 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
   const f2 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
   const f3 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>')

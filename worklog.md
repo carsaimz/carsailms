@@ -2994,3 +2994,26 @@ Stage Summary:
 - Corpo antigo de 2 linhas e «Concede-se a» extintos; frase traduzida nos 6 idiomas de documento (ordem alemã respeitada) e no fallback HTML ×8 (árabe/chinês incluídos)
 - Caixa do curso desceu 24 pt para dar o ritmo da frase; resto do desenho moderno intacto
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 124
+Agent: Super Z (main)
+Task: v2.103.0 — dono: factura «Carsai Mozambique» em vez de «Carsai LMS» · varredura completa i18n (vi nf.type.message) · selo fora/minúsculo · carimbo circular (secção de carimbos nos assets) · cantos do certificado com desenhos · secção de assinaturas fixa por baixo · adicionar Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS) · imagens enviadas (carsaimz_logo, carsaimz, stamp)
+
+Work Log:
+- FACTURA (dono: «ao invés de ser Carsai LMS, ficou Carsai Mozambique»): o cabeçalho puxava input.orgName (data.org.name da BD = nome do projecto-mãe). Agora o PDF e o cartão HTML imprimem SEMPRE «Carsai LMS» (endereço/NIF continuam das definições); teste novo: variante com orgName='Carsai Mozambique' → papel continua «Carsai LMS»
+- VARREDURA COMPLETA (dono: «faça varredura sempre completa»): auditadas TODAS as famílias dinâmicas contra os dicionários — th.look_* 37/37 ✓, shop.kind_* ✓, lv.* ✓; LACUNAS: nf.type.{message,comment,review,assignment,live} (tipos inseridos em mailer.ts/instructor.tsx), s.archived, lty.{multiple_choice,short_answer} → 8 chaves ×8 idiomas (scripts/insert-i18n-v2103.py; âncora pc.certSavedDevice, SKIP 8/8 na 2.ª); ARMADILHA evitada: 'recovery' é tipo de generateLink do auth (NÃO é notificação) e a 1.ª extração de LOOKS apanhou o array das FONTES — refeita com o bloco exacto; BADGES com fallback humanizado (nfBadge: capitaliza o tipo em vez da chave crua) nos 4 sítios (admin.tsx ×2, student.tsx ×2) — tipos futuros desconhecidos nunca mais mostram a chave
+- CARIMBOS CIRCULARES (dono: «carimbo circular com logo no meio … guardar nos assets … rotas/URLs»): scripts/stamps-v2103.py coze /brand/stamp-lms.png (aro duplo + «CARSAI LMS» topo + «VERIFICADO» fundo + logo C do stamp.png ao centro) e /brand/stamp-carsaimz.png («CARSAI MOZAMBIQUE» + ★★★ + CarsaiMz) — vermelho sólido sobre transparente, texto em arco caractere a caractere (v1 com arcos trocados/espalhados — PIL y cresce para baixo: topo=+90°, rotação tangente θ−90, fundo θ+90); envios do dono tinham 50% de alfa → normalizado para sólido; rotas = assets estáticos /brand/*.png (trocar = substituir ficheiro); NO PDF: loadImageWithAlpha ×2 (alphaScale 0.75) sobre as colunas de direcão (topo 462, 72 pt, +26 pt à direita da linha — carimbo clássico); QA: composição manual em cima do render pdftoppm (node não tem canvas) — assinatura legível por baixo do carimbo
+- CANTOS RICOS (dono: «gráficos/desenhos ou setas, símbolos ou listras … que não atrapalhe nada»): por canto — L externo (2.4w) + L interno fino (0.8w, offset 6.5) + 3 LISTRAS diagonais (a corda exterior liga as pontas do L) + LOSANGO preenchido + SETA (chevron 1.4w 1 J 1 j) apontando ao centro; helper P() transforma offsets canónicos por canto (dx,dy); QA visual: nada colide com logo/títulos/selo
+- SELO MINÚSCULO (dono: «tirar selo ou colocar no canto superior direito (minúsculo)»): roseta saiu da banda do meio (era 258/H−405 r33) → canto superior direito (W−64, H−124, r16); banda data/serial/QR subiu 16 pt; cartão HTML: CertSeal saiu da banda → w-10 absoluto no canto do cabeçalho
+- SECÇÃO DE ASSINATURAS (dono: «fixa por baixo (única, sem junção de mais nada)» + «adicionar Carsai Mozambique, a ordem vai ser Formador > Carsai Mozambique > Carsai LMS»): divisor laranja fino em top 470; TRÊS colunas (150 / W/2 / W−150): Formador | Carimo S. Mpinda «Diretor Geral · Carsai Mozambique» | signatoryRole ou DG «… · Carsai LMS»; nomes manuscritos 17pt, linhas 150pt, legendas 8.5pt; carimbos SÓ sobre as duas direcões; cert-signatures.tsx reescrito (border-top, grid 3 col, carimbos opacity-75)
+- TESTES: test-cert-pdf.mjs — selo antigo EXTINTO (292.98 190.28 m), selo novo (794.85 471.28 m), 4 chevrons, losangos (h f ≥5), divisor, 3 legendas (PT+EN+membro), CEO 2×; test-invoice-pdf.mjs — emissor sempre «Carsai LMS» com org diferente; TODOS verdes; auditoria 2.675 usadas, 0 em falta
+- Verificação: tsc 0; lint EXIT 0 (1 aviso pré-existente); build OK; bump 2.103.0 (versionCode 210300) — 6 pontos; docs 4/4 (âncora v2.102.0, SKIP 4/4 na 2.ª); SEM schema novo
+
+Stage Summary:
+- Factura volta a emitir em nome da PLATAFORMA («Carsai LMS») mesmo que a BD diga outro nome
+- Carimbos circulares oficiais nos assets (rotas /brand/stamp-*.png) com texto em arco — usados no certificado sobre as assinaturas de direcão
+- Secção de assinaturas exclusiva no fundo com TRÊS colunas: Formador > Carsai Mozambique > Carsai LMS (ordem do dono)
+- Cantos do certificado com L duplo + listras + losango + setas; selo minúsculo no canto superior direito
+- i18n: varredura completa fechou as 8 lacunas ×8 idiomas + fallback humanizado — nf.type.message nunca mais aparece cru
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

@@ -1,8 +1,9 @@
-// Teste do gerador de PDF do CERTIFICADO (v2.102.0) — importa o TS directamente
+// Teste do gerador de PDF do CERTIFICADO (v2.103.0) — importa o TS directamente
 // (node 24 type-stripping). Valida: paisagem, fonte manuscrita EMBUTIDA
-// (/FontFile2), marca d'água + LOGO acima do nome (sem banda larga), SELO
-// vectorial (roseta + visto), QR vectorial, NENHUM URL do site, assinaturas
-// (Formador + fallback «Carimo S. Mpinda / Diretor Geral»), FRASE CONTÍNUA
+// (/FontFile2), marca d'água + LOGO acima do nome, ORNAMENTOS de canto
+// (listras/losango/setas — v2.103), SELO minúsculo no canto superior direito,
+// QR vectorial, NENHUM URL do site, SECÇÃO DE ASSINATURAS com 3 colunas
+// (Formador > Carsai Mozambique > Carsai LMS — v2.103), FRASE CONTÍNUA
 // («Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» — v2.102),
 // RÓTULOS TRADUZIDOS (lang: 'en') e pypdf.
 import { writeFileSync } from 'node:fs'
@@ -52,7 +53,7 @@ check(pdf1.includes('/FontFile2'), 'fonte manuscrita EMBUTIDA (/FontFile2 — Da
 check(pdf1.includes('/ImMark'), 'marca d\u2019água presente (ImMark)')
 check(pdf1.includes('/ImLogo'), 'logo do cabeçalho presente (ImLogo)')
 check(!pdf1.includes('/ImBand'), 'banda larga antiga EXTINTA (ImBand removido na v2.101)')
-check(!pdf1.includes('/ImStamp'), 'carimbo ausente em node (sem canvas — no browser é desenhado)')
+check(!pdf1.includes('/ImStampLms') && !pdf1.includes('/ImStampMz'), 'carimbos ausentes em node (sem canvas — no browser são desenhados)')
 check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
 check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595.28)')
 // QR vectorial: muitos rectângulos 're f' no stream de conteúdo
@@ -71,8 +72,18 @@ check(/404\.28 Tm \(Certifica-se de que\)/.test(content), 'frase: «Certifica-se
 check(/343\.28 Tm \(concluiu com sucesso o curso\)/.test(content), 'frase: conector entre o nome e a caixa (y=343.28)')
 check(/295\.28 540 34 re f/.test(content), 'caixa do curso desceu para a posição v2.102 (y=295.28)')
 check(content.includes('(Formador)'), 'assinatura do FORMADOR (legenda)')
+// v2.103: SECÇÃO DE ASSINATURAS — 3 colunas na ordem do dono
+check(content.includes('(Diretor Geral · Carsai Mozambique)'), 'v2.103: coluna Carsai Mozambique (CEO como Diretor Geral)')
+check(content.includes('(Diretor Geral · Carsai LMS)'), 'v2.103: coluna Carsai LMS (fallback do CEO)')
+check((content.match(/\(Carimo S\. Mpinda\)/g) || []).length === 2, 'v2.103: CEO assina as DUAS colunas de direcão (2×)')
+check(content.includes('0.945 0.643 0.373 RG 0.8 w 88 ' + (595.28 - 470).toFixed(2)), 'v2.103: divisor da secção de assinaturas (y=125.28)')
+check((content.match(/1\.4 w 1 J 1 j/g) || []).length >= 4, 'v2.103: SETAS (chevrons) nos 4 cantos')
+check((content.match(/ h f/g) || []).length >= 5, 'v2.103: losangos preenchidos nos 4 cantos (+ roseta do selo)')
+// v2.103: SELO minúsculo no canto superior direito (era 258/H-405 r33)
+check(!content.includes('292.98 190.28 m'), 'v2.103: SELO antigo da banda EXTINTO')
+check(content.includes('794.85 471.28 m'), 'v2.103: SELO minúsculo no canto superior direito (r=16)')
 check(content.includes('(Carimo S. Mpinda)'), 'fallback da direção: CEO «Carimo S. Mpinda»')
-check(content.includes('(Diretor Geral)'), 'cargo do fallback: «Diretor Geral»')
+check(content.includes('Diretor Geral'), 'cargo do fallback: «Diretor Geral»')
 check(content.includes('Carga horária: 12h'), 'carga horária presente')
 check(content.includes('Nota final: 85,5%'), 'nota final presente (com vírgula PT)')
 // v2.101: logo ACIMA do nome (logo cm y=507.28 > baseline do nome 489.28)
@@ -111,10 +122,10 @@ check(contentEn.includes('(Course Completion Certificate)'), 'tradução EN: sub
 check(contentEn.includes('(This is to certify that)'), 'tradução EN: «This is to certify that»')
 check(contentEn.includes('(successfully completed the course)'), 'tradução EN: conector «successfully completed the course»')
 check(!contentEn.includes('(Certifica-se de que)'), 'tradução EN: sem frase PT')
+check(contentEn.includes('(General Director · Carsai Mozambique)'), 'tradução EN: coluna Carsai Mozambique traduzida')
 check(contentEn.includes('(Instructor)'), 'tradução EN: legenda «Instructor»')
 check(contentEn.includes('Final grade: 85.5%'), 'tradução EN: nota com ponto decimal')
 check(!contentEn.includes('(Formador)'), 'tradução EN: sem rótulos PT')
-check(contentEn.includes('(General Director)'), 'tradução EN: cargo do fallback traduzido')
 check(contentEn.includes('(CERTIFICATE)'), 'tradução EN: título «CERTIFICATE»')
 
 // variante TRILHA: sem formador, sem extras — e assinatura da direção explícita
@@ -136,7 +147,7 @@ const pdf2 = buf2.toString('latin1')
 const streams2 = [...pdf2.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 const content2 = streams2.filter((s) => s.includes(' Tj')).pop() || ''
 check(content2.includes('(Ana Secretária)'), 'direção usa o MEMBRO da equipa quando existe')
-check(content2.includes('(Secretária Geral)'), 'cargo do membro visível')
+check(content2.includes('(Secretária Geral · Carsai LMS)'), 'cargo do membro + entidade (Carsai LMS)')
 check(content2.includes('(concluiu com sucesso a trilha de aprendizagem)'), 'trilha: conector da TRILHA (não do curso)')
 check(!content2.includes('(Carga horária'), 'trilha: sem carga horária quando não existe')
 
@@ -149,7 +160,7 @@ for f in ['/home/z/my-project/scripts/.test-cert.pdf', '/home/z/my-project/scrip
     r = PdfReader(f)
     p = r.pages[0]
     t = p.extract_text() or ''
-    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Diretor Geral' in t, 'Certifica-se de que' in t)
+    print(f, len(r.pages), round(float(p.mediabox.width)), round(float(p.mediabox.height)), 'CERTIFICADO' in t, 'João' in t, 'Formador' in t, 'Carsai Mozambique' in t, 'Certifica-se de que' in t)
 EOF`, { encoding: 'utf8' })
   console.log(out.trim())
   const lines = out.trim().split('\n').map((l) => l.split(' '))
@@ -157,7 +168,7 @@ EOF`, { encoding: 'utf8' })
   check(lines.every((l) => l[2] === '842' && l[3] === '595'), 'pypdf: paisagem 842×595')
   check(lines.every((l) => l[4] === 'True'), 'pypdf: título CERTIFICADO extraído')
   check(lines[0][5] === 'True' && lines[0][6] === 'True', 'pypdf: estudante e Formador extraídos (curso)')
-  check(lines[0][7] === 'True', 'pypdf: «Diretor Geral» extraído')
+  check(lines[0][7] === 'True', 'pypdf: «Carsai Mozambique» (coluna de assinatura) extraído')
   check(lines.every((l) => l[8] === 'True'), 'pypdf: frase «Certifica-se de que» extraída em ambas')
 } catch (e) {
   console.log('⚠️ pypdf indisponível — validação estrutural apenas')

@@ -1917,6 +1917,11 @@ export function UserPickList({ users, selected, onChange, heightClass = 'h-56' }
 }
 
 // ─── v2.19: Notificações (admin) — Recebidas | Enviadas | Enviar (e-mail + push) ──
+// v2.103 (dono: «faça varredura sempre completa»): qualquer tipo sem tradução
+// mostra «Mensagem»-estilo (capitalizado) em vez da chave crua nf.type.x
+const nfBadge = (t: (k: string, f?: string) => string, ty: string) =>
+  t(`nf.type.${ty}`, ty.charAt(0).toUpperCase() + ty.slice(1))
+
 export function NotificationsAdmin() {
   const { t } = useI18n()
   const { profile } = useApp()
@@ -2013,7 +2018,7 @@ export function NotificationsAdmin() {
             <div className="space-y-2">
               {sent.map((n) => (
                 <Card key={String(n.id)} className="py-0 cursor-pointer hover:bg-secondary/40 transition-colors" onClick={() => setDetailN(n)} data-testid="notif-sent-row"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
-                  <Badge variant="outline" className="shrink-0">{t(`nf.type.${String(n.type || 'info')}`)}</Badge>
+                  <Badge variant="outline" className="shrink-0">{nfBadge(t, String(n.type || 'info'))}</Badge>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{String(n.title)}</p>
                     <p className="text-xs text-muted-foreground truncate">
@@ -2122,7 +2127,7 @@ export function NotificationsAdmin() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pr-6">
-              {detailN && <Badge variant="outline" className="shrink-0">{t(`nf.type.${String(detailN.type || 'info')}`)}</Badge>}
+              {detailN && <Badge variant="outline" className="shrink-0">{nfBadge(t, String(detailN.type || 'info'))}</Badge>}
               <span className="truncate">{detailN ? String(detailN.title) : ''}</span>
             </DialogTitle>
           </DialogHeader>

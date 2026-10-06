@@ -17,6 +17,9 @@
 
 ## ✅ Completed
 
+### v2.103.0 — 2026-10-06
+- Shipped: invoice issuer fixed to "Carsai LMS" (was pulling the org name from the DB), circular stamps baked into assets from the owner's uploads (stamp-lms + stamp-carsaimz, stamped over the direction signatures), third signature column Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), rich corner ornaments (brackets + stripes + diamonds + chevron arrows), tiny seal in the top-right corner, signatures as a fixed bottom-only section
+- Under the hood: stamps-v2103.py (arc text, rings, alpha normalisation), i18n complete dynamic-key sweep (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + humanized badge fallback (audit 0 missing), tests extended (seal coordinates, chevrons, 3 captions, invoice issuer override)
 ### v2.102.0 — 2026-10-06
 - Shipped: certificate reads as ONE sentence — «Certifica-se de que [Student] concluiu com sucesso o curso [Course]» (owner's wording); old two-line body and "Awarded to" removed; same sentence structure in the HTML fallback card and in all 6 document languages (DE word order respected)
 - Under the hood: doc-labels certifiesThat/completedCourse/completedPath (×6), course box moved down 24 pt, i18n 3 keys ×8 + 3 dead keys removed ×8 (audit 0 missing), cert PDF test extended with sentence + position invariants

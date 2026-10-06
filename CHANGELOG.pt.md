@@ -1,3 +1,21 @@
+## [v2.103.0] — 2026-10-06
+
+### Corrigido
+- **O emissor da factura é sempre «Carsai LMS»** — o cabeçalho da factura puxava o nome da organização da base de dados (que passou a dizer «Carsai Mozambique»); por ordem do dono, a factura é um documento da PLATAFORMA — o emissor ficou fixo em «Carsai LMS» no PDF e no cartão HTML (endereço/NIF continuam das definições; provado por uma variante de teste em que a organização diz «Carsai Mozambique» e o papel continua «Carsai LMS»)
+
+### Adicionado
+- **CARIMBOS CIRCULARES nos assets** — por ordem do dono («carimbo circular com logo no meio … guardar nos assets, assim como logo, e preparar as rotas/URLs para pegar carimbo»): dois assets novos cozidos a partir das imagens enviadas — `/brand/stamp-lms.png` (aro duplo, «CARSAI LMS» no arco superior, «VERIFICADO» no inferior, o «C» ao centro) e `/brand/stamp-carsaimz.png` («CARSAI MOZAMBIQUE» + estrelas + logo CarsaiMz) — vermelho transparente, carimbados sobre as assinaturas de direcão (75 % de alfa no PDF via /SMask, opacity-75 no HTML); trocar um carimbo = substituir o ficheiro nos assets
+- **Terceira assinatura: Carsai Mozambique** — a secção de assinaturas passa a ter TRÊS colunas na ordem do dono: **Formador > Carsai Mozambique > Carsai LMS**; o projecto-mãe assina com o CEO «Carimo S. Mpinda» como «Diretor Geral · Carsai Mozambique»; a coluna da plataforma mantém o director/secretário da equipa (ou o CEO como reserva) como «… · Carsai LMS»
+- **Ornamentos ricos nos cantos** — por ordem do dono («nos cantos, uns gráficos/desenhos ou setas, símbolos ou listras»): cada canto do certificado tem agora L duplo, três listras diagonais (a corda exterior liga as pontas do L), um losango preenchido e uma SETA (chevron) apontando ao centro — tudo vectorial, laranja subtil, nada colide
+
+### Alterado
+- **SELO movido e minúsculo** — a roseta grande saiu da banda do meio e ficou MINÚSCULA no canto SUPERIOR DIREITO (escolha do dono), no PDF (r=16) e no cartão HTML (w-10); a banda data/serial/QR subiu para ocupar o espaço
+- **Assinaturas em secção fixa por baixo** — um divisor separa agora a área de assinaturas no fundo do certificado; NADA mais entra nela (dono: «única, sem junção de mais nada, apenas secção de assinaturas»); o cartão HTML acompanha com secção própria (border-top)
+- **Varredura COMPLETA das chaves dinâmicas do i18n** — o dono viu o badge cru «nf.type.message»; todas as famílias dinâmicas foram auditadas contra os dicionários e as lacunas fechadas ×8 idiomas: `nf.type.message/comment/review/assignment/live` (tipos realmente inseridos pela plataforma), `s.archived`, `lty.multiple_choice/short_answer`; os badges ganharam fallback humanizado — qualquer tipo futuro desconhecido mostra «Mensagem»-estilo em vez da chave crua
+
+### Técnico
+- `scripts/stamps-v2103.py` coze os carimbos circulares (PIL: texto arco caractere a caractere, aros, envios com 50 % de alfa normalizados → vermelho sólido sobre transparente); `certificate-pdf.ts` carrega os dois carimbos com alfa; testes com as coordenadas novas do selo, 4 chevrons, losangos, as 3 legendas de assinatura (PT + EN + membro) e o emissor da factura — todos verdes; auditoria i18n 2.675 usadas, 0 em falta
+
 ## [v2.102.0] — 2026-10-06
 
 ### Alterado

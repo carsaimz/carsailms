@@ -233,9 +233,10 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           {/* cabeçalho: LOGO + organização + número */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <img src="/brand/logo-print.jpg" alt={data.org.name || siteName} className="h-14 w-auto rounded-lg shrink-0" />
+              {/* v2.103 (dono): o emissor é sempre a PLATAFORMA — «Carsai LMS» */}
+              <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto rounded-lg shrink-0" />
               <div>
-                <p className="text-2xl font-extrabold tracking-tight">{data.org.name || siteName}</p>
+                <p className="text-2xl font-extrabold tracking-tight">Carsai LMS</p>
                 {data.org.address && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{data.org.address}</p>}
                 {data.org.nif && <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{t('inv.nif')}: {data.org.nif}</p>}
               </div>
