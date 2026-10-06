@@ -3059,3 +3059,19 @@ Stage Summary:
 - A app VERIFICA atualizações contra a própria plataforma e baixa o APK da última release SEM login GitHub — página /download-app monta o ficheiro no browser do sistema
 - Pipeline completo: push → android-build → Release v$V + APK publicado em partes na BD → /api/app-version anuncia → app oferece «Baixar atualização»
 - Sem schema novo — site_settings (jsonb) reutilizado; secret APP_GITHUB_TOKEN é o único segredo novo
+
+---
+Task ID: 125-c (verificação final em produção)
+Agent: Super Z (main)
+Task: validar o pipeline de atualização da app ponta a ponta
+
+Work Log:
+- health: 2.104.0 live (deploy 8f6d750)
+- /api/app-version → {"version":"2.104.0","apk":"…/download-app","apk_name":"CarsaiLMS-v2.104.0-debug.apk","apk_size":7274550} — lê da BD, zero GitHub
+- android-build 8f6d750: debug APK construído + Publicado na plataforma (4 partes base64); failure final = SÓ «Upload artefactos» (cota de artefactos — conhecida, não crítica); release build skipped (keystore ausente desde sempre)
+- leitura PÚBLICA anon das partes confirmada (PostgREST + anon key do bundle)
+- integridade: 4 partes montadas = 7.274.550 bytes = tamanho declarado; magic PK (APK válido)
+- /download-app no ar (200) — auto-download + botão + instruções
+
+Stage Summary:
+- PIPELINE COMPLETO VERIFICADO EM PRODUÇÃO: push → android build → APK nas partes → /api/app-version anuncia → /download-app monta e entrega
