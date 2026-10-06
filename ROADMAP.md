@@ -22,6 +22,7 @@
 - [x] cap-android-patch.mjs never writes versionCode <= 0 — derives from X.Y.Z or keeps the template's 1
 - [x] windows-build.yml (both jobs): stale hardcoded versions replaced by the same package.json + sanitization logic
 - [x] 6 trigger scenarios + 3 patch scenarios verified locally; site/PWA untouched
+- [x] Artifact quota fixed: 9.7 GB of old artifacts purged, retention 30→7 days, workflows self-clean >24 h before building, release attach runs before upload
 
 ### v2.97.0 — 2026-10-06
 - [x] Push settings (VAPID + generator + FCM keys) moved into the Firebase tab — no longer buried in the Overview tab

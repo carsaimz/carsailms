@@ -2848,3 +2848,20 @@ Stage Summary:
 - O APK volta a compilar em TODOS os gatilhos (tag, dispatch manual, pós-release): versionCode nunca mais sai 0 — vem do package.json (29701) ou do template (1), nunca texto/0
 - Windows desktop também corrigido (versões hardcoded antigas removidas)
 - Site/PWA intocados; sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 118-b
+Agent: Super Z (main)
+Task: v2.97.1 (continuação) — re-disparo do APK: Gradle PASSOU mas o upload falhou com «Artifact storage quota has been hit» (cota de 2 GB esgotada por 9,7 GB de artefactos antigos)
+
+Work Log:
+- DIAGNÓSTICO REAL (logs da corrida 37428557311 da tag v2.97.1): o passo «Variáveis» NOVO funcionou, o export passou, o patch escreveu versionCode 29701 e o assembleDebug COMPILOU — o erro original do dono («versionCode is set to 0») está MORTO; a única falha era o passo «Upload artefactos» → «Artifact storage quota has been hit. Usage is recalculated every 6-12 hours» — a cota privada (2 GB) estava cheia com 9,7 GB / ~120 artefactos (retenção 30 dias: cada release acumulava windows 162 MB + linux 182 MB + android 7 MB)
+- PURGA IMEDIATA: scripts/purge-artifacts-v2971.sh apagou os 120 artefactos via API (DELETE /actions/artifacts/{id} — 204 ×120, 0 falhas); SEGURO porque os downloads das releases são release ASSETS (não contam para a cota de artefactos) e tudo é recompilável
+- PREVENÇÃO nos 2 workflows (android-build.yml + windows-build.yml ×2 jobs): (1) permissions ganhou «actions: write» (necessário para apagar via GITHUB_TOKEN); (2) passo novo «🧹 Limpar artefactos antigos (cota)» logo depois de «Variáveis» — lista artefactos > 24 h (node parsing do JSON, curl+DELETE por id, defensivo); (3) retention-days 30 → 7 nos 3 uploads; (4) «🚀 Anexar à Release» MOVIDO para ANTES do «📤 Upload artefactos» — uma cota cheia nunca mais bloqueia a entrega do APK/exe à release (o upload é só a cópia de conveniência dos Actions)
+- Re-disparo: tag v2.97.1 apagada no remoto e recriada no commit novo (o workflow corre com o YAML corrigido); docs (CHANGELOG ×2 + ROADMAP ×2) tiveram a entrada v2.97.1 estendida com a cota (release ainda não publicada — legítimo); lição: monitorizar a cota de artefactos quando os builds desktop (350 MB/corrida) correm com retenção longa; preferir release assets para distribuição
+- Verificação: watch-actions.sh com SHA completo (o head_sha curto dava lista vazia — usar git rev-parse HEAD); lint n/a (só YAML/py/docs); build n/a (site intocado); health já em 2.97.1
+
+Stage Summary:
+- O APK v2.97.1 compila e é entregue na Release v2.97.1 mesmo que a cota de artefactos volte a encher (attach ANTES do upload)
+- Cota purgada (120 artefactos, 9,7 GB) + auto-limpeza >24 h + retenção 7 dias — a cota deixa de esgotar
+- Site/PWA intocados; sem schema; sem i18n

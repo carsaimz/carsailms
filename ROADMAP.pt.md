@@ -17,6 +17,7 @@
 - [x] cap-android-patch.mjs nunca escreve versionCode <= 0 — deriva da X.Y.Z ou mantém o 1 do template
 - [x] windows-build.yml (os dois jobs): versões hardcoded antigas trocadas pela mesma lógica package.json + sanitização
 - [x] 6 cenários de gatilho + 3 cenários de patch verificados localmente; site/PWA intocado
+- [x] Cota de artefactos corrigida: 9,7 GB de artefactos antigos purgados, retenção 30→7 dias, workflows auto-limpam >24 h antes de compilar, anexar à release corre antes do upload
 
 ### v2.97.0 — 2026-10-06
 - [x] Bloco de push (VAPID + gerador + chaves FCM) movido para a aba Firebase — deixou de estar enterrado na Visão geral

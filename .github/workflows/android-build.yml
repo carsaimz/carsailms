@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # v2.97.1: apagar artefactos antigos (limpeza de cota)
 
 jobs:
   android:
@@ -89,6 +90,26 @@ jobs:
           [ "$VCODE" -ge 1 ] 2>/dev/null || VCODE=10000   # 0 parte o Gradle em configure
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "vcode=$VCODE" >> $GITHUB_OUTPUT
+
+      - name: 🧹 Limpar artefactos antigos (cota) / Cleanup old artifacts (quota)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v2.97.1: a cota de armazenamento de artefactos esgotou (9,7 GB com
+          # retenção de 30 dias) e o upload do APK falhou («Artifact storage
+          # quota has been hit») MESMO com o Gradle a compilar bem. Os artefactos
+          # são DESCARTÁVEIS — as releases mantêm os ficheiros como release
+          # assets, que não contam para a cota — por isso apagamos tudo com
+          # mais de 24 h antes de compilar (retenção nova: 7 dias).
+          curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-24*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
+            | while read -r id; do
+                [ -n "$id" ] || continue
+                curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
+                  "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id" -o /dev/null \
+                  && echo "🧹 apagado $id"
+              done
 
       - name: Instalar dependências / Install deps
         run: npm install --no-audit --no-fund
@@ -145,20 +166,20 @@ jobs:
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: echo "⚠️ Builds release/AAB ignorados — configure os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (workflow 'android-keystore' ajuda a gerar). / Release/AAB builds skipped — configure ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (the 'android-keystore' workflow helps generate them)." >> $GITHUB_STEP_SUMMARY
 
-      - name: 📤 Upload artefactos / Upload artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: carsai-lms-android-v${{ steps.vars.outputs.version }}
-          path: output/*
-          retention-days: 30
-          if-no-files-found: warn
-
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.vars.outputs.version }}
           files: output/*
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: carsai-lms-android-v${{ steps.vars.outputs.version }}
+          path: output/*
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Resumo / Summary
         run: |

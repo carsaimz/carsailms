@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # v2.97.1: apagar artefactos antigos (limpeza de cota)
 
 jobs:
   windows:
@@ -68,6 +69,24 @@ jobs:
           if [ "$VERSION" = "0.0.0" ]; then VERSION="$PKG_VERSION"; fi
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="1.0.0"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: 🧹 Limpar artefactos antigos (cota) / Cleanup old artifacts (quota)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v2.97.1: cota de artefactos esgotou (9,7 GB, retenção 30 dias) — os
+          # artefactos são descartáveis (as releases mantêm os ficheiros como
+          # release assets, que não contam para a cota); apagar os > 24 h.
+          curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-24*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
+            | while read -r id; do
+                [ -n "$id" ] || continue
+                curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
+                  "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id" -o /dev/null \
+                  && echo "🧹 apagado $id"
+              done
 
       - name: Alinhar versão com a tag / Align version with tag
         shell: bash
@@ -106,20 +125,20 @@ jobs:
             npx electron-builder --win nsis portable --publish never
           fi
 
-      - name: 📤 Upload artefactos / Upload artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: carsai-lms-windows-v${{ steps.vars.outputs.version }}
-          path: desktop/dist/*.exe
-          retention-days: 30
-          if-no-files-found: warn
-
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.vars.outputs.version }}
           files: desktop/dist/*.exe
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: carsai-lms-windows-v${{ steps.vars.outputs.version }}
+          path: desktop/dist/*.exe
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Resumo / Summary
         shell: bash
@@ -166,6 +185,23 @@ jobs:
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="1.0.0"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: 🧹 Limpar artefactos antigos (cota) / Cleanup old artifacts (quota)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v2.97.1: cota de artefactos esgotou (9,7 GB, retenção 30 dias) — os
+          # artefactos são descartáveis (as releases mantêm os ficheiros como
+          # release assets, que não contam para a cota); apagar os > 24 h.
+          curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-24*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
+            | while read -r id; do
+                [ -n "$id" ] || continue
+                curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
+                  "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id" -o /dev/null \
+                  && echo "🧹 apagado $id"
+              done
+
       - name: Alinhar versão com a tag / Align version with tag
         run: |
           cd desktop
@@ -187,16 +223,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --linux AppImage deb --publish never
 
-      - name: 📤 Upload artefactos / Upload artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: carsai-lms-linux-v${{ steps.vars.outputs.version }}
-          path: |
-            desktop/dist/*.AppImage
-            desktop/dist/*.deb
-          retention-days: 30
-          if-no-files-found: warn
-
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
@@ -205,6 +231,16 @@ jobs:
           files: |
             desktop/dist/*.AppImage
             desktop/dist/*.deb
+
+      - name: 📤 Upload artefactos / Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: carsai-lms-linux-v${{ steps.vars.outputs.version }}
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Resumo / Summary
         run: |
