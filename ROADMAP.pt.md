@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.97.1 — 2026-10-06
+- [x] Workflow do APK: versão sempre do package.json + sanitização X.Y.Z obrigatória + versionCode garantido positivo (o erro «versionCode is set to 0» do Gradle morreu)
+- [x] cap-android-patch.mjs nunca escreve versionCode <= 0 — deriva da X.Y.Z ou mantém o 1 do template
+- [x] windows-build.yml (os dois jobs): versões hardcoded antigas trocadas pela mesma lógica package.json + sanitização
+- [x] 6 cenários de gatilho + 3 cenários de patch verificados localmente; site/PWA intocado
+
 ### v2.97.0 — 2026-10-06
 - [x] Bloco de push (VAPID + gerador + chaves FCM) movido para a aba Firebase — deixou de estar enterrado na Visão geral
 - [x] FCM HTTP v1 via JSON de conta de serviço (JWT RS256 no próprio servidor + cache do token OAuth2) — o caminho actual para projectos Firebase novos; chave legada rebaixada a fallback

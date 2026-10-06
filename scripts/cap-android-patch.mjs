@@ -211,17 +211,29 @@ if (existsSync(gsSrc)) {
 }
 
 // ── 3. versão no build.gradle ────────────────────────────────────────────────
+// v2.97.1: defesa em profundidade — o Gradle REJEITA versionCode 0 em configure
+// («should be a positive integer»). Só escrevemos versionCode quando é inteiro
+// POSITIVO; se CAP_VERSION_CODE vier vazio/0 (corrida em branch / clone raso),
+// derivamos da versão X.Y.Z (major*10000+minor*100+patch, igual ao workflow);
+// se nem isso houver, mantém-se o 1 do template — NUNCA 0.
 const gradlePath = path.join(AND, 'app', 'build.gradle')
 let gradle = readFileSync(gradlePath, 'utf8')
 if (version && /^\d+\.\d+\.\d+$/.test(version)) {
   gradle = gradle.replace(/versionName "[^"]*"/, `versionName "${version}"`)
   if (!gradle.includes(`versionName "${version}"`)) console.warn('⚠️ versionName não encontrado no template')
 }
-if (vcode && /^\d+$/.test(vcode)) {
-  gradle = gradle.replace(/versionCode \d+/, `versionCode ${vcode}`)
+let vcodeFinal = /^\d+$/.test(vcode) ? parseInt(vcode, 10) : 0
+if ((!vcodeFinal || vcodeFinal < 1) && version && /^\d+\.\d+\.\d+$/.test(version)) {
+  const [maj, min, pat] = version.split('.').map(Number)
+  vcodeFinal = maj * 10000 + min * 100 + pat
+}
+if (vcodeFinal > 0) {
+  gradle = gradle.replace(/versionCode \d+/, `versionCode ${vcodeFinal}`)
+} else {
+  console.warn('⚠️ CAP_VERSION_CODE inválido/ausente e versão X.Y.Z não derivável — mantém versionCode 1 do template (0 seria rejeitado pelo Gradle)')
 }
 writeFileSync(gradlePath, gradle)
-done.push(`version ${version || '(mantém)'}+${vcode || '(mantém)'}`)
+done.push(`version ${version || '(mantém)'}+${vcodeFinal > 0 ? vcodeFinal : 'template 1'}`)
 
 // ── 4. assinatura release (opcional) ─────────────────────────────────────────
 if (process.env.CARSAI_SIGNING === '1') {

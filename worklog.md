@@ -2829,3 +2829,22 @@ Stage Summary:
 - O «push não configurado» do painel agora respeita VAPID/conta de serviço; ordem de envio v1 → legado
 - Explicado ao dono: google-services.json = receber; servidor envia com VAPID + conta de serviço (campos prontos na aba Firebase)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 118
+Agent: Super Z (main)
+Task: v2.97.1 — dono colou erro do Gradle no APK: «A problem occurred configuring project ':app'. > android.defaultConfig.versionCode is set to 0, but it should be a positive integer.»
+
+Work Log:
+- CAUSA RAIZ (não era código da app): o passo «Variáveis» do android-build.yml só produzia versão correcta quando o gatilho era TAG (refs/tags/v*). Em corridas em BRANCH — «Run workflow» manual (workflow_dispatch) ou workflow_run logo após o release — o GITHUB_REF_NAME era «main» e o awk antigo (`$1*10000+$2*100+$3`) converte TEXTO em 0; e no caminho workflow_run o `git describe` falha no checkout raso (actions/checkout default fetch-depth=1, tags de ancestrais inalcançáveis) → fallback «0.0.0» → vcode 0. O CAP_VERSION_CODE=0 passava no regex /^\d+$/ do cap-android-patch.mjs e escrevia LITERALMENTE «versionCode 0» no build.gradle — o Gradle recusa em configure («should be a positive integer»)
+- FIX Camada 1 (android-build.yml): PKG_VERSION lido do package.json (fonte da verdade sincronizada pelo bump-version.mjs); tag só usada quando o ref É tag; sanitização X.Y.Z obrigatória (2 greps + rejeição explícita de «0.0.0»); VCODE calculado com node e GARANTIDO ≥ 1 (fallback 10000); comentário explica a aritmética do bug
+- FIX Camada 2 (cap-android-patch.mjs, defesa em profundidade): NUNCA escreve versionCode ≤ 0 — se CAP_VERSION_CODE vier vazio/0, deriva da versão X.Y.Z (major*10000+minor*100+patch); se nem isso houver, mantém o 1 do template com aviso honesto; o resumo «version x+y» deixa de poder mascarar um 0
+- FIX bónus (windows-build.yml, os 2 jobs): mesma doença — versões HARDCODED antigas no ramo else («2.27.0»/«2.84.0») e fallback 0.0.0 → mesmo tratamento package.json + sanitização (os artefactos do desktop também não levam versão errada)
+- VERIFICAÇÃO LOCAL REAL: scripts/test-vcode-v2971.sh simula 6 gatilhos (dispatch em branch «main», workflow_run com describe a falhar, 0.0.0 a chegar mesmo assim, workflow_run com tag 2.97.0, push de tag v2.97.1, ref vazia) — 6/6 produzem versão válida + vcode positivo (ex.: 2.97.1→29701, 2.97.0→29700); patch exercitado com fixture android/app/build.gradle em 3 cenários (vcode=0 → deriva 29701; vazio → mantém template 1 + aviso; normal → 29701); fixture apagado (/android/ está no .gitignore)
+- Lições: (1) gatilhos workflow_dispatch/workflow_run correm em BRANCH — GITHUB_REF_NAME NÃO é uma tag; qualquer lógica de versão tem de ter fonte própria (package.json); (2) awk converte texto em 0 silenciosamente («main»*10000=0) — preferir node para aritmética de versão; (3) sanitizar SEMPRE saída de git describe em clones rasos; (4) a Camada 2 (patch defensivo) garante que nem um regresso do bug da Camada 1 parte o build
+- Verificação: lint EXIT 0 (4 avisos = baseline); npm run build OK pós-bump (/firebase-messaging-sw.js continua ƒ dinâmica); docs script 2.ª corrida SKIPa 4/4; bump 2.97.1 (versionCode 29701) via bump-version.mjs — 6 pontos; SEM schema novo; SEM i18n novo (sem UI alterada)
+
+Stage Summary:
+- O APK volta a compilar em TODOS os gatilhos (tag, dispatch manual, pós-release): versionCode nunca mais sai 0 — vem do package.json (29701) ou do template (1), nunca texto/0
+- Windows desktop também corrigido (versões hardcoded antigas removidas)
+- Site/PWA intocados; sem schema novo — «Reparar schema» NÃO é preciso nesta release

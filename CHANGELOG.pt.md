@@ -1,3 +1,12 @@
+## [v2.97.1] — 2026-10-06
+
+### Corrigido
+- WORKFLOW DO APK CORRIGIDO — o dono colou o erro do Gradle «android.defaultConfig.versionCode is set to 0, but it should be a positive integer»: quando o android-build corre numa BRANCH («Run workflow» manual ou logo a seguir ao workflow release), o GITHUB_REF_NAME era o nome da branch («main») e o awk antigo convertia texto em 0, ou o `git describe` falhava no checkout raso (fetch-depth=1) → 0.0.0 → CAP_VERSION_CODE=0 → o patch escrevia versionCode 0 → o Gradle recusa em configure. AGORA: a versão vem sempre do package.json (mantido em sincronia pelo bump-version.mjs), a tag só é usada quando o ref É uma tag, sanitização X.Y.Z obrigatória (um 0.0.0 perdido também é rejeitado) e o versionCode é calculado com node e garantido >= 1 (fallback 10000)
+- Defesa em profundidade no cap-android-patch.mjs: NUNCA escreve versionCode <= 0 — se o CAP_VERSION_CODE chegar vazio/0, deriva o código da versão X.Y.Z (major*10000+minor*100+patch, a mesma fórmula do workflow), e se nem isso existir mantém o versionCode 1 do template com um aviso honesto (0 partia o configure do Gradle)
+- windows-build.yml (os dois jobs) tinha a mesma doença — versões hardcoded antigas 2.27.0/2.84.0 no ramo else e o fallback 0.0.0: agora recebe o mesmo tratamento package.json + sanitização, para os artefactos do desktop nunca levarem versão errada
+- Verificado localmente: 6 cenários de gatilho simulados (dispatch em branch, workflow_run com describe a falhar, 0.0.0 a chegar mesmo assim, push de tag, ref vazia) — todos produzem versão válida + versionCode positivo; o script de patch foi exercitado com 3 cenários (vcode=0 deriva, vazio mantém template, caminho normal)
+- Sem alterações no código da app, sem schema, sem i18n — o site/PWA fica intocado
+
 ## [v2.97.0] — 2026-10-06
 
 ### Adicionado / Melhorado

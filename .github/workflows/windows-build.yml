@@ -50,16 +50,23 @@ jobs:
         shell: bash
         run: |
           git fetch --tags --force 2>/dev/null || true
+          # v2.97.1: fonte da verdade = package.json (bump-version.mjs); a versão
+          # hardcoded 2.27.0 e o fallback 0.0.0 do git describe (falha no clone
+          # raso) davam artefactos com versão errada/vazia — sanitizar sempre.
+          PKG_VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "1.0.0")
           if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "$PKG_VERSION")
             echo "attach=true" >> $GITHUB_OUTPUT
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
           else
-            VERSION="2.27.0"
+            VERSION="$PKG_VERSION"   # workflow_dispatch em branch: NUNCA o nome da branch
             echo "attach=false" >> $GITHUB_OUTPUT
           fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="$PKG_VERSION"
+          if [ "$VERSION" = "0.0.0" ]; then VERSION="$PKG_VERSION"; fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="1.0.0"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Alinhar versão com a tag / Align version with tag
@@ -141,16 +148,22 @@ jobs:
         id: vars
         run: |
           git fetch --tags --force 2>/dev/null || true
+          # v2.97.1: fonte da verdade = package.json; a versão hardcoded 2.84.0
+          # e o fallback 0.0.0 davam artefactos com versão errada — sanitizar.
+          PKG_VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "1.0.0")
           if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "$PKG_VERSION")
             echo "attach=true" >> $GITHUB_OUTPUT
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
           else
-            VERSION="2.84.0"
+            VERSION="$PKG_VERSION"   # workflow_dispatch em branch: NUNCA o nome da branch
             echo "attach=false" >> $GITHUB_OUTPUT
           fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="$PKG_VERSION"
+          if [ "$VERSION" = "0.0.0" ]; then VERSION="$PKG_VERSION"; fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="1.0.0"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Alinhar versão com a tag / Align version with tag

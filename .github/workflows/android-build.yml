@@ -59,19 +59,36 @@ jobs:
         id: vars
         run: |
           git fetch --tags --force 2>/dev/null || true
+          # v2.97.1: versão SEMPRE validada — a fonte da verdade é o package.json
+          # (o bump-version.mjs mantém-no sincronizado). O erro «android.defaultConfig
+          # .versionCode is set to 0» acontecia quando o workflow corria em BRANCH
+          # (workflow_dispatch/workflow_run): GITHUB_REF_NAME era «main» e o awk
+          # convertia texto em 0, ou o git describe falhava no clone raso
+          # (fetch-depth=1) → 0.0.0 → versionCode 0 → o Gradle recusa em configure
+          # («should be a positive integer»). Agora: tag → versão da tag; senão
+          # package.json; sanitização X.Y.Z obrigatória; versionCode garantido ≥ 1.
+          PKG_VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "1.0.0")
           if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
             # disparado pelo workflow 'release': usa a última tag criada / triggered by 'release': use latest tag
-            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+            VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "$PKG_VERSION")
             echo "attach=true" >> $GITHUB_OUTPUT
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
           else
-            VERSION="${GITHUB_REF_NAME#v}"
+            # workflow_dispatch em branch: NUNCA usar o nome da branch como versão
+            VERSION="$PKG_VERSION"
             echo "attach=false" >> $GITHUB_OUTPUT
           fi
+          # sanitização: só aceita X.Y.Z — fallback package.json → 1.0.0;
+          # 0.0.0 (describe sem tags alcançáveis) também é rejeitado
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="$PKG_VERSION"
+          if [ "$VERSION" = "0.0.0" ]; then VERSION="$PKG_VERSION"; fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || VERSION="1.0.0"
+          VCODE=$(node -e "const [a,b,c]='$VERSION'.split('.').map(Number); console.log(a*10000+b*100+c)")
+          [ "$VCODE" -ge 1 ] 2>/dev/null || VCODE=10000   # 0 parte o Gradle em configure
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "vcode=$(echo $VERSION | awk -F. '{print $1*10000+$2*100+$3}')" >> $GITHUB_OUTPUT
+          echo "vcode=$VCODE" >> $GITHUB_OUTPUT
 
       - name: Instalar dependências / Install deps
         run: npm install --no-audit --no-fund
