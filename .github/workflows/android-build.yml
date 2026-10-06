@@ -191,6 +191,48 @@ jobs:
           make_latest: true
           files: output/*
 
+      - name: 📱 Publicar APK na plataforma (atualização na app) / Publish APK to platform
+        if: steps.vars.outputs.attach == 'true'
+        env:
+          APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
+          UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
+          APP_VERSION: ${{ steps.vars.outputs.version }}
+        run: |
+          # v2.104: o repositório é PRIVADO — o APK da release não abre num browser
+          # sem login. Publicamos o APK NA PRÓPRIA PLATAFORMA (site_settings, em
+          # partes base64; leitura pública) para a verificação de atualização da
+          # app oferecer o download directo. Autenticação: token GitHub com acesso
+          # ao repo (validado pela rota contra a API do GitHub).
+          if [ -z "$APP_GH_TOKEN" ]; then
+            echo "::warning::APP_GITHUB_TOKEN ausente — publicação do APK na plataforma ignorada."
+            exit 0
+          fi
+          F=$(ls output/*-release.apk 2>/dev/null | head -1)
+          [ -n "$F" ] || F=$(ls output/*-debug.apk 2>/dev/null | head -1)
+          if [ -z "$F" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
+          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
+          python3 - "$F" <<'PY'
+          import base64, json, os, sys, urllib.request
+          path = sys.argv[1]
+          raw = open(path, 'rb').read()
+          b64 = base64.b64encode(raw).decode()
+          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
+          chunk = -(-len(b64) // n)
+          filename = os.path.basename(path)
+          for i in range(n):
+              body = json.dumps({'version': os.environ['APP_VERSION'], 'filename': filename,
+                                 'size': len(raw), 'part': i + 1, 'parts': n,
+                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
+              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                           headers={'Content-Type': 'application/json',
+                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                           method='POST')
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  out = r.read().decode()[:120]
+              print(f'parte {i + 1}/{n} -> HTTP {r.status} {out}')
+          print('APK publicado na plataforma — /api/app-version já o anuncia.')
+          PY
+
       - name: 📤 Upload artefactos / Upload artifacts
         uses: actions/upload-artifact@v7
         with:

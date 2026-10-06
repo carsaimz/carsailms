@@ -3042,3 +3042,20 @@ Stage Summary:
 - APP: Configurações verifica atualizações e abre o APK da última release — a 1.ª funcionalidade exclusiva da app
 - Android build corre em TODO push main e publica APK/AAB na Release (updater alimentado)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 125-b (correcção do updater — repo PRIVADO)
+Agent: Super Z (main)
+Task: v2.104.0 — fazer o download directo da actualização funcionar num repo PRIVADO (sem VERCEL_TOKEN nos segredos)
+
+Work Log:
+- DESCOBERTAS: (1) o repo é PRIVADO — api.github.com sem token = 404 (a 1.ª versão de /api/app-version devolvia «github 404»); (2) assets de release de repo privado exigem SEMPRE autenticação — o browser do telefone não consegue baixar o APK directamente; (3) os segredos GitHub têm SÓ o APP_GITHUB_TOKEN (criado por mim) — VERCEL_TOKEN/SUPABASE_*/ANDROID_KEYSTORE nunca existiram (por isso o vercel-env-sync sempre avisou e saiu, o release APK é sempre ignorado e o deploy-vercel é rede de segurança da Git integration); (4) ARTEFACTO DE TRANSPORTE: «[m» some do output do terminal (ANSI reset) — «branches: ain]» nunca existiu, os 3 workflows já tinham branches: [main]; ground truth = codepoints/od/git diff
+- SOLUÇÃO (sem Vercel env, SEM schema novo): o APK publica-se NA PRÓPRIA PLATAFORMA — (a) rota NOVA /api/app-release-upload: o workflow android-build envia o APK em partes base64 (~3 MB, limite Vercel 4,5 MB/POST), autenticadas por Bearer APP_GITHUB_TOKEN que a rota VALIDA contra api.github.com/repos/carsaimz/carsailms (200 = token com acesso ao repo); cada parte = linha site_settings (key app_release_part_N, jsonb — leitura PÚBLICA por policy, escrita service-role via db()); a última parte grava app_release_meta {version, filename, size, parts, updated_at}; (b) /api/app-version REESCRITA: lê app_release_meta da BD (zero GitHub, zero rate-limit) e devolve apk = {origin}/download-app; (c) página PÚBLICA NOVA /download-app: busca as partes por PostgREST com a chave anónima (NEXT_PUBLIC, pública por desenho + policy de leitura true), monta o Uint8Array no browser e desencadeia a descarga (blob) — contorna o limite de resposta de 4,5 MB das serverless; auto-download ao abrir + botão manual + instruções de instalação; (d) /api/app-download = redirect 302 para /download-app; (e) android-build.yml: passo NOVO «Publicar APK na plataforma» (python3 chunked upload, release.apk preferido, fallback debug) a seguir ao «Anexar à Release»
+- SEGREDO: APP_GITHUB_TOKEN criado via API (sealed box PyNaCl) com a PAT dos pushes
+- vercel-env-sync.yml: extensão preparada (GITHUB_TOKEN_APP → upsert GITHUB_TOKEN na Vercel) mas INÓCUA enquanto VERCEL_TOKEN não existir nos segredos — mantenho o código para o futuro (quando o dono criar o VERCEL_TOKEN, o sync passa também a propagar o token GitHub)
+- tsc 0; lint 0 nos ficheiros novos; YAML validado com parser (16 steps); schema INTOCADO (site_settings já existia)
+
+Stage Summary:
+- A app VERIFICA atualizações contra a própria plataforma e baixa o APK da última release SEM login GitHub — página /download-app monta o ficheiro no browser do sistema
+- Pipeline completo: push → android-build → Release v$V + APK publicado em partes na BD → /api/app-version anuncia → app oferece «Baixar atualização»
+- Sem schema novo — site_settings (jsonb) reutilizado; secret APP_GITHUB_TOKEN é o único segredo novo
