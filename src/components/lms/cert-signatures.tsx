@@ -22,16 +22,44 @@ const MOTIF_ICON: Record<CertMotif, ComponentType<{ className?: string }>> = {
   briefcase: Briefcase, palette: Palette, route: Route, laurel: Award,
 }
 
+// v2.105: estrelinha de 4 pontas (mesma forma dos «rabiscos» do PDF)
+function Sparkle({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" />
+    </svg>
+  )
+}
+
 /** Fundo dinâmico do cartão HTML: grelha de pontos + ícone da categoria
- *  espelhado nas laterais (tudo MUITO suave — nunca atrapalha a leitura). */
+ *  espelhado nas laterais (tudo MUITO suave — nunca atrapalha a leitura).
+ *  v2.105: ícones principais um pouco MENORES (w-20 → w-16) + MAIS ícones
+ *  pequenos e rabiscos espalhados por diferentes lados (pedido do dono). */
 export function CertCategoryBackground({ category, kind }: { category?: string | null; kind: 'course' | 'path' }) {
   const Icon = MOTIF_ICON[certMotifFor(category, kind)]
   return (
     <>
       <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{ backgroundImage: 'radial-gradient(circle, rgba(234,88,12,0.07) 1px, transparent 1.5px)', backgroundSize: '24px 24px' }} />
-      <Icon aria-hidden className="pointer-events-none absolute left-[5%] top-[38%] w-20 h-20 text-orange-400/20" />
-      <Icon aria-hidden className="pointer-events-none absolute right-[5%] top-[38%] w-20 h-20 text-orange-400/20 -scale-x-100" />
+      {/* medalhões principais — flanqueiam o meio (agora w-16) */}
+      <Icon aria-hidden className="pointer-events-none absolute left-[5%] top-[38%] w-16 h-16 text-orange-400/20" />
+      <Icon aria-hidden className="pointer-events-none absolute right-[5%] top-[38%] w-16 h-16 text-orange-400/20 -scale-x-100" />
+      {/* medalhões pequenos aninhados nas laterais (meia-altura) */}
+      <Icon aria-hidden className="pointer-events-none absolute left-[2.5%] top-[48%] w-7 h-7 text-orange-300/15" />
+      <Icon aria-hidden className="pointer-events-none absolute right-[2.5%] top-[48%] w-7 h-7 text-orange-300/15 -scale-x-100" />
+      {/* estrelinhas + losangos espalhados (paridade com o PDF) */}
+      <Sparkle className="pointer-events-none absolute left-[6%] top-[31%] w-3 h-3 text-orange-300/25" />
+      <Sparkle className="pointer-events-none absolute right-[6%] top-[31%] w-3 h-3 text-orange-300/25" />
+      <Sparkle className="pointer-events-none absolute left-[6%] top-[71%] w-3 h-3 text-orange-300/25" />
+      <Sparkle className="pointer-events-none absolute right-[6%] top-[71%] w-3 h-3 text-orange-300/25" />
+      <Sparkle className="pointer-events-none absolute left-[13%] top-[74%] w-2 h-2 text-orange-300/20" />
+      <Sparkle className="pointer-events-none absolute right-[13%] top-[74%] w-2 h-2 text-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute left-[9%] top-[34%] w-2 h-2 rotate-45 bg-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute right-[9%] top-[34%] w-2 h-2 rotate-45 bg-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute left-[9%] top-[67%] w-2 h-2 rotate-45 bg-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute right-[9%] top-[67%] w-2 h-2 rotate-45 bg-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute left-[16%] top-[8%] w-1.5 h-1.5 rotate-45 bg-orange-300/20" />
+      <span aria-hidden className="pointer-events-none absolute right-[16%] top-[8%] w-1.5 h-1.5 rotate-45 bg-orange-300/20" />
     </>
   )
 }

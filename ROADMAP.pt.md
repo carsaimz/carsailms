@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.105.0 — 2026-10-07
+- **Feito** — badge do herói removido; animações de scroll em direções diferentes (rápidas — só GPU); herói com desenhos e ícones espalhados; certificado com medalhões pequenos nos guilhochés + rabiscos; chave `h.badge` removida ×8.
+- **Próximo** — transições entre páginas; parallax suave no herói; mais variações de motivos.
+
 ### v2.104.0 — 2026-10-07
 
 **Certificado nível 2 + a 1.ª funcionalidade SÓ na app** — o dono: «Ficou ANIMAL, gostei».

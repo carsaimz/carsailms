@@ -1,3 +1,24 @@
+## [v2.105.0] — 2026-10-07
+
+### Landing & animações
+- **Badge do herói removido** — «🇲🇿 Plataforma de formação online de Moçambique» saiu do topo da página inicial (pedido do dono); chave morta `h.badge` eliminada dos 8 idiomas.
+- **Animações de scroll** — novo componente `Reveal` (IO partilhado único): os textos aparecem ao entrar no ecrã e desaparecem ao sair, em DIREÇÕES diferentes (esquerda/direita/cima/baixo/zoom), com escadinha de atrasos no herói.
+- Aplicado no herói (logo ↓, título ←, subtítulo →, CTAs ↑), estatísticas, cursos em destaque, posts, «Porquê», CTA final, e nas páginas Cursos, Blog e Sobre (hero, missão/visão/valores, estatísticas, 6 razões, CTA).
+- **Desempenho guardado** — só `transform`+`opacity` (GPU), UM IntersectionObserver para todo o site, durações ≤550 ms, `prefers-reduced-motion` desliga tudo.
+
+### Herói mais rico
+- Desenhos espalhados por diferentes lados/lugares: grelhas de pontos, círculos concêntricos (guilhoché leve), rabiscos ondulados, estrelinhas de 4 pontas e cruzinhas.
+- Ícones de categorias (GraduationCap, Code2, Palette, Briefcase, Monitor, BookOpen, Trophy, Globe) em flutuação lenta, tamanho REDUZIDO (w-4/w-5), discretos e `pointer-events-none`.
+
+### Certificado (PDF + HTML)
+- **Mais ícones, menores e espalhados** — 2 medalhões pequenos (r=13, escala ½ via matriz `cm`) ANINHADOS no centro dos arcos guilhoché das laterais, com o MESMO motivo dinâmico da categoria.
+- **Rabiscos novos** — 8 estrelinhas/losangos espelhados nos vazios laterais (topo 52/190/206/418/432/452), nos tons claríssimos de fundo; zero colisões (QA visual pdftoppm em curso e trilha).
+- Fallback HTML em paridade: medalhões principais w-20→w-16, medalhões pequenos laterais, 6 estrelinhas + 6 losangos espelhados.
+
+### Verificação
+- test-cert-pdf.mjs +8 checks v2.105 (matriz ½ ×2, medalhões pequenos 57.00/810.89, rabiscos em 4 eixos) — todos verdes; invoice 21/21 intacto.
+- i18n: 2.682 usadas, 0 em falta; tsc 0; eslint 0 erros (1 aviso pré-existente); build OK. Android build dispara em TODO push (v2.104).
+
 ## [v2.104.0] — 2026-10-07
 
 Owner's verdict on the certificate: «Ficou ANIMAL, gostei» — and the next level: richer background, more formal wording, restricted printing and the first feature EXCLUSIVE to the installed app.

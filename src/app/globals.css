@@ -555,6 +555,40 @@ pre {
   [style*="carsai-marquee"] { animation: none !important; flex-wrap: wrap; }
 }
 
+/* ═════════════════════════════════════════════════════════════
+   v2.105 — Revelar/ESCONDER ao rolar (pedido do dono: «animações de
+   texto aparecendo/desaparecendo, em direções diferentes, ao dar scroll»)
+   • data-reveal = direção de onde o elemento CHEGA
+   • data-visible = presente quando no ecrã (Reveal.jsx controla)
+   • SÓ transform+opacity → compositado na GPU, não deixa o site lento
+   • respeita prefers-reduced-motion
+   ═════════════════════════════════════════════════════════════ */
+[data-reveal] {
+  opacity: 0;
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal='up'] { transform: translateY(36px); }
+[data-reveal='down'] { transform: translateY(-36px); }
+[data-reveal='left'] { transform: translateX(-44px); }
+[data-reveal='right'] { transform: translateX(44px); }
+[data-reveal='zoom'] { transform: scale(0.93); }
+[data-reveal][data-visible] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* v2.105 — flutuação LENTA dos ícones decorativos do herói (só transform) */
+@keyframes carsai-float-y {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(2.5deg); }
+}
+.carsai-float { animation: carsai-float-y 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .carsai-float { animation: none !important; }
+}
+
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
    #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
    v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-

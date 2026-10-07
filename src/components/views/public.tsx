@@ -6,7 +6,10 @@ import {
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
+  Code2, Palette, Briefcase, Monitor,
 } from 'lucide-react'
+// v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do dono)
+import { Reveal, FloatIcon } from '@/components/lms/reveal'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
@@ -71,12 +74,53 @@ export function HomePage() {
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
         <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
+        {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
+            categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
+            pointer-events-none e só transform/opacity — não torna o site lento. */}
+        <div className="absolute inset-0 pointer-events-none" aria-hidden>
+          {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
+          <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
+            style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
+          <div className="absolute bottom-12 left-[4%] w-44 h-28 opacity-15 hidden sm:block"
+            style={{ backgroundImage: 'radial-gradient(circle, #fda4af 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
+          {/* círculos concêntricos (guilhoché leve) — meio direito */}
+          <svg className="absolute -right-8 top-1/3 w-36 h-36 text-orange-400/20 hidden sm:block" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+            <circle cx="50" cy="50" r="46" strokeWidth="0.8" />
+            <circle cx="50" cy="50" r="36" strokeWidth="0.6" />
+            <circle cx="50" cy="50" r="26" strokeWidth="0.5" />
+          </svg>
+          {/* rabisco ondulado — inferior direito */}
+          <svg className="absolute bottom-16 right-[14%] w-32 h-8 text-rose-300/30 hidden sm:block" viewBox="0 0 120 30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M2 22 Q 14 4 26 18 T 50 16 T 74 14 T 98 12 T 118 10" />
+          </svg>
+          {/* arcos em rabisco — superior esquerdo */}
+          <svg className="absolute top-14 left-[3%] w-28 h-14 text-orange-300/25 hidden sm:block" viewBox="0 0 110 50" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M4 40 Q 30 6 58 24 T 106 18" />
+            <path d="M10 48 Q 34 20 60 32 T 100 30" opacity="0.6" />
+          </svg>
+          {/* estrelinhas de 4 pontas + cruzinhas, espalhadas */}
+          <svg className="absolute top-24 left-[38%] w-4 h-4 text-orange-300/40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="absolute bottom-28 left-[24%] w-3 h-3 text-rose-300/40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="absolute top-40 right-[28%] w-3 h-3 text-orange-200/35" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="absolute top-1/2 left-[46%] w-3.5 h-3.5 text-stone-500/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
+          <svg className="absolute bottom-20 right-[38%] w-3 h-3 text-stone-400/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
+          {/* ícones de categorias ESPALHADOS — tamanho reduzido (w-4/w-5) */}
+          <FloatIcon Icon={GraduationCap} className="top-[16%] left-[57%] w-5 h-5 text-orange-300/30 hidden md:block" delaySec={0.4} durSec={8} />
+          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={9} />
+          <FloatIcon Icon={Palette} className="top-[30%] left-[89%] w-4 h-4 text-orange-200/25 hidden md:block" delaySec={2} durSec={7.5} />
+          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={8.5} />
+          <FloatIcon Icon={Briefcase} className="top-[10%] left-[82%] w-4 h-4 text-rose-200/25 hidden md:block" delaySec={1.6} durSec={9.5} />
+          <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={7} />
+          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={8} />
+          <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={10} />
+        </div>
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
           <div className="max-w-2xl">
             {/* v2.33: logótipo da marca no herói (preto/vermelho) — v2.37: usa o
                 logo real da plataforma (marca CARSAI LMS) em vez do logo.svg */}
             {/* v2.38: slider de colaboradores ao lado da linha divisória (sem a remover) */}
-            <div className="flex items-center gap-3 mb-7" data-testid="hero-logo">
+            {/* v2.105: badge 🇲🇿 REMOVIDO (pedido do dono); entrada em escada */}
+            <Reveal dir="down" className="flex items-center gap-3 mb-2" testid="hero-logo">
               <div className="relative shrink-0">
                 <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-rose-600/50 via-rose-700/20 to-transparent blur-md" aria-hidden />
                 <img src="/logo.png" alt="Carsai LMS" width={56} height={56}
@@ -90,33 +134,38 @@ export function HomePage() {
                   <LogoMarquee items={collabs} dark speedSec={30} testid="hero-collabs" staticBelow={6} />
                 </div>
               )}
-            </div>
-            <Badge className="mb-5 bg-orange-500/15 text-orange-300 border-orange-500/30 hover:bg-orange-500/15">
-              🇲🇿 {t('h.badge')}
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1]">
-              {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
-              <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
-                {t('h.title').split(' ').slice(-3).join(' ')}
-              </span>
-            </h1>
-            <p className="mt-5 text-lg text-stone-300 leading-relaxed">{t('h.sub')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base">
-                {t('h.cta1')} <ArrowRight className="w-4 h-4" />
-              </Button>
-              {profile ? (
-                <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard">
-                  {t(dashKey)} <ArrowRight className="w-4 h-4" />
+            </Reveal>
+            {/* v2.105: título/sub/CTA entram de DIREÇÕES diferentes ao carregar
+                e deslizam de volta quando saem do ecrã (aparece/desaparece) */}
+            <Reveal dir="left" delay={110}>
+              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
+                {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
+                <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
+                  {t('h.title').split(' ').slice(-3).join(' ')}
+                </span>
+              </h1>
+            </Reveal>
+            <Reveal dir="right" delay={230}>
+              <p className="mt-5 text-lg text-stone-300 leading-relaxed">{t('h.sub')}</p>
+            </Reveal>
+            <Reveal dir="up" delay={350}>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base">
+                  {t('h.cta1')} <ArrowRight className="w-4 h-4" />
                 </Button>
-              ) : (
-                <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
-                  {t('h.cta2')}
-                </Button>
-              )}
-            </div>
+                {profile ? (
+                  <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                    onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard">
+                    {t(dashKey)} <ArrowRight className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                    onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}>
+                    {t('h.cta2')}
+                  </Button>
+                )}
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -133,7 +182,7 @@ export function HomePage() {
             { icon: Award, v: new Set(list.map((c) => c.instructor_name)).size || '—', k: 'h.statsInstructors' },
             { icon: Trophy, v: '100%', k: 'h.statsCert' },
           ].map((s, i) => (
-            <div key={i} className="flex items-center gap-3 justify-center md:justify-start">
+            <Reveal key={i} dir="up" delay={i * 90} className="flex items-center gap-3 justify-center md:justify-start">
               <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
                 <s.icon className="w-5 h-5" />
               </div>
@@ -141,7 +190,7 @@ export function HomePage() {
                 <p className="text-2xl font-bold">{s.v}</p>
                 <p className="text-xs text-muted-foreground">{t(s.k)}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -149,10 +198,12 @@ export function HomePage() {
       {/* Cursos em destaque */}
       <section className="max-w-7xl mx-auto px-4 py-16">
         <div className="flex items-end justify-between mb-8">
-          <div>
-            <h2 className="text-3xl font-bold">{t('h.featured')}</h2>
-            <p className="text-muted-foreground mt-1">{t('h.featuredSub')}</p>
-          </div>
+          <Reveal dir="left">
+            <div>
+              <h2 className="text-3xl font-bold">{t('h.featured')}</h2>
+              <p className="text-muted-foreground mt-1">{t('h.featuredSub')}</p>
+            </div>
+          </Reveal>
           <Button variant="ghost" onClick={() => navigate('courses')} className="gap-1.5 hidden sm:flex">
             {t('c.viewAll')} <ArrowRight className="w-4 h-4" />
           </Button>
@@ -163,79 +214,87 @@ export function HomePage() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="featured-courses">
-            {(featured.length ? featured : list.slice(0, 3)).map((c) => (
-              <CourseCard key={c.id} course={c} onOpen={(id) => navigate(`course/${id}`)} />
+            {(featured.length ? featured : list.slice(0, 3)).map((c, i) => (
+              <Reveal key={c.id} dir="up" delay={i * 110} className="h-full [&>*]:h-full">
+                <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+              </Reveal>
             ))}
           </div>
         )}
         {/* v2.41: botão "ver mais" no telemóvel — o do cabeçalho só existe ≥sm
             (hidden sm:flex) e no mobile a secção ficava SEM forma de ver o
             catálogo completo. Reutiliza h.cta1 ("Explorar cursos"). */}
-        <div className="mt-8 flex justify-center sm:hidden">
+        <Reveal dir="zoom" className="mt-8 flex justify-center sm:hidden">
           <Button variant="outline" onClick={() => navigate('courses')} className="gap-1.5 px-8"
             data-testid="home-more-courses">
             {t('h.cta1')} <ArrowRight className="w-4 h-4" />
           </Button>
-        </div>
+        </Reveal>
       </section>
 
       {/* v2.33: Últimos posts — logo abaixo dos cursos em destaque */}
       {posts && posts.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 pb-16" data-testid="home-posts">
           <div className="flex items-end justify-between mb-8">
-            <div>
-              <h2 className="text-3xl font-bold">{t('h.posts')}</h2>
-              <p className="text-muted-foreground mt-1">{t('h.postsSub')}</p>
-            </div>
+            <Reveal dir="right">
+              <div>
+                <h2 className="text-3xl font-bold">{t('h.posts')}</h2>
+                <p className="text-muted-foreground mt-1">{t('h.postsSub')}</p>
+              </div>
+            </Reveal>
             <Button variant="ghost" onClick={() => navigate('blog')} className="gap-1.5 hidden sm:flex">
               {t('c.viewAll')} <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {posts.map((p) => (
-              <Card key={p.id} className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
-                onClick={() => navigate(`post/${p.slug || p.id}`)} data-testid="home-post-card">
-                <div className="aspect-video overflow-hidden">
-                  {/* v2.86.1: mostra a miniatura do post (thumbnail_base64, a que o editor grava) ou a capa antiga */}
-                  <B64Image src={p.thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
-                </div>
-                <CardContent className="p-5">
-                  <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)}</p>
-                  <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
-                </CardContent>
-              </Card>
+            {posts.map((p, i) => (
+              <Reveal key={p.id} dir="up" delay={(i % 3) * 110} className="h-full [&>*]:h-full">
+                <Card className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
+                  onClick={() => navigate(`post/${p.slug || p.id}`)} data-testid="home-post-card">
+                  <div className="aspect-video overflow-hidden">
+                    {/* v2.86.1: mostra a miniatura do post (thumbnail_base64, a que o editor grava) ou a capa antiga */}
+                    <B64Image src={p.thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                  </div>
+                  <CardContent className="p-5">
+                    <p className="text-xs text-muted-foreground">{p.author_name} · {fmtDate(p.created_at)}</p>
+                    <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
+                  </CardContent>
+                </Card>
+              </Reveal>
             ))}
           </div>
           {/* v2.41: "ler mais" no telemóvel — mesmo padrão dos cursos em destaque */}
-          <div className="mt-8 flex justify-center sm:hidden">
+          <Reveal dir="zoom" className="mt-8 flex justify-center sm:hidden">
             <Button variant="outline" onClick={() => navigate('blog')} className="gap-1.5 px-8"
               data-testid="home-more-posts">
               {t('h.morePosts')} <ArrowRight className="w-4 h-4" />
             </Button>
-          </div>
+          </Reveal>
         </section>
       )}
 
       {/* Porquê */}
       <section className="bg-muted/40 border-y">
         <div className="max-w-7xl mx-auto px-4 py-16">
-          <h2 className="text-3xl font-bold text-center mb-12">{t('h.whyTitle')}</h2>
+          <Reveal dir="up"><h2 className="text-3xl font-bold text-center mb-12">{t('h.whyTitle')}</h2></Reveal>
           <div className="grid md:grid-cols-3 gap-8">
             {[
               { icon: Clock, ti: 'h.why1t', de: 'h.why1d' },
               { icon: Award, ti: 'h.why2t', de: 'h.why2d' },
               { icon: Wallet, ti: 'h.why3t', de: 'h.why3d' },
             ].map((w, i) => (
-              <Card key={i} className="border-0 shadow-none bg-transparent py-0">
-                <CardContent className="p-0 flex flex-col items-center text-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
-                    <w.icon className="w-7 h-7" />
-                  </div>
-                  <h3 className="font-semibold text-lg">{t(w.ti)}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{t(w.de)}</p>
-                </CardContent>
-              </Card>
+              <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 120}>
+                <Card className="border-0 shadow-none bg-transparent py-0">
+                  <CardContent className="p-0 flex flex-col items-center text-center gap-3">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
+                      <w.icon className="w-7 h-7" />
+                    </div>
+                    <h3 className="font-semibold text-lg">{t(w.ti)}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{t(w.de)}</p>
+                  </CardContent>
+                </Card>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -243,17 +302,19 @@ export function HomePage() {
 
       {/* CTA */}
       <section className="max-w-7xl mx-auto px-4 py-16">
-        <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden">
-          <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
-          <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
-          <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
-          <p className="mt-3 text-white/85 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
-          {/* v2.20: logado → "Explorar cursos" em vez de "Começar agora" (registo) */}
-          <Button size="lg" variant="secondary" className="mt-7 relative text-base"
-            onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
-            {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
+        <Reveal dir="zoom">
+          <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden">
+            <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
+            <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
+            <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
+            <p className="mt-3 text-white/85 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
+            {/* v2.20: logado → "Explorar cursos" em vez de "Começar agora" (registo) */}
+            <Button size="lg" variant="secondary" className="mt-7 relative text-base"
+              onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
+              {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+        </Reveal>
       </section>
       {/* v2.18: anúncio no fundo da home (quando existir) */}
       <div className="max-w-7xl mx-auto px-4 pb-10"><AdSlot placement="home_bottom" /></div>
@@ -331,8 +392,8 @@ export function CoursesPage() {
   const shown = filtered.slice(0, visible * 9)
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1>
-      <p className="text-muted-foreground mt-1">{t('co.browseSub')}</p>
+      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1></Reveal>
+      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('co.browseSub')}</p></Reveal>
 
       {/* v2.18: anúncio no topo do catálogo (quando existir) — v2.66: segmentado pela categoria do filtro */}
       <AdSlot placement="courses_top" className="mt-6" category={activeCatName} />
@@ -861,8 +922,8 @@ export function BlogPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold">{t('bl.title')}</h1>
-      <p className="text-muted-foreground mt-1">{t('bl.sub')}</p>
+      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('bl.title')}</h1></Reveal>
+      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('bl.sub')}</p></Reveal>
       {/* v2.18: anúncio no topo do blog (quando existir) — v2.66: segmentado pela categoria */}
       <AdSlot placement="blog_top" className="mt-6" category={cat === 'all' ? '' : cat} />
       {/* v2.43: chips de categoria */}
@@ -1080,10 +1141,10 @@ export function AboutPage() {
     <div className="max-w-4xl mx-auto px-4 py-12">
       {/* Hero */}
       <div className="text-center max-w-2xl mx-auto">
-        <BrandMark variant="black" className="h-16 w-auto mx-auto" />
-        <Badge variant="secondary" className="mt-5">{t('ab.heroTag')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('ab.title')}</h1>
-        <p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p>
+        <Reveal dir="zoom"><BrandMark variant="black" className="h-16 w-auto mx-auto" /></Reveal>
+        <Reveal dir="down" delay={100}><Badge variant="secondary" className="mt-5">{t('ab.heroTag')}</Badge></Reveal>
+        <Reveal dir="left" delay={180}><h1 className="text-3xl font-bold mt-4">{t('ab.title')}</h1></Reveal>
+        <Reveal dir="right" delay={260}><p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p></Reveal>
       </div>
       {/* História */}
       <div className="space-y-4 mt-8 leading-relaxed">
@@ -1097,11 +1158,13 @@ export function AboutPage() {
           { icon: Eye, ti: t('ab.visionT'), de: t('ab.vision') },
           { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
         ].map((s, i) => (
-          <Card key={i} className="py-0"><CardContent className="p-6">
-            <s.icon className="w-7 h-7 text-orange-600" />
-            <h3 className="font-semibold mt-3">{s.ti}</h3>
-            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
-          </CardContent></Card>
+          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full [&>*]:h-full">
+            <Card className="py-0"><CardContent className="p-6">
+              <s.icon className="w-7 h-7 text-orange-600" />
+              <h3 className="font-semibold mt-3">{s.ti}</h3>
+              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
+            </CardContent></Card>
+          </Reveal>
         ))}
       </div>
       {/* Estatísticas reais do banco de dados */}
@@ -1111,24 +1174,26 @@ export function AboutPage() {
           { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
           { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
         ].map((s, i) => (
-          <Card key={i} className="py-0 bg-secondary/40 border-dashed"><CardContent className="p-6 text-center">
-            <s.icon className="w-7 h-7 mx-auto text-orange-600" />
-            <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
-            <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
-          </CardContent></Card>
+          <Reveal key={i} dir="up" delay={i * 100} className="h-full [&>*]:h-full">
+            <Card className="py-0 bg-secondary/40 border-dashed"><CardContent className="p-6 text-center">
+              <s.icon className="w-7 h-7 mx-auto text-orange-600" />
+              <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
+              <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
+            </CardContent></Card>
+          </Reveal>
         ))}
       </div>
       {/* Porquê escolher-nos */}
       <h2 className="text-xl font-semibold mt-12 mb-4">{t('ab.whyT')}</h2>
       <div className="grid sm:grid-cols-2 gap-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="flex items-start gap-3 rounded-xl border p-4">
+          <Reveal key={i} dir="up" delay={(i % 2) * 90} className="flex items-start gap-3 rounded-xl border p-4">
             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-sm">{t(`ab.why${i}t`)}</h3>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(`ab.why${i}d`)}</p>
             </div>
-          </div>
+          </Reveal>
         ))}
       </div>
       {/* v2.68 (W-2): Equipa do projecto — cargos, bio e redes sociais */}
@@ -1139,14 +1204,16 @@ export function AboutPage() {
         {payments.map((p) => <Badge key={p.name} variant="secondary" className="text-sm px-3 py-1.5">{p.name}</Badge>)}
       </div>
       {/* CTA */}
-      <div className="mt-12 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 p-8 text-center text-white">
-        <h2 className="text-xl font-bold">{t('ab.ctaT')}</h2>
-        <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
-        <div className="flex flex-wrap justify-center gap-3 mt-5">
-          <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
-          <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+      <Reveal dir="zoom" className="mt-12">
+        <div className="rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 p-8 text-center text-white">
+          <h2 className="text-xl font-bold">{t('ab.ctaT')}</h2>
+          <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
+          <div className="flex flex-wrap justify-center gap-3 mt-5">
+            <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
+            <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+          </div>
         </div>
-      </div>
+      </Reveal>
       {/* v2.38: slider de patrocinadores no fundo da página */}
       <SponsorsStrip />
     </div>

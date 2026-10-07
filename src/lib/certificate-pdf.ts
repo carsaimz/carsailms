@@ -97,8 +97,16 @@ export function certMotifFor(category: string | null | undefined, kind: 'course'
  * v2.104: desenha UM medalhão de categoria centrado em (cx, cyTop) — círculo
  * duplo fino + ícone vectorial do motivo. Tudo em tons claros (fundo).
  * Coordenadas em TOPO (cyTop), como o resto do gerador.
+ * v2.105: parâmetro `scale` (dono: «espalhe mais ícones, com tamanho um pouco
+ * reduzido») — q + cm ESCALA todo o desenho À VOLTA do centro do medalhão,
+ * por isso o mesmo motivo funciona de r=27 a r=13 sem nova matemática.
  */
-function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r: number) {
+function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r: number, scale = 1) {
+  const cyPdf = H - cyTop
+  if (scale !== 1) {
+    // matriz de escala sobre o centro: p' = centro + scale·(p − centro)
+    ops.push(`q ${scale} 0 0 ${scale} ${(cx * (1 - scale)).toFixed(2)} ${(cyPdf * (1 - scale)).toFixed(2)} cm`)
+  }
   const X = (dx: number) => (cx + dx).toFixed(2)
   const Y = (dy: number) => (H - cyTop + dy).toFixed(2) // dy em TOPO: +para baixo
   const line = (x1: number, y1: number, x2: number, y2: number, w = 1) =>
@@ -190,6 +198,7 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
       break
     }
   }
+  if (scale !== 1) ops.push('Q')
 }
 
 export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promise<string> {
@@ -285,6 +294,29 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   //    áreas vazias x≈270 e x≈572; nada colide)
   motifOps(ops, motif, 270, 398, 27)
   motifOps(ops, motif, W - 270, 398, 27)
+  // 4) v2.105: MAIS ÍCONES, MENORES e espalhados (dono: «espalhe mais ícones,
+  //    com tamanho um pouco reduzido») — medalhões pequenos (r=13, escala ½)
+  //    ANINHADOS no centro dos arcos guilhoché das laterais
+  motifOps(ops, motif, 44, H / 2 + 8, 13, 0.5)
+  motifOps(ops, motif, W - 44, H / 2 + 8, 13, 0.5)
+  // 5) v2.105: RABISCOS espalhados por diferentes lados/lugares (dono: «mais
+  //    desenhos») — estrelinhas de 4 pontas e losangos nos vazios das laterais,
+  //    MUITO claros (tons BG_*) — embelezam sem nunca atrapalhar a leitura
+  const sparkle = (cx: number, cyTop: number, s: number, gray: string) => {
+    const cy = H - cyTop
+    const p = (dx: number, dy: number) => `${(cx + dx).toFixed(2)} ${(cy + dy).toFixed(2)}`
+    ops.push(`${gray} rg ${p(0, s)} m ${p(s * 0.28, s * 0.28)} l ${p(s, 0)} l ${p(s * 0.28, -s * 0.28)} l ${p(0, -s)} l ${p(-s * 0.28, -s * 0.28)} l ${p(-s, 0)} l ${p(-s * 0.28, s * 0.28)} l h f`)
+  }
+  const diamond = (cx: number, cyTop: number, s: number, gray: string) => {
+    const cy = H - cyTop
+    ops.push(`${gray} rg ${cx.toFixed(2)} ${(cy + s).toFixed(2)} m ${(cx + s).toFixed(2)} ${cy.toFixed(2)} l ${cx.toFixed(2)} ${(cy - s).toFixed(2)} l ${(cx - s).toFixed(2)} ${cy.toFixed(2)} l h f`)
+  }
+  sparkle(58, 190, 5, BG_GUIDE); diamond(76, 206, 2.4, BG_DOT)
+  sparkle(W - 58, 190, 5, BG_GUIDE); diamond(W - 76, 206, 2.4, BG_DOT)
+  sparkle(58, 432, 5, BG_GUIDE); diamond(76, 418, 2.4, BG_DOT)
+  sparkle(W - 58, 432, 5, BG_GUIDE); diamond(W - 76, 418, 2.4, BG_DOT)
+  diamond(140, 52, 3, BG_GUIDE); diamond(W - 140, 52, 3, BG_GUIDE)
+  sparkle(116, 452, 3.4, BG_DOT); sparkle(W - 116, 452, 3.4, BG_DOT)
 
   // ── marca d'água (FUNDO — preto e branco, muito clara) ──
   if (markImg) {

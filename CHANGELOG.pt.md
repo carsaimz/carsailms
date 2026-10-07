@@ -1,3 +1,22 @@
+## [v2.105.0] — 2026-10-07
+
+### Landing & animações
+- **Badge do herói removido** — «🇲🇿 Plataforma de formação online de Moçambique» saiu do topo da página inicial; chave morta `h.badge` eliminada dos 8 idiomas.
+- **Animações de scroll** — novo componente `Reveal` (IO partilhado único): textos aparecem ao entrar e desaparecem ao sair do ecrã, em DIREÇÕES diferentes, com escadinha no herói.
+- Aplicado no herói, estatísticas, destaques, posts, «Porquê», CTA final, Cursos, Blog e Sobre.
+- **Desempenho guardado** — só `transform`+`opacity` (GPU), UM observer para todo o site, `prefers-reduced-motion` respeitado.
+
+### Herói mais rico
+- Desenhos espalhados (grelhas de pontos, círculos, rabiscos, estrelinhas, cruzinhas) + ícones de categorias em flutuação lenta, tamanho reduzido (w-4/w-5).
+
+### Certificado (PDF + HTML)
+- **Mais ícones, menores e espalhados** — 2 medalhões pequenos (r=13, escala ½) aninhados nos arcos guilhoché laterais, com o motivo dinâmico da categoria.
+- **Rabiscos novos** — 8 estrelinhas/losangos espelhados nos vazios laterais, tons claríssimos; QA visual sem colisões.
+- Fallback HTML em paridade (w-16 + medalhões pequenos + estrelinhas/losangos).
+
+### Verificação
+- test-cert-pdf.mjs +8 checks v2.105 verdes; invoice 21/21; i18n 2.682 usadas, 0 em falta; tsc 0; eslint 0 erros; build OK. Android em TODO push.
+
 ## [v2.104.0] — 2026-10-07
 
 O dono avaliou o certificado: «Ficou ANIMAL, gostei» — e pediu o próximo nível: mais detalhes no fundo, textos mais formais, impressão restrita e a primeira funcionalidade EXCLUSIVA da app instalada.

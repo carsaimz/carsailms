@@ -3075,3 +3075,25 @@ Work Log:
 
 Stage Summary:
 - PIPELINE COMPLETO VERIFICADO EM PRODUÇÃO: push → android build → APK nas partes → /api/app-version anuncia → /download-app monta e entrega
+
+---
+Task ID: 126
+Agent: Super Z (main)
+Task: v2.105.0 — dono: «Tire badge 🇲🇿 no hero + animações de texto aparecendo/desaparecendo (em direções diferentes) ao dar scroll (hero e algumas páginas, sem deixar o site lento)» + «mais desenhos (por diferentes lados e lugares) e espalhe mais ícones (com tamanho um pouco reduzido)»
+
+Work Log:
+- BADGE FORA (public.tsx): o <Badge>🇲🇿 h.badge</Badge> saiu do herói; logo row perdeu mb-7→mb-2 e o título ganhou mt-6 para o ritmo vertical; chave morta 'h.badge' removida dos 8 dicionários (scripts/remove-hbadge-v2105.py, regex por linha respeitando \' — 8/8)
+- REVEAL (novo src/components/lms/reveal.tsx + globals.css): componente <Reveal dir up/down/left/right/zoom delay> — UM ÚNICO IntersectionObserver partilhado por toda a app (Map elemento→callback, threshold 0.12, rootMargin −6%), SÓ transform+opacity (GPU, zero layout), durações 0.55s cubic-bezier(.22,1,.36,1), stagger via transition-delay; ao SAIR do ecrã volta ao estado inicial = «aparecer/desaparecer ao dar scroll» exactamente como o dono pediu; prefers-reduced-motion: CSS mostra tudo sem animar (e sem setState síncrono no efeito — ligação react-hooks/set-state-in-effect resolvida assim, 0 erros)
+- APLICAÇÃO (public.tsx): herói logo↓/título←/sub→/CTAs↑ (delays 0/110/230/350); estatísticas ↑ escada 90ms; destaques (header ←, 3 cartões ↑ 110ms, «ver mais» zoom); posts (header →, 3 cartões, «ler mais» zoom); «Porquê» (←/↑/→); CTA final zoom; Cursos e Blog (h1 ←, sub → 120ms); Sobre (marca zoom, badge ↓, título ←, texto →, missão/visão/valores ←/↑/→, estatísticas ↑, 6 razões ↑ escada, CTA zoom); cartões em grelha usam className="h-full [&>*]:h-full" para manter alturas iguais
+- HERÓI RICO (public.tsx): camada decorativa pointer-events-none com grelhas de pontos (radial-gradient inline, sup-dir e inf-esq), círculos concêntricos (guilhoché leve meio-dir), rabisco ondulado inf-dir, arcos sup-esq, 3 estrelinhas de 4 pontas + 2 cruzinhas espalhadas, e 8 FloatIcon (GraduationCap/Code2/Palette/BookOpen/Briefcase/Monitor/Trophy/Globe) em flutuação LENTA (carsai-float 7-10s, delays 0.2-2.4s, w-4/w-5 = tamanho reduzido, opacity 20-30%, hidden md:block, text@ esquerda ≥54% = longe do texto); keyframes carsai-float-y só transform
+- CERTIFICADO (certificate-pdf.ts): motifOps ganhou parâmetro `scale` (default 1) — q + cm escala TODO o desenho À VOLTA do centro do medalhão (p' = centro + s·(p−centro)), Q no fim — o mesmo motivo funciona de r=27 a r=13 sem nova matemática; 2 medalhões PEQUENOS (r=13, escala 0.5) ANINHADOS no centro dos arcos guilhoché (cx=44 e W−44, cy=H/2+8 — dentro do arco r=64, longe de tudo); rabiscos: sparkle() (estrela 4 pontas preenchida) + diamond() (losango) em 12 posições espelhadas — topo 190/206, baixo 432/418, junto à moldura 52, junto às assinaturas 452 — todos nos tons BG_DOT/BG_GUIDE
+- FALLBACK HTML (cert-signatures.tsx): Sparkle SVG novo (mesma forma do PDF); medalhões principais w-20→w-16; 2 medalhões pequenos laterais (w-7, top-48%); 6 Sparkles + 6 losangos (span rotate-45) espelhados — paridade total com o PDF
+- TESTES (test-cert-pdf.mjs): +8 — matriz ½ ×2 (q 0.5), medalhões pequenos '57.00 289.64 m'/'810.89 289.64 m', estrelinhas topo/baixo espelhadas (410.28/168.28), losangos (391.68/546.28), estrelinha junto às assinaturas (146.68) — TODOS verdes; QA visual pdftoppm (curso «Programação Web» + trilha «Marketing Digital»): medalhões pequenos dentro dos guilhochés, rabiscos subtis, ZERO colisões; invoice 21/21 intacto
+- Verificação: tsc 0; eslint 0 erros / 1 aviso pré-existente (public.tsx:1524); build OK; bump 2.105.0 (versionCode 210500) — 6 pontos; auditoria i18n 2.682 usadas, 0 em falta; docs 4/4 idempotentes (SKIP ×4 na 2.ª); SEM schema novo
+
+Stage Summary:
+- Herói sem badge, com desenhos e ícones pequenos espalhados por diferentes lados
+- Animações aparecer/desaparecer em direções diferentes no herói, home, cursos, blog e sobre — UM observer partilhado, só GPU, site continua rápido
+- Certificado: MAIS ícones (4 medalhões: 2 grandes + 2 pequenos aninhados nos guilhochés) e 12 rabiscos espalhados — PDF e HTML na mesma linguagem
+- Android build dispara em TODO push (herdado da v2.104, nenhum workflow tocado)
+- Sem schema novo — «Reparar schema» NÃO é preciso nesta release

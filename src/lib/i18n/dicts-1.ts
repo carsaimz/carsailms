@@ -1256,7 +1256,6 @@ export const PT: Dict = {
   'db.next': 'Seguinte',
   'db.selectTable': 'Selecione uma tabela acima para ver e gerir os registos.',
   // página inicial
-  'h.badge': 'Plataforma de formação online de Moçambique',
   'h.title': 'Aprende competências que transformam o teu futuro',
   'h.sub': 'Cursos em programação, marketing, negócios e muito mais — com certificado, preços acessíveis e pagamento por M-Pesa, e-Mola ou M-Kesh.',
   'h.cta1': 'Explorar cursos', 'h.cta2': 'Criar conta grátis',
@@ -3515,7 +3514,6 @@ export const EN: Dict = {
   'db.prev': 'Previous',
   'db.next': 'Next',
   'db.selectTable': 'Select a table above to view and manage its rows.',
-  'h.badge': "Mozambique's online learning platform",
   'h.title': 'Learn skills that transform your future',
   'h.sub': 'Courses in programming, marketing, business and more — with certificate, affordable prices and payment via M-Pesa, e-Mola or M-Kesh.',
   'h.cta1': 'Explore courses', 'h.cta2': 'Create free account',
@@ -5756,7 +5754,6 @@ export const ES: Dict = {
   'db.prev': 'Anterior',
   'db.next': 'Siguiente',
   'db.selectTable': 'Selecciona una tabla arriba para ver y gestionar sus registros.',
-  'h.badge': 'Plataforma de aprendizaje online de Mozambique',
   'h.title': 'Aprende habilidades que transforman tu futuro',
   'h.sub': 'Cursos de programación, marketing, negocios y más — con certificado, precios accesibles y pago por M-Pesa, e-Mola o M-Kesh.',
   'h.cta1': 'Explorar cursos', 'h.cta2': 'Crear cuenta gratis',
