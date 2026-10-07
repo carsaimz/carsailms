@@ -1388,6 +1388,8 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   const [isVip, setIsVip] = useState(false)
   const [vipSource, setVipSource] = useState<string | null>(null)
   const [quotaLeft, setQuotaLeft] = useState(0)
+  // v2.107: inscrições do utilizador — limite de inscrições directas VIP
+  const [enr, setEnr] = useState<string[]>([])
   const [merit, setMerit] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [done, setDone] = useState<'pending' | null>(null)
 
@@ -1422,6 +1424,10 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
     api.view<{ course_quota: number; courses_used: number } | null>('prem_my_grant', {})
       .then((r) => setQuotaLeft(r.data ? Math.max(0, (r.data.course_quota || 0) - (r.data.courses_used || 0)) : 0))
       .catch(() => setQuotaLeft(0))
+    // v2.107: inscrições do utilizador — para o limite VIP de inscrições directas
+    api.data<{ course_id: string }>({ op: 'select', table: 'enrollments', filters: [{ op: 'eq', col: 'student_id', val: profile.id }] })
+      .then((r) => setEnr([...new Set(((r.data || []) as unknown as { course_id: string }[]).map((e) => e.course_id).filter(Boolean))]))
+      .catch(() => setEnr([]))
     if (course && !course.is_free) {
       api.meritCheck(courseId).then((r) => setMerit(r)).catch(() => setMerit(null))
     }
@@ -1429,12 +1435,18 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
 
   const meritFree = !!merit?.eligible && merit.kind === 'free'
   // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa a quota do grant
+  // v2.107: LIMITE VIP — inscrições directas já usadas. Aqui no checkout
+  // (sem lista de pagamentos carregada) usa-se uma contagem CONSERVADORA:
+  // 1.ª inscrição directa disponível; o guard do servidor valida a regra final
+  // (cursos pagos sem pagamento aprovado). Dono: «é 1 curso, mas fiz 3».
   const shopVip = isVip && vipSource !== 'premium'
   const hasQuota = quotaLeft > 0
-  const freeAccess = !!course && (course.is_free || meritFree || shopVip || hasQuota)
+  const vipLeft = Math.max(0, 1 - enr.filter((cid) => cid !== courseId).length)
+  const vipConsumed = vipLeft <= 0
+  const freeAccess = !!course && (course.is_free || meritFree || (shopVip && !vipConsumed) || hasQuota)
   const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
   const basePrice = Number(course ? (course.discount_price ?? course.price ?? 0) : 0)
-  const finalPrice = meritFree || shopVip || hasQuota ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
+  const finalPrice = meritFree || (shopVip && !vipConsumed) || hasQuota ? 0 : Math.max(0, Math.round(basePrice * (100 - meritPct)) / 100)
   // v2.33: total a pagar + equivalente em USD (métodos que cobram em USD)
   const payableTotal = couponInfo?.valid ? (couponInfo.final_amount ?? finalPrice) : finalPrice
   // v2.46: cupão aplicado leva o total a ZERO → checkout vira confirmação de inscrição
@@ -1447,8 +1459,13 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   // vão pelo servidor (inscrição validada; cupão cria pagamento 0 MT + FACTURA 0);
   // VIP da loja / quota Premium / bolsa mantêm o insert directo (o guard de dados
   // valida o benefício e consome a quota no servidor)
+  // v2.107: guard de cliente — com o limite VIP esgotado, bloqueia e avisa
   const confirmZero = async () => {
     if (!profile || !courseId) return
+    if (!course?.is_free && !meritFree && shopVip && vipConsumed) {
+      toast.error(t('st.vipLimitReached'))
+      return
+    }
     setEnrolling(true)
     try {
       const useCoupon = couponInfo?.valid && !!coupon.trim() && payableTotal <= 0
@@ -1548,7 +1565,8 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
         <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
           <GraduationCap className="w-10 h-10" />
         </div>
-        <h1 className="text-2xl font-bold mt-5">{shopVip && !course.is_free ? t('co.vipIncluded') : hasQuota && !course.is_free ? t('co.quotaCovered') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
+        {/* v2.107: o estado «incluído» respeita o limite VIP */}
+        <h1 className="text-2xl font-bold mt-5">{(shopVip && !vipConsumed) && !course.is_free ? t('co.vipIncluded') : hasQuota && !course.is_free ? t('co.quotaCovered') : meritFree ? t('co.meritFree') : t('co.enrollFree')}</h1>
         <p className="text-muted-foreground mt-2">{course.title}</p>
         {couponZero && (
           <div className="mt-5 mx-auto max-w-xs rounded-xl border bg-emerald-500/5 px-4 py-3 text-sm" data-testid="checkout-zero-summary">
@@ -1757,12 +1775,25 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [isVip, setIsVip] = useState(false)
   const [vipSource, setVipSource] = useState<string | null>(null)
   const [quotaLeft, setQuotaLeft] = useState(0)
+  // v2.107: cursos em que o utilizador está inscrito — para contar as
+  // inscrições directas VIP já usadas (limite do dono: 1 curso para VIP sem grant)
+  const [enr, setEnr] = useState<string[]>([])
   const [meritInfo, setMeritInfo] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [enrolling, setEnrolling] = useState(false)
   const methods = (settings.payment_methods as { name: string; details: string; currency?: string }[]) || []
   // v2.26: VIP da loja mantém acesso total; VIP de assinatura usa quota do grant
   const shopVip = isVip && vipSource !== 'premium'
   const hasQuota = quotaLeft > 0
+  // v2.107: LIMITE VIP real — inscrições directas já usadas = cursos pagos em que
+  // o utilizador está inscrito SEM pagamento aprovado. VIP sem grant (loja/admin/
+  // legado) só tem 1 (dono: «é 1 curso, mas fiz 3»); o cartão «Premium activo»
+  // passa a reflectir o limite e desaparece quando ele é atingido.
+  const paidIds = new Set((pays || []).filter((p) => p.status === 'approved' && p.course_id).map((p) => p.course_id as string))
+  const vipUsed = enr.filter((cid) => {
+    const c = (courses || []).find((x) => x.id === cid)
+    return !!c && !c.is_free && Number(c.discount_price ?? c.price ?? 0) > 0 && !paidIds.has(cid)
+  }).length
+  const vipLeft = Math.max(0, 1 - vipUsed)
   // v2.33: conversão MZN→USD mostrada para métodos/provedores que cobram em USD
   const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
   const methodCurrency = (name: string): string => methods.find((m) => m.name === name)?.currency || 'MZN'
@@ -1785,6 +1816,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         setCourses(list)
         setPays(rows.map((p) => ({ ...p, course_title: list.find((c) => c.id === p.course_id)?.title || '' })))
       }).catch(() => setPays([]))
+    // v2.107: inscrições do utilizador — para o limite de inscrições directas VIP
+    api.data<{ course_id: string }>({ op: 'select', table: 'enrollments', filters: [{ op: 'eq', col: 'student_id', val: profile.id }] })
+      .then((r) => setEnr([...new Set(((r.data || []) as unknown as { course_id: string }[]).map((e) => e.course_id).filter(Boolean))]))
+      .catch(() => setEnr([]))
     // v2.22: facturas do utilizador (para abrir a factura dos pagamentos aprovados)
     api.data<{ id: string; payment_id: string | null }[]>({ op: 'select', table: 'invoices', filters: [{ op: 'eq', col: 'user_id', val: profile.id }] })
       .then((r) => setInvoiceMap(Object.fromEntries(((r.data || []) as { id: string; payment_id: string | null }[]).filter((i) => i.payment_id).map((i) => [i.payment_id as string, i.id]))))
@@ -1793,7 +1828,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   useEffect(() => { load() }, [load])
 
   // v2.23/2.26: estado VIP + quota + elegibilidade de bolsa para o curso seleccionado
-  useEffect(() => {
+  // v2.107: extraído para refreshVip — chamado no arranque E depois de cada
+  // inscrição directa (o cartão «Premium activo» desaparece quando a quota acaba:
+  // dono: «cada curso que escolho vem Premium activo… é 1 curso, mas fiz 3»)
+  const refreshVip = useCallback(() => {
     if (!profile) return
     api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
       .then((r) => {
@@ -1806,6 +1844,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       .then((r) => setQuotaLeft(r.data ? Math.max(0, (r.data.course_quota || 0) - (r.data.courses_used || 0)) : 0))
       .catch(() => setQuotaLeft(0))
   }, [profile])
+  useEffect(() => { refreshVip() }, [refreshVip])
   useEffect(() => {
     if (!profile || !sel) { setMeritInfo(null); return }
     const cr = courses.find((c) => c.id === sel)
@@ -1814,13 +1853,22 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   }, [profile, sel, courses])
 
   // v2.23: inscrição directa (Premium activo ou bolsa 100%)
+  // v2.107: LIMITE VIP aplicado no cliente — VIP sem grant (loja/admin/legado)
+  // só tem 1 inscrição directa (o servidor v2.107 passa a recusar a 2.ª também);
+  // o estado de quota é recarregado depois de cada inscrição — o cartão
+  // «Premium activo» já NÃO aparece em todos os cursos para sempre
   const enrollIncluded = async () => {
     if (!profile || !sel) return
+    if (shopVip ? vipLeft <= 0 : !hasQuota) {
+      toast.error(t('st.vipLimitReached'))
+      return
+    }
     setEnrolling(true)
     try {
       await api.data({ op: 'insert', table: 'enrollments', payload: { course_id: sel, student_id: profile.id, status: 'active', progress: 0 } })
       toast.success(t('st.enrollFree'))
       setSel('')
+      refreshVip()
       load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setEnrolling(false) }
   }
@@ -1929,11 +1977,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       {/* novo pagamento */}
       <Card className="py-0"><CardContent className="p-6">
         <h2 className="font-semibold mb-4">{t('st.payFor')}</h2>
-        <div className="grid sm:grid-cols-2 gap-4">
+        {/* v2.107: [&>*]:min-w-0 — células da grelha podem ENCOLHER (por omissão
+            min-width:auto estica a coluna com títulos longos e o conteúdo SAI do
+            cartão); SelectTrigger ganha w-full (a base é w-fit → esticava) */}
+        <div className="grid sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label>{t('n.courses')}</Label>
             <Select value={sel} onValueChange={(v) => { setSel(v); setCouponInfo(null) }}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
+              <SelectTrigger className="mt-1.5 w-full"><SelectValue placeholder={t('n.courses')} /></SelectTrigger>
               <SelectContent>
                 {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title} — {c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</SelectItem>)}
               </SelectContent>
@@ -1942,7 +1993,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           <div>
             <Label>{t('st.selectMethod')}</Label>
             <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
+              <SelectTrigger className="mt-1.5 w-full"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
               <SelectContent>
                 {methods.map((m) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}
               </SelectContent>
@@ -1961,14 +2012,16 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </p>
         )}
 
-        {/* v2.23/2.26: VIP da loja ou quota Premium activa — inscrição directa */}
-        {(shopVip || hasQuota) && sel && (
+        {/* v2.23/2.26: VIP da loja ou quota Premium activa — inscrição directa
+            v2.107: o cartão respeita o LIMITE — só aparece quando AINDA há
+            inscrições directas (VIP sem grant = 1; quota = quotaLeft) */}
+        {((shopVip && vipLeft > 0) || hasQuota) && sel && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="premium-included-card">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" /> {shopVip ? t('st.premiumIncluded') : t('st.quotaIncluded')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{shopVip ? t('st.premiumIncludedHint') : String(t('st.quotaIncludedHint')).replace('{n}', String(quotaLeft))}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{shopVip ? String(t('st.premiumIncludedHint')).replace('{n}', String(vipLeft)) : String(t('st.quotaIncludedHint')).replace('{n}', String(quotaLeft))}</p>
             </div>
-            <Button size="sm" onClick={enrollIncluded} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
+            <Button size="sm" className="shrink-0" onClick={enrollIncluded} disabled={enrolling}>{enrolling ? t('c.loading') : t('st.enrollDirect')}</Button>
           </div>
         )}
         {/* v2.46: cupão 100% — inscrição gratuita com factura a 0 */}
@@ -2000,13 +2053,13 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
               <p className="text-sm font-semibold flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('pay.autoTitle')}</p>
               <p className="text-xs text-muted-foreground">{t('pay.autoHint')}</p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div className="grid sm:grid-cols-2 gap-2 [&>*]:min-w-0 [&>*]:w-full">
               {autoMethods.map((m) => (
-                <Button key={m.id} variant="outline" className="justify-start"
+                <Button key={m.id} variant="outline" className="justify-start min-w-0"
                   disabled={!sel || autoBusy !== null || ((m.id === 'mpesa' || m.id === 'emola') && !phone.trim())}
                   onClick={() => void payAuto(m.id)} data-testid={`auto-pay-${m.id}`}>
                   {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
-                  {m.name}
+                  <span className="truncate">{m.name}</span>
                   <span className="hidden sm:inline text-xs text-muted-foreground ml-2 truncate">{m.desc}</span>
                 </Button>
               ))}
@@ -2021,13 +2074,15 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </div>
         )}
         {/* v2.12: cupom de desconto */}
-        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+        <div className="grid sm:grid-cols-2 gap-4 mt-4 [&>*]:min-w-0">
           <div>
             <Label>{t('st.coupon')} <span className="text-muted-foreground">({t('c.optional')})</span></Label>
-            <div className="flex gap-2 mt-1.5">
+            {/* v2.107: flex-wrap + min-w-0/flex-1 no input — o botão nunca empurra
+                o input para fora do cartão em ecrãs estreitos */}
+            <div className="flex flex-wrap gap-2 mt-1.5">
               <Input value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponInfo(null) }} placeholder="CARSAI10"
-                className="uppercase font-mono" maxLength={40} disabled={!sel} />
-              <Button variant="outline" onClick={checkCoupon} disabled={!coupon.trim() || !sel || checkingCoupon} type="button">
+                className="uppercase font-mono min-w-0 flex-1" maxLength={40} disabled={!sel} />
+              <Button variant="outline" className="shrink-0" onClick={checkCoupon} disabled={!coupon.trim() || !sel || checkingCoupon} type="button">
                 <TicketPercent className="w-4 h-4 mr-1.5" /> {t('st.couponApply')}
               </Button>
             </div>

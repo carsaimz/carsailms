@@ -8,7 +8,7 @@
 
 **Plataforma de ensino online da Carsai Moçambique**
 
-[![Version](https://img.shields.io/badge/version-2.106.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.107.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -46,7 +46,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | Área | Funcionalidades |
 |------|-----------------|
 | 🌍 **Público** | Home com **parallax no herói + animações reveal ao rolar + transições entre páginas** (tudo só GPU), catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
-| 🎓 **Estudante** | Painel, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes corrigidos automaticamente, trabalhos, aulas ao vivo), progressão sequencial de aulas, leitor offline, checkout (pagamento automático ou manual), pagamentos com recibo, **certificados (descarregar/guardar — imprimir fica para admin/formador)**, gamificação + loja, trilhas, referências, amigos e grupos, mensagens, calendário, apoio, notificações |
+| 🎓 **Estudante** | Painel, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes corrigidos automaticamente, trabalhos, aulas ao vivo), progressão sequencial de aulas, leitor offline, checkout (pagamento automático ou manual), pagamentos com recibo, **certificados (descarregar/guardar — imprimir fica para admin/formador)**, **VIP limitado a 1 inscrição directa (por quota)**, gamificação + loja, trilhas, referências, amigos e grupos, mensagens, calendário, apoio, notificações |
 | 👨‍🏫 **Formador** | Painel de estatísticas, CRUD de cursos + editor, gestor de aulas, construtor de quizzes, trabalhos + correcção, estudantes, ganhos, levantamentos, avaliações, relatórios imprimíveis, inscrição em lote, verificação (formador/instituição), mensagens, notificações |
 | 🛡️ **Admin** | Painel global + análises, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, **facturas com PDF fiscal**, categorias, cupões, bolsas de mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, configuração do chatbot, base de conhecimento, blog, comentários, moderação Q&A, notificações em massa, tickets, e-mail, registos, repórter de erros, equipa, logótipos de marca, configurações completas |
 | 🏢 **Organização & Parceiro** | Áreas dedicadas: painel, membros, cursos, aulas, auditorias, comunicação, ganhos, configurações · Parceiro: painel, anúncios, blog, playbook (imprimível) |
@@ -54,7 +54,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | 📱 **App Android** | Shell Capacitor (`com.carsaimz.lms`) com deep links (`carsailms://`) e **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o APK **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser) |
 | 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, fornecedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, OpenAI-compatível personalizado |
 | 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + recibo) com aprovação do admin; subscrição premium; bolsas de mérito; cupões; facturas fiscais com imposto |
-| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.682 chaves × 8, auditoria com 0 em falta**, assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
+| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.683 chaves × 8, auditoria com 0 em falta + varredura de contaminação entre idiomas**, assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
 
 ## 🚀 Início rápido
 
@@ -204,7 +204,7 @@ Segurança: toda a operação passa pela API centralizada com políticas de pape
 
 <div align="center">
 
-**Carsai Mozambique** · Construído por **CarsaiDev** · v2.106.0
+**Carsai Mozambique** · Construído por **CarsaiDev** · v2.107.0
 
 *Um projecto independente — não é uma empresa. 🇲🇿*
 

@@ -604,10 +604,23 @@ pre {
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .carsai-page-in {
-  animation: carsai-page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* v2.107: SEM fill-mode «both» — o transform persistente criava um
+     containing-block que quebrava elementos FIXED dentro do contentor
+     (offcanvas da área ficava ancorado ao contentor em vez do viewport) */
+  animation: carsai-page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .carsai-page-in { animation: none !important; }
+}
+
+/* v2.107 — SEM SCROLL HORIZONTAL (dono: «dá para dar scroll horizontal até
+   acabar limites de layout e restar espaço»): overflow-x clip NO html+body
+   corta TODO o scroll horizontal da página — clip não cria scroll-container
+   (position:sticky continua a funcionar) e não cria área de scroll fantasma.
+   Os culpados reais (SelectTrigger w-fit com títulos longos que esticavam a
+   grelha para fora do cartão) também foram corrigidos no PaymentsPage. */
+html, body {
+  overflow-x: clip;
 }
 
 /* v2.106 — PARALLAX do herói: camadas decorativas deslizam a

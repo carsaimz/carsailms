@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.107.0 — 2026-10-07
+- **Feito** — sem scroll horizontal (`overflow-x: clip` + grelhas `min-w-0` + SelectTrigger `w-full`); textos no idioma errado corrigidos (5 valores + 2 homóglifos; varredura = 0); LIMITE VIP aplicado a TODOS os VIPs no servidor e no cliente (sem grant = 1 inscrição directa; cartão/checkout respeitam o limite); responsividade do Meus Pagamentos; parallax com movimento lateral (`data-parallax-x`); README ×2 actualizado.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.106.0 — 2026-10-07
 - **Feito** — transições entre páginas (contentor `key={rota}` + `.carsai-page-in`, só GPU) em todo o site; parallax suave no herói (4 camadas a velocidades diferentes, rAF passivo, sem re-render, reduced-motion desliga); README EN+PT reescritos por completo (Capacitor, self-updater, 15 workflows, 2.682 chaves — retirado Cordova/«1430 keys»/v2.25); REGRA PERMANENTE: README actualizado em toda a release.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

@@ -829,10 +829,15 @@ async function handleData(req: NextRequest) {
               ])
               const hasPaid = (pay.data as unknown as { id: string }[] | null)?.length
               const vip = (prof.data as unknown as { vip_until?: string | null; vip_source?: string | null } | null)?.vip_until
-              const vipSrc = (prof.data as unknown as { vip_source?: string | null } | null)?.vip_source
               const isVip = vip ? new Date(vip).getTime() > Date.now() : false
-              const shopVip = isVip && vipSrc !== 'premium' // null = VIP antigo (pré-v2.26) → loja
-              if (!hasPaid && !shopVip) {
+              // (v2.26 «shopVip = loja/acesso total» foi REMOVIDO na v2.107: o dono
+              // definiu limite de cursos do VIP — ver bloco de fallback abaixo)
+              // v2.107: o LIMITE passa a valer para TODOS os VIPs (dono: «passando
+              // limite de cursos permitidos para usuário VIP — pois é 1 curso, mas
+              // fiz 3»). Antes o VIP da loja/admin/legado saltava esta verificação
+              // toda e podia inscrever-se ilimitadamente; agora: grant activo
+              // consome quota; sem grant, fallback de 1 inscrição directa no total.
+              if (!hasPaid) {
                 const m = await bestMeritFor(db(), targetStudent, targetCourse)
                 if (m.eligible && m.kind === 'free') {
                   // bolsa por mérito — inscrição grátis
@@ -856,7 +861,30 @@ async function handleData(req: NextRequest) {
                     }
                   } catch { /* tabela pode não existir ainda */ }
                   if (!usedQuota) {
-                    return deny('Este curso é pago — completa o pagamento para te inscreveres')
+                    if (isVip) {
+                      // v2.107 FALLBACK VIP sem grant activo — 1 inscrição directa
+                      // no total: conta inscrições em cursos pagos SEM pagamento
+                      // aprovado; se já existir uma, recusa
+                      const [enrAll, payAll] = await Promise.all([
+                        db().from('enrollments').select('course_id').eq('student_id', targetStudent),
+                        db().from('payments').select('course_id').eq('user_id', targetStudent).eq('status', 'approved'),
+                      ])
+                      const paidSet = new Set(((payAll.data || []) as unknown as { course_id: string }[]).map((p) => p.course_id))
+                      const enrIds = [...new Set(((enrAll.data || []) as unknown as { course_id: string }[]).map((e) => e.course_id))].filter(Boolean)
+                      let vipUsed = 0
+                      if (enrIds.length) {
+                        const cs2 = await db().from('courses').select('id, price, discount_price, is_free').in('id', enrIds)
+                        for (const c of ((cs2.data || []) as unknown as { id: string; price?: number; discount_price?: number | null; is_free?: boolean }[])) {
+                          if (!c.is_free && Number(c.discount_price ?? c.price ?? 0) > 0 && !paidSet.has(c.id as string)) vipUsed++
+                        }
+                      }
+                      if (vipUsed >= 1) {
+                        return deny('Limite de inscrições directas do VIP atingido — paga este curso normalmente.')
+                      }
+                      // primeira inscrição directa do VIP — permitida
+                    } else {
+                      return deny('Este curso é pago — completa o pagamento para te inscreveres')
+                    }
                   }
                 }
               }

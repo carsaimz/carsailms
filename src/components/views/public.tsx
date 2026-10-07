@@ -69,6 +69,8 @@ export function HomePage() {
   // As camadas decorativas com data-parallax deslizam a velocidades diferentes
   // ao rolar — PROFUNDIDADE sem pesar: UM listener passivo + requestAnimationFrame
   // (máx. 1 escrita por frame), só transform (GPU), SEM setState (zero re-render).
+  // v2.107: camadas movem-se TAMBÉM PARA OS LADOS (dono: «camadas podem se
+  // moverem para lados também») — data-parallax-x dá a deriva lateral.
   // prefers-reduced-motion: desligado (o CSS já neutraliza .carsai-parallax).
   useEffect(() => {
     const sec = heroRef.current
@@ -84,7 +86,8 @@ export function HomePage() {
       if (y > sec.offsetHeight) return
       for (const el of layers) {
         const sp = parseFloat(el.dataset.parallax || '0') || 0
-        el.style.transform = `translate3d(0, ${(y * sp).toFixed(1)}px, 0)`
+        const sx = parseFloat(el.dataset.parallaxX || '0') || 0
+        el.style.transform = `translate3d(${(y * sx).toFixed(1)}px, ${(y * sp).toFixed(1)}px, 0)`
       }
     }
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply) }
@@ -104,14 +107,15 @@ export function HomePage() {
       {/* Hero */}
       <section ref={heroRef} className="relative overflow-hidden bg-stone-950 text-white">
         <div data-parallax="0.10" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
-        <div data-parallax="0.22" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+        <div data-parallax="0.22" data-parallax-x="0.06" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
-        <div data-parallax="0.30" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
+        <div data-parallax="0.30" data-parallax-x="-0.06" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
             categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
             pointer-events-none e só transform/opacity — não torna o site lento.
-            v2.106: camada inteira em parallax lento (0.14) — profundidade. */}
-        <div data-parallax="0.14" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
+            v2.106: camada inteira em parallax lento (0.14) — profundidade.
+            v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico. */}
+        <div data-parallax="0.14" data-parallax-x="-0.05" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
           {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
           <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
             style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />

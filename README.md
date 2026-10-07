@@ -8,7 +8,7 @@
 
 **Carsai Mozambique's online learning platform**
 
-[![Version](https://img.shields.io/badge/version-2.106.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.107.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -46,7 +46,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | Area | Features |
 |------|----------|
 | 🌍 **Public** | Home with **hero parallax + scroll reveal animations + page transitions** (all GPU-only), filterable catalogue, course detail by slug, public instructor profiles, learning paths, premium page, blog + comments, forum, testimonials, partners, donate, tools, FAQ, docs center, verify certificate page, installable PWA |
-| 🎓 **Student** | Dashboard, classroom (YouTube/direct video, rich text, PDF, auto-graded quizzes, assignments, live lessons), sequential lesson progression, offline lesson reader, checkout flow (automatic or manual payment), payments with receipt, **certificates (download/save — printing is admin/instructor only)**, gamification + shop, paths, referrals, friends & groups, messages, calendar, support, notifications |
+| 🎓 **Student** | Dashboard, classroom (YouTube/direct video, rich text, PDF, auto-graded quizzes, assignments, live lessons), sequential lesson progression, offline lesson reader, checkout flow (automatic or manual payment), payments with receipt, **certificates (download/save — printing is admin/instructor only)**, **VIP limited to 1 direct enrolment (quota-based)**, gamification + shop, paths, referrals, friends & groups, messages, calendar, support, notifications |
 | 👨‍🏫 **Instructor** | Stats dashboard, course CRUD + editor, lesson manager, quiz builder, assignments + grading, students, earnings, withdrawals, reviews, printable reports, bulk enrollment, verification (formador/instituição), messages, notifications |
 | 🛡️ **Admin** | Global dashboard + analytics, users (roles/suspension/MFA), course & payment approval, **invoices with fiscal PDF**, categories, coupons, merit scholarships, paths, shop, ads, reports, database manager **with SQL editor + full backup**, gamification, chatbot config, knowledge base, blog, comments, Q&A moderation, broadcast notifications, tickets, email, logs, error reporter, team, brand logos, full settings |
 | 🏢 **Organisation & Partner** | Dedicated areas: dashboard, members, courses, lessons, audits, communication, earnings, settings · Partner: dashboard, ads, blog, playbook (printable) |
@@ -54,7 +54,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | 📱 **Android app** | Capacitor shell (`com.carsaimz.lms`) with deep links (`carsailms://`) and **in-app self-updater**: checks `/api/app-version`, offers the update and downloads the APK **published by GitHub Actions onto the platform itself** (chunked upload → database → public `/download-app` page assembles it in the browser) |
 | 🤖 **AI Chatbot** | Floating widget with database context (courses, enrollments, revenue), conversation memory, providers: Z.ai/GLM (built-in), OpenAI, Groq, OpenRouter, Gemini, custom OpenAI-compatible |
 | 💳 **Payments** | Automatic (Stripe, PayPal, M-Pesa, e-Mola) with instant approval; manual (bank transfer + receipt) with admin approval; premium subscription; merit scholarships; coupons; fiscal invoices with tax |
-| ⚙️ **System** | 8 languages (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2,682 keys × 8, audit with 0 missing**, installation wizard that reuses `.env`/Vercel credentials, demo mode without Supabase, Postgres RLS, distributed rate limiting, activity logs, global client error reporter |
+| ⚙️ **System** | 8 languages (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2,683 keys × 8, audit with 0 missing + cross-language contamination scan**, installation wizard that reuses `.env`/Vercel credentials, demo mode without Supabase, Postgres RLS, distributed rate limiting, activity logs, global client error reporter |
 
 ## 🚀 Quick start
 
@@ -204,7 +204,7 @@ Security: every operation goes through the centralised API with role policies (`
 
 <div align="center">
 
-**Carsai Mozambique** · Built by **CarsaiDev** · v2.106.0
+**Carsai Mozambique** · Built by **CarsaiDev** · v2.107.0
 
 *An independent project — not a company. 🇲🇿*
 

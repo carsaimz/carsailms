@@ -3115,3 +3115,24 @@ Stage Summary:
 - Navegar entre páginas tem transição suave em todo o site; herói ganhou profundidade com parallax — ambos só GPU, sem re-render, o site continua rápido
 - README EN+PT agora descrevem a plataforma REAL (v2.106, Capacitor, self-updater, 15 workflows) — e é regra permanente actualizá-los em cada release
 - Sem schema novo; Android build dispara em TODO push (herdado)
+
+---
+Task ID: 128
+Agent: Super Z (main)
+Task: v2.107.0 — 4 correcções do dono (scroll horizontal, idiomas, limite VIP, responsividade Meus Pagamentos) + parallax lateral
+
+Work Log:
+- SCROLL HORIZONTAL: html+body com `overflow-x: clip` (corta todo o scroll horizontal sem criar scroll-container — sticky funciona); culprito REAL: SelectTrigger base `w-fit` + min-width:auto das células da grelha → títulos longos esticavam a coluna para fora do card; page-in perdeu o fill-mode `both` (transform persistente criava containing-block que desfocava o offcanvas FIXED da área)
+- IDIOMAS: varredura de contaminação de escritas nas 8 secções dos dicionários (scripts/fix-i18n-v2107.py, idempotente) — dis.step7 PT=espanhol/FR=árabe/SW=chinês, dis.ev.courses FR/SW, homóglifos ٪ (U+066A) e а (U+0430) no SW; 7 correcções, 0 contaminações restantes
+- LIMITE VIP: servidor (enrollments insert em /api/data) — antes `!hasPaid && !shopVip` deixava VIP loja/admin/legado inscrever-se ILIMITADAMENTE; agora `!hasPaid` → merit → grant (consumo de quota) → FALLBACK VIP sem grant = 1 inscrição directa no total (conta cursos pagos sem pagamento aprovado); cliente (PaymentsPage + CheckoutPage): enr state, vipUsed/vipLeft, cartão «Premium activo» só com limite disponível, refreshVip() após cada inscrição, guards com toast st.vipLimitReached
+- RESPONSIVIDADE Meus Pagamentos: `[&>*]:min-w-0` nas 2 grelhas, SelectTrigger `w-full`, botões automáticos com truncate, cupão flex-wrap + input min-w-0 flex-1
+- PARALLAX LATERAL: data-parallax-x (laranja +0.06, rosa −0.06, desenhos −0.05) no mesmo listener rAF único
+- i18n: st.vipLimitReached ×8 NOVO, st.premiumIncludedHint ×8 reescrito com {n}; auditoria 2.683 usadas / 0 em falta
+- bump 2.107.0 (6 pontos); README ×2 actualizado (REGRA PERMANENTE: badge 2.107, linha VIP na tabela, 2.683 chaves); docs 4/4 idempotentes (SKIP ×4 na 2.ª)
+- VERIFICAÇÃO: tsc 0; eslint 0 erros / 1 aviso pré-existente; build OK; cert + invoice 21/21 verdes; SEM schema novo
+
+Stage Summary:
+- Página inteira SEM scroll horizontal; Meus Pagamentos cabe no cartão em qualquer ecrã
+- Todas as strings estão no idioma certo (varredura de escritas incluída no processo)
+- VIP tem limite REAL de inscrições (servidor + cliente); «Premium activo» desaparece quando a quota acaba
+- Herói com parallax vertical + lateral; Android build dispara em TODO push
