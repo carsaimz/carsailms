@@ -589,6 +589,37 @@ pre {
   .carsai-float { animation: none !important; }
 }
 
+/* ═════════════════════════════════════════════════════════════
+   v2.106 — TRANSIÇÃO ENTRE PÁGINAS (pedido do dono: «adicione
+   transições entre páginas»)
+   • o Router monta cada vista dentro de um contentor key={rota}
+     (app-root.tsx) — ao mudar de rota o contentor remonta e a
+     animação volta a tocar: a página ENTRA suave (fade + subir)
+   • SÓ transform+opacity → compositado na GPU, zero layout/paint,
+     não deixa o site lento
+   • respeita prefers-reduced-motion (sem animação)
+   ═════════════════════════════════════════════════════════════ */
+@keyframes carsai-page-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.carsai-page-in {
+  animation: carsai-page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-page-in { animation: none !important; }
+}
+
+/* v2.106 — PARALLAX do herói: camadas decorativas deslizam a
+   velocidades diferentes ao rolar (data-parallax="0.15" etc., ver
+   public.tsx). will-change promove a camada GPU; o movimento é
+   aplicado por UM listener passivo + requestAnimationFrame, SEM
+   setState (zero re-render). */
+.carsai-parallax { will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .carsai-parallax { transform: none !important; }
+}
+
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
    #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
    v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-

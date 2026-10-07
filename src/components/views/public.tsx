@@ -1,6 +1,6 @@
 // Carsai LMS — Páginas públicas
 'use client'
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useRef, useState, useCallback } from 'react'
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
@@ -54,6 +54,8 @@ export function HomePage() {
   const dashKey = profile?.role === 'admin' ? 'h.goDashAdmin' : profile?.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent'
   // v2.38: logotipos de colaboradores no herói (slider ao lado da linha divisória)
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
+  // v2.106: parallax do herói — secção referenciada para o efeito de scroll
+  const heroRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
@@ -63,21 +65,53 @@ export function HomePage() {
     fetchBrandLogos('collab').then(setCollabs).catch(() => setCollabs([]))
   }, [])
 
+  // v2.106: PARALLAX suave do herói (pedido do dono: «parallax suave no herói»).
+  // As camadas decorativas com data-parallax deslizam a velocidades diferentes
+  // ao rolar — PROFUNDIDADE sem pesar: UM listener passivo + requestAnimationFrame
+  // (máx. 1 escrita por frame), só transform (GPU), SEM setState (zero re-render).
+  // prefers-reduced-motion: desligado (o CSS já neutraliza .carsai-parallax).
+  useEffect(() => {
+    const sec = heroRef.current
+    if (!sec || typeof matchMedia === 'undefined') return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const layers = Array.from(sec.querySelectorAll<HTMLElement>('[data-parallax]'))
+    if (!layers.length) return
+    let raf = 0
+    const apply = () => {
+      raf = 0
+      const y = window.scrollY
+      // herói já fora do ecrã → nada a fazer (pára de trabalhar cedo)
+      if (y > sec.offsetHeight) return
+      for (const el of layers) {
+        const sp = parseFloat(el.dataset.parallax || '0') || 0
+        el.style.transform = `translate3d(0, ${(y * sp).toFixed(1)}px, 0)`
+      }
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    apply()
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
   const list = courses || []
 
   return (
     <div>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-stone-950 text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+      <section ref={heroRef} className="relative overflow-hidden bg-stone-950 text-white">
+        <div data-parallax="0.10" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
+        <div data-parallax="0.22" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
-        <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
+        <div data-parallax="0.30" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
             categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
-            pointer-events-none e só transform/opacity — não torna o site lento. */}
-        <div className="absolute inset-0 pointer-events-none" aria-hidden>
+            pointer-events-none e só transform/opacity — não torna o site lento.
+            v2.106: camada inteira em parallax lento (0.14) — profundidade. */}
+        <div data-parallax="0.14" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
           {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
           <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
             style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />

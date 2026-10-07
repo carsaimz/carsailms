@@ -1,3 +1,16 @@
+## [v2.106.0] — 2026-10-07
+
+### Transições & parallax
+- **Transições entre páginas** (pedido do dono) — o router SPA monta cada vista num contentor `key={rota}` com a animação `.carsai-page-in` (fade + subir, 0,32 s, SÓ transform/opacity = GPU): navegar entre páginas tem agora uma entrada suave, em TODO o site (público, áreas student/instructor/admin/organização/parceiro, wizard).
+- **Parallax suave no herói** — as 4 camadas decorativas (gradiente radial, brilho laranja, brilho rosa, desenhos) deslizam a velocidades diferentes (0,10/0,22/0,30/0,14) enquanto se rola: PROFUNDIDADE sem peso — UM listener passivo com requestAnimationFrame (máx. 1 escrita por frame), ZERO setState/re-render, desligado em `prefers-reduced-motion`.
+
+### README sempre actualizado
+- **README.md + README.pt.md REESCRITOS por completo** — reflectem TUDO o que existe hoje (Capacitor `com.carsaimz.lms`, auto-actualizador da app com `/api/app-version` + `/download-app`, 15 workflows, 2.682 chaves i18n × 8, motores de PDF de certificados/facturas, áreas de organização/parceiro, fórum, leitor offline) e RETIRAM o que já não faz parte (Cordova → Capacitor, contagem antiga «1430 keys», enquadramento «v2.25», badges/fluxos desactualados).
+- **REGRA PERMANENTE** (dono: «Sempre actualize README com tudo que existe, novo e retirando o que não faz parte») — a partir de agora TODA a release actualiza o README.
+
+### Verificação
+- tsc 0 erros; eslint 0 erros (1 aviso pré-existente); build OK; testes cert + invoice intactos (21/21); auditoria i18n 2.682 usadas, 0 em falta. Android build dispara em TODO push (herdado da v2.104). Sem schema novo.
+
 ## [v2.105.0] — 2026-10-07
 
 ### Landing & animações

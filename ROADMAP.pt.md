@@ -6,11 +6,15 @@
 - **Produção:** https://carsailms.vercel.app
 - **Repositório:** https://github.com/carsaimz/carsailms (privado)
 - **Pacote Android:** `com.carsaimz.lms`
-- **Stack:** Next.js + React · Supabase · Firebase · Vercel · Cordova (Android) · Electron (Windows) · CarsaiBot (IA)
+- **Stack:** Next.js + React · Supabase · Firebase · Vercel · Capacitor (Android) · Electron (Windows) · CarsaiBot (IA)
 
 ---
 
 ## ✅ Concluído / Completed
+
+### v2.106.0 — 2026-10-07
+- **Feito** — transições entre páginas (contentor `key={rota}` + `.carsai-page-in`, só GPU) em todo o site; parallax suave no herói (4 camadas a velocidades diferentes, rAF passivo, sem re-render, reduced-motion desliga); README EN+PT reescritos por completo (Capacitor, auto-actualizador, 15 workflows, 2.682 chaves — retirado Cordova/«1430 keys»/v2.25); REGRA PERMANENTE: README actualizado em toda a release.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
 
 ### v2.105.0 — 2026-10-07
 - **Feito** — badge do herói removido; animações de scroll em direções diferentes (rápidas — só GPU); herói com desenhos e ícones espalhados; certificado com medalhões pequenos nos guilhochés + rabiscos; chave `h.badge` removida ×8.

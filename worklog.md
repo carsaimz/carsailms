@@ -3097,3 +3097,21 @@ Stage Summary:
 - Certificado: MAIS ícones (4 medalhões: 2 grandes + 2 pequenos aninhados nos guilhochés) e 12 rabiscos espalhados — PDF e HTML na mesma linguagem
 - Android build dispara em TODO push (herdado da v2.104, nenhum workflow tocado)
 - Sem schema novo — «Reparar schema» NÃO é preciso nesta release
+
+---
+Task ID: 127
+Agent: Super Z (main)
+Task: v2.106.0 — dono: «Sempre actualize README com tudo que existe, novo e retirando o que não faz parte» + «Adicione transições entre páginas e parallax suave no herói»
+
+Work Log:
+- TRANSIÇÕES ENTRE PÁGINAS (app-root.tsx + globals.css): o Router SPA monta cada vista num contentor `key={p}` com a classe `.carsai-page-in` — ao mudar de rota o contentor remonta e a animação (fade + subir 14px, 0,32 s cubic-bezier, SÓ transform/opacity = GPU, zero layout/paint) volta a tocar; aplicado nos 3 caminhos de retorno (wizard/reset-password dedicado, shell de áreas student/instructor/admin/organisation/partner, shell público com header/footer); `prefers-reduced-motion` desliga (CSS)
+- PARALLAX SUAVE NO HERÓI (public.tsx): heroRef + 4 camadas decorativas com `data-parallax` (gradiente radial 0.10, brilho laranja 0.22, brilho rosa 0.30, camada de desenhos 0.14) + classe `.carsai-parallax` (will-change: transform); UM useEffect com listener de scroll PASSIVO + requestAnimationFrame (máx. 1 escrita por frame), escreve transform directamente no DOM — SEM setState (zero re-render, eslint set-state-in-effect não tocado); sai cedo quando o herói passa do ecrã; reduced-motion desliga (guard JS + CSS); cleanup completo no unmount
+- README REESCRITO ×2 (REGRA PERMANENTE do dono): facts verificados no repo — Capacitor (capacitor.config.ts, com.carsaimz.lms) e NÃO Cordova (config.xml já não existe); 15 workflows (adicionados uptime + vercel-env-sync que faltavam); 37 grupos de rotas API; 2.682 chaves i18n × 8 (era «1430»); v2.106.0 (era «2.25.0»); NOVAS secções: certificados/facturas (motor PDF sem dependências, 4 medalhões, ícones dinâmicos, 3 assinaturas, carimbos em /brand/stamp-*.png como assets), app Android com AUTO-ACTUALIZADOR (pipeline chunked → site_settings → /api/app-version → /download-app), APP_GITHUB_TOKEN nos segredos, android-build em TODO push; RETIRADO: Cordova/badge/config.xml, «1430 keys», enquadramento v2.25, fluxo de release antigo; arquitectura actualizada (reveal.tsx, certificate-pdf.ts, invoice-pdf.ts, doc-labels.ts, app-root.tsx, public/brand/) + nota de desempenho/acessibilidade
+- DOCS 4/4 (scripts/insert-v2106-docs.py, idempotente — SKIP ×4 na 2.ª passagem): CHANGELOG ×2 entrada no topo; ROADMAP ×2 secção antes de v2.105.0 + Stack «Cordova (Android)»→«Capacitor (Android)» (coerente com «retirando o que não faz parte»)
+- bump-version 2.106.0 (versionCode 210600) — 6 pontos OK
+- VERIFICAÇÃO: tsc 0; eslint 0 erros / 1 aviso pré-existente (public.tsx, deslocado para :1558); build OK; test-cert-pdf TODOS PASSARAM; test-invoice-pdf 21/21; auditoria i18n 2.682 usadas, 0 em falta; SEM schema novo
+
+Stage Summary:
+- Navegar entre páginas tem transição suave em todo o site; herói ganhou profundidade com parallax — ambos só GPU, sem re-render, o site continua rápido
+- README EN+PT agora descrevem a plataforma REAL (v2.106, Capacitor, self-updater, 15 workflows) — e é regra permanente actualizá-los em cada release
+- Sem schema novo; Android build dispara em TODO push (herdado)

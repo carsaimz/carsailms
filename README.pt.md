@@ -4,11 +4,11 @@
 
 <img src="public/logo.png" alt="Carsai LMS" width="72" />
 
-# Aprende hoje, lidera amanhã 🚀
+# Learn today, lead tomorrow 🚀
 
-**Plataforma de formação online da Carsai Mozambique**
+**Plataforma de ensino online da Carsai Moçambique**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-2.25.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.106.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -18,43 +18,45 @@
 [![Next.js](https://img.shields.io/badge/Next.js%2016-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
-[![Cordova](https://img.shields.io/badge/Cordova-E8E8E8?style=flat-square&logo=apache&logoColor=black)](https://cordova.apache.org)
+[![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com)
 [![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
 [![i18n](https://img.shields.io/badge/i18n-8%20idiomas-orange?style=flat-square)](./src/lib/i18n)
-[![PRs](https://img.shields.io/badge/PRs-bem--vindos-brightgreen?style=flat-square)](./CONTRIBUTING.pt.md)
 
-🇵🇹 **Português** · [🌐 English](README.md)
+[🇬🇧 English](README.md) · 🇵🇹 **Português**
 
 </div>
 
 > [!IMPORTANT]
-> **Carsai Mozambique, Carsai LMS, CarsaiDev** e os restantes nomes relacionados **não são empresas** — são projectos que fazem parte do projecto principal **Carsai Mozambique**, que também não é uma empresa registada. É um projecto independente. 🇲🇿
+> **Carsai Mozambique, Carsai LMS, CarsaiDev** e os restantes nomes relacionados **não são empresas** — são projectos independentes que fazem parte do projecto-mãe **Carsai Mozambique**, que também não é uma empresa registada. É um projecto pessoal, independente e sem fins lucrativos. 🇲🇿
 
 ---
 
 ## 📖 Sobre
 
-Substituto moderno e multi-plataforma do sistema PHP original: **Next.js 16 + TypeScript + Supabase + Cordova**, com chatbot de IA multi-provedor, **8 idiomas**, pagamentos locais (M-Pesa, e-Mola, PayPal, Stripe), APK Android leve e **aplicação Windows** — **gerados 100% nos GitHub Actions, sem precisar de PC**.
+Uma plataforma de ensino moderna e multi-plataforma: **Next.js 16 + TypeScript + Supabase + Capacitor**, com chatbot de IA multi-fornecedor, **8 idiomas**, pagamentos locais (M-Pesa, e-Mola, PayPal, Stripe), um APK Android leve **que se actualiza sozinho**, uma **aplicação Windows** — e todo o ciclo de vida (web, Android, Windows, releases) **gerado 100% nas GitHub Actions, sem precisar de PC**.
 
 ```
-Produção     https://carsailms.vercel.app
-Repositório  carsaimz/carsailms (privado)
-App ID       com.carsaimz.lms
+Produção    https://carsailms.vercel.app
+Repositório carsaimz/carsailms (privado)
+App ID      com.carsaimz.lms (Capacitor)
 ```
 
 ## ✨ Funcionalidades
 
 | Área | Funcionalidades |
-|------|----------------|
-| 🌍 **Público** | Home, catálogo com filtros, detalhe do curso, **perfil público do formador** (v2.25), trilhas de aprendizagem, página Premium, blog + comentários, testemunhos, parceiros, doações, ferramentas, virar formador, PWA instalável |
-| 🎓 **Estudante** | Dashboard com progresso, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes auto-corrigidos, trabalhos, aulas ao vivo), **progressão sequencial de aulas + vídeo concluído automaticamente** (v2.25), **checkout de matrícula** (pagamento automático ou manual) (v2.25), pagamentos com comprovativo, certificados, gamificação, loja, trilhas, referências, mensagens, suporte, notificações |
-| 👨‍🏫 **Formador** | Dashboard com estatísticas, CRUD de cursos, gestor de aulas (reordenar), construtor de quizzes, trabalhos + correcção, alunos, ganhos, avaliações, matrícula em lote, mensagens, notificações |
-| 🛡️ **Admin** | Dashboard global + analytics, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, facturas, categorias, cupons, bolsas por mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, chatbot, base de conhecimento, blog, comentários, notificações broadcast, tickets, e-mail, logs, configurações completas |
-| 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, provedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, custom OpenAI-compatível |
-| 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + comprovativo) com aprovação no admin; assinatura Premium; bolsas por mérito; cupons; facturas fiscais com imposto |
-| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) com 1430 chaves × 8, wizard de instalação **que reutiliza credenciais do `.env`/Vercel** (v2.25), modo demo sem Supabase, RLS no Postgres, rate limiting distribuído, logs de actividade |
+|------|-----------------|
+| 🌍 **Público** | Home com **parallax no herói + animações reveal ao rolar + transições entre páginas** (tudo só GPU), catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
+| 🎓 **Estudante** | Painel, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes corrigidos automaticamente, trabalhos, aulas ao vivo), progressão sequencial de aulas, leitor offline, checkout (pagamento automático ou manual), pagamentos com recibo, **certificados (descarregar/guardar — imprimir fica para admin/formador)**, gamificação + loja, trilhas, referências, amigos e grupos, mensagens, calendário, apoio, notificações |
+| 👨‍🏫 **Formador** | Painel de estatísticas, CRUD de cursos + editor, gestor de aulas, construtor de quizzes, trabalhos + correcção, estudantes, ganhos, levantamentos, avaliações, relatórios imprimíveis, inscrição em lote, verificação (formador/instituição), mensagens, notificações |
+| 🛡️ **Admin** | Painel global + análises, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, **facturas com PDF fiscal**, categorias, cupões, bolsas de mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, configuração do chatbot, base de conhecimento, blog, comentários, moderação Q&A, notificações em massa, tickets, e-mail, registos, repórter de erros, equipa, logótipos de marca, configurações completas |
+| 🏢 **Organização & Parceiro** | Áreas dedicadas: painel, membros, cursos, aulas, auditorias, comunicação, ganhos, configurações · Parceiro: painel, anúncios, blog, playbook (imprimível) |
+| 📜 **Certificados** | **Gerador de PDF artesanal sem dependências** (A4 paisagem, tipos de letra próprios embebidos, WinAnsi): cantos guilhoché com 4 medalhões, **ícones dinâmicos por tipo de curso**, desenhos espalhados, frase formal «Certificamos que …», **3 espaços de assinatura (Formador > Carsai Mozambique > Carsai LMS)** com carimbos circulares carregados de assets (`/brand/stamp-*.png`), código QR → `/verify/<serial>` público; certificados de curso e trilha em 6 idiomas |
+| 📱 **App Android** | Shell Capacitor (`com.carsaimz.lms`) com deep links (`carsailms://`) e **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o APK **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser) |
+| 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, fornecedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, OpenAI-compatível personalizado |
+| 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + recibo) com aprovação do admin; subscrição premium; bolsas de mérito; cupões; facturas fiscais com imposto |
+| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.682 chaves × 8, auditoria com 0 em falta**, assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
 
-## 🚀 Arranque rápido
+## 🚀 Início rápido
 
 ```bash
 # 1. Instalar dependências
@@ -67,102 +69,124 @@ npm run installer
 # 3. Desenvolvimento
 npm run dev          # http://localhost:3000
 
-# 4. Deploy Vercel (ou deixe o GitHub Actions fazer)
+# 4. Deploy na Vercel (ou deixe as GitHub Actions fazerem)
 npx vercel --prod
 ```
 
 > [!TIP]
-> **Modo demo:** sem configuração, a app corre com dados de demonstração. O `/wizard` guia a configuração real — **a v2.25 preenche as credenciais a partir do `.env.local` / variáveis da Vercel** e aplica o schema da base de dados sem SQL Editor (`SUPABASE_DB_URL` ou `SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`).
+> **Modo demo:** sem qualquer configuração a app corre com dados demo e contas de teste. O `/wizard` guia a configuração real, preenche credenciais a partir de `.env.local` / variáveis Vercel e consegue aplicar o esquema da base de dados sem o SQL Editor do Supabase (`SUPABASE_DB_URL` ou `SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`).
 
-## 🤖 CI/CD "Sem PC" — tudo no GitHub Actions
+## 🤖 CI/CD "sem PC" — tudo nas GitHub Actions
 
-Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa de computador próprio:
+Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu computador:
 
-| Workflow | Estado | O que faz | Dispara por |
-|----------|--------|-----------|-------------|
+| Workflow | Estado | O que faz | Disparado por |
+|----------|--------|-----------|---------------|
 | `ci` | ![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg) | Lint + typecheck + build web | push main, PRs |
-| `deploy-vercel` | ![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg) | Deploy produção/preview na Vercel | push main, PRs |
-| `smoke` | ![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg) | Testes de produção (versão do rodapé, páginas, APIs) | pós-deploy, diário |
-| `android-build` | ![Android](https://github.com/carsaimz/carsailms/actions/workflows/android-build.yml/badge.svg) | **APK debug + APK release assinado + AAB (Play Store)** — Cordova | tags `v*`, manual, release |
-| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil para Windows** — Electron | tags `v*`, manual, release |
-| `android-keystore` | — | Gera o keystore de assinatura (sem keytool local) | manual |
-| `release` | — | Versão nova: bump + tag + GitHub Release | manual (input `x.y.z`) |
-| `supabase-deploy` | — | Aplica `supabase/schema.sql` na base de dados | manual (confirmar SIM) |
+| `deploy-vercel` | ![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg) | Deploy de produção/preview na Vercel | push main, PRs |
+| `android-build` | ![Android](https://github.com/carsaimz/carsailms/actions/workflows/android-build.yml/badge.svg) | **Debug APK + release assinado + AAB** e **publica o APK na própria plataforma** (upload em partes para a BD, alimentando o auto-actualizador) | **todo push em main**, tags, manual |
+| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil** — Electron | tags, manual, release |
+| `smoke` | ![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg) | Testes de fumo em produção (versão no rodapé, páginas, APIs) | após deploy, diário |
+| `uptime` | — | Monitor de disponibilidade com histórico | agendado |
+| `vercel-env-sync` | — | Espelha segredos da GitHub em variáveis Vercel (quando existe `VERCEL_TOKEN`) | push, manual |
+| `android-keystore` | — | Gera a keystore de assinatura (sem keytool local) | manual |
+| `release` | — | Nova versão: bump + tag + GitHub Release | manual (input `x.y.z`) |
+| `supabase-deploy` | — | Aplica `supabase/schema.sql` à base de dados | manual (confirmar YES) |
 | `code-analysis` | — | 🤖 **CarsaiBot** — análise de código com relatório no PR | PRs, push, semanal |
-| `pr-management` | — | Etiquetas automáticas, tamanho, boas-vindas, conflitos | PRs |
-| `contributors` | — | Gera `CONTRIBUTORS.md` do histórico git | push main, mensal |
-| `notifications` | — | 📧 Email em falhas e novas releases (segredos SMTP) | automático |
+| `pr-management` | — | Etiquetas automáticas, tamanho, boas-vindas, detecção de conflitos | PRs |
+| `contributors` | — | Gera `CONTRIBUTORS.md` a partir do histórico git | push main, mensal |
+| `notifications` | — | 📧 E-mail em falhas e novas releases (segredos SMTP) | automático |
 | `stale` | — | Arquiva issues/PRs inactivos | diário |
 
 **Fluxo típico de release (tudo remoto):**
 
-1. **Actions → release → Run workflow** → introduza `2.25.0` → ✅ cria a tag e a Release;
-2. A tag dispara `android-build` (APK/AAB) **e `windows-build` (.exe)** → artefactos anexados automaticamente;
-3. O `deploy-vercel` publica a web em produção; o `smoke` valida logo a seguir.
+1. Bump de versão (`node scripts/bump-version.mjs x.y.z` — actualiza 6 ficheiros: `package.json`, `capacitor.config.ts`, `desktop/package.json`, `/api/health`, header-footer, `src/lib/version.ts`) + docs + push;
+2. `deploy-vercel` publica a web em produção; o `smoke` valida logo a seguir; `/api/health` devolve a versão em produção;
+3. `android-build` corre em **todo push**, constrói o APK e publica-o na plataforma → a app oferece a actualização sozinha; tags disparam também o `windows-build` (.exe).
 
 ### 🔑 Segredos necessários (Settings → Secrets → Actions)
 
-| Segredo | Para quê | Obrigatório? |
-|---------|----------|--------------|
-| `ANDROID_KEYSTORE` + `ANDROID_KEYSTORE_PASSWORD` (+ `ANDROID_KEYSTORE_ALIAS`) | Assinar APK release/AAB | Só para release |
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Deploy Vercel via Actions | Opcional (instalador CLI também serve) |
-| `SUPABASE_DB_URL` ou (`SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`) | Aplicar schema via wizard/Actions — sem SQL Editor | Opcional |
-| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` | Provedores do chatbot IA | Opcional (Z.ai integrado) |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_TO` | Notificações email | Opcional |
+| Segredo | Fim | Obrigatório? |
+|---------|-----|--------------|
+| `APP_GITHUB_TOKEN` | Autentica o upload do APK (`/api/app-release-upload` valida-o contra a API da GitHub) | Sim (publicação Android) |
+| `ANDROID_KEYSTORE` + `ANDROID_KEYSTORE_PASSWORD` (+ `ANDROID_KEYSTORE_ALIAS`) | Assinar release APK/AAB | Só release |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Deploy Vercel via Actions + sync de env | Opcional (a integração Git também faz deploy) |
+| `SUPABASE_DB_URL` ou (`SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`) | Aplicar esquema via wizard/Actions — sem SQL Editor | Opcional |
+| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` | Fornecedores do chatbot IA | Opcional (Z.ai integrado) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_TO` | Notificações por e-mail | Opcional |
 
-## 📱 APK Android (Cordova)
+## 📱 App Android (Capacitor) com auto-actualização
 
-> [!NOTE]
-> **A v2.25 trocou o Capacitor pelo Cordova** — mais plugins nativos e ecossistema maior. O `config.xml` na raiz do projecto define a app (`com.carsaimz.lms`), plugins e ícones.
+O APK é uma **shell leve** (`capacitor.config.ts`, `com.carsaimz.lms`) que carrega `carsailms.vercel.app` — pequena, sempre actualizada, com splash screen, deep links e fallback offline.
 
-O APK é um **shell leve** que carrega `carsailms.vercel.app` — pequeno, sempre actualizado, com splash screen e fallback offline.
+**A app actualiza-se sozinha** (sem Play Store, sem login GitHub):
 
-- **Gerar APK sem PC:** Actions → `android-build` → Run workflow → descarregue o artefacto;
-- **Keystore de assinatura sem PC:** Actions → `android-keystore` → siga as instruções do summary;
-- Localmente (opcional): `npm run cordova:add` → `npm run cordova:build` (ou `cordova:release` para assinado).
+1. O `android-build` constrói o APK em **todo push** e envia-o em partes base64 de ~3 MB para `/api/app-release-upload` (Bearer token validado contra a API da GitHub) → guardado em `site_settings` (jsonb), a última parte grava `app_release_meta`;
+2. A app verifica `/api/app-version` (lê a base de dados — zero GitHub, zero rate limits) e oferece **«Baixar atualização»** nas Configurações;
+3. `/download-app` (página pública) ou `/api/app-download` (302) monta o APK no browser e desencadeia o ficheiro de instalação — contorna o limite de 4,5 MB das serverless.
 
-## 🪟 Aplicação Windows (Electron)
+- Localmente (opcional): `npx cap add android` → `npx cap open android` (ver `capacitor.config.ts`).
 
-Novo na **v2.25**: programa Windows — shell Electron que carrega a plataforma web, com janela nativa, links externos no browser e instalador próprio.
+## 🪟 App Windows (Electron)
 
-- **Gerar sem PC:** Actions → `windows-build` → Run workflow → descarregue `CarsaiLMS-Setup-v*.exe` (instalador) ou `CarsaiLMS-Portable-v*.exe`;
+Um programa de desktop para Windows — shell Electron que carrega a plataforma web, com janela nativa, links externos no browser predefinido e instalador próprio.
+
+- **Construir sem PC:** Actions → `windows-build` → descarregar `CarsaiLMS-Setup-v*.exe` (instalador) ou `CarsaiLMS-Portable-v*.exe`;
 - Localmente (opcional): `cd desktop && npm install && npm run dist`.
+
+## 📜 Certificados & facturas (PDF sem dependências)
+
+- `src/lib/certificate-pdf.ts` desenha o certificado **byte a byte** (A4 paisagem 842×595): tipo de letra manuscrita própria embebida via `/FontFile2`, logo vectorial + QR, cantos guilhoché com medalhões, ícones dinâmicos por tipo de curso, desenhos espalhados, marca de água e **carimbos circulares transparentes de `/brand/stamp-*.png`** (assets, como o logo — não na base de dados);
+- Bloco de assinaturas **fixo no fundo, independente, com 3 espaços**: Formador > Carsai Mozambique > Carsai LMS; texto formal em 6 idiomas (PT/EN/ES/FR/DE/SW);
+- Estudantes **descarregam/guardam** o certificado; imprimir fica para as funções admin/formador;
+- Facturas fiscais usam o mesmo motor sem dependências (`src/lib/invoice-pdf.ts`, 21 testes de regressão);
+- Testes: `node scripts/test-cert-pdf.mjs` · `node scripts/test-invoice-pdf.mjs`; auditoria i18n: `node scripts/i18n-audit.mjs` (2.682 chaves usadas, 0 em falta).
 
 ## 🗄️ Base de dados
 
-30+ tabelas com Row Level Security: `profiles`, `courses`, `lessons`, `quizzes`, `quiz_questions`, `quiz_attempts`, `enrollments`, `lesson_progress`, `payments`, `donations`, `coupons`, `invoices`, `certificates`, `reviews`, `posts`, `comments`, `notifications`, `push_tokens`, `conversations`, `messages`, `tickets`, `ticket_replies`, `assignments`, `assignment_submissions`, `learning_paths`, `learning_path_items`, `learning_path_enrollments`, `shop_items`, `user_cosmetics`, `tags`, `avatar_frames`, `ads`, `knowledge_files`, `merit_rules`, `rate_limits`, `activity_logs`, `ai_conversations`, `ai_messages`, `api_tokens`, `site_settings`, `categories`…
+30+ tabelas com Row Level Security: `profiles`, `courses`, `lessons`, `quizzes`, `quiz_questions`, `quiz_attempts`, `enrollments`, `lesson_progress`, `payments`, `donations`, `coupons`, `invoices`, `certificates`, `reviews`, `posts`, `comments`, `notifications`, `push_tokens`, `conversations`, `messages`, `tickets`, `ticket_replies`, `assignments`, `assignment_submissions`, `learning_paths`, `learning_path_items`, `learning_path_enrollments`, `shop_items`, `user_cosmetics`, `tags`, `avatar_frames`, `ads`, `knowledge_files`, `merit_rules`, `brand_logos`, `rate_limits`, `activity_logs`, `ai_conversations`, `ai_messages`, `api_tokens`, `site_settings` (também guarda as partes do APK publicado + `app_release_meta`)…
 
-Importar: `supabase/schema.sql` — pelo **wizard (a v2.25 aplica sem SQL Editor)**, pelo SQL Editor, pelo instalador CLI ou pelo workflow `supabase-deploy`. O schema é **idempotente** — pode ser re-importado a cada actualização.
+Importar: `supabase/schema.sql` — via **wizard (aplica sem SQL Editor)**, SQL Editor, CLI do instalador ou workflow `supabase-deploy`. O esquema é **idempotente** e seguro para reaplicar em cada actualização.
 
 ## 🏗️ Arquitectura
 
 ```
 src/
 ├── app/
-│   ├── [[...slug]]/page.tsx   # SPA (router de história — funciona na Web, Vercel, APK e desktop)
-│   └── api/                   # auth · data · views · settings · chat · payments · installer · admin-db
+│   ├── [[...slug]]/page.tsx   # SPA (router de histórico — funciona na Web, Vercel, APK & desktop)
+│   └── api/                   # 37 grupos de rotas: auth · data · views · health · certificates/
+│                              #   issue · chat · payments · app-version · app-release-upload ·
+│                              #   app-download · installer · admin-db · errors · geo · cron …
 ├── components/
-│   ├── views/                 # public · student · instructor · admin · wizard · paths · shop…
+│   ├── views/                 # public · student · instructor · admin · organisation · partner ·
+│   │                          #   paths · shop · forum · social · wizard · docs · tools…
 │   ├── layout/                # header · footer (offcanvas) · chatbot · shells de área
-│   └── lms/                   # componentes partilhados (cards, avatares, editor)
+│   ├── lms/                   # componentes partilhados (cartões, avatares, editor, reveal, cert-signatures)
+│   └── app-root.tsx           # router SPA + guardas de papel + transições de página (v2.106)
 ├── lib/
-│   ├── i18n/                  # 8 dicionários (1430 chaves × 8) + provider
-│   ├── server-db.ts           # Supabase (service role) ou demo shim
+│   ├── i18n/                  # 8 dicionários (2.682 chaves × 8) + script de auditoria
+│   ├── certificate-pdf.ts     # motor de PDF de certificados sem dependências
+│   ├── invoice-pdf.ts         # motor de PDF de facturas fiscais
+│   ├── doc-labels.ts          # rótulos de certificado/factura ×6 idiomas
+│   ├── server-db.ts           # Supabase (service role) ou shim demo
 │   ├── payments.ts            # clientes Stripe · PayPal · M-Pesa · e-Mola
 │   ├── session.ts             # sessões httpOnly assinadas
-│   └── client.ts              # cliente de API + utils
-├── supabase/schema.sql        # schema completo + RLS (idempotente)
-├── config.xml                 # app Cordova (Android)
+│   └── client.ts              # cliente API + utilitários
+├── supabase/schema.sql        # esquema completo + RLS (idempotente)
+├── capacitor.config.ts        # app Android (com.carsaimz.lms)
 └── desktop/                   # app Electron (Windows)
+public/brand/                  # assets de logo + carimbos (carimbos NÃO ficam na BD)
 ```
 
-Segurança: todas as operações passam pela API centralizada com políticas por papel (`/api/data`), sessões httpOnly HMAC, MFA/TOTP para admins, rate limiting distribuído, sanitização de HTML e comprovativos base64 redimensionados no cliente.
+**Desempenho & acessibilidade:** todas as animações (reveal, transições de página, parallax, ícones flutuantes) usam apenas `transform` + `opacity` (compositado na GPU), um `IntersectionObserver` partilhado, um listener de scroll passivo com rAF, e tudo é desligado com `prefers-reduced-motion` — o site continua rápido.
+
+Segurança: toda a operação passa pela API centralizada com políticas de papel (`/api/data`), sessões httpOnly HMAC, MFA TOTP para admins, limitação de taxa distribuída, saneamento de HTML e recibos base64 redimensionados no cliente.
 
 ## 🗂️ Documentação
 
 | Ficheiro | Idioma | Conteúdo |
 |----------|--------|----------|
-| [README.md](README.md) | 🇬🇧 | This document in English |
+| [README.md](README.md) | 🇬🇧 | Este documento em inglês |
 | [CHANGELOG.md](CHANGELOG.md) | 🇬🇧 | Version history (EN) |
 | [CHANGELOG.pt.md](CHANGELOG.pt.md) | 🇵🇹 | Histórico de versões (PT) |
 | [ROADMAP.md](ROADMAP.md) | 🇬🇧 | Roadmap / TODO vivo (EN) |
@@ -180,7 +204,7 @@ Segurança: todas as operações passam pela API centralizada com políticas por
 
 <div align="center">
 
-**Carsai Mozambique** · Desenvolvido por **CarsaiDev** · v2.25.0
+**Carsai Mozambique** · Construído por **CarsaiDev** · v2.106.0
 
 *Um projecto independente — não é uma empresa. 🇲🇿*
 

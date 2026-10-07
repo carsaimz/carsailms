@@ -408,7 +408,9 @@ function Router() {
 
   // v2.14: /auth é página pública (header + rodapé como as restantes) — apenas
   // wizard e reset-password mantêm layout dedicado
-  if (p === 'wizard' || p === 'reset-password') return <>{content}</>
+  // v2.106: transição de página — key={p} remonta o contentor a cada rota e a
+  // animação .carsai-page-in (fade + subir, só GPU) volta a tocar
+  if (p === 'wizard' || p === 'reset-password') return <div key={p} className="carsai-page-in">{content}</div>
 
   // v2.11: áreas (student/instructor/admin/profile) têm shell próprio — sem header/rodapé públicos
   if (isArea) {
@@ -419,7 +421,8 @@ function Router() {
             min-content de alguma linha (texto nowrap/truncate) ultrapassar o ecrã,
             a PÁGINA INTEIRA alarga e quebra a responsividade (ex.: imagem da trilha
             no celular). w-full garante largura = container sempre. */}
-        <div className="flex-1 flex flex-col [&>div]:w-full">{content}</div>
+        {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
+        <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
         <GlobalShortcuts />
       </div>
@@ -429,7 +432,8 @@ function Router() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <div className="flex-1 flex flex-col [&>div]:w-full">{content}</div>
+      {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
+      <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
       <Footer />
       <ChatbotWidget />
       <GlobalShortcuts />
