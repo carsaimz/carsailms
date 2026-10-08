@@ -292,10 +292,13 @@ if (process.env.CARSAI_SIGNING === '1') {
     // por isso a substituição só acerta no buildTypes.release do template.
     const cfg = `    signingConfigs {
         carsaiRelease {
-            storeFile file(CARSAI_STORE_FILE)
-            storePassword CARSAI_STORE_PASSWORD
-            keyAlias CARSAI_KEY_ALIAS
-            keyPassword CARSAI_KEY_PASSWORD
+            // v2.110 fix-2: findProperty com fallback — o build.gradle é
+            // avaliado TAMBÉM no assembleDebug (que não recebe -PCARSAI_*);
+            // propriedades ausentes não podem matar a configuração
+            storeFile file(findProperty('CARSAI_STORE_FILE') ?: 'unused.keystore')
+            storePassword (findProperty('CARSAI_STORE_PASSWORD') ?: '')
+            keyAlias (findProperty('CARSAI_KEY_ALIAS') ?: 'carsailms')
+            keyPassword (findProperty('CARSAI_KEY_PASSWORD') ?: '')
         }
     }
     buildTypes {`

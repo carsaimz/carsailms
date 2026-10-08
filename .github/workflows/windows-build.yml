@@ -173,13 +173,31 @@ jobs:
                                  'filename': filename, 'size': len(raw),
                                  'part': i + 1, 'parts': n,
                                  'data': b64[i * chunk:(i + 1) * chunk]}).encode()
+              # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
+              # enquanto o deploy-vercel troca a versão (400 do código velho /
+              # 500 no swap); o retry apanha o código novo e a parte grava.
               req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
                                            headers={'Content-Type': 'application/json',
-                                                     'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
                                            method='POST')
-              with urllib.request.urlopen(req, timeout=60) as r:
-                  out = r.read().decode()
-              print(f'parte {{i + 1}}/{{n}} -> HTTP {{r.status}} {{out}}')
+              attempt, http, out = 0, None, ''
+              while True:
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          http, out = r.status, r.read().decode()[:120]
+                      break
+                  except Exception as e:
+                      attempt += 1
+                      if attempt >= 5:
+                          raise
+                      print(f'parte {i + 1} falhou ({e}) — tentativa {attempt}/5, espera…')
+                      import time as _t
+                      _t.sleep(6 * attempt)
+                      req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                                   headers={'Content-Type': 'application/json',
+                                                            'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                                   method='POST')
+              print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
           print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
           PYEOF
 
@@ -321,13 +339,31 @@ jobs:
                                  'filename': filename, 'size': len(raw),
                                  'part': i + 1, 'parts': n,
                                  'data': b64[i * chunk:(i + 1) * chunk]}).encode()
+              # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
+              # enquanto o deploy-vercel troca a versão (400 do código velho /
+              # 500 no swap); o retry apanha o código novo e a parte grava.
               req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
                                            headers={'Content-Type': 'application/json',
-                                                     'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
                                            method='POST')
-              with urllib.request.urlopen(req, timeout=60) as r:
-                  out = r.read().decode()
-              print(f'parte {{i + 1}}/{{n}} -> HTTP {{r.status}} {{out}}')
+              attempt, http, out = 0, None, ''
+              while True:
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          http, out = r.status, r.read().decode()[:120]
+                      break
+                  except Exception as e:
+                      attempt += 1
+                      if attempt >= 5:
+                          raise
+                      print(f'parte {i + 1} falhou ({e}) — tentativa {attempt}/5, espera…')
+                      import time as _t
+                      _t.sleep(6 * attempt)
+                      req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                                   headers={'Content-Type': 'application/json',
+                                                            'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                                   method='POST')
+              print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
           print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
           PYEOF
 
