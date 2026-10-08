@@ -24,6 +24,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { adPacingDue, adPacingConsume } from '@/lib/ad-pacing'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -47,6 +48,10 @@ function trackAd(kind: 'ad_impression' | 'ad_click', adId: string, variant = 0) 
   api.data({ op: kind as unknown as 'select', table: 'ads', filters: [{ op: 'eq', col: 'id', val: adId }], payload: { variant } })
     .catch(() => {})
 }
+
+// v2.108: trava de concorrência — quando há VÁRIAS colocações intersticiais na
+// mesma página, só a primeira que chegar ao ritmo abre (as outras libertam).
+let interstitialClaim: string | null = null
 
 /** v2.63 (R-5): abre o link do anúncio — na app nativa usa o InAppBrowser
  *  do Cordova (browser do sistema); no navegador mantém window.open. */
@@ -285,7 +290,9 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   placement: string; className?: string; label?: boolean; testid?: string; category?: string
 }) {
   const { t, lang } = useI18n()
-  const { cosmetics } = useApp()
+  // v2.108: profile (sessão iniciada?) entra no pacing — visitante 10 páginas,
+  // sessão iniciada 15 (dono: «em cada 10 - 15 cliques/páginas»)
+  const { cosmetics, profile } = useApp()
   // v2.60: VIP nunca vê anúncios — para qualquer local e qualquer formato
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
   const [ad, setAd] = useState<Ad | null>(null)
@@ -378,29 +385,39 @@ export function AdSlot({ placement, className, label = true, testid, category = 
 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s
   // v2.64 (S-2): LIMITE DE FREQUÊNCIA — máximo frequency_cap por utilizador/dia
-  // (0 = sem limite; predefinição 3), contagem local por anúncio+dia — "respiro"
-  // estilo AdSense: ao atingir o cap, a intersticial não abre mais nesse dia
+  // (contagem local por anúncio+dia) — "respiro" estilo AdSense.
+  // v2.108 (dono: «anúncios interstitial devem aparecer em cada 10 (visitantes)
+  // - 15 (não-visitantes) cliques/páginas»): a GATE principal passou a ser o
+  // PACING GLOBAL por páginas navegadas (src/lib/ad-pacing.ts). O cap diário
+  // por anúncio mantém-se SÓ quando o admin definiu frequency_cap > 0 (o
+  // default 3 deixou de existir — bloqueava o ritmo pedido); o «1× por sessão
+  // por local» foi substituído pelo pacing + trava de concorrência entre
+  // colocações na mesma página.
   useEffect(() => {
     if (!ad || isVip || format !== 'interstitial') return
-    const cap = Math.max(0, Math.round(Number(ad.frequency_cap ?? 3)))
-    const dayKey = `ad_intst_${ad.id}_${new Date().toISOString().slice(0, 10)}`
-    try {
-      if (cap > 0 && Number(localStorage.getItem(dayKey) || 0) >= cap) return
-      if (sessionStorage.getItem(`ad_interstitial_seen_${placement}`)) return
-    } catch { /* storage indisponível */ }
+    const cap = Math.max(0, Math.round(Number(ad.frequency_cap ?? 0)))
+    const dayKey = cap > 0 ? `ad_intst_${ad.id}_${new Date().toISOString().slice(0, 10)}` : ''
+    if (dayKey) {
+      try { if (Number(localStorage.getItem(dayKey) || 0) >= cap) return } catch { /* storage indisponível */ }
+    }
+    const logged = !!profile
+    if (!adPacingDue(logged)) return
+    if (interstitialClaim && interstitialClaim !== placement) return // outra colocação abre
+    interstitialClaim = placement
     const timer = setTimeout(() => {
+      if (interstitialClaim === placement) interstitialClaim = null
       try {
-        sessionStorage.setItem(`ad_interstitial_seen_${placement}`, '1')
-        localStorage.setItem(dayKey, String(Number(localStorage.getItem(dayKey) || 0) + 1))
+        if (dayKey) localStorage.setItem(dayKey, String(Number(localStorage.getItem(dayKey) || 0) + 1))
       } catch { /* ignora */ }
+      adPacingConsume() // reinicia a contagem de páginas
       setInterOpen(true)
       // v2.68 (W-1): arranca a contagem até o fecho (clamp 0–60 s)
       const ca = Math.max(0, Math.min(60, Math.round(Number(ad.close_after ?? 10))))
       setCloseIn(ca)
       trackAd('ad_impression', ad.id, variant)
     }, 2500)
-    return () => clearTimeout(timer)
-  }, [ad, format, placement, isVip, variant])
+    return () => { clearTimeout(timer); if (interstitialClaim === placement) interstitialClaim = null }
+  }, [ad, format, placement, isVip, variant, profile])
 
   // v2.68 (W-1): tique-taque 1×/s enquanto a intersticial estiver aberta e
   // houver contagem — ao chegar a 0 o fecho fica disponível
@@ -417,8 +434,11 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   // v2.63 (R-3): renderiza o criativo da variante sorteada (A/B)
   const body = <AdBody ad={creative} />
 
-  // ── INTERSTITIAL: overlay de ecrã inteiro (v2.68: fecha só no FIM da
-  // contagem — X e fundo bloqueados enquanto closeIn > 0) ──
+  // ── INTERSTITIAL: overlay de ecrã inteiro ──
+  // v2.108 (dono: «quando a contagem termina e permite fechar, ela fecha
+  // clicando em qualquer lugar, até fora do anúncio»): o fecho pelo FUNDO foi
+  // REMOVIDO — só o botão ✕ fecha. Cliques dentro do cartão (e do diálogo de
+  // denúncia, que é um portal) nunca fecham.
   if (format === 'interstitial') {
     if (!interOpen) return null
     const canClose = closeIn <= 0
@@ -426,7 +446,6 @@ export function AdSlot({ placement, className, label = true, testid, category = 
       <div
         className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         data-testid="ad-interstitial" data-ad-name={ad.name} role="dialog" aria-modal="true"
-        onClick={() => { if (canClose) setInterOpen(false) }}
       >
         {repDlg}
         <div

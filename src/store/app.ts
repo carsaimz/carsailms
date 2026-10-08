@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
 import { APP_BUNDLE } from '@/lib/app-shell'
 import { setFirebaseDbConfig } from '@/lib/firebase'
+import { noteAdPageView } from '@/lib/ad-pacing'
 import type { MyCosmetics } from '@/lib/types'
 
 export interface Route {
@@ -76,6 +77,29 @@ function migrateLegacyHash(): void {
   }
 }
 
+// ─── v2.108: última rota da APP (onresume — dono: «quando saio e demoro de
+// entrar, ele abre do zero») — a rota viaja no fragmento (#/rota); quando o
+// Android mata o processo, o WebView recarrega SEM hash e a app caía na home.
+// Agora: cada navegação grava a rota e o arranque restaura-a do localStorage
+// (sobrevive à morte do processo, ao contrário do sessionStorage).
+const LAST_ROUTE_KEY = 'carsai:lastRoute:v1'
+
+function saveLastRoute(r: Route): void {
+  if (typeof window === 'undefined') return
+  try { window.localStorage.setItem(LAST_ROUTE_KEY, JSON.stringify(r)) } catch { /* storage indisponível */ }
+}
+
+function readLastRoute(): Route | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(LAST_ROUTE_KEY)
+    if (!raw) return null
+    const j = JSON.parse(raw) as Route
+    if (!j || typeof j.path !== 'string' || !j.path || j.path === 'auth') return null
+    return { path: j.path, params: (j.params && typeof j.params === 'object') ? j.params : {} }
+  } catch { return null }
+}
+
 function parseLocation(): Route {
   if (typeof window === 'undefined') return { path: 'home', params: {} }
   // v2.27 — modo app (Cordova/Electron): a UI vive em index.html local; a rota
@@ -91,7 +115,12 @@ function parseLocation(): Route {
     if (!path && window.location.search) {
       for (const [k, v] of new URLSearchParams(window.location.search)) params[k] = v
     }
-    return { path: path || 'home', params }
+    if (path) return { path, params }
+    // v2.108 (onresume): sem hash (processo morto e recriado) — restaura a
+    // última rota em vez de cair na home «do zero»
+    const last = readLastRoute()
+    if (last) return last
+    return { path: 'home', params }
   }
   migrateLegacyHash()
   const clean = window.location.pathname.replace(/^\/+|\/+$/g, '')
@@ -113,6 +142,8 @@ export const useApp = create<AppState>((set, get) => ({
   navigate: (path, params = {}, opts) => {
     if (typeof window === 'undefined') return
     const url = urlFor(path, params)
+    // v2.108: grava a última rota (restaurada no arranque da app — onresume)
+    saveLastRoute({ path: path.replace(/^\/+|\/+$/g, '') || 'home', params })
     // v2.27 — modo app: rotas no fragmento (o WebView só serve index.html)
     if (APP_BUNDLE) {
       const hashUrl = url === '/' ? '#/' : `#${url}`
@@ -128,6 +159,12 @@ export const useApp = create<AppState>((set, get) => ({
 
   loadSession: async () => {
     // v2.94.0: 1) pinta já com a cache (se fresca); 2) revalida sempre em fundo
+    // v2.108 (dono: «a sessão na app depende de dados móveis — sem internet, ao
+    // entrar fica sem sessão»): a cache do perfil passou de sessionStorage (TTL
+    // 10 min — morria com o processo da app e expirava rápido) para localStorage
+    // com TTL de 30 DIAS: a UI arranca LOGADO mesmo offline; a rede revalida em
+    // fundo e o falhanço de rede NUNCA desloga quem tem cache (só limpa quem
+    // nunca teve). Padrão offline-first.
     const cached = readCache<ProfileLite | null>(BOOT_PROFILE_KEY, PROFILE_TTL)
     if (cached.hit) {
       set({ profile: cached.v, sessionLoaded: true })
@@ -143,7 +180,9 @@ export const useApp = create<AppState>((set, get) => ({
       if (res.profile) void get().loadCosmetics()
       else set({ cosmetics: null })
     } catch {
-      // falha de rede: se há cache fresca mantemos a UI viva; sem cache, visitante
+      // falha de rede (sem dados móveis): MANTÉM o perfil da cache — o
+      // utilizador NÃO é deslogado por falta de internet; sem cache nenhuma,
+      // visitante
       set({ sessionLoaded: true })
       if (!cached.hit) set({ profile: null, cosmetics: null })
     }
@@ -167,6 +206,9 @@ export const useApp = create<AppState>((set, get) => ({
 
   loadSettings: async () => {
     // v2.94.0: mesmos padrão cache+revalida do loadSession (10 min)
+    // v2.108: settings também no localStorage — offline arranca com a última
+    // configuração conhecida (TTL de frescura mantém-se 10 min; acima disso
+    // revalida mas, sem rede, o valor antigo é melhor que ecrã vazio)
     const cached = readCache<Record<string, unknown>>(BOOT_SETTINGS_KEY, SETTINGS_TTL)
     if (cached.hit) {
       set({ settings: cached.v || {}, settingsLoaded: true })
@@ -178,6 +220,11 @@ export const useApp = create<AppState>((set, get) => ({
       set({ settings: res.settings || {}, settingsLoaded: true })
       setFirebaseDbConfig(res.settings) // v2.95: fb_* da BD (VAPID etc. sem redeploy)
     } catch {
+      // v2.108: sem rede e cache expirada — usa o valor ANTIGO se existir
+      if (!cached.hit) {
+        const stale = readCache<Record<string, unknown>>(BOOT_SETTINGS_KEY, Number.MAX_SAFE_INTEGER)
+        if (stale.hit) set({ settings: stale.v || {} })
+      }
       set({ settingsLoaded: true })
     }
   },
@@ -194,6 +241,9 @@ export const useApp = create<AppState>((set, get) => ({
 export function initRouter(onChange: (r: Route) => void) {
   const handler = () => {
     const r = parseLocation()
+    // v2.108: PACING de intersticiais — cada mudança de página conta (10
+    // páginas visitante / 15 sessão iniciada — ver src/lib/ad-pacing.ts)
+    noteAdPageView()
     onChange(r)
     window.scrollTo({ top: 0 })
   }
@@ -210,20 +260,23 @@ export function initRouter(onChange: (r: Route) => void) {
 
 // ─── v2.94.0: cache de arranque (site «rápido» — pedido do dono) ───────────
 // PT: O primeiro arranque espera pela API (cold start da Vercel + Supabase).
-//     Nas visitas seguintes o perfil e as settings voltam do sessionStorage
-//     (TTL curto) e a UI pinta INSTANTANEAMENTE; a rede revalida em fundo e
-//     corrige qualquer alteração — padrão stale-while-revalidate.
+//     Nas visitas seguintes o perfil e as settings voltam da cache (TTL curto)
+//     e a UI pinta INSTANTANEAMENTE; a rede revalida em fundo e corrige
+//     qualquer alteração — padrão stale-while-revalidate.
 // EN: First boot waits on the API (Vercel cold start + Supabase). Subsequent
-//     visits restore profile/settings from sessionStorage (short TTL) and the
-//     UI paints INSTANTLY; the network revalidates in the background.
+//     visits restore profile/settings from cache (short TTL) and the UI paints
+//     INSTANTLY; the network revalidates in the background.
+// v2.108 (dono: «queria que persistisse localmente»): sessionStorage →
+// LOCALSTORAGE — o perfil sobrevive à morte do processo da app (onresume) e
+// continua válido offline dentro do TTL; o logout limpa tudo.
 const BOOT_PROFILE_KEY = 'carsai:boot:v1:profile'
 const BOOT_SETTINGS_KEY = 'carsai:boot:v1:settings'
-const PROFILE_TTL = 10 * 60_000   // perfil: 10 min
-const SETTINGS_TTL = 10 * 60_000  // settings: 10 min (sempre revalidadas)
+const PROFILE_TTL = 30 * 24 * 60 * 60_000  // perfil: 30 dias (offline-first)
+const SETTINGS_TTL = 10 * 60_000           // settings: 10 min (sempre revalidadas)
 
 function readCache<T>(key: string, ttl: number): { hit: boolean; v: T | null } {
   try {
-    const raw = sessionStorage.getItem(key)
+    const raw = localStorage.getItem(key)
     if (!raw) return { hit: false, v: null }
     const j = JSON.parse(raw) as { ts?: number; v?: T }
     if (!j || typeof j.ts !== 'number' || Date.now() - j.ts > ttl) return { hit: false, v: null }
@@ -232,13 +285,14 @@ function readCache<T>(key: string, ttl: number): { hit: boolean; v: T | null } {
 }
 
 function writeCache(key: string, v: unknown): void {
-  try { sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), v })) } catch { /* ignore */ }
+  try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), v })) } catch { /* ignore */ }
 }
 
 function clearBootCache(): void {
   try {
-    sessionStorage.removeItem(BOOT_PROFILE_KEY)
-    sessionStorage.removeItem(BOOT_SETTINGS_KEY)
+    localStorage.removeItem(BOOT_PROFILE_KEY)
+    localStorage.removeItem(BOOT_SETTINGS_KEY)
+    localStorage.removeItem(LAST_ROUTE_KEY) // v2.108: logout esquece a última rota
   } catch { /* ignore */ }
 }
 

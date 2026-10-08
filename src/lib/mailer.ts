@@ -607,6 +607,10 @@ function emailThrottle(key: string, windowMs: number): boolean {
 
 // ── v2.86: notificações internas (sino do painel) para as partes interessadas ──
 // Independente do SMTP e do Discord. O actor nunca se notifica a si próprio.
+// v2.108: throttle por curso para o fan-out «nova aula publicada» (a importação
+// de sílabas insere muitas aulas seguidas — só 1 fan-out por curso a cada 10 min).
+const internalNotificationsLessonAt = new Map<string, number>()
+
 async function internalNotifications(table: string, op: string, row: Record<string, unknown>, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
     const client = getAdminClient()
@@ -614,6 +618,26 @@ async function internalNotifications(table: string, op: string, row: Record<stri
     const ins = (payload: Record<string, unknown>) =>
       client.from('notifications').insert({ type: 'info', created_at: new Date().toISOString(), ...payload } as never)
         .then(() => undefined, () => undefined)
+    // v2.108 (dono: «adicione mais notificações — instituições, docência,
+    // parcerias, patrocínios, aprendizado, etc.»): fan-out em lotes de 500 +
+    // lista de admins — reutilizados pelos novos eventos abaixo.
+    const fanOut = async (ids: (string | null | undefined)[], payload: Record<string, unknown>, exclude?: string) => {
+      const list = [...new Set(ids.map((x) => String(x || '')).filter(Boolean))].filter((x) => x !== exclude)
+      const now = new Date().toISOString()
+      for (let i = 0; i < list.length; i += 500) {
+        await client.from('notifications').insert(
+          list.slice(i, i + 500).map((uid2) => ({ user_id: uid2, type: 'info', created_at: now, ...payload })),
+        ).then(() => undefined, () => undefined)
+      }
+    }
+    const adminsOf = async (): Promise<string[]> => {
+      try {
+        const { data } = await client.from('profiles').select('id').eq('role', 'admin').limit(50)
+        return ((data || []) as Record<string, unknown>[]).map((u) => String(u.id)).filter(Boolean)
+      } catch { return [] }
+    }
+    // throttle de aulas publicadas — importação de sílabas NÃO gera 30 fan-outs
+    const lessonNotifyAt = internalNotificationsLessonAt
 
     if (table === 'messages' && op === 'insert') {
       const convId = String(row.conversation_id || '')
@@ -671,13 +695,22 @@ async function internalNotifications(table: string, op: string, row: Record<stri
       const course = co as Record<string, unknown> | null
       const instrId = String(course?.instructor_id || '')
       const studentId = String(row.student_id || row.user_id || '')
-      if (!course || !instrId || instrId === studentId) return
-      const sName = (await getContactOfUser(client, studentId).catch(() => null))?.name || 'Um estudante'
-      await ins({
-        user_id: instrId, title: 'Novo aluno no teu curso',
-        message: `${sName} inscreveu-se em “${String(course.title || '—').slice(0, 80)}”.`,
-        link: 'instructor/students', type: 'success', created_by: studentId,
-      })
+      if (course && instrId && instrId !== studentId) {
+        const sName = (await getContactOfUser(client, studentId).catch(() => null))?.name || 'Um estudante'
+        await ins({
+          user_id: instrId, title: 'Novo aluno no teu curso',
+          message: `${sName} inscreveu-se em “${String(course.title || '—').slice(0, 80)}”.`,
+          link: 'instructor/students', type: 'success', created_by: studentId,
+        })
+      }
+      // v2.108 (aprendizado): RECIBO para o próprio aluno — confirma a inscrição
+      if (course && studentId) {
+        await ins({
+          user_id: studentId, title: 'Inscrição confirmada 🎓',
+          message: `Já tens acesso a “${String(course.title || '—').slice(0, 80)}” — bom estudo!`,
+          link: 'student/dashboard', type: 'success', created_by: instrId || undefined,
+        })
+      }
       return
     }
 
@@ -686,13 +719,22 @@ async function internalNotifications(table: string, op: string, row: Record<stri
       const course = co as Record<string, unknown> | null
       const instrId = String(course?.instructor_id || '')
       const stuId = String(row.user_id || '')
-      if (!course || !instrId || instrId === stuId) return
-      const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
-      await ins({
-        user_id: instrId, title: 'Curso concluído 🏅',
-        message: `${sName} concluiu “${String(course.title || '—').slice(0, 80)}” e recebeu o certificado ${String(row.serial || '')}.`,
-        link: 'instructor/students', type: 'success', created_by: stuId,
-      })
+      if (course && instrId && instrId !== stuId) {
+        const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+        await ins({
+          user_id: instrId, title: 'Curso concluído 🏅',
+          message: `${sName} concluiu “${String(course.title || '—').slice(0, 80)}” e recebeu o certificado ${String(row.serial || '')}.`,
+          link: 'instructor/students', type: 'success', created_by: stuId,
+        })
+      }
+      // v2.108 (aprendizado): recibo para o ALUNO — o certificado já está pronto
+      if (stuId) {
+        await ins({
+          user_id: stuId, title: 'O teu certificado está pronto 🏅',
+          message: `Concluíste “${String(course?.title || '—').slice(0, 80)}” — descarrega e partilha o certificado ${String(row.serial || '')}.`,
+          link: 'student/certificates', type: 'success',
+        })
+      }
       return
     }
 
@@ -757,12 +799,250 @@ async function internalNotifications(table: string, op: string, row: Record<stri
       const { data: co } = await client.from('courses').select('instructor_id').eq('id', String(qzRow.course_id || '')).maybeSingle()
       const instrId = String((co as Record<string, unknown> | null)?.instructor_id || '')
       const stuId = String(row.user_id || '')
-      if (!instrId || instrId === stuId) return
-      const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+      if (instrId && instrId !== stuId) {
+        const sName = (await getContactOfUser(client, stuId).catch(() => null))?.name || 'Um estudante'
+        await ins({
+          user_id: instrId, title: `Quiz concluído: ${Math.round(Number(row.score) || 0)}%`,
+          message: `${sName} terminou “${String(qzRow.title || '—').slice(0, 80)}”.`,
+          link: `instructor/lessons?course=${String(qzRow.course_id || '')}`, type: 'info', created_by: stuId,
+        })
+      }
+      return
+    }
+
+    // ═══ v2.108 (dono: «adicione mais notificações — para acções de instituições,
+    // docência, parcerias, patrocínios, aprendizado, etc.») ═══
+
+    // ── DOCÊNCIA: pagamento aprovado → recibo para o aluno ──
+    if (table === 'payments' && op === 'update' && String(row.status || '') === 'approved') {
+      const stuId = String(row.user_id || '')
+      if (stuId) {
+        const course = row.course_id ? await getCourseTitle(client, row.course_id).catch(() => null) : null
+        await ins({
+          user_id: stuId, title: 'Pagamento aprovado ✅',
+          message: course
+            ? `O pagamento de ${fmtMoney(Number(row.amount) || 0, String(row.currency || 'MZN'))} para “${String(course).slice(0, 80)}” foi aprovado — já podes estudar.`
+            : `O pagamento de ${fmtMoney(Number(row.amount) || 0, String(row.currency || 'MZN'))} foi aprovado.`,
+          link: 'student/payments', type: 'success',
+        })
+      }
+      return
+    }
+
+    // ── DOCÊNCIA: nova aula publicada → alunos inscritos do curso (fan-out;
+    //    throttle 10 min/curso para importações de sílabas não inundarem o sino) ──
+    if (table === 'lessons' && op === 'insert') {
+      const courseId = String(row.course_id || '')
+      if (!courseId) return
+      const now = Date.now()
+      if ((internalNotificationsLessonAt.get(courseId) || 0) > now - 10 * 60_000) return
+      internalNotificationsLessonAt.set(courseId, now)
+      if (internalNotificationsLessonAt.size > 200) {
+        for (const [k, t2] of internalNotificationsLessonAt) if (t2 < now - 60 * 60_000) internalNotificationsLessonAt.delete(k)
+      }
+      const { data: co } = await client.from('courses').select('title, instructor_id').eq('id', courseId).maybeSingle()
+      const course = co as Record<string, unknown> | null
+      if (!course) return
+      const { data: enrs } = await client.from('enrollments').select('student_id').eq('course_id', courseId).limit(1000)
+      const ids = ((enrs || []) as Record<string, unknown>[]).map((e) => String(e.student_id || ''))
+      await fanOut(ids, {
+        title: 'Nova aula publicada 📚',
+        message: `“${String(row.title || '—').slice(0, 80)}” foi adicionada ao curso “${String(course.title || '—').slice(0, 80)}”.`,
+        link: `student/learn?course=${courseId}&lesson=${String(row.id || '')}`, type: 'success',
+      }, String(course.instructor_id || ''))
+      return
+    }
+
+    // ── DOCÊNCIA: trabalho avaliado → aluno ──
+    if (table === 'assignment_submissions' && op === 'update' && (String(row.status || '') === 'graded' || row.grade != null)) {
+      const stuId = String(row.user_id || '')
+      if (!stuId) return
+      const { data: ag } = await client.from('assignments').select('title').eq('id', String(row.assignment_id || '')).maybeSingle()
       await ins({
-        user_id: instrId, title: `Quiz concluído: ${Math.round(Number(row.score) || 0)}%`,
-        message: `${sName} terminou “${String(qzRow.title || '—').slice(0, 80)}”.`,
-        link: `instructor/lessons?course=${String(qzRow.course_id || '')}`, type: 'info', created_by: stuId,
+        user_id: stuId, title: 'Trabalho avaliado 📝',
+        message: `“${String((ag as Record<string, unknown> | null)?.title || 'O teu trabalho').slice(0, 80)}” foi avaliado${row.grade != null ? `: ${Number(row.grade)} valores` : ''}.`,
+        link: 'student/assignments', type: 'success',
+      })
+      return
+    }
+
+    // ── APRENDIZADO: trilha — inscrição confirmada ──
+    if (table === 'learning_path_enrollments' && op === 'insert') {
+      const uid2 = String(row.user_id || '')
+      if (!uid2) return
+      const { data: pt } = await client.from('learning_paths').select('title').eq('id', String(row.path_id || '')).maybeSingle()
+      await ins({
+        user_id: uid2, title: 'Inscrição na trilha confirmada 🧭',
+        message: `Começaste a trilha “${String((pt as Record<string, unknown> | null)?.title || '—').slice(0, 80)}” — um curso de cada vez, na ordem.`,
+        link: 'student/paths', type: 'success',
+      })
+      return
+    }
+
+    // ── APRENDIZADO: badge desbloqueado ──
+    if (table === 'user_badges' && op === 'insert') {
+      const uid2 = String(row.user_id || '')
+      if (!uid2) return
+      const { data: bg } = await client.from('badges').select('name, icon').eq('id', String(row.badge_id || '')).maybeSingle()
+      const b = (bg as Record<string, unknown> | null) || null
+      await ins({
+        user_id: uid2, title: `Novo distintivo desbloqueado ${String(b?.icon || '🏅')}`,
+        message: `Conquistaste o distintivo “${String(b?.name || '—').slice(0, 60)}” — vê o teu perfil.`,
+        link: 'student/achievements', type: 'success',
+      })
+      return
+    }
+
+    // ── INSTITUIÇÕES: pedido de adesão → dono da instituição ──
+    if (table === 'institution_members' && op === 'insert') {
+      const role = String(row.member_role || '')
+      const status = String(row.status || 'pending')
+      const memberId = String(row.user_id || '')
+      if (role === 'owner' || status !== 'pending' || !memberId) return // criação própria não notifica
+      const { data: inst } = await client.from('institutions').select('name, owner_id').eq('id', String(row.institution_id || '')).maybeSingle()
+      const i = (inst as Record<string, unknown> | null) || null
+      const ownerId = String(i?.owner_id || '')
+      if (!i || !ownerId || ownerId === memberId) return
+      const mName = (await getContactOfUser(client, memberId).catch(() => null))?.name || 'Um formador'
+      await ins({
+        user_id: ownerId, title: 'Novo pedido de adesão 🏛️',
+        message: `${mName} pediu para entrar na instituição “${String(i.name || '—').slice(0, 60)}”.`,
+        link: 'organisation/members', type: 'info', created_by: memberId,
+      })
+      return
+    }
+
+    // ── INSTITUIÇÕES: pedido aprovado/rejeitado → o próprio membro ──
+    if (table === 'institution_members' && op === 'update' && ['active', 'rejected'].includes(String(row.status || ''))) {
+      const memberId = String(row.user_id || '')
+      if (!memberId) return
+      const { data: inst } = await client.from('institutions').select('name').eq('id', String(row.institution_id || '')).maybeSingle()
+      const ok = String(row.status) === 'active'
+      await ins({
+        user_id: memberId, title: ok ? 'Adesão aprovada 🎉' : 'Pedido de adesão recusado',
+        message: ok
+          ? `A tua adesão à instituição “${String((inst as Record<string, unknown> | null)?.name || '—').slice(0, 60)}” foi aprovada — já vês as comissões da instituição.`
+          : `O teu pedido para “${String((inst as Record<string, unknown> | null)?.name || '—').slice(0, 60)}” foi recusado.`,
+        link: 'instructor/institution', type: ok ? 'success' : 'info',
+      })
+      return
+    }
+
+    // ── INSTITUIÇÕES: material aprovado/rejeitado → vendedor ──
+    if (table === 'materials' && op === 'update' && ['approved', 'rejected'].includes(String(row.status || ''))) {
+      const sellerId = String(row.seller_id || '')
+      if (!sellerId) return
+      const ok = String(row.status) === 'approved'
+      await ins({
+        user_id: sellerId, title: ok ? 'Material aprovado 📦' : 'Material não aprovado',
+        message: ok
+          ? `“${String(row.title || '—').slice(0, 60)}” já está à venda na loja de materiais.`
+          : `“${String(row.title || '—').slice(0, 60)}” foi recusado${row.review_note ? `: ${String(row.review_note).slice(0, 100)}` : '.'}`,
+        link: 'instructor/materials', type: ok ? 'success' : 'info',
+      })
+      return
+    }
+
+    // ── INSTITUIÇÕES: compra de material → vendedor; aprovação → comprador ──
+    if (table === 'material_purchases' && op === 'insert') {
+      const { data: mt } = await client.from('materials').select('title, seller_id').eq('id', String(row.material_id || '')).maybeSingle()
+      const m = (mt as Record<string, unknown> | null) || null
+      const sellerId = String(m?.seller_id || '')
+      const buyerId = String(row.buyer_id || '')
+      if (sellerId && sellerId !== buyerId) {
+        await ins({
+          user_id: sellerId, title: 'Nova compra do teu material 🛒',
+          message: `“${String(m?.title || '—').slice(0, 60)}” tem uma compra pendente de aprovação.`,
+          link: 'instructor/materials', type: 'info', created_by: buyerId,
+        })
+      }
+      return
+    }
+    if (table === 'material_purchases' && op === 'update' && String(row.status || '') === 'approved') {
+      const buyerId = String(row.buyer_id || '')
+      if (!buyerId) return
+      const { data: mt } = await client.from('materials').select('title').eq('id', String(row.material_id || '')).maybeSingle()
+      await ins({
+        user_id: buyerId, title: 'Compra aprovada ✅',
+        message: `“${String((mt as Record<string, unknown> | null)?.title || 'O material').slice(0, 60)}” foi aprovado — já podes descarregar.`,
+        link: 'student/materials', type: 'success',
+      })
+      return
+    }
+
+    // ── PARCERIAS: anúncio aprovado/rejeitado → autor (parceiro/admin) ──
+    if (table === 'ads' && op === 'update' && ['approved', 'rejected'].includes(String(row.status || ''))) {
+      const ownerId = String(row.created_by || '')
+      if (!ownerId) return
+      const ok = String(row.status) === 'approved'
+      await ins({
+        user_id: ownerId, title: ok ? 'Anúncio aprovado 📣' : 'Anúncio não aprovado',
+        message: ok
+          ? `“${String(row.name || '—').slice(0, 60)}” já está no ar e a receber impressões.`
+          : `“${String(row.name || '—').slice(0, 60)}” foi rejeitado na moderação — revê o conteúdo e volta a submeter.`,
+        link: 'partner/ads', type: ok ? 'success' : 'info',
+      })
+      return
+    }
+
+    // ── PARCERIAS: conta de parceiro activada → utilizador associado ──
+    if (table === 'partners' && op === 'update' && ['approved', 'active'].includes(String(row.status || ''))) {
+      const puid = String(row.user_id || '')
+      if (!puid) return
+      await ins({
+        user_id: puid, title: 'Parceria activa 🤝',
+        message: `A parceria “${String(row.name || '—').slice(0, 60)}” está activa — gerencia campanhas, blog e relatórios na tua área.`,
+        link: 'partner/dashboard', type: 'success',
+      })
+      return
+    }
+
+    // ── PARCERIAS: nova candidatura → admins ──
+    if (table === 'partner_applications' && op === 'insert') {
+      await fanOut(await adminsOf(), {
+        title: 'Nova candidatura de parceria 🤝',
+        message: `${String(row.org_name || '—').slice(0, 60)} (${String(row.kind || '—')}) submeteu uma candidatura — ${String(row.contact_name || row.email || '')}`,
+        link: 'admin/partners', type: 'info',
+      })
+      return
+    }
+
+    // ── PATROCÍNIOS: nova doação/patrocínio pendente → admins ──
+    if (table === 'donations' && op === 'insert') {
+      await fanOut(await adminsOf(), {
+        title: 'Nova doação/patrocínio pendente 🎗️',
+        message: `${String(row.donor_name || 'Um patrocinador')} prometeu ${fmtMoney(Number(row.amount) || 0, String(row.currency || 'MZN'))} — aguarda comprovativo.`,
+        link: 'admin/donations', type: 'info',
+      })
+      return
+    }
+
+    // ── PATROCÍNIOS/DOCÊNCIA: saque aprovado/rejeitado → formador ──
+    if (table === 'withdrawals' && op === 'update' && ['approved', 'rejected', 'paid'].includes(String(row.status || ''))) {
+      const uid2 = String(row.user_id || '')
+      if (!uid2) return
+      const ok = ['approved', 'paid'].includes(String(row.status))
+      await ins({
+        user_id: uid2, title: ok ? 'Saque aprovado 💸' : 'Pedido de saque recusado',
+        message: ok
+          ? `O saque de ${fmtMoney(Number(row.amount) || 0, String(row.currency || 'MZN'))} foi aprovado${String(row.status) === 'paid' ? ' e pago' : ''}.`
+          : `O saque de ${fmtMoney(Number(row.amount) || 0, String(row.currency || 'MZN'))} foi recusado${row.admin_note ? `: ${String(row.admin_note).slice(0, 100)}` : '.'}`,
+        link: 'instructor/withdrawals', type: ok ? 'success' : 'info',
+      })
+      return
+    }
+
+    // ── DOCÊNCIA: verificação de identidade (KYC) aprovada/rejeitada ──
+    if (table === 'kyc_submissions' && op === 'update' && ['approved', 'rejected'].includes(String(row.status || ''))) {
+      const uid2 = String(row.user_id || '')
+      if (!uid2) return
+      const ok = String(row.status) === 'approved'
+      await ins({
+        user_id: uid2, title: ok ? 'Verificação aprovada ✔️' : 'Verificação não aprovada',
+        message: ok
+          ? 'A tua identidade foi verificada — ganhas o selo verificado e saques com limite reduzido.'
+          : `A verificação foi recusada${row.review_note ? `: ${String(row.review_note).slice(0, 100)}` : '. Podes voltar a submeter.'}`,
+        link: 'instructor/dashboard', type: ok ? 'success' : 'info',
       })
       return
     }

@@ -143,6 +143,12 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
           <div className="space-y-4">
             <div><Label>{t('in.lessonTitle')} *</Label>
               <Input value={state.title || ''} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" data-testid="lesson-title" /></div>
+            {/* v2.108 (dono: «o formador não pode adicionar descrição da aula — não vejo campo»):
+                descrição SEMPRE visível para todos os tipos — resumo curto que o aluno
+                vê no player por baixo do título (o conteúdo completo continua nos
+                campos próprios: texto rico/trabalho/vídeo/PDF) */}
+            <div><Label>{t('in.lessonDesc')}</Label>
+              <Textarea value={state.description || ''} onChange={(e) => setState({ ...state, description: e.target.value })} rows={2} className="mt-1.5" placeholder={t('in.lessonDescPh')} maxLength={500} data-testid="lesson-description" /></div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div><Label>{t('in.lessonType')}</Label>
                 <Select value={state.lesson_type || 'video'} onValueChange={(v) => setState({ ...state, lesson_type: v as Lesson['lesson_type'] })}>

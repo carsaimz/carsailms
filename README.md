@@ -8,7 +8,7 @@
 
 **Carsai Mozambique's online learning platform**
 
-[![Version](https://img.shields.io/badge/version-2.107.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.108.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -46,15 +46,15 @@ App ID      com.carsaimz.lms (Capacitor)
 | Area | Features |
 |------|----------|
 | 🌍 **Public** | Home with **hero parallax + scroll reveal animations + page transitions** (all GPU-only), filterable catalogue, course detail by slug, public instructor profiles, learning paths, premium page, blog + comments, forum, testimonials, partners, donate, tools, FAQ, docs center, verify certificate page, installable PWA |
-| 🎓 **Student** | Dashboard, classroom (YouTube/direct video, rich text, PDF, auto-graded quizzes, assignments, live lessons), sequential lesson progression, offline lesson reader, checkout flow (automatic or manual payment), payments with receipt, **certificates (download/save — printing is admin/instructor only)**, **VIP limited to 1 direct enrolment (quota-based)**, gamification + shop, paths, referrals, friends & groups, messages, calendar, support, notifications |
+| 🎓 **Student** | Dashboard, classroom (YouTube/direct video, rich text, PDF, auto-graded quizzes, assignments, live lessons, **lesson descriptions**), sequential lesson progression, offline lesson reader, checkout flow (automatic or manual payment), payments with receipt, **certificates (download/save — printing is admin/instructor only)**, **VIP enrolment limit taken from the configured benefit (`prem_quota_courses`)**, gamification + shop, paths, referrals, friends & groups, messages, calendar, support, notifications |
 | 👨‍🏫 **Instructor** | Stats dashboard, course CRUD + editor, lesson manager, quiz builder, assignments + grading, students, earnings, withdrawals, reviews, printable reports, bulk enrollment, verification (formador/instituição), messages, notifications |
 | 🛡️ **Admin** | Global dashboard + analytics, users (roles/suspension/MFA), course & payment approval, **invoices with fiscal PDF**, categories, coupons, merit scholarships, paths, shop, ads, reports, database manager **with SQL editor + full backup**, gamification, chatbot config, knowledge base, blog, comments, Q&A moderation, broadcast notifications, tickets, email, logs, error reporter, team, brand logos, full settings |
 | 🏢 **Organisation & Partner** | Dedicated areas: dashboard, members, courses, lessons, audits, communication, earnings, settings · Partner: dashboard, ads, blog, playbook (printable) |
 | 📜 **Certificates** | **Handmade zero-dependency PDF generator** (A4 landscape, custom fonts embedded, WinAnsi): guilloché corners with 4 medalions, **dynamic icons by course type**, scattered drawings, formal sentence «Certificamos que …», **3 signature slots (Formador > Carsai Mozambique > Carsai LMS)** with circular stamps loaded from assets (`/brand/stamp-*.png`), QR code → public `/verify/<serial>`; course + path certificates in 6 languages |
-| 📱 **Android app** | Capacitor shell (`com.carsaimz.lms`) with deep links (`carsailms://`) and **in-app self-updater**: checks `/api/app-version`, offers the update and downloads the APK **published by GitHub Actions onto the platform itself** (chunked upload → database → public `/download-app` page assembles it in the browser) |
+| 📱 **Android app** | Capacitor (`com.carsaimz.lms`) with **full embedded UI**, deep links (`carsailms://`), **on-resume** (`alwaysRetainTaskState` + last route restored from localStorage) and **offline-first session** (profile cached 30 days — opens logged in without internet) — plus the **in-app self-updater**: checks `/api/app-version`, offers the update and downloads the APK **published by GitHub Actions onto the platform itself** (chunked upload → database → public `/download-app` page assembles it in the browser) |
 | 🤖 **AI Chatbot** | Floating widget with database context (courses, enrollments, revenue), conversation memory, providers: Z.ai/GLM (built-in), OpenAI, Groq, OpenRouter, Gemini, custom OpenAI-compatible |
 | 💳 **Payments** | Automatic (Stripe, PayPal, M-Pesa, e-Mola) with instant approval; manual (bank transfer + receipt) with admin approval; premium subscription; merit scholarships; coupons; fiscal invoices with tax |
-| ⚙️ **System** | 8 languages (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2,683 keys × 8, audit with 0 missing + cross-language contamination scan**, installation wizard that reuses `.env`/Vercel credentials, demo mode without Supabase, Postgres RLS, distributed rate limiting, activity logs, global client error reporter |
+| ⚙️ **System** | 8 languages (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2,685 keys × 8, audit with 0 missing + cross-language contamination scan**, **interstitial ads paced every 10 (visitor) / 15 (logged-in) pages — close only via ✕**, **14+ automatic notification events** (payments, lessons published, assignments graded, institutions, partnerships, sponsorships, withdrawals, KYC…), installation wizard that reuses `.env`/Vercel credentials, demo mode without Supabase, Postgres RLS, distributed rate limiting, activity logs, global client error reporter |
 
 ## 🚀 Quick start
 
@@ -117,7 +117,7 @@ The whole project lifecycle runs on GitHub's cloud. You don't need your own comp
 
 ## 📱 Android app (Capacitor) with self-updater
 
-The APK is a **lightweight shell** (`capacitor.config.ts`, `com.carsaimz.lms`) that loads `carsailms.vercel.app` — small, always up to date, with splash screen, deep links and offline fallback.
+The APK embeds the **COMPLETE platform UI** (static export, `scripts/build-app-export.mjs` — same screens, data via the production API with Bearer session), with splash screen, deep links, **on-resume** (`android:alwaysRetainTaskState` + last route restored — no more «opens from zero») and an **offline-first session** (profile/settings cached in localStorage: it opens LOGGED IN without internet).
 
 **The app updates itself** (no Play Store needed, no GitHub login needed):
 
@@ -140,7 +140,7 @@ A Windows desktop program — an Electron shell that loads the web platform, wit
 - Signature block is **fixed at the bottom, independent, with 3 slots**: Formador > Carsai Mozambique > Carsai LMS; formal wording in 6 languages (PT/EN/ES/FR/DE/SW);
 - Students **download/save** their certificate; printing stays for admin/instructor roles;
 - Fiscal invoices use the same zero-dependency engine (`src/lib/invoice-pdf.ts`, 21 regression tests);
-- Tests: `node scripts/test-cert-pdf.mjs` · `node scripts/test-invoice-pdf.mjs`; i18n audit: `node scripts/i18n-audit.mjs` (2,682 used keys, 0 missing).
+- Tests: `node scripts/test-cert-pdf.mjs` · `node scripts/test-invoice-pdf.mjs`; i18n audit: `node scripts/i18n-audit.mjs` (2,685 used keys, 0 missing).
 
 ## 🗄️ Database
 
@@ -164,7 +164,7 @@ src/
 │   ├── lms/                   # shared components (cards, avatars, editor, reveal, cert-signatures)
 │   └── app-root.tsx           # SPA router + role guards + page transitions (v2.106)
 ├── lib/
-│   ├── i18n/                  # 8 dictionaries (2,682 keys × 8) + audit script
+│   ├── i18n/                  # 8 dictionaries (2,685 keys × 8) + audit script
 │   ├── certificate-pdf.ts     # zero-dependency certificate PDF engine
 │   ├── invoice-pdf.ts         # fiscal invoice PDF engine
 │   ├── doc-labels.ts          # certificate/invoice labels ×6 languages
@@ -204,7 +204,7 @@ Security: every operation goes through the centralised API with role policies (`
 
 <div align="center">
 
-**Carsai Mozambique** · Built by **CarsaiDev** · v2.107.0
+**Carsai Mozambique** · Built by **CarsaiDev** · v2.108.0
 
 *An independent project — not a company. 🇲🇿*
 

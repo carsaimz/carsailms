@@ -1439,9 +1439,13 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   // (sem lista de pagamentos carregada) usa-se uma contagem CONSERVADORA:
   // 1.ª inscrição directa disponível; o guard do servidor valida a regra final
   // (cursos pagos sem pagamento aprovado). Dono: «é 1 curso, mas fiz 3».
+  // v2.108 (dono: «deve depender de limite de acordo com benefício de VIP»):
+  // o limite é lido do benefício configurado (prem_quota_courses — o MESMO
+  // campo que o admin define nos benefícios Premium; omissão = 1)
+  const vipQuota = Math.max(1, Math.round(Number(settings.prem_quota_courses ?? 1)) || 1)
   const shopVip = isVip && vipSource !== 'premium'
   const hasQuota = quotaLeft > 0
-  const vipLeft = Math.max(0, 1 - enr.filter((cid) => cid !== courseId).length)
+  const vipLeft = Math.max(0, vipQuota - enr.filter((cid) => cid !== courseId).length)
   const vipConsumed = vipLeft <= 0
   const freeAccess = !!course && (course.is_free || meritFree || (shopVip && !vipConsumed) || hasQuota)
   const meritPct = merit?.eligible && merit.kind === 'percent' ? Number(merit.percent || 0) : 0
@@ -1786,14 +1790,17 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const hasQuota = quotaLeft > 0
   // v2.107: LIMITE VIP real — inscrições directas já usadas = cursos pagos em que
   // o utilizador está inscrito SEM pagamento aprovado. VIP sem grant (loja/admin/
-  // legado) só tem 1 (dono: «é 1 curso, mas fiz 3»); o cartão «Premium activo»
-  // passa a reflectir o limite e desaparece quando ele é atingido.
+  // legado) tem o limite do BENEFÍCIO (dono: «é 1 curso, mas fiz 3»); o cartão
+  // «Premium activo» passa a reflectir o limite e desaparece quando ele é
+  // atingido. v2.108: o limite é prem_quota_courses (se no benefício é 2,
+  // passa a ser 2 inscrições — pedido do dono).
+  const vipQuota = Math.max(1, Math.round(Number(settings.prem_quota_courses ?? 1)) || 1)
   const paidIds = new Set((pays || []).filter((p) => p.status === 'approved' && p.course_id).map((p) => p.course_id as string))
   const vipUsed = enr.filter((cid) => {
     const c = (courses || []).find((x) => x.id === cid)
     return !!c && !c.is_free && Number(c.discount_price ?? c.price ?? 0) > 0 && !paidIds.has(cid)
   }).length
-  const vipLeft = Math.max(0, 1 - vipUsed)
+  const vipLeft = Math.max(0, vipQuota - vipUsed)
   // v2.33: conversão MZN→USD mostrada para métodos/provedores que cobram em USD
   const usdRate = Math.max(0.01, Number(settings.usd_mzn_rate) || 64)
   const methodCurrency = (name: string): string => methods.find((m) => m.name === name)?.currency || 'MZN'

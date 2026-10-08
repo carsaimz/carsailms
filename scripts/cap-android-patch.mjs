@@ -156,6 +156,36 @@ try {
   console.warn(`⚠️ deep link: ${e.message}`)
 }
 
+// ── 2.5b ON RESUME — a app não «abre do zero» (v2.108, pedido do dono:
+// «quando saio e demoro de entrar, ele abre do zero») ────────────────────────
+// alwaysRetainTaskState: quando o utilizador volta (launcher/recents) dias
+// depois, o Android NÃO destrói o estado da task — a activity (e o WebView)
+// tenta restaurar-se em vez de recomeçar. launchMode singleTask: voltar pelo
+// ícone/quicksquare NÃO cria uma 2.ª activity em cima (estado duplicado).
+// IDEMPOTENTE: só injecta se os atributos ainda não existirem.
+try {
+  let m = readFileSync(manifestPath, 'utf8')
+  const actMatch = m.match(/<activity[^>]*android:name="[^"]*MainActivity"[^>]*>/)
+  if (!actMatch) throw new Error('MainActivity não encontrada no manifest')
+  let act = actMatch[0]
+  const before = act
+  if (!act.includes('android:alwaysRetainTaskState')) {
+    act = act.replace(/<activity\b/, '<activity\n            android:alwaysRetainTaskState="true"')
+  }
+  if (!act.includes('android:launchMode')) {
+    act = act.replace(/<activity\b/, '<activity\n            android:launchMode="singleTask"')
+  }
+  if (act !== before) {
+    m = m.replace(before, act)
+    writeFileSync(manifestPath, m)
+    done.push('onresume (alwaysRetainTaskState+singleTask)')
+  } else {
+    done.push('onresume (já aplicado)')
+  }
+} catch (e) {
+  console.warn(`⚠️ onresume: ${e.message}`)
+}
+
 // ── 2.6 Firebase (google-services.json) ──────────────────────────────────────
 // v2.95.0: o dono trouxe a config Firebase do projecto «carsai-lms» (2 apps
 // Android: com.carsailms e com.carsaimz.lms). Se google-services.json existir

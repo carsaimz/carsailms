@@ -3136,3 +3136,27 @@ Stage Summary:
 - Todas as strings estão no idioma certo (varredura de escritas incluída no processo)
 - VIP tem limite REAL de inscrições (servidor + cliente); «Premium activo» desaparece quando a quota acaba
 - Herói com parallax vertical + lateral; Android build dispara em TODO push
+
+---
+Task ID: 129
+Agent: Super Z (main)
+Task: v2.108.0 — 8 melhorias do dono (velocidade, descrição da aula, mais notificações, onresume, sessão offline, intersticial ✕, ritmo 10/15, limite VIP = benefício)
+
+Work Log:
+- VELOCIDADE (dono: «aumente velocidade de movimentos»): page-in 0.32s→0.2s, reveal 0.55s→0.36s (globals.css), float 7s→4.5s, parallax ×~1.6 (0.16/0.32/0.44/0.20, deriva X ±0.10/−0.08) em public.tsx
+- DESCRIÇÃO DA AULA: Textarea «Descrição» SEMPRE visível no LessonDialogShared (todos os tipos; persistLesson já gravava lessons.description; aluno já renderiza no player) + chaves in.lessonDesc/in.lessonDescPh ×8 (scripts/add-i18n-v2108.py, idempotente SKIP×3)
+- MAIS NOTIFICAÇÕES (mailer.ts internalNotifications): helpers fanOut (lotes 500, exclui actor) + adminsOf; 14 eventos NOVOS — payments:update approved→aluno; lessons:insert→inscritos do curso (fan-out + throttle 10min/curso p/ importação de sílabas, mapa internalNotificationsLessonAt); assignment_submissions:update graded→aluno; learning_path_enrollments:insert→aluno; user_badges:insert→aluno; institution_members insert pending→dono / update active/rejected→membro; materials update→vendedor; material_purchases insert→vendedor / update approved→comprador; ads update approved/rejected→created_by; partners update approved/active→user_id; partner_applications insert→admins; donations insert→admins; withdrawals update→user; kyc_submissions update→user; enrollments/certificates passam a notificar TAMBÉM o aluno (recibos)
+- ONRESUME (dono: «abre do zero»): cap-android-patch.mjs secção 2.5b — manifest ganha android:alwaysRetainTaskState="true" + launchMode="singleTask" (idempotente); store/app.ts — LAST_ROUTE_KEY carsai:lastRoute:v1 gravado em cada navigate; parseLocation (APP_BUNDLE) restaura a última rota quando o hash vem vazio (processo morto)
+- SESSÃO OFFLINE (dono: «sem internet fica sem sessão»): cache perfil/settings de sessionStorage→localStorage; PROFILE_TTL 30 dias (offline-first, abre logado); falha de rede mantém cache (nunca desloga); settings caem para valor antigo (MAX_SAFE_INTEGER) sem rede; clearBootCache limpa também a última rota no logout
+- INTERSTICIAL ✕ (dono: «fecha clicando em qualquer lugar»): onClick do overlay REMOVIDO — só o botão X fecha; denúncia (portal z-70) nunca fecha por acidente
+- RITMO 10/15 (dono: «em cada 10 - 15 cliques/páginas»): NOVO src/lib/ad-pacing.ts (conta mudanças de página no localStorage; 10 visitante / 15 sessão); initRouter chama noteAdPageView(); AdSlot usa pacing como gate principal (adPacingDue/Consume), trava interstitialClaim entre colocações, cap diário SÓ com frequency_cap>0 explícito (default 3 removido), «1× por sessão por placement» substituído
+- LIMITE VIP = BENEFÍCIO (dono: «se no benefício é 2, limite passa a ser 2»): servidor /api/data lê site_settings.prem_quota_courses (fallback 1) no bloco VIP sem grant; cliente (PaymentsPage + CheckoutPage) lê settings.prem_quota_courses → vipLeft/vipQuota; message de recusa inclui o número
+- VERIFICAÇÃO: tsc 0; eslint 0 erros / 1 aviso pré-existente (public.tsx:1565); build OK; cert + invoice verdes; auditoria i18n 2.685 usadas, 0 em falta; docs 4/4 (insert-v2108-docs.py, SKIP×4 na 2.ª); README ×2 (badge 2.108, benefício VIP na tabela, 2.685 chaves, app on-resume/offline, seção Android corrigida «shell leve»→UI completa)
+- bump 2.108.0 (versionCode 210800) — 6 pontos; SEM schema novo; Android build dispara em TODO push
+
+Stage Summary:
+- Movimentos mais rápidos em todo o site (páginas, reveal, flutuação, parallax vertical+lateral)
+- Formador tem campo Descrição da aula; aluno vê no player
+- Sino ganhou 14 eventos (instituições, docência, parcerias, patrocínios, aprendizado) + recibos ao aluno
+- App restaura a última rota e abre LOGADO sem internet; manifest com alwaysRetainTaskState
+- Intersticial fecha SÓ no X e aparece a cada 10 (visitante) / 15 (sessão) páginas; VIP = benefício configurável

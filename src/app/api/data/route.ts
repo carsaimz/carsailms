@@ -862,13 +862,21 @@ async function handleData(req: NextRequest) {
                   } catch { /* tabela pode não existir ainda */ }
                   if (!usedQuota) {
                     if (isVip) {
-                      // v2.107 FALLBACK VIP sem grant activo — 1 inscrição directa
+                      // v2.107 FALLBACK VIP sem grant activo — inscrições directas
                       // no total: conta inscrições em cursos pagos SEM pagamento
-                      // aprovado; se já existir uma, recusa
-                      const [enrAll, payAll] = await Promise.all([
+                      // aprovado.
+                      // v2.108 (dono: «deve depender de limite de acordo com
+                      // benefício de VIP — se no benefício é 2, então limite
+                      // passa a ser 2 inscrições»): o limite passa a ser lido do
+                      // benefício configurado (site_settings.prem_quota_courses,
+                      // o MESMO valor que define a quota dos benefícios Premium
+                      // criados por assinatura); sem configuração = 1.
+                      const [enrAll, payAll, qSet] = await Promise.all([
                         db().from('enrollments').select('course_id').eq('student_id', targetStudent),
                         db().from('payments').select('course_id').eq('user_id', targetStudent).eq('status', 'approved'),
+                        db().from('site_settings').select('value').eq('key', 'prem_quota_courses').maybeSingle(),
                       ])
+                      const vipQuota = Math.max(1, Math.round(Number((qSet.data as unknown as { value: unknown } | null)?.value ?? 1)) || 1)
                       const paidSet = new Set(((payAll.data || []) as unknown as { course_id: string }[]).map((p) => p.course_id))
                       const enrIds = [...new Set(((enrAll.data || []) as unknown as { course_id: string }[]).map((e) => e.course_id))].filter(Boolean)
                       let vipUsed = 0
@@ -878,10 +886,10 @@ async function handleData(req: NextRequest) {
                           if (!c.is_free && Number(c.discount_price ?? c.price ?? 0) > 0 && !paidSet.has(c.id as string)) vipUsed++
                         }
                       }
-                      if (vipUsed >= 1) {
-                        return deny('Limite de inscrições directas do VIP atingido — paga este curso normalmente.')
+                      if (vipUsed >= vipQuota) {
+                        return deny(`Limite de ${vipQuota} inscrição(ões) directas do VIP atingido — paga este curso normalmente.`)
                       }
-                      // primeira inscrição directa do VIP — permitida
+                      // inscrição directa do VIP dentro do benefício — permitida
                     } else {
                       return deny('Este curso é pago — completa o pagamento para te inscreveres')
                     }

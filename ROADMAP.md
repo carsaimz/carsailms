@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.108.0 — 2026-10-08
+- **Feito** — movimentos mais rápidos (páginas 0,2 s, reveal 0,36 s, float 4,5 s, parallax ×1,6); campo descrição da aula; 14 eventos novos de notificação (instituições, docência, parcerias, patrocínios, aprendizado); app com on-resume (alwaysRetainTaskState + última rota restaurada) e sessão offline-first (perfil 30 dias em localStorage); intersticial fecha SÓ no ✕ e passa a ritmar-se a cada 10 páginas (visitante) / 15 (sessão); limite VIP lido do benefício `prem_quota_courses`.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.107.0 — 2026-10-07
 - **Feito** — sem scroll horizontal (`overflow-x: clip` + grelhas `min-w-0` + SelectTrigger `w-full`); textos no idioma errado corrigidos (5 valores + 2 homóglifos; varredura = 0); LIMITE VIP aplicado a TODOS os VIPs no servidor e no cliente (sem grant = 1 inscrição directa; cartão/checkout respeitam o limite); responsividade do Meus Pagamentos; parallax com movimento lateral (`data-parallax-x`); README ×2 actualizado.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

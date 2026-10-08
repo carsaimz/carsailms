@@ -106,16 +106,19 @@ export function HomePage() {
     <div>
       {/* Hero */}
       <section ref={heroRef} className="relative overflow-hidden bg-stone-950 text-white">
-        <div data-parallax="0.10" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
-        <div data-parallax="0.22" data-parallax-x="0.06" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+        {/* v2.108: velocidades de parallax AUMENTADAS (dono: «aumente velocidade
+            de movimentos») — eram 0.10/0.22/0.30/0.14 com deriva X ±0.06/−0.05 */}
+        <div data-parallax="0.16" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
+        <div data-parallax="0.32" data-parallax-x="0.10" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
-        <div data-parallax="0.30" data-parallax-x="-0.06" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
+        <div data-parallax="0.44" data-parallax-x="-0.10" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
             categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
             pointer-events-none e só transform/opacity — não torna o site lento.
             v2.106: camada inteira em parallax lento (0.14) — profundidade.
-            v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico. */}
-        <div data-parallax="0.14" data-parallax-x="-0.05" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
+            v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico.
+            v2.108: velocidade aumentada (0.20, deriva −0.08 — pedido do dono). */}
+        <div data-parallax="0.20" data-parallax-x="-0.08" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
           {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
           <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
             style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
