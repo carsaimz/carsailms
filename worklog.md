@@ -3182,3 +3182,21 @@ Stage Summary:
 - Repo sem 55 imagens mortas (res/, assets/, www/icon, SVGs antigos, .qa-*)
 - Movimentos a meia velocidade (0.4s/0.72s/9s/parallax suave)
 - Texto destacado do herói dança entre as 12 fontes da plataforma a cada ⅓ s
+
+---
+Task ID: 131
+Agent: Super Z (main)
+Task: v2.109.0 pós-verificação — android-build falhado reparado (AAPT ic_launcher_background + cota de artefactos)
+
+Work Log:
+- PRE-CHECK: health = 2.109.0 no ar (os 6 pedidos do dono JÁ entregues e deployados); MAS /api/app-version mostrava APK v2.108.0 (06:36 UTC) — o android-build do push v2.109.0 tinha FALHADO
+- DIAGNÓSTICO 1 (scripts/diag-android-fail.sh NOVO): passo «Build APK Debug (Gradle)» — AAPT: «resource mipmap/ic_launcher_background not found» em mipmap-anydpi-v26/ic_launcher.xml — a plataforma android é gerada de raiz no runner (rm -rf android && npx cap add android) e cap-android-patch.mjs copia os ícones/splash DE res/ (res/android/*.png legacy + res/cap/mipmap-*/ic_launcher_{foreground,background}.png + res/cap/splash*.png) — mas v2.109.0 apagou res/ INTEIRO por engano («era Cordova»: falso — res/cap e res/android são as fontes da marca usadas a CADA build); o patch escrevia o XML adaptativo @mipmap incondicionalmente → AAPT not found
+- FIX 1: restaurados os 18 ficheiros usados de 5df08fc (5 densidades legacy + 5×2 adaptive + 3 splash); ldpi/ic_launcher_192/splash_icon ficam FORA (nunca referenciados) — o pedido «remover imagens» mantém-se para os realmente mortos; cap-android-patch.mjs ENDURECIDO: XML adaptativo @mipmap só escrito com TODAS as densidades do template completas (brandDensities === templateDensities); sem fontes → mantém XML stock (@color, compila sempre) + ::warning:: visível — nunca mais AAPT not found
+- FIX 2 (após 2.º run): Gradle passou, release anexada e APK publicado na plataforma com sucesso — só «Upload artefactos» falhou («Artifact storage quota has been hit»): continue-on-error: true no passo (artefactos são descartáveis; releases são o repositório verdadeiro) + limpeza 24h→6h + retenção 7→3 dias
+- VERIFICAÇÃO: tsc 0; eslint 0 erros/1 aviso; build OK; YAML validado; pushes 9601d2d + 500b96d; run final TODO VERDE (android-build/ci/code-analysis/contributors/deploy-vercel/smoke = success, notifications schedule = skipped normal)
+- CONFIRMAÇÃO FINAL: /api/app-version = CarsaiLMS-v2.109.0-debug.apk (2.109.0, 13:23 UTC) — atualização dentro da app restabelecida
+
+Stage Summary:
+- APK v2.109.0 publicado na plataforma; o android-build volta a correr VERDE em todo push
+- res/cap + res/android restaurados (fontes dos ícones/splash da marca); imagens mortas continuam fora
+- Patch android à prova de fontes em falta (fallback stock + aviso) e cota de artefactos não bloqueia mais ninguém
