@@ -38,9 +38,19 @@ const DENS = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']
 let done = []
 
 // ── 1. ícones da marca ────────────────────────────────────────────────────────
+// v2.109.1: conta quantas densidades receberam foreground+background da marca.
+// O XML adaptativo (@mipmap/ic_launcher_background) SÓ pode ser escrito se o
+// PNG de fundo existir em TODAS as densidades do template — caso contrário o
+// AAPT falha com «resource mipmap/ic_launcher_background not found» (a causa
+// real do failure do android-build em v2.109.0, quando res/ foi removido por
+// engano). Sem fontes da marca: NÃO tocar no XML do template (stock usa
+// @color/ic_launcher_background, que compila sempre) e avisar em voz alta.
+let brandDensities = 0
+let templateDensities = 0
 for (const d of DENS) {
   const dir = path.join(AND, 'app', 'src', 'main', 'res', `mipmap-${d}`)
   if (!existsSync(dir)) continue // densidade ausente do template — ignorar
+  templateDensities++
   const legacy = path.join(ROOT, 'res', 'android', `${d}.png`)
   const capDir = path.join(ROOT, 'res', 'cap', `mipmap-${d}`)
   const fg = path.join(capDir, 'ic_launcher_foreground.png')
@@ -52,6 +62,7 @@ for (const d of DENS) {
     }
     if (existsSync(fg)) copyFileSync(fg, path.join(dir, 'ic_launcher_foreground.png'))
     if (existsSync(bg)) copyFileSync(bg, path.join(dir, 'ic_launcher_background.png'))
+    if (existsSync(path.join(dir, 'ic_launcher_foreground.png')) && existsSync(path.join(dir, 'ic_launcher_background.png'))) brandDensities++
     done.push(d)
   } catch (e) {
     console.warn(`⚠️ mipmap-${d}: ${e.message}`)
@@ -67,10 +78,15 @@ const ADAPTIVE = `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 `
 try {
-  mkdirSync(anyDir, { recursive: true })
-  writeFileSync(path.join(anyDir, 'ic_launcher.xml'), ADAPTIVE)
-  writeFileSync(path.join(anyDir, 'ic_launcher_round.xml'), ADAPTIVE)
-  done.push('anydpi-v26')
+  if (templateDensities > 0 && brandDensities === templateDensities) {
+    mkdirSync(anyDir, { recursive: true })
+    writeFileSync(path.join(anyDir, 'ic_launcher.xml'), ADAPTIVE)
+    writeFileSync(path.join(anyDir, 'ic_launcher_round.xml'), ADAPTIVE)
+    done.push('anydpi-v26')
+  } else {
+    console.warn(`⚠️ anydpi-v26: fontes da marca incompletas (${brandDensities}/${templateDensities} densidades com foreground+background em res/cap/) — XML adaptativo do template MANTIDO (ícone stock); a app compila com o ícone padrão. Verifica res/cap/mipmap-*/ic_launcher_{foreground,background}.png`)
+    console.warn('::warning::Ícones da marca ausentes/incompletos em res/cap/ — build segue com ícone stock do Capacitor')
+  }
 } catch (e) {
   console.warn(`⚠️ anydpi-v26: ${e.message}`)
 }
