@@ -3218,3 +3218,19 @@ Stage Summary:
 - /download-app com botões categorizados ×3 plataformas; Android só RELEASE assinado
 - Windows (Setup.exe) e Linux (AppImage) publicados na plataforma em todo push
 - Animações sempre visíveis + máquina de escrever/surgir/pular/girar no site público
+
+---
+Task ID: 133
+Agent: Super Z (main)
+Task: v2.110.0 fix-2 — debug build morria na signingConfig (findProperty) + publish com retry (corrida deploy↔publish)
+
+Work Log:
+- DIAGNÓSTICO (runs de 865a76e): android falhou no assembleDebug «Could not get unknown property 'CARSAI_STORE_FILE'» — o build.gradle avaliado na CONFIGURAÇÃO (debug inclui) referenciava a propriedade que só o release recebe; desktop: Windows 400 (publicou contra o código VELHO — o deploy-vercel ainda não tinha trocado) e Linux 500 (swap a meio)
+- FIX 1: cap-android-patch.mjs — signingConfig agora com findProperty('CARSAI_*') ?: fallback (unused.keystore/'') — configura sempre, assina quando as props existem
+- FIX 2: retry 5× com backoff (6·attempt s) nos 3 passos de publicação (android + windows + linux) — cada parte tenta até o código novo responder; f-string {{}}→{} corrigida; heredocs python validados com compile()
+- VERIFICAÇÃO FINAL (e037278): android-build SUCCESS; desktop-build SUCCESS (Windows+Linux); health 2.110.0; /api/app-version = CarsaiLMS-v2.110.0-release.apk (6.042.560 B — SIGNED release, fim do debug como publicado!) + windows CarsaiLMS-Setup-v2.110.0.exe (77,4 MB) + linux CarsaiLMS-2.110.0-x86_64.AppImage (103 MB); /download-app 200 com 3 cartões; release v2.110.0 com .deb/.AppImage/Portable/Setup/debug.apk/release.aab
+
+Stage Summary:
+- As 3 plataformas publicadas na BD e na release; página de descarga categorizada no ar
+- APK release ASSINADO é o que a app oferece; debug deixou de ser publicado
+- Publish à prova da corrida deploy↔publish (retry) e build à prova de props ausentes (findProperty)
