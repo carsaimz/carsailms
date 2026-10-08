@@ -133,13 +133,20 @@ jobs:
         run: node scripts/build-app-export.mjs www
 
       - name: Preparar plataforma Android (Capacitor) / Prepare Android platform
+        env:
+          # v2.110 (dono: «versão release apenas (Android)»): o patch só injeta a
+          # signingConfig com CARSAI_SIGNING=1 — sem isto o assembleRelease produzia
+          # app-release-unsigned.apk e o cp de app-release.apk falhava («No such
+          # file or directory»), matando Attach + Publish do APK. Ligamos a assinatura
+          # quando os 2 segredos do keystore existem.
+          CARSAI_SIGNING: ${{ secrets.ANDROID_KEYSTORE != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && '1' || '0' }}
+          CAP_VERSION: ${{ steps.vars.outputs.version }}
+          CAP_VERSION_CODE: ${{ steps.vars.outputs.vcode }}
         run: |
           # plataforma criada de raiz a cada build (não vive no repo) — o patch
           # aplica ícones da marca, splash, versão e a config de assinatura
           rm -rf android
           npx cap add android
-          CAP_VERSION="${{ steps.vars.outputs.version }}" \
-          CAP_VERSION_CODE="${{ steps.vars.outputs.vcode }}" \
           node scripts/cap-android-patch.mjs
           npx cap sync android
 
@@ -174,8 +181,19 @@ jobs:
             -PCARSAI_KEY_PASSWORD="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
           cd ..
           mkdir -p output
-          cp android/app/build/outputs/apk/release/app-release.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab"
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          # v2.110: se o APK assinado não existe, MOSTRAR o que há no diretório e
+          # falhar com mensagem clara (antes: cp mudo «No such file or directory»
+          # — quase sempre app-release-unsigned.apk = signingConfig não aplicada)
+          if [ ! -f "$APK" ]; then
+            echo "::error::APK release ASSINADO não foi produzido — conteúdo de android/app/build/outputs/apk/release/:"
+            ls -la android/app/build/outputs/apk/release/ || true
+            echo "::error::Culprito habitual: signingConfig ausente (CARSAI_SIGNING≠1 no patch) ou keystore/props inválidos. NÃO publicar APK unsigned."
+            exit 1
+          fi
+          cp "$APK" "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk"
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          [ -f "$AAB" ] && cp "$AAB" "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab" || echo "::warning::AAB ausente — segue só o APK"
 
       - name: Aviso keystore ausente / Missing keystore warning
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')

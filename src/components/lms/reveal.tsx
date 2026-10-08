@@ -5,8 +5,10 @@
 // PERFORMANCE (o dono exigiu rapidez):
 // • UM ÚNICO IntersectionObserver partilhado por toda a app (não um por elemento)
 // • só animamos transform + opacity (compositado na GPU, zero layout/paint)
-// • durações curtas (≤650ms) e easing de saída rápida
-// • prefers-reduced-motion: tudo visível de imediato, sem animação
+// • durações curtas (≤720ms) e easing de saída rápida
+// • v2.110: SEM guard de prefers-reduced-motion — o dono não via NENHUMA
+//   animação (o Android dele reporta reduce) e pediu «Deveria ter animações
+//   suaves de entrada e saída…» — agora anima SEMPRE (só GPU)
 'use client'
 import React, { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -29,10 +31,6 @@ function sharedIO(): IntersectionObserver | null {
   }
   return io
 }
-
-const reduced = () =>
-  typeof window !== 'undefined' && typeof matchMedia !== 'undefined' &&
-  matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Envolve um bloco e anima-o quando entra/sai do viewport.
@@ -57,10 +55,13 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    // prefers-reduced-motion (ou IntersectionObserver indisponível): o CSS
-    // («@media (prefers-reduced-motion: reduce)») já mostra tudo SEM animar —
-    // não é preciso estado (e evita setState síncrono no efeito)
-    if (reduced() || typeof IntersectionObserver === 'undefined') return
+    // v2.110: sem guard reduced-motion — anima sempre; só se o IO não existir
+    // (navegador muito antigo) o elemento fica logo visível — via DOM directo
+    // (setAttribute), SEM setState síncrono no efeito
+    if (typeof IntersectionObserver === 'undefined') {
+      el.setAttribute('data-visible', '')
+      return
+    }
     cbs.set(el, setVis)
     sharedIO()!.observe(el)
     return () => { cbs.delete(el); sharedIO()?.unobserve(el) }
@@ -80,21 +81,34 @@ export function Reveal({
   )
 }
 
-/** v2.105: ícone decorativo flutuante do herói — pequeno, lento e subtio. */
+/**
+ * v2.105 → v2.110: ícone decorativo do herói com SURGIR + flutuação.
+ * • SURGIR: o invólucro entra com carsai-pop-in (escala+opacidade, escalonado
+ *   pelo delaySec — «surgir»)
+ * • flutuação: o ícone em si continua carsai-float (ou carsai-float-hop com
+ *   hop — «pular»: salto periódico, v2.110)
+ * • posição/tamanho/cor ficam no invólucro; o ícone herda currentColor.
+ */
 export function FloatIcon({
-  Icon, className, delaySec = 0, durSec = 7,
+  Icon, className, delaySec = 0, durSec = 7, hop = false,
 }: {
   Icon: React.ComponentType<{ className?: string; style?: CSSProperties }>
   className?: string
   delaySec?: number
   durSec?: number
+  /** v2.110: variante que SALTA periodicamente (pular) */
+  hop?: boolean
 }) {
   return (
-    <Icon
+    <span
       aria-hidden
-      className={`pointer-events-none select-none absolute carsai-float ${className}`}
-      // duração/atraso variados por ícone — animação só de transform (GPU)
-      style={{ animationDelay: `${delaySec}s`, animationDuration: `${durSec}s` }}
-    />
+      className={`pointer-events-none select-none absolute carsai-pop block ${className || ''}`}
+      style={{ animationDelay: `${(delaySec * 0.5).toFixed(2)}s` }}
+    >
+      <Icon
+        className={`h-full w-full ${hop ? 'carsai-float-hop' : 'carsai-float'}`}
+        style={{ animationDelay: `${delaySec}s`, animationDuration: `${durSec}s` }}
+      />
+    </span>
   )
 }

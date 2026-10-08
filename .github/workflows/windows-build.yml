@@ -17,7 +17,11 @@ name: desktop-build
 
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
+    # v2.110: build desktop em TODO push (dono: «todos app com botões
+    # categorizados (Android, Windows e Linux)» — as descargas da página
+    # /download-app têm de acompanhar cada versão publicada)
   workflow_dispatch:
     inputs:
       build_type:
@@ -61,6 +65,10 @@ jobs:
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # v2.110: push em main → versão do package.json e ANEXA à release
+            VERSION="$PKG_VERSION"
+            echo "attach=true" >> $GITHUB_OUTPUT
           else
             VERSION="$PKG_VERSION"   # workflow_dispatch em branch: NUNCA o nome da branch
             echo "attach=false" >> $GITHUB_OUTPUT
@@ -80,7 +88,7 @@ jobs:
           # release assets, que não contam para a cota); apagar os > 24 h.
           curl -s -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-24*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-6*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
             | while read -r id; do
                 [ -n "$id" ] || continue
                 curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
@@ -132,7 +140,51 @@ jobs:
           tag_name: v${{ steps.vars.outputs.version }}
           files: desktop/dist/*.exe
 
+      - name: 📦 Publicar Setup.exe na plataforma / Publish installer to platform
+        if: steps.vars.outputs.attach == 'true'
+        shell: bash
+        env:
+          APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
+          UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
+          APP_VERSION: ${{ steps.vars.outputs.version }}
+          KIND: windows
+        run: |
+          # v2.110 (dono: «botões categorizados (Android, Windows e Linux)»):
+          # o repo é PRIVADO — o asset da release não abre num browser sem
+          # login. Publicamos o instalador NA PRÓPRIA PLATAFORMA (site_settings
+          #   em partes base64; leitura pública) para /download-app o oferecer.
+          if [ -z "$APP_GH_TOKEN" ]; then
+            echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
+          fi
+          F=$(ls desktop/dist/CarsaiLMS-Setup-v*.exe 2>/dev/null | head -1)
+          [ -n "$F" ] || F=$(ls desktop/dist/*.exe 2>/dev/null | head -1)
+          [ -n "$F" ] || { echo "::warning::Sem ficheiro para publicar."; exit 0; }
+          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
+          python - "$F" <<'PYEOF'
+          import base64, json, os, sys, urllib.request
+          path = sys.argv[1]
+          raw = open(path, 'rb').read()
+          b64 = base64.b64encode(raw).decode()
+          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
+          chunk = (-(-len(b64) // n) + 3) // 4 * 4  # múltiplo de 4 (padding «=» garantido)
+          filename = os.path.basename(path)
+          for i in range(n):
+              body = json.dumps({'kind': os.environ['KIND'], 'version': os.environ['APP_VERSION'],
+                                 'filename': filename, 'size': len(raw),
+                                 'part': i + 1, 'parts': n,
+                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
+              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                           headers={'Content-Type': 'application/json',
+                                                     'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                           method='POST')
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  out = r.read().decode()
+              print(f'parte {{i + 1}}/{{n}} -> HTTP {{r.status}} {{out}}')
+          print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
+          PYEOF
+
       - name: 📤 Upload artefactos / Upload artifacts
+        continue-on-error: true  # v2.110: artefactos são descartáveis; cota não falha o run
         uses: actions/upload-artifact@v7
         with:
           name: carsai-lms-windows-v${{ steps.vars.outputs.version }}
@@ -176,6 +228,10 @@ jobs:
           elif [[ $GITHUB_REF == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "attach=true" >> $GITHUB_OUTPUT
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # v2.110: push em main → versão do package.json e ANEXA à release
+            VERSION="$PKG_VERSION"
+            echo "attach=true" >> $GITHUB_OUTPUT
           else
             VERSION="$PKG_VERSION"   # workflow_dispatch em branch: NUNCA o nome da branch
             echo "attach=false" >> $GITHUB_OUTPUT
@@ -194,7 +250,7 @@ jobs:
           # release assets, que não contam para a cota); apagar os > 24 h.
           curl -s -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-24*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const cut=Date.now()-6*3600*1000;for(const a of (j.artifacts||[])){if(!a.expired&&new Date(a.created_at)<cut)console.log(a.id)}})" \
             | while read -r id; do
                 [ -n "$id" ] || continue
                 curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
@@ -232,7 +288,51 @@ jobs:
             desktop/dist/*.AppImage
             desktop/dist/*.deb
 
+      - name: 📦 Publicar AppImage na plataforma / Publish AppImage to platform
+        if: steps.vars.outputs.attach == 'true'
+        shell: bash
+        env:
+          APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
+          UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
+          APP_VERSION: ${{ steps.vars.outputs.version }}
+          KIND: linux
+        run: |
+          # v2.110 (dono: «botões categorizados (Android, Windows e Linux)»):
+          # o repo é PRIVADO — o asset da release não abre num browser sem
+          # login. Publicamos o instalador NA PRÓPRIA PLATAFORMA (site_settings
+          #   em partes base64; leitura pública) para /download-app o oferecer.
+          if [ -z "$APP_GH_TOKEN" ]; then
+            echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
+          fi
+          F=$(ls desktop/dist/CarsaiLMS-*.AppImage 2>/dev/null | head -1)
+          [ -n "$F" ] || F=$(ls desktop/dist/*.AppImage 2>/dev/null | head -1)
+          [ -n "$F" ] || { echo "::warning::Sem ficheiro para publicar."; exit 0; }
+          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
+          python3 - "$F" <<'PYEOF'
+          import base64, json, os, sys, urllib.request
+          path = sys.argv[1]
+          raw = open(path, 'rb').read()
+          b64 = base64.b64encode(raw).decode()
+          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
+          chunk = (-(-len(b64) // n) + 3) // 4 * 4  # múltiplo de 4 (padding «=» garantido)
+          filename = os.path.basename(path)
+          for i in range(n):
+              body = json.dumps({'kind': os.environ['KIND'], 'version': os.environ['APP_VERSION'],
+                                 'filename': filename, 'size': len(raw),
+                                 'part': i + 1, 'parts': n,
+                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
+              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                           headers={'Content-Type': 'application/json',
+                                                     'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                           method='POST')
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  out = r.read().decode()
+              print(f'parte {{i + 1}}/{{n}} -> HTTP {{r.status}} {{out}}')
+          print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
+          PYEOF
+
       - name: 📤 Upload artefactos / Upload artifacts
+        continue-on-error: true  # v2.110: artefactos são descartáveis; cota não falha o run
         uses: actions/upload-artifact@v7
         with:
           name: carsai-lms-linux-v${{ steps.vars.outputs.version }}

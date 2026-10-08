@@ -10,9 +10,16 @@
 //     que monta o APK no browser a partir das partes públicas.
 // EN: In-app update check — reads the latest published APK metadata from the
 //     platform's own DB (no GitHub, no rate limits).
+// v2.110: também devolve WINDOWS (Setup.exe) e LINUX (AppImage) — a página
+//     /download-app mostra os 3 sistemas com botões categorizados (dono:
+//     «todos app com botões categorizados (Android, Windows e Linux)»).
 export const dynamic = 'force-dynamic'
 
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 const META_KEY = 'app_release_meta'
+const WIN_KEY = 'app_desktop_win_meta'
+const LIN_KEY = 'app_desktop_lin_meta'
 
 interface ReleaseMeta {
   version?: string
@@ -22,25 +29,35 @@ interface ReleaseMeta {
   updated_at?: string
 }
 
+async function readMeta(client: SupabaseClient, key: string): Promise<ReleaseMeta | null> {
+  const { data, error } = await client.from('site_settings').select('value').eq('key', key).maybeSingle()
+  if (error) return null
+  return (data?.value ?? null) as ReleaseMeta | null
+}
+
 export async function GET(req: Request) {
   try {
     const client = (await import('@/lib/server-db')).db()
-    const { data, error } = await client
-      .from('site_settings')
-      .select('value')
-      .eq('key', META_KEY)
-      .maybeSingle()
-    if (error) return Response.json({ version: null, apk: null, reason: error.message }, { status: 200 })
-    const meta = (data?.value ?? null) as ReleaseMeta | null
+    const meta = await readMeta(client, META_KEY)
+    const win = await readMeta(client, WIN_KEY)
+    const lin = await readMeta(client, LIN_KEY)
     if (!meta?.version) return Response.json({ version: null, apk: null, reason: 'sem APK publicado' }, { status: 200 })
     const origin = new URL(req.url).origin
+    const dl = `${origin}/download-app`
+    const shaped = (m: ReleaseMeta | null) =>
+      m?.version
+        ? { version: m.version, name: m.filename ?? null, size: m.size ?? null, published_at: m.updated_at ?? null, download: dl }
+        : null
     return Response.json(
       {
         version: meta.version,
-        apk: `${origin}/download-app`,
+        apk: dl,
         apk_name: meta.filename ?? null,
         apk_size: meta.size ?? null,
         published_at: meta.updated_at ?? null,
+        // v2.110: plataformas extra (null enquanto não houver publicação)
+        windows: shaped(win),
+        linux: shaped(lin),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )

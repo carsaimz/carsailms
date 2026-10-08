@@ -8,7 +8,7 @@
 
 **Plataforma de ensino online da Carsai Moçambique**
 
-[![Version](https://img.shields.io/badge/version-2.109.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.110.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -45,13 +45,13 @@ App ID      com.carsaimz.lms (Capacitor)
 
 | Área | Funcionalidades |
 |------|-----------------|
-| 🌍 **Público** | Home com **parallax no herói + animações reveal ao rolar + transições entre páginas** (tudo só GPU, afinado a MEIA velocidade — transições 0,4s, reveal 0,72s, flutuação 9s), **texto destacado do herói troca entre as 12 fontes da plataforma a cada ⅓ s**, **seletor de idiomas em dropdown com bandeiras SVG** (idioma activo + bandeira), catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
+| 🌍 **Público** | Home com **parallax no herói + reveal ao rolar + transições entre páginas + movimentos de entrada/saída: surgir (pop-in), pulo periódico (pular), giro lento (girar) e MÁQUINA DE ESCREVER no texto destacado do herói (escreve/apaga palavras rotativas ×8 idiomas) com a dança das 12 fontes a cada ⅓ s na pausa** — animações correm SEMPRE (sem corte por reduced-motion; só GPU), **página de descarga categorizada /download-app com cartões Android/Windows/Linux** (auto-descarga pelo sistema do visitante; Android = só release assinado), **seletor de idiomas em dropdown com bandeiras SVG** (idioma activo + bandeira), catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
 | 🎓 **Estudante** | Painel, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes corrigidos automaticamente, trabalhos, aulas ao vivo, **descrição da aula**), progressão sequencial de aulas, leitor offline, checkout (pagamento automático ou manual), pagamentos com recibo, **certificados (descarregar/guardar — imprimir fica para admin/formador)**, **limite de inscrições VIP lido do benefício configurado (`prem_quota_courses`)**, gamificação + loja, trilhas, referências, amigos e grupos, mensagens, calendário, apoio, notificações |
 | 👨‍🏫 **Formador** | Painel de estatísticas, CRUD de cursos + editor, gestor de aulas, construtor de quizzes, trabalhos + correcção, estudantes, ganhos, levantamentos, avaliações, relatórios imprimíveis, inscrição em lote, verificação (formador/instituição), mensagens, notificações |
 | 🛡️ **Admin** | Painel global + análises, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, **facturas com PDF fiscal**, categorias, cupões, bolsas de mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, configuração do chatbot, base de conhecimento, blog, comentários, moderação Q&A, notificações em massa, tickets, e-mail, registos, repórter de erros, equipa, logótipos de marca, configurações completas |
 | 🏢 **Organização & Parceiro** | Áreas dedicadas: painel, membros, cursos, aulas, auditorias, comunicação, ganhos, configurações · Parceiro: painel, anúncios, blog, playbook (imprimível) |
 | 📜 **Certificados** | **Gerador de PDF artesanal sem dependências** (A4 paisagem, tipos de letra próprios embebidos, WinAnsi): cantos guilhoché com 4 medalhões, **ícones dinâmicos por tipo de curso**, desenhos espalhados, frase formal «Certificamos que …», **3 espaços de assinatura (Formador > Carsai Mozambique > Carsai LMS)** com carimbos circulares carregados de assets (`/brand/stamp-*.png`), código QR → `/verify/<serial>` público; certificados de curso e trilha em 6 idiomas |
-| 📱 **App Android** | Capacitor (`com.carsaimz.lms`) com **UI completa embutida**, deep links (`carsailms://`), **on-resume** (`alwaysRetainTaskState` + última rota restaurada do localStorage) e **sessão offline-first** (perfil em cache 30 dias — abre logado sem internet) — para além do **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o APK **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser com **decodificação base64 tolerante a padding em falta** — chega de «Failed to execute 'atob'» na última parte) |
+| 📱 **App Android** | Capacitor (`com.carsaimz.lms`) com **UI completa embutida**, deep links (`carsailms://`), **on-resume** (`alwaysRetainTaskState` + última rota restaurada do localStorage) e **sessão offline-first** (perfil em cache 30 dias — abre logado sem internet) — para além do **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o **APK RELEASE ASSINADO** (só release) **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser com **decodificação base64 tolerante a padding em falta** — chega de «Failed to execute 'atob'» na última parte) |
 | 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, fornecedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, OpenAI-compatível personalizado |
 | 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + recibo) com aprovação do admin; subscrição premium; bolsas de mérito; cupões; facturas fiscais com imposto |
 | ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.685 chaves × 8, auditoria com 0 em falta + varredura de contaminação entre idiomas**, **anúncios intersticiais ritmados a cada 10 (visitante) / 15 (sessão iniciada) páginas — fecham só no ✕**, **14+ eventos de notificação automáticos** (pagamentos, aulas publicadas, trabalhos avaliados, instituições, parcerias, patrocínios, saques, KYC…), assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
@@ -85,7 +85,7 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 | `ci` | ![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg) | Lint + typecheck + build web | push main, PRs |
 | `deploy-vercel` | ![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg) | Deploy de produção/preview na Vercel | push main, PRs |
 | `android-build` | ![Android](https://github.com/carsaimz/carsailms/actions/workflows/android-build.yml/badge.svg) | **Debug APK + release assinado + AAB** e **publica o APK na própria plataforma** (upload em partes para a BD, alimentando o auto-actualizador) | **todo push em main**, tags, manual |
-| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil** — Electron | tags, manual, release |
+| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil** + 🐧 **Linux AppImage + .deb** — Electron; **publica o Setup.exe (Windows) e o AppImage (Linux) na plataforma** para a /download-app | **todo push para main**, tags, manual, release |
 | `smoke` | ![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg) | Testes de fumo em produção (versão no rodapé, páginas, APIs) | após deploy, diário |
 | `uptime` | — | Monitor de disponibilidade com histórico | agendado |
 | `vercel-env-sync` | — | Espelha segredos da GitHub em variáveis Vercel (quando existe `VERCEL_TOKEN`) | push, manual |
@@ -102,7 +102,7 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 
 1. Bump de versão (`node scripts/bump-version.mjs x.y.z` — actualiza 6 ficheiros: `package.json`, `capacitor.config.ts`, `desktop/package.json`, `/api/health`, header-footer, `src/lib/version.ts`) + docs + push;
 2. `deploy-vercel` publica a web em produção; o `smoke` valida logo a seguir; `/api/health` devolve a versão em produção;
-3. `android-build` corre em **todo push**, constrói o APK e publica-o na plataforma → a app oferece a actualização sozinha; tags disparam também o `windows-build` (.exe).
+3. `android-build` corre em **todo push**, constrói o APK e publica-o na plataforma → a app oferece a actualização sozinha; o `windows-build` (desktop Windows + Linux) também corre em **todo push** e publica os instaladores para a /download-app.
 
 ### 🔑 Segredos necessários (Settings → Secrets → Actions)
 
@@ -121,17 +121,18 @@ O APK embute a **UI COMPLETA da plataforma** (export estático, `scripts/build-a
 
 **A app actualiza-se sozinha** (sem Play Store, sem login GitHub):
 
-1. O `android-build` constrói o APK em **todo push** e envia-o em partes base64 de ~3 MB (tamanhos arredondados a **múltiplos de 4**, padding canónico re-aplicado no servidor) para `/api/app-release-upload` (Bearer token validado contra a API da GitHub) → guardado em `site_settings` (jsonb), a última parte grava `app_release_meta`;
+1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica apenas a versão release**) e envia-o em partes base64 de ~3 MB (tamanhos arredondados a **múltiplos de 4**, padding canónico re-aplicado no servidor) para `/api/app-release-upload` (Bearer token validado contra a API da GitHub) → guardado em `site_settings` (jsonb), a última parte grava `app_release_meta`;
 2. A app verifica `/api/app-version` (lê a base de dados — zero GitHub, zero rate limits) e oferece **«Baixar atualização»** nas Configurações;
 3. `/download-app` (página pública) ou `/api/app-download` (302) monta o APK no browser e desencadeia o ficheiro de instalação — contorna o limite de 4,5 MB das serverless.
 
 - Localmente (opcional): `npx cap add android` → `npx cap open android` (ver `capacitor.config.ts`).
 
-## 🪟 App Windows (Electron)
+## 🪟🐧 Apps desktop (Electron) — Windows + Linux
 
-Um programa de desktop para Windows — shell Electron que carrega a plataforma web, com janela nativa, links externos no browser predefinido e instalador próprio.
+Um programa de desktop — shell Electron que carrega a plataforma web, com janela nativa, links externos no browser predefinido e instalador próprio. Windows entrega o `Setup.exe` NSIS (+ portátil); Linux entrega o `AppImage` (+ `.deb`).
 
-- **Construir sem PC:** Actions → `windows-build` → descarregar `CarsaiLMS-Setup-v*.exe` (instalador) ou `CarsaiLMS-Portable-v*.exe`;
+- **Página de descarga com botões categorizados:** `/download-app` mostra cartões **Android / Windows / Linux** (versão, tamanho, botão por plataforma, ×8 idiomas) — os instaladores são publicados na BD da plataforma em todo push (partes base64, mesma mecânica do APK);
+- **Construir sem PC:** Actions → `windows-build` → descarregar `CarsaiLMS-Setup-v*.exe`, `CarsaiLMS-Portable-v*.exe`, `CarsaiLMS-*.AppImage` ou `.deb`;
 - Localmente (opcional): `cd desktop && npm install && npm run dist`.
 
 ## 📜 Certificados & facturas (PDF sem dependências)
@@ -178,7 +179,7 @@ src/
 public/brand/                  # assets de logo + carimbos (carimbos NÃO ficam na BD)
 ```
 
-**Desempenho & acessibilidade:** todas as animações (reveal, transições de página, parallax, ícones flutuantes) usam apenas `transform` + `opacity` (compositado na GPU), um `IntersectionObserver` partilhado, um listener de scroll passivo com rAF, e tudo é desligado com `prefers-reduced-motion` — o site continua rápido. Durações afinadas a **meia velocidade** (pedido do dono): transições 0,4s, reveals 0,72s, ícones flutuantes 9s, parallax mais suave.
+**Desempenho:** todas as animações (reveal, transições de página, parallax, ícones flutuantes, pop-in, pulo, giro, máquina de escrever) usam apenas `transform` + `opacity` (compositado na GPU), um `IntersectionObserver` partilhado, um listener de scroll passivo com rAF — o site continua rápido. Durações afinadas a **meia velocidade** (pedido do dono): transições 0,4s, reveals 0,72s, ícones flutuantes 9s, parallax mais suave. **v2.110: as animações correm SEMPRE** — os cortes por `prefers-reduced-motion` foram removidos a pedido do dono («não vejo animações sequer»), porque o Android dele reporta reduce e ficava tudo estático.
 
 **Bandeiras dos idiomas:** SVG desenhado pela própria plataforma (`src/components/lms/lang-flag.tsx`) em vez de emoji de bandeira — renderização idêntica em todo o lado, incluindo Android/Windows que não têm emoji de bandeira.
 
@@ -206,7 +207,7 @@ Segurança: toda a operação passa pela API centralizada com políticas de pape
 
 <div align="center">
 
-**Carsai Mozambique** · Construído por **CarsaiDev** · v2.109.0
+**Carsai Mozambique** · Construído por **CarsaiDev** · v2.110.0
 
 *Um projecto independente — não é uma empresa. 🇲🇿*
 

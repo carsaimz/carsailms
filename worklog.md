@@ -3200,3 +3200,21 @@ Stage Summary:
 - APK v2.109.0 publicado na plataforma; o android-build volta a correr VERDE em todo push
 - res/cap + res/android restaurados (fontes dos ícones/splash da marca); imagens mortas continuam fora
 - Patch android à prova de fontes em falta (fallback stock + aviso) e cota de artefactos não bloqueia mais ninguém
+
+---
+Task ID: 132
+Agent: Super Z (main)
+Task: v2.110.0 — download categorizado Android/Windows/Linux (só release no Android) + animações sempre visíveis (escrever/apagar/surgir/pular/girar) + reparação do build release assinado (cp: cannot stat)
+
+Work Log:
+- RELEASE ASSINADO (dono colou log: «cp: cannot stat 'android/app/build/outputs/apk/release/app-release.apk'»): causa raiz — o workflow NUNCA passava CARSAI_SIGNING=1 ao patch (só CAP_VERSION/CAP_VERSION_CODE); sem signingConfig o assembleRelease produzia app-release-unsigned.apk e o cp pelo nome exacto falhava, saltando Attach+Publish. Fix: env CARSAI_SIGNING calculado dos segredos no passo «Preparar plataforma» + passo release robusto (lista o directório e falha com ::error:: claro se o APK assinado não existir — nunca publicar unsigned)
+- DOWNLOAD CATEGORIZADO (dono: «todos app com botões categorizados (Android, Windows e Linux)»): /download-app REDESENHADA — 3 cartões (Android APK / Windows Setup.exe / Linux AppImage) com SVG próprios (emoji não renderiza), versão+tamanho+botão por plataforma, descarga automática pela UA do visitante (a app recebe o APK; Windows/Linux recebem o instalador), ×8 idiomas inline (pt/en/es/fr/de/sw/ar/zh, RTL árabe), carsai-page-in + carsai-pop nas entradas
+- PLATAFORMA: /api/app-release-upload generalizada com kind (android/windows/linux → app_release_/app_desktop_win_/app_desktop_lin_ + meta/partes), cap 12→90 partes, limpeza de órfãos até +90; /api/app-version devolve também windows+linux; windows-build.yml agora corre em TODO push main (antes só tags), attach=true em push, publica Setup.exe (kind=windows) e AppImage (kind=linux) em partes base64 ~3MB múltiplas de 4; limpeza de artefactos 6h + continue-on-error também no desktop
+- ANIMAÇÕES (dono: «não vejo animações sequer… escrever, apagar, surgir, pular, girar»): causa raiz = o Android do dono reporta prefers-reduced-motion: reduce e TODAS as guards desligavam tudo → removidas as 6 guards CSS (page-in/reveal/float/parallax/marquee/cosmetics) + guard matchMedia do reveal.tsx e do parallax; NOVO: carsai-pop (surgir escalonado nos ícones/estrelinhas), carsai-float-hop (pular — 3 ícones), carsai-spin (girar — círculos concêntricos + estrelinha), MÁQUINA DE ESCREVER no herói (escreve/apaga ciclicamente h.title-últimas-3-palavras + h.hlWords ×8 novo — cursor carsai-caret a piscar) com a dança de 12 fontes a 333ms mantida DURANTE a pausa; chaves novas: h.hlWords ×8 (scripts/add-i18n-v2110.py)
+- VERIFICAÇÃO: tsc 0; eslint 0 erros/1 aviso pré-existente; build OK; cert+invoice verdes; auditoria i18n 2.686 usadas/0 em falta; docs 4/4 idempotentes (insert-v2110-docs.py); README ×2 (badge 2.110, tabela Público com novas animações + página de descarga categorizada, linhas android-build/windows-build, secção desktop Windows+Linux, desempenho sem reduced-motion, release-only no Android); bump 2.110.0 (6 pontos)
+- SEM schema novo; Android + desktop builds disparam em TODO push
+
+Stage Summary:
+- /download-app com botões categorizados ×3 plataformas; Android só RELEASE assinado
+- Windows (Setup.exe) e Linux (AppImage) publicados na plataforma em todo push
+- Animações sempre visíveis + máquina de escrever/surgir/pular/girar no site público

@@ -53,12 +53,27 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: 'JSON inválido' }, { status: 400 })
   }
+  // v2.110: kind — android (default, compatível com o workflow antigo), windows,
+  // linux. Cada plataforma tem o seu par meta/partes na mesma tabela site_settings.
+  const kindRaw = (body as UploadBody & { kind?: string }).kind || 'android'
+  const kind = kindRaw === 'android' || kindRaw === 'windows' || kindRaw === 'linux' ? kindRaw : 'android'
+  const KEYS = {
+    android: { meta: 'app_release_meta', part: 'app_release_part_' },
+    windows: { meta: 'app_desktop_win_meta', part: 'app_desktop_win_part_' },
+    linux: { meta: 'app_desktop_lin_meta', part: 'app_desktop_lin_part_' },
+  } as const
+  const { meta: META_KEY, part: PART_PREFIX } = KEYS[kind]
+
   const { version, filename, size, part, parts, data } = body
   if (!version || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) return Response.json({ error: 'version inválida' }, { status: 400 })
-  if (!filename || !filename.endsWith('.apk')) return Response.json({ error: 'filename inválido (tem de ser .apk)' }, { status: 400 })
+  // v2.110: aceita .apk (Android), .exe (instalador Windows), .AppImage e .deb (Linux)
+  if (!filename || !/\.(apk|exe|AppImage|deb)$/.test(filename)) {
+    return Response.json({ error: 'filename inválido (.apk/.exe/.AppImage/.deb)' }, { status: 400 })
+  }
   const p = Number(part) || 0
   const n = Number(parts) || 0
-  if (p < 1 || n < 1 || p > n || n > 12) return Response.json({ error: 'part/parts inválidos' }, { status: 400 })
+  // v2.110: instaladores desktop (Electron ~80–150 MB) precisam de ~40–60 partes
+  if (p < 1 || n < 1 || p > n || n > 90) return Response.json({ error: 'part/parts inválidos' }, { status: 400 })
   if (!data || data.length === 0) return Response.json({ error: 'data ausente' }, { status: 400 })
   if (!/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ error: 'data não é base64' }, { status: 400 })
   // v2.109: canonicaliza o base64 (re-emite COM padding «=») — partes sem
@@ -82,7 +97,10 @@ export async function POST(req: Request) {
         )
       if (meta.error) return Response.json({ error: meta.error.message }, { status: 500 })
       // limpa partes órfãs de uploads anteriores com mais partes
-      await client.from('site_settings').delete().in('key', [`${PART_PREFIX}${n + 1}`, `${PART_PREFIX}${n + 2}`, `${PART_PREFIX}${n + 3}`, `${PART_PREFIX}${n + 4}`])
+      // (v2.110: até 90 — instaladores desktop usam ~40–60)
+      const orphanKeys: string[] = []
+      for (let i = n + 1; i <= n + 90; i++) orphanKeys.push(`${PART_PREFIX}${i}`)
+      await client.from('site_settings').delete().in('key', orphanKeys)
     }
     return Response.json({ ok: true, part: p, parts: n, final: p === n })
   } catch (e) {

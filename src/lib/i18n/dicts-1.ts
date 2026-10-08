@@ -1257,6 +1257,7 @@ export const PT: Dict = {
   'db.selectTable': 'Selecione uma tabela acima para ver e gerir os registos.',
   // página inicial
   'h.title': 'Aprende competências que transformam o teu futuro',
+  'h.hlWords': 'online|em Moçambique|para todos',
   'h.sub': 'Cursos em programação, marketing, negócios e muito mais — com certificado, preços acessíveis e pagamento por M-Pesa, e-Mola ou M-Kesh.',
   'h.cta1': 'Explorar cursos', 'h.cta2': 'Criar conta grátis',
   'h.featured': 'Cursos em destaque', 'h.featuredSub': 'Os cursos mais populares da plataforma',
@@ -3516,6 +3517,7 @@ export const EN: Dict = {
   'db.next': 'Next',
   'db.selectTable': 'Select a table above to view and manage its rows.',
   'h.title': 'Learn skills that transform your future',
+  'h.hlWords': 'online|from anywhere|for everyone',
   'h.sub': 'Courses in programming, marketing, business and more — with certificate, affordable prices and payment via M-Pesa, e-Mola or M-Kesh.',
   'h.cta1': 'Explore courses', 'h.cta2': 'Create free account',
   'h.featured': 'Featured courses', 'h.featuredSub': 'The most popular courses on the platform',
@@ -5757,6 +5759,7 @@ export const ES: Dict = {
   'db.next': 'Siguiente',
   'db.selectTable': 'Selecciona una tabla arriba para ver y gestionar sus registros.',
   'h.title': 'Aprende habilidades que transforman tu futuro',
+  'h.hlWords': 'en línea|desde cualquier lugar|para todos',
   'h.sub': 'Cursos de programación, marketing, negocios y más — con certificado, precios accesibles y pago por M-Pesa, e-Mola o M-Kesh.',
   'h.cta1': 'Explorar cursos', 'h.cta2': 'Crear cuenta gratis',
   'h.featured': 'Cursos destacados', 'h.featuredSub': 'Los cursos más populares de la plataforma',

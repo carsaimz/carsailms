@@ -541,19 +541,16 @@ pre {
   50% { box-shadow: 0 0 12px 4px rgba(255,120,40,.7); }
 }
 .cos-anim-glow { animation: cos-glow-shadow 1.9s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .cos-anim-shine::after, .cos-anim-pulse, .cos-anim-rainbow,
-  .cos-anim-bounce, .cos-anim-float, .cos-anim-glow { animation: none !important; }
-}
+/* v2.110: SEM prefers-reduced-motion — o dono não vê NENHUMA animação no
+   Android (WebView reporta reduce) e pediu «Deveria ter animações suaves
+   de entrada e saída…» — os movimentos da marca correm SEMPRE (só GPU). */
 
 /* v2.38 — slider (marquee) de logotipos: colaboradores no herói e patrocinadores antes do rodapé */
 @keyframes carsai-marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-@media (prefers-reduced-motion: reduce) {
-  [style*="carsai-marquee"] { animation: none !important; flex-wrap: wrap; }
-}
+/* v2.110: marquee também corre com reduced-motion (dono quer ver animações) */
 
 /* ═════════════════════════════════════════════════════════════
    v2.105 — Revelar/ESCONDER ao rolar (pedido do dono: «animações de
@@ -577,9 +574,9 @@ pre {
 [data-reveal='right'] { transform: translateX(44px); }
 [data-reveal='zoom'] { transform: scale(0.93); }
 [data-reveal][data-visible] { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
-}
+/* v2.110: reveal SEM guard de reduced-motion — o dono não via NENHUMA
+   animação (o Android/WebView dele reporta reduce) e pediu entrada/saída
+   visíveis; continua só transform+opacity na GPU */
 
 /* v2.105 — flutuação LENTA dos ícones decorativos do herói (só transform) */
 @keyframes carsai-float-y {
@@ -589,9 +586,7 @@ pre {
 /* v2.109: flutuação 2× MAIS LENTA (era 4.5s — dono: «diminua velocidade das
    animações em 2× mais lentos») */
 .carsai-float { animation: carsai-float-y 9s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .carsai-float { animation: none !important; }
-}
+/* v2.110: flutuação sempre visível (sem guard reduced-motion) */
 
 /* ═════════════════════════════════════════════════════════════
    v2.106 — TRANSIÇÃO ENTRE PÁGINAS (pedido do dono: «adicione
@@ -615,9 +610,8 @@ pre {
      velocidade das animações em 2× mais lentos») */
   animation: carsai-page-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
-@media (prefers-reduced-motion: reduce) {
-  .carsai-page-in { animation: none !important; }
-}
+/* v2.110: entrada de página SEM guard reduced-motion (dono: «não vejo
+   animações sequer… deveria ter animações suaves de entrada e saída») */
 
 /* v2.107 — SEM SCROLL HORIZONTAL (dono: «dá para dar scroll horizontal até
    acabar limites de layout e restar espaço»): overflow-x clip NO html+body
@@ -635,8 +629,58 @@ html, body {
    aplicado por UM listener passivo + requestAnimationFrame, SEM
    setState (zero re-render). */
 .carsai-parallax { will-change: transform; }
-@media (prefers-reduced-motion: reduce) {
-  .carsai-parallax { transform: none !important; }
+/* v2.110: parallax sempre activo (sem guard reduced-motion — pedido do dono) */
+
+/* ═════════════════════════════════════════════════════════════
+   v2.110 — NOVAS animações de entrada/saída (dono: «Deveria ter
+   animações suaves de entrada e saída (escrever, apagar, surgir,
+   pular, girar, etc.) nas páginas públicas e partes estáticas»)
+   • carsai-pop-in  = SURGIR (escala + opacidade, GPU)
+   • carsai-float-hop = flutuação com PULO periódico (pular)
+   • carsai-spin    = GIRO lento (girar) — decorações do herói
+   • .carsai-caret  = cursor de máquina de escrever (escrever/apagar
+     no texto destacado — public.tsx)
+   Todas só transform/opacity → compositadas na GPU, sem layout.
+   ═════════════════════════════════════════════════════════════ */
+@keyframes carsai-pop-in {
+  0% { opacity: 0; transform: scale(0.6) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.04) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.carsai-pop {
+  opacity: 0;
+  animation: carsai-pop-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes carsai-float-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  10% { transform: translateY(-2px) rotate(-1deg); }
+  30% { transform: translateY(-7px) rotate(1.5deg); }
+  40% { transform: translateY(-9px) rotate(2.5deg); }
+  46% { transform: translateY(-2px) rotate(0deg); }   /* prep */
+  52% { transform: translateY(-16px) rotate(-3deg); } /* PULO */
+  58% { transform: translateY(0) rotate(0deg); }      /* aterra */
+  60% { transform: translateY(-3px) rotate(0deg); }   /* quica */
+  64% { transform: translateY(0) rotate(0deg); }
+  82% { transform: translateY(-6px) rotate(-1.5deg); }
+}
+.carsai-float-hop { animation: carsai-float-hop 11s ease-in-out infinite; }
+@keyframes carsai-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.carsai-spin { animation: carsai-spin 26s linear infinite; }
+@keyframes carsai-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.carsai-caret {
+  display: inline-block;
+  width: 2px;
+  min-height: 0.85em;
+  margin-inline-start: 2px;
+  vertical-align: -0.08em;
+  background: currentColor;
+  animation: carsai-caret 0.9s steps(1) infinite;
 }
 
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área

@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.110.0 — 2026-10-08
+- **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android do dono reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.109.0 — 2026-10-08
 - **Feito** — download do APK reparado (base64 tolerante a padding em falta + partes múltiplas de 4 + canonicalização no servidor — fim do «Failed to execute 'atob'»); animações 2× mais lentas (transições 0,4 s, reveal 0,72 s, flutuação 9 s, parallax a metade); idiomas em dropdown com bandeiras SVG próprias (sidebar pública, áreas e configurações — fim do globo 🌍); texto destacado do herói troca de fonte a cada ⅓ s (12 fontes da plataforma); 55 imagens não usadas removidas (res/ Cordova, assets/ capacitor-assets, www/, SVGs antigos, artefactos .qa-*).
 - **Próximo** — variações de motivo por sub-categoria no certificado.

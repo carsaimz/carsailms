@@ -77,11 +77,11 @@ export function HomePage() {
   // (máx. 1 escrita por frame), só transform (GPU), SEM setState (zero re-render).
   // v2.107: camadas movem-se TAMBÉM PARA OS LADOS (dono: «camadas podem se
   // moverem para lados também») — data-parallax-x dá a deriva lateral.
-  // prefers-reduced-motion: desligado (o CSS já neutraliza .carsai-parallax).
+  // v2.110: SEM guard reduced-motion — o dono não via o parallax (o Android
+  // dele reporta reduce) e pediu animações visíveis em tudo.
   useEffect(() => {
     const sec = heroRef.current
-    if (!sec || typeof matchMedia === 'undefined') return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!sec) return
     const layers = Array.from(sec.querySelectorAll<HTMLElement>('[data-parallax]'))
     if (!layers.length) return
     let raf = 0
@@ -105,25 +105,67 @@ export function HomePage() {
     }
   }, [])
 
-  // v2.109: ciclo de FONTE no texto destacado do herói — cada 333 ms (1/3 s)
-  // aplica a fonte seguinte da plataforma (as 11 da tela «Personalizar
-  // aparência» + SignatureFont das assinaturas). Escrita directa no DOM
-  // (zero re-render/zero layout fora do span) e limpo no unmount.
+  // v2.110: MÁQUINA DE ESCREVER no texto destacado do herói (dono: «Deveria
+  // ter animações suaves de entrada e saída (escrever, apagar, …)») + rotação
+  // de FONTE a cada ⅓ s DURANTE a pausa (pedido v2.109 mantido — a dança de
+  // fontes fica visível enquanto a frase está completa). Fases: pausa inicial
+  // → apagar (45 ms/char) → troca palavra+fonte → escrever (90 ms/char) →
+  // pausa com fontes a girar a 333 ms → apagar… Escrita directa no DOM (o
+  // texto vive no 1.º filho text-node; zero re-render) e limpeza no unmount.
   useEffect(() => {
     const el = highlightRef.current
     if (!el) return
+    const base = t('h.title').split(' ').slice(-3).join(' ')
+    const extra = (t('h.hlWords') || '').split('|').map((w) => w.trim()).filter(Boolean)
+    const words = [base, ...extra]
     const fonts = [
       'Inter', 'Roboto', 'Poppins', 'Montserrat', 'Nunito', 'Open Sans',
       'Merriweather', 'Lora', 'Fira Code', 'JetBrains Mono', 'Roboto Mono',
       'SignatureFont',
     ]
-    let i = 0
-    const id = setInterval(() => {
-      i = (i + 1) % fonts.length
+    const tn = el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild as Text) : null
+    if (!tn) return
+    let word = 0
+    let pos = base.length
+    let font = 0
+    let timer = 0
+    let flips = 0
+    const setFont = (i: number) => {
       el.style.fontFamily = `'${fonts[i]}', ui-sans-serif, system-ui, sans-serif`
-    }, 333)
-    return () => clearInterval(id)
-  }, [])
+    }
+    const hold = () => {
+      // pausa com a frase completa — as fontes dançam a cada ⅓ s
+      flips = window.setInterval(() => {
+        font = (font + 1) % fonts.length
+        setFont(font)
+      }, 333)
+      timer = window.setTimeout(() => { clearInterval(flips); erase() }, 2400)
+    }
+    const erase = () => {
+      pos -= 1
+      tn.nodeValue = words[word].slice(0, Math.max(0, pos))
+      if (pos > 0) {
+        timer = window.setTimeout(erase, 45)
+      } else {
+        word = (word + 1) % words.length
+        font = (font + 1) % fonts.length
+        setFont(font)
+        timer = window.setTimeout(type, 380)
+      }
+    }
+    const type = () => {
+      pos += 1
+      tn.nodeValue = words[word].slice(0, pos)
+      if (pos < words[word].length) {
+        timer = window.setTimeout(type, 90)
+      } else {
+        hold()
+      }
+    }
+    setFont(0)
+    timer = window.setTimeout(hold, 1800)
+    return () => { clearTimeout(timer); clearInterval(flips) }
+  }, [t])
 
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
   const list = courses || []
@@ -152,7 +194,7 @@ export function HomePage() {
           <div className="absolute bottom-12 left-[4%] w-44 h-28 opacity-15 hidden sm:block"
             style={{ backgroundImage: 'radial-gradient(circle, #fda4af 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
           {/* círculos concêntricos (guilhoché leve) — meio direito */}
-          <svg className="absolute -right-8 top-1/3 w-36 h-36 text-orange-400/20 hidden sm:block" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+          <svg className="carsai-spin absolute -right-8 top-1/3 w-36 h-36 text-orange-400/20 hidden sm:block" viewBox="0 0 100 100" fill="none" stroke="currentColor">
             <circle cx="50" cy="50" r="46" strokeWidth="0.8" />
             <circle cx="50" cy="50" r="36" strokeWidth="0.6" />
             <circle cx="50" cy="50" r="26" strokeWidth="0.5" />
@@ -166,21 +208,23 @@ export function HomePage() {
             <path d="M4 40 Q 30 6 58 24 T 106 18" />
             <path d="M10 48 Q 34 20 60 32 T 100 30" opacity="0.6" />
           </svg>
-          {/* estrelinhas de 4 pontas + cruzinhas, espalhadas */}
-          <svg className="absolute top-24 left-[38%] w-4 h-4 text-orange-300/40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="absolute bottom-28 left-[24%] w-3 h-3 text-rose-300/40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="absolute top-40 right-[28%] w-3 h-3 text-orange-200/35" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="absolute top-1/2 left-[46%] w-3.5 h-3.5 text-stone-500/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
-          <svg className="absolute bottom-20 right-[38%] w-3 h-3 text-stone-400/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
+          {/* estrelinhas de 4 pontas + cruzinhas, espalhadas — v2.110: SURGIR
+              escalonado (carsai-pop) e 1 estrelinha a GIRAR lentamente */}
+          <svg className="carsai-pop absolute top-24 left-[38%] w-4 h-4 text-orange-300/40" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="carsai-pop absolute bottom-28 left-[24%] w-3 h-3 text-rose-300/40" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="carsai-spin absolute top-40 right-[28%] w-3 h-3 text-orange-200/35" style={{ animationDuration: '14s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
+          <svg className="carsai-pop absolute top-1/2 left-[46%] w-3.5 h-3.5 text-stone-500/50" style={{ animationDelay: '0.9s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
+          <svg className="carsai-pop absolute bottom-20 right-[38%] w-3 h-3 text-stone-400/40" style={{ animationDelay: '1.4s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
           {/* ícones de categorias ESPALHADOS — tamanho reduzido (w-4/w-5) */}
-          {/* v2.109: flutuação 2× mais lenta (durações duplicadas) */}
+          {/* v2.110: SURGIR escalonado (carsai-pop no invólucro) + 3 ícones com
+              PULO periódico (hop) — «surgir, pular» */}
           <FloatIcon Icon={GraduationCap} className="top-[16%] left-[57%] w-5 h-5 text-orange-300/30 hidden md:block" delaySec={0.4} durSec={16} />
-          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={18} />
+          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={18} hop />
           <FloatIcon Icon={Palette} className="top-[30%] left-[89%] w-4 h-4 text-orange-200/25 hidden md:block" delaySec={2} durSec={15} />
-          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={17} />
+          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={17} hop />
           <FloatIcon Icon={Briefcase} className="top-[10%] left-[82%] w-4 h-4 text-rose-200/25 hidden md:block" delaySec={1.6} durSec={19} />
           <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={14} />
-          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} />
+          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} hop />
           <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={20} />
         </div>
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
@@ -211,6 +255,8 @@ export function HomePage() {
                 {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
                 <span ref={highlightRef} data-testid="hero-highlight" className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
                   {t('h.title').split(' ').slice(-3).join(' ')}
+                  {/* v2.110: cursor de máquina de escrever (escrever/apagar) */}
+                  <span aria-hidden className="carsai-caret" data-testid="hero-caret" style={{ background: 'linear-gradient(90deg,#fb923c,#fb7185)' }} />
                 </span>
               </h1>
             </Reveal>
