@@ -5,17 +5,17 @@ import { DICTS } from './dicts'
 import { useApp } from '@/store/app'
 import ManualTranslateBridge from '@/components/lms/manual-translate'
 
-export interface LangInfo { code: string; name: string; native: string; rtl: boolean }
+export interface LangInfo { code: string; name: string; native: string; rtl: boolean; flag: string }
 
 export const LANGS: LangInfo[] = [
-  { code: 'pt', name: 'Portuguese', native: 'Português', rtl: false },
-  { code: 'en', name: 'English', native: 'English', rtl: false },
-  { code: 'es', name: 'Spanish', native: 'Español', rtl: false },
-  { code: 'fr', name: 'French', native: 'Français', rtl: false },
-  { code: 'de', name: 'German', native: 'Deutsch', rtl: false },
-  { code: 'ar', name: 'Arabic', native: 'العربية', rtl: true },
-  { code: 'sw', name: 'Swahili', native: 'Kiswahili', rtl: false },
-  { code: 'zh', name: 'Chinese', native: '中文', rtl: false },
+  { code: 'pt', name: 'Portuguese', native: 'Português', rtl: false, flag: 'pt' },
+  { code: 'en', name: 'English', native: 'English', rtl: false, flag: 'en' },
+  { code: 'es', name: 'Spanish', native: 'Español', rtl: false, flag: 'es' },
+  { code: 'fr', name: 'French', native: 'Français', rtl: false, flag: 'fr' },
+  { code: 'de', name: 'German', native: 'Deutsch', rtl: false, flag: 'de' },
+  { code: 'ar', name: 'Arabic', native: 'العربية', rtl: true, flag: 'ar' },
+  { code: 'sw', name: 'Swahili', native: 'Kiswahili', rtl: false, flag: 'sw' },
+  { code: 'zh', name: 'Chinese', native: '中文', rtl: false, flag: 'zh' },
 ]
 
 interface I18nCtx {

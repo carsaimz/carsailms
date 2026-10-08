@@ -1,3 +1,15 @@
+## [v2.109.0] — 2026-10-08
+
+### Correcções & ajustes do dono
+- **DOWNLOAD DO APK REPARADO** (dono: «Não foi possível descarregar: Failed to execute 'atob'… logo após descarregar parte 4/4») — causa raiz: o workflow dividia a string base64 em partes de tamanho arbitrário e a ÚLTIMA parte chegava SEM padding «=» (o `atob` rejeita). Corrigido em 3 níveis: (1) `/download-app` normaliza o base64 (espaços fora, variante URL-safe, padding reposto) — decodifica TAMBÉM as partes já publicadas, sem precisar de nova publicação; (2) o workflow arredonda o tamanho de cada parte a MÚLTIPLO de 4; (3) `/api/app-release-upload` canonicaliza (re-emite com padding) antes de gravar.
+- **ANIMAÇÕES 2× MAIS LENTAS** (dono: «Diminua velocidade das animações em 2× mais lentos») — transição de páginas 0,2 s → 0,4 s; reveal ao rolar 0,36 s → 0,72 s; ícones flutuantes 4,5 s → 9 s (e durações individuais 14-20 s); parallax do herói reduzido a metade (0,08/0,16/0,22/0,10, deriva lateral ±0,05/−0,04).
+- **IDIOMAS: DROPDOWN + BANDEIRAS** (dono: «ao invés de ter todos idiomas ali, vamos colocar dropdown (mostrando idioma ativo e sua bandeira)» + «incluir bandeiras nos idiomas») — a grelha de 8 idiomas na sidebar pública passou a um DROPDOWN que mostra o idioma activo com a bandeira; bandeiras SVG PRÓPRIAS (`lang-flag.tsx`) nos 8 idiomas — em vez de emoji de bandeira, que não renderiza em Android/Windows — usadas também no selector de idiomas das áreas (o ícone de globo deu lugar à bandeira do idioma activo) e nas Configurações.
+- **TEXTO DESTACADO DO HERÓI TROCA DE FONTE A CADA ⅓ SEGUNDO** (dono: «deve mudar de fonte a cada ⅓ de segundo (todas fontes existentes na plataforma)») — cicla pelas 12 fontes da plataforma (Inter, Roboto, Poppins, Montserrat, Nunito, Open Sans, Merriweather, Lora, Fira Code, JetBrains Mono, Roboto Mono + SignatureFont das assinaturas) com escrita directa no DOM (zero re-render), intervalo limpo no unmount.
+- **IMAGENS NÃO USADAS REMOVIDAS** (dono: «pedi diversas vezes para remover imagens, como splash_preview.png») — varredura do repo: removidos 55 ficheiros — `res/` inteiro (22 imagens da era Cordova: splashes, mipmaps, launchers), `assets/` inteiro (ícones/splash de capacitor-assets nunca usados pelo pipeline + GIFs cosmetics que vivem embutidos na BD), `www/icon.png` (output obsoleto — o export regenera `www/`), `public/logo.svg` + `public/icon-192.svg` + `public/icon-512.svg` (marca antiga substituída), 13 artefactos `.qa-*` dos testes PDF (gitignore alargado para `scripts/.qa-*`). Mantidos TODOS os usados: `public/**` (manifest, metadata, marca), `src/app/icon.png`/`apple-icon.png` (convenção Next), `desktop/icon.*` (electron-builder), `android/app/src/main/res/**` (build do APK).
+
+### Verificação
+- tsc 0 erros; eslint 0 erros (1 aviso pré-existente); build OK; testes cert + invoice verdes (21/21); auditoria i18n 2.685 usadas, 0 em falta (varredura completa ×8). Android build dispara em TODO push (herdado da v2.104). Sem schema novo.
+
 ## [v2.108.0] — 2026-10-08
 
 ### Melhorias do dono (8 pedidos)

@@ -3160,3 +3160,25 @@ Stage Summary:
 - Sino ganhou 14 eventos (instituições, docência, parcerias, patrocínios, aprendizado) + recibos ao aluno
 - App restaura a última rota e abre LOGADO sem internet; manifest com alwaysRetainTaskState
 - Intersticial fecha SÓ no X e aparece a cada 10 (visitante) / 15 (sessão) páginas; VIP = benefício configurável
+
+---
+Task ID: 130
+Agent: Super Z (main)
+Task: v2.109.0 — 6 pedidos do dono (atob no download, dropdown de idiomas + bandeiras, remover imagens, animações 2× mais lentas, ciclo de fontes no herói)
+
+Work Log:
+- ATOB (dono: «Failed to execute 'atob'… logo após descarregar parte 4/4»): causa raiz = workflow dividia a string base64 com chunk=ceil(len/n) → última parte SEM padding «=». Corrigido em 3 níveis: (1) /download-app b64ToBytes normaliza (espaços fora, URL-safe→standard, padding reposto por rem%4; rem==1 = erro claro) — decodifica TAMBÉM as partes já na BD, sem nova publicação; (2) android-build.yml chunk arredondado a múltiplo de 4 ((ceil+número)+3)//4*4; (3) /api/app-release-upload canonicaliza via Buffer round-trip e grava {data: canon} (MAX_B64 verifica o canónico)
+- IDIOMAS DROPDOWN (dono: «dropdown (mostrando idioma ativo e sua bandeira)»): sidebar pública (header-footer.tsx) trocou a grelha 2-col de 8 idiomas por DropdownMenu — trigger = bandeira + native + ChevronDown (testid public-lang-btn/public-lang-<code>); item = bandeira + native + name
+- BANDEIRAS (dono: «incluir bandeiras nos idiomas… ao invés de ficar emoji 🌍, bandeira do idioma ativo»): NOVO src/components/lms/lang-flag.tsx — SVG PRÓPRIO ×8 (pt/en-union-jack/es/fr/de/ar-SA/sw-TZ/zh com estrela) porque emoji de bandeira NÃO renderiza em Android/Windows (aparece «PT»); LangInfo ganha campo flag; área (area-shell.tsx) trocou o ícone Globe do selector de idioma pela bandeira activa + bandeiras nos itens; settings.tsx ganhou bandeiras nos botões de idioma
+- ANIMAÇÕES 2× MAIS LENTAS (dono: «Diminua velocidade das animações em 2× mais lentos»): globals.css page-in 0.2s→0.4s, reveal 0.36s→0.72s, float 4.5s→9s; public.tsx parallax a metade (0.08/0.16/0.22/0.10, deriva X ±0.05/−0.05/−0.04) + FloatIcon durSec duplicados (14-20s)
+- FONTES DO HERÓI (dono: «mudar de fonte a cada ⅅ de segundo (todas fontes existentes na plataforma)»): highlightRef no span destacado do h1 + useEffect com setInterval 333ms ciclando 12 fontes (as 11 da tela Personalizar + SignatureFont) via el.style.fontFamily (DOM directo, zero re-render), clearInterval no unmount (testid hero-highlight)
+- IMAGENS REMOVIDAS (dono: «pedi diversas vezes para remover imagens, como splash_preview.png»): 55 ficheiros — git rm -r res/ (22, era Cordova: splashes+mipmaps), git rm -r assets/ (6 pngs capacitor-assets nunca usados + cosmetics/ 12 GIFs que vivem embutidos na BD via gen_cosmetic_gifs), www/icon.png (output obsoleto; webDir www/ é regenerado pelo export), public/logo.svg+icon-192.svg+icon-512.svg (marca antiga; gen_brand_assets já os tratava como velhos), 13 scripts/.qa-* (git rm --cached + gitignore .qa-*.png→.qa-*); PRESERVADOS todos os usados (public/** manifest/metadata/marca, src/app/icon.png+apple-icon.png convenção Next, desktop/icon.* electron-builder, android/app/src/main/res/** build)
+- VERIFICAÇÃO: tsc 0; eslint 0 erros / 1 aviso pré-existente (public.tsx:1593); build OK; cert + invoice verdes; auditoria i18n 2.685 usadas, 0 em falta (varredura completa ×8); docs 4/4 (insert-v2109-docs.py, SKIP×4 na 2.ª); README ×2 (badge 2.109, meia velocidade + ciclo de fontes + dropdown/bandeiras na tabela Público, atob tolerante na App Android, fluxo de partes múltiplas de 4, secção «Language flags»)
+- bump 2.109.0 (versionCode 210900) — 6 pontos; SEM schema novo; Android build dispara em TODO push
+
+Stage Summary:
+- Download do APK volta a funcionar (inclusive com as partes antigas já na BD)
+- Idiomas: dropdown com bandeira do idioma activo na sidebar pública; bandeiras SVG em áreas e configurações; nada de globo
+- Repo sem 55 imagens mortas (res/, assets/, www/icon, SVGs antigos, .qa-*)
+- Movimentos a meia velocidade (0.4s/0.72s/9s/parallax suave)
+- Texto destacado do herói dança entre as 12 fontes da plataforma a cada ⅓ s

@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.109.0 — 2026-10-08
+- **Feito** — download do APK reparado (base64 tolerante a padding em falta + partes múltiplas de 4 + canonicalização no servidor — fim do «Failed to execute 'atob'»); animações 2× mais lentas (transições 0,4 s, reveal 0,72 s, flutuação 9 s, parallax a metade); idiomas em dropdown com bandeiras SVG próprias (sidebar pública, áreas e configurações — fim do globo 🌍); texto destacado do herói troca de fonte a cada ⅓ s (12 fontes da plataforma); 55 imagens não usadas removidas (res/ Cordova, assets/ capacitor-assets, www/, SVGs antigos, artefactos .qa-*).
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.108.0 — 2026-10-08
 - **Feito** — movimentos mais rápidos (páginas 0,2 s, reveal 0,36 s, float 4,5 s, parallax ×1,6); campo descrição da aula; 14 eventos novos de notificação (instituições, docência, parcerias, patrocínios, aprendizado); app com on-resume (alwaysRetainTaskState + última rota restaurada) e sessão offline-first (perfil 30 dias em localStorage); intersticial fecha SÓ no ✕ e passa a ritmar-se a cada 10 páginas (visitante) / 15 (sessão); limite VIP lido do benefício `prem_quota_courses`.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

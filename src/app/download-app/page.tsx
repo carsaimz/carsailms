@@ -39,7 +39,18 @@ async function fetchPart(n: number): Promise<string> {
   return data
 }
 
-function b64ToBytes(b64: string): Uint8Array {
+function b64ToBytes(b64Raw: string): Uint8Array {
+  // v2.109: o workflow dividia a string base64 em partes de comprimento
+  // arbitrário — a ÚLTIMA parte chegava SEM padding («…AAA» em vez de «…AAA=»)
+  // e o atob falhava («The string to be decoded is not correctly encoded»)
+  // logo após «parte N/N». Normaliza: espaços fora, variante URL-safe e
+  // padding reposto — decodifica também as partes já publicadas (sem
+  // precisar de nova publicação do APK).
+  let b64 = b64Raw.replace(/[\s\r\n]/g, '').replace(/-/g, '+').replace(/_/g, '/')
+  const rem = b64.length % 4
+  if (rem === 2) b64 += '=='
+  else if (rem === 3) b64 += '='
+  else if (rem === 1) throw new Error('parte corrompida (base64 inválido)')
   const bin = atob(b64)
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)

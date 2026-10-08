@@ -60,14 +60,17 @@ export async function POST(req: Request) {
   const n = Number(parts) || 0
   if (p < 1 || n < 1 || p > n || n > 12) return Response.json({ error: 'part/parts inválidos' }, { status: 400 })
   if (!data || data.length === 0) return Response.json({ error: 'data ausente' }, { status: 400 })
-  if (data.length > MAX_B64) return Response.json({ error: `parte demasiado grande (${data.length} > ${MAX_B64})` }, { status: 413 })
   if (!/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ error: 'data não é base64' }, { status: 400 })
+  // v2.109: canonicaliza o base64 (re-emite COM padding «=») — partes sem
+  // padding partiam o atob na página de descarga (/download-app)
+  const canon = Buffer.from(data, 'base64').toString('base64')
+  if (canon.length > MAX_B64) return Response.json({ error: `parte demasiado grande (${canon.length} > ${MAX_B64})` }, { status: 413 })
 
   try {
     const client = (await import('@/lib/server-db')).db()
     const ins = await client
       .from('site_settings')
-      .upsert({ key: `${PART_PREFIX}${p}`, value: { data } }, { onConflict: 'key' })
+      .upsert({ key: `${PART_PREFIX}${p}`, value: { data: canon } }, { onConflict: 'key' })
     if (ins.error) return Response.json({ error: ins.error.message }, { status: 500 })
     if (p === n) {
       // última parte — grava a metainformação (torna a versão visível)

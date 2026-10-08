@@ -19,6 +19,7 @@ import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { BrandMark } from '@/components/layout/header-footer'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
+import { LangFlag } from '@/components/lms/lang-flag'
 import type { ShopItem } from '@/lib/types'
 
 export type AreaKey = 'admin' | 'instructor' | 'student' | 'organisation' | 'partner'
@@ -235,8 +236,11 @@ export function AreaShell({ area, items, children }: {
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')}>
-                  <Globe className="w-4 h-4" />
+                <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')} data-testid="area-lang-btn">
+                  {/* v2.109: bandeira do idioma activo em vez do ícone de globo
+                      (pedido do dono: «ao invés de ficar emoji 🌍, deve ficar
+                      bandeira do idioma ativo») */}
+                  <LangFlag code={lang} className="w-5 h-3.5 rounded-[2px]" />
                   <span className="hidden sm:inline uppercase text-xs font-semibold">{lang}</span>
                 </Button>
               </DropdownMenuTrigger>
@@ -244,6 +248,7 @@ export function AreaShell({ area, items, children }: {
                 {LANGS.map((l) => (
                   <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)}
                     className={cn(lang === l.code && 'bg-secondary')}>
+                    <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
                     {l.native} <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
                   </DropdownMenuItem>
                 ))}

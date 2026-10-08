@@ -56,6 +56,12 @@ export function HomePage() {
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
   // v2.106: parallax do herói — secção referenciada para o efeito de scroll
   const heroRef = useRef<HTMLElement>(null)
+  // v2.109: texto destacado do herói troca de FONTE a cada 1/3 de segundo
+  // (pedido do dono: «texto destacado no hero deve mudar de fonte a cada ⅓ de
+  // segundo (todas fontes existentes na plataforma)») — roda pelas fontes
+  // integradas (Personalizar aparência) + SignatureFont, via DOM directo
+  // (sem re-render) e interval limpo no unmount.
+  const highlightRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
@@ -99,6 +105,26 @@ export function HomePage() {
     }
   }, [])
 
+  // v2.109: ciclo de FONTE no texto destacado do herói — cada 333 ms (1/3 s)
+  // aplica a fonte seguinte da plataforma (as 11 da tela «Personalizar
+  // aparência» + SignatureFont das assinaturas). Escrita directa no DOM
+  // (zero re-render/zero layout fora do span) e limpo no unmount.
+  useEffect(() => {
+    const el = highlightRef.current
+    if (!el) return
+    const fonts = [
+      'Inter', 'Roboto', 'Poppins', 'Montserrat', 'Nunito', 'Open Sans',
+      'Merriweather', 'Lora', 'Fira Code', 'JetBrains Mono', 'Roboto Mono',
+      'SignatureFont',
+    ]
+    let i = 0
+    const id = setInterval(() => {
+      i = (i + 1) % fonts.length
+      el.style.fontFamily = `'${fonts[i]}', ui-sans-serif, system-ui, sans-serif`
+    }, 333)
+    return () => clearInterval(id)
+  }, [])
+
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
   const list = courses || []
 
@@ -106,19 +132,20 @@ export function HomePage() {
     <div>
       {/* Hero */}
       <section ref={heroRef} className="relative overflow-hidden bg-stone-950 text-white">
-        {/* v2.108: velocidades de parallax AUMENTADAS (dono: «aumente velocidade
-            de movimentos») — eram 0.10/0.22/0.30/0.14 com deriva X ±0.06/−0.05 */}
-        <div data-parallax="0.16" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
-        <div data-parallax="0.32" data-parallax-x="0.10" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
+        {/* v2.109: movimentos 2× MAIS LENTOS (dono: «diminua velocidade das
+            animações em 2× mais lentos») — eram 0.16/0.32/0.44/0.20 com deriva
+            X ±0.10/−0.08 (v2.108); agora metade: 0.08/0.16/0.22/0.10. */}
+        <div data-parallax="0.08" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
+        <div data-parallax="0.16" data-parallax-x="0.05" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
-        <div data-parallax="0.44" data-parallax-x="-0.10" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
+        <div data-parallax="0.22" data-parallax-x="-0.05" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
             categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
             pointer-events-none e só transform/opacity — não torna o site lento.
             v2.106: camada inteira em parallax lento (0.14) — profundidade.
             v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico.
-            v2.108: velocidade aumentada (0.20, deriva −0.08 — pedido do dono). */}
-        <div data-parallax="0.20" data-parallax-x="-0.08" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
+            v2.109: 2× mais lento (era 0.20/−0.08 — agora 0.10/−0.04). */}
+        <div data-parallax="0.10" data-parallax-x="-0.04" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
           {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
           <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
             style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
@@ -146,14 +173,15 @@ export function HomePage() {
           <svg className="absolute top-1/2 left-[46%] w-3.5 h-3.5 text-stone-500/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
           <svg className="absolute bottom-20 right-[38%] w-3 h-3 text-stone-400/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
           {/* ícones de categorias ESPALHADOS — tamanho reduzido (w-4/w-5) */}
-          <FloatIcon Icon={GraduationCap} className="top-[16%] left-[57%] w-5 h-5 text-orange-300/30 hidden md:block" delaySec={0.4} durSec={8} />
-          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={9} />
-          <FloatIcon Icon={Palette} className="top-[30%] left-[89%] w-4 h-4 text-orange-200/25 hidden md:block" delaySec={2} durSec={7.5} />
-          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={8.5} />
-          <FloatIcon Icon={Briefcase} className="top-[10%] left-[82%] w-4 h-4 text-rose-200/25 hidden md:block" delaySec={1.6} durSec={9.5} />
-          <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={7} />
-          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={8} />
-          <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={10} />
+          {/* v2.109: flutuação 2× mais lenta (durações duplicadas) */}
+          <FloatIcon Icon={GraduationCap} className="top-[16%] left-[57%] w-5 h-5 text-orange-300/30 hidden md:block" delaySec={0.4} durSec={16} />
+          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={18} />
+          <FloatIcon Icon={Palette} className="top-[30%] left-[89%] w-4 h-4 text-orange-200/25 hidden md:block" delaySec={2} durSec={15} />
+          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={17} />
+          <FloatIcon Icon={Briefcase} className="top-[10%] left-[82%] w-4 h-4 text-rose-200/25 hidden md:block" delaySec={1.6} durSec={19} />
+          <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={14} />
+          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} />
+          <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={20} />
         </div>
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
           <div className="max-w-2xl">
@@ -181,7 +209,7 @@ export function HomePage() {
             <Reveal dir="left" delay={110}>
               <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
                 {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
-                <span className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
+                <span ref={highlightRef} data-testid="hero-highlight" className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
                   {t('h.title').split(' ').slice(-3).join(' ')}
                 </span>
               </h1>

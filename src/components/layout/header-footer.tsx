@@ -6,12 +6,14 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { CommandPalette } from '@/components/command-palette'
 import { useI18n, LANGS } from '@/lib/i18n'
+import { LangFlag } from '@/components/lms/lang-flag'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
@@ -223,18 +225,36 @@ export function Header() {
         </div>
         <div>
           <p className="text-xs text-muted-foreground mb-1.5">{t('c.language')}</p>
-          <div className="grid grid-cols-2 gap-1">
-            {LANGS.map((l) => (
-              <button key={l.code} onClick={() => setLang(l.code)}
-                className={cn('text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors',
-                  lang === l.code ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary text-foreground/80')}
-                aria-pressed={lang === l.code}>
-                {l.native}
+          {/* v2.109: DROPDOWN com o idioma activo + bandeira (pedido do dono:
+              «ao invés de ter todos idiomas ali, vamos colocar dropdown
+              (mostrando idioma ativo e sua bandeira)») — a grelha de 8 botões
+              foi substituída por um selector compacto. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="w-full flex items-center gap-2 rounded-xl border bg-secondary/40 px-3 py-2.5 text-sm font-medium hover:bg-secondary transition-colors"
+                data-testid="public-lang-btn"
+                aria-label={t('c.language')}
+              >
+                <LangFlag code={lang} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
+                <span className="truncate">{LANGS.find((l) => l.code === lang)?.native || lang}</span>
+                <ChevronDown className="w-4 h-4 ml-auto text-muted-foreground" />
               </button>
-            ))}
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto w-56">
+              {LANGS.map((l) => (
+                <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)}
+                  className={cn(lang === l.code && 'bg-secondary')}
+                  data-testid={`public-lang-${l.code}`}>
+                  <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
+                  <span className="truncate">{l.native}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.108.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.109.0</p>
       </div>
     </div>
   )
@@ -397,7 +417,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.108.0</span>
+              <span>Carsai LMS v2.109.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

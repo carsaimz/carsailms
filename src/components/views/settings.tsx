@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { AppearanceScreen } from '@/components/appearance-screen'
 import { useTheme, ACCENTS, FONTS, type ThemeMode } from '@/components/theme-provider'
 import { useI18n, LANGS } from '@/lib/i18n'
+import { LangFlag } from '@/components/lms/lang-flag'
 import { useApp } from '@/store/app'
 import { APP_VERSION } from '@/lib/version'
 import { APP_BUNDLE, API_BASE } from '@/lib/app-shell'
@@ -160,6 +161,8 @@ export function SettingsPage({ area }: { area: string }) {
               <button key={l.code} onClick={() => setLang(l.code)} data-testid={`settings-lang-${l.code}`}
                 className={cn('flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm transition-colors',
                   lang === l.code ? 'border-primary bg-primary/5 font-semibold' : 'border-border hover:border-muted-foreground/40')}>
+                {/* v2.109: bandeiras nos idiomas (pedido do dono) */}
+                <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
                 <span className="truncate">{l.native}</span>
                 {lang === l.code && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}
               </button>
