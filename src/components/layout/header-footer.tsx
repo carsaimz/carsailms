@@ -86,23 +86,29 @@ export function Header() {
   }, [open])
 
   // v2.25: ícones em todas as opções da sidebar + mais opções
+  // v2.110.1: header desktop mais limpo (dono: «Diminua opções no header público
+  // no modo desktop») — só os 5 essenciais ficam visíveis; as restantes 9 vivem
+  // no menu «Mais» e continuam TODAS na sidebar offcanvas.
   const nav = [
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
     { key: 'n.paths', path: 'paths' },
     { key: 'n.premium', path: 'premium' },
     { key: 'n.ranking', path: 'ranking' },
-    // v2.91: fórum da comunidade
-    { key: 'n.forum', path: 'forum' },
-    { key: 'n.verify', path: 'verify' },
-    { key: 'n.tools', path: 'tools' },
-    { key: 'n.testimonials', path: 'testimonials' },
-    { key: 'n.partners', path: 'partners' },
-    { key: 'n.donate', path: 'donate' },
-    { key: 'n.faq', path: 'faq' },
-    { key: 'n.about', path: 'about' },
-    { key: 'n.contact', path: 'contact' },
   ]
+  const moreNav = [
+    // v2.91: fórum da comunidade
+    { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
+    { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
+    { key: 'n.tools', path: 'tools', Icon: Wrench },
+    { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
+    { key: 'n.partners', path: 'partners', Icon: Handshake },
+    { key: 'n.donate', path: 'donate', Icon: Heart },
+    { key: 'n.faq', path: 'faq', Icon: MessageCircleQuestion },
+    { key: 'n.about', path: 'about', Icon: Info },
+    { key: 'n.contact', path: 'contact', Icon: Mail },
+  ]
+  const moreActive = moreNav.some((n) => route.path === n.path)
   const sideNav = [
     { key: 'n.home', path: 'home', Icon: Home },
     { key: 'n.courses', path: 'courses', Icon: BookOpen },
@@ -254,7 +260,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.110.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.110.1</p>
       </div>
     </div>
   )
@@ -273,6 +279,28 @@ export function Header() {
                 {t(n.key)}
               </button>
             ))}
+            {/* v2.110.1: menu «Mais» agrupa as opções secundárias — header desktop enxuto */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className={cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary inline-flex items-center gap-1',
+                    moreActive ? 'text-primary' : 'text-foreground/80')}
+                  data-testid="public-more-btn">
+                  {t('n.more')}
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 max-h-80 overflow-y-auto">
+                {moreNav.map((n) => (
+                  <DropdownMenuItem key={n.path} onClick={() => go(n.path)}
+                    className={cn(route.path === n.path && 'bg-secondary')}
+                    data-testid={`public-more-${n.path}`}>
+                    <n.Icon className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{t(n.key)}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </nav>
 
           <div className="flex items-center gap-1.5">
@@ -417,7 +445,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.110.0</span>
+              <span>Carsai LMS v2.110.1</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

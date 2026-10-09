@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.110.1 — 2026-10-09
+- **Feito** — header público desktop enxuto: 14 botões → 5 essenciais + menu «Mais» (9 páginas restantes com ícones, activo destacado); nada removido — tudo continua na sidebar pública; nova chave `n.more` ×8 idiomas.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.110.0 — 2026-10-08
 - **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android do dono reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

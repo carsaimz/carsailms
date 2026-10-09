@@ -3234,3 +3234,21 @@ Stage Summary:
 - As 3 plataformas publicadas na BD e na release; página de descarga categorizada no ar
 - APK release ASSINADO é o que a app oferece; debug deixou de ser publicado
 - Publish à prova da corrida deploy↔publish (retry) e build à prova de props ausentes (findProperty)
+
+---
+Task ID: 134
+Agent: Super Z (main)
+Task: v2.110.1 — header público desktop enxuto (dono: «Diminua opções no header público no modo desktop»)
+
+Work Log:
+- PRE-CHECK: health 2.110.0 no ar; /api/app-version = APK release 2.110.0 (6.042.560 B) + Windows Setup (81.198.266 B) + Linux AppImage (1.080.357.42 B) — v2.110.0 completa; os 3 pedidos anteriores JÁ entregues (Task 132/133)
+- HEADER (src/components/layout/header-footer.tsx): nav desktop passou de 14 botões para 5 essenciais (Início, Cursos, Trilhas, Premium, Ranking) + menu «Mais» (DropdownMenu já importado) com as 9 restantes — Fórum, Verificar, Ferramentas, Testemunhos, Parceiros, Doar, FAQ, Sobre, Contacto — cada item com o MESMO ícone da sidebar (MessagesSquare/BadgeCheck/Wrench/MessageSquareQuote/Handshake/Heart/MessageCircleQuestion/Info/Mail); rota activa dentro do menu deixa o «Mais» a text-primary; data-testids public-more-btn / public-more-<path>; nada removido da app — sideNav offcanvas mantém as 18 opções e o menu móvel não muda
+- I18N: chave nova 'n.more' ×8 (pt Mais / en More / es Más / fr Plus / de Mehr / sw Zaidi / ar المزيد / zh 更多) — scripts/add-i18n-v21101.py idempotente, âncora linha 'n.home' de cada secção; auditoria completa: 2.687 usadas / 0 em falta
+- RELEASE: bump 2.110.1 (6 pontos); README ×2 (badge 2.110.1, linha Público com header enxuto, contagens 2.685→2.687); docs 4/4 idempotentes (insert-v21101-docs.py); worklog 134
+- VERIFICAÇÃO: tsc 0; eslint 0 erros/4 avisos pré-existentes; build OK; cert+invoice verdes
+- SEM schema novo; Android + desktop builds disparam em TODO push
+
+Stage Summary:
+- Header desktop: 14 → 6 elementos (5 essenciais + «Mais» ▾) — menos poluição visual, zero perda de acesso
+- 'n.more' ×8 idiomas; auditoria i18n 2.687/0
+- v2.110.1 preparada para push com builds Android/Windows/Linux automáticos

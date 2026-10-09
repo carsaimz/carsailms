@@ -1,3 +1,11 @@
+## [v2.110.1] — 2026-10-09
+
+### Correcções & ajustes do dono
+- **HEADER PÚBLICO MAIS LIMPO NO DESKTOP** (dono: «Diminua opções no header público no modo desktop») — a barra de navegação desktop passou de 14 botões para **5 essenciais** (Início, Cursos, Trilhas, Premium, Ranking) + um menu **«Mais»** que agrupa as outras 9 páginas (Fórum, Verificar, Ferramentas, Testemunhos, Parceiros, Doar, FAQ, Sobre, Contacto) com ícones; a página activa dentro do menu deixa o «Mais» destacado. NADA foi retirado: todas as opções continuam na sidebar offcanvas pública (e o menu móvel não muda — já era só hambúrguer). Nova chave i18n `n.more` ×8 idiomas (pt/en/es/fr/de/sw/ar/zh).
+
+### Verificação
+- tsc 0 erros; eslint 0 erros; build OK; auditoria i18n 2.687 usadas, 0 em falta (varredura completa ×8). Sem schema novo. Android + desktop builds disparam em TODO push.
+
 ## [v2.110.0] — 2026-10-08
 
 ### Correcções & ajustes do dono

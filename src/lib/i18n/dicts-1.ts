@@ -499,6 +499,7 @@ export const PT: Dict = {
   'lv.beginner': 'Iniciante', 'lv.intermediate': 'Intermédio', 'lv.advanced': 'Avançado',
   // navegação
   'n.home': 'Início', 'n.courses': 'Cursos', 'n.blog': 'Blog', 'n.about': 'Sobre', 'n.contact': 'Contacto',
+  'n.more': 'Mais',
   'n.terms': 'Termos', 'n.privacy': 'Privacidade', 'n.becomeInstructor': 'Virar Formador',
   'n.dashboard': 'Painel', 'n.myCourses': 'Meus cursos', 'n.explore': 'Explorar cursos',
   'n.payments': 'Pagamentos', 'n.certificates': 'Certificados', 'n.messages': 'Mensagens',
@@ -2758,6 +2759,7 @@ export const EN: Dict = {
   's.answered': 'Answered', 's.closed': 'Closed',
   'lv.beginner': 'Beginner', 'lv.intermediate': 'Intermediate', 'lv.advanced': 'Advanced',
   'n.home': 'Home', 'n.courses': 'Courses', 'n.blog': 'Blog', 'n.about': 'About', 'n.contact': 'Contact',
+  'n.more': 'More',
   'n.terms': 'Terms', 'n.privacy': 'Privacy', 'n.becomeInstructor': 'Become an instructor',
   'n.dashboard': 'Dashboard', 'n.myCourses': 'My courses', 'n.explore': 'Explore courses',
   'n.payments': 'Payments', 'n.certificates': 'Certificates', 'n.messages': 'Messages',
@@ -5003,6 +5005,7 @@ export const ES: Dict = {
   's.answered': 'Respondido', 's.closed': 'Cerrado',
   'lv.beginner': 'Principiante', 'lv.intermediate': 'Intermedio', 'lv.advanced': 'Avanzado',
   'n.home': 'Inicio', 'n.courses': 'Cursos', 'n.blog': 'Blog', 'n.about': 'Acerca de', 'n.contact': 'Contacto',
+  'n.more': 'Más',
   'n.terms': 'Términos', 'n.privacy': 'Privacidad', 'n.becomeInstructor': 'Ser instructor',
   'n.dashboard': 'Panel', 'n.myCourses': 'Mis cursos', 'n.explore': 'Explorar cursos',
   'n.payments': 'Pagos', 'n.certificates': 'Certificados', 'n.messages': 'Mensajes',
