@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.111.0 — 2026-10-09
+- **Feito** — modo manutenção completo (página com contagem decrescente, duração rápida/personalizada, mensagem própria, login só para admin, retorno automático ao expirar); +3 ferramentas (palavras-passe, contador de texto, conversor de unidades — 10 no total); gráficos com selector de tipo (área/linha/barras/pizza) nas analíticas; bolhas flutuantes no fundo + onda no rodapé + respirar/mexer nos ícones + voltar ao topo; ícone SEMPRE em cima do título (SectionTitle/ferramentas/vazios); cartões mais responsivos (badges truncados, flex-wrap, min-w-0).
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.110.1 — 2026-10-09
 - **Feito** — header público desktop enxuto: 14 botões → 5 essenciais + menu «Mais» (9 páginas restantes com ícones, activo destacado); nada removido — tudo continua na sidebar pública; nova chave `n.more` ×8 idiomas.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

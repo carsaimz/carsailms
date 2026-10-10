@@ -8,7 +8,7 @@
 
 **Plataforma de ensino online da Carsai Moçambique**
 
-[![Version](https://img.shields.io/badge/version-2.110.1-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.111.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -45,7 +45,7 @@ App ID      com.carsaimz.lms (Capacitor)
 
 | Área | Funcionalidades |
 |------|-----------------|
-| 🌍 **Público** | Home com **parallax no herói + reveal ao rolar + transições entre páginas + movimentos de entrada/saída: surgir (pop-in), pulo periódico (pular), giro lento (girar) e MÁQUINA DE ESCREVER no texto destacado do herói (escreve/apaga palavras rotativas ×8 idiomas) com a dança das 12 fontes a cada ⅓ s na pausa** — animações correm SEMPRE (sem corte por reduced-motion; só GPU), **página de descarga categorizada /download-app com cartões Android/Windows/Linux** (auto-descarga pelo sistema do visitante; Android = só release assinado), **seletor de idiomas em dropdown com bandeiras SVG** (idioma activo + bandeira), **header desktop enxuto — 5 essenciais (Início, Cursos, Trilhas, Premium, Ranking) + menu «Mais» com as outras 9 páginas** (todas continuam na sidebar), catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
+| 🌍 **Público** | Home com **parallax no herói + reveal ao rolar + transições entre páginas + movimentos de entrada/saída: surgir (pop-in), pulo periódico (pular), giro lento (girar) e MÁQUINA DE ESCREVER no texto destacado do herói (escreve/apaga palavras rotativas ×8 idiomas) com a dança das 12 fontes a cada ⅓ s na pausa** — animações correm SEMPRE (sem corte por reduced-motion; só GPU), **página de descarga categorizada /download-app com cartões Android/Windows/Linux** (auto-descarga pelo sistema do visitante; Android = só release assinado), **seletor de idiomas em dropdown com bandeiras SVG** (idioma activo + bandeira), **header desktop enxuto — 5 essenciais (Início, Cursos, Trilhas, Premium, Ranking) + menu «Mais» com as outras 9 páginas** (todas continuam na sidebar), **modo de manutenção completo** (página em ecrã inteiro com contagem ao vivo, duração rápida/personalizada, mensagem própria, **login só para admin**, regresso automático ao expirar), **10 ferramentas de estudo** (gerador de palavras-passe, contador de texto, conversor de unidades), **onda no rodapé + bolhas flutuantes + voltar ao topo**, catálogo filtrável, detalhe de curso por slug, perfis públicos de formadores, trilhas de aprendizagem, página premium, blog + comentários, fórum, testemunhos, parceiros, doações, ferramentas, FAQ, centro de documentação, página de verificação de certificados, PWA instalável |
 | 🎓 **Estudante** | Painel, sala de aula (vídeo YouTube/directo, texto rico, PDF, quizzes corrigidos automaticamente, trabalhos, aulas ao vivo, **descrição da aula**), progressão sequencial de aulas, leitor offline, checkout (pagamento automático ou manual), pagamentos com recibo, **certificados (descarregar/guardar — imprimir fica para admin/formador)**, **limite de inscrições VIP lido do benefício configurado (`prem_quota_courses`)**, gamificação + loja, trilhas, referências, amigos e grupos, mensagens, calendário, apoio, notificações |
 | 👨‍🏫 **Formador** | Painel de estatísticas, CRUD de cursos + editor, gestor de aulas, construtor de quizzes, trabalhos + correcção, estudantes, ganhos, levantamentos, avaliações, relatórios imprimíveis, inscrição em lote, verificação (formador/instituição), mensagens, notificações |
 | 🛡️ **Admin** | Painel global + análises, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, **facturas com PDF fiscal**, categorias, cupões, bolsas de mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, configuração do chatbot, base de conhecimento, blog, comentários, moderação Q&A, notificações em massa, tickets, e-mail, registos, repórter de erros, equipa, logótipos de marca, configurações completas |
@@ -54,7 +54,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | 📱 **App Android** | Capacitor (`com.carsaimz.lms`) com **UI completa embutida**, deep links (`carsailms://`), **on-resume** (`alwaysRetainTaskState` + última rota restaurada do localStorage) e **sessão offline-first** (perfil em cache 30 dias — abre logado sem internet) — para além do **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o **APK RELEASE ASSINADO** (só release) **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser com **decodificação base64 tolerante a padding em falta** — chega de «Failed to execute 'atob'» na última parte) |
 | 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, fornecedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, OpenAI-compatível personalizado |
 | 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + recibo) com aprovação do admin; subscrição premium; bolsas de mérito; cupões; facturas fiscais com imposto |
-| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.687 chaves × 8, auditoria com 0 em falta + varredura de contaminação entre idiomas**, **anúncios intersticiais ritmados a cada 10 (visitante) / 15 (sessão iniciada) páginas — fecham só no ✕**, **14+ eventos de notificação automáticos** (pagamentos, aulas publicadas, trabalhos avaliados, instituições, parcerias, patrocínios, saques, KYC…), assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
+| ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.717 chaves × 8, auditoria com 0 em falta + varredura de contaminação entre idiomas**, **anúncios intersticiais ritmados a cada 10 (visitante) / 15 (sessão iniciada) páginas — fecham só no ✕**, **14+ eventos de notificação automáticos** (pagamentos, aulas publicadas, trabalhos avaliados, instituições, parcerias, patrocínios, saques, KYC…), assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
 
 ## 🚀 Início rápido
 
@@ -141,7 +141,7 @@ Um programa de desktop — shell Electron que carrega a plataforma web, com jane
 - Bloco de assinaturas **fixo no fundo, independente, com 3 espaços**: Formador > Carsai Mozambique > Carsai LMS; texto formal em 6 idiomas (PT/EN/ES/FR/DE/SW);
 - Estudantes **descarregam/guardam** o certificado; imprimir fica para as funções admin/formador;
 - Facturas fiscais usam o mesmo motor sem dependências (`src/lib/invoice-pdf.ts`, 21 testes de regressão);
-- Testes: `node scripts/test-cert-pdf.mjs` · `node scripts/test-invoice-pdf.mjs`; auditoria i18n: `node scripts/i18n-audit.mjs` (2.687 chaves usadas, 0 em falta).
+- Testes: `node scripts/test-cert-pdf.mjs` · `node scripts/test-invoice-pdf.mjs`; auditoria i18n: `node scripts/i18n-audit.mjs` (2.717 chaves usadas, 0 em falta).
 
 ## 🗄️ Base de dados
 
@@ -165,7 +165,7 @@ src/
 │   ├── lms/                   # componentes partilhados (cartões, avatares, editor, reveal, cert-signatures)
 │   └── app-root.tsx           # router SPA + guardas de papel + transições de página (v2.106)
 ├── lib/
-│   ├── i18n/                  # 8 dicionários (2.687 chaves × 8) + script de auditoria
+│   ├── i18n/                  # 8 dicionários (2.717 chaves × 8) + script de auditoria
 │   ├── certificate-pdf.ts     # motor de PDF de certificados sem dependências
 │   ├── invoice-pdf.ts         # motor de PDF de facturas fiscais
 │   ├── doc-labels.ts          # rótulos de certificado/factura ×6 idiomas
@@ -207,7 +207,7 @@ Segurança: toda a operação passa pela API centralizada com políticas de pape
 
 <div align="center">
 
-**Carsai Mozambique** · Construído por **CarsaiDev** · v2.110.1
+**Carsai Mozambique** · Construído por **CarsaiDev** · v2.111.0
 
 *Um projecto independente — não é uma empresa. 🇲🇿*
 

@@ -1034,3 +1034,34 @@ html, body {
 .dark[data-look="legacy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(153, 153, 255, 0.25), 0 0 22px rgba(153, 153, 255, 0.12); }
 
 /* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
+
+/* ─── v2.111: MANUTENÇÃO + fundo flutuante + onda do rodapé (dono: «floating
+   no fundo + wave no footer e mais») — só transform/opacity (GPU), SEM corte
+   por prefers-reduced-motion (v2.111: animações SEMPRE, decisão do dono) ─── */
+@keyframes carsai-wave-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(-25%); }
+}
+.carsai-wave-x { animation: carsai-wave-x 18s linear infinite; will-change: transform; }
+
+@keyframes carsai-rise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 0.55; }
+  90% { opacity: 0.35; }
+  100% { transform: translateY(-52vh) scale(1.18); opacity: 0; }
+}
+.carsai-rise { animation: carsai-rise 16s linear infinite; will-change: transform, opacity; }
+
+@keyframes carsai-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+.carsai-wiggle { animation: carsai-wiggle 0.9s ease-in-out infinite; will-change: transform; }
+.group:hover .carsai-wiggle-hover { animation: carsai-wiggle 0.55s ease-in-out; }
+
+@keyframes carsai-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+.carsai-breathe { animation: carsai-breathe 3.4s ease-in-out infinite; will-change: transform; }

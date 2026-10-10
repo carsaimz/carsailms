@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Header, Footer } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
-import { Loading } from '@/components/lms/shared'
+import { Loading, BackToTop } from '@/components/lms/shared'
 import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
@@ -29,6 +29,9 @@ import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
+// v2.111: modo manutenção — página + barra do admin (dono)
+import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/maintenance'
+import { maintenanceActive } from '@/lib/maintenance'
 // v2.66: páginas de documentação (/docs) — hub + 9 guias por audiência
 import { DocsPage } from '@/components/views/docs'
 import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin, PathCertificatePrintPage } from '@/components/views/paths'
@@ -223,7 +226,9 @@ function PartnerGuard({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
-  const { route } = useApp()
+  // v2.111: gate de MANUTENÇÃO — visitantes veem a página (com contagem);
+  // o admin navega normalmente (barra discreta); /auth fica acessível (login só admin).
+  const { route, settings, profile } = useApp()
   const [p, q] = [route.path, route.params]
 
   const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/')
@@ -406,6 +411,11 @@ function Router() {
     }
   })()
 
+  // v2.111: MODO MANUTENÇÃO — tudo bloqueado excepto /auth (login apenas admin)
+  if (maintenanceActive(settings) && profile?.role !== 'admin' && p !== 'auth') {
+    return <MaintenancePage />
+  }
+
   // v2.14: /auth é página pública (header + rodapé como as restantes) — apenas
   // wizard e reset-password mantêm layout dedicado
   // v2.106: transição de página — key={p} remonta o contentor a cada rota e a
@@ -425,6 +435,8 @@ function Router() {
         <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
         <GlobalShortcuts />
+        {/* v2.111: barra do admin durante a manutenção */}
+        {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
       </div>
     )
   }
@@ -435,6 +447,9 @@ function Router() {
       {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
       <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
       <Footer />
+      {/* v2.111: voltar ao topo + barra do admin durante a manutenção */}
+      <BackToTop />
+      {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
       <ChatbotWidget />
       <GlobalShortcuts />
     </div>

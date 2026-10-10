@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 // v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do dono)
 import { Reveal, FloatIcon } from '@/components/lms/reveal'
+import { maintenanceActive } from '@/lib/maintenance'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
@@ -226,6 +227,30 @@ export function HomePage() {
           <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={14} />
           <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} hop />
           <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={20} />
+          {/* v2.111: BOLHAS a subir no fundo (dono: «floating no fundo e mais») — só transform/opacity */}
+          {[
+            { l: '12%', s: 34, d: 17, delay: 0 },
+            { l: '32%', s: 18, d: 13, delay: 4 },
+            { l: '52%', s: 26, d: 19, delay: 8 },
+            { l: '74%', s: 16, d: 14, delay: 2 },
+            { l: '90%', s: 40, d: 21, delay: 6 },
+          ].map((b, i) => (
+            <span key={i} aria-hidden
+              className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
+              style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
+          ))}
+          {/* v2.111: BOLHAS a subir no fundo (dono: «floating no fundo e mais») — só transform/opacity */}
+          {[
+            { l: '12%', s: 34, d: 17, delay: 0 },
+            { l: '32%', s: 18, d: 13, delay: 4 },
+            { l: '52%', s: 26, d: 19, delay: 8 },
+            { l: '74%', s: 16, d: 14, delay: 2 },
+            { l: '90%', s: 40, d: 21, delay: 6 },
+          ].map((b, i) => (
+            <span key={i} aria-hidden
+              className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
+              style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
+          ))}
         </div>
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
           <div className="max-w-2xl">
@@ -1695,6 +1720,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
         p = useApp.getState().profile
       }
       if (!p) throw new Error(t('au.noSession'))
+      // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
+      if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
+        try { await useApp.getState().logout() } catch { /* ignore */ }
+        setError(t('mt.loginBlocked'))
+        return
+      }
       useApp.setState({ profile: p })
       toast.success(t('au.sessionStarted'))
       navigateToArea(p.role, redirectTarget)
@@ -1716,6 +1747,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
         p = useApp.getState().profile
       }
       if (!p) throw new Error(t('au.noSession'))
+      // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
+      if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
+        try { await useApp.getState().logout() } catch { /* ignore */ }
+        setError(t('mt.loginBlocked'))
+        return
+      }
       useApp.setState({ profile: p })
       toast.success(t('au.sessionStarted'))
       navigateToArea(p.role, redirectTarget)

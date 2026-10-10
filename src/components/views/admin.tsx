@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { firebaseEnvStatus } from '@/lib/firebase'
 import { useI18n } from '@/lib/i18n'
@@ -2712,6 +2713,13 @@ export function SettingsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setPushBusy(false) }
   }
   const methods = (form.payment_methods as { name: string; details: string; icon?: string; currency?: string }[]) || []
+  // v2.111: datetime-local precisa de valor LOCAL (AAAA-MM-DDTHH:MM)
+  const toLocalInput = (v: unknown) => {
+    if (!v) return ''
+    const d = new Date(String(v))
+    if (Number.isNaN(d.getTime())) return ''
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-10" data-testid="admin-settings">
@@ -2775,6 +2783,56 @@ export function SettingsAdmin() {
               <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.analyticsDesc')}</p>
               <Textarea rows={6} className="font-mono text-xs" data-testid="custom-head-html" value={String(form.custom_head_html || '')} onChange={(e) => upd('custom_head_html', e.target.value)} placeholder={t('ad.analyticsPh')} />
               <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">{t('ad.analyticsHint')}</p>
+            </div>
+            {/* v2.111: MODO MANUTENÇÃO — página com duração configurável (dono) */}
+            <div className="rounded-xl border border-dashed p-4 space-y-3 bg-secondary/20" data-testid="maintenance-settings">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Wrench className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-sm">{t('set.maint')}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{t('set.maintDesc')}</p>
+                  </div>
+                </div>
+                <Switch checked={form.maintenance_mode === true} onCheckedChange={(v) => upd('maintenance_mode', v)} data-testid="maintenance-switch" />
+              </div>
+              {form.maintenance_mode === true && (
+                <>
+                  <div>
+                    <Label className="text-xs">{t('set.maintQuick')}</Label>
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {[30, 60, 120, 240, 480, 1440].map((min) => (
+                        <Button key={min} type="button" size="sm" variant="outline"
+                          onClick={() => upd('maintenance_until', new Date(Date.now() + min * 60000).toISOString())}
+                          data-testid={`maintenance-quick-${min}`}>
+                          {min < 60 ? `${min} min` : `${min / 60} h`}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs">{t('set.maintUntil')}</Label>
+                    <Input type="datetime-local" className="mt-1.5" data-testid="maintenance-until"
+                      value={toLocalInput(form.maintenance_until)}
+                      onChange={(e) => upd('maintenance_until', e.target.value ? new Date(e.target.value).toISOString() : '')} />
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      {String(form.maintenance_until || '')
+                        ? (new Date(String(form.maintenance_until)).getTime() > Date.now()
+                          ? t('set.maintEndsAt').replace('{time}', fmtDateTime(form.maintenance_until as string))
+                          : t('set.maintExpired'))
+                        : t('set.maintNoEnd')}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-xs">{t('set.maintMsg')}</Label>
+                    <Textarea rows={2} className="mt-1.5" value={String(form.maintenance_message || '')}
+                      onChange={(e) => upd('maintenance_message', e.target.value)} placeholder={t('set.maintMsgPh')} />
+                  </div>
+                  <Button type="button" size="sm" variant="outline" className="w-full"
+                    onClick={() => { upd('maintenance_mode', false); upd('maintenance_until', '') }}
+                    data-testid="maintenance-end">{t('set.maintEndNow')}</Button>
+                </>
+              )}
             </div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </CardContent></Card>

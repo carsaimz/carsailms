@@ -1,7 +1,7 @@
 // Carsai LMS — Componentes partilhados
 'use client'
-import React from 'react'
-import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
@@ -150,13 +150,13 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
         </div>
       </div>
       <CardContent className="p-4">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-          {course.category_name && <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">{course.category_name}</span>}
+        <div className="flex items-center flex-wrap gap-2 text-xs text-muted-foreground mb-2 min-w-0">
+          {course.category_name && <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium max-w-full truncate">{course.category_name}</span>}
           <span>{t(`lv.${course.level}`)}</span>
         </div>
         <h3 className="font-semibold line-clamp-2 min-h-[2.6em] group-hover:text-primary transition-colors">{course.title}</h3>
         <p className="text-sm text-muted-foreground line-clamp-2 mt-1 min-h-[2.4em]">{course.short_description}</p>
-        <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
+        <div className="flex items-center flex-wrap gap-3 mt-3 text-xs text-muted-foreground min-w-0">
           <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />{course.rating || '—'}</span>
           <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{course.total_students || 0}</span>
           <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" />{course.total_lessons || 0}</span>
@@ -426,13 +426,40 @@ export function Empty({ icon: Icon = BookOpen, title, action }: { icon?: React.C
   )
 }
 
-/** Título de secção com ícone (páginas públicas) */
+/** Título de secção com ícone (páginas públicas)
+ *  v2.111: ÍCONE EM CIMA do título (dono: «onde tem ícone e título, o ícone deve
+ *  ficar em cima do título e não ao lado») — centrado, com respiração suave. */
 export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
   return (
-    <h2 className="text-xl font-semibold flex items-center gap-2.5">
-      <span className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
-      {title}
-    </h2>
+    <div className="flex flex-col items-center text-center gap-2.5 mb-2">
+      <span className="carsai-breathe w-11 h-11 rounded-2xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
+      <h2 className="text-xl font-semibold">{title}</h2>
+    </div>
+  )
+}
+
+/** v2.111: botão flutuante «voltar ao topo» (páginas públicas) */
+export function BackToTop() {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => setShow(window.scrollY > 600))
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll) }
+  }, [])
+  if (!show) return null
+  return (
+    <button
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Topo" data-testid="back-to-top"
+      className="carsai-pop fixed bottom-5 left-5 z-40 w-11 h-11 rounded-2xl border bg-background/90 shadow-lg backdrop-blur flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+    >
+      <ArrowUp className="w-5 h-5" />
+    </button>
   )
 }
 

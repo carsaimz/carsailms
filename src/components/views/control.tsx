@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  BarChart, Bar, PieChart, Pie, Cell,
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
 } from 'recharts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -84,11 +84,66 @@ function kindOf(col: string, v: unknown): FieldKind {
 }
 
 // ─── Página de Analíticas ────────────────────────────────────
+// ─── v2.111: SELECTOR DE TIPO DE GRÁFICO (dono: «mudar entre tipos: linha,
+// pizza, barras») — SVG inline (os nomes LineChart/AreaChart/PieChart já
+// pertencem ao recharts neste ficheiro) + persistência por gráfico.
+type ChartKind = 'area' | 'line' | 'bar' | 'pie'
+
+const KindAreaIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M3 20h18" /><path d="M4 16l4-6 4 3 5-8v11z" fill="currentColor" fillOpacity="0.15" /><path d="M4 16l4-6 4 3 5-8" />
+  </svg>
+)
+const KindLineIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M3 20h18" /><path d="M4 16l4-6 4 3 5-8" />
+  </svg>
+)
+const KindBarIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={className} aria-hidden>
+    <path d="M3 20h18" /><path d="M7 20v-8M12 20V6M17 20v-5" />
+  </svg>
+)
+const KindPieIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.5 6.2" />
+  </svg>
+)
+
+const KIND_ICONS: Record<ChartKind, React.ComponentType<{ className?: string }>> = {
+  area: KindAreaIcon, line: KindLineIcon, bar: KindBarIcon, pie: KindPieIcon,
+}
+
+function ChartKindPicker({ value, onChange, kinds, testid }: {
+  value: ChartKind; onChange: (k: ChartKind) => void; kinds: ChartKind[]; testid?: string
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="inline-flex rounded-xl border bg-secondary/40 p-1 gap-0.5" data-testid={testid}>
+      {kinds.map((k) => {
+        const Icon = KIND_ICONS[k]
+        return (
+          <button key={k} type="button" onClick={() => onChange(k)}
+            aria-label={t(`an.chart_${k}`)} title={t(`an.chart_${k}`)}
+            className={'w-8 h-8 rounded-lg flex items-center justify-center transition-colors ' + (value === k ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground')}
+            data-testid={`chart-kind-${k}`}>
+            <Icon className="w-4 h-4" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function AnalyticsPage() {
   const { t } = useI18n()
   const [data, setData] = useState<AnalyticsData | null>(null)
   // v2.63: mostra a CAUSA real quando as analíticas falham (antes: só "sem dados")
   const [err, setErr] = useState('')
+  // v2.111: tipo de gráfico escolhível (área/linha/barras/pizza)
+  const [actKind, setActKind] = useState<ChartKind>('area')
+  const [revKind, setRevKind] = useState<ChartKind>('bar')
+  const [roleKind, setRoleKind] = useState<ChartKind>('pie')
   const loadAnalytics = () => {
     api.view<AnalyticsData>('analytics')
       .then((r) => { setData(r.data); setErr('') })
@@ -134,37 +189,64 @@ export function AnalyticsPage() {
       {/* Atividade 30 dias — v2.87.1: ChartGuard (gráfico morto ≠ página morta) + sem animação (rAF de WebView lento/aba ao fundo deixava o gráfico invisível) */}
       <Card className="py-0">
         <CardContent className="p-5">
-          <h3 className="font-semibold mb-4">{t(actAll ? 'an.activityAll' : 'an.activity')}</h3>
+          <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+            <h3 className="font-semibold">{t(actAll ? 'an.activityAll' : 'an.activity')}</h3>
+            <ChartKindPicker value={actKind} onChange={setActKind} kinds={['area', 'line', 'bar']} testid="chart-kind-activity" />
+          </div>
           <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
           {actEmpty ? (
             <ChartEmptyNote lines={[t('an.noDataPeriod'), `${t('an.totalUsers')}: ${data.total_users} · ${t('an.enrollments')}: ${data.total_enrollments}`]} />
           ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="gUsers" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f97316" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#f97316" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="gEnr" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="gLess" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+              {actKind === 'area' ? (
+                <AreaChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="gUsers" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#f97316" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#f97316" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="gEnr" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="gLess" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} interval={seriesLen > 15 ? 4 : 0} tickLine={false} axisLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip />
                 <Legend />
-                <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
-                <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
-                <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
-              </AreaChart>
+                  <Area type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" fill="url(#gUsers)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                  <Area type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" fill="url(#gEnr)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                  <Area type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" fill="url(#gLess)" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                </AreaChart>
+              ) : actKind === 'line' ? (
+                <LineChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} interval={seriesLen > 15 ? 4 : 0} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <Tooltip />
+                <Legend />
+                  <Line type="monotone" dataKey="users" name={t('an.usersSeries')} stroke="#f97316" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                  <Line type="monotone" dataKey="enrollments" name={t('an.enrollSeries')} stroke="#8b5cf6" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                  <Line type="monotone" dataKey="lessons" name={t('an.lessonsSeries')} stroke="#10b981" strokeWidth={2} isAnimationActive={false} dot={seriesLen <= 12 ? { r: 3 } : false} />
+                </LineChart>
+              ) : (
+                <BarChart data={data.series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} interval={seriesLen > 15 ? 4 : 0} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <Tooltip />
+                <Legend />
+                  <Bar dataKey="users" name={t('an.usersSeries')} fill="#f97316" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="enrollments" name={t('an.enrollSeries')} fill="#8b5cf6" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="lessons" name={t('an.lessonsSeries')} fill="#10b981" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
           )}
@@ -176,20 +258,55 @@ export function AnalyticsPage() {
         {/* Receita por mês */}
         <Card className="py-0">
           <CardContent className="p-5">
-            <h3 className="font-semibold mb-4">{t(data.revenue_window === '12m' && !revEmpty ? 'an.revenue12' : 'an.revenueByMonth')}</h3>
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+              <h3 className="font-semibold">{t(data.revenue_window === '12m' && !revEmpty ? 'an.revenue12' : 'an.revenueByMonth')}</h3>
+              <ChartKindPicker value={revKind} onChange={setRevKind} kinds={['bar', 'line', 'area', 'pie']} testid="chart-kind-revenue" />
+            </div>
             <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
             {revEmpty ? (
               <ChartEmptyNote lines={[t('an.noDataPeriod'), `${t('an.totalRevenue')}: ${fmtMoney(data.total_revenue, cur)}`]} />
             ) : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                {revKind === 'bar' ? (
+                  <BarChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
-                  <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} isAnimationActive={false} minPointSize={3} />
-                </BarChart>
+                    <Bar dataKey="amount" name={t('an.totalRevenue')} fill="#e11d48" radius={[6, 6, 0, 0]} isAnimationActive={false} minPointSize={3} />
+                  </BarChart>
+                ) : revKind === 'line' ? (
+                  <LineChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
+                    <Line type="monotone" dataKey="amount" name={t('an.totalRevenue')} stroke="#e11d48" strokeWidth={2} isAnimationActive={false} dot={{ r: 3 }} />
+                  </LineChart>
+                ) : revKind === 'area' ? (
+                  <AreaChart data={data.revenue_by_month} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#e11d48" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="#e11d48" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
+                    <Area type="monotone" dataKey="amount" name={t('an.totalRevenue')} stroke="#e11d48" fill="url(#gRev)" strokeWidth={2} isAnimationActive={false} />
+                  </AreaChart>
+                ) : (
+                  <PieChart>
+                    <Pie data={data.revenue_by_month.map((m) => ({ name: m.month, value: m.amount }))} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} strokeWidth={0} isAnimationActive={false}>
+                      {(data.revenue_by_month || []).map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(v) => fmtMoney(Number(v), cur)} />
+                    <Legend />
+                  </PieChart>
+                )}
               </ResponsiveContainer>
             </div>
             )}
@@ -200,17 +317,30 @@ export function AnalyticsPage() {
         {/* Utilizadores por perfil */}
         <Card className="py-0">
           <CardContent className="p-5">
-            <h3 className="font-semibold mb-4">{t('an.usersByRole')}</h3>
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+              <h3 className="font-semibold">{t('an.usersByRole')}</h3>
+              <ChartKindPicker value={roleKind} onChange={setRoleKind} kinds={['pie', 'bar']} testid="chart-kind-roles" />
+            </div>
             <ChartGuard fallback={<ChartFallback msg={t('an.chartsFail')} hint={t('an.chartsFailHint')} />}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={roles} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} strokeWidth={0} isAnimationActive={false}>
-                    {roles.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip />
-                  <Legend />
-                </PieChart>
+                {roleKind === 'pie' ? (
+                  <PieChart>
+                    <Pie data={roles} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} strokeWidth={0} isAnimationActive={false}>
+                      {roles.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                ) : (
+                  <BarChart data={roles} margin={{ top: 5, right: 8, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} interval={0} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                    <Tooltip />
+                    <Bar dataKey="value" name={t('an.usersByRole')} fill="#f97316" radius={[6, 6, 0, 0]} isAnimationActive={false} minPointSize={3} />
+                  </BarChart>
+                )}
               </ResponsiveContainer>
             </div>
             </ChartGuard>

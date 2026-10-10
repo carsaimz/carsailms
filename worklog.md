@@ -3252,3 +3252,24 @@ Stage Summary:
 - Header desktop: 14 → 6 elementos (5 essenciais + «Mais» ▾) — menos poluição visual, zero perda de acesso
 - 'n.more' ×8 idiomas; auditoria i18n 2.687/0
 - v2.110.1 preparada para push com builds Android/Windows/Linux automáticos
+
+---
+Task ID: 135
+Agent: Super Z (main)
+Task: v2.111.0 — manutenção + ferramentas ×3 + charts com tipos + animações/floating/onda + ícone em cima + responsividade
+
+Work Log:
+- MANUTENÇÃO (dono): lib/maintenance.ts (maintenanceActive) + views/maintenance.tsx (página ecrã inteiro: bolhas a subir, chave a mexer, CONTAGEM 1 s, mensagem própria, contacto, atalho login) + gate no Router (route !== 'auth', admin passa) + bloqueio login/2FA não-admin (logout + mt.loginBlocked) + cartão nas Configurações (switch, quick 30m-24h, datetime-local, mensagem, terminar) + barra do admin com «Terminar agora» + retorno automático ao expirar (tick 30 s)
+- TOOLS ×3: PasswordTool (crypto.getRandomValues, 6-40, maiúsculas/dígitos/símbolos, força, copiar), WordCountTool (palavras/caracteres/frases/parágrafos/leitura), UnitsTool (len/weight/vol/temp, Select De→Para); catálogo 7→10; ícone EM CIMA do título na abertura; wiggle-hover nos cartões
+- CHARTS: ChartKindPicker (SVG inline — nomes recharts ocupados) + kinds: Actividade área/linha/barras, Receita barras/linha/área/pizza, Perfis pizza/barras; states ×3; ChartGuard mantido
+- ANIMAÇÕES: carsai-rise (bolhas herói + manutenção), carsai-wave-x (onda rodapé: recorte var(--background) + camada laranja), carsai-breathe (SectionTitle + headers ferramentas), carsai-wiggle(+hover), BackToTop (rAF passivo, >600 px); tudo GPU, sem reduced-motion guards
+- ÍCONE EM CIMA: SectionTitle global (flex-col), Empty já era; tools aberta centrada
+- RESPONSIVIDADE: CourseCard categoria flex-wrap + badge truncate + meta wrap; sub margem tools
+- I18N: +51 chaves ×8 (mt.* 8, set.maint* 10, an.chart_* 4, tl.pw* 12, tl.word* 9, tl.units* 8) — auditoria 2.717 usadas / 0 em falta
+- RELEASE: bump 2.111.0 (6 pontos); docs 4/4; README ×2 (badge, Público, 2.717); worklog 135
+- VERIFICAÇÃO: tsc 0 (2 fixes: import duplicado maintenanceActive, +useCallback tools); eslint 0; build OK; cert+invoice verdes
+
+Stage Summary:
+- Manutenção fim-a-fim (página + duração + login só admin + auto-retorno)
+- 10 ferramentas; gráficos com linha/pizza/barras/área escolhíveis
+- Onda no rodapé + bolhas no fundo + ícone sempre em cima do título
