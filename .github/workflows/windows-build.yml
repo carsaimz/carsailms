@@ -140,27 +140,33 @@ jobs:
           tag_name: v${{ steps.vars.outputs.version }}
           files: desktop/dist/*.exe
 
-      - name: 📦 Publicar Setup.exe na plataforma / Publish installer to platform
+      - name: 📦 Publicar Setup.exe + Portable.exe na plataforma / Publish installer + portable
         if: steps.vars.outputs.attach == 'true'
         shell: bash
         env:
           APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
           UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
           APP_VERSION: ${{ steps.vars.outputs.version }}
-          KIND: windows
         run: |
-          # v2.110 (dono: «botões categorizados (Android, Windows e Linux)»):
-          # o repo é PRIVADO — o asset da release não abre num browser sem
-          # login. Publicamos o instalador NA PRÓPRIA PLATAFORMA (site_settings
-          #   em partes base64; leitura pública) para /download-app o oferecer.
+          # v2.113 (dono: «para windows, .exe portátil e instalável») — publica
+          # OS DOIS: Setup.exe (kind=windows, instalável) + Portable.exe
+          # (kind=win_portable, sem instalação). Repo PRIVADO — os ficheiros
+          # vão para a própria plataforma (site_settings em partes base64).
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
-          F=$(ls desktop/dist/CarsaiLMS-Setup-v*.exe 2>/dev/null | head -1)
-          [ -n "$F" ] || F=$(ls desktop/dist/*.exe 2>/dev/null | head -1)
-          [ -n "$F" ] || { echo "::warning::Sem ficheiro para publicar."; exit 0; }
-          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
-          python - "$F" <<'PYEOF'
+          SET=$(ls desktop/dist/CarsaiLMS-Setup-v*.exe 2>/dev/null | head -1)
+          [ -n "$SET" ] || SET=$(ls desktop/dist/*Setup*.exe 2>/dev/null | head -1)
+          POR=$(ls desktop/dist/CarsaiLMS-Portable-v*.exe 2>/dev/null | head -1)
+          [ -n "$POR" ] || POR=$(ls desktop/dist/*Portable*.exe 2>/dev/null | head -1)
+          if [ -z "$SET" ] && [ -z "$POR" ]; then echo "::warning::Sem ficheiro para publicar."; exit 0; fi
+          for pair in "windows:$SET" "win_portable:$POR"; do
+            KIND="${pair%%:*}"
+            F="${pair#*:}"
+            if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
+            export KIND
+            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            python - "$F" <<'PYEOF'
           import base64, json, os, sys, urllib.request
           path = sys.argv[1]
           raw = open(path, 'rb').read()
@@ -200,6 +206,7 @@ jobs:
               print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
           print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
           PYEOF
+          done
 
       - name: 📤 Upload artefactos / Upload artifacts
         continue-on-error: true  # v2.110: artefactos são descartáveis; cota não falha o run
@@ -306,27 +313,32 @@ jobs:
             desktop/dist/*.AppImage
             desktop/dist/*.deb
 
-      - name: 📦 Publicar AppImage na plataforma / Publish AppImage to platform
+      - name: 📦 Publicar AppImage + .deb na plataforma / Publish AppImage + deb
         if: steps.vars.outputs.attach == 'true'
         shell: bash
         env:
           APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
           UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
           APP_VERSION: ${{ steps.vars.outputs.version }}
-          KIND: linux
         run: |
-          # v2.110 (dono: «botões categorizados (Android, Windows e Linux)»):
-          # o repo é PRIVADO — o asset da release não abre num browser sem
-          # login. Publicamos o instalador NA PRÓPRIA PLATAFORMA (site_settings
-          #   em partes base64; leitura pública) para /download-app o oferecer.
+          # v2.113 (dono: «para linux, .deb e AppImage») — publica OS DOIS:
+          # AppImage (kind=linux) + .deb (kind=lin_deb, Debian/Ubuntu). Repo
+          # PRIVADO — os ficheiros vão para a própria plataforma (site_settings
+          # em partes base64; leitura pública) para /download-app os oferecer.
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
-          F=$(ls desktop/dist/CarsaiLMS-*.AppImage 2>/dev/null | head -1)
-          [ -n "$F" ] || F=$(ls desktop/dist/*.AppImage 2>/dev/null | head -1)
-          [ -n "$F" ] || { echo "::warning::Sem ficheiro para publicar."; exit 0; }
-          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
-          python3 - "$F" <<'PYEOF'
+          APP=$(ls desktop/dist/CarsaiLMS-*.AppImage 2>/dev/null | head -1)
+          [ -n "$APP" ] || APP=$(ls desktop/dist/*.AppImage 2>/dev/null | head -1)
+          DEB=$(ls desktop/dist/*.deb 2>/dev/null | head -1)
+          if [ -z "$APP" ] && [ -z "$DEB" ]; then echo "::warning::Sem ficheiro para publicar."; exit 0; fi
+          for pair in "linux:$APP" "lin_deb:$DEB"; do
+            KIND="${pair%%:*}"
+            F="${pair#*:}"
+            if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
+            export KIND
+            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            python3 - "$F" <<'PYEOF'
           import base64, json, os, sys, urllib.request
           path = sys.argv[1]
           raw = open(path, 'rb').read()
@@ -366,6 +378,7 @@ jobs:
               print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
           print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
           PYEOF
+          done
 
       - name: 📤 Upload artefactos / Upload artifacts
         continue-on-error: true  # v2.110: artefactos são descartáveis; cota não falha o run

@@ -226,11 +226,24 @@ jobs:
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação do APK na plataforma ignorada."
             exit 0
           fi
-          F=$(ls output/*-release.apk 2>/dev/null | head -1)
-          [ -n "$F" ] || F=$(ls output/*-debug.apk 2>/dev/null | head -1)
-          if [ -z "$F" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
-          echo "Publicando $(basename "$F") (v$APP_VERSION) na plataforma…"
-          python3 - "$F" <<'PY'
+          # v2.113 (dono: «para android, .apk release e beta, mudamos debug para
+          # beta») — publica OS DOIS: o release (kind=android) e o debug
+          # RENOMEADO para CarsaiLMS-vVER-beta.apk (kind=android_beta)
+          REL=$(ls output/*-release.apk 2>/dev/null | head -1)
+          BET=$(ls output/*-debug.apk 2>/dev/null | head -1)
+          if [ -n "$BET" ]; then
+            mv "$BET" "output/CarsaiLMS-v${APP_VERSION}-beta.apk"
+            BET="output/CarsaiLMS-v${APP_VERSION}-beta.apk"
+          fi
+          [ -n "$REL" ] || REL="$BET"
+          if [ -z "$REL" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
+          for pair in "android:$REL" "android_beta:$BET"; do
+            KIND="${pair%%:*}"
+            F="${pair#*:}"
+            if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
+            export KIND
+            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            python3 - "$F" <<'PY'
           import base64, json, os, sys, urllib.request
           path = sys.argv[1]
           raw = open(path, 'rb').read()
@@ -242,7 +255,8 @@ jobs:
           chunk = (-(-len(b64) // n) + 3) // 4 * 4
           filename = os.path.basename(path)
           for i in range(n):
-              body = json.dumps({'version': os.environ['APP_VERSION'], 'filename': filename,
+              body = json.dumps({'kind': os.environ.get('KIND', 'android'),
+                                 'version': os.environ['APP_VERSION'], 'filename': filename,
                                  'size': len(raw), 'part': i + 1, 'parts': n,
                                  'data': b64[i * chunk:(i + 1) * chunk]}).encode()
               # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
@@ -272,6 +286,7 @@ jobs:
               print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
           print('APK publicado na plataforma — /api/app-version já o anuncia.')
           PY
+          done
 
       - name: 📤 Upload artefactos / Upload artifacts
         # v2.109.0 (hotfix 2): os artefactos são DESCARTÁVEIS (as releases mantêm

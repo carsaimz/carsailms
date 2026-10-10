@@ -1,21 +1,19 @@
-// Carsai LMS — v2.104.0: PUBLICAÇÃO do APK na plataforma (download direto na
-// app — dono: «verificação de atualização e download direto de novas
-// actualizações no app»).
-// PT: O repositório GitHub é PRIVADO — o APK da release não pode ser baixado
-//     sem login. O workflow android-build publica-o AQUI: divide o ficheiro em
-//     partes base64 (limite de 4,5 MB por POST na Vercel) e cada parte é
-//     guardada em site_settings (jsonb; leitura pública, escrita só-service —
-//     SEM schema novo). Autenticação do upload: Bearer <token GitHub> validado
-//     contra a API do GitHub (o segredo APP_GITHUB_TOKEN existe nos Actions;
-//     só um token com acesso ao repositório passa).
-// EN: Private repo → the workflow publishes the APK here in base64 chunks
-//     stored in site_settings; upload authenticated by a GitHub token that has
-//     access to the repo.
+// Carsai LMS — v2.113.0: TODOS OS TIPOS de instalador na plataforma (dono:
+// «para arquivos de download (app), deve ter todos tipos — Android .apk release
+// e beta (debug passa a beta), Linux .deb e AppImage, Windows .exe portátil e
+// instalável»). Cada tipo tem o seu par meta/partes em site_settings:
+//   android       → app_release_meta        (APK release assinado — usado pelo
+//                                    verificador de actualização da app)
+//   android_beta  → app_beta_meta           (APK beta = ex-debug, para testes)
+//   windows       → app_desktop_win_meta    (Setup.exe instalável)
+//   win_portable  → app_win_portable_meta   (Portable.exe sem instalação)
+//   linux         → app_desktop_lin_meta    (AppImage)
+//   lin_deb       → app_lin_deb_meta        (.deb Debian/Ubuntu)
+// Os nomes antigos (android/windows/linux) mantêm-se para compatibilidade com
+// os workflows já publicados.
 export const dynamic = 'force-dynamic'
 
 const REPO = 'carsaimz/carsailms'
-const META_KEY = 'app_release_meta'
-const PART_PREFIX = 'app_release_part_'
 const MAX_B64 = 4_000_000 // caracteres base64 por parte (~3 MB binário)
 
 interface UploadBody {
@@ -53,16 +51,20 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: 'JSON inválido' }, { status: 400 })
   }
-  // v2.110: kind — android (default, compatível com o workflow antigo), windows,
-  // linux. Cada plataforma tem o seu par meta/partes na mesma tabela site_settings.
+  // v2.113: 6 tipos (os 3 antigos mantêm-se — android=APK release,
+  // windows=Setup.exe, linux=AppImage)
   const kindRaw = (body as UploadBody & { kind?: string }).kind || 'android'
-  const kind = kindRaw === 'android' || kindRaw === 'windows' || kindRaw === 'linux' ? kindRaw : 'android'
-  const KEYS = {
+  const KEYS: Record<string, { meta: string; part: string }> = {
     android: { meta: 'app_release_meta', part: 'app_release_part_' },
+    android_beta: { meta: 'app_beta_meta', part: 'app_beta_part_' },
     windows: { meta: 'app_desktop_win_meta', part: 'app_desktop_win_part_' },
+    win_portable: { meta: 'app_win_portable_meta', part: 'app_win_portable_part_' },
     linux: { meta: 'app_desktop_lin_meta', part: 'app_desktop_lin_part_' },
-  } as const
-  const { meta: META_KEY, part: PART_PREFIX } = KEYS[kind]
+    lin_deb: { meta: 'app_lin_deb_meta', part: 'app_lin_deb_part_' },
+  }
+  const cfg = KEYS[kindRaw]
+  if (!cfg) return Response.json({ error: 'kind inválido' }, { status: 400 })
+  const { meta: META_KEY, part: PART_PREFIX } = cfg
 
   const { version, filename, size, part, parts, data } = body
   if (!version || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) return Response.json({ error: 'version inválida' }, { status: 400 })

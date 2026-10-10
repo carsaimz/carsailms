@@ -63,23 +63,33 @@ export function openAdLink(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-/** Renderiza o conteúdo do anúncio conforme o tipo. */
+/** Renderiza o conteúdo do anúncio conforme o tipo.
+ *  v2.113 (dono: «melhore a renderização e responsividade de anúncios
+ *  (principalmente de JavaScript ou GIF, videos e imagens)») — TODO o
+ *  conteúdo fica dentro de contentores responsivos: imagens/GIF escalam
+ *  (w-full, altura automática, teto de altura, object-contain), vídeo idem,
+ *  JS e HTML vivem em hosts com max-width !important contra larguras fixas
+ *  (ver .carsai-ad-host/.carsai-ad-html em globals.css). */
 function AdBody({ ad }: { ad: Ad }) {
   if (ad.kind === 'image') {
     const src = ad.content.startsWith('data:') ? ad.content : `data:image/png;base64,${ad.content}`
-    const img = <img src={src} alt={ad.name} loading="lazy" />
-    return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener">{img}</a> : img
+    // v2.113: w-full + max-h + object-contain — GIF/JPG/PNG de QUALQUER tamanho
+    // escalam para a largura do slot sem estourar a altura nem distorcer
+    const img = <img src={src} alt={ad.name} loading="lazy" className="w-full h-auto max-h-[420px] object-contain rounded-lg" />
+    return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="block w-full">{img}</a> : img
   }
   if (ad.kind === 'video') {
     const src = ad.content.startsWith('data:') ? ad.content : `data:video/mp4;base64,${ad.content}`
-    return <video src={src} controls playsInline preload="metadata" className="w-full" />
+    // v2.113: altura proporcional com teto — vídeos altos não empurram o layout
+    return <video src={src} controls playsInline preload="metadata" className="w-full h-auto max-h-[70vh] rounded-lg" />
   }
   if (ad.kind === 'text') {
     // v2.30: texto criado no Quill (HTML rico) — renderiza formatado; texto
     // simples legado mantém o comportamento anterior
     if (/<(p|div|span|br|h[1-6]|ul|ol|li|strong|em|b|i|u|a|img|blockquote|section)[\s>/]/i.test(ad.content)) {
       const clean = ad.content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
-      const rich = <div className="rich-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: clean }} />
+      // v2.113: classe rich-html — herda as contenções de tabelas/imagens/código
+      const rich = <div className="rich-html rich-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: clean }} />
       return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="hover:underline block">{rich}</a> : rich
     }
     const body = <p className="text-sm leading-relaxed whitespace-pre-wrap">{ad.content}</p>
@@ -87,20 +97,25 @@ function AdBody({ ad }: { ad: Ad }) {
   }
   if (ad.kind === 'js') {
     return (
-      <div data-ad-js={ad.id}>
+      // v2.113: host RESPONSIVO — o que o script injectar (iframe, img, div
+      // com largura fixa) fica preso ao slot (carsai-ad-host em globals.css)
+      <div data-ad-js={ad.id} className="carsai-ad-host w-full min-h-[60px] flex items-center justify-center overflow-hidden">
         <AdScript code={ad.content} id={ad.id} />
       </div>
     )
   }
   // html — sanitizado (sem <script>; use o tipo JS para scripts)
+  // v2.113: host responsivo (carsai-ad-html em globals.css)
   const clean = ad.content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
-  const body = <div dangerouslySetInnerHTML={{ __html: clean }} />
+  const body = <div className="carsai-ad-html w-full" dangerouslySetInnerHTML={{ __html: clean }} />
   return ad.link_url ? (
     <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="block">{body}</a>
   ) : body
 }
 
-/** Injecta JS de anúncio de forma controlada (conteúdo criado apenas pelo admin). */
+/** Injecta JS de anúncio de forma controlada (conteúdo criado apenas pelo admin).
+ *  v2.113: o host do script é um bloco w-full — o conteúdo injectado fica
+ *  limitado pelas regras .carsai-ad-host (max-width 100% !important). */
 function AdScript({ code, id }: { code: string; id: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -115,7 +130,7 @@ function AdScript({ code, id }: { code: string; id: string }) {
       return () => { try { host.removeChild(s) } catch { /* já removido */ } }
     } catch { /* ignora */ }
   }, [code, id])
-  return <div ref={ref} />
+  return <div ref={ref} className="carsai-ad-host w-full flex items-center justify-center overflow-hidden" />
 }
 
 /** Chip "Anúncio" — identifica o bloco como publicidade (v2.60) */
@@ -469,7 +484,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
               {t('ads.closeIn').replace('{n}', String(closeIn))}
             </span>
           )}
-          <div className="p-5 pt-9" onClick={() => trackAd('ad_click', ad.id, variant)}>
+          <div className="p-5 pt-9 max-h-[68vh] overflow-y-auto" onClick={() => trackAd('ad_click', ad.id, variant)}>
             {body}
           </div>
           <div className="px-4 pb-3 flex justify-end">{report}</div>

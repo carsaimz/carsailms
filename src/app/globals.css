@@ -1087,3 +1087,29 @@ html, body {
 .rich-html code { word-break: break-word; }
 .rich-html ul, .rich-html ol { padding-inline-start: clamp(1.1rem, 5vw, 2.5rem); }
 .rich-html h1, .rich-html h2, .rich-html h3, .rich-html h4, .rich-html p { overflow-wrap: break-word; }
+
+/* ═══ v2.113.0: ANÚNCIOS 100% RESPONSIVOS (JS, GIF, vídeo, imagem, HTML) ═══
+   Pedido do dono: «melhore a renderização e responsividade de anúncios
+   (principalmente de JavaScript ou GIF, videos e imagens)». Todo o conteúdo
+   injectado dentro dos slots fica preso ao ecrã: nada de larguras fixas,
+   iframes proporcionais, imagens que escalam sem distorcer.                 */
+.carsai-ad-host { width: 100%; max-width: 100%; overflow-wrap: break-word; }
+.carsai-ad-host img, .carsai-ad-host video, .carsai-ad-host iframe,
+.carsai-ad-host canvas, .carsai-ad-host svg, .carsai-ad-host embed, .carsai-ad-host object {
+  max-width: 100% !important; height: auto;
+}
+.carsai-ad-host [style*="width"] { max-width: 100% !important; }
+.carsai-ad-host iframe { width: 100% !important; aspect-ratio: 16 / 9; height: auto !important; border: 0; border-radius: 0.5rem; }
+.carsai-ad-host table { max-width: 100%; overflow-x: auto; display: block; }
+
+.carsai-ad-html { width: 100%; max-width: 100%; overflow-wrap: break-word; }
+.carsai-ad-html img, .carsai-ad-html video {
+  max-width: 100% !important; height: auto; border-radius: 0.5rem;
+}
+.carsai-ad-html iframe {
+  width: 100% !important; max-width: 100%; aspect-ratio: 16 / 9;
+  height: auto !important; border: 0; border-radius: 0.5rem;
+}
+.carsai-ad-html [style*="width"] { max-width: 100% !important; }
+.carsai-ad-html table { max-width: 100%; }
+.carsai-ad-html .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }

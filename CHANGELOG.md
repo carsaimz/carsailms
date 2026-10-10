@@ -1,3 +1,12 @@
+## [v2.113.0] — 2026-10-11
+
+### Novidades & melhorias do dono
+- **ANÚNCIOS 100% RESPONSIVOS** (dono: «melhore a renderização e responsividade de anúncios (principalmente de JavaScript ou GIF, videos e imagens)») — imagens/GIF escalam para a largura do slot com altura proporcional, teto de 420 px e object-contain (nada distorcido nem cortado); vídeos com altura proporcional e teto de 70vh; anúncios JS e HTML vivem em hosts responsivos novos (.carsai-ad-host / .carsai-ad-html) que prendem iframes (16:9), imagens, tabelas e qualquer largura fixa inline; texto rico herda as contenções .rich-html (tabelas com scroll); intersticial com corpo rolável (max-h 68vh) em ecrãs baixos.
+- **DESCARGAS: TODOS OS TIPOS** (dono: «para arquivos de download (app), deve ter todos tipos — para android, .apk release e beta, mudamos debug para beta; para linux, .deb e AppImage; para windows, .exe portátil e instalável» e «não precisa baixar automaticamente, deve se clicar em baixar») — /download-app mostra agora 6 ficheiros em 3 cartões: Android (APK Release assinado + APK Beta = o ex-debug, renomeado CarsaiLMS-vVER-beta.apk), Windows (Instalador .exe + Portátil .exe) e Linux (AppImage + pacote .deb); NENHUMA descarga automática — o cartão do sistema do visitante só ganha o selo «recomendado» e a descarga começa SEMPRE por clique; /api/app-version anuncia os 6 tipos (android_beta, windows_portable, linux_deb novos) e os 3 workflows publicam os pares completos (android+android_beta, windows+win_portable, linux+lin_deb) com fallback seguro por ficheiro.
+
+### Verificação
+- tsc 0 erros; eslint 0 erros; build OK; auditoria i18n 2.717 usadas / 0 em falta (página de descarga usa i18n inline próprio ×8); testes cert + invoice verdes; YAML dos 3 workflows validado + loops de publicação simulados (2 ficheiros por plataforma). Sem schema novo. Android + desktop builds disparam em TODO push.
+
 ## [v2.112.0] — 2026-10-10
 
 ### Novidades & melhorias do dono

@@ -3291,3 +3291,19 @@ Stage Summary:
 - Herói: frase inteira roda com sentido + ecrã inteiro + logo grande flutuante no desktop
 - Aulas texto/HTML nunca mais rebentam no telemóvel
 - v2.112.0 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 137
+Agent: Super Z (main)
+Task: v2.113.0 — anúncios 100% responsivos (JS/GIF/vídeo/imagens) + descargas com TODOS os tipos e só por clique
+
+Work Log:
+- ANÚNCIOS (dono: «melhore a renderização e responsividade de anúncios (principalmente de JavaScript ou GIF, videos e imagens)»): AdBody image w-full h-auto max-h-[420px] object-contain rounded-lg (GIF/JPG/PNG qualquer tamanho escala); video w-full h-auto max-h-[70vh]; kind js → host carsai-ad-host (min-h 60px, flex, overflow-hidden) e AdScript host idem; kind html → carsai-ad-html; text rico → +rich-html (tabelas com scroll); intersticial corpo max-h-[68vh] overflow-y-auto; CSS globals: .carsai-ad-host/.carsai-ad-html prendem iframes (width 100% + aspect-ratio 16:9), img/video/canvas/svg/embed, [style*="width"] max-width !important e tabelas
+- DESCARGAS (dono: «todos tipos — android .apk release e beta, mudamos debug para beta; linux .deb e AppImage; windows .exe portátil e instalável» + «não precisa baixar automaticamente, deve se clicar em baixar»): upload route 6 kinds (android/android_beta/windows/win_portable/linux/lin_deb → app_release/app_beta/app_desktop_win/app_win_portable/app_desktop_lin/app_lin_deb + _part_); app-version devolve android_beta/windows_portable/linux_deb; workflows: android renomeia debug→CarsaiLMS-vVER-beta.apk e publica OS DOIS (loop for pair), windows publica Setup+Portable, linux publica AppImage+deb — fallback seguro por ficheiro; YAML validado + loops simulados (stub) nos 3; /download-app reescrita: 3 cartões × 2 botões, SEM auto-descarga (só selo «recomendado» no sistema do visitante), i18n inline ×8 (vRel/vBeta/vInst/vPort/vApp/vDeb, pick, rec, betaNote, relNote, okL atualizado c/ .deb)
+- RELEASE: bump 2.113.0 (6 pontos); docs 4/4 (insert-v2113-docs.py); README ×2 (badge, linha de downloads com 6 tipos, anúncios responsivos, rodapé); worklog 137
+- VERIFICAÇÃO: tsc 0; eslint 0 erros/1 aviso pré-existente; build OK; i18n 2.717/0; cert+invoice verdes
+
+Stage Summary:
+- Anúncios nunca mais rebentam o layout (JS/GIF/vídeo/HTML presos ao slot)
+- /download-app: 6 ficheiros (release+beta, instalável+portátil, AppImage+deb), sempre por clique
+- v2.113.0 pronta para push com builds Android/desktop automáticos

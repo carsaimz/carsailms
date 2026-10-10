@@ -13,13 +13,18 @@
 // v2.110: também devolve WINDOWS (Setup.exe) e LINUX (AppImage) — a página
 //     /download-app mostra os 3 sistemas com botões categorizados (dono:
 //     «todos app com botões categorizados (Android, Windows e Linux)»).
+// v2.113: TODOS OS TIPOS (dono: «deve ter todos tipos») — + android_beta
+//     (ex-debug), windows_portable e linux_deb.
 export const dynamic = 'force-dynamic'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 const META_KEY = 'app_release_meta'
+const BETA_KEY = 'app_beta_meta'
 const WIN_KEY = 'app_desktop_win_meta'
+const WINP_KEY = 'app_win_portable_meta'
 const LIN_KEY = 'app_desktop_lin_meta'
+const LINDEB_KEY = 'app_lin_deb_meta'
 
 interface ReleaseMeta {
   version?: string
@@ -39,8 +44,11 @@ export async function GET(req: Request) {
   try {
     const client = (await import('@/lib/server-db')).db()
     const meta = await readMeta(client, META_KEY)
+    const beta = await readMeta(client, BETA_KEY)
     const win = await readMeta(client, WIN_KEY)
+    const winp = await readMeta(client, WINP_KEY)
     const lin = await readMeta(client, LIN_KEY)
+    const lindeb = await readMeta(client, LINDEB_KEY)
     if (!meta?.version) return Response.json({ version: null, apk: null, reason: 'sem APK publicado' }, { status: 200 })
     const origin = new URL(req.url).origin
     const dl = `${origin}/download-app`
@@ -56,8 +64,12 @@ export async function GET(req: Request) {
         apk_size: meta.size ?? null,
         published_at: meta.updated_at ?? null,
         // v2.110: plataformas extra (null enquanto não houver publicação)
+        // v2.113: todos os 6 tipos
         windows: shaped(win),
         linux: shaped(lin),
+        android_beta: shaped(beta),
+        windows_portable: shaped(winp),
+        linux_deb: shaped(lindeb),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )

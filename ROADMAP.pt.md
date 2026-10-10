@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.113.0 — 2026-10-11
+- **Feito** — anúncios 100% responsivos (imagens/GIF/vídeo escalados, JS/HTML em hosts com max-width !important, iframes 16:9, intersticial rolável); /download-app com TODOS os tipos (APK release + beta ex-debug, Windows instalável + portátil, Linux AppImage + .deb), descarga SEMPRE por clique (fim da auto-descarga, só selo «recomendado»), app-version com 6 tipos, workflows publicam os pares completos.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.112.0 — 2026-10-10
 - **Feito** — herói com frases COMPLETAS a rodar (h.phrases ×8, fim do «Learn skills that online»); herói em ecrã inteiro (100svh/vh) centrado, com logótipo grande a flutuar à direita no desktop; aulas texto/HTML responsivas (larguras inline vencidas, embeds 16:9, código que quebra linhas, listas adaptáveis, margem mobile); fix PasswordTool (sem ref em render).
 - **Próximo** — variações de motivo por sub-categoria no certificado.

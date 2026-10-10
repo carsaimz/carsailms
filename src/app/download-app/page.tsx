@@ -1,30 +1,42 @@
-// Carsai LMS — v2.110.0: página pública de DOWNLOAD com BOTÕES CATEGORIZADOS
-// por plataforma (dono: «deve ter todos app com botões categorizados (Android,
-// Windows e Linux)» — Android mostra apenas a versão RELEASE).
+// Carsai LMS — v2.113.0: página pública de DOWNLOAD com TODOS OS TIPOS
+// (dono: «deve ter todos tipos — para Android, .apk release e beta, mudamos
+// debug para beta; para Linux, .deb e AppImage; para Windows, .exe portátil e
+// instalável» e «não precisa baixar automaticamente, deve se clicar em
+// baixar») — 3 cartões (Android/Windows/Linux), cada um com 2 botões:
+//   Android  → APK Release (assinado) · APK Beta (testes, ex-debug)
+//   Windows  → Instalador (.exe) · Portátil (.exe)
+//   Linux    → AppImage · Pacote .deb
+// NENHUMA descarga automática: o visitante ESCOLHE e CLICA. O sistema do
+// visitante só destaca o cartão recomendado (badge, sem qualquer descarga).
 // PT: O repo GitHub é PRIVADO — os instaladores não abrem num browser sem
-//     login. Os 3 workflows (android-build / desktop-build) publicam os
+//     login. Os workflows (android-build / desktop-build) publicam os
 //     ficheiros NA PRÓPRIA PLATAFORMA: partes base64 em site_settings
-//     (leitura PÚBLICA por policy), meta em app_release_meta (Android),
-//     app_desktop_win_meta (Windows) e app_desktop_lin_meta (Linux). Esta
-//     página monta o binário no browser e desencadeia a descarga. Aberta a
-//     partir da app (verificação de atualização), descarrega o APK
-//     automaticamente; no Windows/Linux descarrega o instalador certo.
-// EN: Public page assembling Android/Windows/Linux installers from public
-//     base64 parts stored in site_settings; auto-download matches the visitor's
-//     OS. Android exposes the signed RELEASE build only.
+//     (leitura PÚBLICA por policy), metas app_release_meta (Android release),
+//     app_beta_meta (Android beta), app_desktop_win_meta (Windows instalável),
+//     app_win_portable_meta (Windows portátil), app_desktop_lin_meta
+//     (Linux AppImage) e app_lin_deb_meta (Linux .deb). Esta página monta o
+//     binário no browser e desencadeia a descarga ao clicar.
+// EN: Public page assembling all six installer flavors from public base64
+//     parts stored in site_settings; downloads happen ONLY on click.
 'use client'
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 
-type Kind = 'android' | 'windows' | 'linux'
+type Kind =
+  | 'android' | 'android_beta'
+  | 'windows' | 'win_portable'
+  | 'linux' | 'lin_deb'
 
 const KIND_CFG: Record<Kind, { meta: string; prefix: string; mime: string }> = {
   android: { meta: 'app_release_meta', prefix: 'app_release_part_', mime: 'application/vnd.android.package-archive' },
+  android_beta: { meta: 'app_beta_meta', prefix: 'app_beta_part_', mime: 'application/vnd.android.package-archive' },
   windows: { meta: 'app_desktop_win_meta', prefix: 'app_desktop_win_part_', mime: 'application/x-msdownload' },
+  win_portable: { meta: 'app_win_portable_meta', prefix: 'app_win_portable_part_', mime: 'application/x-msdownload' },
   linux: { meta: 'app_desktop_lin_meta', prefix: 'app_desktop_lin_part_', mime: 'application/octet-stream' },
+  lin_deb: { meta: 'app_lin_deb_meta', prefix: 'app_lin_deb_part_', mime: 'application/vnd.debian.binary-package' },
 }
 
 interface Meta { version?: string; filename?: string; size?: number; parts?: number; updated_at?: string }
@@ -67,90 +79,107 @@ function b64ToBytes(b64Raw: string): Uint8Array {
 
 // ── i18n inline ×8 (página standalone — fora dos dicionários da app) ─────────
 type Strings = {
-  title: string; sub: string; dlA: string; dlW: string; dlL: string
+  title: string; sub: string; pick: string
+  vRel: string; vBeta: string; vInst: string; vPort: string; vApp: string; vDeb: string
   na: string; prep: string; part: string; mount: string
   okA: string; okW: string; okL: string; again: string; err: string; foot: string
-  release: string
+  rec: string; betaNote: string; relNote: string
 }
 const L: Record<string, Strings> = {
   pt: {
     title: 'Aplicações Carsai LMS', sub: 'Descarregue a versão mais recente, direto da plataforma oficial',
-    dlA: 'Descarregar para Android (APK)', dlW: 'Descarregar para Windows (Instalador)', dlL: 'Descarregar para Linux (AppImage)',
+    pick: 'Escolha o tipo de ficheiro e clique em «Descarregar»',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Pacote .deb',
     na: 'Ainda não disponível', prep: 'A preparar…', part: 'A descarregar… parte {i}/{n}', mount: 'A montar o ficheiro…',
     okA: 'Descarregado. Abra a notificação (ou a pasta Descargas) e toque em instalar. Se o Android avisar, autorize «Instalar apps desconhecidas» para o navegador.',
     okW: 'Descarregado. Execute o ficheiro .exe para instalar — se o Windows avisar, clique «Mais informações» → «Executar mesmo assim».',
-    okL: 'Descarregado. No terminal: chmod +x ficheiro.AppImage e execute-o (ou autorize a execução nas propriedades do ficheiro).',
-    again: 'Descarregar de novo', err: 'Não foi possível descarregar', release: 'versão release',
+    okL: 'Descarregado. No AppImage: chmod +x ficheiro e execute-o. No .deb: sudo dpkg -i ficheiro.deb.',
+    again: 'Descarregar de novo', err: 'Não foi possível descarregar',
+    rec: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
     foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
   },
   en: {
     title: 'Carsai LMS apps', sub: 'Get the latest version, straight from the official platform',
-    dlA: 'Download for Android (APK)', dlW: 'Download for Windows (Installer)', dlL: 'Download for Linux (AppImage)',
+    pick: 'Pick a file type and click “Download”',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb package',
     na: 'Not available yet', prep: 'Preparing…', part: 'Downloading… part {i}/{n}', mount: 'Assembling file…',
     okA: 'Downloaded. Open the notification (or Downloads) and tap to install. If Android asks, allow “Install unknown apps” for your browser.',
     okW: 'Downloaded. Run the .exe to install — if Windows warns, click “More info” → “Run anyway”.',
-    okL: 'Downloaded. In a terminal: chmod +x file.AppImage and run it (or allow execution in the file properties).',
-    again: 'Download again', err: 'Could not download', release: 'release build',
+    okL: 'Downloaded. AppImage: chmod +x file and run it. .deb: sudo dpkg -i file.deb.',
+    again: 'Download again', err: 'Could not download',
+    rec: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
     foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
   },
   es: {
     title: 'Aplicaciones Carsai LMS', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
-    dlA: 'Descargar para Android (APK)', dlW: 'Descargar para Windows (Instalador)', dlL: 'Descargar para Linux (AppImage)',
+    pick: 'Elige el tipo de archivo y pulsa «Descargar»',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Paquete .deb',
     na: 'Todavía no disponible', prep: 'Preparando…', part: 'Descargando… parte {i}/{n}', mount: 'Montando el archivo…',
     okA: 'Descargado. Abre la notificación (o Descargas) y toca para instalar. Si Android avisa, permite «Instalar apps desconocidas» para el navegador.',
     okW: 'Descargado. Ejecuta el .exe para instalar — si Windows avisa, pulsa «Más información» → «Ejecutar de todas formas».',
-    okL: 'Descargado. En la terminal: chmod +x archivo.AppImage y ejecútalo (o permite la ejecución en las propiedades).',
-    again: 'Descargar de nuevo', err: 'No se pudo descargar', release: 'versión release',
+    okL: 'Descargado. AppImage: chmod +x archivo y ejecútalo. .deb: sudo dpkg -i archivo.deb.',
+    again: 'Descargar de nuevo', err: 'No se pudo descargar',
+    rec: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
     foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
   },
   fr: {
     title: 'Applications Carsai LMS', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
-    dlA: 'Télécharger pour Android (APK)', dlW: 'Télécharger pour Windows (Installateur)', dlL: 'Télécharger pour Linux (AppImage)',
+    pick: 'Choisissez le type de fichier et cliquez sur « Télécharger »',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installateur', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Paquet .deb',
     na: 'Pas encore disponible', prep: 'Préparation…', part: 'Téléchargement… partie {i}/{n}', mount: 'Assemblage du fichier…',
     okA: 'Téléchargé. Ouvrez la notification (ou Téléchargements) et touchez pour installer. Si Android le demande, autorisez « Installer des applications inconnues » pour le navigateur.',
     okW: 'Téléchargé. Exécutez le .exe pour installer — si Windows avertit, cliquez « Plus d’infos » → « Exécuter quand même ».',
-    okL: 'Téléchargé. Dans un terminal : chmod +x fichier.AppImage puis exécutez-le (ou autorisez l’exécution dans les propriétés).',
-    again: 'Télécharger à nouveau', err: 'Impossible de télécharger', release: 'version release',
+    okL: 'Téléchargé. AppImage : chmod +x fichier puis exécutez-le. .deb : sudo dpkg -i fichier.deb.',
+    again: 'Télécharger à nouveau', err: 'Impossible de télécharger',
+    rec: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
     foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
   },
   de: {
     title: 'Carsai-LMS-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
-    dlA: 'Für Android herunterladen (APK)', dlW: 'Für Windows herunterladen (Installer)', dlL: 'Für Linux herunterladen (AppImage)',
+    pick: 'Dateityp wählen und auf „Herunterladen“ klicken',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb-Paket',
     na: 'Noch nicht verfügbar', prep: 'Wird vorbereitet…', part: 'Wird geladen… Teil {i}/{n}', mount: 'Datei wird zusammengesetzt…',
     okA: 'Geladen. Öffne die Benachrichtigung (oder Downloads) und tippe zum Installieren. Wenn Android fragt, erlaube „Unbekannte Apps installieren“ für den Browser.',
     okW: 'Geladen. Führe die .exe aus, um zu installieren — wenn Windows warnt, klicke „Weitere Informationen“ → „Trotzdem ausführen“.',
-    okL: 'Geladen. Im Terminal: chmod +x datei.AppImage und ausführen (oder in den Dateieigenschaften erlauben).',
-    again: 'Erneut herunterladen', err: 'Download fehlgeschlagen', release: 'Release-Version',
+    okL: 'Geladen. AppImage: chmod +x datei und ausführen. .deb: sudo dpkg -i datei.deb.',
+    again: 'Erneut herunterladen', err: 'Download fehlgeschlagen',
+    rec: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
     foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
   },
   sw: {
     title: 'Programu za Carsai LMS', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
-    dlA: 'Pakua kwa Android (APK)', dlW: 'Pakua kwa Windows (Kisakinishi)', dlL: 'Pakua kwa Linux (AppImage)',
+    pick: 'Chagua aina ya faili kisha bofya «Pakua»',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Kisakinishi', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Furushi .deb',
     na: 'Haipatikani bado', prep: 'Inaandaliwa…', part: 'Inapakuliwa… sehemu {i}/{n}', mount: 'Faili inakusanywa…',
     okA: 'Imepakuliwa. Fungua arifa (au Folda ya Vipakuliwa) na gusa kusakinisha. Ikiwa Android inaonya, ruhusu «Kusakinisha programu zisizojulikana» kwa kivinjari.',
     okW: 'Imepakuliwa. Endesha faili ya .exe kusakinisha — ikiwa Windows inaonya, bofya «Taarifa zaidi» → «Endesha hata hivyo».',
-    okL: 'Imepakuliwa. Kwenye terminal: chmod +x faili.AppImage kisha iendeshe (au ruhusu utekelezaji kwenye sifa za faili).',
-    again: 'Pakua tena', err: 'Imeshindikana kupakua', release: 'toleo la release',
+    okL: 'Imepakuliwa. AppImage: chmod +x faili kisha iendeshe. .deb: sudo dpkg -i faili.deb.',
+    again: 'Pakua tena', err: 'Imeshindikana kupakua',
+    rec: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
     foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
   },
   ar: {
     title: 'تطبيقات كارساي LMS', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
-    dlA: 'تنزيل لأندرويد (APK)', dlW: 'تنزيل لويندوز (المُثبِّت)', dlL: 'تنزيل للينكس (AppImage)',
+    pick: 'اختر نوع الملف ثم انقر «تنزيل»',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'المُثبِّت', vPort: 'محمول', vApp: 'AppImage', vDeb: 'حزمة ‎.deb',
     na: 'غير متوفر بعد', prep: 'جارٍ التحضير…', part: 'جارٍ التنزيل… الجزء {i}/{n}', mount: 'جارٍ تجميع الملف…',
     okA: 'تم التنزيل. افتح الإشعار (أو مجلد التنزيلات) وانقر للتثبيت. إذا تنبه أندرويد، اسمح بـ«تثبيت تطبيقات غير معروفة» للمتصفح.',
     okW: 'تم التنزيل. شغّل ملف ‎.exe للتثبيت — إذا حذّرك ويندوز، انقر «معلومات أكثر» ← «تشغيل على أي حال».',
-    okL: 'تم التنزيل. في الطرفية: chmod +x file.AppImage ثم شغّله (أو اسمح بالتنفيذ من خصائص الملف).',
-    again: 'تنزيل مرة أخرى', err: 'تعذّر التنزيل', release: 'إصدار release',
+    okL: 'تم التنزيل. AppImage: chmod +x الملف ثم شغّله. ‏.deb: sudo dpkg -i الملف.',
+    again: 'تنزيل مرة أخرى', err: 'تعذّر التنزيل',
+    rec: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
     foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
   },
   zh: {
     title: 'Carsai LMS 应用', sub: '从官方平台直接获取最新版本',
-    dlA: '下载安卓版 (APK)', dlW: '下载 Windows 版（安装程序）', dlL: '下载 Linux 版 (AppImage)',
+    pick: '选择文件类型，然后点击「下载」',
+    vRel: 'APK Release', vBeta: 'APK Beta', vInst: '安装程序', vPort: '便携版', vApp: 'AppImage', vDeb: '.deb 包',
     na: '尚未提供', prep: '准备中…', part: '下载中… 第 {i}/{n} 部分', mount: '正在组装文件…',
     okA: '已下载。打开通知（或“下载”文件夹）并点按安装。如安卓提示，请为浏览器允许“安装未知应用”。',
     okW: '已下载。运行 .exe 文件进行安装——如 Windows 提示，请点击“更多信息”→“仍要运行”。',
-    okL: '已下载。在终端执行：chmod +x file.AppImage 然后运行（或在文件属性中允许执行）。',
-    again: '再次下载', err: '下载失败', release: 'release 版本',
+    okL: '已下载。AppImage：chmod +x 文件后运行。.deb：sudo dpkg -i 文件。',
+    again: '再次下载', err: '下载失败',
+    rec: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
     foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
   },
 }
@@ -173,7 +202,10 @@ function pickLang(): { code: string; s: Strings } {
   return { code: 'pt', s: L.pt }
 }
 
-function detectKind(): Kind {
+// v2.113: SÓ destaca o sistema do visitante (badge «recomendado») — NÃO
+// descarrega nada automaticamente (dono: «não precisa baixar automaticamente,
+// deve se clicar em baixar»)
+function detectPlatform(): 'android' | 'windows' | 'linux' {
   const ua = navigator.userAgent || ''
   if (/android/i.test(ua)) return 'android'
   if (/windows|win64|win32/i.test(ua)) return 'windows'
@@ -208,13 +240,21 @@ function IconLinux({ className }: { className?: string }) {
   )
 }
 
-const ICONS: Record<Kind, (p: { className?: string }) => React.ReactNode> = {
+type Platform = 'android' | 'windows' | 'linux'
+const ICONS: Record<Platform, (p: { className?: string }) => React.ReactNode> = {
   android: IconAndroid, windows: IconWindows, linux: IconLinux,
 }
-const NAMES: Record<Kind, Record<string, string>> = {
+const NAMES: Record<Platform, Record<string, string>> = {
   android: { pt: 'Android', en: 'Android', es: 'Android', fr: 'Android', de: 'Android', sw: 'Android', ar: 'أندرويد', zh: '安卓' },
   windows: { pt: 'Windows', en: 'Windows', es: 'Windows', fr: 'Windows', de: 'Windows', sw: 'Windows', ar: 'ويندوز', zh: 'Windows' },
   linux: { pt: 'Linux', en: 'Linux', es: 'Linux', fr: 'Linux', de: 'Linux', sw: 'Linux', ar: 'لينكس', zh: 'Linux' },
+}
+
+// v2.113: os 2 ficheiros de cada plataforma (ordem = ordem dos botões)
+const VARIANTS: Record<Platform, { kind: Kind; key: 'vRel' | 'vBeta' | 'vInst' | 'vPort' | 'vApp' | 'vDeb' }[]> = {
+  android: [{ kind: 'android', key: 'vRel' }, { kind: 'android_beta', key: 'vBeta' }],
+  windows: [{ kind: 'windows', key: 'vInst' }, { kind: 'win_portable', key: 'vPort' }],
+  linux: [{ kind: 'linux', key: 'vApp' }, { kind: 'lin_deb', key: 'vDeb' }],
 }
 
 export default function DownloadAppPage() {
@@ -224,9 +264,9 @@ export default function DownloadAppPage() {
   const [activeKind, setActiveKind] = useState<Kind | null>(null)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
-  const autoDone = useRef(false)
+  const [platform, setPlatform] = useState<Platform>('android')
 
-  const download = useCallback(async (kind: Kind, mOverride?: Meta) => {
+  const download = useCallback(async (kind: Kind) => {
     if (state === 'working') return
     setState('working')
     setActiveKind(kind)
@@ -234,9 +274,7 @@ export default function DownloadAppPage() {
     try {
       if (!SUPABASE_URL || !ANON) throw new Error('plataforma não configurada')
       const s = lang.s
-      // v2.110: mOverride — a descarga automática chega ANTES de o estado
-      // propagar (o closure teria metas velhas); o chamador passa a meta fresca
-      const m = mOverride ?? metas[kind]
+      const m = metas[kind]
       if (!m?.version || !m.parts) throw new Error('nenhuma versão publicada ainda')
       const chunks: Uint8Array[] = []
       for (let i = 1; i <= m.parts; i++) {
@@ -267,20 +305,17 @@ export default function DownloadAppPage() {
 
   useEffect(() => {
     setLang(pickLang())
+    setPlatform(detectPlatform())
     let alive = true
     ;(async () => {
       try {
-        const [a, w, l] = await Promise.all([fetchMeta('android'), fetchMeta('windows'), fetchMeta('linux')])
+        const [a, b, w, wp, l, deb] = await Promise.all([
+          fetchMeta('android'), fetchMeta('android_beta'),
+          fetchMeta('windows'), fetchMeta('win_portable'),
+          fetchMeta('linux'), fetchMeta('lin_deb'),
+        ])
         if (!alive) return
-        const next: Partial<Record<Kind, Meta>> = { android: a ?? undefined, windows: w ?? undefined, linux: l ?? undefined }
-        setMetas(next)
-        // descarga automática APENAS da plataforma do visitante (a app abre esta
-        // página pelo verificador de atualizações — recebe o APK release)
-        if (!autoDone.current) {
-          autoDone.current = true
-          const k = detectKind()
-          if (next[k]?.version) void download(k, next[k])
-        }
+        setMetas({ android: a ?? undefined, android_beta: b ?? undefined, windows: w ?? undefined, win_portable: wp ?? undefined, linux: l ?? undefined, lin_deb: deb ?? undefined })
       } catch { /* cartões ficam «não disponível» */ }
     })()
     return () => { alive = false }
@@ -288,9 +323,13 @@ export default function DownloadAppPage() {
 
   const s = lang.s
   const rtl = lang.code === 'ar'
-  const kinds: Kind[] = ['android', 'windows', 'linux']
-  const btnLabel = (k: Kind) => (k === 'android' ? s.dlA : k === 'windows' ? s.dlW : s.dlL)
-  const okMsg = (k: Kind) => (k === 'android' ? s.okA : k === 'windows' ? s.okW : s.okL)
+  const platforms: Platform[] = ['android', 'windows', 'linux']
+  const okMsg = (p: Platform) => (p === 'android' ? s.okA : p === 'windows' ? s.okW : s.okL)
+  const sizeOf = (m?: Meta) => (m?.size ? `${(m.size / 1048576).toFixed(1)} MB` : '')
+  const versionOf = (p: Platform) => {
+    for (const v of VARIANTS[p]) { const m = metas[v.kind]; if (m?.version) return m.version }
+    return null
+  }
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-gradient-to-b from-orange-50 to-white dark:from-[#1c0f08] dark:to-[#0d0603] flex items-center justify-center p-6">
@@ -298,39 +337,59 @@ export default function DownloadAppPage() {
         <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-16 w-auto mx-auto" />
         <h1 className="text-2xl md:text-3xl font-black text-[#431407] dark:text-orange-100">{s.title}</h1>
         <p className="text-sm text-[#78350f]/80 dark:text-orange-200/70">{s.sub}</p>
+        <p className="text-xs text-[#78350f]/70 dark:text-orange-200/60">{s.pick}</p>
 
         <div className="grid gap-4 md:grid-cols-3 text-start" dir={rtl ? 'rtl' : 'ltr'}>
-          {kinds.map((k, idx) => {
-            const m = metas[k]
-            const Icon = ICONS[k]
-            const isWorking = state === 'working' && activeKind === k
-            const isDone = state === 'done' && activeKind === k
+          {platforms.map((p, idx) => {
+            const Icon = ICONS[p]
+            const rec = platform === p
+            const ver = versionOf(p)
             return (
               <div
-                key={k}
-                data-testid={`dl-card-${k}`}
-                className="carsai-pop rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/80 dark:bg-white/5 backdrop-blur p-5 flex flex-col items-center gap-3 shadow-sm"
+                key={p}
+                data-testid={`dl-card-${p}`}
+                className={`carsai-pop relative rounded-2xl border bg-white/80 dark:bg-white/5 backdrop-blur p-5 flex flex-col items-center gap-3 shadow-sm ${rec ? 'border-orange-500/70 ring-1 ring-orange-500/40' : 'border-orange-200/60 dark:border-orange-900/40'}`}
                 style={{ animationDelay: `${idx * 120}ms` }}
               >
+                {rec && (
+                  <span className="absolute -top-2.5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-orange-600 text-white text-[9px] font-bold uppercase tracking-wide px-2.5 py-0.5 whitespace-nowrap">
+                    {s.rec}
+                  </span>
+                )}
                 <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-orange-600/10 text-orange-700 dark:text-orange-300">
                   <Icon className="h-7 w-7" />
                 </span>
-                <span className="font-bold text-[#431407] dark:text-orange-50">{NAMES[k][lang.code] || NAMES[k].pt}</span>
-                {m?.version ? (
-                  <span className="text-xs text-[#78350f]/80 dark:text-orange-200/70">
-                    v{m.version}{k === 'android' ? ` · ${s.release}` : ''}{m.size ? ` · ${(m.size / 1048576).toFixed(1)} MB` : ''}
-                  </span>
+                <span className="font-bold text-[#431407] dark:text-orange-50">{NAMES[p][lang.code] || NAMES[p].pt}</span>
+                {ver ? (
+                  <span className="text-xs text-[#78350f]/80 dark:text-orange-200/70">v{ver}</span>
                 ) : (
                   <span className="text-xs text-muted-foreground">{s.na}</span>
                 )}
-                <button
-                  onClick={() => download(k)}
-                  disabled={state === 'working' || !m?.version}
-                  data-testid={`dl-btn-${k}`}
-                  className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold px-4 py-3 text-sm transition-colors"
-                >
-                  {isWorking ? s.prep : isDone ? s.again : m?.version ? btnLabel(k) : s.na}
-                </button>
+                <div className="w-full space-y-2 mt-1">
+                  {VARIANTS[p].map(({ kind, key }) => {
+                    const m = metas[kind]
+                    const isWorking = state === 'working' && activeKind === kind
+                    const isDone = state === 'done' && activeKind === kind
+                    const sz = sizeOf(m)
+                    return (
+                      <div key={kind} className="w-full">
+                        <button
+                          onClick={() => void download(kind)}
+                          disabled={state === 'working' || !m?.version}
+                          data-testid={`dl-btn-${kind}`}
+                          className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold px-3 py-2.5 text-sm transition-colors"
+                        >
+                          {isWorking ? s.prep : isDone ? s.again : m?.version ? s[key] : s.na}
+                        </button>
+                        {(m?.version || sz) && (
+                          <p className="text-[10px] text-center text-[#78350f]/60 dark:text-orange-200/50 mt-0.5" data-testid={`dl-sub-${kind}`}>
+                            {key === 'vBeta' ? s.betaNote : key === 'vRel' ? s.relNote : ''}{sz ? `${key === 'vBeta' || key === 'vRel' ? ' · ' : ''}${sz}` : ''}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}
@@ -340,7 +399,9 @@ export default function DownloadAppPage() {
           <p className="text-sm text-muted-foreground" data-testid="download-app-progress">{progress}</p>
         )}
         {state === 'done' && activeKind && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400" data-testid="download-app-done">{okMsg(activeKind)}</p>
+          <p className="text-sm text-emerald-700 dark:text-emerald-400" data-testid="download-app-done">
+            {okMsg(VARIANTS.android.some((v) => v.kind === activeKind) ? 'android' : VARIANTS.windows.some((v) => v.kind === activeKind) ? 'windows' : 'linux')}
+          </p>
         )}
         {state === 'error' && (
           <p className="text-sm text-rose-600 dark:text-rose-400" data-testid="download-app-error">
