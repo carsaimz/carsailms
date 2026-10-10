@@ -106,19 +106,20 @@ export function HomePage() {
     }
   }, [])
 
-  // v2.110: MÁQUINA DE ESCREVER no texto destacado do herói (dono: «Deveria
-  // ter animações suaves de entrada e saída (escrever, apagar, …)») + rotação
-  // de FONTE a cada ⅓ s DURANTE a pausa (pedido v2.109 mantido — a dança de
-  // fontes fica visível enquanto a frase está completa). Fases: pausa inicial
-  // → apagar (45 ms/char) → troca palavra+fonte → escrever (90 ms/char) →
-  // pausa com fontes a girar a 333 ms → apagar… Escrita directa no DOM (o
-  // texto vive no 1.º filho text-node; zero re-render) e limpeza no unmount.
+  // v2.112: rotação de FRASES COMPLETAS (dono: «as palavras que ficam
+  // alterando no hero não fazem sentido — há vezes que fica "Learn skills
+  // that online" — melhor mudar toda a frase em vez das últimas palavras») —
+  // h.phrases ×8 traz frases AUTÓNOMAS (a 1.ª é o h.title) e a máquina de
+  // escrever apaga/reescreve a FRASE INTEIRA. Dança de fontes a ⅓ s mantém-se
+  // durante a pausa (v2.109). Fases: pausa inicial → apagar (35 ms/char) →
+  // troca frase+fonte → escrever (70 ms/char) → pausa a girar a 333 ms →…
+  // Escrita directa no DOM (o texto vive no 1.º filho text-node; zero
+  // re-render) e limpeza no unmount.
   useEffect(() => {
     const el = highlightRef.current
     if (!el) return
-    const base = t('h.title').split(' ').slice(-3).join(' ')
-    const extra = (t('h.hlWords') || '').split('|').map((w) => w.trim()).filter(Boolean)
-    const words = [base, ...extra]
+    const extra = (t('h.phrases') || '').split('|').map((w) => w.trim()).filter(Boolean)
+    const words = [t('h.title'), ...extra]
     const fonts = [
       'Inter', 'Roboto', 'Poppins', 'Montserrat', 'Nunito', 'Open Sans',
       'Merriweather', 'Lora', 'Fira Code', 'JetBrains Mono', 'Roboto Mono',
@@ -127,7 +128,7 @@ export function HomePage() {
     const tn = el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild as Text) : null
     if (!tn) return
     let word = 0
-    let pos = base.length
+    let pos = 0
     let font = 0
     let timer = 0
     let flips = 0
@@ -140,30 +141,31 @@ export function HomePage() {
         font = (font + 1) % fonts.length
         setFont(font)
       }, 333)
-      timer = window.setTimeout(() => { clearInterval(flips); erase() }, 2400)
+      timer = window.setTimeout(() => { clearInterval(flips); erase() }, 2800)
     }
     const erase = () => {
       pos -= 1
       tn.nodeValue = words[word].slice(0, Math.max(0, pos))
       if (pos > 0) {
-        timer = window.setTimeout(erase, 45)
+        timer = window.setTimeout(erase, 32)
       } else {
         word = (word + 1) % words.length
         font = (font + 1) % fonts.length
         setFont(font)
-        timer = window.setTimeout(type, 380)
+        timer = window.setTimeout(type, 360)
       }
     }
     const type = () => {
       pos += 1
       tn.nodeValue = words[word].slice(0, pos)
       if (pos < words[word].length) {
-        timer = window.setTimeout(type, 90)
+        timer = window.setTimeout(type, 68)
       } else {
         hold()
       }
     }
     setFont(0)
+    pos = words[0].length
     timer = window.setTimeout(hold, 1800)
     return () => { clearTimeout(timer); clearInterval(flips) }
   }, [t])
@@ -174,7 +176,7 @@ export function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section ref={heroRef} className="relative overflow-hidden bg-stone-950 text-white">
+      <section ref={heroRef} className="carsai-hero-full relative overflow-hidden bg-stone-950 text-white flex items-center">
         {/* v2.109: movimentos 2× MAIS LENTOS (dono: «diminua velocidade das
             animações em 2× mais lentos») — eram 0.16/0.32/0.44/0.20 com deriva
             X ±0.10/−0.08 (v2.108); agora metade: 0.08/0.16/0.22/0.10. */}
@@ -239,21 +241,14 @@ export function HomePage() {
               className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
               style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
           ))}
-          {/* v2.111: BOLHAS a subir no fundo (dono: «floating no fundo e mais») — só transform/opacity */}
-          {[
-            { l: '12%', s: 34, d: 17, delay: 0 },
-            { l: '32%', s: 18, d: 13, delay: 4 },
-            { l: '52%', s: 26, d: 19, delay: 8 },
-            { l: '74%', s: 16, d: 14, delay: 2 },
-            { l: '90%', s: 40, d: 21, delay: 6 },
-          ].map((b, i) => (
-            <span key={i} aria-hidden
-              className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
-              style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
-          ))}
         </div>
-        <div className="max-w-7xl mx-auto px-4 py-20 md:py-28 relative">
-          <div className="max-w-2xl">
+        {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
+            100vh) e conteúdo CENTRADO na vertical (dono: «hero deve ser do
+            tipo página inteira, cobrindo a tela inteira, em todos
+            dispositivos»). */}
+        <div className="max-w-7xl mx-auto px-4 py-20 md:py-24 relative w-full">
+          <div className="flex items-center gap-10 lg:gap-16">
+          <div className="max-w-2xl flex-1 min-w-0">
             {/* v2.33: logótipo da marca no herói (preto/vermelho) — v2.37: usa o
                 logo real da plataforma (marca CARSAI LMS) em vez do logo.svg */}
             {/* v2.38: slider de colaboradores ao lado da linha divisória (sem a remover) */}
@@ -276,10 +271,11 @@ export function HomePage() {
             {/* v2.105: título/sub/CTA entram de DIREÇÕES diferentes ao carregar
                 e deslizam de volta quando saem do ecrã (aparece/desaparece) */}
             <Reveal dir="left" delay={110}>
+              {/* v2.112: a FRASE INTEIRA roda (era só as últimas 3 palavras —
+                  «Learn skills that online» não fazia sentido) */}
               <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
-                {t('h.title').split(' ').slice(0, -3).join(' ')}{' '}
                 <span ref={highlightRef} data-testid="hero-highlight" className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
-                  {t('h.title').split(' ').slice(-3).join(' ')}
+                  {t('h.title')}
                   {/* v2.110: cursor de máquina de escrever (escrever/apagar) */}
                   <span aria-hidden className="carsai-caret" data-testid="hero-caret" style={{ background: 'linear-gradient(90deg,#fb923c,#fb7185)' }} />
                 </span>
@@ -304,6 +300,19 @@ export function HomePage() {
                     {t('h.cta2')}
                   </Button>
                 )}
+              </div>
+            </Reveal>
+          </div>
+            {/* v2.112: LOGÓTIPO GRANDE à direita no desktop (dono: «no desktop
+                deixa espaço sem nada onde o texto nem alcança — ou o texto
+                preenche todo o herói ou fica o logótipo; um pouco grande») —
+                flutua suavemente (carsai-float), some no mobile (lá o logo
+                pequeno fica no topo). */}
+            <Reveal dir="zoom" delay={420} className="hidden lg:block shrink-0" testid="hero-biglogo">
+              <div className="relative">
+                <div className="absolute -inset-10 rounded-[3rem] bg-gradient-to-br from-orange-500/25 via-rose-600/20 to-transparent blur-3xl" aria-hidden />
+                <img src="/logo.png" alt="Carsai LMS" width={240} height={240}
+                  className="carsai-float relative w-52 h-52 xl:w-60 xl:h-60 rounded-[2.5rem] object-contain bg-black/70 ring-1 ring-white/15 shadow-2xl" />
               </div>
             </Reveal>
           </div>

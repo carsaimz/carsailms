@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.112.0 — 2026-10-10
+- **Feito** — herói com frases COMPLETAS a rodar (h.phrases ×8, fim do «Learn skills that online»); herói em ecrã inteiro (100svh/vh) centrado, com logótipo grande a flutuar à direita no desktop; aulas texto/HTML responsivas (larguras inline vencidas, embeds 16:9, código que quebra linhas, listas adaptáveis, margem mobile); fix PasswordTool (sem ref em render).
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.111.0 — 2026-10-09
 - **Feito** — modo manutenção completo (página com contagem decrescente, duração rápida/personalizada, mensagem própria, login só para admin, retorno automático ao expirar); +3 ferramentas (palavras-passe, contador de texto, conversor de unidades — 10 no total); gráficos com selector de tipo (área/linha/barras/pizza) nas analíticas; bolhas flutuantes no fundo + onda no rodapé + respirar/mexer nos ícones + voltar ao topo; ícone SEMPRE em cima do título (SectionTitle/ferramentas/vazios); cartões mais responsivos (badges truncados, flex-wrap, min-w-0).
 - **Próximo** — variações de motivo por sub-categoria no certificado.

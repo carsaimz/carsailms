@@ -1065,3 +1065,25 @@ html, body {
   50% { transform: scale(1.07); }
 }
 .carsai-breathe { animation: carsai-breathe 3.4s ease-in-out infinite; will-change: transform; }
+
+/* ═══ v2.112.0: Herói em ECRÃ INTEIRO + aulas texto/HTML responsivas ═══════
+   Pedido do dono: «hero deve ser do tipo página inteira (cobrindo a tela
+   inteira, em todos dispositivos)» — 100svh quando o navegador suporta
+   (correto em telemóveis com chrome dinâmico), 100vh como fallback.          */
+.carsai-hero-full { min-height: 100vh; }
+@supports (min-height: 100svh) { .carsai-hero-full { min-height: 100svh; } }
+
+/* v2.112: aulas do tipo texto/HTML SEMPRE responsivas (dono: «não têm
+   responsividade»). O .rich-html já limitava tabelas/imagens; faltava o
+   conteúdo COLADO de outras fontes com larguras fixas inline, os embeds de
+   vídeo do Quill (width/height fixos — ficavam distorcidos/no telémóvel) e
+   código comprido. !important vence estilos inline; aspect-ratio 16:9 dá
+   embeds proporcionais em qualquer largura. */
+.rich-html [style*="width"] { max-width: 100% !important; }
+.rich-html img[width], .rich-html img[height] { height: auto; }
+.rich-html iframe { width: 100% !important; max-width: 100%; aspect-ratio: 16 / 9; height: auto !important; border: 0; border-radius: 0.75rem; }
+.rich-html video { width: 100%; height: auto; }
+.rich-html pre { max-width: 100%; white-space: pre-wrap; word-break: break-word; }
+.rich-html code { word-break: break-word; }
+.rich-html ul, .rich-html ol { padding-inline-start: clamp(1.1rem, 5vw, 2.5rem); }
+.rich-html h1, .rich-html h2, .rich-html h3, .rich-html h4, .rich-html p { overflow-wrap: break-word; }

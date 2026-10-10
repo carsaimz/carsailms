@@ -458,9 +458,7 @@ function PasswordTool() {
   const [upper, setUpper] = useState(true)
   const [digits, setDigits] = useState(true)
   const [symbols, setSymbols] = useState(true)
-  const [pw, setPw] = useState('')
-  const [copied, setCopied] = useState(false)
-  // v2.111.1: geração PURA (sem setState em efeito — regra react-hooks v6)
+  // geração PURA (crypto.getRandomValues; sem vogais ambíguas/0-O/1-l)
   const gen = useCallback(() => {
     let pool = 'abcdefghijkmnopqrstuvwxyz'
     if (upper) pool += 'ABCDEFGHJKLMNPQRSTUVWXYZ'
@@ -470,9 +468,10 @@ function PasswordTool() {
     crypto.getRandomValues(arr)
     return Array.from(arr, (n) => pool[n % pool.length]).join('')
   }, [len, upper, digits, symbols])
-  // 1.ª palavra-passe nasce no 1.º render (lazy init — sem efeito, sem setState síncrono)
-  const didInit = useRef(false)
-  if (!didInit.current) { didInit.current = true; setPw(gen()) }
+  // v2.112: 1.ª palavra-passe nasce no 1.º render via LAZY INIT do useState
+  // (sem setState durante render, sem ref — regra react-hooks v6)
+  const [pw, setPw] = useState<string>(() => gen())
+  const [copied, setCopied] = useState(false)
   const sets = 1 + (upper ? 1 : 0) + (digits ? 1 : 0) + (symbols ? 1 : 0)
   const strength = len >= 16 && sets >= 3 ? 'strong' : len >= 10 && sets >= 2 ? 'medium' : 'weak'
   const copy = async () => {

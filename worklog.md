@@ -3273,3 +3273,21 @@ Stage Summary:
 - Manutenção fim-a-fim (página + duração + login só admin + auto-retorno)
 - 10 ferramentas; gráficos com linha/pizza/barras/área escolhíveis
 - Onda no rodapé + bolhas no fundo + ícone sempre em cima do título
+
+---
+Task ID: 136
+Agent: Super Z (main)
+Task: v2.112.0 — herói com frases completas + ecrã inteiro com logo grande + aulas texto/HTML responsivas
+
+Work Log:
+- HERÓI FRASES COMPLETAS (dono: «as palavras que ficam alterando no hero não fazem sentido — "Learn skills that online" — melhor mudar toda a frase»): máquina de escrever reescrita — apaga/reescreve a FRASE INTEIRA; chave h.hlWords substituída por h.phrases ×8 (frases autónomas: pt «Estuda online ao teu ritmo|Aprende de qualquer lugar|Ensino de qualidade para todos» etc.; 1.ª frase = h.title); dança de fontes ⅓ s mantida; timings 68/32 ms, pausa 2,8 s; scripts/add-i18n-v2112.py idempotente (contagem líquida igual: 2.717)
+- HERÓI ECRÃ INTEIRO + LOGO (dono: «hero deve ser página inteira em todos dispositivos» + «no desktop deixa espaço sem nada — ou texto preenche ou fica logo»): .carsai-hero-full min-height 100vh com @supports → 100svh; section flex items-center; LOGÓTIPO GRANDE à direita no desktop (hidden lg:block, w-52/xl:w-60, glow, carsai-float, testid hero-biglogo); coluna esquerda flex-1 min-w-0; REMOVIDO bloco de bolhas duplicado (v2.111 tinha o mesmo bloco ×2)
+- AULAS TEXTO/HTML RESPONSIVAS (dono: «não têm responsividade»): CSS .rich-html endurecido — [style*="width"] max-width 100% !important (larguras inline de conteúdo colado), iframe width 100% + aspect-ratio 16:9 (embeds Quill distorcidos no telemóvel), pre/code quebram linhas (fim do scroll horizontal), listas padding-inline-start clamp, margens p-4 sm:p-6 no painel da aula texto
+- FIX eslint: PasswordTool acedia a ref durante render (react-hooks v6, erro desde v2.111.0) — agora lazy init do useState com gen antes (sem didInit ref)
+- RELEASE: bump 2.112.0 (6 pontos); docs 4/4 (insert-v2112-docs.py); README ×2 (badge, Público com frases completas + herói ecrã inteiro + aulas responsivas, rodapé); worklog 136
+- VERIFICAÇÃO: tsc 0; eslint 0 erros/1 aviso pré-existente; build OK; cert+invoice verdes; i18n audit 2.717/0
+
+Stage Summary:
+- Herói: frase inteira roda com sentido + ecrã inteiro + logo grande flutuante no desktop
+- Aulas texto/HTML nunca mais rebentam no telemóvel
+- v2.112.0 pronta para push com builds Android/desktop automáticos

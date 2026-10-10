@@ -936,8 +936,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-secondary/40"><FileText className="w-10 h-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Material PDF em preparação</p></div>}
                 </>
               )}
+              {/* v2.112: p-4 no telemóvel — aula texto/HTML com margem própria
+                  em ecrãs pequenos (dono: «não têm responsividade») */}
               {(lesson.lesson_type === 'text') && (
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   {/* v2.72 (Z): guardar a aula para leitura offline */}
                   <div className="flex justify-end mb-3">
                     <Button size="sm" variant={offSaved ? 'secondary' : 'outline'} onClick={toggleOffline} data-testid="lesson-save-offline">
