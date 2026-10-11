@@ -125,7 +125,7 @@ The APK embeds the **COMPLETE platform UI** (static export, `scripts/build-app-e
 
 1. `android-build` builds the APK on **every push** (signed release when the keystore secrets exist — **the platform publishes the release and beta builds**): binaries are attached to the **GitHub Release `v X.Y.Z`** (free, outside the database — v2.115) and `/api/app-release-upload` receives **metadata only** `{version, filename, size, tag, asset}` (Bearer token validated against the GitHub API) → `app_release_meta` in `site_settings` (~2 KB per type); the old binary mode (base64 chunks) is **extinct** (HTTP 410) and every publish deletes that kind's legacy parts;
 2. The app checks `/api/app-version` (reads the database — zero GitHub, zero rate limits) and offers **«Baixar atualização»** in Settings;
-3. `/download-app` (public page) links `/api/app-download?kind=…`, which **streams the file from the GitHub Release asset** using the server's `GITHUB_TOKEN` (private repo — visitors never see GitHub; the body is never buffered in memory);
+3. `/download-app` (public page) links `/api/app-download?kind=…`, which **streams the file from the GitHub Release asset** using a server-side GitHub token (env `GITHUB_TOKEN` or the one registered in the DB by the publish route — key `github_asset_token`, always in the SENSITIVE list; private repo — visitors never see GitHub; the body is never buffered in memory);
 4. One-off cleanup: Actions → `db-migrate` purges leftover `app_*_part_*` rows — before v2.115 the base64 binaries filled ~93% of the 500 MB database quota (to return the reported dashboard size instantly, run `VACUUM (FULL, ANALYZE) site_settings;` in the SQL Editor).
 
 - Locally (optional): `npx cap add android` → `npx cap open android` (see `capacitor.config.ts`).

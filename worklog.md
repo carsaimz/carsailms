@@ -3354,3 +3354,11 @@ Stage Summary:
 - site_settings: ~480 MB de binários → metas de ~2 KB/tipo; descargas em streaming dos GitHub Release Assets (grátis, visitante nunca vê o GitHub); guarda 600 KB contra recorrência; db-migrate purga o legado
 - App arranca com config LOCAL (app-config.json dentro do pacote — Firebase/Supabase sem rede/BD); BD → local → env
 - v2.115.0 pronta para push (db-migrate é dispatch manual APÓS o deploy)
+
+VERIFICAÇÃO PÓS-PUSH (Task 139):
+- health 2.115.0; ci/deploy-vercel/smoke/code-analysis success; android-build + desktop-build success (metas dos 6 tipos publicadas em v2.115.0)
+- fix-2 (20d8551): 1º db-migrate falhou (SUPABASE_URL/SERVICE_ROLE não são segredos do repo) — creds agora via Vercel (decrypt) + fallback env pull; deploy-vercel passou a sincronizar GITHUB_TOKEN na Vercel — MAS VERCEL_TOKEN TAMBÉM não existe nos segredos (deploys são pela Git integration) →
+- fix-3 (6f45fcc): token de descarga guardado na PRÓPRIA BD (site_settings.github_asset_token, lista SENSITIVE, escrito pela app-release-upload a cada publicação — workflows refrescam com APP_GITHUB_TOKEN); /api/app-download usa env GITHUB_TOKEN OU o token da BD; delete com count exact
+- PURGA CONFIRMADA: 6 chamadas à rota (meta re-publicada) → /api/settings pública devolve 1.444 bytes / 65 chaves / ZERO app_*_part_* (antes ~480 MB de partes base64) — maior valor restante: 34 chars
+- STREAMING VERIFICADO: android 200 (6.701.690 bytes, APK assinado real), android_beta 200 (8.061.888), windows 200 (Setup 81.198.288), linux 200 (AppImage 108.035.764); /download-app 200; / 200
+- db-migrate continua disponível MAS só funcionará quando o dono adicionar VERCEL_TOKEN (ou SUPABASE_URL+SUPABASE_SERVICE_ROLE_KEY) aos segredos do repo — a limpeza em si JÁ FOI feita pelas chamadas à rota; VACUUM (FULL, ANALYZE) site_settings; no SQL Editor devolve o tamanho reportado no dashboard de imediato
