@@ -148,10 +148,11 @@ jobs:
           UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
           APP_VERSION: ${{ steps.vars.outputs.version }}
         run: |
-          # v2.113 (dono: «para windows, .exe portátil e instalável») — publica
-          # OS DOIS: Setup.exe (kind=windows, instalável) + Portable.exe
-          # (kind=win_portable, sem instalação). Repo PRIVADO — os ficheiros
-          # vão para a própria plataforma (site_settings em partes base64).
+          # v2.113 (dono: «para windows, .exe portátil e instalável») — metas
+          # de Setup.exe (kind=windows, instalável) + Portable.exe
+          # (kind=win_portable). v2.115: os FICHEIROS ficam nos GitHub Release
+          # Assets (anexados no passo acima) — a BD NÃO recebe binários
+          # (site_settings esteve em 93% da quota de 500 MB).
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
@@ -165,46 +166,40 @@ jobs:
             F="${pair#*:}"
             if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
             export KIND
-            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            echo "Publicando META $(basename "$F") como $KIND (v$APP_VERSION, tag v$APP_VERSION)…"
             python - "$F" <<'PYEOF'
-          import base64, json, os, sys, urllib.request
+          import json, os, sys, urllib.request
           path = sys.argv[1]
-          raw = open(path, 'rb').read()
-          b64 = base64.b64encode(raw).decode()
-          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
-          chunk = (-(-len(b64) // n) + 3) // 4 * 4  # múltiplo de 4 (padding «=» garantido)
           filename = os.path.basename(path)
-          for i in range(n):
-              body = json.dumps({'kind': os.environ['KIND'], 'version': os.environ['APP_VERSION'],
-                                 'filename': filename, 'size': len(raw),
-                                 'part': i + 1, 'parts': n,
-                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
-              # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
-              # enquanto o deploy-vercel troca a versão (400 do código velho /
-              # 500 no swap); o retry apanha o código novo e a parte grava.
-              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                           headers={'Content-Type': 'application/json',
-                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                           method='POST')
-              attempt, http, out = 0, None, ''
-              while True:
-                  try:
-                      with urllib.request.urlopen(req, timeout=120) as r:
-                          http, out = r.status, r.read().decode()[:120]
-                      break
-                  except Exception as e:
-                      attempt += 1
-                      if attempt >= 5:
-                          raise
-                      print(f'parte {i + 1} falhou ({e}) — tentativa {attempt}/5, espera…')
-                      import time as _t
-                      _t.sleep(6 * attempt)
-                      req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                                   headers={'Content-Type': 'application/json',
-                                                            'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                                   method='POST')
-              print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
-          print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
+          body = json.dumps({'kind': os.environ['KIND'],
+                             'version': os.environ['APP_VERSION'], 'filename': filename,
+                             'size': os.path.getsize(path),
+                             'tag': 'v' + os.environ['APP_VERSION'],
+                             'asset': filename}).encode()
+          # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
+          # enquanto o deploy-vercel troca a versão; o retry apanha o código novo
+          req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                       headers={'Content-Type': 'application/json',
+                                                'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                       method='POST')
+          attempt, http, out = 0, None, ''
+          while True:
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      http, out = r.status, r.read().decode()[:160]
+                  break
+              except Exception as e:
+                  attempt += 1
+                  if attempt >= 5:
+                      raise
+                  print(f'meta {os.environ.get("KIND", "?")} falhou ({e}) — tentativa {attempt}/5, espera…')
+                  import time as _t
+                  _t.sleep(6 * attempt)
+                  req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                               headers={'Content-Type': 'application/json',
+                                                        'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                               method='POST')
+          print(f'meta {os.environ.get("KIND", "?")} -> HTTP {http} {out}')
           PYEOF
           done
 
@@ -321,10 +316,10 @@ jobs:
           UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
           APP_VERSION: ${{ steps.vars.outputs.version }}
         run: |
-          # v2.113 (dono: «para linux, .deb e AppImage») — publica OS DOIS:
-          # AppImage (kind=linux) + .deb (kind=lin_deb, Debian/Ubuntu). Repo
-          # PRIVADO — os ficheiros vão para a própria plataforma (site_settings
-          # em partes base64; leitura pública) para /download-app os oferecer.
+          # v2.113 (dono: «para linux, .deb e AppImage») — metas de AppImage
+          # (kind=linux) + .deb (kind=lin_deb, Debian/Ubuntu). v2.115: os
+          # FICHEIROS ficam nos GitHub Release Assets (anexados acima) — a BD
+          # NÃO recebe binários (site_settings esteve em 93% da quota de 500 MB).
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
@@ -337,46 +332,40 @@ jobs:
             F="${pair#*:}"
             if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
             export KIND
-            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            echo "Publicando META $(basename "$F") como $KIND (v$APP_VERSION, tag v$APP_VERSION)…"
             python3 - "$F" <<'PYEOF'
-          import base64, json, os, sys, urllib.request
+          import json, os, sys, urllib.request
           path = sys.argv[1]
-          raw = open(path, 'rb').read()
-          b64 = base64.b64encode(raw).decode()
-          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
-          chunk = (-(-len(b64) // n) + 3) // 4 * 4  # múltiplo de 4 (padding «=» garantido)
           filename = os.path.basename(path)
-          for i in range(n):
-              body = json.dumps({'kind': os.environ['KIND'], 'version': os.environ['APP_VERSION'],
-                                 'filename': filename, 'size': len(raw),
-                                 'part': i + 1, 'parts': n,
-                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
-              # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
-              # enquanto o deploy-vercel troca a versão (400 do código velho /
-              # 500 no swap); o retry apanha o código novo e a parte grava.
-              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                           headers={'Content-Type': 'application/json',
-                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                           method='POST')
-              attempt, http, out = 0, None, ''
-              while True:
-                  try:
-                      with urllib.request.urlopen(req, timeout=120) as r:
-                          http, out = r.status, r.read().decode()[:120]
-                      break
-                  except Exception as e:
-                      attempt += 1
-                      if attempt >= 5:
-                          raise
-                      print(f'parte {i + 1} falhou ({e}) — tentativa {attempt}/5, espera…')
-                      import time as _t
-                      _t.sleep(6 * attempt)
-                      req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                                   headers={'Content-Type': 'application/json',
-                                                            'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                                   method='POST')
-              print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
-          print('INSTALADOR publicado na plataforma — /download-app já o mostra.')
+          body = json.dumps({'kind': os.environ['KIND'],
+                             'version': os.environ['APP_VERSION'], 'filename': filename,
+                             'size': os.path.getsize(path),
+                             'tag': 'v' + os.environ['APP_VERSION'],
+                             'asset': filename}).encode()
+          # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
+          # enquanto o deploy-vercel troca a versão; o retry apanha o código novo
+          req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                       headers={'Content-Type': 'application/json',
+                                                'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                       method='POST')
+          attempt, http, out = 0, None, ''
+          while True:
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      http, out = r.status, r.read().decode()[:160]
+                  break
+              except Exception as e:
+                  attempt += 1
+                  if attempt >= 5:
+                      raise
+                  print(f'meta {os.environ.get("KIND", "?")} falhou ({e}) — tentativa {attempt}/5, espera…')
+                  import time as _t
+                  _t.sleep(6 * attempt)
+                  req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                               headers={'Content-Type': 'application/json',
+                                                        'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                               method='POST')
+          print(f'meta {os.environ.get("KIND", "?")} -> HTTP {http} {out}')
           PYEOF
           done
 

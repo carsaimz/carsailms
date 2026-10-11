@@ -8,7 +8,7 @@
 
 **Plataforma de ensino online da Carsai Moçambique**
 
-[![Version](https://img.shields.io/badge/version-2.114.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.115.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -51,7 +51,7 @@ App ID      com.carsaimz.lms (Capacitor)
 | 🛡️ **Admin** | Painel global + análises, utilizadores (papéis/suspensão/MFA), aprovação de cursos e pagamentos, **facturas com PDF fiscal**, categorias, cupões, bolsas de mérito, trilhas, loja, anúncios, relatórios, gestor de base de dados **com editor SQL + backup completo**, gamificação, configuração do chatbot, base de conhecimento, blog, comentários, moderação Q&A, notificações em massa, tickets, e-mail, registos, repórter de erros, equipa, logótipos de marca, configurações completas |
 | 🏢 **Organização & Parceiro** | Áreas dedicadas: painel, membros, cursos, aulas, auditorias, comunicação, ganhos, configurações · Parceiro: painel, anúncios, blog, playbook (imprimível) |
 | 📜 **Certificados** | **Gerador de PDF artesanal sem dependências** (A4 paisagem, tipos de letra próprios embebidos, WinAnsi): cantos guilhoché com 4 medalhões, **ícones dinâmicos por tipo de curso**, desenhos espalhados, frase formal «Certificamos que …», **3 espaços de assinatura (Formador > Carsai Mozambique > Carsai LMS)** com carimbos circulares carregados de assets (`/brand/stamp-*.png`), código QR → `/verify/<serial>` público; certificados de curso e trilha em 6 idiomas |
-| 📱 **App Android** | Capacitor (`com.carsaimz.lms`) com **UI completa embutida**, deep links (`carsailms://`), **push nativo (FCM — `@capacitor/push-notifications`): as notificações chegam mesmo com a app fechada** (token gravado em `push_tokens`; o toque abre o link interno com validação de deep link; `google-services.json` injectado do segredo `GOOGLE_SERVICES_JSON` quando existe — sem ele a app compila e comporta-se exactamente como antes), **on-resume** (`alwaysRetainTaskState` + última rota restaurada do localStorage) e **sessão offline-first** (perfil em cache 30 dias — abre logado sem internet) — para além do **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o **APK RELEASE ASSINADO** (só release) **publicado pelas GitHub Actions na própria plataforma** (upload em partes → base de dados → página pública `/download-app` monta o ficheiro no browser com **decodificação base64 tolerante a padding em falta** — chega de «Failed to execute 'atob'» na última parte) |
+| 📱 **App Android** | Capacitor (`com.carsaimz.lms`) com **UI completa embutida**, deep links (`carsailms://`), **push nativo (FCM — `@capacitor/push-notifications`): as notificações chegam mesmo com a app fechada** (token gravado em `push_tokens`; o toque abre o link interno com validação de deep link; `google-services.json` injectado do segredo `GOOGLE_SERVICES_JSON` quando existe — sem ele a app compila e comporta-se exactamente como antes), **on-resume** (`alwaysRetainTaskState` + última rota restaurada do localStorage) e **sessão offline-first** (perfil em cache 30 dias — abre logado sem internet) — para além do **auto-actualizador dentro da app**: verifica `/api/app-version`, oferece a actualização e descarrega o **APK RELEASE ASSINADO** (só release) **publicado pelas GitHub Actions** (binários nos **GitHub Release Assets** — fora da base de dados; `/api/app-download` serve-os em **streaming pelo servidor** — a BD guarda só ~2 KB de meta por tipo) — e com **configuração LOCAL** (`public/app-config.json` cozido no build: valores públicos por design do Firebase/Supabase — a app arranca offline, sem tocar na BD) |
 | 🤖 **Chatbot IA** | Widget flutuante com contexto da base de dados (cursos, inscrições, receita), memória de conversa, fornecedores: Z.ai/GLM (integrado), OpenAI, Groq, OpenRouter, Gemini, OpenAI-compatível personalizado |
 | 💳 **Pagamentos** | Automáticos (Stripe, PayPal, M-Pesa, e-Mola) com aprovação instantânea; manuais (transferência + recibo) com aprovação do admin; subscrição premium; bolsas de mérito; cupões; facturas fiscais com imposto |
 | ⚙️ **Sistema** | 8 idiomas (PT, EN, ES, FR, DE, AR-RTL, SW, ZH) — **2.724 chaves × 8, auditoria com 0 em falta + varredura de contaminação entre idiomas**, **anúncios intersticiais ritmados a cada 10 (visitante) / 15 (sessão iniciada) páginas — fecham só no ✕**, **14+ eventos de notificação automáticos** (pagamentos, aulas publicadas, trabalhos avaliados, instituições, parcerias, patrocínios, saques, KYC…), assistente de instalação que reutiliza credenciais `.env`/Vercel, modo demo sem Supabase, RLS Postgres, limitação de taxa distribuída, registos de actividade, repórter global de erros do cliente |
@@ -84,14 +84,15 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 |----------|--------|-----------|---------------|
 | `ci` | ![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg) | Lint + typecheck + build web | push main, PRs |
 | `deploy-vercel` | ![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg) | Deploy de produção/preview na Vercel | push main, PRs |
-| `android-build` | ![Android](https://github.com/carsaimz/carsailms/actions/workflows/android-build.yml/badge.svg) | **APK Release assinado + APK Beta (ex-debug renomeado `-beta.apk`) + AAB** e **publica OS DOIS na própria plataforma** (upload em partes para a BD, alimentando o auto-actualizador e a /download-app); injecta `google-services.json` do segredo `GOOGLE_SERVICES_JSON` quando existe (push nativo FCM) | **todo push em main**, tags, manual |
-| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil** + 🐧 **Linux AppImage + .deb** — Electron; **publica o Setup.exe (Windows) e o AppImage (Linux) na plataforma** para a /download-app | **todo push para main**, tags, manual, release |
+| `android-build` | ![Android](https://github.com/carsaimz/carsailms/actions/workflows/android-build.yml/badge.svg) | **APK Release assinado + APK Beta (ex-debug renomeado `-beta.apk`) + AAB**; anexa-os à **GitHub Release** e **publica AS DUAS METAS na plataforma** (só metadados — os binários vivem nos Release Assets, alimentando o auto-actualizador e a /download-app); injecta `google-services.json` do segredo `GOOGLE_SERVICES_JSON` quando existe (push nativo FCM) | **todo push em main**, tags, manual |
+| `windows-build` | ![Windows](https://github.com/carsaimz/carsailms/actions/workflows/windows-build.yml/badge.svg) | 🪟 **Instalador .exe (NSIS) + portátil** + 🐧 **Linux AppImage + .deb** — Electron; anexa-os à **GitHub Release** e **publica as metas na plataforma** (só metadados) para a /download-app | **todo push para main**, tags, manual, release |
 | `smoke` | ![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg) | Testes de fumo em produção (versão no rodapé, páginas, APIs) | após deploy, diário |
 | `uptime` | — | Monitor de disponibilidade com histórico | agendado |
 | `vercel-env-sync` | — | Espelha segredos da GitHub em variáveis Vercel (quando existe `VERCEL_TOKEN`) | push, manual |
 | `android-keystore` | — | Gera a keystore de assinatura (sem keytool local) | manual |
 | `release` | — | Nova versão: bump + tag + GitHub Release | manual (input `x.y.z`) |
 | `supabase-deploy` | — | Aplica `supabase/schema.sql` à base de dados | manual (confirmar YES) |
+| `db-migrate` | — | 🧹 **Limpeza da base de dados** — purga as linhas legado `app_*_part_*` (base64) de `site_settings` (~480 MB de binários movidos para as GitHub Releases na v2.115) + verifica as 6 metas de release | manual (idempotente) |
 | `code-analysis` | — | 🤖 **CarsaiBot** — análise de código com relatório no PR | PRs, push, semanal |
 | `pr-management` | — | Etiquetas automáticas, tamanho, boas-vindas, detecção de conflitos | PRs |
 | `contributors` | — | Gera `CONTRIBUTORS.md` a partir do histórico git | push main, mensal |
@@ -108,7 +109,8 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 
 | Segredo | Fim | Obrigatório? |
 |---------|-----|--------------|
-| `APP_GITHUB_TOKEN` | Autentica o upload do APK (`/api/app-release-upload` valida-o contra a API da GitHub) | Sim (publicação Android) |
+| `APP_GITHUB_TOKEN` | Autentica a publicação das metas de release (`/api/app-release-upload` valida-o contra a API da GitHub) | Sim (publicação Android) |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID` (+ `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_VAPID_KEY`) | Cozidos na **configuração local** da app (`public/app-config.json`, gerado por `scripts/gen-app-config.mjs`) no build Android — só valores públicos por design (ids Firebase, Supabase anon) | Opcional (app arranca com config Firebase/Supabase local, offline) |
 | `ANDROID_KEYSTORE` + `ANDROID_KEYSTORE_PASSWORD` (+ `ANDROID_KEYSTORE_ALIAS`) | Assinar release APK/AAB | Só release |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Deploy Vercel via Actions + sync de env | Opcional (a integração Git também faz deploy) |
 | `SUPABASE_DB_URL` ou (`SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`) | Aplicar esquema via wizard/Actions — sem SQL Editor | Opcional |
@@ -121,9 +123,10 @@ O APK embute a **UI COMPLETA da plataforma** (export estático, `scripts/build-a
 
 **A app actualiza-se sozinha** (sem Play Store, sem login GitHub):
 
-1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica as versões release e beta**) e envia-o em partes base64 de ~3 MB (tamanhos arredondados a **múltiplos de 4**, padding canónico re-aplicado no servidor) para `/api/app-release-upload` (Bearer token validado contra a API da GitHub) → guardado em `site_settings` (jsonb), a última parte grava `app_release_meta`;
+1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica as versões release e beta**): os binários são anexados à **GitHub Release `v X.Y.Z`** (grátis, fora da base de dados — v2.115) e a `/api/app-release-upload` recebe **SÓ A META** `{version, filename, size, tag, asset}` (Bearer token validado contra a API da GitHub) → `app_release_meta` em `site_settings` (~2 KB por tipo); o modo binário antigo (partes base64) está **extinto** (HTTP 410) e cada publicação apaga as partes legado desse tipo;
 2. A app verifica `/api/app-version` (lê a base de dados — zero GitHub, zero rate limits) e oferece **«Baixar atualização»** nas Configurações;
-3. `/download-app` (página pública) ou `/api/app-download` (302) monta o APK no browser e desencadeia o ficheiro de instalação — contorna o limite de 4,5 MB das serverless.
+3. `/download-app` (página pública) liga a `/api/app-download?kind=…`, que **serve o ficheiro em STREAMING do release asset** com o `GITHUB_TOKEN` do servidor (repo privado — o visitante nunca vê o GitHub; o corpo nunca é carregado em memória);
+4. Limpeza pontual: Actions → `db-migrate` purga as linhas `app_*_part_*` restantes — antes da v2.115 os binários base64 enchiam ~93% da quota de 500 MB da base de dados (para o dashboard mostrar o tamanho reduzido de imediato, rode `VACUUM (FULL, ANALYZE) site_settings;` no SQL Editor).
 
 - Localmente (opcional): `npx cap add android` → `npx cap open android` (ver `capacitor.config.ts`).
 
@@ -131,7 +134,7 @@ O APK embute a **UI COMPLETA da plataforma** (export estático, `scripts/build-a
 
 Um programa de desktop — shell Electron que carrega a plataforma web, com janela nativa, links externos no browser predefinido e instalador próprio. Windows entrega o `Setup.exe` NSIS (+ portátil); Linux entrega o `AppImage` (+ `.deb`).
 
-- **Página de descarga com botões categorizados:** `/download-app` mostra cartões **Android / Windows / Linux** (versão, tamanho, botão por plataforma, ×8 idiomas) — os instaladores são publicados na BD da plataforma em todo push (partes base64, mesma mecânica do APK);
+- **Página de descarga com botões categorizados:** `/download-app` mostra cartões **Android / Windows / Linux** (versão, tamanho, 2 botões cada — instalador + portátil / AppImage + .deb, ×8 idiomas, nada descarrega automaticamente) — os ficheiros vivem nos **GitHub Release Assets** e são servidos em **streaming** pela `/api/app-download` (a BD guarda só metas);
 - **Construir sem PC:** Actions → `windows-build` → descarregar `CarsaiLMS-Setup-v*.exe`, `CarsaiLMS-Portable-v*.exe`, `CarsaiLMS-*.AppImage` ou `.deb`;
 - Localmente (opcional): `cd desktop && npm install && npm run dist`.
 
@@ -145,7 +148,7 @@ Um programa de desktop — shell Electron que carrega a plataforma web, com jane
 
 ## 🗄️ Base de dados
 
-30+ tabelas com Row Level Security: `profiles`, `courses`, `lessons`, `quizzes`, `quiz_questions`, `quiz_attempts`, `enrollments`, `lesson_progress`, `payments`, `donations`, `coupons`, `invoices`, `certificates`, `reviews`, `posts`, `comments`, `notifications`, `push_tokens`, `conversations`, `messages`, `tickets`, `ticket_replies`, `assignments`, `assignment_submissions`, `learning_paths`, `learning_path_items`, `learning_path_enrollments`, `shop_items`, `user_cosmetics`, `tags`, `avatar_frames`, `ads`, `knowledge_files`, `merit_rules`, `brand_logos`, `rate_limits`, `activity_logs`, `ai_conversations`, `ai_messages`, `api_tokens`, `site_settings` (também guarda as partes do APK publicado + `app_release_meta`)…
+30+ tabelas com Row Level Security: `profiles`, `courses`, `lessons`, `quizzes`, `quiz_questions`, `quiz_attempts`, `enrollments`, `lesson_progress`, `payments`, `donations`, `coupons`, `invoices`, `certificates`, `reviews`, `posts`, `comments`, `notifications`, `push_tokens`, `conversations`, `messages`, `tickets`, `ticket_replies`, `assignments`, `assignment_submissions`, `learning_paths`, `learning_path_items`, `learning_path_enrollments`, `shop_items`, `user_cosmetics`, `tags`, `avatar_frames`, `ads`, `knowledge_files`, `merit_rules`, `brand_logos`, `rate_limits`, `activity_logs`, `ai_conversations`, `ai_messages`, `api_tokens`, `site_settings` (só configurações leves + metas `app_*_meta` de release — binários vivem nos GitHub Release Assets; escritas limitadas a 600 KB)…
 
 Importar: `supabase/schema.sql` — via **wizard (aplica sem SQL Editor)**, SQL Editor, CLI do instalador ou workflow `supabase-deploy`. O esquema é **idempotente** e seguro para reaplicar em cada actualização.
 

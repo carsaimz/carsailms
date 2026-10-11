@@ -50,6 +50,24 @@ export interface FirebaseCfg {
 
 let dbCfg: Partial<FirebaseCfg> = {}
 
+// v2.115: config LOCAL (public/app-config.json — gerado no build, viaja dentro
+// do pacote da app). A app arranca com Firebase SEM rede e SEM tocar na BD.
+let localCfg: Partial<FirebaseCfg> = {}
+
+/** Chamado pelo store com o /app-config.json local (carregado uma vez). */
+export function setFirebaseLocalConfig(c: Partial<FirebaseCfg> | null | undefined): void {
+  if (!c || typeof c !== 'object') return
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  localCfg = {
+    apiKey: str(c.apiKey),
+    projectId: str(c.projectId),
+    messagingSenderId: str(c.messagingSenderId),
+    appId: str(c.appId),
+    vapidKey: str(c.vapidKey),
+    storageBucket: str(c.storageBucket),
+  }
+}
+
 /** Chamado pelo store quando as settings chegam (e a cada revalidação). */
 export function setFirebaseDbConfig(s: Record<string, unknown> | null | undefined): void {
   if (!s || typeof s !== 'object') return
@@ -64,16 +82,16 @@ export function setFirebaseDbConfig(s: Record<string, unknown> | null | undefine
   }
 }
 
-/** Config efectiva: BD primeiro, env como fallback (campo a campo). */
+/** Config efectiva: BD → config local (app-config.json) → env (campo a campo). */
 export function resolveFirebaseConfig(): FirebaseCfg {
   const e = process.env
   return {
-    apiKey: dbCfg.apiKey || e.NEXT_PUBLIC_FIREBASE_API_KEY || '',
-    projectId: dbCfg.projectId || e.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
-    messagingSenderId: dbCfg.messagingSenderId || e.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
-    appId: dbCfg.appId || e.NEXT_PUBLIC_FIREBASE_APP_ID || '',
-    vapidKey: dbCfg.vapidKey || e.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '',
-    storageBucket: dbCfg.storageBucket || e.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+    apiKey: dbCfg.apiKey || localCfg.apiKey || e.NEXT_PUBLIC_FIREBASE_API_KEY || '',
+    projectId: dbCfg.projectId || localCfg.projectId || e.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+    messagingSenderId: dbCfg.messagingSenderId || localCfg.messagingSenderId || e.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+    appId: dbCfg.appId || localCfg.appId || e.NEXT_PUBLIC_FIREBASE_APP_ID || '',
+    vapidKey: dbCfg.vapidKey || localCfg.vapidKey || e.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '',
+    storageBucket: dbCfg.storageBucket || localCfg.storageBucket || e.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
   }
 }
 

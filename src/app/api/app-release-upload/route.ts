@@ -1,28 +1,57 @@
-// Carsai LMS — v2.113.0: TODOS OS TIPOS de instalador na plataforma (dono:
-// «para arquivos de download (app), deve ter todos tipos — Android .apk release
-// e beta (debug passa a beta), Linux .deb e AppImage, Windows .exe portátil e
-// instalável»). Cada tipo tem o seu par meta/partes em site_settings:
-//   android       → app_release_meta        (APK release assinado — usado pelo
-//                                    verificador de actualização da app)
-//   android_beta  → app_beta_meta           (APK beta = ex-debug, para testes)
+// Carsai LMS — v2.115.0: publica META-INFO ONLY (dono: «site_settings ocupa
+// 93% da BD (500 MB)» — causa: os binários viviam em partes base64 na tabela;
+// ~360 MB × 1,33 (overhead base64) ≈ 480 MB = 96% da quota).
+// ══════════════════════════════════════════════════════════════════════
+// A partir de agora os FICHEIROS vivem nos GitHub Release Assets (grátis,
+// fora da BD) — os workflows anexam os artefactos à release v X.Y.Z e chamam
+// esta rota só com a META. /api/app-download serve o ficheiro em streaming
+// directo do release asset (o repo é privado — o token GITHUB_TOKEN do
+// servidor descarrega o asset; o visitante nunca vê o GitHub).
+//
+// Body JSON (um pedido por tipo, sem partes):
+//   { kind, version, filename, size, tag, asset, asset_id? }
+//     kind    → android | android_beta | windows | win_portable | linux | lin_deb
+//     version → X.Y.Z (igual à tag sem «v»)
+//     tag     → vX.Y.Z (tag da release onde o asset foi anexado)
+//     asset   → nome do ficheiro NO RELEASE ASSET (ex.: CarsaiLMS-v2.115.0-release.apk)
+//     size    → bytes (para mostrar MB na página)
+//     asset_id→ opcional (evita 1 lookup por descarga)
+//
+// Compat: `data`/`part`/`parts` (modo binário v2.110) é REJEITADO com 410 —
+// nenhum workflow antigo pode voltar a encher a BD.
+//
+// Mapeamento (v2.113 — nomes antigos mantidos por compat):
+//   android       → app_release_meta        (APK release assinado)
+//   android_beta  → app_beta_meta           (APK beta = ex-debug)
 //   windows       → app_desktop_win_meta    (Setup.exe instalável)
-//   win_portable  → app_win_portable_meta   (Portable.exe sem instalação)
+//   win_portable  → app_win_portable_meta   (Portable.exe)
 //   linux         → app_desktop_lin_meta    (AppImage)
 //   lin_deb       → app_lin_deb_meta        (.deb Debian/Ubuntu)
-// Os nomes antigos (android/windows/linux) mantêm-se para compatibilidade com
-// os workflows já publicados.
 export const dynamic = 'force-dynamic'
 
 const REPO = 'carsaimz/carsailms'
-const MAX_B64 = 4_000_000 // caracteres base64 por parte (~3 MB binário)
 
-interface UploadBody {
+interface MetaBody {
+  kind?: string
   version?: string
   filename?: string
-  size?: number
-  part?: number
-  parts?: number
+  size?: number | string
+  tag?: string
+  asset?: string
+  asset_id?: number | string
+  // campos do modo antigo (rejeitados)
   data?: string
+  part?: number | string
+  parts?: number | string
+}
+
+const KEYS: Record<string, { meta: string; part: string }> = {
+  android: { meta: 'app_release_meta', part: 'app_release_part_' },
+  android_beta: { meta: 'app_beta_meta', part: 'app_beta_part_' },
+  windows: { meta: 'app_desktop_win_meta', part: 'app_desktop_win_part_' },
+  win_portable: { meta: 'app_win_portable_meta', part: 'app_win_portable_part_' },
+  linux: { meta: 'app_desktop_lin_meta', part: 'app_desktop_lin_part_' },
+  lin_deb: { meta: 'app_lin_deb_meta', part: 'app_lin_deb_part_' },
 }
 
 async function tokenHasRepoAccess(token: string): Promise<boolean> {
@@ -45,66 +74,53 @@ export async function POST(req: Request) {
   const ok = await tokenHasRepoAccess(token)
   if (!ok) return Response.json({ error: 'token sem acesso ao repositório' }, { status: 403 })
 
-  let body: UploadBody
+  let body: MetaBody
   try {
-    body = (await req.json()) as UploadBody
+    body = (await req.json()) as MetaBody
   } catch {
     return Response.json({ error: 'JSON inválido' }, { status: 400 })
   }
-  // v2.113: 6 tipos (os 3 antigos mantêm-se — android=APK release,
-  // windows=Setup.exe, linux=AppImage)
-  const kindRaw = (body as UploadBody & { kind?: string }).kind || 'android'
-  const KEYS: Record<string, { meta: string; part: string }> = {
-    android: { meta: 'app_release_meta', part: 'app_release_part_' },
-    android_beta: { meta: 'app_beta_meta', part: 'app_beta_part_' },
-    windows: { meta: 'app_desktop_win_meta', part: 'app_desktop_win_part_' },
-    win_portable: { meta: 'app_win_portable_meta', part: 'app_win_portable_part_' },
-    linux: { meta: 'app_desktop_lin_meta', part: 'app_desktop_lin_part_' },
-    lin_deb: { meta: 'app_lin_deb_meta', part: 'app_lin_deb_part_' },
-  }
-  const cfg = KEYS[kindRaw]
-  if (!cfg) return Response.json({ error: 'kind inválido' }, { status: 400 })
-  const { meta: META_KEY, part: PART_PREFIX } = cfg
 
-  const { version, filename, size, part, parts, data } = body
-  if (!version || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) return Response.json({ error: 'version inválida' }, { status: 400 })
-  // v2.110: aceita .apk (Android), .exe (instalador Windows), .AppImage e .deb (Linux)
-  if (!filename || !/\.(apk|exe|AppImage|deb)$/.test(filename)) {
-    return Response.json({ error: 'filename inválido (.apk/.exe/.AppImage/.deb)' }, { status: 400 })
+  const cfg = KEYS[body.kind || '']
+  if (!cfg) return Response.json({ error: 'kind inválido' }, { status: 400 })
+
+  // v2.115: modo binário (partes base64) EXTINTO — protege a quota da BD
+  if (body.data || body.part || body.parts) {
+    return Response.json(
+      { error: 'modo binário removido na v2.115.0 — anexe o ficheiro à GitHub Release (softprops) e chame esta rota só com {kind,version,filename,size,tag,asset}' },
+      { status: 410 },
+    )
   }
-  const p = Number(part) || 0
-  const n = Number(parts) || 0
-  // v2.110: instaladores desktop (Electron ~80–150 MB) precisam de ~40–60 partes
-  if (p < 1 || n < 1 || p > n || n > 90) return Response.json({ error: 'part/parts inválidos' }, { status: 400 })
-  if (!data || data.length === 0) return Response.json({ error: 'data ausente' }, { status: 400 })
-  if (!/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ error: 'data não é base64' }, { status: 400 })
-  // v2.109: canonicaliza o base64 (re-emite COM padding «=») — partes sem
-  // padding partiam o atob na página de descarga (/download-app)
-  const canon = Buffer.from(data, 'base64').toString('base64')
-  if (canon.length > MAX_B64) return Response.json({ error: `parte demasiado grande (${canon.length} > ${MAX_B64})` }, { status: 413 })
+
+  const { version, filename, tag, asset } = body
+  if (!version || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) return Response.json({ error: 'version inválida' }, { status: 400 })
+  if (!tag || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tag)) return Response.json({ error: 'tag inválida (esperado vX.Y.Z)' }, { status: 400 })
+  if (!filename || !/\.(apk|exe|AppImage|deb)$/.test(filename)) return Response.json({ error: 'filename inválido (.apk/.exe/.AppImage/.deb)' }, { status: 400 })
+  if (!asset || asset.length > 200) return Response.json({ error: 'asset inválido' }, { status: 400 })
+  const size = Math.max(0, Math.round(Number(body.size) || 0))
+  const assetId = Number(body.asset_id) || null
 
   try {
     const client = (await import('@/lib/server-db')).db()
-    const ins = await client
-      .from('site_settings')
-      .upsert({ key: `${PART_PREFIX}${p}`, value: { data: canon } }, { onConflict: 'key' })
-    if (ins.error) return Response.json({ error: ins.error.message }, { status: 500 })
-    if (p === n) {
-      // última parte — grava a metainformação (torna a versão visível)
-      const meta = await client
-        .from('site_settings')
-        .upsert(
-          { key: META_KEY, value: { version, filename, size: Number(size) || 0, parts: n, updated_at: new Date().toISOString() } },
-          { onConflict: 'key' },
-        )
-      if (meta.error) return Response.json({ error: meta.error.message }, { status: 500 })
-      // limpa partes órfãs de uploads anteriores com mais partes
-      // (v2.110: até 90 — instaladores desktop usam ~40–60)
-      const orphanKeys: string[] = []
-      for (let i = n + 1; i <= n + 90; i++) orphanKeys.push(`${PART_PREFIX}${i}`)
-      await client.from('site_settings').delete().in('key', orphanKeys)
+    const value = {
+      version,
+      filename,
+      size,
+      tag,
+      asset,
+      ...(assetId ? { asset_id: assetId } : {}),
+      source: 'github_release' as const,
+      updated_at: new Date().toISOString(),
     }
-    return Response.json({ ok: true, part: p, parts: n, final: p === n })
+    const up = await client
+      .from('site_settings')
+      .upsert({ key: cfg.meta, value }, { onConflict: 'key' })
+    if (up.error) return Response.json({ error: up.error.message }, { status: 500 })
+    // auto-limpeza: apaga as partes base64 LEGADO deste tipo (a BD encolhe na
+    // hora, sem workflow extra — a primeira publicação v2.115 já limpa)
+    const del = await client.from('site_settings').delete().like('key', `${cfg.part}%`)
+    const removed = !del.error ? (del.count ?? null) : null
+    return Response.json({ ok: true, meta: cfg.meta, asset, tag, legacy_parts_removed: removed })
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'erro' }, { status: 500 })
   }

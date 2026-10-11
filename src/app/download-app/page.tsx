@@ -1,23 +1,14 @@
-// Carsai LMS — v2.113.0: página pública de DOWNLOAD com TODOS OS TIPOS
-// (dono: «deve ter todos tipos — para Android, .apk release e beta, mudamos
-// debug para beta; para Linux, .deb e AppImage; para Windows, .exe portátil e
-// instalável» e «não precisa baixar automaticamente, deve se clicar em
-// baixar») — 3 cartões (Android/Windows/Linux), cada um com 2 botões:
-//   Android  → APK Release (assinado) · APK Beta (testes, ex-debug)
-//   Windows  → Instalador (.exe) · Portátil (.exe)
-//   Linux    → AppImage · Pacote .deb
-// NENHUMA descarga automática: o visitante ESCOLHE e CLICA. O sistema do
-// visitante só destaca o cartão recomendado (badge, sem qualquer descarga).
-// PT: O repo GitHub é PRIVADO — os instaladores não abrem num browser sem
-//     login. Os workflows (android-build / desktop-build) publicam os
-//     ficheiros NA PRÓPRIA PLATAFORMA: partes base64 em site_settings
-//     (leitura PÚBLICA por policy), metas app_release_meta (Android release),
-//     app_beta_meta (Android beta), app_desktop_win_meta (Windows instalável),
-//     app_win_portable_meta (Windows portátil), app_desktop_lin_meta
-//     (Linux AppImage) e app_lin_deb_meta (Linux .deb). Esta página monta o
-//     binário no browser e desencadeia a descarga ao clicar.
-// EN: Public page assembling all six installer flavors from public base64
-//     parts stored in site_settings; downloads happen ONLY on click.
+// Carsai LMS — v2.115.0: página pública de DOWNLOAD com TODOS OS TIPOS
+// (dono: «deve ter todos tipos» + «não precisa baixar automaticamente, deve se
+// clicar em baixar») — 3 cartões (Android/Windows/Linux), cada um com 2 botões.
+// v2.115: os FICHEIROS saíram da base de dados (site_settings estava em 93% da
+// quota de 500 MB) e vivem nos GitHub Release Assets — o clique abre
+// /api/app-download?kind=… que faz streaming do ficheiro (sem montar nada no
+// browser). FALLBACK: metas antigas (partes base64 em site_settings) continuam
+// a funcionar pelo caminho legado abaixo, enquanto houver versões publicadas
+// pelo fluxo antigo.
+// PT: O repo GitHub é PRIVADO — o visitante nunca vê o GitHub; o servidor
+//     (token GITHUB_TOKEN na Vercel) serve o binário em streaming.
 'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
@@ -39,7 +30,18 @@ const KIND_CFG: Record<Kind, { meta: string; prefix: string; mime: string }> = {
   lin_deb: { meta: 'app_lin_deb_meta', prefix: 'app_lin_deb_part_', mime: 'application/vnd.debian.binary-package' },
 }
 
-interface Meta { version?: string; filename?: string; size?: number; parts?: number; updated_at?: string }
+interface Meta {
+  version?: string
+  filename?: string
+  size?: number
+  parts?: number
+  updated_at?: string
+  // v2.115: metas novas apontam ao GitHub Release Asset (ficheiro fora da BD)
+  tag?: string
+  asset?: string
+  asset_id?: number
+  source?: string
+}
 
 function restHeaders(): HeadersInit {
   return { apikey: ANON, Authorization: `Bearer ${ANON}`, Accept: 'application/json' }
@@ -272,10 +274,25 @@ export default function DownloadAppPage() {
     setActiveKind(kind)
     setError('')
     try {
-      if (!SUPABASE_URL || !ANON) throw new Error('plataforma não configurada')
       const s = lang.s
       const m = metas[kind]
-      if (!m?.version || !m.parts) throw new Error('nenhuma versão publicada ainda')
+      if (!m?.version) throw new Error('nenhuma versão publicada ainda')
+      // v2.115: fluxo NOVO — meta aponta ao GitHub Release Asset: o browser
+      // descarrega em NATIVO (streaming do servidor, sem JS a montar nada)
+      if (m.tag && m.asset) {
+        setProgress('')
+        const a = document.createElement('a')
+        a.href = `/api/app-download?kind=${kind}`
+        a.download = m.filename || `CarsaiLMS-v${m.version}`
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        setState('done')
+        return
+      }
+      // fallback LEGADO — metas antigas com partes base64 em site_settings
+      if (!SUPABASE_URL || !ANON) throw new Error('plataforma não configurada')
+      if (!m.parts) throw new Error('nenhuma versão publicada ainda')
       const chunks: Uint8Array[] = []
       for (let i = 1; i <= m.parts; i++) {
         setProgress(s.part.replace('{i}', String(i)).replace('{n}', String(m.parts)))
@@ -304,9 +321,14 @@ export default function DownloadAppPage() {
   }, [state, metas, lang])
 
   useEffect(() => {
-    setLang(pickLang())
-    setPlatform(detectPlatform())
     let alive = true
+    // v2.115: react-hooks v7 proíbe setState síncrono no corpo do efeito —
+    // língua/plataforma (sync, locais) entram por timeout 0
+    const t = setTimeout(() => {
+      if (!alive) return
+      setLang(pickLang())
+      setPlatform(detectPlatform())
+    }, 0)
     ;(async () => {
       try {
         const [a, b, w, wp, l, deb] = await Promise.all([
@@ -318,7 +340,7 @@ export default function DownloadAppPage() {
         setMetas({ android: a ?? undefined, android_beta: b ?? undefined, windows: w ?? undefined, win_portable: wp ?? undefined, linux: l ?? undefined, lin_deb: deb ?? undefined })
       } catch { /* cartões ficam «não disponível» */ }
     })()
-    return () => { alive = false }
+    return () => { alive = false; clearTimeout(t) }
   }, [])
 
   const s = lang.s

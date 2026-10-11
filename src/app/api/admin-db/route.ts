@@ -376,6 +376,10 @@ async function handle(req: NextRequest) {
         Object.entries(payload).filter(([k, v]) => k !== cfg.pk && known.has(k) && v !== undefined)
       )
       if (!Object.keys(clean).length) return NextResponse.json({ error: 'Sem alterações' }, { status: 400 })
+      // v2.115: site_settings não é escombreira (esteve em 93% da quota de 500 MB)
+      if (T === 'site_settings' && JSON.stringify(clean).length > 600_000) {
+        return NextResponse.json({ error: 'Valor demasiado grande para site_settings (>600 KB) — use GitHub Releases/Storage' }, { status: 413 })
+      }
       const { error } = await admin.from(T).update(clean as never).eq(cfg.pk, id)
       if (error) return NextResponse.json({ error: error.message }, { status: 400 })
       await logActivity(user.id, user.full_name, 'db.row_updated', `${T}[${cfg.pk}=${id}] campos: ${Object.keys(clean).join(', ')}`)
@@ -396,6 +400,10 @@ async function handle(req: NextRequest) {
         Object.entries(payload).filter(([k, v]) => k !== 'created_at' && k !== 'updated_at' && v !== undefined && (!known.size || known.has(k)))
       )
       if (!Object.keys(clean).length) return NextResponse.json({ error: 'Sem dados' }, { status: 400 })
+      // v2.115: site_settings não é escombreira — valores >600 KB nunca entram
+      if (T === 'site_settings' && JSON.stringify(clean).length > 600_000) {
+        return NextResponse.json({ error: 'Valor demasiado grande para site_settings (>600 KB) — use GitHub Releases/Storage' }, { status: 413 })
+      }
       const { data, error } = await admin.from(T).insert(clean as never).select().single()
       if (error) return NextResponse.json({ error: error.message }, { status: 400 })
       await logActivity(user.id, user.full_name, 'db.row_inserted', `${T}[${cfg.pk}=${String((data as Row)?.[cfg.pk] ?? '')}]`)

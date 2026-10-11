@@ -2167,6 +2167,11 @@ async function handleData(req: NextRequest) {
     }
 
     // mutações
+    // v2.115: site_settings não é escombreira (esteve em 93% da quota de 500 MB
+    // com binários base64) — valores >600 KB nunca entram por esta rota
+    if (T === 'site_settings' && payload && JSON.stringify(payload).length > 600_000) {
+      return NextResponse.json({ error: 'Valor demasiado grande para site_settings (>600 KB) — use GitHub Releases/Storage' }, { status: 413 })
+    }
     if (body.op === 'insert' && payload) {
       // v2.75: tolerante a coluna em falta na BD (repete sem ela em vez de falhar)
       const res = await tolerantWrite(T, payload, async (p) => (await client.from(T).insert(p as Record<string, unknown>).select().single()) as { error: { message: string } | null; data: unknown })

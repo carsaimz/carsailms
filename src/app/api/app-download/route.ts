@@ -1,10 +1,153 @@
-// Carsai LMS — v2.104.0: /api/app-download agora REDIRECIONA para a página
-// /download-app — o APK vive em partes base64 (site_settings, leitura pública)
-// e a página monta-o no browser do sistema (sem o limite de 4,5 MB de resposta
-// das serverless da Vercel; o APK tem ~7 MB).
+// Carsai LMS — v2.115.0: DESCARGA EM STREAMING do GitHub Release (dono:
+// «site_settings ocupa 93% da BD de 500 MB — precisamos fazer algo»).
+// ══════════════════════════════════════════════════════════════════════
+// Antes (v2.104→v2.114): os binários viviam em partes base64 DENTRO da tabela
+// site_settings (~480 MB) e a página /download-app montava o ficheiro no
+// browser. Agora: a meta (app_*_meta) guarda {tag, asset, size} e ESTA rota
+// faz proxy-streaming do release asset com o token do servidor (o repo é
+// privado — o visitante nunca vê o GitHub; a Vercel transmite o corpo sem o
+// carregar em memória). A BD fica com ~2 KB por tipo.
+//
+//   GET /api/app-download?kind=android            → ficheiro (attachment)
+//   kind: android | android_beta | windows | win_portable | linux | lin_deb
+//
+// Fallbacks: meta antiga (partes base64, sem asset) → 302 para /download-app
+// (a página monta do modo legado); sem token → 503. Rate limit simples por IP.
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: Request) {
-  const url = new URL('/download-app', req.url)
-  return Response.redirect(url.toString(), 302)
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/server-db'
+import { guard } from '@/lib/rate-limit'
+
+const REPO = 'carsaimz/carsailms'
+
+const KINDS: Record<string, { meta: string; mime: string }> = {
+  android: { meta: 'app_release_meta', mime: 'application/vnd.android.package-archive' },
+  android_beta: { meta: 'app_beta_meta', mime: 'application/vnd.android.package-archive' },
+  windows: { meta: 'app_desktop_win_meta', mime: 'application/x-msdownload' },
+  win_portable: { meta: 'app_win_portable_meta', mime: 'application/x-msdownload' },
+  linux: { meta: 'app_desktop_lin_meta', mime: 'application/octet-stream' },
+  lin_deb: { meta: 'app_lin_deb_meta', mime: 'application/vnd.debian.binary-package' },
+}
+
+interface ReleaseMeta {
+  version?: string
+  filename?: string
+  size?: number
+  tag?: string
+  asset?: string
+  asset_id?: number
+  parts?: number
+  source?: string
+}
+
+interface GhAsset {
+  id: number
+  name: string
+  size: number
+}
+
+async function ghJson(path: string, token: string): Promise<{ ok: boolean; data: unknown; status: number }> {
+  try {
+    const res = await fetch(`https://api.github.com${path}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'CarsaiLMS-Download',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
+    })
+    const data = res.status === 204 ? null : await res.json().catch(() => null)
+    return { ok: res.ok, data, status: res.status }
+  } catch {
+    return { ok: false, data: null, status: 0 }
+  }
+}
+
+/** Resolve o asset na release da tag — por asset_id guardado na meta ou por nome. */
+async function resolveAsset(tag: string, asset: string, assetId: number | null | undefined, token: string): Promise<GhAsset | null> {
+  if (assetId) {
+    const one = await ghJson(`/repos/${REPO}/releases/assets/${assetId}`, token)
+    if (one.ok && one.data && typeof one.data === 'object' && 'name' in (one.data as GhAsset)) {
+      const a = one.data as GhAsset
+      return { id: a.id, name: a.name, size: a.size }
+    }
+    // id obsoleto (release recriada) — cai para a resolução por nome
+  }
+  const rel = await ghJson(`/repos/${REPO}/releases/tags/${encodeURIComponent(tag)}`, token)
+  if (!rel.ok || !rel.data || typeof rel.data !== 'object') return null
+  const assets = ((rel.data as { assets?: GhAsset[] }).assets || [])
+  const found = assets.find((a) => a.name === asset) || assets.find((a) => a.name === asset.replace('-debug.apk', '-beta.apk'))
+  return found ? { id: found.id, name: found.name, size: found.size } : null
+}
+
+function disposition(filename: string): string {
+  const clean = filename.replace(/["\\\r\n]/g, '_')
+  return `attachment; filename="${clean}"; filename*=UTF-8''${encodeURIComponent(clean)}`
+}
+
+export async function GET(req: NextRequest) {
+  // 10/min/IP — descargas são pesadas; guard barato antes de tocar na BD
+  const limited = guard(req, 'app_download', 10, 60_000)
+  if (limited) return limited
+
+  const kind = req.nextUrl.searchParams.get('kind') || 'android'
+  const cfg = KINDS[kind]
+  if (!cfg) return Response.json({ error: 'kind inválido' }, { status: 400 })
+
+  let meta: ReleaseMeta | null = null
+  try {
+    const { data } = await db().from('site_settings').select('value').eq('key', cfg.meta).maybeSingle()
+    meta = (data?.value ?? null) as ReleaseMeta | null
+  } catch {
+    return Response.json({ error: 'base de dados indisponível' }, { status: 503 })
+  }
+
+  // Meta LEGADO (v2.104–v2.114: partes base64 em site_settings) — a página
+  // /download-app monta o ficheiro no browser (mantido como fallback)
+  if (!meta?.tag || !meta?.asset) {
+    const url = new URL('/download-app', req.url)
+    return Response.redirect(url.toString(), 302)
+  }
+
+  const token = process.env.GITHUB_TOKEN || ''
+  if (!token) return Response.json({ error: 'servidor sem GITHUB_TOKEN — descarregue em /download-app' }, { status: 503 })
+
+  const asset = await resolveAsset(meta.tag, meta.asset, meta.asset_id, token)
+  if (!asset) {
+    return Response.json(
+      { error: `asset ${meta.asset} não encontrado na release ${meta.tag} — aguarde a próxima publicação` },
+      { status: 404 },
+    )
+  }
+
+  // streaming: Accept: application/octet-stream devolve o BINÁRIO (redirect
+  // seguido automaticamente para o URL assinado) — o corpo NUNCA é carregado
+  // em memória, passa direto do GitHub para o visitante
+  let upstream: Response
+  try {
+    upstream = await fetch(`https://api.github.com/repos/${REPO}/releases/assets/${asset.id}`, {
+      headers: { Accept: 'application/octet-stream', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiLMS-Download' },
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(120_000),
+    })
+  } catch {
+    return Response.json({ error: 'falha ao contactar o GitHub' }, { status: 502 })
+  }
+  if (!upstream.ok || !upstream.body) {
+    return Response.json({ error: `GitHub devolveu ${upstream.status}` }, { status: 502 })
+  }
+
+  const filename = meta.filename || asset.name
+  const size = upstream.headers.get('content-length') || String(asset.size || meta.size || '')
+  const headers: Record<string, string> = {
+    'Content-Type': cfg.mime,
+    'Content-Disposition': disposition(filename),
+    'Cache-Control': 'no-store',
+  }
+  if (size) headers['Content-Length'] = size
+  return new Response(upstream.body, { status: 200, headers })
 }

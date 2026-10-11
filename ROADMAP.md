@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.115.0 — 2026-10-11
+- **Feito** — BD enxuta: ficheiros da app movidos para GitHub Release Assets (meta-only na BD, /api/app-download em streaming com token do servidor, guarda 600 KB nas escritas de site_settings, db-migrate para purgar as partes base64 ~480 MB); config local public/app-config.json (Firebase/Supabase públicos por design, gerado no build, arranque offline na app).
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.114.0 — 2026-10-11
 - **Feito** — CTA «baixar aplicativo» só no site (botão no herói + secção com Android/Windows/Linux → /download-app; escondido dentro das apps via isWebsite); push NATIVO FCM na app Android (plugin, registo de token com retry, tap→navegação validada, google-services.json via segredo GOOGLE_SERVICES_JSON); 3 fixes react-hooks v7 (OAuth/pagamento); limpeza de ficheiros não rastreados alheios.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

@@ -3333,3 +3333,24 @@ VERIFICAÇÃO PÓS-PUSH (Task 138):
 - desktop-build: 1º run publicou 5/6; 2º run falhou no passo de publicação (HTTP 500 transitório em AMBOS os jobs, builds OK) → re-run dos jobs falhados (rerun-failed-jobs 201) → desktop-build SUCCESS
 - /api/app-version FINAL: APK release 2.114.0 + APK beta 2.114.0 (ex-debug, nome -beta.apk) + Windows Setup 2.114.0 + Windows Portable 2.114.0 + Linux AppImage 2.114.0 + Linux .deb 2.114.0 — OS 6 TIPOS NA VERSÃO NOVA
 - / e /download-app 200
+
+---
+Task ID: 139
+Agent: Super Z (main)
+Task: v2.115.0 — BD enxuta (site_settings 93% → ~2 KB/tipo: binários → GitHub Release Assets + streaming) + configuração LOCAL da app (app-config.json)
+
+Work Log:
+- DIAGNÓSTICO (dono: «public.site_settings acabou ocupando 93% do banco de dados. Database só tem 500MB»): causa confirmada — os 6 binários da app (APK release/beta, Setup.exe, Portable, AppImage, .deb ≈ 360 MB) viviam em PARTES BASE64 dentro de site_settings (×1,33 ≈ 480 MB = a quota); os MESMOS ficheiros já existem nos GitHub Release Assets (v2.114.0: 7 assets, 360 MB) — cópias desnecessárias na BD
+- MIGRAÇÃO: ficheiros ficam NOS RELEASE ASSETS; workflows (android-build + windows-build Windows/Linux) mandam SÓ A META {version, filename, size, tag, asset} — /api/app-release-upload reescrita (modo binário → 410; auto-limpa as partes legado do tipo em cada publicação); /api/app-download reescrita em STREAMING (asset por asset_id/fallback por nome; Accept octet-stream + GITHUB_TOKEN do servidor — corpo nunca em memória; metas antigas → 302 fallback /download-app); /download-app liga o clique a /api/app-download (descarga nativa; fallback base64 mantido para metas antigas); APK debug renomeado -beta.apk ANTES do attach (release também mostra beta)
+- GUARDA 600 KB em TODAS as escritas de site_settings (PUT /api/settings, /api/admin-db update+insert, /api/data) → 413 «use GitHub Releases/Storage» — recorrência impossível
+- WORKFLOW db-migrate.yml (manual, idempotente): conta/apaga app_*_part_* via PostgREST service_role (LIKE app_%2A_part_%2A), lista chaves restantes (só NOMES — valores nunca nos logs), verifica as 6 metas; nota VACUUM (FULL, ANALYZE) para o dashboard
+- CONFIG LOCAL (dono: «arquivo para algumas configurações locais… pelo menos Firebase»): scripts/gen-app-config.mjs cozinha NEXT_PUBLIC_* em public/app-config.json (hook prebuild + build-app-export); src/lib/app-config.ts (loadLocalAppConfig, cache 1×/sessão); firebase.ts: setFirebaseLocalConfig + resolução BD → LOCAL → env; store loadSettings carrega o ficheiro; android-build injeta SUPABASE_URL/ANON + FIREBASE_* dos segredos no export (APK sai com config completa — arranca OFFLINE sem BD). SÓ valores públicos por design; segredos continuam no servidor (encriptar no cliente não esconde — a chave viaja no pacote)
+- FIX eslint: download-app useEffect com setState síncrono (react-hooks v7) → timeout 0 (padrão v2.114)
+- I18N: 2.724/0 (sem chaves novas — página de descarga usa strings inline ×8)
+- RELEASE: bump 2.115.0 (6 pontos); docs 4/4 (insert-v2115-docs.py); README ×2 (badge, App Android/self-updater/streaming + config local, segredos SUPABASE_URL/ANON+FIREBASE_*, pipeline meta-only + db-migrate, tabela workflows +db-migrate, base de dados site_settings «só leves», contagem i18n 2.724); worklog 139
+- VERIFICAÇÃO: tsc 0; eslint (9 ficheiros tocados) 0 erros; build OK; cert+invoice verdes; YAML dos 3 workflows validado + heredocs python compilados e executados com stub HTTP (payload meta-only confirmado: sem data/part/parts, tag v2.115.0)
+
+Stage Summary:
+- site_settings: ~480 MB de binários → metas de ~2 KB/tipo; descargas em streaming dos GitHub Release Assets (grátis, visitante nunca vê o GitHub); guarda 600 KB contra recorrência; db-migrate purga o legado
+- App arranca com config LOCAL (app-config.json dentro do pacote — Firebase/Supabase sem rede/BD); BD → local → env
+- v2.115.0 pronta para push (db-migrate é dispatch manual APÓS o deploy)

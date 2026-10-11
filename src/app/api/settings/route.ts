@@ -107,7 +107,18 @@ export async function PUT(req: NextRequest) {
   const admin = getAdminClient()
   if (!admin) return NextResponse.json({ error: 'Base de dados não configurada' }, { status: 503 })
   try {
+    // v2.115: site_settings NÃO é escombreira (esteve em 93% da quota de 500 MB
+    // com binários base64). Nenhuma configuração legítima passa de ~600 KB —
+    // ficheiros grandes pertencem ao GitHub Releases/Storage, nunca à BD.
+    const MAX_VALUE = 600_000
     for (const [key, value] of Object.entries(body)) {
+      const serialized = JSON.stringify(value ?? '')
+      if (serialized.length > MAX_VALUE) {
+        return NextResponse.json(
+          { error: `«${key}» demasiado grande (${Math.round(serialized.length / 1024)} KB > ${MAX_VALUE / 1024} KB) — guarde ficheiros no GitHub Releases/Storage, não na base de dados` },
+          { status: 413 },
+        )
+      }
       await admin.from('site_settings').upsert({ key, value })
     }
     return NextResponse.json({ ok: true })

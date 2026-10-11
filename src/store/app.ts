@@ -4,7 +4,8 @@
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
 import { APP_BUNDLE } from '@/lib/app-shell'
-import { setFirebaseDbConfig } from '@/lib/firebase'
+import { setFirebaseDbConfig, setFirebaseLocalConfig } from '@/lib/firebase'
+import { loadLocalAppConfig } from '@/lib/app-config'
 import { noteAdPageView } from '@/lib/ad-pacing'
 import type { MyCosmetics } from '@/lib/types'
 
@@ -205,6 +206,10 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   loadSettings: async () => {
+    // v2.115: config LOCAL (public/app-config.json, gerado no build) — a app
+    // arranca com Firebase SEM esperar pela BD (offline-friendly; resolução
+    // BD → local → env fica no firebase.ts)
+    void loadLocalAppConfig().then((c) => { if (c?.firebase) setFirebaseLocalConfig(c.firebase) })
     // v2.94.0: mesmos padrão cache+revalida do loadSession (10 min)
     // v2.108: settings também no localStorage — offline arranca com a última
     // configuração conhecida (TTL de frescura mantém-se 10 min; acima disso

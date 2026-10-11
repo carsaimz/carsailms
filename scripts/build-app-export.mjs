@@ -222,6 +222,10 @@ async function main() {
     // SEM hidratação → «app sem estilização e sem cliques». O webpack hidrata
     // correctamente no mesmo export. Força Turbopack com APP_BUNDLER=turbopack.
     const bundler = process.env.APP_BUNDLER === 'turbopack' ? ['--turbopack'] : ['--webpack']
+    // v2.115: cozinha a config LOCAL (public/app-config.json) ANTES do build —
+    // a app nativa arranca com Firebase/Supabase SEM rede e SEM BD
+    const genCfg = spawnSync('node', [path.join(ROOT, 'scripts', 'gen-app-config.mjs')], { cwd: ROOT, env, stdio: 'inherit', shell: process.platform === 'win32' })
+    if (genCfg.status !== 0) console.warn('⚠️ gen-app-config falhou — segue com o placeholder')
     const build = spawnSync('npx', ['next', 'build', ...bundler], { cwd: ROOT, env, stdio: 'inherit', shell: process.platform === 'win32' })
     if (build.status !== 0) {
       console.error('❌ next build (export) falhou')

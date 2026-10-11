@@ -130,6 +130,19 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
+        env:
+          # v2.115 (dono: «arquivo para algumas configurações locais… pelo menos
+          # Firebase») — as env PÚBLICAS por design são cozidas no bundle:
+          # scripts/gen-app-config.mjs escreve public/app-config.json (dentro do
+          # APK) e a app arranca com Firebase/Supabase SEM rede e SEM BD.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID || '' }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID || '' }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET || '' }}
+          NEXT_PUBLIC_FIREBASE_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY || '' }}
         run: node scripts/build-app-export.mjs www
 
       - name: 🔥 google-services.json (push nativo FCM) / Firebase config for native push
@@ -184,7 +197,10 @@ jobs:
           cd android && ./gradlew assembleDebug --no-daemon --stacktrace
           cd ..
           mkdir -p output
-          cp android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk"
+          # v2.115 (dono: «mudamos debug para beta») — o RENOME passa a acontecer
+          # AQUI, antes do attach: a GitHub Release também mostra -beta.apk
+          # (antes só a plataforma via o nome beta; a release ficava «-debug»)
+          mv android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-beta.apk"
 
       - name: 🔨 Build APK Release + AAB assinados / signed (Capacitor/Gradle)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
@@ -225,83 +241,73 @@ jobs:
           make_latest: true
           files: output/*
 
-      - name: 📱 Publicar APK na plataforma (atualização na app) / Publish APK to platform
+      - name: 📱 Publicar metas na plataforma / Publish release metas to platform
         if: steps.vars.outputs.attach == 'true'
         env:
           APP_GH_TOKEN: ${{ secrets.APP_GITHUB_TOKEN }}
           UPLOAD_URL: https://carsailms.vercel.app/api/app-release-upload
           APP_VERSION: ${{ steps.vars.outputs.version }}
         run: |
-          # v2.104: o repositório é PRIVADO — o APK da release não abre num browser
-          # sem login. Publicamos o APK NA PRÓPRIA PLATAFORMA (site_settings, em
-          # partes base64; leitura pública) para a verificação de atualização da
-          # app oferecer o download directo. Autenticação: token GitHub com acesso
-          # ao repo (validado pela rota contra a API do GitHub).
+          # v2.115 (dono: «site_settings ocupa 93% da BD de 500 MB») — os
+          # FICHEIROS já foram anexados à GitHub Release no passo acima (grátis,
+          # fora da BD). A plataforma recebe SÓ A META {version,filename,size,
+          # tag,asset}: /api/app-download passa a servir o asset em STREAMING
+          # com o token do servidor (repo privado — o visitante nunca vê o
+          # GitHub). A BD encolhe de ~480 MB para ~2 KB por tipo.
           if [ -z "$APP_GH_TOKEN" ]; then
-            echo "::warning::APP_GITHUB_TOKEN ausente — publicação do APK na plataforma ignorada."
+            echo "::warning::APP_GITHUB_TOKEN ausente — publicação das metas ignorada."
             exit 0
           fi
-          # v2.113 (dono: «para android, .apk release e beta, mudamos debug para
-          # beta») — publica OS DOIS: o release (kind=android) e o debug
-          # RENOMEADO para CarsaiLMS-vVER-beta.apk (kind=android_beta)
           REL=$(ls output/*-release.apk 2>/dev/null | head -1)
-          BET=$(ls output/*-debug.apk 2>/dev/null | head -1)
-          if [ -n "$BET" ]; then
-            mv "$BET" "output/CarsaiLMS-v${APP_VERSION}-beta.apk"
-            BET="output/CarsaiLMS-v${APP_VERSION}-beta.apk"
+          BET=$(ls output/*-beta.apk 2>/dev/null | head -1)
+          if [ -z "$BET" ]; then
+            OLD=$(ls output/*-debug.apk 2>/dev/null | head -1)
+            if [ -n "$OLD" ]; then mv "$OLD" "output/CarsaiLMS-v${APP_VERSION}-beta.apk"; BET="output/CarsaiLMS-v${APP_VERSION}-beta.apk"; fi
           fi
           [ -n "$REL" ] || REL="$BET"
-          if [ -z "$REL" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
+          if [ -z "$REL" ] && [ -z "$BET" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
           for pair in "android:$REL" "android_beta:$BET"; do
             KIND="${pair%%:*}"
             F="${pair#*:}"
             if [ -z "$F" ] || [ ! -f "$F" ]; then echo "::notice::sem ficheiro para kind=$KIND — salto."; continue; fi
             export KIND
-            echo "Publicando $(basename "$F") como $KIND (v$APP_VERSION) na plataforma…"
+            echo "Publicando META $(basename "$F") como $KIND (v$APP_VERSION, tag v$APP_VERSION)…"
             python3 - "$F" <<'PY'
-          import base64, json, os, sys, urllib.request
+          import json, os, sys, urllib.request
           path = sys.argv[1]
-          raw = open(path, 'rb').read()
-          b64 = base64.b64encode(raw).decode()
-          n = max(1, -(-len(b64) // 3_000_000))  # partes de ~3 MB (limite Vercel 4,5 MB/POST)
-          # v2.109: tamanho de parte MÚLTIPLO de 4 — antes, o tamanho arbitrário
-          # deixava a última parte SEM padding «=» e o browser falhava no atob
-          # («The string to be decoded is not correctly encoded»).
-          chunk = (-(-len(b64) // n) + 3) // 4 * 4
           filename = os.path.basename(path)
-          for i in range(n):
-              body = json.dumps({'kind': os.environ.get('KIND', 'android'),
-                                 'version': os.environ['APP_VERSION'], 'filename': filename,
-                                 'size': len(raw), 'part': i + 1, 'parts': n,
-                                 'data': b64[i * chunk:(i + 1) * chunk]}).encode()
-              # v2.110 fix-2: RETRY 5× com backoff — o publish pode correr
-              # enquanto o deploy-vercel troca a versão (400 do código velho /
-              # 500 no swap); o retry apanha o código novo e a parte grava.
-              req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                           headers={'Content-Type': 'application/json',
-                                                    'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                           method='POST')
-              attempt, http, out = 0, None, ''
-              while True:
-                  try:
-                      with urllib.request.urlopen(req, timeout=120) as r:
-                          http, out = r.status, r.read().decode()[:120]
-                      break
-                  except Exception as e:
-                      attempt += 1
-                      if attempt >= 5:
-                          raise
-                      print(f'parte {i + 1} falhou ({e}) — tentativa {attempt}/5, espera…')
-                      import time as _t
-                      _t.sleep(6 * attempt)
-                      req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
-                                                   headers={'Content-Type': 'application/json',
-                                                            'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
-                                                   method='POST')
-              print(f'parte {i + 1}/{n} -> HTTP {http} {out}')
-          print('APK publicado na plataforma — /api/app-version já o anuncia.')
+          body = json.dumps({'kind': os.environ.get('KIND', 'android'),
+                             'version': os.environ['APP_VERSION'], 'filename': filename,
+                             'size': os.path.getsize(path),
+                             'tag': 'v' + os.environ['APP_VERSION'],
+                             'asset': filename}).encode()
+          # RETRY 5× com backoff — o publish pode correr enquanto o deploy-vercel
+          # troca a versão; o retry apanha o código novo e a meta grava
+          req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                       headers={'Content-Type': 'application/json',
+                                                'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                       method='POST')
+          attempt, http, out = 0, None, ''
+          while True:
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      http, out = r.status, r.read().decode()[:160]
+                  break
+              except Exception as e:
+                  attempt += 1
+                  if attempt >= 5:
+                      raise
+                  print(f'meta {os.environ.get("KIND", "android")} falhou ({e}) — tentativa {attempt}/5, espera…')
+                  import time as _t
+                  _t.sleep(6 * attempt)
+                  req = urllib.request.Request(os.environ['UPLOAD_URL'], data=body,
+                                               headers={'Content-Type': 'application/json',
+                                                        'Authorization': 'Bearer ' + os.environ['APP_GH_TOKEN']},
+                                               method='POST')
+          print(f'meta {os.environ.get("KIND", "android")} -> HTTP {http} {out}')
           PY
           done
+          echo "Metas publicadas — /api/app-version anuncia v${APP_VERSION} e /api/app-download serve os assets em streaming."
 
       - name: 📤 Upload artefactos / Upload artifacts
         # v2.109.0 (hotfix 2): os artefactos são DESCARTÁVEIS (as releases mantêm
@@ -326,7 +332,7 @@ jobs:
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"
-            echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-debug.apk | APK Debug |"
+            echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-beta.apk | APK Beta (ex-debug) |"
             if [ "${{ steps.keystore.outputs.available }}" = "true" ]; then
               echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk | APK Release (assinado/signed) |"
               echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab | AAB Play Store (assinado/signed) |"
