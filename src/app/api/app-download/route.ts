@@ -112,8 +112,19 @@ export async function GET(req: NextRequest) {
     return Response.redirect(url.toString(), 302)
   }
 
-  const token = process.env.GITHUB_TOKEN || ''
-  if (!token) return Response.json({ error: 'servidor sem GITHUB_TOKEN — descarregue em /download-app' }, { status: 503 })
+  const client = db()
+  // v2.115 fix-3: token do ambiente (GITHUB_TOKEN, se existir) OU guardado na
+  // BD ('github_asset_token' — escrito pela /api/app-release-upload a cada
+  // publicação; na lista SENSITIVE, nunca sai do servidor). A Vercel não tem
+  // a env GITHUB_TOKEN — o fallback da BD é o caminho normal.
+  let token = process.env.GITHUB_TOKEN || ''
+  if (!token) {
+    try {
+      const { data } = await client.from('site_settings').select('value').eq('key', 'github_asset_token').maybeSingle()
+      token = String((data?.value as unknown as string) || '')
+    } catch { token = '' }
+  }
+  if (!token) return Response.json({ error: 'servidor sem token GitHub — publique uma versão para o registar' }, { status: 503 })
 
   const asset = await resolveAsset(meta.tag, meta.asset, meta.asset_id, token)
   if (!asset) {

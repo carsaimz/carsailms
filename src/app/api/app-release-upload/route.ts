@@ -102,6 +102,17 @@ export async function POST(req: Request) {
 
   try {
     const client = (await import('@/lib/server-db')).db()
+    // v2.115 fix-3: guarda o token validado (com acesso ao repo) na BD —
+    // /api/app-download usa-o para o streaming dos release assets. Necessário
+    // porque a Vercel NÃO tem a env GITHUB_TOKEN (o vercel-env-sync nunca
+    // chegou a correr) e não a podemos criar sem VERCEL_TOKEN. O token fica na
+    // lista SENSITIVE (nunca sai pelo GET /api/settings; a BD já guarda
+    // push_fcm_key/smtp_password no mesmo molde) e é REFRESCADO a cada
+    // publicação dos workflows (APP_GITHUB_TOKEN).
+    const tok = await client
+      .from('site_settings')
+      .upsert({ key: 'github_asset_token', value: token }, { onConflict: 'key' })
+    if (tok.error) console.warn('[app-release-upload] github_asset_token:', tok.error.message)
     const value = {
       version,
       filename,
@@ -117,9 +128,10 @@ export async function POST(req: Request) {
       .upsert({ key: cfg.meta, value }, { onConflict: 'key' })
     if (up.error) return Response.json({ error: up.error.message }, { status: 500 })
     // auto-limpeza: apaga as partes base64 LEGADO deste tipo (a BD encolhe na
-    // hora, sem workflow extra — a primeira publicação v2.115 já limpa)
-    const del = await client.from('site_settings').delete().like('key', `${cfg.part}%`)
-    const removed = !del.error ? (del.count ?? null) : null
+    // hora, sem workflow extra — a primeira publicação v2.115 já limpa);
+    // count exact → o dono vê QUANTAS partes cada tipo tinha
+    const del = await client.from('site_settings').delete({ count: 'exact' }).like('key', `${cfg.part}%`)
+    const removed = !del.error ? (del.count ?? 0) : -1
     return Response.json({ ok: true, meta: cfg.meta, asset, tag, legacy_parts_removed: removed })
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'erro' }, { status: 500 })

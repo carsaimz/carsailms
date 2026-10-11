@@ -10,6 +10,9 @@ export const dynamic = 'force-dynamic'
 const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
   // v2.19: chave de servidor FCM nunca sai do servidor
   'push_fcm_key',
+  // v2.115: token GitHub (acesso de leitura ao repo privado) usado pelo
+  // servidor para servir os release assets em streaming — nunca sai do servidor
+  'github_asset_token',
   // v2.35: chave privada VAPID (Web Push) nunca sai do servidor
   'push_vapid_private',
   // v2.97: conta de serviço FCM (HTTP v1) contém uma private_key — nunca sai do servidor
