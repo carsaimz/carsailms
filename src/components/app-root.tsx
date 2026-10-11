@@ -10,9 +10,10 @@ import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
+import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.114: registo do token FCM nativo
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
-import { deepLinkFromLocation, installDeepLinkHandler } from '@/lib/deep-links'
+import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
   Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings,
@@ -565,6 +566,46 @@ function installErrorReporter() {
  *  inicialização do router (initRouter) e o carregamento da sessão/settings —
  *  as rotas ficavam presas no home (o URL mudava, a vista não) e a sessão não
  *  carregava. Tudo restaurado aqui, com o repórter de erros da v2.35. */
+// v2.114.0: push NATIVO (FCM) — canal Android real. O FCM entrega mesmo com a
+// app fechada (o Google Play services acorda o listener; NÃO é preciso ler a
+// base de dados nem manter a app aberta). Grava o token em push_tokens
+// (provider 'fcm') — o servidor já envia por FCM HTTP v1/legacy. Se o build
+// não tiver google-services.json, o registo falha em silêncio e a app continua
+// como sempre (o push web/browser fica intacto).
+async function initNativePush(): Promise<void> {
+  try {
+    const { Capacitor } = await import('@capacitor/core')
+    if (typeof Capacitor.isNativePlatform !== 'function' || !Capacitor.isNativePlatform()) return
+    const { PushNotifications } = await import('@capacitor/push-notifications')
+    const perm = await PushNotifications.requestPermissions()
+    if (perm.receive !== 'granted') return
+    await PushNotifications.register()
+    PushNotifications.addListener('registration', (t) => {
+      // a sessão pode ainda estar a carregar — repete até 5× (3 s) em 401/5xx/rede
+      let tries = 0
+      const post = async (): Promise<void> => {
+        tries++
+        try {
+          const res = await fetch(apiUrl('/api/notifications'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
+            body: JSON.stringify({ action: 'register_push', platform: 'android', token: t.value }),
+          })
+          if ((res.status === 401 || res.status >= 500) && tries < 5) window.setTimeout(() => { void post() }, 3000)
+        } catch { if (tries < 5) window.setTimeout(() => { void post() }, 3000) }
+      }
+      void post()
+    })
+    // toque na notificação (app fechada ou aberta) → abre o link interno seguro
+    PushNotifications.addListener('pushNotificationActionPerformed', (a) => {
+      const data = (a.notification?.data || {}) as { link?: string }
+      const raw = String(data.link || '')
+      const r = raw.startsWith('/') ? parseDeepLink(`carsailms://${raw.replace(/^\/+/, '')}`) : parseDeepLink(raw)
+      if (r) useApp.getState().navigate(r, {}, { replace: false })
+    })
+  } catch { /* sem FCM (google-services.json ausente) — segue sem push nativo */ }
+}
+
 function RouterWithErrorReporter() {
   useOAuthCallback()
   useEffect(() => { installErrorReporter() }, [])
@@ -577,6 +618,10 @@ function RouterWithErrorReporter() {
     // v2.94.0: deep links carsailms:// (app nativa via @capacitor/app) +
     // fallback web ?link=carsailms%3A%2F%2F… (QR codes / protocol_handlers)
     void installDeepLinkHandler()
+    // v2.114.0: push NATIVO (FCM) na app Android — o Google acorda o listener
+    // mesmo com a app fechada (não precisa do banco nem da app aberta).
+    // Sem google-services.json o register falha e a app segue como hoje.
+    void initNativePush()
     const dl = deepLinkFromLocation()
     if (dl) useApp.getState().navigate(dl, {}, { replace: true })
     return cleanup

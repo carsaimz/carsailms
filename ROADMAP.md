@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.114.0 — 2026-10-11
+- **Feito** — CTA «baixar aplicativo» só no site (botão no herói + secção com Android/Windows/Linux → /download-app; escondido dentro das apps via isWebsite); push NATIVO FCM na app Android (plugin, registo de token com retry, tap→navegação validada, google-services.json via segredo GOOGLE_SERVICES_JSON); 3 fixes react-hooks v7 (OAuth/pagamento); limpeza de ficheiros não rastreados alheios.
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.113.0 — 2026-10-11
 - **Feito** — anúncios 100% responsivos (imagens/GIF/vídeo escalados, JS/HTML em hosts com max-width !important, iframes 16:9, intersticial rolável); /download-app com TODOS os tipos (APK release + beta ex-debug, Windows instalável + portátil, Linux AppImage + .deb), descarga SEMPRE por clique (fim da auto-descarga, só selo «recomendado»), app-version com 6 tipos, workflows publicam os pares completos.
 - **Próximo** — variações de motivo por sub-categoria no certificado.

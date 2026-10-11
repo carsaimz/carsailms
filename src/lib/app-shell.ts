@@ -47,3 +47,17 @@ export function apiUrl(path: string): string {
   if (!API_BASE) return path
   return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
 }
+
+/** v2.114.0: verdadeiro SÓ no site — falso dentro das apps (Android Capacitor,
+ *  desktop Electron). Dono: «botão para baixar o aplicativo só deve aparecer
+ *  no site» — quem já usa a app não precisa de a descarregar. No servidor
+ *  devolve true (SSR); os componentes só a mostram após o mount, para nunca
+ *  haver desvio de hidratação. */
+export function isWebsite(): boolean {
+  if (typeof window === 'undefined') return true
+  if (APP_BUNDLE) return false
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  if (typeof cap?.isNativePlatform === 'function' && cap.isNativePlatform()) return false
+  if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)) return false
+  return true
+}

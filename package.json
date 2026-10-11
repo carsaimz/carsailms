@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.113.0",
+  "version": "2.114.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
@@ -24,6 +24,7 @@
   "dependencies": {
     "@capacitor/android": "^7.6.9",
     "@capacitor/app": "^7",
+    "@capacitor/push-notifications": "^7.0.0",
     "@capacitor/core": "^7.6.9",
     "@capacitor/splash-screen": "^7.0.5",
     "@dnd-kit/core": "^6.3.1",

@@ -132,6 +132,16 @@ jobs:
       - name: 🧩 Gerar bundle completo da UI (export) / Build full UI bundle (export)
         run: node scripts/build-app-export.mjs www
 
+      - name: 🔥 google-services.json (push nativo FCM) / Firebase config for native push
+        # v2.114.0: dono cola o google-services.json do Firebase no segredo
+        # GOOGLE_SERVICES_JSON → o patch (v2.87) copia-o para android/app/ e liga
+        # o plugin gradle google-services SÓ quando o ficheiro existe. Sem
+        # segredo, o build compila igual e o push segue pelo canal web.
+        if: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+        run: |
+          printf '%s' '${{ secrets.GOOGLE_SERVICES_JSON }}' > google-services.json
+          echo "✅ google-services.json injetado do segredo — FCM nativo activo neste build"
+
       - name: Preparar plataforma Android (Capacitor) / Prepare Android platform
         env:
           # v2.110 (dono: «versão release apenas (Android)»): o patch só injeta a

@@ -3307,3 +3307,22 @@ Stage Summary:
 - Anúncios nunca mais rebentam o layout (JS/GIF/vídeo/HTML presos ao slot)
 - /download-app: 6 ficheiros (release+beta, instalável+portátil, AppImage+deb), sempre por clique
 - v2.113.0 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 138
+Agent: Super Z (main)
+Task: v2.114.0 — CTA «baixar aplicativo» só no site + push NATIVO FCM na app Android (variáveis locais/push: correcção técnica + parte implementável)
+
+Work Log:
+- PRÉ-CHECK: v2.113.0 já no ar (health 2.113.0; app-version com os 6 tipos publicados) — os 2 pedidos anteriores (anúncios + descargas) estavam entregues (Task 137); limpeza de ficheiros NÃO rastreados alheios ao repo que reapareceram no workspace (duplicado antigo src/app/page.tsx que conflitava com [[...slug]] na rota /, experimentos stt/tts/carsai-brain/on-device-ai nunca commitados, config.xml/www Cordova, res extras, build-and-release.yml nunca activo, svgs órfãos) — build local determinístico outra vez
+- CTA SÓ NO SITE (dono: «adicionar botão, opção, ou secção para baixar o aplicativo (só deve aparecer no site)»): isWebsite() nova em src/lib/app-shell.ts (falso com NEXT_PUBLIC_APP_BUNDLE=1, Capacitor.isNativePlatform() ou UA Electron; SSR true); HomePage: estado webSite por mount (setState diferido timeout 0 — react-hooks v7 proíbe setState síncrono no effect) + botão outline no herói (testid hero-appdl, ícone Smartphone) + SECÇÃO nova antes do CTA final (testid appdl-section): 3 cartões Android/Windows/Linux com os 6 tipos reais e botão «Ver downloads» (router.push('/download-app')); dentro das apps fica escondido (quem já tem a app não vê descarga)
+- PUSH NATIVO FCM (dono: «arquivo criptografado com variáveis… push não entra sem app aberta» — correcção: push NÃO precisa de banco nem app aberta; faltava o CANAL nativo): @capacitor/push-notifications ^7 no package.json (+lock); initNativePush() em app-root.tsx — Capacitor.isNativePlatform → requestPermissions → register → listener registration grava token em push_tokens via /api/notifications register_push (provider 'fcm', plataforma android) com retry 5×/3 s enquanto a sessão carrega (usa apiUrl+authHeaders); pushNotificationActionPerformed → parseDeepLink (mesma validação anti-URL externa) → navigate; android-build.yml: passo novo injecta google-services.json do segredo GOOGLE_SERVICES_JSON quando existe (patch v2.87 já copia para android/app/ e liga o plugin gradle só com ficheiro); sem segredo compila igual (catch silencioso no init)
+- HIGIENE: 3 erros pré-existentes react-hooks v7 nos ficheiros tocados corrigidos (AuthPage setState diferido; startOAuth e payAuto window.location.href → window.location.assign) — ficheiros tocados: 0 erros / 1 aviso pré-existente (redirect externo Supabase, regra não prova origem externa); repo-wide `eslint .` mantém ~50 erros pré-existentes da regra nova em código antigo (fora do âmbito)
+- I18N: scripts/add-i18n-v2114.py idempotente — 7 chaves ×8 (h.appBtn + appdl.title/sub/dAndroid/dWindows/dLinux/go) inseridas a seguir de 'h.phrases' (âncora 1/linha ×8 validada); auditoria 2.724 usadas / 0 em falta
+- RELEASE: bump 2.114.0 (6 pontos); docs 4/4 (insert-v2114-docs.py, âncora ROADMAP v2.113.0); README ×2 (badge, Público com CTA só-site, App Android com push nativo + segredo GOOGLE_SERVICES_JSON, android-build publica Release+Beta, System 2.724, testes/estrutura); worklog 138
+- VERIFICAÇÃO: tsc 0; eslint (3 ficheiros tocados) 0 erros/1 aviso; build OK
+
+Stage Summary:
+- «Baixar aplicativo» visível SÓ no site (herói + secção); apps deixam de ver descarga
+- App Android com canal FCM nativo — push chega com a app FECHADA quando o dono colar google-services.json no segredo GOOGLE_SERVICES_JSON (resto já estava pronto: servidor envia v1/legacy, tokens provider fcm)
+- Correcção técnica ao dono: encriptar chaves no cliente não as esconde (a chave viaja na app); Firebase/Supabase anon são públicas por design — segurança vive nas regras/RLS

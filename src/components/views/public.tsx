@@ -1,12 +1,13 @@
 // Carsai LMS — Páginas públicas
 'use client'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation' // v2.114: navegação interna (CTA descargas)
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
-  Code2, Palette, Briefcase, Monitor,
+  Code2, Palette, Briefcase, Monitor, Terminal,
 } from 'lucide-react'
 // v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do dono)
 import { Reveal, FloatIcon } from '@/components/lms/reveal'
@@ -15,7 +16,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
 import { LogoMarquee, LogoGrid, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
-import { APP_BUNDLE, API_BASE, setAppSession } from '@/lib/app-shell' // v2.27: app nativa
+import { APP_BUNDLE, API_BASE, setAppSession, isWebsite } from '@/lib/app-shell' // v2.27: app nativa; v2.114: isWebsite (CTA só no site)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -48,6 +49,7 @@ type CourseFull = Course & {
 export function HomePage() {
   const { t } = useI18n()
   const { navigate, profile } = useApp()
+  const router = useRouter() // v2.114: CTA «baixar aplicativo» → /download-app (rota Next real)
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
   // v2.33: últimos posts do blog abaixo dos cursos em destaque
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
@@ -57,6 +59,16 @@ export function HomePage() {
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
   // v2.106: parallax do herói — secção referenciada para o efeito de scroll
   const heroRef = useRef<HTMLElement>(null)
+  // v2.114.0: CTA «baixar aplicativo» só no SITE (dono) — após o mount para
+  // nunca divergir da hidratação (SSR assume site, app nativa/desktop oculta);
+  // setState diferido (timeout 0) — react-hooks v7 proíbe setState síncrono
+  // logo no corpo do effect (cascata de renders)
+  const [webSite, setWebSite] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setWebSite(isWebsite()), 0)
+    return () => window.clearTimeout(id)
+  }, [])
+  const goDownloads = useCallback(() => { router.push('/download-app') }, [router])
   // v2.109: texto destacado do herói troca de FONTE a cada 1/3 de segundo
   // (pedido do dono: «texto destacado no hero deve mudar de fonte a cada ⅓ de
   // segundo (todas fontes existentes na plataforma)») — roda pelas fontes
@@ -300,6 +312,13 @@ export function HomePage() {
                     {t('h.cta2')}
                   </Button>
                 )}
+                {/* v2.114.0: descarregar a app — só no site (dono) */}
+                {webSite && (
+                  <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white gap-2"
+                    onClick={goDownloads} data-testid="hero-appdl">
+                    <Smartphone className="w-4 h-4" /> {t('h.appBtn')}
+                  </Button>
+                )}
               </div>
             </Reveal>
           </div>
@@ -448,6 +467,46 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* v2.114.0: secção «baixar aplicativo» — SÓ no site (dono: «só deve
+          aparecer no site»); dentro das apps fica escondida. 3 cartões com os
+          6 tipos reais da página /download-app (release+beta, instalável+
+          portátil, AppImage+deb). */}
+      {webSite && (
+        <section className="max-w-7xl mx-auto px-4 pb-8" data-testid="appdl-section">
+          <Reveal dir="up">
+            <div className="rounded-3xl border border-border/60 bg-card p-8 md:p-10">
+              <div className="text-center">
+                <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
+                  <Smartphone className="w-4 h-4" /> {t('h.appBtn')}
+                </span>
+                <h2 className="mt-4 text-3xl md:text-4xl font-bold">{t('appdl.title')}</h2>
+                <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">{t('appdl.sub')}</p>
+              </div>
+              <div className="mt-8 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                  <span className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><Smartphone className="w-6 h-6" /></span>
+                  <h3 className="font-bold text-lg">Android</h3>
+                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dAndroid')}</p>
+                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-android">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
+                </div>
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                  <span className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center"><Monitor className="w-6 h-6" /></span>
+                  <h3 className="font-bold text-lg">Windows</h3>
+                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dWindows')}</p>
+                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-windows">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
+                </div>
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                  <span className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center"><Terminal className="w-6 h-6" /></span>
+                  <h3 className="font-bold text-lg">Linux</h3>
+                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dLinux')}</p>
+                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-linux">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </section>
+      )}
 
       {/* CTA */}
       <section className="max-w-7xl mx-auto px-4 py-16">
@@ -1649,15 +1708,20 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }, [])  
 
   // v2.20: provedores activados no Supabase + erro do callback OAuth (se existir)
+  // v2.114: setState diferido (timeout 0) — react-hooks v7 proíbe setState
+  // síncrono no corpo do effect
   useEffect(() => {
     api.authProviders().then(setOauth).catch(() => setOauth({ providers: {}, authorize_base: '' }))
-    try {
-      const saved = sessionStorage.getItem('carsai:oauth-error')
-      if (saved) {
-        setOauthError(saved === '1' ? t('au.oauthFailed') : saved)
-        sessionStorage.removeItem('carsai:oauth-error')
-      }
-    } catch { /* ignore */ }
+    const id = window.setTimeout(() => {
+      try {
+        const saved = sessionStorage.getItem('carsai:oauth-error')
+        if (saved) {
+          setOauthError(saved === '1' ? t('au.oauthFailed') : saved)
+          sessionStorage.removeItem('carsai:oauth-error')
+        }
+      } catch { /* ignore */ }
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [])  
 
   /** v2.20: inicia o fluxo OAuth do Supabase (redirect completo para o provedor).
@@ -1670,7 +1734,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       if (redirectTarget) sessionStorage.setItem('carsai:oauth-redirect', redirectTarget)
     } catch { /* ignore */ }
     if (APP_BUNDLE) { void startAppOAuth(provider, supabaseUrl); return }
-    window.location.href = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(window.location.origin + '/')}`
+    window.location.assign(`${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(window.location.origin + '/')}`)
   }
 
   /** v2.27 — OAuth na app nativa: o provedor devolve ao site com ?src=app-oauth;
@@ -2103,7 +2167,7 @@ export function PremiumPage() {
     setAutoBusy(provider)
     try {
       const r = await api.paymentsCheckout({ provider, kind: 'premium', plan, phone: '' })
-      if (r.redirect_url) { window.location.href = r.redirect_url; return }
+      if (r.redirect_url) { window.location.assign(r.redirect_url); return }
       if (r.instruction) toast.success(r.instruction)
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
   }
