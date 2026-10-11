@@ -103,6 +103,32 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         run: npm install -g vercel@latest
 
+      - name: 🔑 Sincronizar GITHUB_TOKEN na Vercel / Sync server GitHub token
+        # v2.115: /api/app-download serve os release assets em STREAMING com
+        # este token NO SERVIDOR — sem ele a descarga devolve 503. Criado aqui
+        # (antes do deploy) porque o vercel-env-sync nunca chegou a correr.
+        if: steps.check.outputs.skip == 'false'
+        env:
+          APP_GH: ${{ secrets.APP_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$APP_GH" ]; then echo "::warning::APP_GITHUB_TOKEN ausente — sync do GITHUB_TOKEN ignorado."; exit 0; fi
+          H="Authorization: Bearer $VERCEL_TOKEN"; HJ="Content-Type: application/json"
+          TEAM=""; [ -n "$VERCEL_ORG_ID" ] && TEAM="?teamId=$VERCEL_ORG_ID"
+          CODE=$(curl -s -o /tmp/env_resp.json -w "%{http_code}" -X POST -H "$H" -H "$HJ" \
+            "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env$TEAM" \
+            -d "{\"key\":\"GITHUB_TOKEN\",\"value\":\"$APP_GH\",\"type\":\"encrypted\",\"target\":[\"production\",\"preview\",\"development\"]}")
+          if [ "$CODE" = "409" ]; then
+            EID=$(curl -s -H "$H" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/env$TEAM" | python3 -c "import sys,json;key='GITHUB_TOKEN';envs=json.load(sys.stdin).get('envs',[]);print(next((e['id'] for e in envs if e['key']==key),''))")
+            if [ -n "$EID" ]; then
+              PC=$(curl -s -X PATCH -H "$H" -H "$HJ" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/env/$EID$TEAM" -d "{\"value\":\"$APP_GH\",\"target\":[\"production\",\"preview\",\"development\"]}" -o /dev/null -w "%{http_code}")
+              echo "GITHUB_TOKEN actualizado na Vercel (PATCH $PC)"
+            fi
+          elif [ "$CODE" = "200" ] || [ "$CODE" = "201" ]; then
+            echo "GITHUB_TOKEN criado na Vercel (HTTP $CODE)"
+          else
+            echo "::warning::Falha ao sincronizar GITHUB_TOKEN (HTTP $CODE)"; cat /tmp/env_resp.json || true
+          fi
+
       - name: Pull ambiente Vercel / Pull Vercel environment
         if: steps.check.outputs.skip == 'false'
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN" || true

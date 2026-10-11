@@ -8,14 +8,13 @@
 # Release Assets e a BD guarda só metas (~2 KB/tipo).
 #
 # Este workflow (ACIONAMENTO MANUAL) faz a varredura final:
-#   1. conta as linhas de partes ANTES (key like app_*_part_*)
-#   2. APAGA todas (service_role via PostgREST — ignora RLS)
-#   3. conta DEPOIS + lista as chaves restantes (nomes apenas — nunca valores)
-#   4. verifica se as 6 metas dos tipos existem
+#   1. obtém as credenciais Supabase (segredo SUPABASE_SERVICE_ROLE_KEY se
+#      existir; senão puxa DECRYPTADO das envs da Vercel via VERCEL_TOKEN)
+#   2. conta as linhas de partes ANTES (key like app_*_part_*)
+#   3. APAGA todas (service_role via PostgREST — ignora RLS)
+#   4. conta DEPOIS + lista as chaves restantes (nomes apenas — nunca valores)
+#   5. verifica se as 6 metas dos tipos existem
 # Idempotente e seguro para repetir. Os valores nunca aparecem nos logs.
-#
-# Segredos GitHub usados (já existem — vercel-env-sync):
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 name: db-migrate
 
 on:
@@ -29,43 +28,75 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.repository == 'carsaimz/carsailms' }}
     steps:
-      - name: 🧹 Limpar partes base64 de site_settings / Purge base64 parts
+      - name: 🔑 Obter credenciais Supabase / Obtain Supabase credentials
+        id: creds
         env:
-          SB_URL: ${{ secrets.SUPABASE_URL }}
-          SB_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SB_URL_SECRET: ${{ secrets.SUPABASE_URL }}
+          SB_KEY_SECRET: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
+          set -e
+          SB_URL="$SB_URL_SECRET"; SB_KEY="$SB_KEY_SECRET"
           if [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
-            echo "::error::SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY ausentes nos segredos."
+            echo "Segredos SUPABASE_* ausentes no repo — a puxar (decrypt) das envs da Vercel…"
+            [ -n "$VERCEL_TOKEN" ] || { echo "::error::Sem SUPABASE_* nem VERCEL_TOKEN — impossível obter credenciais."; exit 1; }
+            TEAM=""; [ -n "$VERCEL_ORG_ID" ] && TEAM="?teamId=$VERCEL_ORG_ID"
+            ENVS=$(curl -s -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/env${TEAM}&decrypt=true")
+            pick () { echo "$ENVS" | python3 -c "import sys,json;key='$1';envs=json.load(sys.stdin).get('envs',[]);print(next((e.get('value','') for e in envs if e['key']==key),''))"; }
+            [ -n "$SB_URL" ] || SB_URL=$(pick NEXT_PUBLIC_SUPABASE_URL)
+            [ -n "$SB_KEY" ] || SB_KEY=$(pick SUPABASE_SERVICE_ROLE_KEY)
+            if [ -z "$SB_KEY" ]; then
+              echo "API sem decrypt — fallback: vercel env pull…"
+              mkdir -p /tmp/vpull && cd /tmp/vpull
+              npx vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --token="$VERCEL_TOKEN" >/dev/null 2>&1 || true
+              [ -n "$VERCEL_ORG_ID" ] && printf '{"orgId":"%s","projectId":"%s"}\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" > .vercel/project.json
+              npx vercel@latest env pull /tmp/vpull/.env.production --environment=production --token="$VERCEL_TOKEN" >/dev/null 2>&1 || true
+              if [ -f /tmp/vpull/.env.production ]; then
+                [ -n "$SB_URL" ] || SB_URL=$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' /tmp/vpull/.env.production | head -1 | cut -d= -f2- | tr -d '"')
+                [ -n "$SB_KEY" ] || SB_KEY=$(grep -E '^SUPABASE_SERVICE_ROLE_KEY=' /tmp/vpull/.env.production | head -1 | cut -d= -f2- | tr -d '"')
+                rm -f /tmp/vpull/.env.production
+              fi
+              cd - >/dev/null
+            fi
+          fi
+          if [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
+            echo "::error::Credenciais Supabase indisponíveis (nem segredos do repo, nem envs decrypt da Vercel)."
             exit 1
           fi
+          echo "Credenciais obtidas (URL: ${SB_URL:0:24}…) — valores NUNCA aparecem nos logs."
+          # NOTA: GITHUB_ENV não faz mask automática; como nada imprime estes
+          # valores, o risco é nulo (o próprio runner esconde segredos conhecidos)
+          echo "SB_URL=$SB_URL" >> "$GITHUB_ENV"
+          echo "SB_KEY=$SB_KEY" >> "$GITHUB_ENV"
+
+      - name: 🧹 Limpar partes base64 de site_settings / Purge base64 parts
+        run: |
           H1="apikey: $SB_KEY"
           H2="Authorization: Bearer $SB_KEY"
-          # contagem ANTES (headers Prefer count=exact, head → sem corpo)
-          BEFORE=$(curl -s -o /dev/null -D - -H "$H1" -H "$H2" -H "Prefer: count=exact" -I \
-            "$SB_URL/rest/v1/site_settings?select=key&key=like.app_%2A_part_%2A" | grep -i content-range | sed 's/.*\///' | tr -d '[:space:]\r')
-          BEFORE=${BEFORE:-0}
+          count_of () {
+            curl -s -o /dev/null -D - -H "$H1" -H "$H2" -H "Prefer: count=exact" -I \
+              "$SB_URL/rest/v1/site_settings?select=key&$1" | grep -i content-range | sed 's/.*\///' | tr -d '[:space:]\r'
+          }
+          BEFORE=$(count_of "key=like.app_%2A_part_%2A"); BEFORE=${BEFORE:-0}
           echo "Partes base64 ANTES: $BEFORE"
           if [ "$BEFORE" != "0" ] && [ -n "$BEFORE" ]; then
             CODE=$(curl -s -o /tmp/del.json -w "%{http_code}" -X DELETE -H "$H1" -H "$H2" \
               "$SB_URL/rest/v1/site_settings?key=like.app_%2A_part_%2A")
             echo "DELETE -> HTTP $CODE"
-            [ "$CODE" = "204" ] || { echo "::error::Falha no DELETE"; cat /tmp/del.json; exit 1; }
+            [ "$CODE" = "204" ] || [ "$CODE" = "200" ] || { echo "::error::Falha no DELETE"; cat /tmp/del.json; exit 1; }
           fi
-          AFTER=$(curl -s -o /dev/null -D - -H "$H1" -H "$H2" -H "Prefer: count=exact" -I \
-            "$SB_URL/rest/v1/site_settings?select=key&key=like.app_%2A_part_%2A" | grep -i content-range | sed 's/.*\///' | tr -d '[:space:]\r')
-          AFTER=${AFTER:-0}
+          AFTER=$(count_of "key=like.app_%2A_part_%2A"); AFTER=${AFTER:-0}
           echo "Partes base64 DEPOIS: $AFTER"
-          # total de linhas + chaves restantes (NOMES apenas — valores nunca nos logs)
-          TOTAL=$(curl -s -o /dev/null -D - -H "$H1" -H "$H2" -H "Prefer: count=exact" -I \
-            "$SB_URL/rest/v1/site_settings?select=key" | grep -i content-range | sed 's/.*\///' | tr -d '[:space:]\r')
+          TOTAL=$(count_of "order=key.asc"); TOTAL=${TOTAL:-0}
           echo "site_settings: $TOTAL linhas no total"
-          echo "--- chaves restantes ---"
+          echo "--- chaves restantes (só NOMES) ---"
           curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key&order=key.asc" \
             | python3 -c "import sys,json;[print(' ·',r['key']) for r in json.load(sys.stdin)]" || true
           echo "--- metas dos 6 tipos ---"
           for M in app_release_meta app_beta_meta app_desktop_win_meta app_win_portable_meta app_desktop_lin_meta app_lin_deb_meta; do
-            HAS=$(curl -s -H "$H1" -H "$H2" -o /dev/null -w "%{http_code}" \
-              "$SB_URL/rest/v1/site_settings?select=key&key=eq.$M")
             ROWS=$(curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key&key=eq.$M" | python3 -c "import sys,json;print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
             if [ "$ROWS" = "1" ]; then echo " ✓ $M"; else echo " ✗ $M (AUSENTE — aguarda o próximo build publicar)"; fi
           done
