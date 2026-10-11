@@ -3326,3 +3326,10 @@ Stage Summary:
 - «Baixar aplicativo» visível SÓ no site (herói + secção); apps deixam de ver descarga
 - App Android com canal FCM nativo — push chega com a app FECHADA quando o dono colar google-services.json no segredo GOOGLE_SERVICES_JSON (resto já estava pronto: servidor envia v1/legacy, tokens provider fcm)
 - Correcção técnica ao dono: encriptar chaves no cliente não as esconde (a chave viaja na app); Firebase/Supabase anon são públicas por design — segurança vive nas regras/RLS
+
+VERIFICAÇÃO PÓS-PUSH (Task 138):
+- health 2.114.0 no ar; ci/deploy-vercel/smoke/code-analysis success
+- 1º push: android-build falhou com parse/0 jobs (run com nome=path) — causa: `if: ${{ secrets… }}` no passo novo; FIX (468188d): env + script → android-build SUCCESS
+- desktop-build: 1º run publicou 5/6; 2º run falhou no passo de publicação (HTTP 500 transitório em AMBOS os jobs, builds OK) → re-run dos jobs falhados (rerun-failed-jobs 201) → desktop-build SUCCESS
+- /api/app-version FINAL: APK release 2.114.0 + APK beta 2.114.0 (ex-debug, nome -beta.apk) + Windows Setup 2.114.0 + Windows Portable 2.114.0 + Linux AppImage 2.114.0 + Linux .deb 2.114.0 — OS 6 TIPOS NA VERSÃO NOVA
+- / e /download-app 200
