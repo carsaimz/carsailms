@@ -137,10 +137,15 @@ jobs:
         # GOOGLE_SERVICES_JSON → o patch (v2.87) copia-o para android/app/ e liga
         # o plugin gradle google-services SÓ quando o ficheiro existe. Sem
         # segredo, o build compila igual e o push segue pelo canal web.
-        if: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          printf '%s' '${{ secrets.GOOGLE_SERVICES_JSON }}' > google-services.json
-          echo "✅ google-services.json injetado do segredo — FCM nativo activo neste build"
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            echo "google-services.json injetado do segredo — FCM nativo activo neste build"
+          else
+            echo "Sem GOOGLE_SERVICES_JSON — o build segue sem FCM nativo (comportamento anterior mantido)"
+          fi
 
       - name: Preparar plataforma Android (Capacitor) / Prepare Android platform
         env:
