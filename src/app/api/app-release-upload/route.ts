@@ -28,6 +28,10 @@
 //   linux         → app_desktop_lin_meta    (AppImage)
 //   lin_deb       → app_lin_deb_meta        (.deb Debian/Ubuntu)
 export const dynamic = 'force-dynamic'
+// v2.116.2: a purga em lotes das partes legado pode demorar (o workflow espera
+// até 60 s por tentativa) — dá tempo à função
+export const maxDuration = 60
+import { purgePartsMatching } from '@/lib/settings-purge'
 
 const REPO = 'carsaimz/carsailms'
 
@@ -134,10 +138,13 @@ export async function POST(req: Request) {
     if (up.error) return Response.json({ error: up.error.message }, { status: 500 })
     // auto-limpeza: apaga as partes base64 LEGADO deste tipo (a BD encolhe na
     // hora, sem workflow extra — a primeira publicação v2.115 já limpa);
-    // count exact → o dono vê QUANTAS partes cada tipo tinha
-    const del = await client.from('site_settings').delete({ count: 'exact' }).like('key', `${cfg.part}%`)
-    const removed = !del.error ? (del.count ?? 0) : -1
-    return Response.json({ ok: true, meta: cfg.meta, asset, tag, legacy_parts_removed: removed })
+    // count exact → o dono vê QUANTAS partes cada tipo tinha.
+    // v2.116.2: em LOTES de 20 chaves — o DELETE único morria no
+    // statement_timeout (~8 s) do pooler; e com SERVICE_ROLE (RLS bloqueava o
+    // anon — legacy_parts_removed: 0 em todas as publicações até à v2.116.1).
+    const purge = await purgePartsMatching(`${cfg.part}%`)
+    if (purge.errors.length) console.warn(`[app-release-upload] purga ${cfg.part}*: ${purge.errors.join(' | ')}`)
+    return Response.json({ ok: true, meta: cfg.meta, asset, tag, legacy_parts_removed: purge.deleted })
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'erro' }, { status: 500 })
   }

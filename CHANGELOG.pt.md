@@ -1,3 +1,17 @@
+## [v2.116.2] — 2026-10-13
+
+### Correcções
+- **A purga v2.116.1 não apagou nada — porquê e o fix definitivo**: o DELETE único de ~480 MB morria em silêncio (o pooler partilhado do Supabase cancela statements longos, statement_timeout ~8 s; e a função tinha maxDuration 10 s). Nova **purga em LOTES de 20 chaves** (`src/lib/settings-purge.ts`): lista as chaves (só a coluna key — os valores TOAST nunca são lidos) e apaga em statements pequenos que cabem no timeout, com SERVICE_ROLE.
+- **Purga em SEGUNDO PLANO** (`after()` do next/server): a resposta do GET `/api/settings` nunca fica refém da purga; `maxDuration = 60` nas rotas de settings e de publicação.
+- **Estado observável**: o GET `/api/settings` devolve o header `X-Settings-Purge` (state/found/deleted/errors — só contagens, nunca valores) e cada publicação dos workflows continua a devolver `legacy_parts_removed` com números REAIS.
+- A auto-limpeza da `/api/app-release-upload` usa a mesma purga em lotes (por tipo).
+
+### Nota para o dono
+- O site cura-se sozinho nas visitas seguintes ao deploy (a 1.ª instância que receber um GET /api/settings apaga tudo em segundo plano). Atalho manual equivalente no SQL Editor do Supabase, se quiser ver o espaço libertado já: `DELETE FROM site_settings WHERE key LIKE 'app_%_part_%'; VACUUM (FULL, ANALYZE) site_settings;`
+
+### Verificação
+- tsc 0 erros; eslint (ficheiros tocados) 0 erros; build OK; auditoria i18n 2.724 usadas / 0 em falta. Sem schema novo.
+
 ## [v2.116.1] — 2026-10-13
 
 ### Correcções

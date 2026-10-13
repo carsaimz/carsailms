@@ -3422,3 +3422,22 @@ Stage Summary:
 - Purga agora REAL e automática (service-role, self-healing no GET /api/settings + publicações)
 - Dono terá de repor números/métodos de pagamento/VIP/redes em Admin → Definições (ou backup do Supabase) + VACUUM (FULL, ANALYZE) site_settings
 - v2.116.1 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 143
+Agent: Super Z (main)
+Task: v2.116.2 — purga DEFINITIVA em lotes (a v2.116.1 não apagou: statement_timeout do pooler + maxDuration 10 s)
+
+Work Log:
+- VERIFICAÇÃO PÓS-DEPLOY 2.116.1: health 2.116.1 OK, mas a sonda filtrada (like app_%part_%) AINDA devolvia app_desktop_lin_part_5 com base64 — a purga self-healing não apagou
+- DIAGNÓSTICO: o DELETE único de ~480 MB morre no statement_timeout (~8 s) do pooler partilhado do Supabase (e a função tinha maxDuration 10 s; o GET demorou 9,67 s e devolveu 200 sem apagar) — service_role CONFIRMADO a funcionar em produção (sitemap.xml lista cursos, que são lidos com getAdminClient)
+- FIX src/lib/settings-purge.ts: purgePartsMatching(pattern) — lista chaves (só key, sem TOAST) e APAGA EM LOTES DE 20 (.in) com SERVICE_ROLE; purgeLegacyParts() global com estado (idle/running/done/error + found/deleted/batches/errors) e purgeLegacyPartsOnceInBackground() (1× por instância, salta se done)
+- settings/route.ts: after() (next/server) dispara a purga em SEGUNDO PLANO (a resposta nunca fica refém), maxDuration=60, header X-Settings-Purge (estado/contagens — observável com curl, sem valores)
+- app-release-upload/route.ts: mesma purga em lotes por tipo (purgePartsMatching(`${cfg.part}%`)), legacy_parts_removed com números REAIS, maxDuration=60
+- RELEASE: bump 2.116.2 (6 pontos); README ×2 (mecanismo em lotes + atalho SQL manual); docs 4/4 (insert-v21162-docs.py, idempotente); worklog 143
+- VERIFICAÇÃO: tsc 0; eslint 0; build pendente no push; i18n 2.724/0
+
+Stage Summary:
+- Purga agora resiliente: lotes de 20 chaves nunca estouram statement_timeout; corre em segundo plano; progresso observável no header
+- Dono tem ainda o atalho manual: DELETE FROM site_settings WHERE key LIKE 'app_%_part_%'; VACUUM (FULL, ANALYZE) site_settings;
+- v2.116.2 pronta para push com builds Android/desktop automáticos

@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.116.2 — 2026-10-13
+- **Feito** — purga definitiva das partes base64 legado: DELETE em lotes de 20 chaves (o DELETE único de ~480 MB morria no statement_timeout ~8 s do pooler), segundo plano via after(), maxDuration 60, header X-Settings-Purge observável; publicações usam a mesma purga em lotes.
+- **Próximo** — escolha manual do motivo do certificado pelo admin (override por curso); repor configurações do site (números/pagamentos/VIP) em Admin → Definições.
+
 ### v2.116.1 — 2026-10-13
 - **Feito** — cura do «site_settings vazio»: purga REAL das ~480 MB de partes base64 (service_role contorna o RLS que bloqueava o DELETE anónimo — a purga da v2.115 nunca chegou à BD), cura própria no GET /api/settings, SERVICE_ROLE nas publicações, bandeira `installed` protegida do form do admin, db-migrate em modo diagnóstico (anon, só-leitura).
 - **Próximo** — escolha manual do motivo do certificado pelo admin (override por curso); repor configurações do site (números/pagamentos/VIP) em Admin → Definições.

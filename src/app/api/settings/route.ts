@@ -1,11 +1,15 @@
 // Carsai LMS — Configurações do site (site_settings)
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
+import { purgeLegacyPartsOnceInBackground, purgeStatus } from '@/lib/settings-purge'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
+// v2.116.2: a purga em lotes das ~480 MB de partes legado pode demorar —
+// dá tempo à função (a purga corre em segundo plano, via after())
+export const maxDuration = 60
 
 const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
   // v2.19: chave de servidor FCM nunca sai do servidor
@@ -76,7 +80,7 @@ async function isAdminUser() {
   return false
 }
 
-// v2.116.1 — PURGA REAL das partes base64 legado (app_*_part_*, ~480 MB).
+// v2.116.1/2 — PURGA REAL das partes base64 legado (app_*_part_*, ~480 MB).
 // ──────────────────────────────────────────────────────────────────────────
 // A «purga» da v2.115 NUNCA chegou à BD: o db-migrate falhou (sem credenciais
 // no repo) e a auto-limpeza da /api/app-release-upload usava o cliente ANON —
@@ -86,32 +90,13 @@ async function isAdminUser() {
 // rows=[ ] faziam o site mostrar SÓ os defaults («nem números, nem métodos de
 // pagamento, nem VIP…» — relato do dono) — e um Guardar no admin com o form
 // vazio sobrescreveu as configurações reais com defaults.
-// Cura: a 1.ª leitura de settings de cada instância conta as partes (count
-// head — não lê os valores TOAST, é rápido mesmo com 480 MB) e, se houver,
-// APAGA com o cliente SERVICE_ROLE (contorna RLS). Idempotente e sem custo
-// para os visitantes seguintes.
-let legacyPartsPurged = false
-async function purgeLegacyPartsOnce(): Promise<void> {
-  if (legacyPartsPurged) return
-  legacyPartsPurged = true
-  try {
-    const admin = getAdminClient()
-    if (!admin) return
-    const cnt = await admin
-      .from('site_settings')
-      .select('key', { count: 'exact', head: true })
-      .like('key', 'app_%_part_%')
-    const n = cnt.count ?? 0
-    if (n > 0) {
-      const del = await admin
-        .from('site_settings')
-        .delete({ count: 'exact' })
-        .like('key', 'app_%_part_%')
-      console.log(`[settings] purga legado v2.116.1: ${del.error ? `ERRO ${del.error.message}` : `${del.count ?? 0} partes base64 apagadas (contadas ${n})`}`)
-    }
-  } catch (e) {
-    console.warn('[settings] purga legado falhou (não bloqueia o GET):', e instanceof Error ? e.message : e)
-  }
+// v2.116.2: a purga corre em SEGUNDO PLANO (after) e em LOTES de 20 chaves —
+// o DELETE único de ~480 MB da v2.116.1 morria no statement_timeout (~8 s) do
+// pooler do Supabase. Estado observável no header X-Settings-Purge.
+async function kickPurge(): Promise<string> {
+  purgeLegacyPartsOnceInBackground()
+  const st = purgeStatus()
+  return `${st.state} found=${st.found} deleted=${st.deleted} errors=${st.errors.length}`
 }
 
 export async function GET(req: NextRequest) {
@@ -119,9 +104,11 @@ export async function GET(req: NextRequest) {
   if (limited) return limited
   try {
     const admin = await isAdminUser()
-    // v2.116.1: cura própria — apaga as partes legado ANTES do select (com a
-    // tabela gigante, o select('*') era o próprio bug: falhava em silêncio)
-    await purgeLegacyPartsOnce()
+    // v2.116.1: cura própria — apaga as partes legado (com a tabela gigante, o
+    // select('*') era o próprio bug: falhava em silêncio). v2.116.2: em
+    // SEGUNDO PLANO (after) — a resposta nunca fica refém da purga.
+    after(async () => { await kickPurge() })
+    const purgeHeader = `kicked; ${purgeStatus().state}`
     const res = await db().from('site_settings').select('key,value').then((r: any) => r)
     if (res.error) console.error('[settings] select site_settings:', res.error.message)
     const rows = (res.data || []) as { key: string; value: unknown }[]
@@ -134,11 +121,15 @@ export async function GET(req: NextRequest) {
       // remove qualquer segredo que escape por engano (defesa em profundidade)
       for (const k of Object.keys(settings)) if (/(secret|api_key|_pk$)/.test(k)) delete settings[k]
     }
-    return NextResponse.json({ settings, notConfigured: false })
+    const resp = NextResponse.json({ settings, notConfigured: false })
+    resp.headers.set('X-Settings-Purge', purgeHeader)
+    return resp
   } catch (e) {
     console.error('[settings] GET falhou:', e instanceof Error ? e.message : e)
     const notConfigured = e instanceof Error && e.message.startsWith('DB_NOT_CONFIGURED')
-    return NextResponse.json({ settings: PUBLIC_DEFAULTS, notConfigured })
+    const resp = NextResponse.json({ settings: PUBLIC_DEFAULTS, notConfigured })
+    resp.headers.set('X-Settings-Purge', `error-path; ${purgeStatus().state}`)
+    return resp
   }
 }
 
