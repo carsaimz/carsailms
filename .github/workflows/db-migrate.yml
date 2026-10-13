@@ -33,12 +33,20 @@ jobs:
         env:
           SB_URL_SECRET: ${{ secrets.SUPABASE_URL }}
           SB_KEY_SECRET: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SB_ANON_SECRET: ${{ secrets.SUPABASE_ANON_KEY }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           set -e
-          SB_URL="$SB_URL_SECRET"; SB_KEY="$SB_KEY_SECRET"
+          SB_URL="$SB_URL_SECRET"; SB_KEY="$SB_KEY_SECRET"; SB_MODE="full"
+          # v2.116: fallback de DIAGNÓSTICO — sem service_role mas com anon key,
+          # ainda dá para LISTAR as chaves (o anon lê site_settings — é como o
+          # site lê as configurações); só a APAGA de partes exige service_role.
+          if [ -z "$SB_KEY" ] && [ -n "$SB_ANON_SECRET" ]; then
+            echo "Sem SUPABASE_SERVICE_ROLE_KEY — modo DIAGNÓSTICO (anon: só leitura de nomes de chaves)."
+            SB_KEY="$SB_ANON_SECRET"; SB_MODE="diag"
+          fi
           if [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
             echo "Segredos SUPABASE_* ausentes no repo — a puxar (decrypt) das envs da Vercel…"
             [ -n "$VERCEL_TOKEN" ] || { echo "::error::Sem SUPABASE_* nem VERCEL_TOKEN — impossível obter credenciais."; exit 1; }
@@ -66,11 +74,12 @@ jobs:
             echo "::error::Credenciais Supabase indisponíveis (nem segredos do repo, nem envs decrypt da Vercel)."
             exit 1
           fi
-          echo "Credenciais obtidas (URL: ${SB_URL:0:24}…) — valores NUNCA aparecem nos logs."
+          echo "Credenciais obtidas (URL: ${SB_URL:0:24}…, modo: $SB_MODE) — valores NUNCA aparecem nos logs."
           # NOTA: GITHUB_ENV não faz mask automática; como nada imprime estes
           # valores, o risco é nulo (o próprio runner esconde segredos conhecidos)
           echo "SB_URL=$SB_URL" >> "$GITHUB_ENV"
           echo "SB_KEY=$SB_KEY" >> "$GITHUB_ENV"
+          echo "SB_MODE=$SB_MODE" >> "$GITHUB_ENV"
 
       - name: 🧹 Limpar partes base64 de site_settings / Purge base64 parts
         run: |
@@ -82,7 +91,9 @@ jobs:
           }
           BEFORE=$(count_of "key=like.app_%2A_part_%2A"); BEFORE=${BEFORE:-0}
           echo "Partes base64 ANTES: $BEFORE"
-          if [ "$BEFORE" != "0" ] && [ -n "$BEFORE" ]; then
+          if [ "$SB_MODE" = "diag" ]; then
+            echo "Modo diagnóstico (anon) — DELETE ignorado (a purga já correu na v2.115; só leitura)."
+          elif [ "$BEFORE" != "0" ] && [ -n "$BEFORE" ]; then
             CODE=$(curl -s -o /tmp/del.json -w "%{http_code}" -X DELETE -H "$H1" -H "$H2" \
               "$SB_URL/rest/v1/site_settings?key=like.app_%2A_part_%2A")
             echo "DELETE -> HTTP $CODE"
@@ -92,14 +103,20 @@ jobs:
           echo "Partes base64 DEPOIS: $AFTER"
           TOTAL=$(count_of "order=key.asc"); TOTAL=${TOTAL:-0}
           echo "site_settings: $TOTAL linhas no total"
-          echo "--- chaves restantes (só NOMES) ---"
-          curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key&order=key.asc" \
-            | python3 -c "import sys,json;[print(' ·',r['key']) for r in json.load(sys.stdin)]" || true
+          echo "--- chaves restantes (NOME + tamanho JSON em bytes, VALORES nunca) ---"
+          curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key,value&order=key.asc" \
+            | jq -r '.[] | " · \(.key) — \(.value | tojson | length) B"' 2>/dev/null || true
           echo "--- metas dos 6 tipos ---"
           for M in app_release_meta app_beta_meta app_desktop_win_meta app_win_portable_meta app_desktop_lin_meta app_lin_deb_meta; do
             ROWS=$(curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key&key=eq.$M" | python3 -c "import sys,json;print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
             if [ "$ROWS" = "1" ]; then echo " ✓ $M"; else echo " ✗ $M (AUSENTE — aguarda o próximo build publicar)"; fi
           done
-          echo "✅ Limpeza concluída — site_settings ficou só com configurações (as metas valem ~2 KB/tipo)."
+          echo "--- configurações do SITE (presente/ausente — o site lê estas) ---"
+          for C in site_name contact_phone whatsapp contact_email payment_methods prem_enabled prem_price_monthly installed; do
+            ROWS=$(curl -s -H "$H1" -H "$H2" "$SB_URL/rest/v1/site_settings?select=key&key=eq.$C" | python3 -c "import sys,json;print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
+            if [ "$ROWS" = "1" ]; then echo " ✓ $C"; else echo " ✗ $C (AUSENTE na BD — o site mostra o valor por omissão vazio)"; fi
+          done
+          echo "✅ Diagnóstico/limpeza concluídos — as chaves ✗ têm de ser repostas em Admin → Definições"
+          echo "   (ou via instalador /install), ou restauradas de um backup do Supabase, se existir."
           echo "ℹ️ Nota: o espaço FÍSICO é reutilizado pelo Postgres automaticamente; para devolver o"
           echo "   tamanho reportado no dashboard de imediato, rode no SQL Editor: VACUUM (FULL, ANALYZE) site_settings;"
