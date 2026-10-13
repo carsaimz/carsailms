@@ -23,7 +23,7 @@
     "android:patch": "node scripts/cap-android-patch.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^7.6.9",
+    "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^7",
     "@capacitor/push-notifications": "^7.0.0",
     "@capacitor/core": "^7.6.9",
