@@ -3441,3 +3441,17 @@ Stage Summary:
 - Purga agora resiliente: lotes de 20 chaves nunca estouram statement_timeout; corre em segundo plano; progresso observável no header
 - Dono tem ainda o atalho manual: DELETE FROM site_settings WHERE key LIKE 'app_%_part_%'; VACUUM (FULL, ANALYZE) site_settings;
 - v2.116.2 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 143-b (adienda)
+Agent: Super Z (main)
+Task: verificação pós-push 2.116.2 + situação dos workflows
+
+Work Log:
+- PURGA CONFIRMADA NO AR (v2.116.2): header X-Settings-Purge evoluiu kicked→running→done em ~1 min de visitas; sonda like app_%part_% devolve [] (ZERO partes); GET /api/settings passou de 9,5 s/65 chaves para 2,5 s/91 chaves (metas + token visíveis); /api/app-version 2.116.1; streaming /api/app-download 200 (content-disposition + content-length); /download-app 200
+- ACTIONS PARADAS ~10:39Z: todos os workflows do f6b3c6a (2.116.2) falharam com 0 STEPS (jobs nunca arrancaram; logs BlobNotFound) — cfbc9e7 10:16 e 554b582 10:30 SUCCESS, tudo depois falha; workflow_dispatch de teste (38386857815) falhou em segundos do mesmo jeito → assinatura de LIMITE DE UTILIZAÇÃO Actions da conta (plano free 2.000 min/mês em repo privado; builds pesados em todo push) — billing API inacessível com o token (403), mas o padrão é inequívoco
+- NÃO CRÍTICO (juízo): o deploy 2.116.2 chegou ao ar pela integração git da Vercel (health 2.116.2); binários 2.116.1 publicados e funcionais (o diff 2.116.1→2.116.2 é só servidor — routes/lib — nada no pacote da app); quando a quota repuser, o próximo push publica os binários novos
+
+Stage Summary:
+- site_settings: ~480 MB → poucos KB (partes zero; leituras rápidas; metas visíveis)
+- Falha Actions = limite de minutos da conta (dono: aguardar reposição mensal ou bilhetar); nada a corrigir no repo
