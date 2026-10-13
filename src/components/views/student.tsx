@@ -2403,8 +2403,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
-          {/* v2.104: fundo dinâmico — pontos + ícone da categoria (paridade com o PDF) */}
-          <CertCategoryBackground category={cert.category} kind="course" />
+          {/* v2.116: fundo dinâmico — pontos + ícone da SUB-CATEGORIA (paridade com o PDF) */}
+          <CertCategoryBackground category={cert.category} kind="course" course={cert.course} />
           <DocWatermark />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>

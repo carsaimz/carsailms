@@ -34,9 +34,20 @@ check(certMotifFor('Marketing Digital', 'course') === 'megaphone', 'motivo: Mark
 check(certMotifFor('Negócios', 'course') === 'briefcase', 'motivo: Negócios → maleta')
 check(certMotifFor('Design', 'course') === 'palette', 'motivo: Design → paleta')
 check(certMotifFor('Informática', 'course') === 'code', 'motivo: Informática → código (informática também casa code)')
-check(certMotifFor('Excel para Empresas', 'course') === 'monitor', 'motivo: Excel/Word → monitor')
+check(certMotifFor('Excel para Empresas', 'course') === 'sheet', 'motivo: Excel → planilha (v2.116: sub-categoria ganha ao monitor)')
 check(certMotifFor('Trilha XYZ', 'path') === 'route', 'motivo: TRILHA → rota (sempre)')
 check(certMotifFor(null, 'course') === 'laurel', 'motivo: sem categoria → louros')
+// v2.116: SUB-CATEGORIA — o TÍTULO do curso afina o motivo
+check(certMotifFor('Informática', 'course', 'Excel do Zero ao Avançado') === 'sheet', 'v2.116: Informática + «Excel…» → planilha')
+check(certMotifFor('Marketing Digital', 'course', 'Fotografia com telemóvel') === 'camera', 'v2.116: Marketing + «Fotografia…» → câmera')
+check(certMotifFor('Tecnologias', 'course', 'Criação de Websites com HTML e CSS') === 'globe', 'v2.116: + «Websites/HTML» → globo')
+check(certMotifFor('Programação', 'course', 'IA com ChatGPT para todos') === 'bot', 'v2.116: + «IA/ChatGPT» → robô')
+check(certMotifFor('Negócios', 'course', 'Finanças pessoais e orçamento') === 'money', 'v2.116: + «Finanças» → nota')
+check(certMotifFor('Educação', 'course', 'Word para professores') === 'doc', 'v2.116: + «Word» → documento')
+check(certMotifFor('Marketing Digital', 'course', 'Podcast do zero') === 'mic', 'v2.116: + «Podcast» → microfone')
+check(certMotifFor('Marketing Digital', 'course', 'Curso de Vídeo') === 'video', 'v2.116: + «Vídeo» → play')
+check(certMotifFor('Marketing Digital', 'course') === 'megaphone', 'v2.116: SEM sinal de sub-categoria mantém o motivo largo')
+check(certMotifFor('Culinária', 'course', 'Guia de bolos') === 'laurel', 'v2.116: sem correspondência → louros')
 const url1 = await buildCertificatePdfUrl({
   kind: 'course',
   serial,
@@ -118,6 +129,29 @@ check(content.includes('Nota final: 85,5%'), 'nota final presente (com vírgula 
 // v2.101: logo ACIMA do nome (logo cm y=507.28 > baseline do nome 489.28)
 check(/507\.28 cm \/ImLogo/.test(content), 'logo desenhado no topo (y=507.28)')
 check(/489\.28 Tm \(CARSAI LMS\)/.test(content), 'nome da plataforma ABAIXO do logo (y=489.28)')
+
+// ── v2.116: PDF com SUB-CATEGORIA (planilha no fundo) ──
+const urlSub = await buildCertificatePdfUrl({
+  kind: 'course',
+  serial: `${serial}-B`,
+  issuedStr: '13/10/2026',
+  student: 'Ana Machava',
+  course: 'Excel do Zero ao Avançado',
+  category: 'Informática',
+  instructor: 'Formador Exemplar Silva',
+  signatoryName: 'Direcão LMS',
+  signatoryRole: 'Diretora Pedagógica',
+  verifyUrl: `https://carsailms.vercel.app/verify/${encodeURIComponent(serial)}-B`,
+  assetBase: ASSETS,
+  lang: 'pt',
+})
+check(urlSub.startsWith('data:application/pdf;base64,'), 'v2.116: segundo PDF válido (Informática + Excel → planilha)')
+const pdfSub = Buffer.from(urlSub.slice(urlSub.indexOf(',') + 1), 'base64').toString('latin1')
+const contentSub = ([...pdfSub.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1]).filter((s) => s.includes(' Tj')).pop()) || ''
+// grelha 3×3 da planilha: rect do motivo em cx=270 (X(-13)=257, Y(-9)=188.28)
+check(contentSub.includes('257.00 188.28 26 18 re S'), 'v2.116: medalhão planilha (grelha 26×18) no lugar do ícone (cx=270)')
+check(contentSub.includes('(Excel do Zero ao Avançado)'), 'v2.116: título do curso na caixa')
+check(!contentSub.includes('carsailms.vercel.app/verify'), 'v2.116: segundo PDF também sem URL no papel')
 check(!/rg 20 /.test(content), 'sem rect da banda antiga (x=20 largura W-40)')
 check(content.includes('540 34 re f'), 'curso em caixa destacada (540×34)')
 // v2.101: SELO vectorial — roseta serrilhada (96 segmentos 'l') + visto (1 J 1 j)

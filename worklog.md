@@ -3379,3 +3379,22 @@ Stage Summary:
 - Descargas 100% GitHub Releases: o caminho base64 legado não existe nem na BD nem no código
 - Página de descarga mais simples (menos ~90 linhas); tipo não publicado → 404 claro
 - v2.115.1 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 141
+Agent: Super Z (main)
+Task: v2.116.0 — variações de motivo por sub-categoria no certificado (roadmap «Próximo»)
+
+Work Log:
+- ROADMAP (dono: «Continua com roadmap»; nota do dono sobre site_settings registada — a tabela deixou de ser escombreira na v2.115/2.115.1: 1.444 bytes/65 chaves, só metas leves lidas por rotas pontuais)
+- MAPEAMENTO (src/lib/certificate-pdf.ts): certMotifFor(category, kind, course?) — 3.º parâmetro opcional; sub-categorias testam categoria + TÍTULO do curso PRIMEIRO (11 regex afinadas), sem sinal mantém os motivos largos v2.104; trilha segue sempre ROTA; falsos positivos tratados (negócios≠ios via \bios\b; «web» solto saiu do globo p/ Programação Web manter CÓDIGO; \btexto\b p/ contexto)
+- 11 DESENHOS NOVOS no motifOps (vectorial, traço BG_ICON claro): sheet (grelha 3×3), doc (página+dobra+linhas), slides (quadro+suporte), camera (corpo+objectiva circle+prisma+flash), video (ecrã+play cheio), mic (cabeça+grelha+garra arc π..2π+haste+base), globe (círculo+2 meridianos+equador), mobile (corpo+altifalante+botão), bot (cabeça+olhos+boca+antena+orelhas), network (4 nós+ligações), money (nota+moeda+2 pontos); call site passa input.course
+- PARIDADE HTML (cert-signatures.tsx): MOTIF_ICON +11 lucide (Table/FileText/Presentation/Camera/Clapperboard/Mic/Globe/Smartphone/Bot/Network/Banknote); CertCategoryBackground aceita course; chamadores student.tsx + paths.tsx passam cert.course
+- TESTES: test-cert-pdf.mjs +11 asserts (sub-categorias + largos) + 2.º PDF de regressão (Informática+«Excel do Zero…» → grelha 26×18 da planilha em cx=270); 2 fixes durante o desenvolvimento (urlSub colidia com url2 da variante TRILHA; regex ios/web/texto)
+- RELEASE: bump 2.116.0 (6 pontos); README ×2 (badge, linha Certificados com 11 motivos + «18 no total», secção PDF); docs 4/4 (insert-v21160-docs.py, ROADMAP Próximo → escolha manual do motivo pelo admin); worklog 141
+- VERIFICAÇÃO: tsc 0; eslint 0; build OK; test-cert-pdf 100/100 (0 falhas); test-invoice-pdf verde; i18n 2.724/0
+
+Stage Summary:
+- Certificado distinto por sub-categoria: 18 motivos no total, escolhidos pelo título do curso
+- Paridade PDF↔HTML garantida pelo mesmo certMotifFor
+- v2.116.0 pronta para push com builds Android/desktop automáticos

@@ -10,8 +10,11 @@
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
 // v2.104: FUNDO DINÂMICO do fallback HTML (paridade com o PDF) — pontos suaves
 // + ícone lucide da CATEGORIA do curso (mesmo mapeamento certMotifFor do PDF).
+// v2.116: SUB-CATEGORIAS — 11 ícones novos (mesmos desenhos do PDF) e o título
+// do curso afina o motivo (CertCategoryBackground aceita `course`).
 'use client'
-import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award } from 'lucide-react'
+import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award,
+  Table, FileText, Presentation, Camera, Clapperboard, Mic, Globe, Smartphone, Bot, Network, Banknote } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { certMotifFor, type CertMotif } from '@/lib/certificate-pdf'
 
@@ -20,6 +23,10 @@ export interface CertSignatory { name: string; role_title: string }
 const MOTIF_ICON: Record<CertMotif, ComponentType<{ className?: string }>> = {
   code: Code2, monitor: Monitor, megaphone: Megaphone,
   briefcase: Briefcase, palette: Palette, route: Route, laurel: Award,
+  // v2.116: sub-categorias — paridade com os desenhos vectoriais do PDF
+  sheet: Table, doc: FileText, slides: Presentation, camera: Camera,
+  video: Clapperboard, mic: Mic, globe: Globe, mobile: Smartphone,
+  bot: Bot, network: Network, money: Banknote,
 }
 
 // v2.105: estrelinha de 4 pontas (mesma forma dos «rabiscos» do PDF)
@@ -35,8 +42,9 @@ function Sparkle({ className }: { className?: string }) {
  *  espelhado nas laterais (tudo MUITO suave — nunca atrapalha a leitura).
  *  v2.105: ícones principais um pouco MENORES (w-20 → w-16) + MAIS ícones
  *  pequenos e rabiscos espalhados por diferentes lados (pedido do dono). */
-export function CertCategoryBackground({ category, kind }: { category?: string | null; kind: 'course' | 'path' }) {
-  const Icon = MOTIF_ICON[certMotifFor(category, kind)]
+export function CertCategoryBackground({ category, kind, course }: { category?: string | null; kind: 'course' | 'path'; course?: string | null }) {
+  // v2.116: o título do curso afina o motivo por SUB-CATEGORIA (paridade PDF)
+  const Icon = MOTIF_ICON[certMotifFor(category, kind, course)]
   return (
     <>
       <div aria-hidden className="pointer-events-none absolute inset-0"

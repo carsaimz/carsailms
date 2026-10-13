@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.116.0 — 2026-10-13
+- **Feito** — variações de motivo por sub-categoria no certificado: 11 desenhos vectoriais novos (planilha, documento, apresentação, câmera, vídeo, microfone, globo, telemóvel, robô, redes, finanças) escolhidos pela categoria + TÍTULO do curso; paridade PDF ↔ HTML; testes 100/100.
+- **Próximo** — escolha manual do motivo do certificado pelo admin (override por curso).
+
 ### v2.115.1 — 2026-10-13
 - **Feito** — caminho legado base64 das descargas REMOVIDO do código: as descargas usam EXCLUSIVAMENTE os GitHub Release Assets via `/api/app-download` (streaming com token do servidor; tipo não publicado → 404); `site_settings` fica só com metas (~2 KB/tipo) — a purga dos ~480 MB foi confirmada na v2.115 (1.444 bytes / 65 chaves).
 - **Próximo** — variações de motivo por sub-categoria no certificado.

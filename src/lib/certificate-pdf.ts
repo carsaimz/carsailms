@@ -27,6 +27,12 @@
 //        e suficientemente claro para nunca atrapalhar a leitura
 //      • FÓRMULA DE ENCERRAMENTO formal (L.closing — «E, para constar aos
 //        devidos fins, se lavrou o presente certificado.»)
+// v2.116 (roadmap): VARIAÇÕES DE MOTIVO POR SUB-CATEGORIA — além da categoria
+//      larga, o TÍTULO do curso afina o ícone: Excel/planilha→tabela,
+//      Word/texto→documento, PowerPoint→apresentação, Fotografia→câmera,
+//      Vídeo→play, Áudio/podcast→microfone, Web/site→globo, Mobile/APP→
+//      telemóvel, IA/robô→bot, Redes/servidor→nós ligados, Finanças→nota.
+//      Sem sinal de sub-categoria, mantém os motivos largos da v2.104.
 // EN: Modern landscape-A4 certificate PDF: centered logo above the platform
 //     name, vector authenticity seal, thin frame with corner accents, highlighted
 //     course box, translated labels (6 Latin-script languages). Zero dependencies.
@@ -79,12 +85,30 @@ const CEO_FALLBACK = 'Carimo S. Mpinda'
 
 /** Motivo do ícone dinâmico — v2.104 (dono: «ícones dinâmicos com base do tipo
  *  de curso»). Mapeia o nome/slug da categoria para um desenho vectorial.
+ *  v2.116: SUB-CATEGORIAS — o título do curso (quando passado em `course`)
+ *  afina o motivo para 11 desenhos novos; sem sinal, mantém os motivos largos.
  *  Exportado para o fallback HTML usar o MESMO mapeamento (lucide). */
 export type CertMotif = 'code' | 'monitor' | 'megaphone' | 'briefcase' | 'palette' | 'route' | 'laurel'
-export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path'): CertMotif {
+  | 'sheet' | 'doc' | 'slides' | 'camera' | 'video' | 'mic' | 'globe' | 'mobile' | 'bot' | 'network' | 'money'
+export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path', course?: string | null): CertMotif {
   if (kind === 'path') return 'route'
-  const s = String(category || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const norm = (v: string | null | undefined) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const s = norm(category)
   if (!s) return 'laurel'
+  // v2.116: SUB-CATEGORIA — categoria + título do curso afins primeiro (mais
+  // específicos); «informatica + Excel» dá planilha, não o monitor largo
+  const both = `${s} ${norm(course)}`
+  if (/(excel|planilha|spreadsheet|folha de calculo|base de dados|dados\b)/.test(both)) return 'sheet'
+  if (/(word|processador|documento|redac|\btexto\b)/.test(both)) return 'doc'
+  if (/(powerpoint|apresenta|slide|pitch)/.test(both)) return 'slides'
+  if (/(fotograf|camera|photo|imagem)/.test(both)) return 'camera'
+  if (/(video|filme|cinema|premiere|edicao de video|youtube)/.test(both)) return 'video'
+  if (/(audio|podcast|microf|musica|radio|sonor|som\b)/.test(both)) return 'mic'
+  if (/(site|internet|html|css|landing|seo|blog)/.test(both)) return 'globe'
+  if (/(mobile|aplicativ|android|\bios\b|flutter|telemovel)/.test(both)) return 'mobile'
+  if (/(inteligencia artificial|chatgpt|machine learn|\bia\b|robo|automacao|prompt)/.test(both)) return 'bot'
+  if (/(rede|network|servidor|sistem|infraestrutura|nuvem|cloud|seguranca)/.test(both)) return 'network'
+  if (/(financ|contabil|invest|econom|fatura|imposto|salario|orcamento|dinheiro)/.test(both)) return 'money'
   if (/(cod|program|dev|softwar|web|comput|inform|produt|office|dados|data)/.test(s)) return 'code'
   if (/(marketing|mega|vend|public|trafego|social|comunic)/.test(s)) return 'megaphone'
   if (/(negoci|business|empreend|gesta|financ|contabil|econom)/.test(s)) return 'briefcase'
@@ -183,6 +207,79 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
       line(15, 9, 15, 15, 1); ops.push(`${BG_ICON} rg ${X(15)} ${Y(15)} 6 3.6 re f`)
       break
     }
+    // ── v2.116: SUB-CATEGORIAS (11 desenhos novos, mesmo estilo/traço claro) ──
+    case 'sheet': { // planilha/base de dados: grelha 3×3
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      line(-13, 3, 13, 3, 0.9); line(-13, -3, 13, -3, 0.9)
+      line(-4.3, -9, -4.3, 9, 0.9); line(4.3, -9, 4.3, 9, 0.9)
+      break
+    }
+    case 'doc': { // documento/processador: página + dobra + linhas de texto
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-9)} ${Y(-12)} ${18} ${24} re S`)
+      line(-5, -6, 5, -6, 0.9); line(-5, 0, 5, 0, 0.9); line(-5, 6, 2, 6, 0.9)
+      ops.push(`${BG_ICON} RG 1 w ${X(5)} ${Y(-12)} m ${X(9)} ${Y(-8)} l S`)
+      break
+    }
+    case 'slides': { // apresentação: quadro + suporte
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-10)} ${26} ${15} re S`)
+      line(0, 5, 0, 10, 1.1); line(-6, 13, 6, 13, 1.1)
+      line(-6, 13, 0, 10, 0.9); line(6, 13, 0, 10, 0.9)
+      line(-8, -5, 2, -5, 0.9); line(-8, 0, 5, 0, 0.9)
+      break
+    }
+    case 'camera': { // fotografia: corpo + objectiva + prisma + flash
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-6)} ${Y(-11)} ${12} ${3} re S`)
+      circle(4.5, 1.1, BG_ICON)
+      dotFill(10, -4, 1.8)
+      break
+    }
+    case 'video': { // vídeo: ecrã + play
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      ops.push(`${BG_ICON} rg ${X(-3)} ${Y(-4)} m ${X(5)} ${Y(0)} l ${X(-3)} ${Y(4)} l h f`)
+      break
+    }
+    case 'mic': { // áudio/podcast: microfone com garra + haste + base
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-4)} ${Y(-13)} ${8} ${9} re S`)
+      line(-2, -10, 2, -10, 0.7); line(-2, -7, 2, -7, 0.7)
+      arc(0, 3, 4, Math.PI, 2 * Math.PI, 1.1)
+      line(0, 1, 0, 9, 1.1); line(-5, 9, 5, 9, 1.1)
+      break
+    }
+    case 'globe': { // web/internet: globo com meridiano + equador
+      circle(11, 1.1, BG_ICON)
+      arc(0, 0, 5, -Math.PI / 2, Math.PI / 2, 0.9)
+      arc(0, 0, 5, Math.PI / 2, Math.PI * 1.5, 0.9)
+      line(-11, 0, 11, 0, 0.9)
+      break
+    }
+    case 'mobile': { // telemóvel/aplicativos: corpo + altifalante + botão
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-8)} ${Y(-13)} ${16} ${26} re S`)
+      line(-3, -9, 3, -9, 0.8)
+      dotFill(0, 9, 2)
+      break
+    }
+    case 'bot': { // IA/robôs: cabeça + olhos + antena + orelhas
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-11)} ${Y(-5)} ${22} ${14} re S`)
+      dotFill(-4.5, 2, 2.2); dotFill(4.5, 2, 2.2)
+      line(-4, 6, 4, 6, 0.9)
+      line(0, -5, 0, -10, 1.1); dotFill(0, -11.5, 1.8)
+      line(-11, 4, -14, 4, 1); line(11, 4, 14, 4, 1)
+      break
+    }
+    case 'network': { // redes/servidores: nós ligados ao centro
+      dotFill(0, 0, 2.4)
+      dotFill(-11, -9, 3); dotFill(11, -9, 3); dotFill(0, 11, 3)
+      line(-11, -9, 0, 0, 0.9); line(11, -9, 0, 0, 0.9); line(0, 11, 0, 0, 0.9)
+      line(-11, -9, 11, -9, 0.7)
+      break
+    }
+    case 'money': { // finanças: nota + moeda central
+      ops.push(`${BG_ICON} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
+      circle(4.5, 1, BG_ICON)
+      dotFill(-9, 0, 1.6); dotFill(9, 0, 1.6)
+      break
+    }
     default: { // laurel: ramos + estrela
       arc(-9, 0, 9, Math.PI * 0.75, Math.PI * 1.45, 1.1)
       arc(9, 0, 9, Math.PI * 1.55, Math.PI * 2.25, 1.1)
@@ -268,7 +365,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   //    dinâmicos com base do tipo de curso, etc.)»): grelha de pontos +
   //    guilhoché lateral + medalhões com o ícone da categoria. Tudo MUITO
   //    claro (tons BG_*) — embelez sem nunca atrapalhar a leitura ──
-  const motif = certMotifFor(input.category, input.kind)
+  const motif = certMotifFor(input.category, input.kind, input.course)
   // 1) grelha de pontos (1pt, passo 26) — só nas bandas superior/inferior
   //    laterais (x<250 ou x>W-250) para não texturizar atrás do texto central
   for (let gx = 44; gx <= W - 44; gx += 26) {

@@ -860,8 +860,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
-          {/* v2.104: fundo dinâmico — pontos + ícone de ROTA (trilha), paridade com o PDF */}
-          <CertCategoryBackground category={cert.category} kind="path" />
+          {/* v2.116: fundo dinâmico — trilha mantém o motivo ROTA (paridade com o PDF) */}
+          <CertCategoryBackground category={cert.category} kind="path" course={cert.course} />
           <DocWatermark />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
