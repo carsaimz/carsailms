@@ -3398,3 +3398,27 @@ Stage Summary:
 - Certificado distinto por sub-categoria: 18 motivos no total, escolhidos pelo título do curso
 - Paridade PDF↔HTML garantida pelo mesmo certMotifFor
 - v2.116.0 pronta para push com builds Android/desktop automáticos
+
+---
+Task ID: 142
+Agent: Super Z (main)
+Task: v2.116.1 — cura do «site_settings nem é carregado no site» (dono: números/métodos de pagamento/VIP vazios) + continuação do roadmap (2.116.0 já entregue)
+
+Work Log:
+- DIAGNÓSTICO COMPLETO (relato do dono: «site_settings nem é carregado no site, todo lugar onde teria dados dessa tabela está vazia. Nem números, nem métodos de pagamento, nem VIP»):
+  1. /api/settings devolvia EXACTAMENTE os 65 PUBLIC_DEFAULTS (zero linhas da BD na resposta) enquanto /api/app-version (leituras filtradas .eq) devolvia as metas reais v2.116.0 publicadas hoje
+  2. Pista decisiva nos logs do android-build de hoje: legacy_parts_removed: 0 em TODAS as publicações — a auto-limpeza da app-release-upload usava o cliente ANON e o RLS bloqueia DELETE anónimo (0 linhas, sem erro)
+  3. A purga «v2.115» nunca chegou à BD: db-migrate falhou sempre (sem SUPABASE_SERVICE_ROLE_KEY nem VERCEL_TOKEN nos segredos do repo — corrida 38123946332 + 38381540330)
+  4. A tabela continuava com ~480 MB de partes base64 → select('*') do GET settings falhava/estourava em silêncio → rows=[] → site só com defaults
+  5. Inventário por leituras filtradas (/api/data eq/in — payload pequeno): as 65 linhas EXISTEM mas com VALORES DEFAULT — contact_phone/whatsapp '', payment_methods [], prem_enabled false, installed false, redes sociais/fb_* vazios → um Guardar no Admin → Definições com o form vazio (que só mostrava defaults) sobrescreveu a configuração real; os valores originais só são recuperáveis de backup Supabase (se existir)
+- FIX v2.116.1: settings/route.ts — purgeLegacyPartsOnce() no GET (1× por instância: count head de app_%_part_% — não lê TOAST, rápido — e DELETE via getAdminClient() SERVICE_ROLE que contorna RLS; site cura-se sozinho na 1.ª visita), select('key,value') + console.error nos erros (fim do silêncio), PUT ignora `installed` (bandeira do instalador nunca mais rebentada pelo form)
+- FIX: app-release-upload/route.ts — getAdminClient() ?? db() (publicações com SERVICE_ROLE: upserts + limpeza REAL, legacy_parts_removed passa a reportar números verdadeiros)
+- db-migrate.yml: modo DIAGNÓSTICO com anon key (sem service_role no repo corre só-leitura: lista chaves + tamanhos via jq, verifica 6 metas + configurações do site; DELETE ignorado em modo diag) — corrida 38382262511 confirmou anon Ausente nos segredos, mas o fluxo e o YAML ficaram prontos para quando houver credenciais
+- RELEASE: bump 2.116.1 (6 pontos); README ×2 (tabela do workflow → «diagnóstico», passos 1/3/4 do pipeline com a purga real self-healing); docs 4/4 (insert-v21161-docs.py, idempotente); worklog 142
+- VERIFICAÇÃO: tsc 0; eslint 0; build OK; i18n 2.724/0 (mensagens de servidor, sem chaves novas)
+
+Stage Summary:
+- Causa raiz da página de configurações vazia: RLS a bloquear o DELETE anónimo → tabela nunca purgada → leituras completas falhavam em silêncio → Guardar do admin com defaults sobrescreveu a configuração real
+- Purga agora REAL e automática (service-role, self-healing no GET /api/settings + publicações)
+- Dono terá de repor números/métodos de pagamento/VIP/redes em Admin → Definições (ou backup do Supabase) + VACUUM (FULL, ANALYZE) site_settings
+- v2.116.1 pronta para push com builds Android/desktop automáticos

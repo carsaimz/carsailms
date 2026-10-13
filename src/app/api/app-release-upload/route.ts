@@ -101,7 +101,12 @@ export async function POST(req: Request) {
   const assetId = Number(body.asset_id) || null
 
   try {
-    const client = (await import('@/lib/server-db')).db()
+    // v2.116.1: SERVICE_ROLE em vez do cliente anon — o RLS bloqueia DELETE
+    // anónimo e a auto-limpeza da v2.115 nunca apagou NADA (legacy_parts_removed:
+    // 0 em todas as publicações). Com service_role a purga é REAL; se a env
+    // SUPABASE_SERVICE_ROLE_KEY faltar, mantém-se o anon (comportamento antigo).
+    const mod = await import('@/lib/server-db')
+    const client = mod.getAdminClient() ?? mod.db()
     // v2.115 fix-3: guarda o token validado (com acesso ao repo) na BD —
     // /api/app-download usa-o para o streaming dos release assets. Necessário
     // porque a Vercel NÃO tem a env GITHUB_TOKEN (o vercel-env-sync nunca

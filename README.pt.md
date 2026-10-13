@@ -92,7 +92,7 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 | `android-keystore` | — | Gera a keystore de assinatura (sem keytool local) | manual |
 | `release` | — | Nova versão: bump + tag + GitHub Release | manual (input `x.y.z`) |
 | `supabase-deploy` | — | Aplica `supabase/schema.sql` à base de dados | manual (confirmar YES) |
-| `db-migrate` | — | 🧹 **Limpeza da base de dados** — purga as linhas legado `app_*_part_*` (base64) de `site_settings` (~480 MB de binários movidos para as GitHub Releases na v2.115) + verifica as 6 metas de release | manual (idempotente) |
+| `db-migrate` | — | 🧹 **Diagnóstico da base de dados** — lista as chaves + tamanhos de `site_settings` (nunca valores), verifica as 6 metas de release e as configurações do site; corre mesmo sem service-role (modo anónimo só-leitura). A purga em si é agora AUTOMÁTICA: o GET `/api/settings` cura-se sozinho (v2.116.1) | manual (idempotente) |
 | `code-analysis` | — | 🤖 **CarsaiBot** — análise de código com relatório no PR | PRs, push, semanal |
 | `pr-management` | — | Etiquetas automáticas, tamanho, boas-vindas, detecção de conflitos | PRs |
 | `contributors` | — | Gera `CONTRIBUTORS.md` a partir do histórico git | push main, mensal |
@@ -103,7 +103,7 @@ Todo o ciclo de vida do projecto corre na nuvem da GitHub. Não precisa do seu c
 
 1. Bump de versão (`node scripts/bump-version.mjs x.y.z` — actualiza 6 ficheiros: `package.json`, `capacitor.config.ts`, `desktop/package.json`, `/api/health`, header-footer, `src/lib/version.ts`) + docs + push;
 2. `deploy-vercel` publica a web em produção; o `smoke` valida logo a seguir; `/api/health` devolve a versão em produção;
-3. `android-build` corre em **todo push**, constrói os APKs Release + Beta e publica-os na plataforma → a app oferece a actualização sozinha; o `windows-build` (desktop Windows + Linux) também corre em **todo push** e publica os instaladores para a /download-app.
+3. `android-build` corre em **todo push**, constrói os APKs Release + Beta e publica-os na plataforma → a app oferece a actualização sozinha; o `windows-build` (desktop Windows + Linux) também corre em **todo push** e publica os instaladores para a /download-app. **v2.116.1: as publicações correm com o cliente SERVICE-ROLE** — o DELETE anónimo era bloqueado em silêncio pelo RLS (`legacy_parts_removed: 0` em todas as publicações), portanto a purga das partes legado agora acontece de verdade; o GET `/api/settings` também se cura sozinho (conta `app_%_part_%` e apaga via service-role antes de ler).
 
 ### 🔑 Segredos necessários (Settings → Secrets → Actions)
 
@@ -123,10 +123,10 @@ O APK embute a **UI COMPLETA da plataforma** (export estático, `scripts/build-a
 
 **A app actualiza-se sozinha** (sem Play Store, sem login GitHub):
 
-1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica as versões release e beta**): os binários são anexados à **GitHub Release `v X.Y.Z`** (grátis, fora da base de dados — v2.115) e a `/api/app-release-upload` recebe **SÓ A META** `{version, filename, size, tag, asset}` (Bearer token validado contra a API da GitHub) → `app_release_meta` em `site_settings` (~2 KB por tipo); o modo binário antigo (partes base64) está **extinto** (HTTP 410) e cada publicação apaga as partes legado desse tipo;
+1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica as versões release e beta**): os binários são anexados à **GitHub Release `v X.Y.Z`** (grátis, fora da base de dados — v2.115) e a `/api/app-release-upload` recebe **SÓ A META** `{version, filename, size, tag, asset}` (Bearer token validado contra a API da GitHub) → `app_release_meta` em `site_settings` (~2 KB por tipo); o modo binário antigo (partes base64) está **extinto** (HTTP 410) e cada publicação apaga as partes legado desse tipo (apagões REAIS desde a v2.116.1 — o service-role contorna o RLS que bloqueava o cliente anónimo);
 2. A app verifica `/api/app-version` (lê a base de dados — zero GitHub, zero rate limits) e oferece **«Baixar atualização»** nas Configurações;
 3. `/download-app` (página pública) liga a `/api/app-download?kind=…`, que **serve o ficheiro em STREAMING do release asset** com um token GitHub do servidor (env `GITHUB_TOKEN` ou o registado na BD pela rota de publicação — chave `github_asset_token`, sempre na lista SENSITIVE; repo privado — o visitante nunca vê o GitHub; o corpo nunca é carregado em memória). **v2.115.1: as descargas usam EXCLUSIVAMENTE as GitHub Releases** — o caminho legado de montar base64 no browser saiu do código (a BD guarda só a meta, ~2 KB/tipo; tipo não publicado → 404 limpo);
-4. Limpeza pontual: Actions → `db-migrate` purga as linhas `app_*_part_*` restantes — antes da v2.115 os binários base64 enchiam ~93% da quota de 500 MB da base de dados (para o dashboard mostrar o tamanho reduzido de imediato, rode `VACUUM (FULL, ANALYZE) site_settings;` no SQL Editor).
+4. Limpeza legado (v2.116.1): a purga das linhas `app_*_part_*` restantes é **automática e cura-se sozinha** — o primeiro GET `/api/settings` de cada instância do servidor conta as partes e apaga-as com o cliente service-role (a purga da v2.115 nunca chegou à BD: o db-migrate não tinha credenciais e o DELETE anónimo era bloqueado pelo RLS, o que mantinha a tabela com ~480 MB, fazia as leituras completas falhar em silêncio e a página de configurações mostrar defaults vazios). Para o dashboard do Supabase mostrar o espaço libertado de imediato, rode `VACUUM (FULL, ANALYZE) site_settings;` no SQL Editor.
 
 - Localmente (opcional): `npx cap add android` → `npx cap open android` (ver `capacitor.config.ts`).
 

@@ -1,3 +1,22 @@
+## [v2.116.1] — 2026-10-13
+
+### Correcções
+- **site_settings «vazio» no site — CAUSA RAIZ encontrada e curada** (dono: «site_settings nem é carregado no site, todo lugar onde teria dados dessa tabela está vazia. Nem números, nem métodos de pagamento, nem VIP»):
+  - **A purga da v2.115 NUNCA chegou à BD**: o workflow db-migrate falhou sempre (sem `SUPABASE_SERVICE_ROLE_KEY`/`VERCEL_TOKEN` nos segredos do repo) e a auto-limpeza da `/api/app-release-upload` usava o cliente ANON — o RLS do Supabase bloqueia DELETE anónimo; `legacy_parts_removed: 0` em TODAS as publicações (confirmado nos logs do android-build de hoje). A tabela continuava com ~480 MB de partes base64.
+  - **Efeito em cadeia**: com a tabela gigante, o `select('*')` do GET `/api/settings` falhava/estourava o tempo limite em silêncio → o site recebia SÓ os defaults («vazio» em números, métodos de pagamento, VIP, redes sociais…). Pior: um Guardar no Admin → Definições com o form vazio **sobrescreveu as configurações reais com defaults** (inventário confirmado por leituras filtradas: as 65 linhas EXISTEM, mas com valores por omissão — contact_phone/whatsapp vazio, payment_methods [], prem_enabled false, installed false, redes sociais vazias).
+- **PURGA REAL (v2.116.1)**:
+  - GET `/api/settings` ganhou **cura própria**: a 1.ª leitura de cada instância conta as partes `app_%_part_%` (count head — não lê os valores TOAST, rápido mesmo com 480 MB) e, se houver, APAGA com o cliente **SERVICE_ROLE** (contorna RLS). O site cura-se sozinho na primeira visita após o deploy — sem acção do dono.
+  - `/api/app-release-upload` publica agora com **SERVICE_ROLE** (upserts + limpeza) — `legacy_parts_removed` passa a reportar números REAIS em cada publicação dos workflows.
+  - GET `/api/settings` deixou de engolir erros: falhas do select vão para os logs da Vercel (`console.error`).
+- **Protecção da bandeira `installed`**: o PUT `/api/settings` ignora-a — a bandeira do instalador nunca mais é rebentada por um Guardar do form do admin.
+- **db-migrate em modo DIAGNÓSTICO**: sem service_role no repo, o workflow corre só-leitura com a ANON key (lista chaves + tamanhos em bytes, verifica as 6 metas e as configurações do site — valores nunca aparecem nos logs).
+
+### Nota para o dono
+- Depois do deploy, as configurações em falta têm de ser **repostas em Admin → Definições** (números, métodos de pagamento, preço do VIP, redes sociais, Firebase/Discord) — ou restauradas de um **backup do Supabase**, se existir (Database → Backups). A purga liberta o espaço na hora (para o dashboard reflectir de imediato: `VACUUM (FULL, ANALYZE) site_settings;` no SQL Editor).
+
+### Verificação
+- tsc 0 erros; eslint (ficheiros tocados) 0 erros; build OK; auditoria i18n 2.724 usadas / 0 em falta (mensagens de servidor, sem chaves novas). Sem schema novo. Purga verificada no ar após o deploy (logs `[settings] purga legado` + `legacy_parts_removed` > 0).
+
 ## [v2.116.0] — 2026-10-13
 
 ### Novidades

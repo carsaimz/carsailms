@@ -76,13 +76,54 @@ async function isAdminUser() {
   return false
 }
 
+// v2.116.1 — PURGA REAL das partes base64 legado (app_*_part_*, ~480 MB).
+// ──────────────────────────────────────────────────────────────────────────
+// A «purga» da v2.115 NUNCA chegou à BD: o db-migrate falhou (sem credenciais
+// no repo) e a auto-limpeza da /api/app-release-upload usava o cliente ANON —
+// o RLS do Supabase bloqueia DELETE anónimo (legacy_parts_removed: 0 em TODAS
+// as publicações — confirmado nos logs do android-build). Com a tabela ainda
+// gigante, o select('*') deste GET falhava/estourava o tempo limite e as
+// rows=[ ] faziam o site mostrar SÓ os defaults («nem números, nem métodos de
+// pagamento, nem VIP…» — relato do dono) — e um Guardar no admin com o form
+// vazio sobrescreveu as configurações reais com defaults.
+// Cura: a 1.ª leitura de settings de cada instância conta as partes (count
+// head — não lê os valores TOAST, é rápido mesmo com 480 MB) e, se houver,
+// APAGA com o cliente SERVICE_ROLE (contorna RLS). Idempotente e sem custo
+// para os visitantes seguintes.
+let legacyPartsPurged = false
+async function purgeLegacyPartsOnce(): Promise<void> {
+  if (legacyPartsPurged) return
+  legacyPartsPurged = true
+  try {
+    const admin = getAdminClient()
+    if (!admin) return
+    const cnt = await admin
+      .from('site_settings')
+      .select('key', { count: 'exact', head: true })
+      .like('key', 'app_%_part_%')
+    const n = cnt.count ?? 0
+    if (n > 0) {
+      const del = await admin
+        .from('site_settings')
+        .delete({ count: 'exact' })
+        .like('key', 'app_%_part_%')
+      console.log(`[settings] purga legado v2.116.1: ${del.error ? `ERRO ${del.error.message}` : `${del.count ?? 0} partes base64 apagadas (contadas ${n})`}`)
+    }
+  } catch (e) {
+    console.warn('[settings] purga legado falhou (não bloqueia o GET):', e instanceof Error ? e.message : e)
+  }
+}
+
 export async function GET(req: NextRequest) {
   const limited = guard(req, 'settings', 120, 60_000)
   if (limited) return limited
   try {
     const admin = await isAdminUser()
-     
-    const res = await db().from('site_settings').select('*').then((r: any) => r)
+    // v2.116.1: cura própria — apaga as partes legado ANTES do select (com a
+    // tabela gigante, o select('*') era o próprio bug: falhava em silêncio)
+    await purgeLegacyPartsOnce()
+    const res = await db().from('site_settings').select('key,value').then((r: any) => r)
+    if (res.error) console.error('[settings] select site_settings:', res.error.message)
     const rows = (res.data || []) as { key: string; value: unknown }[]
     const settings: Record<string, unknown> = { ...PUBLIC_DEFAULTS }
     for (const row of rows) {
@@ -95,6 +136,7 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json({ settings, notConfigured: false })
   } catch (e) {
+    console.error('[settings] GET falhou:', e instanceof Error ? e.message : e)
     const notConfigured = e instanceof Error && e.message.startsWith('DB_NOT_CONFIGURED')
     return NextResponse.json({ settings: PUBLIC_DEFAULTS, notConfigured })
   }
@@ -115,6 +157,9 @@ export async function PUT(req: NextRequest) {
     // ficheiros grandes pertencem ao GitHub Releases/Storage, nunca à BD.
     const MAX_VALUE = 600_000
     for (const [key, value] of Object.entries(body)) {
+      // v2.116.1: `installed` é BANDEIRA DO INSTALADOR — o form do admin nunca
+      // a escreve (um Guardar com o form vazio chegou a rebentar com ela).
+      if (key === 'installed') continue
       const serialized = JSON.stringify(value ?? '')
       if (serialized.length > MAX_VALUE) {
         return NextResponse.json(
