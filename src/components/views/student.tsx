@@ -2271,7 +2271,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
   // quando o opt-in do formador (courses.show_grades_on_verify) está activo
   // v2.100: + formador e direção (assinaturas) · v2.104: + categoria (ícone do fundo)
-  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; category?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>(null)
+  const [cert, setCert] = useState<{ serial: string; issued_at: string; student: string; course: string; category?: string | null; certificate_motif?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -2291,7 +2291,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     let alive = true
-    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; category?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>('verify_certificate', { serial }).then((r) => {
+    api.view<{ serial: string; issued_at: string; student: string; course: string; kind: string; category?: string | null; certificate_motif?: string | null; workload?: number | null; final_grade?: number | null; instructor?: string | null; signatory?: CertSignatory | null } | null>('verify_certificate', { serial }).then((r) => {
       if (!alive) return
       if (r.data && r.data.kind === 'course') setCert(r.data)
       else setNotFound(true)
@@ -2316,7 +2316,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         const origin = window.location.origin
         const url = await buildCertPdfFromData({
           serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-          kind: 'course', category: cert.category ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+          kind: 'course', category: cert.category ?? null, certificate_motif: cert.certificate_motif ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
           instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
         }, origin, '', docLang)
         if (alive) setPdfUrl(url)
@@ -2348,7 +2348,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
       const origin = window.location.origin
       const url = await buildCertPdfFromData({
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-        kind: 'course', category: cert.category ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+        kind: 'course', category: cert.category ?? null, certificate_motif: cert.certificate_motif ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
         instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
       }, origin, '', chosen)
       if (canEmbedPdf()) setPdfUrl(url)
@@ -2404,7 +2404,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         </div>
         <div className="relative">
           {/* v2.116: fundo dinâmico — pontos + ícone da SUB-CATEGORIA (paridade com o PDF) */}
-          <CertCategoryBackground category={cert.category} kind="course" course={cert.course} />
+          <CertCategoryBackground category={cert.category} kind="course" course={cert.course} motifOverride={cert.certificate_motif ?? null} />
           <DocWatermark />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>

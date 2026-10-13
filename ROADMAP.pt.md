@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.116.3 — 2026-10-13
+- **Feito** — página de manutenção com título próprio «Em manutenção» (chaves i18n `maint.*` — antes colidiam com MATERIAIS `mt.*` e mostravam «Materiais»); motivo do certificado ESCOLHIDO pelo admin/formador por curso (roadmap): `courses.certificate_motif` + Select com 18 motivos no editor do formador e no admin, paridade PDF↔HTML, schema idempotente.
+- **Próximo** — pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA); moderação IA do Q&A.
+
 ### v2.116.2 — 2026-10-13
 - **Feito** — purga definitiva das partes base64 legado: DELETE em lotes de 20 chaves (o DELETE único de ~480 MB morria no statement_timeout ~8 s do pooler), segundo plano via after(), maxDuration 60, header X-Settings-Purge observável; publicações usam a mesma purga em lotes.
 - **Próximo** — escolha manual do motivo do certificado pelo admin (override por curso); repor configurações do site (números/pagamentos/VIP) em Admin → Definições.

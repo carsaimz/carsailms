@@ -3455,3 +3455,26 @@ Work Log:
 Stage Summary:
 - site_settings: ~480 MB → poucos KB (partes zero; leituras rápidas; metas visíveis)
 - Falha Actions = limite de minutos da conta (dono: aguardar reposição mensal ou bilhetar); nada a corrigir no repo
+
+---
+Task ID: 144
+Agent: Super Z (main)
+Task: v2.116.3 — fix «página de manutenção mostra Materiais» + roadmap: motivo do certificado ESCOLHIDO pelo admin/formador (override por curso)
+
+Work Log:
+- BUG (dono: «Na página de manutenção, está escrito "Materiais" ao invés de algo como "Em manutenção"»): as chaves i18n da manutenção (v2.111) viviam sob o prefixo `mt.*` — o MESMO do módulo MATERIAIS — e `mt.title` = «Materiais» ganhava como título da página. FIX: namespace PRÓPRIO `maint.*` (8 chaves × 8 idiomas, título novo «Em manutenção»/Under maintenance/…) — maintenance.tsx (6 usos) + public.tsx (loginBlocked ×2); chaves antigas REMOVIDAS dos 3 dicts (mt.* fica só do módulo materiais)
+- ROADMAP (Próximo do v2.116.2): override MANUAL do motivo por curso — `courses.certificate_motif` text default '' + constraint idempotente com os 18 ids (schema.sql, padrão do $$ exception)
+- certificate-pdf.ts: CERT_MOTIFS exportado (18 ids); certMotifFor(category, kind, course, override?) — override válido ganha (trilha mantém rota); CertificatePdfInput.motifOverride
+- cert-signatures.tsx: MOTIF_ICON EXPORTADO (editores mostram o MESMO ícone lucide); CertCategoryBackground aceita motifOverride (paridade HTML↔PDF)
+- cert-download.ts: certificate_motif → motifOverride; views/route.ts verify_certificate: select + devolve certificate_motif (curso; trilha null); data/route.ts: ALLOWED.courses + certificate_motif
+- EDITORES: instructor CourseEditorPage (payload + Select «Motivo do certificado» com Auto(Wand2) + 18 motivos icónicos, testid course-cert-motif*) e admin Courses (idem, Sparkles, course-edit-cert-motif*)
+- student.tsx: pré-visualização PDF + descarga + cartão HTML passam certificate_motif
+- i18n: 21 chaves novas × 8 idiomas (cert.motif/Auto/Help + 18 nomes de motivos); i18n-audit.mjs EXPANSIONS + cert.motif.* (18)
+- ÓRFÃOS redivivos removidos de novo (src/app/page.tsx quebrava o build: conflito com [[...slug]]; + assets/ www/ config.xml icons svg test_brain stt tts brain on-device-ai build-and-release.yml; res/android rastreio intacto)
+- VERIFICAÇÃO: test-cert-pdf TODOS (incl. pypdf 2 variantes); sanity override 5/5 (manual ganha, ''=auto, inválido=auto, trilha=rota, null=laurel); tsc 0; eslint 0 (1 warning pré-existente); i18n 0 em falta; build OK
+- RELEASE: bump 2.116.3 (6 pontos); docs 4/4 (insert-v21163-docs.py idempotente); README ×2 (badge 2.116.3 + certificados com override manual + modo manutenção com título próprio); worklog 144
+
+Stage Summary:
+- Página de manutenção: título «Em manutenção» em 8 idiomas — colisão mt.* eliminada para sempre
+- Dono/formador podem fixar o desenho do fundo do certificado por curso (PDF e HTML em paridade); '' mantém o automático v2.116
+- v2.116.3 pronta para push (deploy via Vercel; Actions podem seguir paradas por quota — não crítico)

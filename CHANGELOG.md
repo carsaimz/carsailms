@@ -1,3 +1,15 @@
+## [v2.116.3] — 2026-10-13
+
+### Correcções
+- **Página de manutenção mostrava «Materiais»** (dono: «Na página de manutenção, está escrito "Materiais" ao invés de algo como "Em manutenção"»): as chaves i18n da manutenção viviam sob o prefixo `mt.*` — o MESMO do módulo MATERIAIS — e `mt.title` = «Materiais» ganhava como título. Correcção: namespace PRÓPRIO `maint.*` (título novo «Em manutenção», 8 idiomas) em `maintenance.tsx` e nos avisos de login bloqueado; chaves antigas removidas dos dicionários (varredura completa 8/8).
+
+### Novidades
+- **Motivo do certificado ESCOLHIDO pelo admin/formador (roadmap — override por curso)**: novo campo `courses.certificate_motif` — Select «Motivo do certificado» no editor do formador e no diálogo de cursos do admin, com «Automático (categoria e título)» + os 18 motivos COM o mesmo ícone lucide do PDF (MOTIF_ICON exportado). A escolha fixa vale para o PDF e para o cartão HTML (paridade total): `certMotifFor(category, kind, course, override)` aceita o override; `verify_certificate` devolve `certificate_motif`; a API de dados aceita o campo novo.
+- Schema idempotente: `alter table courses add column if not exists certificate_motif text not null default ''` + constraint com os 18 ids válidos (Reparar schema aplica sozinho).
+
+### Verificação
+- tsc 0 erros; eslint 0 erros (1 warning pré-existente); build OK; test-cert-pdf TODOS os checks (100/100); sanity do override: manual ganha, ''/inválido = automático, trilha mantém rota; auditoria i18n 0 em falta (2.745 usadas × 8 idiomas).
+
 ## [v2.116.2] — 2026-10-13
 
 ### Correcções

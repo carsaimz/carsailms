@@ -32,6 +32,9 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
+// v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
+import { MOTIF_ICON } from '@/components/lms/cert-signatures'
+import { CERT_MOTIFS } from '@/lib/certificate-pdf'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -1037,6 +1040,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         is_free: !!meta.is_free,
         is_featured: !!meta.is_featured,
         show_grades_on_verify: !!meta.show_grades_on_verify,
+        // v2.116.3: motivo do certificado ESCOLHIDO ('' = automático)
+        certificate_motif: meta.certificate_motif || '',
         thumbnail_base64: thumb,
         status: meta.status || 'draft',
         instructor_id: profile.id,
@@ -1293,6 +1298,21 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           {/* v2.49: o formador também declara a carga horária (horas) — antes só o admin */}
           <div><Label>{t('co.workloadHours')}</Label>
             <Input type="number" min={0} value={meta.duration ?? ''} onChange={(e) => setMeta({ ...meta, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" placeholder="8" data-testid="course-workload" /></div>
+        </div>
+        {/* v2.116.3 (roadmap): ESCOLHA MANUAL do motivo do certificado — o mesmo
+            mapeamento do PDF (certMotifFor); '' mantém a escolha automática */}
+        <div data-testid="course-cert-motif">
+          <Label>{t('cert.motif')}</Label>
+          <Select value={meta.certificate_motif || ''} onValueChange={(v) => setMeta({ ...meta, certificate_motif: v })}>
+            <SelectTrigger className="mt-1.5 max-w-md" data-testid="course-cert-motif-select"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value=""><span className="flex items-center gap-2"><Wand2 className="w-4 h-4 text-muted-foreground" />{t('cert.motifAuto')}</span></SelectItem>
+              {CERT_MOTIFS.map((m) => { const I = MOTIF_ICON[m]; return (
+                <SelectItem key={m} value={m}><span className="flex items-center gap-2"><I className="w-4 h-4 text-orange-600" />{t(`cert.motif.${m}`)}</span></SelectItem>
+              )})}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground mt-1.5">{t('cert.motifHelp')}</p>
         </div>
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_free} onCheckedChange={(v) => setMeta({ ...meta, is_free: v })} /> {t('co.free')}</label>

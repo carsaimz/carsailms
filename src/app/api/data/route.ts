@@ -40,7 +40,9 @@ const UPSERT_CONFLICTS: Record<string, string> = { lesson_progress: 'lesson_id,u
 const ALLOWED: Record<string, string[]> = {
   profiles: ['id', 'full_name', 'email', 'phone', 'avatar_base64', 'role', 'bio', 'status', 'fcm_token', 'preferences', 'vip_until', 'vip_source', 'equipped_tag_id', 'equipped_frame_id', 'verified', 'verified_at', 'verification_doc', 'username'],
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
-  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify'],
+  // v2.116.3 (roadmap): certificate_motif — motivo do certificado ESCOLHIDO pelo
+  // admin/formador ('' = automático por categoria+título; ids válidos em CERT_MOTIFS)
+  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify', 'certificate_motif'],
   // v2.56 (Y-1): module_name (módulos nas aulas) + is_preview (correcção: a
   // flag da prévia única ficava de fora da lista e era descartada no save)
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'is_preview', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url', 'module_name'],

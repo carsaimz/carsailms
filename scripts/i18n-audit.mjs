@@ -26,6 +26,9 @@ const EXPANSIONS = {
   'forum.cat.': ['general', 'courses', 'questions', 'suggestions', 'offtopic'],
   'forum.report.': ['spam', 'offensive', 'other'],
   'r.': ['admin', 'instructor', 'student'],
+  // v2.116.3: motivos do certificado (escolha manual por curso)
+  'cert.motif.': ['code', 'monitor', 'megaphone', 'briefcase', 'palette', 'route', 'laurel',
+    'sheet', 'doc', 'slides', 'camera', 'video', 'mic', 'globe', 'mobile', 'bot', 'network', 'money'],
 }
 
 // 3. colher ficheiros src (exceto a própria pasta i18n)

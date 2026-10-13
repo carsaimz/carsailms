@@ -1796,7 +1796,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
       if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
         try { await useApp.getState().logout() } catch { /* ignore */ }
-        setError(t('mt.loginBlocked'))
+        setError(t('maint.loginBlocked'))
         return
       }
       useApp.setState({ profile: p })
@@ -1823,7 +1823,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
       if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
         try { await useApp.getState().logout() } catch { /* ignore */ }
-        setError(t('mt.loginBlocked'))
+        setError(t('maint.loginBlocked'))
         return
       }
       useApp.setState({ profile: p })

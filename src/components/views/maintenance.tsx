@@ -2,6 +2,9 @@
 // Carsai LMS — v2.111: PÁGINA DE MANUTENÇÃO (dono: «página de manutenção com
 // duração, configuração de duração, login apenas para admin») + barra do admin
 // durante a manutenção. Animações SEMPRE (breathe/wiggle/rise — só GPU).
+// v2.116.3: chaves i18n próprias `maint.*` — antes usavam `mt.*` e Colidiam com
+// o MÓDULO MATERIAIS («mt.title» = «Materiais» → a página de manutenção mostrava
+// «Materiais» como título; bug reportado pelo dono no ar).
 import React, { useEffect, useState } from 'react'
 import { Wrench, Mail } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
@@ -53,12 +56,12 @@ export function MaintenancePage() {
         <div className="mx-auto w-20 h-20 rounded-3xl bg-orange-500/15 border border-orange-500/20 flex items-center justify-center carsai-breathe">
           <Wrench className="w-10 h-10 text-orange-400 carsai-wiggle" aria-hidden />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">{t('mt.title')}</h1>
-        <p className="text-stone-300 leading-relaxed">{msg || t('mt.desc')}</p>
+        <h1 className="text-3xl font-extrabold tracking-tight">{t('maint.title')}</h1>
+        <p className="text-stone-300 leading-relaxed">{msg || t('maint.desc')}</p>
         {active ? (
           <p className="text-3xl font-bold tabular-nums text-orange-300" data-testid="maintenance-countdown">{fmt(until!.getTime() - Date.now())}</p>
         ) : (
-          <p className="text-sm text-stone-400">{t('mt.indefinite')}</p>
+          <p className="text-sm text-stone-400">{t('maint.indefinite')}</p>
         )}
         {email && (
           <p className="text-sm text-stone-400 flex items-center justify-center gap-1.5">
@@ -69,7 +72,7 @@ export function MaintenancePage() {
           {/* v2.111: durante a manutenção só o admin entra — atalho para o login */}
           <Button size="sm" variant="outline" className="bg-transparent text-stone-200 border-white/20 hover:bg-white/10"
             onClick={() => navigate('auth', { tab: 'login' })} data-testid="maintenance-login">
-            {t('mt.adminHint')}
+            {t('maint.adminHint')}
           </Button>
         </div>
       </div>
@@ -104,9 +107,9 @@ export function MaintenanceAdminBar() {
       <div className="flex items-center gap-2.5 rounded-2xl border bg-background/95 shadow-lg backdrop-blur px-3.5 py-2.5 text-sm">
         <Wrench className="w-4 h-4 text-amber-600 carsai-wiggle shrink-0" aria-hidden />
         <span className="text-muted-foreground max-w-[44vw] truncate">
-          {t('mt.active')}{active ? ` · ${t('mt.endsIn').replace('{time}', fmt(until!.getTime() - Date.now()))}` : ''}
+          {t('maint.active')}{active ? ` · ${t('maint.endsIn').replace('{time}', fmt(until!.getTime() - Date.now()))}` : ''}
         </span>
-        <Button size="sm" variant="outline" disabled={busy} onClick={endNow} data-testid="maintenance-end-now">{t('mt.endNow')}</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={endNow} data-testid="maintenance-end-now">{t('maint.endNow')}</Button>
       </div>
     </div>
   )

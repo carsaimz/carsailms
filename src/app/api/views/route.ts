@@ -2408,12 +2408,12 @@ async function handleViews(req: NextRequest) {
           }
           const [pr, cr, catR] = await Promise.all([
             C.from('profiles').select('full_name, avatar_base64').eq('id', cert.user_id).maybeSingle(),
-            C.from('courses').select('title, slug, duration, show_grades_on_verify, instructor_id, category_id').eq('id', cert.course_id).maybeSingle(),
+            C.from('courses').select('title, slug, duration, show_grades_on_verify, instructor_id, category_id, certificate_motif').eq('id', cert.course_id).maybeSingle(),
             // v2.104: categorias — escolhem o ÍCONE DINÂMICO do fundo do certificado
             C.from('categories').select('id, name, slug'),
           ])
           const catRows = (catR.data as unknown as { id: string; name: string; slug: string | null }[] | null) || []
-          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null; instructor_id?: string | null; category_id?: string | null } | null) || null
+          const course = (cr.data as unknown as { title: string; slug: string | null; duration?: number | null; show_grades_on_verify?: boolean | null; instructor_id?: string | null; category_id?: string | null; certificate_motif?: string | null } | null) || null
           // v2.104: nome/slug da categoria (para o ícone dinâmico do PDF)
           const catRow = course?.category_id ? catRows.find((c) => String(c.id) === String(course.category_id)) : null
           const catName: string | null = catRow?.name || course?.category_id || null
@@ -2458,6 +2458,8 @@ async function handleViews(req: NextRequest) {
               course_slug: course?.slug || null,
               kind: 'course',
               category: catName,
+              // v2.116.3: motivo ESCOLHIDO pelo admin/formador (PDF e HTML usam)
+              certificate_motif: course?.certificate_motif || null,
               workload,
               final_grade,
               instructor,

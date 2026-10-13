@@ -36,6 +36,9 @@ import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
 import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion, ShopItem, ShopKind, MyCosmetics, Enrollment } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
+// v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
+import { MOTIF_ICON } from '@/components/lms/cert-signatures'
+import { CERT_MOTIFS } from '@/lib/certificate-pdf'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
@@ -720,6 +723,8 @@ export function CoursesAdmin() {
         duration: edit.duration ? Number(edit.duration) : null,
         is_featured: !!edit.is_featured, is_free: !!edit.is_free, status: edit.status || 'draft',
         show_grades_on_verify: !!edit.show_grades_on_verify,
+        // v2.116.3: motivo do certificado ESCOLHIDO ('' = automático)
+        certificate_motif: edit.certificate_motif || '',
         short_description: edit.short_description || '', description: edit.description || '',
       }
       if (thumb) payload.thumbnail_base64 = thumb
@@ -792,6 +797,21 @@ export function CoursesAdmin() {
                     <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                     <SelectContent>{instructors.map((i) => <SelectItem key={i.id} value={i.id}>{i.full_name}</SelectItem>)}</SelectContent>
                   </Select></div>
+              </div>
+              {/* v2.116.3 (roadmap): ESCOLHA MANUAL do motivo do certificado — o mesmo
+                  mapeamento do PDF (certMotifFor); '' mantém a escolha automática */}
+              <div data-testid="course-edit-cert-motif">
+                <Label>{t('cert.motif')}</Label>
+                <Select value={edit.certificate_motif || ''} onValueChange={(v) => setEdit({ ...edit, certificate_motif: v })}>
+                  <SelectTrigger className="mt-1.5 max-w-md" data-testid="course-edit-cert-motif-select"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=""><span className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-muted-foreground" />{t('cert.motifAuto')}</span></SelectItem>
+                    {CERT_MOTIFS.map((m) => { const I = MOTIF_ICON[m]; return (
+                      <SelectItem key={m} value={m}><span className="flex items-center gap-2"><I className="w-4 h-4 text-orange-600" />{t(`cert.motif.${m}`)}</span></SelectItem>
+                    )})}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1.5">{t('cert.motifHelp')}</p>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div><Label>{t('in.coursePrice')}</Label>

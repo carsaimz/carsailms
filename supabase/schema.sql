@@ -3737,3 +3737,14 @@ create trigger forum_replies_touch
   for each row execute function forum_touch_thread();
 
 -- v2.104.0: toque para sincronizar GITHUB_TOKEN na Vercel (rota /api/app-download)
+
+-- ─── v2.116.3 (roadmap): motivo do certificado ESCOLHIDO por curso ──────────
+-- O admin/formador pode fixar o desenho do fundo do certificado
+-- (courses.certificate_motif = id de CERT_MOTIFS); '' mantém a escolha
+-- automática por categoria + título (v2.104/v2.116). Idempotente.
+alter table courses add column if not exists certificate_motif text not null default '';
+do $$ begin
+  alter table courses add constraint courses_certificate_motif_check
+    check (certificate_motif in ('', 'code', 'monitor', 'megaphone', 'briefcase', 'palette', 'route', 'laurel',
+      'sheet', 'doc', 'slides', 'camera', 'video', 'mic', 'globe', 'mobile', 'bot', 'network', 'money'));
+exception when duplicate_object then null; end $$;

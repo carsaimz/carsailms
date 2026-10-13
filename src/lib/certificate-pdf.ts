@@ -67,6 +67,9 @@ export interface CertificatePdfInput {
   assetBase?: string
   // v2.101: idioma dos RÓTULOS do documento (o dono: baixar pede idioma)
   lang?: DocLang | string | null
+  // v2.116.3: motivo ESCOLHIDO pelo admin/formador (courses.certificate_motif) —
+  // vazio/inválido mantém a escolha automática por categoria+título
+  motifOverride?: string | null
 }
 
 const W = 841.89 // A4 paisagem
@@ -90,8 +93,15 @@ const CEO_FALLBACK = 'Carimo S. Mpinda'
  *  Exportado para o fallback HTML usar o MESMO mapeamento (lucide). */
 export type CertMotif = 'code' | 'monitor' | 'megaphone' | 'briefcase' | 'palette' | 'route' | 'laurel'
   | 'sheet' | 'doc' | 'slides' | 'camera' | 'video' | 'mic' | 'globe' | 'mobile' | 'bot' | 'network' | 'money'
-export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path', course?: string | null): CertMotif {
+// v2.116.3 (roadmap): ESCOLHA MANUAL — o admin/formador pode fixar o motivo do
+// certificado POR CURSO (courses.certificate_motif); ''/inválido = automático.
+// Lista exportada para os editores validarem e para o certMotifFor aceitar.
+export const CERT_MOTIFS: readonly CertMotif[] = ['code', 'monitor', 'megaphone', 'briefcase', 'palette', 'route', 'laurel',
+  'sheet', 'doc', 'slides', 'camera', 'video', 'mic', 'globe', 'mobile', 'bot', 'network', 'money'] as const
+export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path', course?: string | null, override?: string | null): CertMotif {
   if (kind === 'path') return 'route'
+  // v2.116.3: override MANUAL do curso ganha sempre (se for um motivo válido)
+  if (override && (CERT_MOTIFS as readonly string[]).includes(override)) return override as CertMotif
   const norm = (v: string | null | undefined) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const s = norm(category)
   if (!s) return 'laurel'
@@ -365,7 +375,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   //    dinâmicos com base do tipo de curso, etc.)»): grelha de pontos +
   //    guilhoché lateral + medalhões com o ícone da categoria. Tudo MUITO
   //    claro (tons BG_*) — embelez sem nunca atrapalhar a leitura ──
-  const motif = certMotifFor(input.category, input.kind, input.course)
+  const motif = certMotifFor(input.category, input.kind, input.course, input.motifOverride)
   // 1) grelha de pontos (1pt, passo 26) — só nas bandas superior/inferior
   //    laterais (x<250 ou x>W-250) para não texturizar atrás do texto central
   for (let gx = 44; gx <= W - 44; gx += 26) {

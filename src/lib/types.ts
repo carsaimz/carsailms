@@ -68,6 +68,9 @@ export interface Course {
   // v2.65 (T-5): opt-in do formador/admin — /verify/<serial> mostra carga
   // horária e nota final do estudante (média dos quizzes)
   show_grades_on_verify?: boolean | null
+  // v2.116.3 (roadmap): motivo do certificado ESCOLHIDO pelo admin/formador —
+  // '' ou ausente = automático (categoria + título); ver CERT_MOTIFS
+  certificate_motif?: string | null
   status: CourseStatus
   created_at: string
   // agregados (join calculado)
