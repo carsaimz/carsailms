@@ -4,11 +4,12 @@
 // v2.115: os FICHEIROS saíram da base de dados (site_settings estava em 93% da
 // quota de 500 MB) e vivem nos GitHub Release Assets — o clique abre
 // /api/app-download?kind=… que faz streaming do ficheiro (sem montar nada no
-// browser). FALLBACK: metas antigas (partes base64 em site_settings) continuam
-// a funcionar pelo caminho legado abaixo, enquanto houver versões publicadas
-// pelo fluxo antigo.
+// browser). v2.115.1 (dono: «precisamos tirar para que só use releases»): o
+// caminho legado (partes base64 em site_settings) foi REMOVIDO — esta página
+// serve ficheiros EXCLUSIVAMENTE dos GitHub Release Assets; da BD vem só a
+// meta (~2 KB/tipo) para mostrar versão/tamanho nos cartões.
 // PT: O repo GitHub é PRIVADO — o visitante nunca vê o GitHub; o servidor
-//     (token GITHUB_TOKEN na Vercel) serve o binário em streaming.
+//     serve o binário em streaming com o token guardado na própria plataforma.
 'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
@@ -21,22 +22,22 @@ type Kind =
   | 'windows' | 'win_portable'
   | 'linux' | 'lin_deb'
 
-const KIND_CFG: Record<Kind, { meta: string; prefix: string; mime: string }> = {
-  android: { meta: 'app_release_meta', prefix: 'app_release_part_', mime: 'application/vnd.android.package-archive' },
-  android_beta: { meta: 'app_beta_meta', prefix: 'app_beta_part_', mime: 'application/vnd.android.package-archive' },
-  windows: { meta: 'app_desktop_win_meta', prefix: 'app_desktop_win_part_', mime: 'application/x-msdownload' },
-  win_portable: { meta: 'app_win_portable_meta', prefix: 'app_win_portable_part_', mime: 'application/x-msdownload' },
-  linux: { meta: 'app_desktop_lin_meta', prefix: 'app_desktop_lin_part_', mime: 'application/octet-stream' },
-  lin_deb: { meta: 'app_lin_deb_meta', prefix: 'app_lin_deb_part_', mime: 'application/vnd.debian.binary-package' },
+// v2.115.1: só a CHAVE da meta (a meta aponta ao asset da GitHub Release) —
+// as partes base64 legado (app_*_part_*) deixaram de existir
+const KIND_META: Record<Kind, string> = {
+  android: 'app_release_meta',
+  android_beta: 'app_beta_meta',
+  windows: 'app_desktop_win_meta',
+  win_portable: 'app_win_portable_meta',
+  linux: 'app_desktop_lin_meta',
+  lin_deb: 'app_lin_deb_meta',
 }
 
 interface Meta {
   version?: string
   filename?: string
   size?: number
-  parts?: number
-  updated_at?: string
-  // v2.115: metas novas apontam ao GitHub Release Asset (ficheiro fora da BD)
+  // v2.115: a meta aponta ao GitHub Release Asset (ficheiro fora da BD)
   tag?: string
   asset?: string
   asset_id?: number
@@ -48,42 +49,18 @@ function restHeaders(): HeadersInit {
 }
 
 async function fetchMeta(kind: Kind): Promise<Meta | null> {
-  const url = `${SUPABASE_URL}/rest/v1/site_settings?select=value&key=eq.${KIND_CFG[kind].meta}`
+  const url = `${SUPABASE_URL}/rest/v1/site_settings?select=value&key=eq.${KIND_META[kind]}`
   const res = await fetch(url, { headers: restHeaders() })
   if (!res.ok) throw new Error(`meta ${res.status}`)
   const rows = (await res.json()) as { value?: Meta }[]
   return rows?.[0]?.value ?? null
 }
 
-async function fetchPart(kind: Kind, n: number): Promise<string> {
-  const url = `${SUPABASE_URL}/rest/v1/site_settings?select=value&key=eq.${KIND_CFG[kind].prefix}${n}`
-  const res = await fetch(url, { headers: restHeaders() })
-  if (!res.ok) throw new Error(`parte ${n}: ${res.status}`)
-  const rows = (await res.json()) as { value?: { data?: string } }[]
-  const data = rows?.[0]?.value?.data
-  if (!data) throw new Error(`parte ${n} vazia`)
-  return data
-}
-
-function b64ToBytes(b64Raw: string): Uint8Array {
-  // v2.109: normaliza espaços, variante URL-safe e padding em falta — decodifica
-  // também partes publicadas por workflows antigos.
-  let b64 = b64Raw.replace(/[\s\r\n]/g, '').replace(/-/g, '+').replace(/_/g, '/')
-  const rem = b64.length % 4
-  if (rem === 2) b64 += '=='
-  else if (rem === 3) b64 += '='
-  else if (rem === 1) throw new Error('parte corrompida (base64 inválido)')
-  const bin = atob(b64)
-  const out = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
-  return out
-}
-
 // ── i18n inline ×8 (página standalone — fora dos dicionários da app) ─────────
 type Strings = {
   title: string; sub: string; pick: string
   vRel: string; vBeta: string; vInst: string; vPort: string; vApp: string; vDeb: string
-  na: string; prep: string; part: string; mount: string
+  na: string; prep: string
   okA: string; okW: string; okL: string; again: string; err: string; foot: string
   rec: string; betaNote: string; relNote: string
 }
@@ -92,7 +69,7 @@ const L: Record<string, Strings> = {
     title: 'Aplicações Carsai LMS', sub: 'Descarregue a versão mais recente, direto da plataforma oficial',
     pick: 'Escolha o tipo de ficheiro e clique em «Descarregar»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Pacote .deb',
-    na: 'Ainda não disponível', prep: 'A preparar…', part: 'A descarregar… parte {i}/{n}', mount: 'A montar o ficheiro…',
+    na: 'Ainda não disponível', prep: 'A preparar…',
     okA: 'Descarregado. Abra a notificação (ou a pasta Descargas) e toque em instalar. Se o Android avisar, autorize «Instalar apps desconhecidas» para o navegador.',
     okW: 'Descarregado. Execute o ficheiro .exe para instalar — se o Windows avisar, clique «Mais informações» → «Executar mesmo assim».',
     okL: 'Descarregado. No AppImage: chmod +x ficheiro e execute-o. No .deb: sudo dpkg -i ficheiro.deb.',
@@ -104,7 +81,7 @@ const L: Record<string, Strings> = {
     title: 'Carsai LMS apps', sub: 'Get the latest version, straight from the official platform',
     pick: 'Pick a file type and click “Download”',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb package',
-    na: 'Not available yet', prep: 'Preparing…', part: 'Downloading… part {i}/{n}', mount: 'Assembling file…',
+    na: 'Not available yet', prep: 'Preparing…',
     okA: 'Downloaded. Open the notification (or Downloads) and tap to install. If Android asks, allow “Install unknown apps” for your browser.',
     okW: 'Downloaded. Run the .exe to install — if Windows warns, click “More info” → “Run anyway”.',
     okL: 'Downloaded. AppImage: chmod +x file and run it. .deb: sudo dpkg -i file.deb.',
@@ -116,7 +93,7 @@ const L: Record<string, Strings> = {
     title: 'Aplicaciones Carsai LMS', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
     pick: 'Elige el tipo de archivo y pulsa «Descargar»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Paquete .deb',
-    na: 'Todavía no disponible', prep: 'Preparando…', part: 'Descargando… parte {i}/{n}', mount: 'Montando el archivo…',
+    na: 'Todavía no disponible', prep: 'Preparando…',
     okA: 'Descargado. Abre la notificación (o Descargas) y toca para instalar. Si Android avisa, permite «Instalar apps desconocidas» para el navegador.',
     okW: 'Descargado. Ejecuta el .exe para instalar — si Windows avisa, pulsa «Más información» → «Ejecutar de todas formas».',
     okL: 'Descargado. AppImage: chmod +x archivo y ejecútalo. .deb: sudo dpkg -i archivo.deb.',
@@ -128,7 +105,7 @@ const L: Record<string, Strings> = {
     title: 'Applications Carsai LMS', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
     pick: 'Choisissez le type de fichier et cliquez sur « Télécharger »',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installateur', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Paquet .deb',
-    na: 'Pas encore disponible', prep: 'Préparation…', part: 'Téléchargement… partie {i}/{n}', mount: 'Assemblage du fichier…',
+    na: 'Pas encore disponible', prep: 'Préparation…',
     okA: 'Téléchargé. Ouvrez la notification (ou Téléchargements) et touchez pour installer. Si Android le demande, autorisez « Installer des applications inconnues » pour le navigateur.',
     okW: 'Téléchargé. Exécutez le .exe pour installer — si Windows avertit, cliquez « Plus d’infos » → « Exécuter quand même ».',
     okL: 'Téléchargé. AppImage : chmod +x fichier puis exécutez-le. .deb : sudo dpkg -i fichier.deb.',
@@ -140,7 +117,7 @@ const L: Record<string, Strings> = {
     title: 'Carsai-LMS-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
     pick: 'Dateityp wählen und auf „Herunterladen“ klicken',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb-Paket',
-    na: 'Noch nicht verfügbar', prep: 'Wird vorbereitet…', part: 'Wird geladen… Teil {i}/{n}', mount: 'Datei wird zusammengesetzt…',
+    na: 'Noch nicht verfügbar', prep: 'Wird vorbereitet…',
     okA: 'Geladen. Öffne die Benachrichtigung (oder Downloads) und tippe zum Installieren. Wenn Android fragt, erlaube „Unbekannte Apps installieren“ für den Browser.',
     okW: 'Geladen. Führe die .exe aus, um zu installieren — wenn Windows warnt, klicke „Weitere Informationen“ → „Trotzdem ausführen“.',
     okL: 'Geladen. AppImage: chmod +x datei und ausführen. .deb: sudo dpkg -i datei.deb.',
@@ -152,7 +129,7 @@ const L: Record<string, Strings> = {
     title: 'Programu za Carsai LMS', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
     pick: 'Chagua aina ya faili kisha bofya «Pakua»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Kisakinishi', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Furushi .deb',
-    na: 'Haipatikani bado', prep: 'Inaandaliwa…', part: 'Inapakuliwa… sehemu {i}/{n}', mount: 'Faili inakusanywa…',
+    na: 'Haipatikani bado', prep: 'Inaandaliwa…',
     okA: 'Imepakuliwa. Fungua arifa (au Folda ya Vipakuliwa) na gusa kusakinisha. Ikiwa Android inaonya, ruhusu «Kusakinisha programu zisizojulikana» kwa kivinjari.',
     okW: 'Imepakuliwa. Endesha faili ya .exe kusakinisha — ikiwa Windows inaonya, bofya «Taarifa zaidi» → «Endesha hata hivyo».',
     okL: 'Imepakuliwa. AppImage: chmod +x faili kisha iendeshe. .deb: sudo dpkg -i faili.deb.',
@@ -164,7 +141,7 @@ const L: Record<string, Strings> = {
     title: 'تطبيقات كارساي LMS', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
     pick: 'اختر نوع الملف ثم انقر «تنزيل»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'المُثبِّت', vPort: 'محمول', vApp: 'AppImage', vDeb: 'حزمة ‎.deb',
-    na: 'غير متوفر بعد', prep: 'جارٍ التحضير…', part: 'جارٍ التنزيل… الجزء {i}/{n}', mount: 'جارٍ تجميع الملف…',
+    na: 'غير متوفر بعد', prep: 'جارٍ التحضير…',
     okA: 'تم التنزيل. افتح الإشعار (أو مجلد التنزيلات) وانقر للتثبيت. إذا تنبه أندرويد، اسمح بـ«تثبيت تطبيقات غير معروفة» للمتصفح.',
     okW: 'تم التنزيل. شغّل ملف ‎.exe للتثبيت — إذا حذّرك ويندوز، انقر «معلومات أكثر» ← «تشغيل على أي حال».',
     okL: 'تم التنزيل. AppImage: chmod +x الملف ثم شغّله. ‏.deb: sudo dpkg -i الملف.',
@@ -176,7 +153,7 @@ const L: Record<string, Strings> = {
     title: 'Carsai LMS 应用', sub: '从官方平台直接获取最新版本',
     pick: '选择文件类型，然后点击「下载」',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: '安装程序', vPort: '便携版', vApp: 'AppImage', vDeb: '.deb 包',
-    na: '尚未提供', prep: '准备中…', part: '下载中… 第 {i}/{n} 部分', mount: '正在组装文件…',
+    na: '尚未提供', prep: '准备中…',
     okA: '已下载。打开通知（或“下载”文件夹）并点按安装。如安卓提示，请为浏览器允许“安装未知应用”。',
     okW: '已下载。运行 .exe 文件进行安装——如 Windows 提示，请点击“更多信息”→“仍要运行”。',
     okL: '已下载。AppImage：chmod +x 文件后运行。.deb：sudo dpkg -i 文件。',
@@ -264,7 +241,6 @@ export default function DownloadAppPage() {
   const [metas, setMetas] = useState<Partial<Record<Kind, Meta>>>({})
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const [activeKind, setActiveKind] = useState<Kind | null>(null)
-  const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
   const [platform, setPlatform] = useState<Platform>('android')
 
@@ -274,51 +250,23 @@ export default function DownloadAppPage() {
     setActiveKind(kind)
     setError('')
     try {
-      const s = lang.s
       const m = metas[kind]
       if (!m?.version) throw new Error('nenhuma versão publicada ainda')
-      // v2.115: fluxo NOVO — meta aponta ao GitHub Release Asset: o browser
-      // descarrega em NATIVO (streaming do servidor, sem JS a montar nada)
-      if (m.tag && m.asset) {
-        setProgress('')
-        const a = document.createElement('a')
-        a.href = `/api/app-download?kind=${kind}`
-        a.download = m.filename || `CarsaiLMS-v${m.version}`
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        setState('done')
-        return
-      }
-      // fallback LEGADO — metas antigas com partes base64 em site_settings
-      if (!SUPABASE_URL || !ANON) throw new Error('plataforma não configurada')
-      if (!m.parts) throw new Error('nenhuma versão publicada ainda')
-      const chunks: Uint8Array[] = []
-      for (let i = 1; i <= m.parts; i++) {
-        setProgress(s.part.replace('{i}', String(i)).replace('{n}', String(m.parts)))
-        chunks.push(b64ToBytes(await fetchPart(kind, i)))
-      }
-      setProgress(s.mount)
-      const total = chunks.reduce((acc, c) => acc + c.length, 0)
-      const bytes = new Uint8Array(total)
-      let off = 0
-      for (const c of chunks) { bytes.set(c, off); off += c.length }
-      const blob = new Blob([bytes], { type: KIND_CFG[kind].mime })
-      const url = URL.createObjectURL(blob)
+      // v2.115.1: SÓ GitHub Releases (dono: «precisamos tirar para que só use
+      // releases») — o browser descarrega em NATIVO via /api/app-download
+      // (streaming do servidor com o token da plataforma; sem JS a montar nada)
       const a = document.createElement('a')
-      a.href = url
+      a.href = `/api/app-download?kind=${kind}`
       a.download = m.filename || `CarsaiLMS-v${m.version}`
       document.body.appendChild(a)
       a.click()
       a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 30_000)
-      setProgress('')
       setState('done')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'erro inesperado')
       setState('error')
     }
-  }, [state, metas, lang])
+  }, [state, metas])
 
   useEffect(() => {
     let alive = true
@@ -417,9 +365,6 @@ export default function DownloadAppPage() {
           })}
         </div>
 
-        {state === 'working' && progress && (
-          <p className="text-sm text-muted-foreground" data-testid="download-app-progress">{progress}</p>
-        )}
         {state === 'done' && activeKind && (
           <p className="text-sm text-emerald-700 dark:text-emerald-400" data-testid="download-app-done">
             {okMsg(VARIANTS.android.some((v) => v.kind === activeKind) ? 'android' : VARIANTS.windows.some((v) => v.kind === activeKind) ? 'windows' : 'linux')}

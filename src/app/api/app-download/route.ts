@@ -11,8 +11,10 @@
 //   GET /api/app-download?kind=android            → ficheiro (attachment)
 //   kind: android | android_beta | windows | win_portable | linux | lin_deb
 //
-// Fallbacks: meta antiga (partes base64, sem asset) → 302 para /download-app
-// (a página monta do modo legado); sem token → 503. Rate limit simples por IP.
+// v2.115.1 (dono: «precisamos tirar para que só use releases»): o caminho
+// legado (partes base64 em site_settings) foi REMOVIDO — sem meta completa
+// (tipo nunca publicado no fluxo novo) devolve 404; sem token → 503.
+// Rate limit simples por IP.
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
@@ -105,11 +107,13 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: 'base de dados indisponível' }, { status: 503 })
   }
 
-  // Meta LEGADO (v2.104–v2.114: partes base64 em site_settings) — a página
-  // /download-app monta o ficheiro no browser (mantido como fallback)
+  // v2.115.1: sem meta completa → tipo nunca publicado no fluxo novo (o legado
+  // base64 foi purgado da BD e o caminho removido — SÓ GitHub Releases)
   if (!meta?.tag || !meta?.asset) {
-    const url = new URL('/download-app', req.url)
-    return Response.redirect(url.toString(), 302)
+    return Response.json(
+      { error: 'nenhuma versão publicada para este tipo — aguarde a próxima publicação' },
+      { status: 404 },
+    )
   }
 
   const client = db()

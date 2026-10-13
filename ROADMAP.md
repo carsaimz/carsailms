@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.115.1 — 2026-10-13
+- **Feito** — caminho legado base64 das descargas REMOVIDO do código: as descargas usam EXCLUSIVAMENTE os GitHub Release Assets via `/api/app-download` (streaming com token do servidor; tipo não publicado → 404); `site_settings` fica só com metas (~2 KB/tipo) — a purga dos ~480 MB foi confirmada na v2.115 (1.444 bytes / 65 chaves).
+- **Próximo** — variações de motivo por sub-categoria no certificado.
+
 ### v2.115.0 — 2026-10-11
 - **Feito** — BD enxuta: ficheiros da app movidos para GitHub Release Assets (meta-only na BD, /api/app-download em streaming com token do servidor, guarda 600 KB nas escritas de site_settings, db-migrate para purgar as partes base64 ~480 MB); config local public/app-config.json (Firebase/Supabase públicos por design, gerado no build, arranque offline na app).
 - **Próximo** — variações de motivo por sub-categoria no certificado.

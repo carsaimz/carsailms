@@ -8,7 +8,7 @@
 
 **Plataforma de ensino online da Carsai Moçambique**
 
-[![Version](https://img.shields.io/badge/version-2.115.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
+[![Version](https://img.shields.io/badge/version-2.115.1-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms/releases)
 [![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
 [![Deploy](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/deploy-vercel.yml)
 [![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
@@ -125,7 +125,7 @@ O APK embute a **UI COMPLETA da plataforma** (export estático, `scripts/build-a
 
 1. O `android-build` constrói o APK em **todo push** (release assinado quando os segredos do keystore existem — **a plataforma publica as versões release e beta**): os binários são anexados à **GitHub Release `v X.Y.Z`** (grátis, fora da base de dados — v2.115) e a `/api/app-release-upload` recebe **SÓ A META** `{version, filename, size, tag, asset}` (Bearer token validado contra a API da GitHub) → `app_release_meta` em `site_settings` (~2 KB por tipo); o modo binário antigo (partes base64) está **extinto** (HTTP 410) e cada publicação apaga as partes legado desse tipo;
 2. A app verifica `/api/app-version` (lê a base de dados — zero GitHub, zero rate limits) e oferece **«Baixar atualização»** nas Configurações;
-3. `/download-app` (página pública) liga a `/api/app-download?kind=…`, que **serve o ficheiro em STREAMING do release asset** com um token GitHub do servidor (env `GITHUB_TOKEN` ou o registado na BD pela rota de publicação — chave `github_asset_token`, sempre na lista SENSITIVE; repo privado — o visitante nunca vê o GitHub; o corpo nunca é carregado em memória);
+3. `/download-app` (página pública) liga a `/api/app-download?kind=…`, que **serve o ficheiro em STREAMING do release asset** com um token GitHub do servidor (env `GITHUB_TOKEN` ou o registado na BD pela rota de publicação — chave `github_asset_token`, sempre na lista SENSITIVE; repo privado — o visitante nunca vê o GitHub; o corpo nunca é carregado em memória). **v2.115.1: as descargas usam EXCLUSIVAMENTE as GitHub Releases** — o caminho legado de montar base64 no browser saiu do código (a BD guarda só a meta, ~2 KB/tipo; tipo não publicado → 404 limpo);
 4. Limpeza pontual: Actions → `db-migrate` purga as linhas `app_*_part_*` restantes — antes da v2.115 os binários base64 enchiam ~93% da quota de 500 MB da base de dados (para o dashboard mostrar o tamanho reduzido de imediato, rode `VACUUM (FULL, ANALYZE) site_settings;` no SQL Editor).
 
 - Localmente (opcional): `npx cap add android` → `npx cap open android` (ver `capacitor.config.ts`).

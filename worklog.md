@@ -3362,3 +3362,20 @@ VERIFICAÇÃO PÓS-PUSH (Task 139):
 - PURGA CONFIRMADA: 6 chamadas à rota (meta re-publicada) → /api/settings pública devolve 1.444 bytes / 65 chaves / ZERO app_*_part_* (antes ~480 MB de partes base64) — maior valor restante: 34 chars
 - STREAMING VERIFICADO: android 200 (6.701.690 bytes, APK assinado real), android_beta 200 (8.061.888), windows 200 (Setup 81.198.288), linux 200 (AppImage 108.035.764); /download-app 200; / 200
 - db-migrate continua disponível MAS só funcionará quando o dono adicionar VERCEL_TOKEN (ou SUPABASE_URL+SUPABASE_SERVICE_ROLE_KEY) aos segredos do repo — a limpeza em si JÁ FOI feita pelas chamadas à rota; VACUUM (FULL, ANALYZE) site_settings; no SQL Editor devolve o tamanho reportado no dashboard de imediato
+
+---
+Task ID: 140
+Agent: Super Z (main)
+Task: v2.115.1 — caminho legado base64 das descargas REMOVIDO do código (dono: «precisamos tirar para que só use releases»)
+
+Work Log:
+- CONTEXTO (dono: «Disse que arquivos ficaram no banco de dados (apps)? Então precisamos tirar para que só use releases… ou levar diretamente do repo principal (como é repo privado, acho que precisaria usar TOKEN)») — a migração pedida JÁ ESTAVA NO AR (Task 139/v2.115.0): binários fora da BD (GitHub Release Assets), streaming via /api/app-download com TOKEN do servidor (github_asset_token na BD, lista SENSITIVE; env GITHUB_TOKEN alternativa) — verificação pré-push: health 2.115.0 OK; /api/settings = 1.444 bytes / 65 chaves / zero app_*_part_*; /api/app-version com os 6 tipos v2.115.0; streaming android 200 (content-disposition + content-length correctos)
+- LIMPEZA FINAL (esta versão): o CÓDIGO do caminho legado que restava como fallback saiu — /download-app sem fetchPart/b64ToBytes/estado de progresso por partes/ramo de montagem no browser (KIND_CFG → KIND_META só com a chave da meta; clique → /api/app-download; BD consultada SÓ para a meta de versão/tamanho); /api/app-download sem meta completa → 404 claro em vez de 302 para a página legada; strings part/mount removidas das 8 línguas inline da página; defesas mantidas (auto-limpeza na app-release-upload + guarda 600 KB)
+- SEM repo de descargas novo nem token no cliente (desnecessário: o TOKEN do servidor já resolve o repo privado — opção 3 do dono); órfãos não rastreados que reapareceram no workspace removidos de novo (build-and-release.yml, config.xml, www/, assets/, stt/tts, carsai-brain, on-device-ai, page.tsx duplicado, svgs, res extras — só não rastreados, res/android rastreado intacto: 5 ficheiros)
+- RELEASE: bump 2.115.1 (6 pontos); README ×2 (badge + «downloads use GitHub Releases EXCLUSIVELY» no passo 3 do pipeline); docs 4/4 (insert-v21151-docs.py); worklog 140
+- VERIFICAÇÃO: tsc 0; eslint (2 ficheiros tocados) 0 erros; build OK; i18n audit 2.724/0
+
+Stage Summary:
+- Descargas 100% GitHub Releases: o caminho base64 legado não existe nem na BD nem no código
+- Página de descarga mais simples (menos ~90 linhas); tipo não publicado → 404 claro
+- v2.115.1 pronta para push com builds Android/desktop automáticos

@@ -1,3 +1,15 @@
+## [v2.115.1] — 2026-10-13
+
+### Limpeza — descargas SÓ por GitHub Releases
+- **Caminho legado base64 REMOVIDO DO CÓDIGO** (dono: «precisamos tirar para que só use releases») — a v2.115 já tinha purgado as ~480 MB de partes `app_*_part_*` de `site_settings` (confirmado no ar: `/api/settings` devolve 1.444 bytes / 65 chaves / zero partes; maior valor restante: 34 caracteres); agora o código do caminho antigo também saiu:
+  - `/download-app` — removidos `fetchPart`, `b64ToBytes`, o estado de progresso por partes e o ramo que montava o ficheiro no browser; o clique abre `/api/app-download` (descarga nativa em streaming). A BD passa a ser consultada SÓ para a meta (versão/tamanho nos cartões, ~2 KB/tipo).
+  - `/api/app-download` — sem meta completa (tipo nunca publicado no fluxo novo) devolve **404 claro** («nenhuma versão publicada para este tipo») em vez do 302 para a página legada.
+  - Mantêm-se as defesas: auto-limpeza das partes na `/api/app-release-upload` a cada publicação e guarda 600 KB em todas as escritas de `site_settings` (413).
+- **Sem repo extra nem token no cliente** — os 6 tipos (APK release + beta, Setup.exe + Portable, AppImage + .deb) continuam a descarregar dos GitHub Release Assets do repo principal; repo privado servido em streaming pelo servidor com o token guardado na própria plataforma (`github_asset_token`, lista SENSITIVE; env `GITHUB_TOKEN` como alternativa).
+
+### Verificação
+- tsc 0 erros; eslint (ficheiros tocados) 0 erros; build OK; i18n 2.724 usadas / 0 em falta (sem chaves novas — página de descarga usa strings inline ×8); streaming do APK verificado (200, content-disposition correcto). Sem schema novo.
+
 ## [v2.115.0] — 2026-10-11
 
 ### Correcção crítica — base de dados
