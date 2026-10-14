@@ -114,7 +114,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.9",
+    "@capacitor/cli": "^8.5.3",
     "@tailwindcss/postcss": "^4",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
