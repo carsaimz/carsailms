@@ -78,7 +78,7 @@
     "dompurify": "^3.4.16",
     "embla-carousel-react": "^8.6.0",
     "firebase": "^12.19.0",
-    "framer-motion": "^13.4.3",
+    "framer-motion": "^14.1.0",
     "input-otp": "^1.5.0",
     "lucide-react": "0.577.0",
     "mammoth": "^1.13.0",
