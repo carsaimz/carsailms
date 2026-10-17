@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.119.0 — 2026-10-18
+- **Feito** — revogar matrícula (admin/formador-dono) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.118.0 — 2026-10-17
 - **Feito** — avaliações privadas por formador: selector de curso no criador de testes (formador = cursos dele; admin = todos, atribuindo ao instrutor), privacidade no servidor (select de quizzes restrito a cursos próprios ∪ inscritos), banco de perguntas partilhado para reutilização (apagar só o autor) e fix do update ao mover teste de curso.
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).

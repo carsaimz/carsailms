@@ -22,7 +22,9 @@ export const dynamic = 'force-dynamic'
 // 'copy_enrollments' (table 'enrollments') — ops custom com resposta própria
 // v2.62 (Lote Q): 'ad_report_action' — moderação de denúncias (desactivar/
 // apagar/ignorar) com auditoria e notificação (in-app + email) ao parceiro
-type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'ad_report_action' | 'copy_enrollments' | 'forum_report' | 'qa_report'
+// v2.119: 'revoke_enrollment' (table 'enrollments') — revoga a matrícula e
+// apaga TODO o progresso do aluno no curso (dúvidas e anotações incluídas)
+type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'reorder_modules' | 'ad_stats' | 'ad_report' | 'ad_reports_list' | 'ad_report_action' | 'copy_enrollments' | 'revoke_enrollment' | 'forum_report' | 'qa_report'
 type Filter = { op: 'eq' | 'neq' | 'in' | 'gte' | 'lte' | 'like' | 'ilike' | 'or'; col?: string; val: unknown }
 interface DataReq {
   op: Op; table: string; filters?: Filter[]; payload?: Record<string, unknown>
@@ -833,6 +835,56 @@ async function handleData(req: NextRequest) {
           if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 })
         }
         return NextResponse.json({ data: { count: fresh.length, total: students.length } })
+      }
+      if (body.op === 'revoke_enrollment') {
+        // v2.119: REVOGAR matrícula — admin (ou dono do curso) remove a matrícula
+        // do aluno neste curso E TODO o progresso dele: aulas concluídas/tempo,
+        // dúvidas (lesson_qa), anotações (lesson_notes), avaliações rápidas,
+        // tentativas de testes, submissões de trabalhos e o certificado
+        // (dono: «revogar matrícula e todo o progresso, incluindo dúvidas e anotações»)
+        const courseId = String(body.payload?.course_id || '')
+        const studentId = String(body.payload?.student_id || '')
+        if (!courseId || !studentId) return NextResponse.json({ error: 'course_id e student_id são necessários' }, { status: 400 })
+        if (!isAdmin && !(await isCourseOwner(user, courseId))) return deny('Sem permissão sobre este curso')
+        const counts: Record<string, number> = {}
+        // 1) a matrícula em si (se não existir, nada a revogar)
+        const { data: enrDel, error: enrErr } = await db().from('enrollments')
+          .delete().eq('course_id', courseId).eq('student_id', studentId).select('id')
+        if (enrErr) return NextResponse.json({ error: enrErr.message }, { status: 400 })
+        counts.enrollments = enrDel?.length || 0
+        if (!counts.enrollments) return NextResponse.json({ error: 'Matrícula não encontrada' }, { status: 404 })
+        // 2) progresso das aulas (conclusões + tempo de estudo acumulado)
+        const { data: progDel } = await db().from('lesson_progress')
+          .delete().eq('course_id', courseId).eq('user_id', studentId).select('id')
+        counts.lesson_progress = progDel?.length || 0
+        // 3) dúvidas · 4) anotações · 5) avaliações rápidas das aulas
+        for (const table of ['lesson_qa', 'lesson_notes', 'lesson_ratings'] as const) {
+          const { data: rows } = await db().from(table).delete()
+            .eq('course_id', courseId).eq('user_id', studentId).select('id')
+          counts[table] = rows?.length || 0
+        }
+        // 6) tentativas de testes do curso
+        const { data: quizRows } = await db().from('quizzes').select('id').eq('course_id', courseId)
+        const quizIds = ((quizRows || []) as unknown as { id: string }[]).map((r) => String(r.id))
+        if (quizIds.length) {
+          const { data: attDel } = await db().from('quiz_attempts').delete()
+            .eq('user_id', studentId).in('quiz_id', quizIds).select('id')
+          counts.quiz_attempts = attDel?.length || 0
+        }
+        // 7) submissões de trabalhos do curso
+        const { data: asgRows } = await db().from('assignments').select('id').eq('course_id', courseId)
+        const asgIds = ((asgRows || []) as unknown as { id: string }[]).map((r) => String(r.id))
+        if (asgIds.length) {
+          const { data: subDel } = await db().from('assignment_submissions').delete()
+            .eq('user_id', studentId).in('assignment_id', asgIds).select('id')
+          counts.assignment_submissions = subDel?.length || 0
+        }
+        // 8) certificado do curso (a matrícula deixou de existir — o certificado tb)
+        const { data: certDel } = await db().from('certificates').delete()
+          .eq('course_id', courseId).eq('user_id', studentId).select('id')
+        counts.certificates = certDel?.length || 0
+        await logActivity(uid, user?.full_name || '', 'revoke_enrollment', JSON.stringify({ course_id: courseId, student_id: studentId, ...counts }))
+        return NextResponse.json({ data: counts })
       }
       if (body.op === 'select') break
       if (body.op === 'insert') {

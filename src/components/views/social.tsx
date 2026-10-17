@@ -149,7 +149,7 @@ export function FriendsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-friends">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="w-6 h-6 text-orange-600" /> {t('fr.title')}</h1>
         <Button size="sm" onClick={() => setAddOpen(true)} data-testid="friend-add"><UserPlus className="w-4 h-4 mr-1.5" /> {t('fr.addFriend')}</Button>
       </div>

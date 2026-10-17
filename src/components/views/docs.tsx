@@ -227,7 +227,7 @@ export function DocsPage({ tab }: { tab?: string }) {
                 tour >= 0 && TOUR_STEPS[tour] === idx && 'ring-2 ring-orange-500 shadow-lg border-orange-500/50 scale-[1.02]',
               )}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', ring)}>
                   <Icon className="w-5 h-5" />
                 </span>

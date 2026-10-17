@@ -30,7 +30,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 export interface DataReq {
   // v2.91: 'forum_report' / 'qa_report' — ops custom de denúncia (data route)
-  op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'forum_report' | 'qa_report'
+  // v2.119: 'revoke_enrollment' — revogar matrícula + apagar todo o progresso
+  op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' | 'forum_report' | 'qa_report' | 'revoke_enrollment'
   table: string
   filters?: Filter[]
   payload?: Record<string, unknown>

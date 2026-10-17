@@ -45,6 +45,9 @@ export const ADMIN_NAV = [
   { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3 },
   { key: 'n.database', path: 'admin/database', icon: Database },
   { key: 'n.users', path: 'admin/users', icon: Users },
+  // v2.119: matrículas (tabela course_students) — o admin revoga matrículas e
+  // todo o progresso do aluno (dúvidas, anotações, testes, certificado)
+  { key: 'n.students', path: 'instructor/students', icon: GraduationCap },
   { key: 'n.instructorsMgmt', path: 'admin/instructors', icon: Briefcase },
   { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus },
   { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
@@ -1429,7 +1432,7 @@ export function CouponsAdmin() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
           <Card key={c.id} className="py-0"><CardContent className="p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono font-bold text-lg">{c.code}</p>
               <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)}><Trash2 className="w-4 h-4" /></Button>
             </div>
@@ -1636,7 +1639,7 @@ export function PostsAdmin() {
   if (!posts) return <Loading />
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-posts">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('n.posts')}</h1>
         <Button onClick={() => setDialog({ status: 'draft' })}><Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}</Button>
       </div>
@@ -2255,7 +2258,7 @@ export function MessagesAdmin() {
           {!convs ? <Loading /> : convs.length === 0 ? <p className="text-xs text-muted-foreground p-4 text-center">{t('c.noData')}</p> : convs.map((c) => (
             <button key={String(c.id)} onClick={() => openConv(String(c.id))}
               className={`w-full text-left px-4 py-3 border-b hover:bg-secondary/60 ${sel === c.id ? 'bg-rose-500/10' : ''}`}>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium truncate">{String(c.p1_name)} ↔ {String(c.p2_name)}</p>
                 <Badge variant="outline" className="shrink-0">{String(c.msg_count)}</Badge>
               </div>
@@ -2809,7 +2812,7 @@ export function SettingsAdmin() {
             </div>
             {/* v2.111: MODO MANUTENÇÃO — página com duração configurável (dono) */}
             <div className="rounded-xl border border-dashed p-4 space-y-3 bg-secondary/20" data-testid="maintenance-settings">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <Wrench className="w-4 h-4 text-amber-600 shrink-0" />
                   <div className="min-w-0">
@@ -4293,7 +4296,7 @@ export function PartnersAdmin() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="admin-partners">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('ad.partnersMgmt')}</h1>
         <Button onClick={() => setEditing({ kind: 'partner', status: 'active' })}><Plus className="w-4 h-4 mr-1.5" />{t('c.create')}</Button>
       </div>

@@ -8,7 +8,7 @@ import {
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
   MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
-  Presentation, Settings, AlertTriangle, Lock, Repeat, Trophy,
+  Presentation, Settings, AlertTriangle, Lock, Repeat, Trophy, UserX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1282,7 +1282,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               <Sparkles className="w-4 h-4 text-orange-500" />
             </Button>
           </div></div>
-        <div><div className="flex items-center justify-between">
+        <div><div className="flex flex-wrap items-center justify-between gap-2">
           <Label>{t('in.fullDesc')}</Label>
           <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-orange-600 hover:text-orange-700" onClick={() => setAiGen({ kind: 'full', topic: meta.title || '' })} disabled={!meta.title} data-testid="course-ai-full">
             <Sparkles className="w-3.5 h-3.5 mr-1" /> {t('cg.button')}
@@ -1746,7 +1746,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
           <div className="space-y-3">
             {state.questions.map((q, i) => (
               <div key={i} className="border rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant="outline">{t(q.question_type === 'multiple_choice' ? 'in.multipleChoice' : 'in.shortAnswer')}</Badge>
                   <button onClick={() => setState({ ...state, questions: state.questions.filter((_, x) => x !== i) })}
                     className="text-rose-600 hover:bg-rose-500/10 rounded p-1" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
@@ -1896,34 +1896,73 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 }
 
 // ─── Alunos ──────────────────────────────────────────────────
+// v2.119: REVOGAR matrícula — admin vê TODAS as matrículas aqui e pode revogar
+// qualquer uma (formador: só as dos próprios cursos — o servidor valida).
+// Revogar apaga a matrícula E todo o progresso do aluno no curso (dúvidas e
+// anotações incluídas — pedido do dono).
 export function InstructorStudents() {
   const { t } = useI18n()
   const [data, setData] = useState<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[] | null>(null)
-  useEffect(() => {
+  const [busy, setBusy] = useState<string | null>(null)
+  const load = useCallback(() => {
     api.view<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[]>('course_students').then((r) => setData(r.data)).catch(() => setData([]))
   }, [])
+  useEffect(() => { load() }, [load])
+  // v2.119: revoga a matrícula (curso + aluno) — o servidor apaga em cascata
+  // TODO o progresso (aulas, dúvidas, anotações, testes, trabalhos, certificado)
+  const revoke = async (e: Enrollment & { student_name?: string; course_title?: string }) => {
+    const name = e.student_name || e.student_id
+    const ok = await askConfirm({
+      title: t('rv.title'),
+      message: `${t('rv.desc').replace('{name}', name).replace('{course}', e.course_title || '')}\n\n${t('rv.items')}`,
+      danger: true, confirmText: t('rv.confirm'),
+    })
+    if (!ok) return
+    setBusy(e.id)
+    try {
+      const r = await api.data<Record<string, number>>({ op: 'revoke_enrollment', table: 'enrollments', payload: { course_id: e.course_id, student_id: e.student_id } })
+      const total = Object.values(r.data || {}).reduce((s, n) => s + Number(n || 0), 0)
+      toast.success(t('rv.done').replace('{n}', String(total)))
+      load()
+    } catch (err) {
+      toast.error((err instanceof Error && err.message ? err.message : t('rv.fail')))
+    } finally { setBusy(null) }
+  }
   if (!data) return <Loading />
   return (
     <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-students">
       <h1 className="text-2xl font-bold">{t('in.studentsTable')} ({data.length})</h1>
       {data.length === 0 ? <Empty icon={Users} title={t('c.noData')} /> : (
         <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[640px]">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('c.name')}</th>
               <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
               <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
               <th className="px-4 py-3 font-medium">{t('c.status')}</th>
               <th className="px-4 py-3 font-medium">{t('n.enrollments')}</th>
+              <th className="px-4 py-3 font-medium text-end">{t('c.actions')}</th>
             </tr></thead>
             <tbody>
               {data.map((e) => (
                 <tr key={e.id} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="px-4 py-3"><p className="font-medium">{e.student_name}</p><p className="text-xs text-muted-foreground">{e.student_email}</p></td>
-                  <td className="px-4 py-3">{e.course_title}</td>
+                  <td className="px-4 py-3 max-w-[180px]"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.student_email}</p></td>
+                  <td className="px-4 py-3 max-w-[180px]"><span className="line-clamp-2">{e.course_title}</span></td>
                   <td className="px-4 py-3 w-40"><Progress value={e.progress} /><span className="text-xs text-muted-foreground">{e.progress}%</span></td>
                   <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={e.is_completed ? 'bg-emerald-600' : ''}>{e.is_completed ? '✓' : t('s.active')}</Badge></td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(e.created_at)}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtDate(e.created_at)}</td>
+                  <td className="px-4 py-3 text-end">
+                    <Button
+                      size="sm" variant="outline"
+                      className="h-8 text-rose-600 hover:bg-rose-500/10 shrink-0"
+                      disabled={busy === e.id}
+                      title={t('rv.action')}
+                      onClick={() => void revoke(e)}
+                    >
+                      {busy === e.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserX className="w-3.5 h-3.5" />}
+                      <span className="hidden lg:inline">{t('rv.action')}</span>
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -2994,7 +3033,7 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
   return (
     <Card className="py-0" data-testid="instructor-qa">
       <CardContent className="p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.instructorTitle')}</h2>
           <div className="flex items-center gap-2">
             {flagged > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-ai-flagged-badge">{t('qa.aiBadge').replace('{n}', String(flagged))}</Badge>}

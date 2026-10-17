@@ -293,7 +293,7 @@ export const SW: Dict = {
   'qz.afterLesson': 'Inapatikana baada ya somo', 'qz.afterLessonAny': 'Mara moja', 'qz.afterLessonHint': 'Mtihani unafunguka somo hili likikamilika.', 'qz.afterLessonShort': 'baada ya somo',
   'qz.finalHint': 'Huftunguliwa tu kozi ikikamilika 100%.', 'qz.sectionTitle': 'Tathmini za Kozi',
   // v2.118: kozi ya jaribio — faragha kati ya wakufunzi
-  'qz.course': 'Kozi ya jaribio', 'qz.courseHint': 'Jaribio linabaki katika kozi iliyochaguliwa — wakufunzi wengine haliioni. Katika benki ya maswali, maswali yanashirikiwa ili wote waweze kuyatumia tena.', 'qz.courseNeeded': 'Chagua kozi ya jaribio',
+  'qz.course': 'Kozi ya jaribio', 'qz.courseHint': 'Jaribio linabaki katika kozi iliyochaguliwa — wakufunzi wengine haliioni. Katika benki ya maswali, maswali yanashirikiwa ili wote waweze kuyatumia tena.', 'qz.courseNeeded': 'Chagua kozi ya jaribio', 'rv.action': 'Futa usajili', 'rv.title': 'Futa usajili?', 'rv.desc': 'Huondoa usajili wa {name} kwenye kozi «{course}» na MALENGO yake yote katika kozi hiyo. Kitendo hiki ni cha kudumu na hakiwezi kurejeshwa.', 'rv.items': 'Kitafutwa: masomo yaliyokamilika na muda wa kusoma · maswali na majibu · madokezo · majaribio ya vitest · uwasilishaji wa kazi · tathmini za masomo · cheti kilichotolewa.', 'rv.confirm': 'Futa yote', 'rv.done': 'Usajili umefutwa — rekodi {n} zimefutwa', 'rv.fail': 'Imeshindikana kufuta usajili',
   'qz.lockedByLesson': 'Kamilisha somo «{t}» ili kufungua', 'qz.lockedByCourse': 'Kamilisha masomo yote ({d}/{n}) ili kufungua',
   'qz.noLesson': 'Nje ya masomo — inaonekana katika Tathmini za Kozi',
   'asg.opens': 'Inafunguka', 'asg.opensDate': 'Inafunguka tarehe (mwanzo wa dirisha)', 'asg.opensHint': 'Hiari — tupu = inapatikana mara moja. Baada ya muda wa mwisho kazi inafungwa na hakuna anayeweza kutuma.',
@@ -2681,7 +2681,7 @@ export const ZH: Dict = {
   'qz.afterLesson': '在该课时后开放', 'qz.afterLessonAny': '立即开放', 'qz.afterLessonHint': '完成该课时后测试解锁。', 'qz.afterLessonShort': '课时后',
   'qz.finalHint': '课程完成 100% 后才会开放。', 'qz.sectionTitle': '课程测验',
   // v2.118: 测验所属课程 — 讲师之间的隐私
-  'qz.course': '测验所属课程', 'qz.courseHint': '测验保存在所选课程中 — 其他讲师看不到。题库中的题目是共享的，供所有讲师复用。', 'qz.courseNeeded': '请选择测验所属课程',
+  'qz.course': '测验所属课程', 'qz.courseHint': '测验保存在所选课程中 — 其他讲师看不到。题库中的题目是共享的，供所有讲师复用。', 'qz.courseNeeded': '请选择测验所属课程', 'rv.action': '撤销报名', 'rv.title': '撤销报名？', 'rv.desc': '将移除 {name} 在课程「{course}」中的报名及其在该课程的全部学习进度。此操作不可撤销。', 'rv.items': '将被删除：已完成的课时与学习时长 · 问答（提问与回答） · 笔记 · 测试记录 · 作业提交 · 课时评分 · 已颁发的证书。', 'rv.confirm': '全部撤销', 'rv.done': '报名已撤销 — 已删除 {n} 条记录', 'rv.fail': '无法撤销报名',
   'qz.lockedByLesson': '完成课时「{t}」后解锁', 'qz.lockedByCourse': '完成全部课时（{d}/{n}）后解锁',
   'qz.noLesson': '不在课时内 — 显示在课程测验中',
   'asg.opens': '开放时间', 'asg.opensDate': '开放时间（窗口开始）', 'asg.opensHint': '可选 — 留空 = 立即可用。截止后作业关闭，任何人都不能再提交。',

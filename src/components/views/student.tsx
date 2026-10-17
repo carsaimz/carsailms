@@ -249,7 +249,7 @@ export function StudentDashboard() {
               const pct = Math.min(100, Math.round((week.done / week.target) * 100))
               return (
                 <>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-sm font-bold text-sky-600">{pct}%</span>
                     <span className="text-xs text-muted-foreground">{t('wg.progress').replace('{done}', String(week.done)).replace('{target}', String(week.target))}</span>
                   </div>
@@ -2656,7 +2656,7 @@ export function SupportPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-support">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('n.support')}</h1>
         <Button onClick={() => setOpenNew(true)} data-testid="new-ticket"><Plus className="w-4 h-4 mr-1.5" /> {t('st.newTicket')}</Button>
       </div>
@@ -3253,7 +3253,7 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
   return (
     <Card className="py-0" data-testid="lesson-qa">
       <CardContent className="p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.title')}</h3>
           {rows && <Badge variant="secondary" className="text-[11px]" data-testid="qa-count">{rows.length}</Badge>}
         </div>
@@ -3412,7 +3412,7 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
         {profile ? (
           <>
             <Textarea value={note} onChange={(e) => onChange(e.target.value)} placeholder={t('notes.placeholder')} className="min-h-[96px] text-sm" data-testid="notes-input" />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-muted-foreground">{t('notes.privateHint')}</p>
               <Button size="sm" variant="outline" onClick={() => { if (timer.current) clearTimeout(timer.current); void save(note) }} data-testid="notes-save">{t('notes.save')}</Button>
             </div>

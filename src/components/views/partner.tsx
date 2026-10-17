@@ -982,7 +982,7 @@ export function PartnerAds() {
                 </div>
                 {editing.vlist.map((v, i) => (
                   <div key={i} className="rounded-lg bg-secondary/40 p-2.5 space-y-2" data-testid={`partner-ad-variant-${i}`}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label className="text-[11px]">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</Label>
                       <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1">

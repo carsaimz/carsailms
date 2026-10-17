@@ -3529,3 +3529,23 @@ Work Log:
 Stage Summary:
 - Teste de avaliação deixa de «vazar» entre formadores: curso escolhido no criador, privacidade garantida no cliente E no servidor, banco de perguntas comum para reutilização
 - Binários continuam 2.116.1 até a quota do Actions repor (deploy web segue pela Vercel); v2.118.0 pronta para push
+---
+Task ID: 147
+Agent: Super Z (main)
+Task: v2.119.0 — revogar matrícula (admin) com limpeza TOTAL do progresso + ícones oficiais na página de download + responsividade global
+
+Work Log:
+- REVOGAR MATRÍCULA (dono: «deve ter como revogar matrícula (admin) e todo o progresso, incluindo dúvidas e anotações»): novo op `revoke_enrollment` no /api/data — apaga a matrícula E todo o progresso do aluno no curso: lesson_progress (conclusões + tempo), lesson_qa (DÚVIDAS), lesson_notes (ANOTAÇÕES), lesson_ratings, quiz_attempts (via quiz_ids do curso), assignment_submissions (via assignment_ids) e certificates; devolve contagens por tabela, loga em activity_logs; permissão = admin OU dono do curso (isCourseOwner); matrícula inexistente → 404
+- UI: InstructorStudents ganhou coluna «Acções» com botão Revogar (UserX, rosado, spinner durante o pedido) + askConfirm danger com rv.desc (nome/curso) + rv.items (lista do que será apagado); toast com total de registos apagados; recarrega a tabela. ADMIN_NAV ganhou atalho «Alunos» → instructor/students (admin vê TODAS as matrículas; o guard instructor aceita admin)
+- ÍCONES OFICIAIS (dono: «nem se parecem com originais»): download-app/page.tsx — traçados de simple-icons: cabeça do robô Android actual, logótipo 4 painéis Microsoft, TUX verdadeiro (path completo ~5KB); cores de marca por cartão (BRAND: verde #3DDC84, azul #0078D4, Tux escuro) substituindo o laranja genérico do chip
+- RESPONSIVIDADE GLOBAL (dono: «melhore em todas páginas, todos selectors, badges, botões, cards, dialogs, janelas de ads»): globals.css — overflow-x: clip em html/body, overflow-wrap: break-word, max-width:100% para img/video/iframe/canvas/svg + recharts, badge max-w/inner-0, button max-w + anywhere no texto, select-trigger max-w; @media ≤480px: dialog-content compacto (padding 1.1rem/gap/radius), dialog/alert-dialog footers flex-wrap, .ad-slot compacto; headers «título+acções» (justify-between) de 12 ficheiros de views passaram a flex-wrap gap-2
+- i18n: 7 chaves novas rv.* (action/title/desc/items/confirm/done/fail) × 8 idiomas (scripts/insert-rv-i18n.mjs idempotente; EN com aspas duplas pelo apóstrofo em {name}'s); audit 2.789 usadas, 0 em falta
+- RELEASE: bump 2.119.0 (6 pontos); docs 4/4 (scripts/insert-v21190-docs.py idempotente); README ×2 (badge 2.119.0 + revogação no Admin/Formador + ícones oficiais + camada de responsividade + data da quota 18-10)
+- VERIFICAÇÃO: tsc 0; eslint 0 errors (4 warnings pré-existentes); build OK
+- ÓRFÃOS: só os 2 scripts novos (tooling do release — commitados); res/android intocado
+
+Stage Summary:
+- Admin (e formador-dono) revoga matrícula e o servidor apaga TODO o progresso do aluno no curso — dúvidas e anotações incluídas, com confirmação e log
+- Página de download com os ícones oficiais Android/Windows/Tux nas cores de marca
+- Plataforma blindada contra overflow lateral: badges, botões, selects, cards, dialogs e janelas de anúncios comportam-se em qualquer ecrã
+- Binários continuam 2.116.1 até a quota do Actions repor (web 2.119.0 pela Vercel); v2.119.0 pronta para push

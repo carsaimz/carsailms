@@ -940,7 +940,7 @@ export function DatabaseAdmin() {
                 }
                 return (
                   <div key={c}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label className="font-mono text-xs">{c}{isPk ? ' 🔑' : ''}</Label>
                       {kind === 'b64' && !isPk && (
                         <button className="text-[11px] text-rose-600 hover:underline" onClick={() => {

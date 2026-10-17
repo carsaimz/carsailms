@@ -143,7 +143,7 @@ function FlashcardsTool() {
             <p className="text-lg font-medium" data-testid="flash-text">{flipped ? current.back : current.front}</p>
             <p className="text-[11px] text-muted-foreground mt-4 flex items-center justify-center gap-1"><FlipHorizontal2 className="w-3 h-3" /> {t('tl.tapFlip')}</p>
           </button>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="outline" size="sm" disabled={idx === 0} onClick={() => { setIdx(Math.max(0, idx - 1)); setFlipped(false) }}>
               <ChevronLeft className="w-4 h-4" />
             </Button>

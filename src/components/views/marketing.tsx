@@ -417,7 +417,7 @@ export function AdsAdmin() {
               </div>
             </div>
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label>{t('ads.content')}</Label>
                 {(form.kind === 'image' || form.kind === 'video') && (
                   <label className="flex items-center gap-1.5 text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-secondary/60">
@@ -557,7 +557,7 @@ export function AdsAdmin() {
               </div>
               {form.vlist.map((v, i) => (
                 <div key={i} className="rounded-lg bg-secondary/40 p-2.5 space-y-2" data-testid={`admin-ad-variant-${i}`}>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label className="text-[11px]">{t('ads.abVariantN').replace('{n}', String.fromCharCode(66 + i))}</Label>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1">

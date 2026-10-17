@@ -594,7 +594,7 @@ export function ShopAdmin() {
                   </span>
                 </div>
                 <ItemPreview item={item} />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={item.is_active ? 'default' : 'secondary'} className={item.is_active ? 'bg-emerald-600' : ''}>
                     {item.is_active ? t('c.active') : t('c.inactive')}
                   </Badge>
@@ -620,7 +620,7 @@ export function ShopAdmin() {
       {/* v2.53 — V-3: pacotes de cosméticos com desconto */}
       <Card className="py-0">
         <CardContent className="p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')} ({bundles?.length ?? 0})</h2>
             <Button size="sm" variant="outline" onClick={() => { setBEditId(null); setBForm(EMPTY_BUNDLE); setBOpen(true) }} data-testid="shop-bundle-create">
               <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('shop.bundleNew')}
