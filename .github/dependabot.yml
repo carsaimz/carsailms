@@ -23,6 +23,9 @@ updates:
     # v2.25: ignorar majors que quebram o código (lucide-react 1.x removeu ícones de
     # marca; recharts 3 muda a API do chart.tsx; prisma 7 quebra o generate/schema;
     # react-day-picker 10 muda ClassNames; typescript 7 não é suportado pelo ts-eslint)
+    # v2.118: ignorar TODOS os majors do ecossistema Capacitor — o core está em v7;
+    # plugins/cli/android 8.x exigem core >=8 e o npm install FALHA (peer conflict),
+    # quebrando CI e Vercel (aconteceu na v2.117.0 e de novo na v2.118.0)
     ignore:
       - dependency-name: 'lucide-react'
         update-types: ['version-update:semver-major']
@@ -37,6 +40,8 @@ updates:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
       - dependency-name: 'react-resizable-panels'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@capacitor/*'
         update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore
