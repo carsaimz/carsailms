@@ -3549,3 +3549,18 @@ Stage Summary:
 - Página de download com os ícones oficiais Android/Windows/Tux nas cores de marca
 - Plataforma blindada contra overflow lateral: badges, botões, selects, cards, dialogs e janelas de anúncios comportam-se em qualquer ecrã
 - Binários continuam 2.116.1 até a quota do Actions repor (web 2.119.0 pela Vercel); v2.119.0 pronta para push
+---
+Task ID: 147-b (adienda pós-push)
+Agent: Super Z (main)
+Task: v2.119.0 pós-push — rebase com dependabot (firebase 13 + uuid 14), deploy, Actions
+
+Work Log:
+- PUSH precisou de pull --rebase: o remoto tinha o merge #50 do dependabot (firebase 12.19→13.0.0 + uuid 11→14.0.3, mergeado pelo dono a 17-10). Rebase limpo (1c81879) + commit de lockfile (2fe07ff)
+- DEPS REVALIDADAS (padrão do incidente capacitor): npm install OK SEM conflito de peers; firebase 13.0.0 + uuid 14.0.3 instalados; tsc 0; eslint 0 errors; build OK — lockfile commitado
+- VERIFICAÇÃO NO AR: health 2.119.0 (tentativa 5 do polling); /download-app já serve os ícones oficiais (Android #3DDC84 + path do Tux confirmados no HTML); /api/app-version segue 2.116.1 (binários antigos — normal até a quota repor)
+- ACTIONS: android-build + desktop-build do HEAD = failure com 0 steps executados (21:12Z) — MESMA assinatura do limite de minutos (repo privado, free); NÃO CRÍTICO: web 2.119.0 chegou pela integração Vercel; binários 2.119.0 publicam quando a quota repor (próximo push ou workflow_dispatch)
+
+Stage Summary:
+- v2.119.0 no ar (health 2.119.0) com revogação de matrícula + limpeza total, ícones oficiais e responsividade global
+- Dependabot firebase 13/uuid 14 absorvido sem quebras (tsc 0, build OK)
+- Binários 2.116.1 pendentes de quota Actions (dono: aguardar reposição mensal e re-disparar android-build/desktop-build)
