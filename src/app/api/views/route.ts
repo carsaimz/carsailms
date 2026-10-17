@@ -953,7 +953,8 @@ async function handleViews(req: NextRequest) {
           .filter((a) => a.course_id === courseId)
           .map((a) => {
             const ss = (subs as unknown as Row[]).filter((x) => x.assignment_id === a.id)
-            return { id: a.id, lesson_id: a.lesson_id, due_date: a.due_date, submissions_count: ss.length, pending_count: ss.filter((s) => s.status === 'submitted').length }
+            // v2.117: opens_at — janela de entrega do trabalho (para o editor da aula)
+            return { id: a.id, lesson_id: a.lesson_id, due_date: a.due_date, opens_at: a.opens_at, submissions_count: ss.length, pending_count: ss.filter((s) => s.status === 'submitted').length }
           })
         return NextResponse.json({ data })
       }
@@ -1503,7 +1504,7 @@ async function handleViews(req: NextRequest) {
             const ss = (subs as unknown as Row[]).filter((x) => x.assignment_id === a.id)
             return {
               id: a.id, course_id: a.course_id, course_title: myCourses.find((c) => c.id === a.course_id)?.title || '',
-              lesson_id: a.lesson_id, title: a.title, due_date: a.due_date,
+              lesson_id: a.lesson_id, title: a.title, due_date: a.due_date, opens_at: a.opens_at,
               lesson_title: lessons.find((l) => l.id === a.lesson_id)?.title || '',
               submissions_count: ss.length, pending_count: ss.filter((s) => s.status === 'submitted').length,
             }

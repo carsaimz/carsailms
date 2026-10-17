@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.117.0 — 2026-10-17
+- **Feito** — tipos de teste (exercício da aula / periódico com desbloqueio por aula / final com curso 100%) com secção «Avaliações do curso» no player; duração dos trabalhos (`opens_at` → prazo, inactivo fora da janela no cliente e no servidor); verificação automática de actualizações nas apps (ao abrir + cada 30 min, diálogo + toast) com download DENTRO do app (Electron guarda em Downloads; Android via DownloadManager) e fallback web.
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.116.3 — 2026-10-13
 - **Feito** — página de manutenção com título próprio «Em manutenção» (chaves i18n `maint.*` — antes colidiam com MATERIAIS `mt.*` e mostravam «Materiais»); motivo do certificado ESCOLHIDO pelo admin/formador por curso (roadmap): `courses.certificate_motif` + Select com 18 motivos no editor do formador e no admin, paridade PDF↔HTML, schema idempotente.
 - **Próximo** — pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA); moderação IA do Q&A.

@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil, WifiOff, Flag,
+  Target, Pencil, WifiOff, Flag, Repeat,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -440,6 +440,38 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const [nowTs, setNowTs] = useState<number>(() => Date.now())
   // v2.29: sala Jitsi embutida desta aula
   const [embed, setEmbed] = useState<{ room: string; title: string } | null>(null)
+  // v2.117 (roadmap): AVALIAÇÕES DO CURSO — testes periódicos, finais e exercícios
+  // fora das aulas aparecem agora numa secção própria do player (antes só havia
+  // teste no tipo de aula «quiz»; testes soltos «não apareciam em lugar nenhum»)
+  const [courseQuizzes, setCourseQuizzes] = useState<Quiz[] | null>(null)
+  const [quizBest, setQuizBest] = useState<Record<string, { score: number; at: string }>>({})
+  const [courseQuizOpen, setCourseQuizOpen] = useState<string | null>(null)
+  const pid = profile?.id || ''
+  useEffect(() => {
+    if (!courseId) { setCourseQuizzes([]); setQuizBest({}); return }
+    let alive = true
+    api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'eq', col: 'course_id', val: courseId }], limit: 500 })
+      .then((r) => {
+        if (!alive) return
+        const qs = (r.data as unknown as Quiz[]) || []
+        setCourseQuizzes(qs)
+        const ids = qs.map((q) => q.id)
+        if (!pid || ids.length === 0) { setQuizBest({}); return }
+        // melhores resultados por teste (para o estado ✓/nota na secção)
+        api.data<QuizAttempt>({ op: 'select', table: 'quiz_attempts', filters: [{ op: 'in', col: 'quiz_id', val: ids }, { op: 'eq', col: 'user_id', val: pid }], limit: 2000 })
+          .then((r2) => {
+            if (!alive) return
+            const best: Record<string, { score: number; at: string }> = {}
+            for (const a of ((r2.data as unknown as QuizAttempt[]) || [])) {
+              const cur = best[a.quiz_id]
+              if (!cur || Number(a.score) > Number(cur.score)) best[a.quiz_id] = { score: Number(a.score), at: a.created_at }
+            }
+            setQuizBest(best)
+          }).catch(() => { if (alive) setQuizBest({}) })
+      })
+      .catch(() => { if (alive) setCourseQuizzes([]) })
+    return () => { alive = false }
+  }, [courseId, pid])
   // v2.33: certificado — taxa (250 MT por omissão), estado de emissão e diálogo de pedido
   const certFee = Math.max(0, Number(settings.cert_fee ?? 250) || 0)
   const [hasCert, setHasCert] = useState(false)
@@ -642,6 +674,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     }
   }, [data, currentId])
 
+  // ─── v2.117: janela do TRABALHO (duração) — antes de abrir / aberto / encerrado
+  // (calculada cedo: submitAssignment e o painel usam o mesmo estado)
+  const asgOpens = asg?.assignment.opens_at ? new Date(asg.assignment.opens_at).getTime() : null
+  const asgDue = asg?.assignment.due_date ? new Date(asg.assignment.due_date).getTime() : null
+  const asgState: 'before' | 'open' | 'closed' = !asg ? 'open' : (asgOpens && nowTs < asgOpens) ? 'before' : (asgDue && nowTs > asgDue && !asg.submission) ? 'closed' : 'open'
+
   const loadQuiz = async (quizId: string) => {
     const r = await api.view<{ quiz: Quiz; questions: QuizQuestion[] }>('quiz_with_questions', { quiz_id: quizId }).catch(() => null)
     if (!r) return
@@ -650,6 +688,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     setQuizResult(null)
   }
   useEffect(() => {
+    // v2.117: ao trocar de aula fecha o teste do curso (o botão da aula também fecha)
+    setCourseQuizOpen(null)
     if (lesson?.lesson_type === 'quiz' && lesson.quiz_id) {
       Promise.resolve().then(() => loadQuiz(lesson.quiz_id as string))
     } else {
@@ -742,13 +782,18 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
         op: 'insert', table: 'quiz_attempts',
         payload: { quiz_id: quiz.quiz.id, lesson_id: lesson?.id, user_id: profile.id, answers: answerList, score, status: 'graded' },
       })
-      if (passed && lesson) await markComplete()
+      // v2.117: testa o MELHOR resultado na secção de avaliações do curso
+      setQuizBest((b) => ({ ...b, [quiz.quiz.id]: { score: Math.max(Number(b[quiz.quiz.id]?.score ?? 0), score), at: new Date().toISOString() } }))
+      // teste do curso (periódico/final) NÃO marca aula como concluída
+      if (passed && lesson && !courseQuizOpen) await markComplete()
     } catch (e) { console.error(e) }
   }
 
   // v2.21: entregar / reentregar o trabalho desta aula
   const submitAssignment = async () => {
     if (!asg || !profile || (!asgBody.trim() && !asgFile)) { if (asg) toast.error(t('asg.needContent')); return }
+    // v2.117: fora da janela (ainda não aberto / prazo terminado) — bloqueia no cliente
+    if (asgState !== 'open') { toast.error(asgState === 'before' ? t('asg.notOpen') : t('asg.closed')); return }
     setAsgBusy(true)
     try {
       const payload: Record<string, unknown> = { assignment_id: asg.assignment.id, body: asgBody || null, file_base64: asgFile }
@@ -793,6 +838,81 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const calDates = sched ? `${new Date(sched).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${new Date(sched + liveWindowMs).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}` : ''
   const calUrl = sched ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${data.course.title} — ${lesson.title}`)}&dates=${calDates}&details=${encodeURIComponent(lesson.live_url || '')}` : ''
 
+  // ─── v2.117 (roadmap): AVALIAÇÕES DO CURSO ───
+  // A secção do player mostra periódicos, finais e exercícios SEM aula (os
+  // exercícios ligados a uma aula continuam a ser o quiz dessa aula). Bloqueios:
+  // periódico espera pela aula after_lesson_id; final espera o curso a 100%.
+  const courseExtras = (courseQuizzes || []).filter((q) => !(
+    (q.kind || 'exercise') === 'exercise' && q.lesson_id && data.lessons.some((l) => l.id === q.lesson_id)))
+  const quizGate = (q: Quiz): 'ok' | 'lesson' | 'all' => {
+    if (q.kind === 'periodic' && q.after_lesson_id && !doneSet.has(q.after_lesson_id)) return 'lesson'
+    if (q.kind === 'final' && data.lessons.length > 0 && doneSet.size < data.lessons.length) return 'all'
+    return 'ok'
+  }
+  const openCourseQuiz = (q: Quiz) => {
+    setCourseQuizOpen(q.id)
+    void loadQuiz(q.id)
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* sem scroll */ }
+  }
+  const quizBody = (
+    <>
+      {quiz && !quizResult && (
+        <div className="space-y-5" data-testid="quiz">
+          <div>
+            <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><HelpCircle className="w-3 h-3 mr-1" />{t('n.quizzes')}</Badge>
+            <h2 className="text-lg font-bold mt-2">{quiz.quiz.title}</h2>
+            <p className="text-xs text-muted-foreground mt-1">{t('st.minRequired')}: {quiz.quiz.passing_score}%{quiz.quiz.time_limit ? ` · ${quiz.quiz.time_limit} min` : ''}</p>
+          </div>
+          {quiz.questions.map((q, qi) => (
+            <div key={q.id} className="border rounded-xl p-4">
+              <p className="font-medium text-sm">{qi + 1}. {q.question_text} <span className="text-muted-foreground">({q.points} {t('in.points').toLowerCase()})</span></p>
+              <div className="mt-3 space-y-2">
+                {q.question_type === 'multiple_choice' ? (
+                  (q.options || []).map((o) => (
+                    <label key={o.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg border hover:bg-secondary/60 cursor-pointer text-sm">
+                      <input type="radio" name={`q_${q.id}`} checked={answers[q.id] === o.id} onChange={() => setAnswers({ ...answers, [q.id]: o.id })} />
+                      {o.text}
+                    </label>
+                  ))
+                ) : (
+                  <Input value={answers[q.id] || ''} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} placeholder={t('in.correctAnswer')} />
+                )}
+              </div>
+            </div>
+          ))}
+          <Button className="w-full" onClick={submitQuiz} data-testid="quiz-submit">{t('st.submitQuiz')}</Button>
+        </div>
+      )}
+      {quiz && quizResult && (
+        <div className="text-center py-10" data-testid="quiz-result">
+          <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center ${quizResult.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
+            <Trophy className="w-9 h-9" />
+          </div>
+          <h3 className="text-xl font-bold mt-4">{quizResult.passed ? t('st.passed') : t('st.failed')}</h3>
+          <p className="text-muted-foreground mt-1">{t('st.yourScore')}: <span className="font-bold text-foreground">{quizResult.score}%</span> · {t('st.minRequired')}: {quiz.quiz.passing_score}%</p>
+          <Button className="mt-5" onClick={() => loadQuiz(quiz.quiz.id)} variant="outline">{t('st.retry')}</Button>
+        </div>
+      )}
+      {!quiz && <Loading />}
+    </>
+  )
+  const courseQuizPane = (
+    <div className="p-6" data-testid="course-quiz-pane">
+      <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 mb-3" onClick={() => { setCourseQuizOpen(null); setQuiz(null) }} data-testid="course-quiz-back">
+        <ArrowLeft className="w-3.5 h-3.5" /> {t('c.back')}
+      </button>
+      {quiz && (
+        <div className="mb-4">
+          <Badge className="bg-rose-500/10 text-rose-600 border-rose-500/30">
+            {quiz.quiz.kind === 'periodic' ? <Repeat className="w-3 h-3 mr-1" /> : quiz.quiz.kind === 'final' ? <GraduationCap className="w-3 h-3 mr-1" /> : <HelpCircle className="w-3 h-3 mr-1" />}
+            {t(quiz.quiz.kind === 'periodic' ? 'qz.kindPeriodic' : quiz.quiz.kind === 'final' ? 'qz.kindFinal' : 'qz.kindExercise')}
+          </Badge>
+        </div>
+      )}
+      {quizBody}
+    </div>
+  )
+
   return (
     <div className="max-w-6xl mx-auto">
       {/* topo */}
@@ -832,8 +952,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       <div className="grid lg:grid-cols-4 gap-6">
         {/* player */}
         <div className="lg:col-span-3 space-y-5">
-          <Card className="py-0 overflow-hidden" data-testid="lesson-player">
+          <Card className="py-0 overflow-hidden" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
             <CardContent className="p-0">
+              {/* v2.117: teste do curso aberto → o card mostra SÓ o runner do teste */}
+              {courseQuizOpen ? courseQuizPane : (<>
               {lesson.lesson_type === 'video' && lesson.video_url && !isDirectVideo && (
                 <div className="relative aspect-video bg-black">
                   <iframe ref={ytFrameRef} src={embedUrl} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
@@ -951,46 +1073,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 </div>
               )}
               {lesson.lesson_type === 'quiz' && (
-                <div className="p-6">
-                  {quiz && !quizResult && (
-                    <div className="space-y-5" data-testid="quiz">
-                      <div>
-                        <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><HelpCircle className="w-3 h-3 mr-1" />{t('n.quizzes')}</Badge>
-                        <h2 className="text-lg font-bold mt-2">{quiz.quiz.title}</h2>
-                        <p className="text-xs text-muted-foreground mt-1">{t('st.minRequired')}: {quiz.quiz.passing_score}%{quiz.quiz.time_limit ? ` · ${quiz.quiz.time_limit} min` : ''}</p>
-                      </div>
-                      {quiz.questions.map((q, qi) => (
-                        <div key={q.id} className="border rounded-xl p-4">
-                          <p className="font-medium text-sm">{qi + 1}. {q.question_text} <span className="text-muted-foreground">({q.points} {t('in.points').toLowerCase()})</span></p>
-                          <div className="mt-3 space-y-2">
-                            {q.question_type === 'multiple_choice' ? (
-                              (q.options || []).map((o) => (
-                                <label key={o.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg border hover:bg-secondary/60 cursor-pointer text-sm">
-                                  <input type="radio" name={`q_${q.id}`} checked={answers[q.id] === o.id} onChange={() => setAnswers({ ...answers, [q.id]: o.id })} />
-                                  {o.text}
-                                </label>
-                              ))
-                            ) : (
-                              <Input value={answers[q.id] || ''} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} placeholder={t('in.correctAnswer')} />
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                      <Button className="w-full" onClick={submitQuiz} data-testid="quiz-submit">{t('st.submitQuiz')}</Button>
-                    </div>
-                  )}
-                  {quiz && quizResult && (
-                    <div className="text-center py-10" data-testid="quiz-result">
-                      <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center ${quizResult.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
-                        <Trophy className="w-9 h-9" />
-                      </div>
-                      <h3 className="text-xl font-bold mt-4">{quizResult.passed ? t('st.passed') : t('st.failed')}</h3>
-                      <p className="text-muted-foreground mt-1">{t('st.yourScore')}: <span className="font-bold text-foreground">{quizResult.score}%</span> · {t('st.minRequired')}: {quiz.quiz.passing_score}%</p>
-                      <Button className="mt-5" onClick={() => loadQuiz(quiz.quiz.id)} variant="outline">{t('st.retry')}</Button>
-                    </div>
-                  )}
-                  {!quiz && <Loading />}
-                </div>
+                <div className="p-6">{quizBody}</div>
               )}
               {/* v2.21: trabalho prático — instruções, prazo, entrega e nota */}
               {lesson.lesson_type === 'assignment' && (
@@ -998,6 +1081,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   <div>
                     <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><ClipboardList className="w-3 h-3 mr-1" />{t('lty.assignment')}</Badge>
                     <h2 className="text-lg font-bold mt-2">{asg?.assignment.title || lesson.title}</h2>
+                    {/* v2.117: duração do trabalho — abre em (quando definido) */}
+                    {asg?.assignment.opens_at && (
+                      <p className="text-xs mt-1 flex items-center gap-1.5 text-muted-foreground"><CalendarClock className="w-3.5 h-3.5" /> {t('asg.opens')}: {fmtDateTime(asg.assignment.opens_at)}</p>
+                    )}
                     {asg?.assignment.due_date && (
                       <p className={`text-xs mt-1 flex items-center gap-1.5 ${nowTs > new Date(asg.assignment.due_date).getTime() ? 'text-rose-600' : 'text-muted-foreground'}`}>
                         <CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(asg.assignment.due_date)}
@@ -1005,6 +1092,19 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       </p>
                     )}
                   </div>
+                  {/* v2.117 (roadmap): estado da JANELA — antes de abrir / encerrado */}
+                  {asg && asgState === 'before' && (
+                    <div className="border rounded-xl p-4 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400" data-testid="assignment-not-open">
+                      <p className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4" /> {t('asg.notOpen')}</p>
+                      {asg.assignment.opens_at && <p className="text-xs mt-1 text-muted-foreground">{t('asg.opensOn').replace('{d}', fmtDateTime(asg.assignment.opens_at))}</p>}
+                    </div>
+                  )}
+                  {asg && asgState === 'closed' && (
+                    <div className="border rounded-xl p-4 bg-rose-500/5 text-sm text-rose-700 dark:text-rose-400" data-testid="assignment-closed">
+                      <p className="font-semibold flex items-center gap-2"><CalendarClock className="w-4 h-4" /> {t('asg.closed')}</p>
+                      {asg.assignment.due_date && <p className="text-xs mt-1 text-muted-foreground">{t('asg.closedOn').replace('{d}', fmtDateTime(asg.assignment.due_date))}</p>}
+                    </div>
+                  )}
                   {(asg?.assignment.description || lesson.description) && (
                     <RichContent html={asg?.assignment.description || lesson.description || ''} className="text-sm bg-secondary/40 rounded-lg p-4" />
                   )}
@@ -1031,8 +1131,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   {asg?.submission && asg.submission.status !== 'graded' && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {t('asg.submittedOn')}: {fmtDateTime(asg.submission.updated_at || asg.submission.created_at)} · {t('asg.awaitingGrade')}</p>
                   )}
-                  {/* formulário de entrega (bloqueado depois da correcção) */}
-                  {asg && asg.submission?.status !== 'graded' ? (
+                  {/* formulário de entrega (bloqueado depois da correcção e FORA da janela) */}
+                  {asg && asgState === 'open' && asg.submission?.status !== 'graded' ? (
                     <div className="space-y-3 border rounded-xl p-4">
                       <Label>{asg.submission ? t('asg.resubmit') : t('asg.submitWork')}</Label>
                       <RichEditor value={asgBody} onChange={setAsgBody} variant="standard" />
@@ -1093,9 +1193,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   {lesson.live_url && liveState === 'upcoming' && <p className="text-xs text-muted-foreground text-center">{t('live.hintEarly')}</p>}
                 </div>
               )}
+              </>)}
             </CardContent>
           </Card>
 
+          {/* v2.117: os blocos abaixo são da AULA — escondidos enquanto um teste do curso está aberto */}
+          {!courseQuizOpen && (<>
           {/* v2.52 — U-3: avaliação rápida da aula (👍/👎) */}
           <LessonRating courseId={courseId || ''} lessonId={lesson.id} />
 
@@ -1115,7 +1218,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button variant="outline" disabled={idx <= 0} onClick={() => setCurrentId(data.lessons[idx - 1].id)}>
+            <Button variant="outline" disabled={idx <= 0} onClick={() => { setCurrentId(data.lessons[idx - 1].id); setCourseQuizOpen(null) }}>
               <ArrowLeft className="w-4 h-4 mr-2" /> {t('st.prevLesson')}
             </Button>
             <div className="flex gap-2 items-center flex-wrap">
@@ -1131,7 +1234,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 </Button>
               )}
               {idx < data.lessons.length - 1 && (
-                <Button onClick={() => setCurrentId(data.lessons[idx + 1].id)} data-testid="next-lesson"
+                <Button onClick={() => { setCurrentId(data.lessons[idx + 1].id); setCourseQuizOpen(null) }} data-testid="next-lesson"
                   disabled={!canGoNext} title={canGoNext ? undefined : t('lk.completeFirst')}>
                   {canGoNext
                     ? <>{t('st.nextLesson')} <ArrowRight className="w-4 h-4 ml-2" /></>
@@ -1145,6 +1248,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               <Clock className="w-3.5 h-3.5" /> {t('lk.autoComplete')}
             </p>
           )}
+          </>)}
         </div>
 
         {/* lista de aulas */}
@@ -1172,7 +1276,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                           </p>
                         )
                       })()}
-                    <button onClick={() => !isLocked && setCurrentId(l.id)} disabled={isLocked}
+                    <button onClick={() => { if (!isLocked) { setCurrentId(l.id); setCourseQuizOpen(null) } }} disabled={isLocked}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
                         l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
                       title={isLocked ? t('lk.completeFirst') : undefined}>
@@ -1189,6 +1293,46 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   )
                 })}
               </div>
+              {/* v2.117 (roadmap): AVALIAÇÕES DO CURSO — periódicos, finais e
+                  exercícios fora das aulas. Antes os testes soltos do formador
+                  «não apareciam em lugar nenhum» — agora aparecem aqui. */}
+              {courseExtras.length > 0 && (
+                <div className="mt-3 pt-3 border-t space-y-1" data-testid="course-assessments">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pb-1 flex items-center gap-1.5">
+                    <GraduationCap className="w-3 h-3 shrink-0" /> <span className="truncate">{t('qz.sectionTitle')}</span>
+                  </p>
+                  {courseExtras.map((q) => {
+                    const gate = quizGate(q)
+                    const isLocked = gate !== 'ok'
+                    const best = quizBest[q.id]
+                    const gateHint = gate === 'lesson'
+                      ? t('qz.lockedByLesson').replace('{t}', data.lessons.find((l) => l.id === q.after_lesson_id)?.title || '…')
+                      : gate === 'all'
+                        ? t('qz.lockedByCourse').replace('{d}', String(doneSet.size)).replace('{n}', String(data.lessons.length))
+                        : ''
+                    return (
+                      <button key={q.id} onClick={() => { if (!isLocked) { openCourseQuiz(q); setCourseQuizOpen(q.id) } }} disabled={isLocked}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
+                          courseQuizOpen === q.id ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
+                        title={isLocked ? gateHint : undefined} data-testid={`course-quiz-${q.id}`}>
+                        {isLocked
+                          ? <Lock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                          : best ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <HelpCircle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
+                        <span className="flex-1 min-w-0">
+                          <span className="block line-clamp-2">{q.title}</span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {t(q.kind === 'final' ? 'qz.kindFinal' : q.kind === 'periodic' ? 'qz.kindPeriodic' : 'qz.kindExercise')}
+                            {best ? ` · ${t('st.yourScore')}: ${Math.round(Number(best.score))}%` : ''}
+                          </span>
+                        </span>
+                        {q.kind === 'final'
+                          ? <GraduationCap className="w-3.5 h-3.5 text-rose-500/70 shrink-0" />
+                          : q.kind === 'periodic' ? <Repeat className="w-3.5 h-3.5 text-sky-500/70 shrink-0" /> : <HelpCircle className="w-3.5 h-3.5 text-orange-500/70 shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -2855,17 +2999,24 @@ export function StudentAssignments() {
         <div className="space-y-3">
           {rows.map((a) => {
             const late = a.due_date && Date.now() > new Date(a.due_date).getTime() && a.my_status === 'none'
+            // v2.117: janela do trabalho — ainda não aberto / encerrado (prazo)
+            const notOpen = !!a.opens_at && Date.now() < new Date(a.opens_at).getTime()
+            const closedNow = !!a.due_date && Date.now() > new Date(a.due_date).getTime()
             return (
               <button key={a.id} onClick={() => open(a)} className="w-full text-left border rounded-xl px-4 py-3.5 hover:bg-secondary/50 transition-colors flex flex-wrap items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><ClipboardList className="w-4.5 h-4.5" /></div>
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm truncate">{a.title}</p>
-                  <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.due_date ? ` · ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : ''}</p>
+                  <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.opens_at ? ` · ${t('asg.opens')}: ${fmtDateTime(a.opens_at)}` : ''}{a.due_date ? ` · ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : ''}</p>
                 </div>
                 {a.my_status === 'graded' ? (
                   <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(a.my_grade)}%</Badge>
                 ) : a.my_status === 'submitted' ? (
                   <Badge variant="secondary" className="text-[10px]">{t('asg.awaitingGrade')}</Badge>
+                ) : notOpen ? (
+                  <Badge className="bg-sky-600 text-[10px]">{t('asg.notOpen')}</Badge>
+                ) : closedNow ? (
+                  <Badge variant="destructive" className="text-[10px]">{t('asg.closed')}</Badge>
                 ) : late ? (
                   <Badge variant="destructive" className="text-[10px]">{t('asg.lateBadge')}</Badge>
                 ) : (

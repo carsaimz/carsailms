@@ -46,7 +46,9 @@ const ALLOWED: Record<string, string[]> = {
   // v2.56 (Y-1): module_name (módulos nas aulas) + is_preview (correcção: a
   // flag da prévia única ficava de fora da lista e era descartada no save)
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'is_preview', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url', 'module_name'],
-  quizzes: ['id', 'lesson_id', 'course_id', 'title', 'passing_score', 'time_limit'],
+  // v2.117 (roadmap): kind (exercício/periódico/final) + after_lesson_id — testes
+  // ligados ao curso e às aulas; opens_at = duração dos trabalhos («de dia 1 até dia 15»)
+  quizzes: ['id', 'lesson_id', 'course_id', 'title', 'passing_score', 'time_limit', 'kind', 'after_lesson_id'],
   quiz_questions: ['id', 'quiz_id', 'question_type', 'question_text', 'options', 'correct_answer', 'points', 'sort_order'],
   quiz_attempts: ['id', 'quiz_id', 'lesson_id', 'user_id', 'answers', 'score', 'status', 'feedback'],
   enrollments: ['id', 'course_id', 'student_id', 'progress', 'is_completed', 'status', 'completed_at'],
@@ -82,7 +84,8 @@ const ALLOWED: Record<string, string[]> = {
   ticket_replies: ['id', 'ticket_id', 'user_id', 'body', 'is_admin'],
   activity_logs: ['id', 'user_id', 'user_name', 'action', 'details'],
   // v2.36: rubrica por critérios nos trabalhos
-  assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date', 'rubric'],
+  // v2.117: opens_at — trabalho abre em (janela de entrega: opens_at → due_date)
+  assignments: ['id', 'course_id', 'lesson_id', 'title', 'description', 'due_date', 'opens_at', 'rubric'],
   assignment_submissions: ['id', 'assignment_id', 'user_id', 'body', 'file_base64', 'grade', 'feedback', 'rubric_scores', 'status', 'graded_at', 'updated_at'],
   invoices: ['id', 'user_id', 'payment_id', 'donation_id', 'kind', 'number', 'seq', 'amount', 'currency', 'status', 'invoice_meta'],
   site_settings: ['key', 'value'],
@@ -1990,9 +1993,15 @@ async function handleData(req: NextRequest) {
         if (!uid) return deny('Sessão necessária')
         if (payload) { payload.user_id = uid; payload.status = 'submitted'; payload.grade = null; delete payload.feedback }
         const aid = String(payload?.assignment_id || '')
-        const { data: asg } = await db().from('assignments').select('course_id').eq('id', aid).maybeSingle()
+        // v2.117 (roadmap): DURAÇÃO do trabalho — valida a janela [opens_at, due_date]
+        // no SERVIDOR (o cliente também bloqueia, mas nunca se confia só no cliente)
+        const { data: asg } = await db().from('assignments').select('course_id, opens_at, due_date').eq('id', aid).maybeSingle()
         if (!asg) return deny('Trabalho não encontrado')
-        const asgCourse = String((asg as Record<string, unknown>).course_id || '')
+        const asgRow = asg as Record<string, unknown>
+        const nowMs = Date.now()
+        if (asgRow.opens_at && nowMs < new Date(String(asgRow.opens_at)).getTime()) return deny('Este trabalho ainda não está aberto — abre em ' + new Date(String(asgRow.opens_at)).toLocaleString('pt-PT'))
+        if (asgRow.due_date && nowMs > new Date(String(asgRow.due_date)).getTime()) return deny('Este trabalho está encerrado — o prazo terminou')
+        const asgCourse = String(asgRow.course_id || '')
         if (role === 'student') {
           const { data: enr } = await db().from('enrollments').select('id').eq('course_id', asgCourse).eq('student_id', uid as string).limit(1)
           if (!enr || enr.length === 0) return deny('Inscreve-te no curso para entregares este trabalho')
@@ -2015,6 +2024,15 @@ async function handleData(req: NextRequest) {
           // reentrega: só o autor e enquanto não estiver corrigida
           if (row.user_id !== uid) return deny('Sem permissão')
           if (row.status === 'graded') return deny('Trabalho já corrigido — fala com o formador')
+          // v2.117: reentrega também respeita a janela do trabalho (só quando
+          // o payload muda o conteúdo — a correcção do formador não passa aqui)
+          if (payload && (payload.body !== undefined || payload.file_base64 !== undefined)) {
+            const { data: asg2 } = await db().from('assignments').select('opens_at, due_date').eq('id', String(row.assignment_id)).maybeSingle()
+            const w2 = (asg2 || {}) as Record<string, unknown>
+            const now2 = Date.now()
+            if (w2.opens_at && now2 < new Date(String(w2.opens_at)).getTime()) return deny('Este trabalho ainda não está aberto — abre em ' + new Date(String(w2.opens_at)).toLocaleString('pt-PT'))
+            if (w2.due_date && now2 > new Date(String(w2.due_date)).getTime()) return deny('Este trabalho está encerrado — o prazo terminou')
+          }
           if (payload) { delete payload.grade; delete payload.feedback; delete payload.status; delete payload.user_id; payload.updated_at = new Date().toISOString() }
         }
       }

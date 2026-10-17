@@ -28,6 +28,8 @@ import { FaqPage } from '@/components/views/faq'
 import { OfflineReaderPage } from '@/components/views/offline'
 import { InvoicePage } from '@/components/views/invoice'
 import { ConfirmHost } from '@/components/lms/confirm'
+// v2.117: vigia de actualizações nas APPS (diálogo ao abrir + toast cada 30 min)
+import AppUpdateWatcher from '@/components/app-update-watcher'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
 // v2.111: modo manutenção — página + barra do admin (dono)
@@ -638,6 +640,8 @@ export default function AppRoot() {
       <RouterWithErrorReporter />
       {/* v2.42: host dos modais de confirmação (substitui confirm()/prompt() nativos) */}
       <ConfirmHost />
+      {/* v2.117: actualizações — diálogo ao abrir + verificação cada 30 min nas apps */}
+      <AppUpdateWatcher />
     </I18nProvider>
   )
 }

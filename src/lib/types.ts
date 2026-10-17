@@ -107,6 +107,8 @@ export interface Lesson {
   created_at: string
 }
 
+export type QuizKind = 'exercise' | 'periodic' | 'final'
+
 export interface Quiz {
   id: string
   lesson_id?: string | null
@@ -114,6 +116,10 @@ export interface Quiz {
   title: string
   passing_score: number
   time_limit?: number | null
+  // v2.117 (roadmap): tipo de teste — exercício da aula, periódico (após a
+  // aula after_lesson_id) ou final (curso 100% concluído)
+  kind?: QuizKind | null
+  after_lesson_id?: string | null
   created_at: string
 }
 
@@ -349,6 +355,8 @@ export interface Assignment {
   title: string
   description?: string | null
   due_date?: string | null
+  // v2.117 (roadmap): duração — abre em (null = disponível logo)
+  opens_at?: string | null
   created_at: string
   course_title?: string
   // v2.36: rubrica opcional (avaliação por critérios)

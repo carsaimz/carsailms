@@ -8,7 +8,7 @@ import {
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
   MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
-  Presentation, Settings,
+  Presentation, Settings, AlertTriangle, Lock, Repeat, Trophy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +30,7 @@ import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSec
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
-import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
+import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizKind, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
@@ -51,7 +51,7 @@ export function fromLocalInput(s: string): string | null {
 }
 
 // ─── v2.28: partilhados entre o editor de curso e as novas páginas Aulas/Avaliações/Ao vivo ──
-export interface LessonDlg extends Partial<Lesson> { scheduled_input?: string; due_input?: string; rubric?: RubricCriterion[] | null }
+export interface LessonDlg extends Partial<Lesson> { scheduled_input?: string; due_input?: string; opens_input?: string; rubric?: RubricCriterion[] | null }
 export type SubtitleRow = { lang: string; label: string; src: string }
 
 /** v2.36: limpa a rubrica antes de gravar — só critérios com nome e max > 0 (máx. 10). */
@@ -118,7 +118,10 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
   // aula do tipo trabalho — sincroniza a linha assignments (fonte de prazo/instruções/rubrica)
   if (lessonId && dlg.lesson_type === 'assignment') {
     const due = dtFromInput(dlg.due_input, null)
-    const asgPayload = { course_id: courseId, lesson_id: lessonId, title: dlg.title, description: dlg.content || dlg.description || '', due_date: due, rubric: sanitizeRubric(dlg.rubric) }
+    // v2.117 (roadmap): DURAÇÃO — «abre em» (null = disponível logo); depois do
+    // prazo o trabalho fica inativo (bloqueado no cliente e no servidor)
+    const opens = dtFromInput(dlg.opens_input, null)
+    const asgPayload = { course_id: courseId, lesson_id: lessonId, title: dlg.title, description: dlg.content || dlg.description || '', due_date: due, opens_at: opens, rubric: sanitizeRubric(dlg.rubric) }
     const existing = await api.data<Assignment>({ op: 'select', table: 'assignments', filters: [{ op: 'eq', col: 'lesson_id', val: lessonId }], limit: 1 })
     const row = (existing.data as unknown as Assignment[] | undefined)?.[0]
     if (row) await api.data({ op: 'update', table: 'assignments', filters: [{ op: 'eq', col: 'id', val: row.id }, { op: 'eq', col: 'course_id', val: courseId }], payload: asgPayload })
@@ -128,13 +131,15 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
 }
 
 /** v2.28: dialog de aula (todos os tipos) partilhado pelo editor e pela página Aulas. */
-export function LessonDialogShared({ state, setState, quizzes, subsList, setSubsList, dueFallback, onSave, t }: {
+export function LessonDialogShared({ state, setState, quizzes, subsList, setSubsList, dueFallback, opensFallback, onSave, t }: {
   state: LessonDlg | null
   setState: (s: LessonDlg | null) => void
   quizzes: Quiz[]
   subsList: SubtitleRow[]
   setSubsList: (l: SubtitleRow[]) => void
   dueFallback?: string | null
+  /** v2.117: opens_at guardado do trabalho (para pré-preencher «abre em») */
+  opensFallback?: string | null
   onSave: () => void
   t: (k: string, f?: string) => string
 }) {
@@ -223,6 +228,11 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                   <Input type="datetime-local" dir="ltr" value={state.due_input ?? toLocalInput(dueFallback)}
                     onChange={(e) => setState({ ...state, due_input: e.target.value })} className="mt-1.5" />
                   <p className="text-xs text-muted-foreground mt-1">{t('asg.dueOptional')}</p></div>
+                {/* v2.117 (roadmap): duração — quando o trabalho fica disponível */}
+                <div><Label>{t('asg.opensDate')}</Label>
+                  <Input type="datetime-local" dir="ltr" value={state.opens_input ?? toLocalInput(opensFallback)}
+                    onChange={(e) => setState({ ...state, opens_input: e.target.value })} className="mt-1.5" />
+                  <p className="text-xs text-muted-foreground mt-1">{t('asg.opensHint')}</p></div>
                 <RubricEditor rubric={state.rubric || null} onChange={(r) => setState({ ...state, rubric: r })} t={t} />
               </>
             )}
@@ -887,9 +897,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [lessonDialog, setLessonDialog] = useState<LessonDlg | null>(null)
   // v2.18: legendas VTT da lição — [{lang,label,src}]
   const [subsList, setSubsList] = useState<{ lang: string; label: string; src: string }[]>([])
-  const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  const [quizDialog, setQuizDialog] = useState<null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }>(null)
   // v2.21: entregas de trabalhos por aula (contadores) + dialog de correcção
-  const [asgRows, setAsgRows] = useState<{ id: string; lesson_id: string | null; due_date: string | null; submissions_count: number; pending_count: number }[]>([])
+  const [asgRows, setAsgRows] = useState<{ id: string; lesson_id: string | null; due_date: string | null; opens_at: string | null; submissions_count: number; pending_count: number }[]>([])
   const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
   // v2.13: geração de descrições por IA
   const [aiGen, setAiGen] = useState<null | { kind: 'short' | 'full'; topic: string }>(null)
@@ -1096,7 +1106,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     if (!quizDialog || !savedId || !quizDialog.title) return
     try {
       let quizId = quizDialog.id
-      const qPayload = { course_id: savedId, title: quizDialog.title, passing_score: Number(quizDialog.passing_score) || 70, time_limit: quizDialog.time_limit ? Number(quizDialog.time_limit) : null }
+      const qPayload = { course_id: savedId, title: quizDialog.title, passing_score: Number(quizDialog.passing_score) || 70, time_limit: quizDialog.time_limit ? Number(quizDialog.time_limit) : null, kind: quizDialog.kind || 'exercise' }
       if (quizId) {
         await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }], payload: qPayload })
       } else {
@@ -1161,6 +1171,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         })),
         quizzes: quizzes.map((q) => ({
           title: q.title, passing_score: q.passing_score, time_limit: q.time_limit ?? null,
+          // v2.117: o tipo do teste viaja no backup (exercício/periódico/final)
+          kind: q.kind || 'exercise',
           questions: questions.filter((x) => x.quiz_id === q.id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map((x) => ({
             question_type: x.question_type, question_text: x.question_text, options: x.options || null,
             correct_answer: x.correct_answer || '', points: x.points || 10,
@@ -1168,7 +1180,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         })),
         assignments: assignments.map((a) => ({
           lesson_title: lessonTitleOf(a.lesson_id), title: a.title, description: a.description || '',
-          due_date: a.due_date || null, rubric: a.rubric || null,
+          due_date: a.due_date || null, opens_at: a.opens_at || null, rubric: a.rubric || null,
         })),
       }
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -1191,14 +1203,14 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       const j = JSON.parse(await file.text()) as {
         carsai_backup?: number
         lessons?: { title: string; description?: string; lesson_type?: string; content?: string; video_url?: string; duration?: number; is_free?: boolean; is_preview?: boolean; sort_order?: number; module_name?: string | null; subtitles?: { lang: string; label: string; src: string }[] | null; scheduled_at?: string | null; live_url?: string | null; quiz_title?: string | null }[]
-        quizzes?: { title: string; passing_score?: number; time_limit?: number | null; questions?: { question_type: string; question_text: string; options: string[] | null; correct_answer: string; points: number }[] }[]
-        assignments?: { lesson_title: string; title?: string; description?: string; due_date?: string | null; rubric?: RubricCriterion[] | null }[]
+        quizzes?: { title: string; passing_score?: number; time_limit?: number | null; kind?: string; questions?: { question_type: string; question_text: string; options: string[] | null; correct_answer: string; points: number }[] }[]
+        assignments?: { lesson_title: string; title?: string; description?: string; due_date?: string | null; opens_at?: string | null; rubric?: RubricCriterion[] | null }[]
       }
       if (!j || j.carsai_backup !== 1 || !Array.isArray(j.lessons) || !j.lessons.length) throw new Error(t('in.importBad'))
       // 1) quizzes primeiro — mapear título → novo id (para ligar às aulas)
       const quizIdByTitle = new Map<string, string>()
       for (const q of (j.quizzes || [])) {
-        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: savedId, title: String(q.title || 'Quiz').slice(0, 200), passing_score: Number(q.passing_score) || 70, time_limit: q.time_limit ? Number(q.time_limit) : null } })
+        const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: { course_id: savedId, title: String(q.title || 'Quiz').slice(0, 200), passing_score: Number(q.passing_score) || 70, time_limit: q.time_limit ? Number(q.time_limit) : null, kind: (q as { kind?: string }).kind === 'periodic' || (q as { kind?: string }).kind === 'final' ? (q as { kind: string }).kind : 'exercise' } })
         const qid = (r.data as unknown as Quiz)?.id
         if (!qid) continue
         quizIdByTitle.set(String(q.title), qid)
@@ -1220,6 +1232,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           sort_order: n + i + 1, module_name: l.module_name || null,
           subtitles: Array.isArray(l.subtitles) ? l.subtitles : [],
           scheduled_input: l.scheduled_at || undefined, due_input: asg?.due_date || undefined,
+          opens_input: asg?.opens_at || undefined,
           rubric: asg?.rubric || null,
           quiz_id: l.quiz_title ? quizIdByTitle.get(String(l.quiz_title)) || null : null,
         }, Array.isArray(l.subtitles) ? l.subtitles : [], n + i + 1)
@@ -1470,7 +1483,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             <div className="mt-5 pt-4 border-t space-y-2">
               <p className="text-xs font-semibold text-muted-foreground uppercase">{t('n.quizzes')}</p>
               {quizzes.map((q) => (
-                <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score ?? null, time_limit: q.time_limit ?? null, questions: [] })}
+                <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score ?? null, time_limit: q.time_limit ?? null, questions: [], kind: q.kind || 'exercise', lesson_id: q.lesson_id || null, after_lesson_id: q.after_lesson_id || null })}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-sm">
                   <span>📋 {q.title}</span>
                   <span className="text-xs text-muted-foreground">{t('st.minRequired')}: {q.passing_score}%</span>
@@ -1490,6 +1503,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         subsList={subsList}
         setSubsList={setSubsList}
         dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date}
+        opensFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).opens_at}
         onSave={saveLesson}
         t={t}
       />
@@ -1523,10 +1537,14 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 }
 
 // v2.16: exportado também para o admin (QuizzesAdmin gere TODAS as avaliações)
-export function QuizBuilder({ state, setState, onSave, t }: {
-  state: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }
-  setState: (s: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }) => void
+export function QuizBuilder({ state, setState, onSave, lessons, t }: {
+  state: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }
+  setState: (s: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }) => void
   onSave: () => void
+  // v2.117: quando a lista de aulas vem (Avaliações), o formador escolhe o TIPO
+  // de teste (exercício da aula / periódico / final) e a aula — no editor de
+  // curso fica como sempre (exercício; a ligação faz-se no diálogo da aula)
+  lessons?: Lesson[]
   t: (k: string, f?: string) => string
 }) {
   const [loading, setLoading] = useState(false)
@@ -1645,6 +1663,50 @@ export function QuizBuilder({ state, setState, onSave, t }: {
         <div className="space-y-4">
           <div><Label>{t('in.quizTitle')} *</Label>
             <Input value={state.title} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" /></div>
+          {/* v2.117: tipo de teste + aula associada (só em Avaliações, onde há lessons) */}
+          {lessons && lessons.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label>{t('qz.kind')}</Label>
+                <Select value={state.kind || 'exercise'} onValueChange={(v) => setState({ ...state, kind: v as QuizKind, lesson_id: v === 'exercise' ? (state.lesson_id ?? null) : null, after_lesson_id: v === 'periodic' ? (state.after_lesson_id ?? null) : null })}>
+                  <SelectContent>
+                    <SelectItem value="exercise">{t('qz.kindExercise')}</SelectItem>
+                    <SelectItem value="periodic">{t('qz.kindPeriodic')}</SelectItem>
+                    <SelectItem value="final">{t('qz.kindFinal')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">{t('qz.kindHint')}</p>
+              </div>
+              {(state.kind || 'exercise') === 'exercise' ? (
+                <div>
+                  <Label>{t('qz.lesson')}</Label>
+                  <Select value={state.lesson_id || ''} onValueChange={(v) => setState({ ...state, lesson_id: v || null })}>
+                    <SelectContent>
+                      <SelectItem value="">{t('qz.lessonNone')}</SelectItem>
+                      {lessons.map((l) => <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">{t('qz.lessonHint')}</p>
+                </div>
+              ) : state.kind === 'periodic' ? (
+                <div>
+                  <Label>{t('qz.afterLesson')}</Label>
+                  <Select value={state.after_lesson_id || ''} onValueChange={(v) => setState({ ...state, after_lesson_id: v || null })}>
+                    <SelectContent>
+                      <SelectItem value="">{t('qz.afterLessonAny')}</SelectItem>
+                      {lessons.map((l) => <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">{t('qz.afterLessonHint')}</p>
+                </div>
+              ) : (
+                <div>
+                  <Label>{t('qz.kindFinal')}</Label>
+                  <p className="text-xs text-muted-foreground mt-2">{t('qz.finalHint')}</p>
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div><Label>{t('in.passingScore')}</Label>
               <Input type="number" value={state.passing_score} onChange={(e) => setState({ ...state, passing_score: Number(e.target.value) })} className="mt-1.5" /></div>
@@ -2221,7 +2283,7 @@ export function InstructorReviews() {
 
 
 // ─── v2.25: Aulas — gestão de aulas por curso (atalho directo na navegação) ───
-type AsgRow = { id: string; lesson_id: string | null; due_date: string | null; submissions_count: number; pending_count: number }
+type AsgRow = { id: string; lesson_id: string | null; due_date: string | null; opens_at: string | null; submissions_count: number; pending_count: number }
 
 export function InstructorLessons() {
   const { t } = useI18n()
@@ -2345,14 +2407,15 @@ export function InstructorLessons() {
       {courseId && <InstructorQACard courseId={courseId} />}
 
       <LessonDialogShared state={lessonDialog} setState={setLessonDialog} quizzes={quizzes} subsList={subsList} setSubsList={setSubsList}
-        dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date} onSave={saveLesson} t={t} />
+        dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date}
+        opensFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).opens_at} onSave={saveLesson} t={t} />
     </div>
   )
 }
 
 // ─── v2.25: Avaliações — quizzes e trabalhos do formador num só lugar ───
 type QuizRow = Quiz & { course_title?: string; question_count?: number }
-type AsgFullRow = { id: string; course_id: string; course_title: string; lesson_id: string | null; title: string; due_date: string | null; lesson_title: string; submissions_count: number; pending_count: number }
+type AsgFullRow = { id: string; course_id: string; course_title: string; lesson_id: string | null; title: string; due_date: string | null; opens_at: string | null; lesson_title: string; submissions_count: number; pending_count: number }
 
 export function InstructorAssessments() {
   const { t } = useI18n()
@@ -2360,7 +2423,10 @@ export function InstructorAssessments() {
   const [courses, setCourses] = useState<ICourse[] | null>(null)
   const [quizzes, setQuizzes] = useState<QuizRow[] | null>(null)
   const [asgs, setAsgs] = useState<AsgFullRow[] | null>(null)
-  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  // v2.117: aulas dos meus cursos — para associar o teste a uma aula
+  // (exercício) ou definir «disponível após a aula» (periódico)
+  const [lessonsAll, setLessonsAll] = useState<Lesson[]>([])
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind: QuizKind; lesson_id: string | null; after_lesson_id: string | null }>(null)
   const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
   const [busy, setBusy] = useState(false)
 
@@ -2373,7 +2439,10 @@ export function InstructorAssessments() {
       Promise.all([
         api.data<Quiz>({ op: 'select', table: 'quizzes', filters: [{ op: 'in', col: 'course_id', val: ids }], order: { col: 'created_at', ascending: false }, limit: 1000 }),
         api.view<AsgFullRow[]>('instructor_assignments'),
-      ]).then(([qz, ag]) => {
+        // v2.117: aulas dos meus cursos (para o tipo do teste + «após a aula»)
+        api.data<Lesson>({ op: 'select', table: 'lessons', filters: [{ op: 'in', col: 'course_id', val: ids }], order: { col: 'sort_order' }, limit: 2000 }),
+      ]).then(([qz, ag, ls]) => {
+        setLessonsAll((ls.data as unknown as Lesson[]) || [])
         const ql = (qz.data as unknown as Quiz[]) || []
         setAsgs(ag.data || [])
         const qids = ql.map((x) => x.id)
@@ -2391,8 +2460,8 @@ export function InstructorAssessments() {
 
   const openBuilder = (q?: QuizRow) => {
     if (!courses || courses.length === 0) { toast.error(t('ad.needCourse')); return }
-    if (q) setBuilder({ id: q.id, course_id: q.course_id, title: q.title, passing_score: q.passing_score ?? 70, time_limit: q.time_limit ?? null, questions: [] })
-    else setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [] })
+    if (q) setBuilder({ id: q.id, course_id: q.course_id, title: q.title, passing_score: q.passing_score ?? 70, time_limit: q.time_limit ?? null, questions: [], kind: q.kind || 'exercise', lesson_id: q.lesson_id || null, after_lesson_id: q.after_lesson_id || null })
+    else setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [], kind: 'exercise', lesson_id: null, after_lesson_id: null })
   }
 
   const saveBuilder = async () => {
@@ -2400,13 +2469,24 @@ export function InstructorAssessments() {
     setBusy(true)
     try {
       let quizId = builder.id
-      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null }
+      // v2.117: tipo do teste — exercício liga-se a uma aula (fica como quiz DA
+      // aula); periódico pode ficar bloqueado até concluírem certa aula; final
+      // só abre com o curso completo. Periodic/final ficam SEM aula (lesson_id
+      // null) — aparecem na secção «Avaliações do curso» do player.
+      const kind = builder.kind || 'exercise'
+      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null, kind, lesson_id: kind === 'exercise' ? (builder.lesson_id || null) : null, after_lesson_id: kind === 'periodic' ? (builder.after_lesson_id || null) : null }
       if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }, { op: 'eq', col: 'course_id', val: builder.course_id }], payload: qPayload })
       else {
         const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
         quizId = (r.data as unknown as Quiz)?.id || undefined
       }
       if (!quizId) throw new Error('quiz id')
+      // v2.117: sincroniza a ligação à aula — desliga o teste de qualquer aula
+      // anterior e, no exercício, transforma a aula escolhida em aula de quiz
+      await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }], payload: { quiz_id: null } })
+      if (kind === 'exercise' && qPayload.lesson_id) {
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: qPayload.lesson_id }], payload: { quiz_id: quizId, lesson_type: 'quiz' } })
+      }
       const existing = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }] })
       const oldIds = ((existing.data as unknown as QuizQuestion[]) || []).map((x) => x.id)
       const keep = (builder.questions || []).filter((x) => x.id).map((x) => x.id)
@@ -2480,6 +2560,21 @@ export function InstructorAssessments() {
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{x.title}</p>
                   <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
+                  {/* v2.117: tipo do teste + a aula onde aparece (ou aviso de fora das aulas) */}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <Badge variant="outline" className={`text-[10px] px-1.5 ${x.kind === 'final' ? 'border-rose-500/40 text-rose-600' : x.kind === 'periodic' ? 'border-sky-500/40 text-sky-600' : 'border-orange-500/40 text-orange-600'}`} data-testid={`av-quiz-kind-${x.id}`}>
+                      {t(x.kind === 'final' ? 'qz.kindFinal' : x.kind === 'periodic' ? 'qz.kindPeriodic' : 'qz.kindExercise')}
+                    </Badge>
+                    {x.kind === 'exercise' && x.lesson_id && (
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><BookOpen className="w-3 h-3" /> {lessonsAll.find((l) => l.id === x.lesson_id)?.title || t('qz.lessonMissing')}</span>
+                    )}
+                    {x.kind === 'periodic' && x.after_lesson_id && (
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Lock className="w-3 h-3" /> {t('qz.afterLessonShort')}: {lessonsAll.find((l) => l.id === x.after_lesson_id)?.title || t('qz.lessonMissing')}</span>
+                    )}
+                    {x.kind === 'exercise' && !x.lesson_id && (
+                      <span className="text-[10px] text-amber-600 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> {t('qz.noLesson')}</span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
                   <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`av-quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
@@ -2501,7 +2596,9 @@ export function InstructorAssessments() {
                   <p className="font-semibold">{a.title}</p>
                   <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.lesson_title ? ` · ${a.lesson_title}` : ''}</p>
                 </div>
-                {a.due_date && <span className={`text-xs flex items-center gap-1 ${Date.now() > new Date(a.due_date).getTime() ? 'text-rose-600' : 'text-muted-foreground'}`}><CalendarClock className="w-3.5 h-3.5" /> {fmtDateTime(a.due_date)}</span>}
+                {/* v2.117: duração do trabalho — abre em + prazo (encerra) */}
+                <span className="text-xs flex items-center gap-1 text-muted-foreground"><CalendarClock className="w-3.5 h-3.5" />{a.opens_at ? ` ${t('asg.opens')}: ${fmtDateTime(a.opens_at)} →` : ''}{a.due_date ? ` ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : !a.opens_at ? ` ${t('asg.noWindow')}` : ''}</span>
+                {a.due_date && Date.now() > new Date(a.due_date).getTime() && <Badge variant="destructive" className="text-[10px]">{t('asg.closed')}</Badge>}
                 <Button size="sm" variant={a.pending_count > 0 ? 'default' : 'outline'} className={a.pending_count > 0 ? 'bg-orange-600 hover:bg-orange-700' : ''} onClick={() => openGrading(a.id)} data-testid={`av-grade-${a.id}`}>
                   <ClipboardCheck className="w-3.5 h-3.5 mr-1.5" /> {t('asg.submissionsBtn').replace('{n}', String(a.submissions_count))}
                   {a.pending_count > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-[10px]">{a.pending_count}</span>}
@@ -2515,7 +2612,8 @@ export function InstructorAssessments() {
       {builder && (
         <QuizBuilder
           state={builder}
-          setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: courses[0]?.id || '' }), ...s } : null))}
+          setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: courses[0]?.id || '', title: '', passing_score: 70, time_limit: null, questions: [], kind: 'exercise' as QuizKind, lesson_id: null, after_lesson_id: null }), ...s } : null))}
+          lessons={lessonsAll.filter((l) => l.course_id === (builder?.course_id || ''))}
           onSave={saveBuilder}
           t={t}
         />

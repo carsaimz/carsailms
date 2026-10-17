@@ -8,7 +8,7 @@
 //   • Conta — atalhos para o perfil e notificações + terminar sessão;
 //   • Sobre — versão da app e ligações legais (termos/privacidade/FAQ/premium).
 'use client'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Sun, Moon, Monitor, Check, ChevronRight, LogOut, User, Bell, Globe,
   Palette, Info, Languages, SlidersHorizontal, RefreshCw, Download,
@@ -23,7 +23,8 @@ import { LangFlag } from '@/components/lms/lang-flag'
 import { useApp } from '@/store/app'
 import { APP_VERSION } from '@/lib/version'
 import { APP_BUNDLE, API_BASE } from '@/lib/app-shell'
-import { openExternalUrl } from '@/lib/download-file'
+// v2.117: download da actualização DENTRO do app (fallback: web)
+import { inAppDownload, openWebDownload, shellInfo, type ShellKind } from '@/lib/app-update'
 import { cn } from '@/lib/utils'
 
 /** Linha clicável das secções Conta/Sobre (seta à direita, como as listas do sistema) */
@@ -63,6 +64,9 @@ export function SettingsPage({ area }: { area: string }) {
   const [upState, setUpState] = useState<'idle' | 'uptodate' | 'available' | 'error'>('idle')
   const [upVersion, setUpVersion] = useState<string | null>(null)
   const [upUrl, setUpUrl] = useState<string | null>(null)
+  // v2.117: plataforma da shell — define o kind do download in-app
+  const [shellKind, setShellKind] = useState<ShellKind>('other')
+  useEffect(() => { void shellInfo().then((s) => setShellKind(s.kind)) }, [])
   /** semver X.Y.Z: verdade se a > b */
   const newerThan = (a: string, b: string) => {
     const pa = a.replace(/^v/i, '').split('.').map(Number)
@@ -93,11 +97,14 @@ export function SettingsPage({ area }: { area: string }) {
       setUpBusy(false)
     }
   }
-  /** download DIRECTO: abre o APK no browser do sistema (fora da WebView) */
+  /** v2.117: download DENTRO do app — Electron guarda em Downloads e abre a
+   *  pasta; Android passa ao DownloadManager. Só quando impossível abre a web. */
   const downloadUpdate = () => {
     if (!upUrl) return
-    const ok = openExternalUrl(upUrl)
-    if (!ok) toast.error(t('st.upFail'))
+    const ok = inAppDownload(shellKind)
+    if (ok) { toast.success(t('upd.downloadStarted')); return }
+    const web = openWebDownload()
+    if (!web) toast.error(t('st.upFail'))
   }
 
   const notifPath = profile?.role === 'student' ? 'student/notifications'
@@ -195,9 +202,15 @@ export function SettingsPage({ area }: { area: string }) {
             {upState === 'available' && upVersion ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-500/10 px-3 py-2.5 text-sm" data-testid="settings-update-available">
                 <span className="font-medium">{t('st.upAvailable')} — v{upVersion}</span>
-                <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
-                  <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
-                </Button>
+                <span className="flex gap-1.5">
+                  <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
+                    <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
+                  </Button>
+                  {/* v2.117: fallback explícito — abrir na web quando o in-app falhar */}
+                  <Button size="sm" variant="ghost" onClick={() => openWebDownload()} data-testid="settings-update-web">
+                    <Globe className="w-4 h-4 mr-1.5" /> {t('upd.openWeb')}
+                  </Button>
+                </span>
               </div>
             ) : (
               <button onClick={checkUpdate} disabled={upBusy} data-testid="settings-update-check"

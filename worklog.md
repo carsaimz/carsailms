@@ -3478,3 +3478,22 @@ Stage Summary:
 - Página de manutenção: título «Em manutenção» em 8 idiomas — colisão mt.* eliminada para sempre
 - Dono/formador podem fixar o desenho do fundo do certificado por curso (PDF e HTML em paridade); '' mantém o automático v2.116
 - v2.116.3 pronta para push (deploy via Vercel; Actions podem seguir paradas por quota — não crítico)
+---
+Task ID: 145
+Agent: Super Z (main)
+Task: v2.117.0 — roadmap: TIPOS de teste (avaliações completas) + DURAÇÃO dos trabalhos + verificação automática de actualizações com download DENTRO do app
+
+Work Log:
+- TIPOS DE TESTE (dono: «só tem como adicionar testes que nem aparecem em lugar nenhum»): `quizzes.kind` ('exercise'|'periodic'|'final', constraint idempotente) + `quizzes.after_lesson_id` (idx course_id+kind). QuizBuilder (Avaliações) recebe `lessons` → Select de tipo + aula: exercício liga à aula (lessons.quiz_id + lesson_type='quiz' sincronizados; desliga de aulas anteriores), periódico tem «disponível após a aula» (ou logo), final abre com curso 100%. Lista de quizzes nas Avaliações com badge de tipo + aula + aviso «fora das aulas». Editor de curso mantém tipo no saveQuiz; export/import do backup leva `kind`
+- SECÇÃO «AVALIAÇÕES DO CURSO» no player (student.tsx): carrega quizzes do curso + melhores tentativas (quiz_attempts); lista periódicos/finais/exercícios-soltos (exercício ligado a aula visível fica como quiz da aula); bloqueios: periódico espera after_lesson_id concluída, final espera 100% das aulas (hints com título/progresso); clicar abre runner DEDICADO (courseQuizPane) — card do teste substitui a aula (LessonRating/QA/botões de aula escondidos); submit de teste do curso NÃO marca aula; melhor nota actualizada local + ✓ na lista; troca de aula fecha o teste
+- DURAÇÃO DOS TRABALHOS (dono: «de dia 1 até dia 15… ninguém pode fazer»): `assignments.opens_at` + campo «Abre em» no LessonDialogShared (opensFallback pré-preenchido de assignments_for_course); persistLesson grava opens_at; export/import leva a janela. Estudante: estado before/open/closed (banner céu «Ainda não aberto — abre em X» / banner rosa «Encerrado — prazo terminou em X»), formulário de entrega só dentro da janela, submitAssignment bloqueia fora; página Trabalhos + Avaliações do formador mostram janela/estado. SERVIDOR: /api/data valida janela no INSERT e na REENTREGA de assignment_submissions (mensagens PT; correcção do formador não é bloqueada)
+- ACTUALIZAÇÕES AUTOMÁTICAS (dono: «ao abrir… diálogo… a cada 30 minutos… notificação temporária»): src/lib/app-update.ts (shellInfo: Electron via window.__CARSAI_SHELL__ injectado no did-finish-load com app.getVersion(); Android via @capacitor/app getInfo(); fallback APP_VERSION do bundle; fetchAppVersion/fetchLatest/newerThan; inAppDownload com âncora a /api/app-download?kind=…; openWebDownload fallback) + src/components/app-update-watcher.tsx (verifica 8 s após abrir e cada 30 min; 1.ª detecção → Dialog «Baixar agora/Abrir na web/Mais tarde»; seguintes → toast temporário; diálogo 1× por versão via localStorage) montado no AppRoot
+- DOWNLOAD DENTRO DO APP (dono: «sem redirecionar automaticamente para web»): desktop/main.js — will-download grava em Downloads SEM diálogo e shell.showItemInFolder no fim; Android: âncora http(s) → DownloadListener nativo → DownloadManager; settings.tsx — downloadUpdate agora in-app primeiro + botão «Abrir na web» explícito; watcher igual (web só quando kind não existe, ex.: mac)
+- i18n: 24 chaves novas (qz.* ×18, asg.opens*/notOpen/closed* ×7…, upd.* ×7) × 8 idiomas — audit 2.779 usadas, 0 em falta
+- VERIFICAÇÃO: tsc 0; eslint 0; build OK; test-cert-pdf TODOS; bump 2.117.0 (6 pontos); docs 4/4 (insert-v21170-docs.py, idempotente); README ×2 (badge 2.117.0 + tipos de teste + janela dos trabalhos + auto-actualizador com download in-app)
+
+Stage Summary:
+- Formador define testes por curso/aula com 3 tipos — todos visíveis ao estudante (fim dos testes «invisíveis»)
+- Trabalhos com janela opens_at→due_date inactivos fora dela (cliente + servidor)
+- Apps verificam actualizações ao abrir + cada 30 min (diálogo + toast) e baixam DENTRO do app; web só em último caso
+- v2.117.0 pronta para push (deploy Vercel + android-build/windows-build automáticos)

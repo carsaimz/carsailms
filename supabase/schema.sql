@@ -3748,3 +3748,23 @@ do $$ begin
     check (certificate_motif in ('', 'code', 'monitor', 'megaphone', 'briefcase', 'palette', 'route', 'laurel',
       'sheet', 'doc', 'slides', 'camera', 'video', 'mic', 'globe', 'mobile', 'bot', 'network', 'money'));
 exception when duplicate_object then null; end $$;
+
+-- ─── v2.117.0 (roadmap): TIPOS DE TESTE — exercício da aula, teste periódico ─
+-- (após certa aula/módulo) e teste final. Dono: «só tem como adicionar testes
+-- que nem aparecem em lugar nenhum» — com kind o player mostra todos os testes
+-- do curso numa secção própria, com desbloqueio por aula concluída.
+-- kind: 'exercise' (exercício ligado a uma aula), 'periodic' (depois da aula
+-- after_lesson_id — null = disponível logo), 'final' (só com o curso 100%).
+alter table quizzes add column if not exists kind text not null default 'exercise';
+alter table quizzes add column if not exists after_lesson_id uuid references lessons(id) on delete set null;
+do $$ begin
+  alter table quizzes add constraint quizzes_kind_check
+    check (kind in ('exercise', 'periodic', 'final'));
+exception when duplicate_object then null; end $$;
+create index if not exists idx_quizzes_course_kind on quizzes(course_id, kind);
+
+-- ─── v2.117.0 (roadmap): DURAÇÃO dos trabalhos — «de dia 1 até dia 15» ──────
+-- opens_at = quando o trabalho fica disponível (null = logo); due_date continua
+-- a ser o fim — passado o prazo o trabalho fica INATIVO e ninguém pode entregar
+-- (bloqueado no cliente E validado no servidor em /api/data).
+alter table assignments add column if not exists opens_at timestamptz;
