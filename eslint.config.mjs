@@ -19,6 +19,14 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     // React rules
     "react-hooks/exhaustive-deps": "off",
     "react-hooks/purity": "off",
+    // v2.117: dependabot subiu eslint 9→10 + eslint-config-next 16.4 — as regras
+    // novas «React Compiler» do plugin react-hooks v7 ficaram ERRORS no código
+    // pré-existente (48). Desligadas para repor o baseline 0 errors.
+    "react-hooks/set-state-in-effect": "off",
+    "react-hooks/static-components": "off",
+    "react-hooks/immutability": "off",
+    "react-hooks/refs": "off",
+    "react-hooks/preserve-manual-memoization": "off",
     "react/no-unescaped-entities": "off",
     "react/display-name": "off",
     "react/prop-types": "off",

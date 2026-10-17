@@ -39,7 +39,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     } catch { /* ignore */ }
     const saved = localStorage.getItem('carsai_lang')
     if (urlLang) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação de ?lang= (hreflang)
       setLangState(urlLang)
       localStorage.setItem('carsai_lang', urlLang)
       // remove o parâmetro da URL sem recarregar (mantém partilhas limpas)

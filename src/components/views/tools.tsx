@@ -99,7 +99,6 @@ function FlashcardsTool() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('carsai_flashcards') || '[]') as Flashcard[]
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
       setCards(saved)
       setOrder(saved.map((_, i) => i))
     } catch { /* ignore */ }
@@ -181,7 +180,6 @@ function NotesTool() {
   const [draft, setDraft] = useState('')
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
     try { setNotes(JSON.parse(localStorage.getItem('carsai_notes') || '[]') as Note[]) } catch { /* ignore */ }
   }, [])
 
@@ -386,7 +384,6 @@ function ChecklistTool() {
   const [due, setDue] = useState('')
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura pós-hidratação do localStorage
     try { setTasks(JSON.parse(localStorage.getItem('carsai_checklist') || '[]') as Task[]) } catch { /* ignore */ }
   }, [])
 
