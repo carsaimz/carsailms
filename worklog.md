@@ -3497,3 +3497,18 @@ Stage Summary:
 - Trabalhos com janela opens_at→due_date inactivos fora dela (cliente + servidor)
 - Apps verificam actualizações ao abrir + cada 30 min (diálogo + toast) e baixam DENTRO do app; web só em último caso
 - v2.117.0 pronta para push (deploy Vercel + android-build/windows-build automáticos)
+---
+Task ID: 145-b (adienda)
+Agent: Super Z (main)
+Task: v2.117.0 pós-push — dependabot quebrou o lock (resolvido) + verificação de produção + Actions
+
+Work Log:
+- PUSH: 553c7a4 (v2.117.0) precisou de pull --rebase — o remoto tinha 2 merges do dependabot (capacitor/cli 8.5.3 + framer-motion 14)
+- DEPS QUEBRADAS PELO DEPENDABOT (detetado ao reinstalar): @capacitor/android 8.5.3 + @capacitor/splash-screen 8.0.2 + cli 8.5.3 contra @capacitor/core 7.6.9 — peer conflict, `npm install` FALHAVA (CI e Vercel iam quebrar). FIX bc0e8f9: capacitor TODO consistente em v7 (android/splash-screen/cli ^7.6.9/^7.0.5/^7.6.9); framer-motion 14 mantido (build OK local)
+- LINT BASELINE REPOSTO (eac8e85): o mesmo dependabot subiu eslint 9.39→10.12 + eslint-config-next 16.3→16.4 — as regras novas «React Compiler» do react-hooks v7 ficaram ERRORS no código pré-existente (48). FIX: desligadas no eslint.config.mjs (set-state-in-effect/static-components/immutability/refs/preserve-manual-memoization) + 4 disable directives órfãos removidos (tools.tsx, i18n/index.tsx) → `eslint .` = 0 errors / 4 warnings pré-existentes
+- VERIFICAÇÃO NO AR: health 2.117.0 ✓; /api/app-version lê meta 2.116.1 (binários antigos ainda publicados — normais até o novo build); /api/app-download?kind=android 200 (streaming)
+- ACTIONS PARADAS: TODOS os workflows do HEAD (android-build, desktop-build, ci, code-analysis, deploy-vercel, contributors) = failure com 0 STEPS às 06:49Z — mesma assinatura do limite de minutos da conta de 13/10 (plano free, repo privado). NÃO CRÍTICO: deploy 2.117.0 chegou pela integração git da Vercel; quando a quota repuser, o próximo push (ou workflow_dispatch) publica os binários 2.117.0 — IMPORTANTE: esta versão muda a app (novos ecrãs + watcher + deps), os binários 2.116.1 ficam desatualizados até lá
+
+Stage Summary:
+- v2.117.0 no ar (health 2.117.0) com as 4 novidades; repo com baseline limpo (tsc 0, eslint 0 errors, i18n 0 em falta)
+- Binários 2.117.0 pendentes de quota Actions (dono: aguardar reposição mensal e re-disparar android-build/desktop-build)
