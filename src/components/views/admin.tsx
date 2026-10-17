@@ -1069,7 +1069,7 @@ export function QuizzesAdmin() {
   const [quizzes, setQuizzes] = useState<(Quiz & { course_title?: string; question_count?: number })[] | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [q, setQ] = useState('')
-  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -1095,7 +1095,7 @@ export function QuizzesAdmin() {
   }
 
   const saveBuilder = async () => {
-    if (!builder || !builder.title) { toast.error(t('ad.quizNeedsTitle')); return }
+    if (!builder || !builder.title || !builder.course_id) { toast.error(t(!builder?.title ? 'ad.quizNeedsTitle' : 'qz.courseNeeded')); return }
     setBusy(true)
     try {
       let quizId = builder.id
@@ -1166,11 +1166,14 @@ export function QuizzesAdmin() {
         </div>
       )}
 
-      {/* builder de quiz (reusado do formador) — setState em merge preserva course_id */}
+      {/* builder de quiz (reusado do formador) — setState em merge preserva course_id.
+          v2.118: o admin recebe TODOS os cursos — atribui a avaliação ao curso
+          (e assim ao formador dele); o formador só vê os seus. */}
       {builder && (
         <QuizBuilder
           state={builder}
           setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: '' }), ...s } : null))}
+          courses={(courses || []).map((c) => ({ id: c.id, title: c.title }))}
           onSave={saveBuilder}
           t={t}
         />

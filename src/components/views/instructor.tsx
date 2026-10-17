@@ -1537,16 +1537,26 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 }
 
 // v2.16: exportado também para o admin (QuizzesAdmin gere TODAS as avaliações)
-export function QuizBuilder({ state, setState, onSave, lessons, t }: {
-  state: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }
-  setState: (s: null | { id?: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }) => void
+// v2.118: `courses` — selector de CURSO no builder. O formador escolhe entre os
+// SEUS cursos (o teste «é dele» e fica no curso escolhido — outros formadores
+// nunca o veem); o admin recebe TODOS os cursos (atribui a avaliação a
+// qualquer curso/instrutor). Sem prop, o editor de curso mantém o comportamento.
+export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
+  state: null | { id?: string; course_id?: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }
+  setState: (s: null | { id?: string; course_id?: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }) => void
   onSave: () => void
   // v2.117: quando a lista de aulas vem (Avaliações), o formador escolhe o TIPO
   // de teste (exercício da aula / periódico / final) e a aula — no editor de
   // curso fica como sempre (exercício; a ligação faz-se no diálogo da aula)
   lessons?: Lesson[]
+  // v2.118: cursos disponíveis para atribuir o teste (próprios no formador;
+  // todos no admin)
+  courses?: { id: string; title: string }[]
   t: (k: string, f?: string) => string
 }) {
+  const { profile } = useApp()
+  const myId = String(profile?.id || '')
+  const amAdmin = profile?.role === 'admin'
   const [loading, setLoading] = useState(false)
   // v2.9: banco de perguntas reutilizável
   const [bankOpen, setBankOpen] = useState(false)
@@ -1628,7 +1638,11 @@ export function QuizBuilder({ state, setState, onSave, lessons, t }: {
     setBankOpen(false)
   }
 
+  // v2.118: o banco é PARTILHADO entre formadores (reutilizável) — só o autor
+  // (ou admin) apaga a própria pergunta
   const deleteBankQ = async (id: string) => {
+    const row = (bankQs || []).find((b) => b.id === id)
+    if (!amAdmin && row && myId && String((row as unknown as { owner_id?: string }).owner_id || '') !== myId) { toast.error(t('qb.notYours')); return }
     setBusyQ(`del-${id}`)
     try {
       await api.data({ op: 'delete', table: 'question_bank', filters: [{ op: 'eq', col: 'id', val: id }] })
@@ -1661,6 +1675,21 @@ export function QuizBuilder({ state, setState, onSave, lessons, t }: {
       <DialogContent className="max-w-2xl" data-testid="quiz-builder">
         <DialogHeader><DialogTitle>{t('in.quizBuilder')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
+          {/* v2.118: atribuição do teste a um curso — o formador escolhe entre os
+              SEUS cursos (outros formadores nunca veem o teste); o admin atribui
+              a qualquer curso (logo, ao formador dele). Trocar de curso limpa a
+              aula ligada (as aulas pertencem ao curso anterior). */}
+          {courses && courses.length > 0 && (
+            <div>
+              <Label>{t('qz.course')} *</Label>
+              <Select value={state.course_id || ''} onValueChange={(v) => setState({ ...state, course_id: v, lesson_id: null, after_lesson_id: null })}>
+                <SelectContent>
+                  {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">{t('qz.courseHint')}</p>
+            </div>
+          )}
           <div><Label>{t('in.quizTitle')} *</Label>
             <Input value={state.title} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" /></div>
           {/* v2.117: tipo de teste + aula associada (só em Avaliações, onde há lessons) */}
@@ -1770,6 +1799,8 @@ export function QuizBuilder({ state, setState, onSave, lessons, t }: {
       <Dialog open={bankOpen} onOpenChange={setBankOpen}>
         <DialogContent className="max-w-xl" data-testid="quiz-bank">
           <DialogHeader><DialogTitle>{t('qb.title')}</DialogTitle></DialogHeader>
+          {/* v2.118: o banco é comum a todos os formadores (reutilização); apagar só as próprias */}
+          <p className="text-xs text-muted-foreground -mt-2">{t('qb.sharedHint')}</p>
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} placeholder={t('qb.search')} className="flex-1" />
@@ -1799,9 +1830,12 @@ export function QuizBuilder({ state, setState, onSave, lessons, t }: {
                         {b.question_type === 'multiple_choice' && Array.isArray(b.options) ? ` · ${(b.options as { text?: string }[]).map((o) => o?.text).filter(Boolean).join(' / ')}` : ''}
                       </p>
                     </div>
-                    <button onClick={(e) => { e.preventDefault(); deleteBankQ(b.id) }} className="text-rose-600 hover:bg-rose-500/10 rounded p-1 shrink-0" aria-label={t('c.delete')}>
-                      {busyQ === `del-${b.id}` ? <span className="text-xs">…</span> : <Trash2 className="w-4 h-4" />}
-                    </button>
+                    {/* v2.118: banco partilhado — só o autor (ou admin) vê o botão de apagar */}
+                    {(amAdmin || !myId || String((b as unknown as { owner_id?: string }).owner_id || '') === myId) && (
+                      <button onClick={(e) => { e.preventDefault(); deleteBankQ(b.id) }} className="text-rose-600 hover:bg-rose-500/10 rounded p-1 shrink-0" aria-label={t('c.delete')}>
+                        {busyQ === `del-${b.id}` ? <span className="text-xs">…</span> : <Trash2 className="w-4 h-4" />}
+                      </button>
+                    )}
                   </label>
                 ))}
               </div>
@@ -2426,7 +2460,10 @@ export function InstructorAssessments() {
   // v2.117: aulas dos meus cursos — para associar o teste a uma aula
   // (exercício) ou definir «disponível após a aula» (periódico)
   const [lessonsAll, setLessonsAll] = useState<Lesson[]>([])
-  const [builder, setBuilder] = useState<null | { id?: string; course_id: string; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind: QuizKind; lesson_id: string | null; after_lesson_id: string | null }>(null)
+  // v2.118: orig_course_id — curso onde a linha estava ANTES do builder (ao
+  // mover o teste para outro curso, o update tem de filtrar pela linha antiga,
+  // senão WHERE course_id=novo não encontra nada e o update silencia-se)
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string | null; orig_course_id?: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind: QuizKind; lesson_id: string | null; after_lesson_id: string | null }>(null)
   const [gradeDlg, setGradeDlg] = useState<null | { assignment: Assignment; submissions: AssignmentSubmission[] }>(null)
   const [busy, setBusy] = useState(false)
 
@@ -2460,12 +2497,14 @@ export function InstructorAssessments() {
 
   const openBuilder = (q?: QuizRow) => {
     if (!courses || courses.length === 0) { toast.error(t('ad.needCourse')); return }
-    if (q) setBuilder({ id: q.id, course_id: q.course_id, title: q.title, passing_score: q.passing_score ?? 70, time_limit: q.time_limit ?? null, questions: [], kind: q.kind || 'exercise', lesson_id: q.lesson_id || null, after_lesson_id: q.after_lesson_id || null })
+    if (q) setBuilder({ id: q.id, course_id: q.course_id, orig_course_id: q.course_id, title: q.title, passing_score: q.passing_score ?? 70, time_limit: q.time_limit ?? null, questions: [], kind: q.kind || 'exercise', lesson_id: q.lesson_id || null, after_lesson_id: q.after_lesson_id || null })
     else setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [], kind: 'exercise', lesson_id: null, after_lesson_id: null })
   }
 
   const saveBuilder = async () => {
-    if (!builder || !builder.title) { toast.error(t('ad.quizNeedsTitle')); return }
+    // v2.118: o teste EXIGE curso atribuído (é o que o torna privado do formador
+    // e o que o mostra ao estudante certo) — sem selector válido não grava
+    if (!builder || !builder.title || !builder.course_id) { toast.error(t(builder && !builder.title ? 'ad.quizNeedsTitle' : 'qz.courseNeeded')); return }
     setBusy(true)
     try {
       let quizId = builder.id
@@ -2475,7 +2514,9 @@ export function InstructorAssessments() {
       // null) — aparecem na secção «Avaliações do curso» do player.
       const kind = builder.kind || 'exercise'
       const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null, kind, lesson_id: kind === 'exercise' ? (builder.lesson_id || null) : null, after_lesson_id: kind === 'periodic' ? (builder.after_lesson_id || null) : null }
-      if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }, { op: 'eq', col: 'course_id', val: builder.course_id }], payload: qPayload })
+      // v2.118: ao MOVER o teste de curso, o filtro de update usa o curso ORIGINAL
+      // da linha (o builder.course_id já pode ser o novo destino)
+      if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }, { op: 'eq', col: 'course_id', val: builder.orig_course_id || builder.course_id }], payload: qPayload })
       else {
         const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
         quizId = (r.data as unknown as Quiz)?.id || undefined
@@ -2613,6 +2654,7 @@ export function InstructorAssessments() {
         <QuizBuilder
           state={builder}
           setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: courses[0]?.id || '', title: '', passing_score: 70, time_limit: null, questions: [], kind: 'exercise' as QuizKind, lesson_id: null, after_lesson_id: null }), ...s } : null))}
+          courses={(courses || []).map((c) => ({ id: c.id, title: c.title }))}
           lessons={lessonsAll.filter((l) => l.course_id === (builder?.course_id || ''))}
           onSave={saveBuilder}
           t={t}

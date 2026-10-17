@@ -3512,3 +3512,20 @@ Work Log:
 Stage Summary:
 - v2.117.0 no ar (health 2.117.0) com as 4 novidades; repo com baseline limpo (tsc 0, eslint 0 errors, i18n 0 em falta)
 - Binários 2.117.0 pendentes de quota Actions (dono: aguardar reposição mensal e re-disparar android-build/desktop-build)
+---
+Task ID: 146
+Agent: Super Z (main)
+Task: v2.118.0 — avaliações privadas por formador (selector de curso + privacidade no servidor + banco de perguntas partilhado) + diagnóstico Actions (quota)
+
+Work Log:
+- DIAGNÓSTICO ACTIONS (dono: «parece build falhou ou não foi acionado»): os workflows SÃO acionados em todo push — todos falham com 0 STEPS executados (android-build 39011420158 confirmado) = limite mensal de minutos da conta (repo privado, plano free); controlo: geny-assistant (público, minutos grátis ilimitados) correu verde à mesma hora; endpoints /actions/workflows e dispatch devolvem 404 vazio (efeito do bloqueio). NADA a corrigir no repo — opções do dono: esperar reposição mensal / activar billing / tornar o repo público. Nota registada nos README ×2 (fluxo de release)
+- BUG AVALIAÇÕES (dono: «não tem como selecionar cursos… o meu teste aparece para outro formador… assim que ele cria teste, já é dele»): RAIZ — o QuizBuilder não tinha selector de curso: formador = sempre courses[0] SEM avisar; admin = courses[0] de TODA a plataforma (podia ser o curso de OUTRO formador → «o meu teste aparece para outro formador»); e o select de quizzes não tinha guard de dono no servidor (service-role ignora RLS)
+- FIX CLIENTE: QuizBuilder recebe `courses` (formador: os SEUS; admin: TODOS — atribui ao instrutor) + Select «Curso do teste» (qz.course); trocar curso limpa lesson_id/after_lesson_id; gravação EXIGE curso (qz.courseNeeded); orig_course_id no estado das Avaliações — o update ao MOVER o teste filtra pelo curso ORIGINAL (antes WHERE course_id=novo não achava a linha e a mudança silenciava-se)
+- FIX SERVIDOR (/api/data): select de quizzes/quiz_questions para formador não-admin = restrito a cursos PRÓPRIOS ∪ INSCRITOS (player do formador-estudante continua; admin/estudantes inalterados); criação/movimento para curso alheio via payload.course_id recusada («Sem permissão sobre o curso de destino»)
+- BANCO DE PERGUNTAS (dono: «no mínimo só pode guardar perguntas e respostas no banco de dados para outro reutilizar»): select agora devolve as perguntas de TODOS os formadores (era owner-private — ninguém reutilizava); apagar/editar continua só do autor (server mantém; cliente esconde o botão nas perguntas alheias — admin vê tudo); aviso qb.sharedHint no diálogo
+- i18n: 5 chaves novas (qz.course/qz.courseHint/qz.courseNeeded/qb.sharedHint/qb.notYours) × 8 idiomas; audit 2.782 usadas, 0 em falta
+- RELEASE: bump 2.118.0 (6 pontos); docs 4/4 (insert-v21180-docs.py idempotente); README ×2 (badge + selector de curso/banco partilhado + estado da quota Actions); worklog 146
+
+Stage Summary:
+- Teste de avaliação deixa de «vazar» entre formadores: curso escolhido no criador, privacidade garantida no cliente E no servidor, banco de perguntas comum para reutilização
+- Binários continuam 2.116.1 até a quota do Actions repor (deploy web segue pela Vercel); v2.118.0 pronta para push

@@ -292,6 +292,8 @@ export const SW: Dict = {
   'qz.lesson': 'Somo', 'qz.lessonNone': 'Bila somo (katika Tathmini za Kozi tu)', 'qz.lessonHint': 'Mtihani unashikamana na somo hili — aina yake inakuwa «quiz».', 'qz.lessonMissing': 'somo limeondolewa',
   'qz.afterLesson': 'Inapatikana baada ya somo', 'qz.afterLessonAny': 'Mara moja', 'qz.afterLessonHint': 'Mtihani unafunguka somo hili likikamilika.', 'qz.afterLessonShort': 'baada ya somo',
   'qz.finalHint': 'Huftunguliwa tu kozi ikikamilika 100%.', 'qz.sectionTitle': 'Tathmini za Kozi',
+  // v2.118: kozi ya jaribio — faragha kati ya wakufunzi
+  'qz.course': 'Kozi ya jaribio', 'qz.courseHint': 'Jaribio linabaki katika kozi iliyochaguliwa — wakufunzi wengine haliioni. Katika benki ya maswali, maswali yanashirikiwa ili wote waweze kuyatumia tena.', 'qz.courseNeeded': 'Chagua kozi ya jaribio',
   'qz.lockedByLesson': 'Kamilisha somo «{t}» ili kufungua', 'qz.lockedByCourse': 'Kamilisha masomo yote ({d}/{n}) ili kufungua',
   'qz.noLesson': 'Nje ya masomo — inaonekana katika Tathmini za Kozi',
   'asg.opens': 'Inafunguka', 'asg.opensDate': 'Inafunguka tarehe (mwanzo wa dirisha)', 'asg.opensHint': 'Hiari — tupu = inapatikana mara moja. Baada ya muda wa mwisho kazi inafungwa na hakuna anayeweza kutuma.',
@@ -427,6 +429,9 @@ export const SW: Dict = {
   'gm.antiCheat': 'Pointi zinatolewa moja kwa moja kwa kila hatua imethibitishwa benki.',
   'qb.import': 'Ingiza kutoka kwa banki ya maswali',
   'qb.title': 'Banki ya maswali',
+  // v2.118: benki inayoshirikiwa na wakufunzi wote
+  'qb.sharedHint': 'Benki ya pamoja kwa wakufunzi wote — tumia tena maswali ya kila mmoja; unaweza kufuta yako tu.',
+  'qb.notYours': 'Unaweza kufuta maswali uliyoyatengeneza wewe mwenyewe',
   'qb.saveToBank': 'Hifadhi benki',
   'qb.saved': 'Swali limehifadhi katika hifadhi data',
   'qb.needText': 'Andika maandishi ya swali kabla ya kuweka katika hifadhi data',
@@ -2675,6 +2680,8 @@ export const ZH: Dict = {
   'qz.lesson': '课时', 'qz.lessonNone': '无课时（仅出现在课程测验中）', 'qz.lessonHint': '测试将关联到该课时 — 课时类型会变为「测验」。', 'qz.lessonMissing': '课时已删除',
   'qz.afterLesson': '在该课时后开放', 'qz.afterLessonAny': '立即开放', 'qz.afterLessonHint': '完成该课时后测试解锁。', 'qz.afterLessonShort': '课时后',
   'qz.finalHint': '课程完成 100% 后才会开放。', 'qz.sectionTitle': '课程测验',
+  // v2.118: 测验所属课程 — 讲师之间的隐私
+  'qz.course': '测验所属课程', 'qz.courseHint': '测验保存在所选课程中 — 其他讲师看不到。题库中的题目是共享的，供所有讲师复用。', 'qz.courseNeeded': '请选择测验所属课程',
   'qz.lockedByLesson': '完成课时「{t}」后解锁', 'qz.lockedByCourse': '完成全部课时（{d}/{n}）后解锁',
   'qz.noLesson': '不在课时内 — 显示在课程测验中',
   'asg.opens': '开放时间', 'asg.opensDate': '开放时间（窗口开始）', 'asg.opensHint': '可选 — 留空 = 立即可用。截止后作业关闭，任何人都不能再提交。',
@@ -2810,6 +2817,9 @@ export const ZH: Dict = {
   'gm.antiCheat': '银行每验证一次操作，将自动奖励积分。',
   'qb.import': '从题库导入',
   'qb.title': '题库',
+  // v2.118: 题库在讲师之间共享
+  'qb.sharedHint': '题库面向所有讲师开放 — 可复用所有人的题目；只能删除自己创建的题目。',
+  'qb.notYours': '只能删除你自己创建的题目',
   'qb.saveToBank': '保存到银行',
   'qb.saved': '问题已保存在数据库中',
   'qb.needText': '在保存到数据库前输入问题文本',

@@ -288,6 +288,8 @@ export const PT: Dict = {
   'qz.lesson': 'Aula', 'qz.lessonNone': 'Sem aula (só nas Avaliações do curso)', 'qz.lessonHint': 'O teste fica associado a esta aula — o tipo da aula passa a «quiz».', 'qz.lessonMissing': 'aula removida',
   'qz.afterLesson': 'Disponível após a aula', 'qz.afterLessonAny': 'Logo no início', 'qz.afterLessonHint': 'O teste desbloqueia quando esta aula for concluída.', 'qz.afterLessonShort': 'após a aula',
   'qz.finalHint': 'Só abre com o curso concluído a 100%.', 'qz.sectionTitle': 'Avaliações do curso',
+  // v2.118: curso do teste — privacidade entre formadores
+  'qz.course': 'Curso do teste', 'qz.courseHint': 'O teste fica no curso escolhido — os outros formadores não o veem. No banco de perguntas, as perguntas são partilhadas para todos reutilizarem.', 'qz.courseNeeded': 'Escolhe o curso do teste',
   'qz.lockedByLesson': 'Conclui a aula «{t}» para desbloquear', 'qz.lockedByCourse': 'Conclui todas as aulas ({d}/{n}) para desbloquear',
   'qz.noLesson': 'Fora das aulas — aparece nas Avaliações do curso',
   'asg.opens': 'Abre em', 'asg.opensDate': 'Abre em (início da janela)', 'asg.opensHint': 'Opcional — vazio = disponível logo. Depois do prazo o trabalho fecha e ninguém pode entregar.',
@@ -423,6 +425,9 @@ export const PT: Dict = {
   'gm.antiCheat': 'Os pontos são atribuídos automaticamente uma única vez por acção verificada no banco.',
   'qb.import': 'Importar do banco de perguntas',
   'qb.title': 'Banco de perguntas',
+  // v2.118: banco partilhado entre formadores
+  'qb.sharedHint': 'Banco comum a todos os formadores — reutiliza perguntas de todos; só podes apagar as tuas.',
+  'qb.notYours': 'Só podes apagar perguntas que tu criaste',
   'qb.saveToBank': 'Guardar no banco',
   'qb.saved': 'Pergunta guardada no banco',
   'qb.needText': 'Escreva o texto da pergunta antes de guardar no banco',
@@ -2632,6 +2637,8 @@ export const EN: Dict = {
   'qz.lesson': 'Lesson', 'qz.lessonNone': 'No lesson (only in Course assessments)', 'qz.lessonHint': 'The test is attached to this lesson — the lesson type becomes «quiz».', 'qz.lessonMissing': 'lesson removed',
   'qz.afterLesson': 'Available after lesson', 'qz.afterLessonAny': 'Right away', 'qz.afterLessonHint': 'The test unlocks once this lesson is completed.', 'qz.afterLessonShort': 'after lesson',
   'qz.finalHint': 'Only opens when the course is 100% complete.', 'qz.sectionTitle': 'Course assessments',
+  // v2.118: test course — privacy between instructors
+  'qz.course': 'Test course', 'qz.courseHint': 'The test stays in the chosen course — other instructors never see it. In the question bank, questions are shared for everyone to reuse.', 'qz.courseNeeded': 'Pick the test course',
   'qz.lockedByLesson': 'Complete the lesson «{t}» to unlock', 'qz.lockedByCourse': 'Complete all lessons ({d}/{n}) to unlock',
   'qz.noLesson': 'Outside the lessons — shows under Course assessments',
   'asg.opens': 'Opens', 'asg.opensDate': 'Opens at (window start)', 'asg.opensHint': 'Optional — empty = available right away. After the deadline the assignment closes and no one can submit.',
@@ -2767,6 +2774,9 @@ export const EN: Dict = {
   'gm.antiCheat': 'Points are awarded automatically, once per verified action in the database.',
   'qb.import': 'Import from question bank',
   'qb.title': 'Question bank',
+  // v2.118: bank shared across instructors
+  'qb.sharedHint': "Bank shared across all instructors — reuse everyone's questions; you can only delete your own.",
+  'qb.notYours': 'You can only delete questions you created',
   'qb.saveToBank': 'Save to bank',
   'qb.saved': 'Question saved to the bank',
   'qb.needText': 'Write the question text before saving to the bank',
@@ -4957,6 +4967,8 @@ export const ES: Dict = {
   'qz.lesson': 'Lección', 'qz.lessonNone': 'Sin lección (solo en Evaluaciones del curso)', 'qz.lessonHint': 'La prueba queda asociada a esta lección — el tipo pasa a «quiz».', 'qz.lessonMissing': 'lección eliminada',
   'qz.afterLesson': 'Disponible tras la lección', 'qz.afterLessonAny': 'Desde el inicio', 'qz.afterLessonHint': 'La prueba se desbloquea al completar esta lección.', 'qz.afterLessonShort': 'tras la lección',
   'qz.finalHint': 'Solo se abre con el curso completado al 100%.', 'qz.sectionTitle': 'Evaluaciones del curso',
+  // v2.118: curso de la prueba — privacidad entre formadores
+  'qz.course': 'Curso de la prueba', 'qz.courseHint': 'La prueba queda en el curso elegido — los otros formadores no la ven. En el banco de preguntas, las preguntas se comparten para que todos las reutilicen.', 'qz.courseNeeded': 'Elige el curso de la prueba',
   'qz.lockedByLesson': 'Completa la lección «{t}» para desbloquear', 'qz.lockedByCourse': 'Completa todas las lecciones ({d}/{n}) para desbloquear',
   'qz.noLesson': 'Fuera de las lecciones — aparece en Evaluaciones del curso',
   'asg.opens': 'Abre', 'asg.opensDate': 'Abre (inicio de la ventana)', 'asg.opensHint': 'Opcional — vacío = disponible desde ya. Tras el plazo la tarea se cierra y nadie puede entregar.',
@@ -5092,6 +5104,9 @@ export const ES: Dict = {
   'gm.antiCheat': 'Los puntos se otorgan automáticamente una sola vez por acción verificada en la base de datos.',
   'qb.import': 'Importar del banco de preguntas',
   'qb.title': 'Banco de preguntas',
+  // v2.118: banco compartido entre formadores
+  'qb.sharedHint': 'Banco común a todos los formadores — reutiliza preguntas de todos; solo puedes borrar las tuyas.',
+  'qb.notYours': 'Solo puedes borrar preguntas que tú creaste',
   'qb.saveToBank': 'Guardar en el banco',
   'qb.saved': 'Pregunta guardada en el banco',
   'qb.needText': 'Escribe el texto de la pregunta antes de guardarla',

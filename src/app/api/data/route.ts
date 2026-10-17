@@ -762,7 +762,25 @@ async function handleData(req: NextRequest) {
         }
         return NextResponse.json({ data: { count: moved, lessons: ordered.length, modules: mods.length } })
       }
-      if (body.op === 'select') break
+      // v2.118: PRIVACIDADE das avaliações — o select de quizzes/perguntas para
+      // formadores (não-admin) fica restrito aos cursos que ele POSSUI ou nos
+      // quais está INSCRITO (formador-estudante continua a usar o player; o
+      // formador nunca vê testes de colegas). Admin e estudantes não mudam.
+      if (body.op === 'select') {
+        if (!isAdmin && isStaff && (T === 'quizzes' || T === 'quiz_questions')) {
+          const [owned, enrolled] = await Promise.all([
+            db().from('courses').select('id').eq('instructor_id', String(uid)),
+            db().from('enrollments').select('course_id').eq('student_id', String(uid)),
+          ])
+          const allowed = [...new Set([...(((owned.data as unknown as { id: string }[]) || []).map((r) => r.id)), ...(((enrolled.data as unknown as { course_id: string }[]) || []).map((r) => r.course_id))].map((x) => String(x)))]
+          if (T === 'quizzes') filters.push({ op: 'in', col: 'course_id', val: allowed })
+          else {
+            const qrows = allowed.length ? await db().from('quizzes').select('id').in('course_id', allowed) : { data: [] as { id: string }[] }
+            filters.push({ op: 'in', col: 'quiz_id', val: ((qrows.data as unknown as { id: string }[]) || []).map((r) => r.id) })
+          }
+        }
+        break
+      }
       // v2.28: o curso pode vir directo (course_id) ou por referência — quiz_id,
       // lesson_id ou o próprio id da linha (delete/update por id). Sem esta
       // resolução o formador era bloqueado ao editar perguntas/aulas existentes.
@@ -783,6 +801,12 @@ async function handleData(req: NextRequest) {
         }
       }
       if (!isAdmin && !(await isCourseOwner(user, courseId))) return deny('Sem permissão sobre este curso')
+      // v2.118: o DESTINO também tem de ser do formador — não pode mover/criar
+      // um teste ou aula num curso alheio via payload.course_id (o cliente só
+      // oferece cursos próprios; isto cobre a API directa)
+      if (!isAdmin && payload?.course_id && String(payload.course_id) !== String(courseId ?? '')) {
+        if (!(await isCourseOwner(user, payload.course_id))) return deny('Sem permissão sobre o curso de destino')
+      }
       break
     }
     case 'quiz_attempts':
@@ -2041,12 +2065,14 @@ async function handleData(req: NextRequest) {
     }
     case 'question_bank': {
       // v2.9: banco de perguntas — cada formador gere só as suas; admin vê tudo
+      // v2.118: banco PARTILHADO — o select devolve as perguntas de TODOS os
+      // formadores (é o que permite reutilizar; apagar/editar continua só do
+      // autor — o cliente esconde o botão de apagar das perguntas alheias)
       if (body.op === 'insert') {
         if (!isStaff) return deny('Apenas instrutores e administradores')
         if (payload) payload.owner_id = uid
       } else if (body.op === 'select') {
         if (!isStaff) return deny('Apenas instrutores e administradores')
-        if (!isAdmin) filters.push({ op: 'eq', col: 'owner_id', val: uid })
       } else {
         if (!isStaff) return deny('Apenas instrutores e administradores')
         if (!isAdmin) {
