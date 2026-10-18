@@ -3620,3 +3620,19 @@ Stage Summary:
 - Reparação funciona de ponta a ponta: aplica → confirma exec_sql ✓ → editor SQL volta a funcionar
 - Botão sem «v2.34» fantasma; /tools volta ao topo
 - v2.121.0 pronta para push
+---
+Task ID: 149-b (adienda pós-push)
+Agent: Super Z (main)
+Task: v2.121.0 pós-push — deploy, hub build, correcção ESTRUTURAL da meta android estável
+
+Work Log:
+- DEPLOY: health 2.121.0 à 5.ª tentativa do polling; /tools 200
+- HUB: release-hub dispatchado com force (run 39140379880) → SUCCESS — release v2.121.0 publicada com 5 assets (beta APK 8,1 MB + Setup 81,8 MB + Portable 81,5 MB + AppImage 108 MB + .deb 74,9 MB) e corpo com a secção do CHANGELOG v2.121.0
+- BUG ESTRUTURAL (reincidência do padrão 148-b): o workflow do hub, sem keystore, fazia REL=BET e publicava a meta android ESTÁVEL apontando ao APK DEBUG — os utilizadores do APK assinado 2.116.1 ficavam bloqueados (assinatura diferente). CORRECÇÃO DE VEZ no .github/workflows/release-hub.yml do hub: a meta `android` só publica quando existe APK -release real (keystore colado); sem keystore publica SÓ android_beta. Commit 9e0f0e1 no hub (clone temporário, YAML validado, removido)
+- META ESTÁVEL REPARADA: CarsaiLMS-v2.116.1-release.apk (6.702.921 bytes, APK Signing Block ✓) baixado da release v2.120.0 do hub e ANEXADO à release v2.121.0; meta android republicada via /api/app-release-upload (kind=android, v2.116.1, tag v2.121.0) → HTTP 200
+- VERIFICAÇÃO FINAL: /api/app-version — android 2.116.1 (assinado ✓) · android_beta 2.121.0 · windows 2.121.0 · linux 2.121.0; downloads kind=android/android_beta/windows/linux TODOS HTTP 200 em streaming do hub
+
+Stage Summary:
+- v2.121.0 no ar (web + binários beta/desktop no hub) com os 4 bugs fechados: «Invalid URL» com # na senha, botão «v2.34» fantasma, confirmação exec_sql ✓/✗, scroll em /tools
+- Correcção estrutural: o hub NÃO volta a apontar a meta estável ao APK debug — de agora em diante, quando o dono colar ANDROID_KEYSTORE no hub, a estável salta automaticamente para o release assinado da própria corrida
+- Android estável mantido em 2.116.1 assinado (política de compatibilidade de assinatura)
