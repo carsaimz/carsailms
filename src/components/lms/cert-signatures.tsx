@@ -133,6 +133,55 @@ export function DocWatermark() {
   )
 }
 
+// ── MOLDURA ORNAMENTADA do cartão HTML (v2.122) ──
+// Paridade com a moldura tripla do PDF (mesma linguagem): anel dourado
+// PONTILHADO + fio creme por dentro da borda laranja; cada canto ganha nó
+// dourado no vértice, roseta (2 círculos + 4 pétalas), losango e SETA DUPLA;
+// os meios das margens (topo/fundo) ganham losango laranja com pontos dourados.
+// Tudo decorativo (aria-hidden, pointer-events-none) — usar dentro de um
+// container `relative overflow-hidden` com borda laranja.
+export function CertFrameOverlay() {
+  const corner = (cls: string) => (
+    <svg aria-hidden viewBox="0 0 84 84" className={`pointer-events-none absolute ${cls} w-16 md:w-[76px] h-16 md:h-[76px]`}>
+      <path d="M1.5 1.5 H35 M1.5 1.5 V35" fill="none" stroke="#EA580C" strokeWidth="4.8" />
+      <path d="M8 8 H24.5 M8 8 V24.5" fill="none" stroke="#F1A45F" strokeWidth="1.6" />
+      <path d="M14 34 L34 14 M10 26 L26 10 M7 19 L19 7" fill="none" stroke="#F1A45F" strokeWidth="2" />
+      <circle cx="30" cy="30" r="7.6" fill="none" stroke="#C9962E" strokeWidth="1.8" />
+      <circle cx="30" cy="30" r="10.8" fill="none" stroke="#EDD9A3" strokeWidth="1.2" />
+      <circle cx="21.4" cy="21.4" r="2.7" fill="#C9962E" />
+      <circle cx="38.6" cy="38.6" r="2.7" fill="#C9962E" />
+      <circle cx="21.4" cy="38.6" r="2.7" fill="#C9962E" />
+      <circle cx="38.6" cy="21.4" r="2.7" fill="#C9962E" />
+      <path d="M30 26 L34 30 L30 34 L26 30 Z" fill="#EA580C" />
+      <path d="M39 46 L48 48 L46 39" fill="none" stroke="#EA580C" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M44 51 L53 53 L51 44" fill="none" stroke="#C9962E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="1.5" cy="1.5" r="2.8" fill="#C9962E" />
+    </svg>
+  )
+  return (
+    <>
+      {/* moldura dourada pontilhada + fio creme (paridade PDF setdash) */}
+      <div aria-hidden className="pointer-events-none absolute inset-[5px] rounded-xl border border-dashed border-[#C9962E]/60" />
+      <div aria-hidden className="pointer-events-none absolute inset-[8px] rounded-lg border border-[#F1A45F]/30" />
+      {corner('left-1.5 top-1.5')}
+      {corner('right-1.5 top-1.5 -scale-x-100')}
+      {corner('left-1.5 bottom-1.5 -scale-y-100')}
+      {corner('right-1.5 bottom-1.5 -scale-100')}
+      {/* losango + pontos nos meios das margens (topo/fundo) */}
+      <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[5px] -translate-y-1/2 flex items-center gap-2.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
+        <span className="w-2.5 h-2.5 rotate-45 bg-orange-600" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
+      </span>
+      <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[5px] translate-y-1/2 flex items-center gap-2.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
+        <span className="w-2.5 h-2.5 rotate-45 bg-orange-600" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
+      </span>
+    </>
+  )
+}
+
 // ── SELO de autenticidade (SVG) — MESMO desenho da roseta do PDF ──
 // (pdf-core.ts sealOps: bordo serrilhado r(θ)=r·(1+0.06·cos 14θ), aro duplo,
 //  visto central de traço largo) — v2.103: MINÚSCULO no canto superior direito

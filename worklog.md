@@ -3636,3 +3636,22 @@ Stage Summary:
 - v2.121.0 no ar (web + binários beta/desktop no hub) com os 4 bugs fechados: «Invalid URL» com # na senha, botão «v2.34» fantasma, confirmação exec_sql ✓/✗, scroll em /tools
 - Correcção estrutural: o hub NÃO volta a apontar a meta estável ao APK debug — de agora em diante, quando o dono colar ANDROID_KEYSTORE no hub, a estável salta automaticamente para o release assinado da própria corrida
 - Android estável mantido em 2.116.1 assinado (política de compatibilidade de assinatura)
+---
+Task ID: 150
+Agent: Super Z (main)
+Task: v2.122.0 — botão home + logo transparente na página de download, micro-animações (botões/cards/inputs), moldura do certificado repaginada
+
+Work Log:
+- LOGO TRANSPARENTE (dono: «logo deve ser sem fundo»): scripts/make-transparent-logo.py — «unmixing» sobre branco do logo-print.jpg (a = 1 - min(r,g,b)/255 com gamma 0.9; vermelho opaco, fundo desaparece, bordas anti-aliased suaves) → public/brand/logo.png novo (351×480, 120 KB; 60% transparente / 30% opaco; amostra vermelho puro 254,0,0,255)
+- DOWNLOAD PAGE: logo-print.jpg → logo.png; BOTÃO FIXO «Voltar ao início» (fixed top-4 start-4, RTL-aware com seta espelhada rtl:-scale-x-100, carsai-press) + RODAPÉ com link carsailms.vercel.app; chave `home` nova ×8 nos dicionários inline da página (standalone, fora do audit)
+- MICRO-ANIMAÇÕES (dono: «aumentar animações nos botões, cards e inputs»): button.tsx — base active:scale-97 + motion-reduce guards; default/destructive/secondary/outline com hover -translate-y-0.5 + shadow-md + brightness; ghost só encolhe (94%); link intocado. card.tsx — hover -translate-y-0.5 + shadow-lg shadow-black/5 + border-ring/40 (300ms). input.tsx + textarea.tsx — transition border-color/box-shadow + hover:border-ring/60 + shadow-sm (sem salto de layout). badge.tsx — [a&]:hover:-translate-y-px + shadow. globals.css — utilitários .carsai-press/.carsai-press-sm (active scale) com guard prefers-reduced-motion
+- MOLDURA DO CERTIFICADO (dono: «melhore a moldura — setas, pinturas, cores»): certificate-pdf.ts — paleta GOLD #C9962E + GOLD_SOFT #EDD9A3; MOLDURA TRIPLA (laranja 2.4pt inset 14 + ANEL DOURADO PONTILHADO 0.9pt setdash [2.6 2.6] inset 21 + fio creme 0.6pt inset 25); helpers Bézier circlePath/ring/dot; por canto: NÓ dourado no vértice + ROSETA (2 anéis 7.6/10.8 + 4 pétalas douradas a 21.4/38.6) a ancorar o losango + SETA DUPLA (chevron laranja + chevron dourado); MEIOS das margens topo/fundo: losango laranja r4.6 + pontos dourados/creme
+- HTML EM PARIDADE: cert-signatures.tsx — CertFrameOverlay novo (anel pontilhado inset-[5px] + fio creme inset-[8px] + 4 SVGs de canto 64/76px com a MESMA linguagem do PDF + losangos nos meios topo/fundo); student.tsx + paths.tsx — cartão border-4 → border-[3px] border-orange-600/80 relative + <CertFrameOverlay />; SELO reacomodado top-3 right-4 → top-4 right-[92px] (não colide com a roseta)
+- BUG evitado: comentário JSX inserido em posição de EXPRESSÃO (após `) : (` do ternário) rebentaria o parse — movido para dentro do div nos 2 ficheiros
+- VERIFICAÇÃO: node scripts/test-cert-pdf.mjs — TODOS os checks passam; PDF de teste renderizado (pdftoppm 100dpi) e inspecionado visualmente: moldura tripla + rosetas + setas duplas + losangos centrais sem colisões; tsc 0; eslint 0; build OK; i18n audit 0 em falta (2.789 usadas × 8)
+- RELEASE: bump 2.122.0 (6 pontos); docs 4/4 (scripts/insert-v21220-docs.py idempotente); README ×2 (badge + download page + micro-interacções + moldura tripla em 2 secções cada)
+
+Stage Summary:
+- /download-app: botão «Voltar ao início» + link home no rodapé + logo transparente (sem caixa branca no modo escuro)
+- Toda a plataforma com micro-interacções: botões levantam/encolhem, cartões elevam com sombra, inputs acendem o contorno — sempre desligadas com prefers-reduced-motion
+- Certificado (PDF + HTML em paridade): moldura TRIPLA com anel dourado pontilhado, rosetas de canto com nós, setas duplas e losangos nos meios das margens — paleta enriquecida com dourado clássico

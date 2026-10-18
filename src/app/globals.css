@@ -683,6 +683,36 @@ html, body {
   animation: carsai-caret 0.9s steps(1) infinite;
 }
 
+/* ═════════════════════════════════════════════════════════════
+   v2.122 — MICRO-INTERACÇÕES globais (dono: «queria aumentar
+   animações nos botões, cards e inputs — hover, ao clicar, cores,
+   sombras, etc.») — complemento dos primitives (button/card/input
+   já levam as suas classes Tailwind):
+   • .carsai-press = ESCALA ao premir para elementos avulsos (links-
+     botão, cartões clicáveis, chips) fora dos primitives
+   • .carsai-press-sm = versão discreta (2%) para elementos grandes
+   Só transform/opacity → compositadas na GPU, sem relayout.
+   ═════════════════════════════════════════════════════════════ */
+.carsai-press {
+  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.carsai-press:active {
+  transform: scale(0.96);
+}
+.carsai-press-sm:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-press,
+  .carsai-press-sm {
+    transition: none;
+  }
+  .carsai-press:active,
+  .carsai-press-sm:active {
+    transform: none;
+  }
+}
+
 /* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
    #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
    v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-

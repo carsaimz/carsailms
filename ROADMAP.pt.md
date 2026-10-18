@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.122.0 — 2026-10-19
+- **Feito** — página de download com botão «Voltar ao início» (RTL-aware) + link home no rodapé e logo transparente novo (`/brand/logo.png`); micro-animações nos primitivos (botões levantam/encolhem, cartões elevam com sombra, inputs acendem o contorno — tudo com `prefers-reduced-motion`); moldura do certificado repaginada: moldura TRIPLA com anel dourado pontilhado, rosetas de canto, setas duplas e losangos nos meios das margens (PDF + cartão HTML em paridade).
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.121.0 — 2026-10-18
 - **Feito** — connection strings com caracteres especiais (`#` `@` espaços `%` solto) normalizadas antes do `pg` — Reparar schema, editor SQL e wizard deixam de dar «Invalid URL»; botão «Reparar schema» sem «v2.34» cravado (a versão real aplicada aparece no relatório); relatório de reparação confirma `exec_sql` ✓/✗; /tools volta ao topo ao abrir/fechar ferramenta.
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).

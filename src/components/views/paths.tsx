@@ -33,7 +33,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
-import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
 import { toDocLang } from '@/lib/doc-labels'
@@ -850,11 +850,15 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
         </div>
       ) : (
-      <div className="cert-print rounded-2xl border-4 border-orange-500/70 bg-white text-[#431407] shadow-xl overflow-hidden">
+      <div className="cert-print relative rounded-2xl border-[3px] border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
+        {/* v2.122: MOLDURA ORNAMENTADA (paridade com o PDF) — borda laranja +
+            anel dourado pontilhado + cantos com roseta/seta dupla */}
+        <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
         <div className="relative px-8 pt-6 pb-3 text-center">
-          {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF) */}
-          <CertSeal className="w-10 h-10 absolute top-3 right-4" />
+          {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF)
+              v2.122: deslocado para dentro — não colide com a roseta do canto */}
+          <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />

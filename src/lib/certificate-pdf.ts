@@ -78,6 +78,11 @@ const ORANGE = '0.918 0.345 0.047'      // #EA580C
 const ORANGE_SOFT = '0.945 0.643 0.373' // #F1A45F
 const ORANGE_WASH = '0.992 0.957 0.906' // caixa do curso (#FDF4E7)
 const DARK = '0.263 0.078 0.027'        // #431407
+// v2.122 (dono: «melhore a moldura — setas, pinturas, cores, etc.»): DOURADO
+// clássico de certificado entra na paleta — moldura intermédia pontilhada,
+// rosetas de canto, nós e pontos; fica harmonioso com o laranja/creme
+const GOLD = '0.788 0.588 0.180'        // #C9962E — dourado clássico
+const GOLD_SOFT = '0.929 0.851 0.639'   // #EDD9A3 — dourado claro
 // v2.104: tons CLAROS do fundo — mais discretos que ORANGE_SOFT para nunca
 // competir com o conteúdo (o dono: «desenhos bonitos, mas que não atrapalhe»)
 const BG_DOT = '0.953 0.922 0.882'      // pontos da grelha (#F3EBE1)
@@ -344,9 +349,31 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const stampLms = rStampLms.status === 'fulfilled' ? rStampLms.value : null
   const ttf = rTtf.status === 'fulfilled' ? rTtf.value : null
 
-  // ── moldura + ORNAMENTOS de canto (v2.103 — «gráficos/desenhos ou setas,
-  //    símbolos ou listras … que não atrapalhe nada») ──
-  ops.push(`${ORANGE_SOFT} RG 0.9 w 16 16 ${W - 32} ${H - 32} re S`)
+  // ── moldura + ORNAMENTOS de canto ──
+  // v2.122 (dono: «melhore a moldura — setas, pinturas, cores, etc.»):
+  //   • MOLDURA TRIPLA — externa laranja cheia (2.4pt), INTERMÉDIA DOURADA
+  //     PONTILHADA (0.9pt, setdash — clássico de certificado) e fio interno
+  //     suave (0.6pt creme)
+  //   • canto: nó dourado no vértice + ROSETA dourada (círculo + 4 pétalas)
+  //     a ancorar o losango + SETA DUPLA (») em vez da simples
+  //   • MEIOS das margens superior/inferior: losango laranja + pontos dourados
+  //     (a moldura deixa de ser «vazia» nas margens)
+  // v2.103 — origem: «gráficos/desenhos ou setas, símbolos ou listras … que
+  //     não atrapalhe nada» (L duplo + listras + losango + seta mantidos)
+  ops.push(`${ORANGE} RG 2.4 w 14 14 ${W - 28} ${H - 28} re S`)
+  ops.push(`[2.6 2.6] 0 d ${GOLD} RG 0.9 w 21 21 ${W - 42} ${H - 42} re S [] 0 d`)
+  ops.push(`${ORANGE_SOFT} RG 0.6 w 25 25 ${W - 50} ${H - 50} re S`)
+  // helpers de CÍRCULO (Bézier) — simétricos, dispensam a transformação por canto
+  const CK = 0.5523
+  const circlePath = (ax: number, ay: number, r: number) => {
+    const k = CK * r
+    const n = (v: number) => v.toFixed(2)
+    return `${n(ax)} ${n(ay + r)} m ${n(ax + k)} ${n(ay + r)} ${n(ax + r)} ${n(ay + k)} ${n(ax + r)} ${n(ay)} c ${n(ax + r)} ${n(ay - k)} ${n(ax + k)} ${n(ay - r)} ${n(ax)} ${n(ay - r)} c ${n(ax - k)} ${n(ay - r)} ${n(ax - r)} ${n(ay - k)} ${n(ax - r)} ${n(ay)} c ${n(ax - r)} ${n(ay + k)} ${n(ax - k)} ${n(ay + r)} ${n(ax)} ${n(ay + r)} c h`
+  }
+  const ring = (ax: number, ay: number, r: number, color: string, w: number) =>
+    ops.push(`${color} RG ${w} w ${circlePath(ax, ay, r)} S`)
+  const dot = (ax: number, ay: number, r: number, color: string) =>
+    ops.push(`${color} rg ${circlePath(ax, ay, r)} f`)
   const ci = 27 // recuo dos cantos
   const corners: [number, number, number, number][] = [
     [ci, ci, 1, 1], [W - ci, ci, -1, 1], [ci, H - ci, 1, -1], [W - ci, H - ci, -1, -1],
@@ -354,7 +381,13 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // ponto canónico (lx, ly ≥ 0 a partir do canto) transformado por canto
   const P = (cx0: number, cy0: number, dx: number, dy: number, lx: number, ly: number) =>
     `${(cx0 + dx * lx).toFixed(2)} ${(cy0 + dy * ly).toFixed(2)}`
+  // absoluto (para formas simétricas — círculos/nós)
+  const A = (cx0: number, cy0: number, dx: number, dy: number, lx: number, ly: number): [number, number] =>
+    [cx0 + dx * lx, cy0 + dy * ly]
   for (const [cx0, cy0, dx, dy] of corners) {
+    // NÓ dourado no vértice do canto (mini-losango preenchido — v2.122)
+    const [vx, vy] = A(cx0, cy0, dx, dy, 0, 0)
+    ops.push(`${GOLD} rg ${vx.toFixed(2)} ${(vy + 2.8).toFixed(2)} m ${(vx + 2.8).toFixed(2)} ${vy.toFixed(2)} l ${vx.toFixed(2)} ${(vy - 2.8).toFixed(2)} l ${(vx - 2.8).toFixed(2)} ${vy.toFixed(2)} l h f`)
     // L externo (armadura)
     ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 34, 0)} l S`)
     ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 0, 34)} l S`)
@@ -365,10 +398,28 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(`${ORANGE} RG 1.2 w ${P(cx0, cy0, dx, dy, 14, 34)} m ${P(cx0, cy0, dx, dy, 34, 14)} l S`)
     ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 10, 26)} m ${P(cx0, cy0, dx, dy, 26, 10)} l S`)
     ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 7, 19)} m ${P(cx0, cy0, dx, dy, 19, 7)} l S`)
+    // ROSETA DOURADA (v2.122) — círculo + 4 pétalas emolduram o losango
+    const [rx, ry] = A(cx0, cy0, dx, dy, 30, 30)
+    ring(rx, ry, 7.6, GOLD, 0.9)
+    ring(rx, ry, 10.8, GOLD_SOFT, 0.6)
+    const [d1x, d1y] = A(cx0, cy0, dx, dy, 21.4, 21.4)
+    const [d2x, d2y] = A(cx0, cy0, dx, dy, 38.6, 38.6)
+    const [d3x, d3y] = A(cx0, cy0, dx, dy, 21.4, 38.6)
+    const [d4x, d4y] = A(cx0, cy0, dx, dy, 38.6, 21.4)
+    dot(d1x, d1y, 1.35, GOLD); dot(d2x, d2y, 1.35, GOLD)
+    dot(d3x, d3y, 1.35, GOLD); dot(d4x, d4y, 1.35, GOLD)
     // LOSANGO (símbolo) preenchido
     ops.push(`${ORANGE} rg ${P(cx0, cy0, dx, dy, 30, 34)} m ${P(cx0, cy0, dx, dy, 34, 30)} l ${P(cx0, cy0, dx, dy, 30, 26)} l ${P(cx0, cy0, dx, dy, 26, 30)} l h f`)
-    // SETA (chevron) apontando ao centro
+    // SETA DUPLA (v2.122) — dois chevrons apontando ao centro
     ops.push(`${ORANGE} RG 1.4 w 1 J 1 j ${P(cx0, cy0, dx, dy, 39, 46)} m ${P(cx0, cy0, dx, dy, 48, 48)} l ${P(cx0, cy0, dx, dy, 46, 39)} l S`)
+    ops.push(`${GOLD} RG 1.1 w 1 J 1 j ${P(cx0, cy0, dx, dy, 44, 51)} m ${P(cx0, cy0, dx, dy, 53, 53)} l ${P(cx0, cy0, dx, dy, 51, 44)} l S`)
+  }
+  // MEIOS das margens (v2.122) — losango + pontos nos topos/fundos da moldura
+  for (const my of [21, H - 21]) {
+    const mx = W / 2
+    ops.push(`${ORANGE} rg ${mx.toFixed(2)} ${(my + 4.6).toFixed(2)} m ${(mx + 4.6).toFixed(2)} ${my.toFixed(2)} l ${mx.toFixed(2)} ${(my - 4.6).toFixed(2)} l ${(mx - 4.6).toFixed(2)} ${my.toFixed(2)} l h f`)
+    dot(mx - 11, my, 1.5, GOLD); dot(mx + 11, my, 1.5, GOLD)
+    dot(mx - 17.5, my, 1.0, ORANGE_SOFT); dot(mx + 17.5, my, 1.0, ORANGE_SOFT)
   }
 
   // ── FUNDO RICO (v2.104 — dono: «mais detalhes no fundo (desenhos, ícones

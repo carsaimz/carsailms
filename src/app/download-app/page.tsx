@@ -1,4 +1,9 @@
-// Carsai LMS — v2.115.0: página pública de DOWNLOAD com TODOS OS TIPOS
+// Carsai LMS — v2.122.0: página pública de DOWNLOAD com TODOS OS TIPOS
+// v2.122 (dono: «adicione botão para voltar para home ou header e footer na
+// página de download (e logo deve ser sem fundo)»): LOGO TRANSPARENTE
+// (/brand/logo.png — vermelho sem caixa branca) + BOTÃO «Voltar ao início»
+// fixo no canto superior + link para a home no rodapé (a página é standalone,
+// fora do header/footer do site — o botão cumpre o papel do header).
 // (dono: «deve ter todos tipos» + «não precisa baixar automaticamente, deve se
 // clicar em baixar») — 3 cartões (Android/Windows/Linux), cada um com 2 botões.
 // v2.115: os FICHEIROS saíram da base de dados (site_settings estava em 93% da
@@ -63,6 +68,7 @@ type Strings = {
   na: string; prep: string
   okA: string; okW: string; okL: string; again: string; err: string; foot: string
   rec: string; betaNote: string; relNote: string
+  home: string
 }
 const L: Record<string, Strings> = {
   pt: {
@@ -75,6 +81,7 @@ const L: Record<string, Strings> = {
     okL: 'Descarregado. No AppImage: chmod +x ficheiro e execute-o. No .deb: sudo dpkg -i ficheiro.deb.',
     again: 'Descarregar de novo', err: 'Não foi possível descarregar',
     rec: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
+    home: 'Voltar ao início',
     foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
   },
   en: {
@@ -87,6 +94,7 @@ const L: Record<string, Strings> = {
     okL: 'Downloaded. AppImage: chmod +x file and run it. .deb: sudo dpkg -i file.deb.',
     again: 'Download again', err: 'Could not download',
     rec: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
+    home: 'Back to home',
     foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
   },
   es: {
@@ -99,6 +107,7 @@ const L: Record<string, Strings> = {
     okL: 'Descargado. AppImage: chmod +x archivo y ejecútalo. .deb: sudo dpkg -i archivo.deb.',
     again: 'Descargar de nuevo', err: 'No se pudo descargar',
     rec: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
+    home: 'Volver al inicio',
     foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
   },
   fr: {
@@ -111,6 +120,7 @@ const L: Record<string, Strings> = {
     okL: 'Téléchargé. AppImage : chmod +x fichier puis exécutez-le. .deb : sudo dpkg -i fichier.deb.',
     again: 'Télécharger à nouveau', err: 'Impossible de télécharger',
     rec: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
+    home: 'Retour à l’accueil',
     foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
   },
   de: {
@@ -123,6 +133,7 @@ const L: Record<string, Strings> = {
     okL: 'Geladen. AppImage: chmod +x datei und ausführen. .deb: sudo dpkg -i datei.deb.',
     again: 'Erneut herunterladen', err: 'Download fehlgeschlagen',
     rec: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
+    home: 'Zurück zur Startseite',
     foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
   },
   sw: {
@@ -135,6 +146,7 @@ const L: Record<string, Strings> = {
     okL: 'Imepakuliwa. AppImage: chmod +x faili kisha iendeshe. .deb: sudo dpkg -i faili.deb.',
     again: 'Pakua tena', err: 'Imeshindikana kupakua',
     rec: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
+    home: 'Rudi ukurasa wa mwanzo',
     foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
   },
   ar: {
@@ -147,6 +159,7 @@ const L: Record<string, Strings> = {
     okL: 'تم التنزيل. AppImage: chmod +x الملف ثم شغّله. ‏.deb: sudo dpkg -i الملف.',
     again: 'تنزيل مرة أخرى', err: 'تعذّر التنزيل',
     rec: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
+    home: 'العودة إلى الصفحة الرئيسية',
     foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
   },
   zh: {
@@ -159,6 +172,7 @@ const L: Record<string, Strings> = {
     okL: '已下载。AppImage：chmod +x 文件后运行。.deb：sudo dpkg -i 文件。',
     again: '再次下载', err: '下载失败',
     rec: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
+    home: '返回首页',
     foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
   },
 }
@@ -308,8 +322,21 @@ export default function DownloadAppPage() {
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-gradient-to-b from-orange-50 to-white dark:from-[#1c0f08] dark:to-[#0d0603] flex items-center justify-center p-6">
+      {/* v2.122: botão fixo «Voltar ao início» — a página é standalone (sem o
+          header do site); canto superior no lado inicial (RTL-aware) */}
+      <a
+        href="/"
+        data-testid="dl-back-home"
+        className="carsai-press fixed top-4 start-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-orange-300/70 dark:border-orange-800/60 bg-white/85 dark:bg-white/10 backdrop-blur px-3.5 py-2 text-xs font-bold text-[#431407] dark:text-orange-100 shadow-sm hover:shadow-md hover:border-orange-500/70 hover:text-orange-700 dark:hover:text-orange-300 transition-all duration-200 motion-reduce:hover:transform-none"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 rtl:-scale-x-100">
+          <path d="M19 12H5m7-7-7 7 7 7" />
+        </svg>
+        {s.home}
+      </a>
       <div className="max-w-3xl w-full text-center space-y-5 carsai-page-in">
-        <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-16 w-auto mx-auto" />
+        {/* v2.122: logo SEM FUNDO (PNG transparente — vermelho puro, sem caixa branca) */}
+        <img src="/brand/logo.png" alt="Carsai LMS" className="h-16 w-auto mx-auto" />
         <h1 className="text-2xl md:text-3xl font-black text-[#431407] dark:text-orange-100">{s.title}</h1>
         <p className="text-sm text-[#78350f]/80 dark:text-orange-200/70">{s.sub}</p>
         <p className="text-xs text-[#78350f]/70 dark:text-orange-200/60">{s.pick}</p>
@@ -380,7 +407,10 @@ export default function DownloadAppPage() {
             {s.err}: {error}
           </p>
         )}
-        <p className="text-xs text-muted-foreground pt-2">{s.foot}</p>
+        {/* v2.122: rodapé com link para a home (papel do footer nesta página standalone) */}
+        <p className="text-xs text-muted-foreground pt-2">
+          {s.foot} · <a href="/" className="font-semibold text-orange-600 dark:text-orange-400 hover:underline underline-offset-2">carsailms.vercel.app</a>
+        </p>
       </div>
     </div>
   )
