@@ -230,14 +230,26 @@ jobs:
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
         run: echo "⚠️ Builds release/AAB ignorados — configure os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (workflow 'android-keystore' ajuda a gerar). / Release/AAB builds skipped — configure ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD secrets (the 'android-keystore' workflow helps generate them)." >> $GITHUB_STEP_SUMMARY
 
+      - name: 📝 Extrair CHANGELOG da versão / Extract version changelog
+        if: steps.vars.outputs.attach == 'true'
+        run: |
+          # v2.120.0 (dono: «CHANGELOG de cada versão (releases)») — a release no
+          # hub público leva a SECÇÃO do CHANGELOG.md desta versão como body
+          V="${{ steps.vars.outputs.version }}"
+          awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+          echo "body.md: $(wc -l < body.md) linhas"
+
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
         with:
+          # v2.120.0: release no hub PÚBLICO carsaimz/carsailms-app (dono:
+          # «qualquer um iria baixar no GitHub ou site») — cross-repo exige PAT
+          repository: carsaimz/carsailms-app
+          token: ${{ secrets.APP_GITHUB_TOKEN }}
           tag_name: v${{ steps.vars.outputs.version }}
-          # v2.104: em push sem tag, a release é criada/actualizada na hora —
-          # fica como «latest» e alimenta a atualização directa na app
-          generate_release_notes: true
+          body_path: body.md
           make_latest: true
           files: output/*
 

@@ -34,6 +34,11 @@ export const maxDuration = 60
 import { purgePartsMatching } from '@/lib/settings-purge'
 
 const REPO = 'carsaimz/carsailms'
+// v2.120.0: os ASSETS passam a viver na release do repo PÚBLICO carsaimz/
+// carsailms-app (dono: «qualquer um iria baixar no GitHub ou site») — a meta
+// continua a publicar-se aqui e o token pode ter acesso a QUALQUER um dos 2
+// repos (os workflows usam o mesmo APP_GITHUB_TOKEN)
+const ASSET_REPO = 'carsaimz/carsailms-app'
 
 interface MetaBody {
   kind?: string
@@ -59,16 +64,19 @@ const KEYS: Record<string, { meta: string; part: string }> = {
 }
 
 async function tokenHasRepoAccess(token: string): Promise<boolean> {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}`, {
-      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiLMS-Upload' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    })
-    return res.ok
-  } catch {
-    return false
+  for (const repo of [ASSET_REPO, REPO]) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${repo}`, {
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiLMS-Upload' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) return true
+    } catch {
+      // tenta o repo seguinte
+    }
   }
+  return false
 }
 
 export async function POST(req: Request) {

@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.120.0 — 2026-10-18
+- **Feito** — OG dinâmico em toda a SPA (cursos/posts/trilhas/perfis/fórum com thumbnail e descrição reais; áreas autenticadas com título próprio + noindex; download com metadata); revogação de matrícula notifica o estudante in-app; hub público de releases `carsaimz/carsailms-app` — assets + CHANGELOG por versão nas releases, workflow auto-construtor (2 h + manual) resolve a quota do Actions do repo privado.
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.119.0 — 2026-10-18
 - **Feito** — revogar matrícula (admin/formador-dono) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).

@@ -88,3 +88,7 @@ build.json
 tmp-i18n/
 scripts/.test-inv*.pdf
 scripts/.qa-*
+
+# Task 148: workspace temporário do hub de releases
+scripts/hub-work/
+scripts/tmp-secret/

@@ -883,6 +883,24 @@ async function handleData(req: NextRequest) {
         const { data: certDel } = await db().from('certificates').delete()
           .eq('course_id', courseId).eq('user_id', studentId).select('id')
         counts.certificates = certDel?.length || 0
+        // v2.120: AVISAR o estudante (dono: «revogação deve avisar estudante») —
+        // notificação in-app best-effort no MESMO molde das outras do servidor
+        // (qaNotify*); nunca bloqueia a revogação
+        try {
+          const [cRow, sRow] = await Promise.all([
+            db().from('courses').select('title').eq('id', courseId).maybeSingle(),
+            db().from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+          ])
+          const courseTitle = String((cRow.data as Record<string, unknown> | null)?.title || 'o curso')
+          const byName = String((sRow.data as Record<string, unknown> | null)?.full_name || '').trim()
+          await db().from('notifications').insert({
+            user_id: studentId,
+            title: 'Matrícula revogada',
+            message: `A tua matrícula no curso “${courseTitle}” foi revogada${byName ? ` por ${byName}` : ''} e o teu progresso nesse curso (aulas concluídas, dúvidas, anotações, testes, trabalhos e certificado) foi apagado. Se achas que foi um erro, fala com o formador ou com o suporte.`,
+            link: '/courses', type: 'warning', created_by: uid,
+            created_at: new Date().toISOString(),
+          } as never)
+        } catch { /* best-effort — a revogação continua */ }
         await logActivity(uid, user?.full_name || '', 'revoke_enrollment', JSON.stringify({ course_id: courseId, student_id: studentId, ...counts }))
         return NextResponse.json({ data: counts })
       }

@@ -133,11 +133,27 @@ jobs:
             npx electron-builder --win nsis portable --publish never
           fi
 
+      - name: 📝 Extrair CHANGELOG da versão / Extract version changelog
+        if: steps.vars.outputs.attach == 'true'
+        shell: bash
+        run: |
+          # v2.120.0 (dono: «CHANGELOG de cada versão (releases)») — a release no
+          # hub público leva a SECÇÃO do CHANGELOG.md desta versão como body
+          V="${{ steps.vars.outputs.version }}"
+          awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+          echo "body.md: $(wc -l < body.md) linhas"
+
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
         with:
+          # v2.120.0: release no hub PÚBLICO carsaimz/carsailms-app (dono:
+          # «qualquer um iria baixar no GitHub ou site») — cross-repo exige PAT
+          repository: carsaimz/carsailms-app
+          token: ${{ secrets.APP_GITHUB_TOKEN }}
           tag_name: v${{ steps.vars.outputs.version }}
+          body_path: body.md
           files: desktop/dist/*.exe
 
       - name: 📦 Publicar Setup.exe + Portable.exe na plataforma / Publish installer + portable
@@ -299,11 +315,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --linux AppImage deb --publish never
 
+      - name: 📝 Extrair CHANGELOG da versão / Extract version changelog
+        if: steps.vars.outputs.attach == 'true'
+        run: |
+          V="${{ steps.vars.outputs.version }}"
+          awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
         uses: softprops/action-gh-release@v3
         with:
+          # v2.120.0: hub PÚBLICO carsaimz/carsailms-app — cross-repo exige PAT
+          repository: carsaimz/carsailms-app
+          token: ${{ secrets.APP_GITHUB_TOKEN }}
           tag_name: v${{ steps.vars.outputs.version }}
+          body_path: body.md
           files: |
             desktop/dist/*.AppImage
             desktop/dist/*.deb

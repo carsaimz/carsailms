@@ -15,13 +15,19 @@
 // legado (partes base64 em site_settings) foi REMOVIDO — sem meta completa
 // (tipo nunca publicado no fluxo novo) devolve 404; sem token → 503.
 // Rate limit simples por IP.
+// v2.120.0 (dono: «Vamos escolher repo carsailms-app para assets de builds e
+// CHANGELOG de cada versão (releases), assim qualquer um iria baixar no GitHub
+// ou site»): os assets vivem agora na release do repo PÚBLICO carsaimz/
+// carsailms-app — o download directo pelo GitHub também funciona (repo
+// público); o streaming pelo servidor mantém-se para medir/limitar e para o
+// botão «baixar» da app não mudar de comportamento.
 export const dynamic = 'force-dynamic'
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/server-db'
 import { guard } from '@/lib/rate-limit'
 
-const REPO = 'carsaimz/carsailms'
+const REPO = 'carsaimz/carsailms-app'
 
 const KINDS: Record<string, { meta: string; mime: string }> = {
   android: { meta: 'app_release_meta', mime: 'application/vnd.android.package-archive' },
