@@ -3584,3 +3584,19 @@ Stage Summary:
 - Revogar matrícula agora notifica o estudante in-app
 - carsaimz/carsailms-app = hub público oficial: releases com os 6 binários + CHANGELOG por versão; constrói sozinho a cada 2 h (minutos ilimitados) — fim do bloqueio de binários desde 13-10; validado com build v2.119.0 (gap fechado) e depois v2.120.0
 - Keystore/FCM segredos não migráveis via API (GitHub nunca expõe valores) — README documenta: dono cola ANDROID_KEYSTORE/ANDROID_KEYSTORE_PASSWORD no hub para APK assinado directo; até lá hub publica beta e os workflows privados mantêm o release assinado
+---
+Task ID: 148-b (adienda pós-push)
+Agent: Super Z (main)
+Task: v2.120.0 pós-push — deploy, hub em produção, verificação completa
+
+Work Log:
+- PUSH 4cda51f (v2.120.0) sem conflitos; health 2.120.0 à 1.ª tentativa do polling
+- HUB EM PRODUÇÃO: 3 corridas do release-hub até acertar — (1) jobs pulados: gate decodificava a resposta INTEIRA do contents API como base64 (PKG vazio); (2) ainda pulados com force=true: passo do gate SEM id: decide → steps.decide.outputs vazio; (3) SUCESSO — release v2.120.0 publicada com 5 assets em ~3,5 min (debug APK beta 7,7 MB + Setup 78 MB + Portable 77,8 MB + AppImage 103 MB + .deb 71,3 MB) e CORPO com a secção do CHANGELOG v2.120.0 (minutos ilimitados do repo público — QUEBRA DEFINITIVA do bloqueio de quota de 13-10)
+- ASSINATURA ANDROID: o hub não tem keystore (GitHub nunca expõe valores de segredos) → o meta android apontava ao APK debug — quebraria a actualização dos utilizadores 2.116.1 (assinatura keystore). FIX: baixado o CarsaiLMS-v2.116.1-release.apk do release privado e anexado ao release v2.120.0 do hub; meta android republicada (kind=android, v2.116.1, tag v2.120.0) — utilizadores existentes continuam a actualizar para o APK assinado; android_beta=2.120.0 (debug), windows/linux=2.120.0
+- VERIFICAÇÃO: /api/app-download kind=android/windows/linux/android_beta TODOS HTTP 200 em streaming do hub; /api/app-version: android 2.116.1 + windows 2.120.0 + linux 2.120.0; OG dinâmico CONFIRMADO no ar (/course/ingles-basico → título real + /api/thumb + canónico /c/ingles-basico; /post/bem-vindo-ao-carsai-lms → título + /api/cover; /student/dashboard → «Área do Aluno» + noindex,nofollow; /forum → título próprio); /download-app com metadata nova
+- LIMPEZA: clone temporário do hub removido; tmp-secret no .gitignore; app-config.json regenerado pelo build local restaurado (só timestamp)
+
+Stage Summary:
+- v2.120.0 no ar (health 2.120.0) com OG dinâmico + notificação de revogação + hub de releases
+- Binários: Android estável = 2.116.1 assinado (compatibilidade de assinatura), beta/desktop = 2.120.0 — primeiras PUBLICAÇÕES DE BINÁRIOS desde 13-10, agora autónomas (a cada 2 h)
+- Dono (opcional): colar ANDROID_KEYSTORE + ANDROID_KEYSTORE_PASSWORD no hub (Settings → Secrets) → próxima corrida publica o APK release ASSINADO 2.120.0 e o estável salta para a nova versão
