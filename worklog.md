@@ -3600,3 +3600,23 @@ Stage Summary:
 - v2.120.0 no ar (health 2.120.0) com OG dinâmico + notificação de revogação + hub de releases
 - Binários: Android estável = 2.116.1 assinado (compatibilidade de assinatura), beta/desktop = 2.120.0 — primeiras PUBLICAÇÕES DE BINÁRIOS desde 13-10, agora autónomas (a cada 2 h)
 - Dono (opcional): colar ANDROID_KEYSTORE + ANDROID_KEYSTORE_PASSWORD no hub (Settings → Secrets) → próxima corrida publica o APK release ASSINADO 2.120.0 e o estável salta para a nova versão
+---
+Task ID: 149
+Agent: Super Z (main)
+Task: v2.121.0 — bugs da ferramenta de BD: «Invalid URL» com # na senha, botão com «v2.34» cravado, exec_sql não criado, scroll em /tools
+
+Work Log:
+- DIAGNÓSTICO (cadeia confirmada): o dono cola a connection string com `#` na senha → o parser de URL do `pg` parte no `#` (fragmento) → «DB_ERROR: Invalid URL» na reparação → o RPC exec_sql nunca é criado → o editor SQL continua a avisar «a função exec_sql não existe»; E o botão «Reparar schema» mostrava «Aplicar schema v2.34» — versão cravada nos dicts desde a v2.26 (schema real: 2.75)
+- LIB NOVA src/lib/db-url.ts: normalizePostgresUrl() — sempre que o URL tem credenciais, user+password são percent-encodados (regra do ÚLTIMO @ = WHATWG: a senha pode conter @); host e query intactos; IDEMPOTENTE (senhas já com %XX ficam intactas; % solto → %25); pgSslFor() extraída; testes: scripts/test-db-url.mjs — 16/16 passam, incluindo a PROVA com o parser real do pg (sem normalizar → «Invalid URL»; normalizado → password intacta)
+- LIGADO EM TODOS OS PONTOS PG: admin-db runSqlViaPg (fallback SQL), apply_schema via db_url/env (Reparar schema), installer apply_schema + test_db (wizard)
+- EXEC_SQL CONFIRMADO: apply_schema devolve exec_sql_ok (pg_proc no caminho pg; count via Management API no caminho mgmt) e o log de actividade guarda «exec_sql criado/AUSENTE»; o UI (control.tsx) mostra «· exec_sql ✓/✗» nas contagens do relatório
+- I18N: 3 chaves db.* reescritas ×8 (repairBtn sem «v2.34», repairDone sem «tudo actualizado para a v2.34», sqlMissingFn sem «(v2.34)») — a versão real aparece dinamicamente (schema_info já mostrava v2.75 no cartão)
+- SCROLL /TOOLS (dono: «ao clicar na ferramenta, a página dá scroll até footer»): abrir/fechar ferramenta era só setState — o ecrã ficava no fundo da grelha; useEffect scrollTo(top) em [open] cobre abrir E voltar
+- VERIFICAÇÃO: tsc 0; eslint 0; build OK; i18n audit 0 em falta; 16/16 testes db-url
+- RELEASE: bump 2.121.0 (6 pontos); docs 4/4 (scripts/insert-v21210-docs.py idempotente); README ×2 (badge + secção Base de dados + linha Admin)
+
+Stage Summary:
+- Connection strings com # @ espaços % na senha funcionam em TODA a plataforma (Reparar schema, editor SQL, wizard) — o bug «Invalid URL» do dono fechado com prova no parser real
+- Reparação funciona de ponta a ponta: aplica → confirma exec_sql ✓ → editor SQL volta a funcionar
+- Botão sem «v2.34» fantasma; /tools volta ao topo
+- v2.121.0 pronta para push

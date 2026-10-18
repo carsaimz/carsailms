@@ -645,6 +645,12 @@ export function ToolsPage() {
   const { route } = useApp()
   const [open, setOpen] = useState<ToolId | null>(route.params.verify ? 'verify' : null)
 
+  // v2.121 (dono: «ao clicar na ferramenta, a página dá scroll até footer ao
+  // invés de voltar para cima») — abrir/fechar uma ferramenta é só estado local:
+  // sem este efeito o ecrã ficava onde o clique aconteceu (fundo da grelha,
+  // junto ao rodapé) e era preciso rolar manualmente para cima
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [open])
+
   if (open) {
     const tool = CATALOG.find((x) => x.id === open)
     const View = TOOL_VIEWS[open]

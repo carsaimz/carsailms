@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
+import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -93,11 +94,12 @@ export async function POST(req: NextRequest) {
       const ref = String(body.project_ref || process.env.SUPABASE_PROJECT_REF || '').trim()
 
       if (viaBody || viaEnv) {
-        const cs = viaBody || viaEnv
+        // v2.121: senhas com #, @, espaços já não partem o parser de URL do pg
+        const cs = normalizePostgresUrl(viaBody || viaEnv)
         const pg = await import('pg')
         const client = new pg.Client({
           connectionString: cs,
-          ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+          ssl: pgSslFor(cs),
         })
         await client.connect()
         await client.query(sql)
@@ -132,9 +134,12 @@ export async function POST(req: NextRequest) {
     const { db_url } = body
     try {
       const pg = await import('pg')
+      // v2.121: normaliza a connection string — senha com # não é mais «Invalid URL»
+      const cs = normalizePostgresUrl(String(db_url || '').trim())
+      if (!cs) return NextResponse.json({ ok: false, error: 'Connection string vazia' })
       const client = new pg.Client({
-        connectionString: String(db_url),
-        ssl: String(db_url).includes('localhost') || String(db_url).includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+        connectionString: cs,
+        ssl: pgSslFor(cs),
       })
       await client.connect()
       const r = await client.query('select version()')

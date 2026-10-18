@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.121.0 — 2026-10-18
+- **Feito** — connection strings com caracteres especiais (`#` `@` espaços `%` solto) normalizadas antes do `pg` — Reparar schema, editor SQL e wizard deixam de dar «Invalid URL»; botão «Reparar schema» sem «v2.34» cravado (a versão real aplicada aparece no relatório); relatório de reparação confirma `exec_sql` ✓/✗; /tools volta ao topo ao abrir/fechar ferramenta.
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.120.0 — 2026-10-18
 - **Feito** — OG dinâmico em toda a SPA (cursos/posts/trilhas/perfis/fórum com thumbnail e descrição reais; áreas autenticadas com título próprio + noindex; download com metadata); revogação de matrícula notifica o estudante in-app; hub público de releases `carsaimz/carsailms-app` — assets + CHANGELOG por versão nas releases, workflow auto-construtor (2 h + manual) resolve a quota do Actions do repo privado.
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).

@@ -1,3 +1,14 @@
+## [v2.121.0] — 2026-10-18
+
+### Correcções e novidades
+- **Connection string com `#` na senha já não rebenta (dono: «quando colo connection string vem "DB_ERROR: Invalid URL", será que porque há símbolo # na senha de DB contida na string?»)**: sim, era isso — o parser de URL do `pg` trata `#`, `?`, espaços e `%` soltos como estrutura do URL e partia a string. Nova lib `src/lib/db-url.ts`: sempre que o URL tem credenciais, user+password são percent-encodados (regra do ÚLTIMO `@` — a senha pode conter `@`), com host e query intactos; idempotente (não codifica duas vezes, senhas já com `%XX` ficam intactas). Ligado a TODOS os pontos que ligam ao Postgres: **Reparar schema** (Admin → Base de dados), **editor SQL** (fallback pg) e **wizard de instalação** (testar ligação + aplicar schema). Validado com o parser real do `pg`: sem normalizar devolve «Invalid URL», normalizado a senha chega intacta (16 testes em `scripts/test-db-url.mjs`).
+- **O botão «Reparar schema» já não diz «v2.34» (dono: «o botão aparece sempre com versão 2.34»)**: o rótulo e as mensagens tinham a versão cravada desde a v2.26 — o schema real já vai em 2.75. O rótulo ficou «Aplicar schema» e a versão REAL aplicada aparece no relatório da execução (fonte GitHub/bundle · v2.x) e no cartão (schema_info), sempre actualizada.
+- **O relatório da reparação confirma o `exec_sql` (dono: «SQL diz que a função exec_sql não existe»)**: a cadeia inteira era esta — a reparação falhava no «Invalid URL» → o RPC `exec_sql` nunca era criado → o editor SQL continuava a avisar. Agora, além da reparação funcionar com a senha especial, o relatório termina com **exec_sql ✓/✗** (verificação directa em `pg_proc` — ou Management API) e o log de actividade guarda o estado. Com a função criada, o editor SQL volta a funcionar sem re-import manual.
+- **Scroll ao abrir ferramentas (dono: «ao clicar na ferramenta, a página dá scroll até footer ao invés de voltar para cima»)**: abrir/fechar uma ferramenta em **/tools** é só estado local — o ecrã ficava onde o clique aconteceu (fundo da grelha, junto ao rodapé) e era preciso rolar à mão. Agora a página volta ao topo ao abrir a ferramenta e também ao voltar para «Todas as ferramentas».
+
+### Verificação
+- tsc 0 erros; eslint 0 erros (4 warnings pré-existentes); build OK; auditoria i18n 0 em falta (sem chaves novas — 3 chaves `db.*` reescritas × 8 idiomas); 16/16 testes de connection string passam (`node scripts/test-db-url.mjs`, incluindo a prova com o parser real do `pg`).
+
 ## [v2.120.0] — 2026-10-18
 
 ### Correcções e novidades

@@ -12,6 +12,7 @@ import { cookies } from 'next/headers'
 import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
+import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -180,15 +181,17 @@ type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; coun
 
 /** v2.26: executa instruções via ligação postgres directa (db_url do pedido ou
  *  SUPABASE_DB_URL no servidor) — fallback quando o RPC exec_sql ainda não existe
- *  na base de dados (schema não re-importado). Devolve null sem fonte configurada. */
+ *  na base de dados (schema não re-importado). Devolve null sem fonte configurada.
+ *  v2.121: a connection string passa por normalizePostgresUrl — senhas com #, @,
+ *  espaços etc. já não partem o parser de URL do pg («DB_ERROR: Invalid URL»). */
 async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: SqlResult[] } | null> {
-  const cs = String(dbUrl || process.env.SUPABASE_DB_URL || '').trim()
+  const cs = normalizePostgresUrl(String(dbUrl || process.env.SUPABASE_DB_URL || '').trim())
   if (!cs) return null
   try {
     const pg = await import('pg')
     const client = new pg.Client({
       connectionString: cs,
-      ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+      ssl: pgSslFor(cs),
     })
     await client.connect()
     const results: SqlResult[] = []
@@ -568,18 +571,25 @@ async function handle(req: NextRequest) {
       }
       try {
         if (viaBody || viaEnv) {
-          const cs = viaBody || viaEnv
+          // v2.121: normaliza a connection string (senha com #, @, espaços já não
+          // rebenta com «DB_ERROR: Invalid URL») e verifica se o exec_sql ficou criado
+          const cs = normalizePostgresUrl(viaBody || viaEnv)
           const pg = await import('pg')
           const client = new pg.Client({
             connectionString: cs,
-            ssl: cs.includes('localhost') || cs.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+            ssl: pgSslFor(cs),
             connectionTimeoutMillis: 15000,
           })
           try {
             await client.connect()
             const rep = await runStatements((stmt) => client.query(stmt))
-            await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}; fonte ${src.origin} ${src.version || '?'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam`)
-            return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, ...repoMeta, ...rep } })
+            let execSqlOk: boolean | null = null
+            try {
+              const chk = await client.query("select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'exec_sql' and n.nspname = 'public' limit 1")
+              execSqlOk = (chk.rowCount ?? 0) > 0
+            } catch { execSqlOk = null }
+            await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}; fonte ${src.origin} ${src.version || '?'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam, exec_sql ${execSqlOk === null ? '?' : execSqlOk ? 'criado' : 'AUSENTE'}`)
+            return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, exec_sql_ok: execSqlOk, ...repoMeta, ...rep } })
           } finally { await client.end().catch(() => {}) }
         }
         if (viaMgmt && ref) {
@@ -607,8 +617,22 @@ async function handle(req: NextRequest) {
               if (errors.length < 5) errors.push(msg.slice(0, 160))
             }
           }
-          await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado via Management API (fonte ${src.origin} ${src.version || '?'}): ${applied} ok, ${skipped} já existiam, ${failed} falharam`)
-          return NextResponse.json({ data: { ok: failed === 0, via: 'management_api', statements: list.length, ...repoMeta, applied, skipped, failed, errors } })
+          // v2.121: confirma se o exec_sql ficou criado (o dono pergunta «SQL diz
+          // que a função exec_sql não existe» — agora o relatório mostra o estado)
+          let execSqlOk: boolean | null = null
+          try {
+            const chk = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${viaMgmt}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: "select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'exec_sql' and n.nspname = 'public'" }),
+            })
+            if (chk.ok) {
+              const j = (await chk.json()) as { n?: number }[]
+              execSqlOk = Array.isArray(j) && Number(j[0]?.n) > 0
+            }
+          } catch { execSqlOk = null }
+          await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado via Management API (fonte ${src.origin} ${src.version || '?'}): ${applied} ok, ${skipped} já existiam, ${failed} falharam, exec_sql ${execSqlOk === null ? '?' : execSqlOk ? 'criado' : 'AUSENTE'}`)
+          return NextResponse.json({ data: { ok: failed === 0, via: 'management_api', statements: list.length, exec_sql_ok: execSqlOk, ...repoMeta, applied, skipped, failed, errors } })
         }
         return NextResponse.json({ error: 'NO_DB_SOURCE' }, { status: 400 })
       } catch (err) {

@@ -504,9 +504,10 @@ export function DatabaseAdmin() {
     setRepBusy(true); setRepMsg(null)
     try {
       // v2.59: o servidor devolve relatório por instruções (aplicadas / já existiam / falharam)
-      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; repo_error?: string | null }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
-      const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null })
-      const counts = typeof d.applied === 'number' ? ` (${d.applied ?? 0} OK · ${d.skipped ?? 0} ✓✓ · ${d.failed ?? 0} ✗)` : ''
+      // v2.121: o relatório confirma se o RPC exec_sql ficou criado (✓/✗/?)
+      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; repo_error?: string | null; exec_sql_ok?: boolean | null }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
+      const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; exec_sql_ok?: boolean | null })
+      const counts = typeof d.applied === 'number' ? ` (${d.applied ?? 0} OK · ${d.skipped ?? 0} ✓✓ · ${d.failed ?? 0} ✗${d.exec_sql_ok == null ? '' : d.exec_sql_ok ? ' · exec_sql ✓' : ' · exec_sql ✗'})` : ''
       const src = d.schema_source ? ` · ${d.schema_source === 'github' || d.schema_source === 'custom_url' ? t('db.repairFromRepo') : t('db.repairFromBundle')}${d.schema_version ? ` v${d.schema_version}` : ''}` : ''
       setRepMsg({ ok: d.ok !== false, text: `${d.ok !== false ? t('db.repairDone') : t('c.error')}${counts}${src}${d.errors?.length ? ` — ${d.errors[0]}` : ''}` })
       api.adminDb<SchemaInfo>('schema_info', {}).then((rr) => setSchemaInfo(rr.data)).catch(() => {})
