@@ -34,7 +34,12 @@ function pickSignatory(rows: unknown[]): { name: string; role_title: string } | 
 
 /** Busca os dados públicos do certificado pelo serial (curso ou trilha). */
 export async function fetchVerifyCertificate(serial: string): Promise<CertVerifyData | null> {
-  const C = db()
+  // v2.125.1: db() guardado — sem BD configurado (ou em falha) o resultado é
+  // null → a rota responde 404 «não encontrado» em vez de 500 sem corpo.
+  let C: ReturnType<typeof db>
+  try {
+    C = db()
+  } catch { return null }
   const teamQuery = () =>
     C.from('team_members').select('name, role_title').eq('is_active', true).order('sort_order', { ascending: true }).limit(50)
   try {

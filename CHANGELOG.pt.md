@@ -1,3 +1,15 @@
+## [v2.125.1] — 2026-10-20
+
+### Correcções
+- **Certificado: «Descarregar» na app devolvia `{"error":"Erro ao gerar o certificado"}` — REPARADO**. A causa: o gerador do PDF (`certificate-pdf.ts`, `pdf-core.ts`, `doc-labels.ts`) estava marcado com a directiva `'use client'`; a rota de servidor `GET /api/certificates/pdf` (caminho de download das apps) recebia, em vez do código, referências de cliente vazias — qualquer chamada lançava erro e devolvia 500. No navegador o defeito era mascarado porque o PDF é gerado na própria página. A directiva foi removida dos três módulos partilhados; a rota passa a executar o gerador real.
+- **Paridade de arte no PDF do servidor**: sem canvas no Node, os carimbos circulares (Carsai MZ + Carsai LMS) ficavam de fora do PDF descarregado nas apps. Agora os PNG são decodificados com **sharp** (RGB + alfa embutidos como `/FlateDecode` + `/SMask`, mesmo resultado de transparência do navegador) e os carimbos entram em todas as versões do PDF.
+- **Diagnóstico**: a falha de geração fica registada nos logs do servidor (`console.error`) — antes um 500 genérico era indistinguível da causa.
+- **Verificação pública mais resistente**: com a base de dados indisponível/mal configurada, a rota responde **404** controlado («Certificado não encontrado») em vez de 500 sem corpo (o cliente de BD é agora obtido dentro do bloco protegido).
+
+### Verificação
+- Percurso ponta a ponta validado em produção local (build standalone + REST simulado): `200 OK`, `Content-Disposition: attachment; filename="certificado-<serial>.pdf"`, PDF A4 paisagem com nome do curso, estudante, motivo da categoria, carimbos, QR e assinaturas (pypdf/pdftoppm).
+- `scripts/test-cert-pdf.mjs` actualizado: carimbos agora esperados também em Node (checks `/ImStampMz`+`/ImStampLms`, `/SMask`, `/FlateDecode` ×3+) — 100%; tsc 0; eslint 0; auditoria i18n 0 em falta.
+
 ## [v2.125.0] — 2026-10-19
 
 ### Correcções e novidades

@@ -9,7 +9,10 @@
 //      • QR vectorial — desenhado a rectângulos (nítido em qualquer zoom)
 //      • Fonte manuscrita — TrueType embutido (/FontFile2, Dancing Script subset)
 // EN: hand-rolled PDF 1.4 core shared by invoice + certificate builders.
-'use client'
+// v2.125.1: SEM «use client» — módulo PARTILHADO (o navegador e as rotas de
+//     servidor importam-no; com a directiva, a rota GET /api/certificates/pdf
+//     recebia «client references» vazios e o download devolvia 500). As APIs
+//     de navegador (canvas/Image) são opt-in e verificadas em runtime.
 
 import { SIGNATURE_FONT } from './signature-font.ts'
 import QRCode from 'qrcode'
@@ -115,7 +118,9 @@ export async function loadJpeg(src: string, base = ''): Promise<JpegImage> {
 }
 
 // ── transparência real (carimbo): canvas → JPEG (RGB) + máscara alfa ────
-export interface AlphaImage { jpeg: Uint8Array; w: number; h: number; alpha: Uint8Array; flate: boolean }
+// v2.125.1: rgbFilter escolhe o filtro do canal RGB (/DCTDecode no browser,
+// /FlateDecode no servidor — PNG decodificado não é JPEG); «none» = RGB cru.
+export interface AlphaImage { rgb: Uint8Array; rgbFilter: 'DCTDecode' | 'FlateDecode' | 'none'; w: number; h: number; alpha: Uint8Array; alphaFlate: boolean }
 
 async function deflateBytes(data: Uint8Array): Promise<{ bytes: Uint8Array; flate: boolean } | null> {
   try {
@@ -167,7 +172,51 @@ export async function loadImageWithAlpha(src: string, base = '', alphaScale = 1)
   if (!blob) throw new Error('toBlob falhou')
   const jpeg = new Uint8Array(await blob.arrayBuffer())
   const d = await deflateBytes(alpha)
-  return { jpeg, w: cv.width, h: cv.height, alpha: d ? d.bytes : alpha, flate: !!d }
+  return { rgb: jpeg, rgbFilter: 'DCTDecode', w: cv.width, h: cv.height, alpha: d ? d.bytes : alpha, alphaFlate: !!d }
+}
+
+// ── v2.125.1: mesmo trabalho NO SERVIDOR (rotas API / funções serverless) ──
+// PT: sem canvas no Node, os carimbos circulares ficavam de fora do PDF
+//     gerado em /api/certificates/pdf (download nas APPS). Agora o PNG é
+//     decodificado com sharp (dependência do next/image, já no bundle do
+//     servidor) → RGBA cru → RGB e alfa comprimidos (/FlateDecode + SMask).
+//     O import do sharp é OPACO (new Function) para o bundler do NAVEGADOR
+//     nunca tentar empacotar o binário nativo — este caminho só corre quando
+//     não existe DOM (typeof document === 'undefined').
+// EN: Node/serverless counterpart of loadImageWithAlpha — decodes the PNG with
+//     sharp and embeds RGB + alpha as /FlateDecode objects with an /SMask.
+interface SharpPipe {
+  ensureAlpha(): SharpPipe
+  raw(): SharpPipe
+  toBuffer(o: { resolveWithObject: boolean }): Promise<{ data: Buffer; info: { width: number; height: number } }>
+}
+
+export async function loadImageWithAlphaNode(src: string, base = '', alphaScale = 1): Promise<AlphaImage> {
+  const r = await fetch(base + src)
+  if (!r.ok) throw new Error(`fetch ${src} → ${r.status}`)
+  const buf = Buffer.from(await r.arrayBuffer())
+  const dynImport = new Function('m', 'return import(m)') as (m: string) => Promise<{ default: (b: Buffer) => SharpPipe }>
+  const sharp = (await dynImport('sharp')).default
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const n = info.width * info.height
+  const rgb = new Uint8Array(n * 3)
+  const alpha = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    rgb[i * 3] = data[i * 4]
+    rgb[i * 3 + 1] = data[i * 4 + 1]
+    rgb[i * 3 + 2] = data[i * 4 + 2]
+    // alphaScale: carimbo é desenhado SEMI-TRANSPARENTE (como no navegador)
+    alpha[i] = Math.round(data[i * 4 + 3] * alphaScale)
+  }
+  const [eRgb, eAlpha] = await Promise.all([deflateBytes(rgb), deflateBytes(alpha)])
+  return {
+    rgb: eRgb ? eRgb.bytes : rgb,
+    rgbFilter: eRgb ? 'FlateDecode' : 'none',
+    w: info.width,
+    h: info.height,
+    alpha: eAlpha ? eAlpha.bytes : alpha,
+    alphaFlate: !!eAlpha,
+  }
 }
 
 /** Objecto XObject de imagem JPEG (/DCTDecode). */
@@ -182,13 +231,15 @@ export function addJpegObject(builder: PdfBuilder, img: JpegImage): number {
 export function addAlphaImageObject(builder: PdfBuilder, img: AlphaImage): number {
   const smask = builder.add(
     `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceGray /BitsPerComponent 8` +
-    (img.flate ? ' /Filter /FlateDecode' : '') +
+    (img.alphaFlate ? ' /Filter /FlateDecode' : '') +
     ` /Length ${img.alpha.length} >>`,
     img.alpha,
   )
   return builder.add(
-    `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /SMask ${smask} 0 R /Length ${img.jpeg.length} >>`,
-    img.jpeg,
+    `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8` +
+    (img.rgbFilter !== 'none' ? ` /Filter /${img.rgbFilter}` : '') +
+    ` /SMask ${smask} 0 R /Length ${img.rgb.length} >>`,
+    img.rgb,
   )
 }
 

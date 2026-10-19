@@ -49,10 +49,14 @@
 // EN: Modern landscape-A4 certificate PDF: centered logo above the platform
 //     name, vector authenticity seal, thin frame with corner accents, highlighted
 //     course box, translated labels (6 Latin-script languages). Zero dependencies.
-'use client'
+// v2.125.1: SEM «use client» — módulo PARTILHADO. A rota de servidor
+//     /api/certificates/pdf (download nas APPS) importa este gerador; com a
+//     directiva, recebia «client references» e o download devolvia
+//     {"error":"Erro ao gerar o certificado"}. Os carimbos usam canvas no
+//     navegador e sharp no servidor (ver pdf-core.loadImageWithAlphaNode).
 
 import {
-  PdfBuilder, bytesToDataUrl, wa, latin1Bytes, loadJpeg, loadImageWithAlpha,
+  PdfBuilder, bytesToDataUrl, wa, latin1Bytes, loadJpeg, loadImageWithAlpha, loadImageWithAlphaNode,
   addJpegObject, addAlphaImageObject, addSignatureFontObject,
   loadSignatureTtf, qrMatrix, qrOps, drawImageOp, sealOps,
 } from './pdf-core.ts'
@@ -358,12 +362,19 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // ── assets (falha suave — o PDF nunca depende da rede) ──
   // v2.103: carimbos CIRCULARES nos assets (dono: «guardar nos assets, assim
   // como logo, e preparar as rotas/URLs para pegar carimbo») — /brand/*.png
-  const [rMark, rLogo, rStampMz, rStampLms, rTtf] = await Promise.allSettled([
+  // v2.125.1: PARIDADE browser/servidor — o carimbo usa canvas no navegador e
+  // sharp no servidor (Node não tem canvas; antes o PDF descarregado nas
+  // apps saía SEM os carimbos). Qualquer falha → null (PDF continua).
+  const stamp = (src: string) =>
+    (typeof document !== 'undefined' && typeof Image !== 'undefined')
+      ? loadImageWithAlpha(src, base, 0.75).catch(() => null)
+      : loadImageWithAlphaNode(src, base, 0.75).catch(() => null)
+  const [rMark, rLogo, rTtf, rStampMz, rStampLms] = await Promise.allSettled([
     loadJpeg('/brand/logo-watermark.jpg', base),
     loadJpeg('/brand/logo-print.jpg', base),
-    loadImageWithAlpha('/brand/stamp-carsaimz.png', base, 0.75),
-    loadImageWithAlpha('/brand/stamp-lms.png', base, 0.75),
     loadSignatureTtf(base),
+    stamp('/brand/stamp-carsaimz.png'),
+    stamp('/brand/stamp-lms.png'),
   ])
   const markImg = rMark.status === 'fulfilled' ? rMark.value : null
   const logoImg = rLogo.status === 'fulfilled' ? rLogo.value : null

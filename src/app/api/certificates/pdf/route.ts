@@ -64,7 +64,10 @@ export async function GET(req: NextRequest) {
         'Cache-Control': 'no-store',
       },
     })
-  } catch {
+  } catch (e) {
+    // v2.125.1: a falha fica nos LOGS do servidor (Vercel → Functions) — sem
+    // isto um 500 genérico era indistinguível da causa real.
+    console.error('[cert-pdf] geração falhou', e)
     return NextResponse.json({ error: 'Erro ao gerar o certificado' }, { status: 500 })
   }
 }

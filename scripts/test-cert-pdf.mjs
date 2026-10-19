@@ -73,7 +73,9 @@ check(pdf1.includes('/FontFile2'), 'fonte manuscrita EMBUTIDA (/FontFile2 — Da
 check(pdf1.includes('/ImMark'), 'marca d\u2019água presente (ImMark)')
 check(pdf1.includes('/ImLogo'), 'logo do cabeçalho presente (ImLogo)')
 check(!pdf1.includes('/ImBand'), 'banda larga antiga EXTINTA (ImBand removido na v2.101)')
-check(!pdf1.includes('/ImStampLms') && !pdf1.includes('/ImStampMz'), 'carimbos ausentes em node (sem canvas — no browser são desenhados)')
+check(pdf1.includes('/ImStampMz') && pdf1.includes('/ImStampLms'), 'v2.125.1: carimbos presentes TAMBÉM em node (sharp — paridade browser/servidor)')
+check(pdf1.includes('/SMask'), 'v2.125.1: transparência dos carimbos preservada (/SMask)')
+check((pdf1.match(/\/Filter \/FlateDecode/g) || []).length >= 3, 'v2.125.1: carimbos embutidos como /FlateDecode (RGB + alfa)')
 check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
 check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595.28)')
 // QR vectorial: muitos rectângulos 're f' no stream de conteúdo

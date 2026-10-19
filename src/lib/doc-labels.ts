@@ -11,7 +11,8 @@
 //     DE usa ordem «dass … hat» (verbo no fim); SW/AR/CH fazem o mesmo papel
 //     nas cartas HTML (ver insert-i18n-v2102.py).
 // EN: Fixed document labels per language for the hand-rolled PDF builders.
-'use client'
+// v2.125.1: SEM «use client» — dados estáticos PARTILHADOS por cliente e
+//     servidor (a rota /api/certificates/pdf importa-os via certificate-pdf).
 
 export type DocLang = 'pt' | 'en' | 'es' | 'fr' | 'de' | 'sw'
 
