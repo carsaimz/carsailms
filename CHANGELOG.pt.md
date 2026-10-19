@@ -1,3 +1,14 @@
+## [v2.124.1] — 2026-10-19
+
+### Correcções
+- **Analíticas — «Cursos mais populares» responsivo no telemóvel**: o título do curso era um item flex com `truncate` sem `min-w-0` — o CSS não encolhe um item flex abaixo do seu conteúdo, por isso um título comprido empurrava a linha (e o número de alunos) para fora do card, com scroll horizontal. Agora o título encolhe e corta com «…» e a contagem fica fixa à direita.
+- **Mesmo correctivo nos cartões de populares do painel admin e do formador** (mesmo padrão de barra de progresso) e em **Pagamentos por método** (nome do método longo deixava de empurrar o badge).
+- **Notas de gráfico vazio** (activity/receita sem registos no período) já não transbordam com totais longos — `break-words` nas linhas secundárias.
+- Restante página de analíticas revista: cabeçalho com quebra, KPIs em grelha 2→6 colunas, gráficos em contentor responsivo e eixos com rótulos curtos (DD/MM, MM/AA) — sem outras ocorrências do padrão problemático.
+
+### Verificação
+- tsc 0 erros; eslint 0 erros; build OK.
+
 ## [v2.124.0] — 2026-10-19
 
 ### Correcções e novidades

@@ -127,7 +127,7 @@ function ChartFallback({ msg, hint }: { msg: string; hint?: string }) {
     <div className="h-64 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
       <BarChart3 className="w-6 h-6 text-muted-foreground/60" />
       <p className="text-sm text-muted-foreground">{msg}</p>
-      {hint ? <p className="text-xs text-muted-foreground/80 max-w-sm">{hint}</p> : null}
+      {hint ? <p className="text-xs text-muted-foreground/80 max-w-sm break-words">{hint}</p> : null}
     </div>
   )
 }
@@ -139,7 +139,7 @@ function ChartEmptyNote({ lines }: { lines: string[] }) {
     <div className="h-64 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
       <BarChart3 className="w-6 h-6 text-muted-foreground/60" />
       <p className="text-sm text-muted-foreground">{lines[0]}</p>
-      {lines[1] ? <p className="text-xs text-muted-foreground/80">{lines[1]}</p> : null}
+      {lines[1] ? <p className="text-xs text-muted-foreground/80 break-words">{lines[1]}</p> : null}
     </div>
   )
 }
@@ -427,9 +427,12 @@ export function AnalyticsPage() {
             <h3 className="font-semibold">{t('an.topCourses')}</h3>
             {(data.top_courses || []).length === 0 && <p className="text-sm text-muted-foreground">{t('an.noData')}</p>}
             {(data.top_courses || []).map((c, i) => (
-              <div key={i} className="space-y-1">
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="truncate font-medium">{c.title}</span>
+              <div key={i} className="space-y-1 min-w-0">
+                {/* v2.124.1: min-w-0+flex-1 no título — sem isto o flex item não
+                    encolhe abaixo do conteúdo (min-width:auto) e um título
+                    comprido empurrava a linha para fora do card no telemóvel */}
+                <div className="flex items-center justify-between gap-3 text-sm min-w-0">
+                  <span className="truncate font-medium min-w-0 flex-1">{c.title}</span>
                   <span className="text-muted-foreground shrink-0">{c.students}</span>
                 </div>
                 <div className="h-2 rounded-full bg-secondary overflow-hidden">
@@ -447,12 +450,12 @@ export function AnalyticsPage() {
               <h3 className="font-semibold">{t('an.payMethods')}</h3>
               {(data.pay_methods || []).length === 0 && <p className="text-sm text-muted-foreground">{t('an.noData')}</p>}
               {(data.pay_methods || []).map((m, i) => (
-                <div key={i} className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                    {m.method}
+                <div key={i} className="flex items-center justify-between gap-3 text-sm min-w-0">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                    <span className="truncate">{m.method}</span>
                   </span>
-                  <Badge variant="secondary">{m.count}</Badge>
+                  <Badge variant="secondary" className="shrink-0">{m.count}</Badge>
                 </div>
               ))}
             </CardContent>

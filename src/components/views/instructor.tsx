@@ -536,7 +536,7 @@ export function InstructorDashboard() {
           <div className="space-y-3">
             {(data.students_by_course || []).map((c, i) => (
               <div key={i}>
-                <div className="flex justify-between text-sm mb-1"><span className="truncate max-w-[75%]">{c.title}</span><span className="font-semibold">{c.students}</span></div>
+                <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
                   <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
                 </div>
