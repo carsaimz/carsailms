@@ -111,20 +111,38 @@ export function downloadKindFor(kind: ShellKind): string | null {
 }
 
 /**
+ * v2.124.0 = 1.ª versão da app Android com DownloadListener NATIVO (a
+ * MainActivity entrega as descargas ao DownloadManager do Android, com
+ * progresso nas notificações e o instalador a abrir no fim). Versões ANTERIORES
+ * da shell não têm esse listener — a WebView ignora a resposta «attachment» e
+ * nada acontecia; nelas, o download passa a abrir no BROWSER do sistema
+ * (Chrome baixa o APK com progresso na notificação), em vez de falhar em
+ * silêncio.
+ */
+export const NATIVE_DOWNLOAD_SINCE = '2.123.0'
+
+/**
  * v2.117: DOWNLOAD DENTRO DO APP — âncora invisível para o stream
  * /api/app-download?kind=… (o ficheiro NUNCA sai do servidor como token; ver
  * v2.115). Cada shell trata do resto:
  * — Electron: navegação same-origin → will-download (main.js) → guarda em
  *   Downloads e abre a pasta no fim;
- * — Android (Capacitor WebView): DownloadListener nativo → DownloadManager com
- *   notificação do sistema;
+ * — Android (Capacitor WebView) com shell ≥ 2.124.0: DownloadListener nativo →
+ *   DownloadManager com notificação de progresso e o instalador a abrir no fim;
+ * — Android com shell ANTIGA (≤ 2.123.0, sem listener nativo): abre o APK no
+ *   browser do sistema — antes a WebView ignorava a resposta e nada acontecia;
  * — browser normal: descarga comum, sem sair da página.
  * Devolve false quando a plataforma não tem kind de download (mac → web).
  */
-export function inAppDownload(kind: ShellKind): boolean {
+export function inAppDownload(kind: ShellKind, shellVersion?: string | null): boolean {
   if (typeof window === 'undefined') return false
   const k = downloadKindFor(kind)
   if (!k) return false
+  // shell Android antiga (sem DownloadListener nativo): browser do sistema
+  if (kind === 'android' && shellVersion && !newerThan(shellVersion, NATIVE_DOWNLOAD_SINCE)) {
+    if (openExternalUrl(apiUrl('/api/app-download?kind=android'))) return true
+    // sem InAppBrowser disponível — tenta a âncora na mesma (melhor esforço)
+  }
   try {
     const a = document.createElement('a')
     a.href = apiUrl(`/api/app-download?kind=${k}`)

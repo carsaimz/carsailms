@@ -45,9 +45,9 @@ Tudo é gratuito. Escolhe a tua plataforma — ou usa a **página de descarga** 
 | 🐧 **Linux** | `CarsaiLMS-*-x86_64.AppImage` · `.deb` | igual à anterior |
 | 💻 **Sem instalar nada** | a plataforma inteira corre no navegador | https://carsailms.vercel.app |
 
-**A app Android actualiza-se sozinha** — quando sai uma versão nova, a app oferece a actualização dentro da própria app (descarregar agora / mais tarde); sem Play Store, sem login no GitHub. Cada release traz o changelog da própria versão na [página de releases](https://github.com/carsaimz/carsailms-app/releases).
+**A app Android actualiza-se sozinha** — quando sai uma versão nova, a app oferece a actualização dentro da própria app (descarregar agora / mais tarde); o APK é baixado pelo Download Manager do Android com uma notificação de progresso e o instalador abre automaticamente no fim. A partir da v2.124.0 o download corre dentro da app; em versões anteriores abre no navegador. Sem Play Store, sem login no GitHub. Cada release traz o changelog da própria versão na [página de releases](https://github.com/carsaimz/carsailms-app/releases).
 
-> No Android, na primeira instalação permite instalar apps do navegador (fontes desconhecidas) — o APK é assinado pela Carsai Mozambique.
+> No Android, na primeira vez permite instalar apps a partir da app Carsai LMS (fontes desconhecidas) — o APK é assinado pela Carsai Mozambique.
 
 ## ✨ O que há dentro
 

@@ -66,7 +66,8 @@ export function SettingsPage({ area }: { area: string }) {
   const [upUrl, setUpUrl] = useState<string | null>(null)
   // v2.117: plataforma da shell — define o kind do download in-app
   const [shellKind, setShellKind] = useState<ShellKind>('other')
-  useEffect(() => { void shellInfo().then((s) => setShellKind(s.kind)) }, [])
+  const [shellVer, setShellVer] = useState<string | null>(null)
+  useEffect(() => { void shellInfo().then((s) => { setShellKind(s.kind); setShellVer(s.version) }) }, [])
   /** semver X.Y.Z: verdade se a > b */
   const newerThan = (a: string, b: string) => {
     const pa = a.replace(/^v/i, '').split('.').map(Number)
@@ -98,11 +99,13 @@ export function SettingsPage({ area }: { area: string }) {
     }
   }
   /** v2.117: download DENTRO do app — Electron guarda em Downloads e abre a
-   *  pasta; Android passa ao DownloadManager. Só quando impossível abre a web. */
+   *  pasta; Android ≥ 2.124 passa ao DownloadManager (progresso nas
+   *  notificações); Android antigo (≤ 2.123, sem listener nativo) baixa no
+   *  browser do sistema. Só quando impossível abre a web. */
   const downloadUpdate = () => {
     if (!upUrl) return
-    const ok = inAppDownload(shellKind)
-    if (ok) { toast.success(t('upd.downloadStarted')); return }
+    const ok = inAppDownload(shellKind, shellVer)
+    if (ok) { toast.success(t(shellKind === 'android' ? 'upd.downloadStartedApp' : 'upd.downloadStarted')); return }
     const web = openWebDownload()
     if (!web) toast.error(t('st.upFail'))
   }

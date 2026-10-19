@@ -96,14 +96,25 @@ export default function AppUpdateWatcher() {
   /** download IN-APP; se a plataforma não permitir, cai para a web */
   const download = () => {
     setBusy(true)
-    try {
-      const ok = inAppDownload(shellRef.current.kind)
-      if (ok) toast.success(t('upd.downloadStarted'), { duration: 5000 })
-      else openWebDownload()
-    } finally {
-      setBusy(false)
-      setAvail(null)
-    }
+    void (async () => {
+      try {
+        // v2.124: a VERSÃO da shell decide o caminho — app antiga (sem listener
+        // nativo de downloads) baixa no browser do sistema; app nova usa o
+        // DownloadManager do Android com progresso nas notificações
+        const shell = shellRef.current.version ? shellRef.current : await shellInfo()
+        shellRef.current = shell
+        const ok = inAppDownload(shell.kind, shell.version)
+        if (ok) {
+          const key = shell.kind === 'android' ? 'upd.downloadStartedApp' : 'upd.downloadStarted'
+          toast.success(t(key), { duration: 6000 })
+        } else {
+          openWebDownload()
+        }
+      } finally {
+        setBusy(false)
+        setAvail(null)
+      }
+    })()
   }
 
   if (!avail) return null

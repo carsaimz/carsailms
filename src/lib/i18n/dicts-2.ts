@@ -300,7 +300,7 @@ export const FR: Dict = {
   'asg.notOpen': 'Pas encore ouvert', 'asg.opensOn': 'Ouvre le {d}', 'asg.closed': 'Fermé', 'asg.closedOn': "L'échéance est passée le {d}", 'asg.noWindow': 'sans échéance',
   'upd.title': 'Mise à jour disponible', 'upd.desc': 'La nouvelle version {v} est prête — télécharge-la maintenant pour rester à jour.',
   'upd.downloadNow': 'Télécharger', 'upd.openWeb': 'Ouvrir le site', 'upd.later': 'Plus tard',
-  'upd.toast': 'Nouvelle version {v} disponible', 'upd.downloadStarted': 'Téléchargement lancé — regardez le dossier Téléchargements (dans l\'app) ou la barre de téléchargement.',
+  'upd.toast': 'Nouvelle version {v} disponible', 'upd.downloadStarted': 'Téléchargement lancé — regardez le dossier Téléchargements (dans l\'app) ou la barre de téléchargement.', 'upd.downloadStartedApp': 'Téléchargement lancé — suivez la progression dans les notifications ; à la fin, confirmez l\'installation.',
   'av.noQuizzes': 'Il n\'y a pas encore de quiz dans tes cours.', 'av.noAssignments': 'Aucun devoir dans tes cours pour le moment.',
   // v2.25 — cours en direct (formateur et étudiant)
   'live.pageHint': 'Planifie des cours en direct (Meet/Zoom/Teams/Jitsi) et notifie les étudiants en un clic.',
@@ -2693,7 +2693,7 @@ export const DE: Dict = {
   'asg.notOpen': 'Noch nicht geöffnet', 'asg.opensOn': 'Öffnet am {d}', 'asg.closed': 'Geschlossen', 'asg.closedOn': 'Die Frist endete am {d}', 'asg.noWindow': 'keine Frist',
   'upd.title': 'Update verfügbar', 'upd.desc': 'Die neue Version {v} ist bereit — jetzt herunterladen und aktuell bleiben.',
   'upd.downloadNow': 'Jetzt laden', 'upd.openWeb': 'Website öffnen', 'upd.later': 'Später',
-  'upd.toast': 'Neue Version {v} verfügbar', 'upd.downloadStarted': 'Download gestartet — siehe Ordner Downloads (in der App) oder Download-Leiste.',
+  'upd.toast': 'Neue Version {v} verfügbar', 'upd.downloadStarted': 'Download gestartet — siehe Ordner Downloads (in der App) oder Download-Leiste.', 'upd.downloadStartedApp': 'Download gestartet – den Fortschritt in den Benachrichtigungen verfolgen; am Ende die Installation bestätigen.',
   'av.noQuizzes': 'Es gibt noch keine Quiz in deinen Kursen.', 'av.noAssignments': 'Noch keine Aufgaben in deinen Kursen.',
   // v2.25 — Live-Unterricht (Trainer und Schüler)
   'live.pageHint': 'Plane Live-Klassen (Meet/Zoom/Teams/Jitsi) und benachrichtige die Schüler mit einem Klick.',
@@ -5086,7 +5086,7 @@ export const AR: Dict = {
   'asg.notOpen': 'لم يُفتح بعد', 'asg.opensOn': 'يُفتح في {d}', 'asg.closed': 'مغلق', 'asg.closedOn': 'انتهى الموعد النهائي في {d}', 'asg.noWindow': 'بدون موعد',
   'upd.title': 'تحديث متوفر', 'upd.desc': 'الإصدار الجديد {v} جاهز — حمّله الآن لتبقى محدثاً.',
   'upd.downloadNow': 'حمّل الآن', 'upd.openWeb': 'افتح الموقع', 'upd.later': 'لاحقاً',
-  'upd.toast': 'إصدار جديد {v} متوفر', 'upd.downloadStarted': 'بدأ التنزيل — تحقق من مجلد التنزيلات (في التطبيق) أو شريط التنزيل.',
+  'upd.toast': 'إصدار جديد {v} متوفر', 'upd.downloadStarted': 'بدأ التنزيل — تحقق من مجلد التنزيلات (في التطبيق) أو شريط التنزيل.', 'upd.downloadStartedApp': 'بدأ التنزيل — تابع التقدم في الإشعارات؛ وعند الانتهاء، أكِّد التثبيت.',
   'av.noQuizzes': 'لا توجد اختبارات في دوراتك بعد.', 'av.noAssignments': 'لا توجد مهام في دوراتك بعد.',
   // v2.25 — الدروس المباشرة (المدرب والطالب)
   'live.pageHint': 'جدد الدروس المباشرة (Meet/Zoom/Teams/Jitsi) وبلغ الطلاب بنقرة واحدة.',

@@ -1,3 +1,13 @@
+## [v2.124.0] — 2026-10-19
+
+### Correcções e novidades
+- **«Baixar agora» na app Android voltou a funcionar**: a WebView do Capacitor ignora respostas de download (não tem DownloadListener) — o botão mostrava «Download iniciado» e nada acontecia. A MainActivity da app regista agora um listener que entrega o APK ao **DownloadManager do Android**: progresso na barra de notificações, ficheiro na pasta Downloads (Android 10+) e o **instalador do APK abre automaticamente** quando a descarga termina (nova permissão `REQUEST_INSTALL_PACKAGES` no manifest).
+- **Apps já instaladas (≤ 2.123.0) também baixam de verdade**: nessas versões o download de actualizações passa a abrir no **browser do sistema** (o Chrome mostra o progresso e a notificação de conclusão) em vez de falhar em silêncio — a versão da shell decide o caminho automaticamente ao tocar em «Baixar agora» (diálogo de actualização e Configurações → Sobre).
+- Mensagem de confirmação do download revista em 8 idiomas: indica agora onde acompanhar o progresso (notificações do sistema) e o passo final (confirmar a instalação).
+
+### Verificação
+- tsc 0 erros; eslint 0 erros; auditoria i18n 0 em falta (1 chave `upd.downloadStartedApp` nova × 8 idiomas); patch Android validado em dry-run local — MainActivity com DownloadListener gerada e idempotente, `REQUEST_INSTALL_PACKAGES` injectado no manifest.
+
 ## [v2.123.0] — 2026-10-19
 
 ### Correcções e novidades

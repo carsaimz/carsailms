@@ -256,6 +256,208 @@ if (existsSync(gsSrc)) {
   done.push('sem google-services.json (FCM nativo inactivo)')
 }
 
+// ── 2.7 DOWNLOADS no WebView → DownloadManager (v2.124.0) ────────────────────
+// A WebView do Capacitor NÃO trata descargas (sem DownloadListener a resposta
+// «attachment» do /api/app-download é simplesmente ignorada — o utilizador
+// clicava «Baixar agora» e NADA acontecia). Aqui a MainActivity passa a
+// registar um DownloadListener que entrega o ficheiro ao DownloadManager do
+// Android: barra de progresso nas NOTIFICAÇÕES do sistema e, no fim, o
+// instalador do APK abre automaticamente.
+// Destino: Android 10+ → pasta Downloads pública (sem permissão); Android 6–9
+// → armazenamento privado da app (também sem permissão). A abertura do
+// instalador usa o URI do DownloadManager com FLAG_GRANT_READ_URI_PERMISSION —
+// requer REQUEST_INSTALL_PACKAGES no manifest (injectado abaixo).
+const DL_MARKER = 'setDownloadListener'
+try {
+  const javaRoot = path.join(AND, 'app', 'src', 'main', 'java')
+  const findMainActivity = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) {
+        const r = findMainActivity(p)
+        if (r) return r
+      } else if (e.name === 'MainActivity.java') return p
+    }
+    return null
+  }
+  const mainPath = findMainActivity(javaRoot)
+  if (!mainPath) throw new Error('MainActivity.java não encontrado')
+  let main = readFileSync(mainPath, 'utf8')
+  if (main.includes(DL_MARKER)) {
+    done.push('download listener (já aplicado)')
+  } else {
+    const pkgMatch = main.match(/package\s+([\w.]+)\s*;/)
+    const pkg = pkgMatch ? pkgMatch[1] : 'com.carsaimz.lms'
+    const MAIN_DL = `package ${pkg};
+
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    private long carsaiDownloadId = -1L;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        try {
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                this.bridge.getWebView().setDownloadListener(new DownloadListener() {
+                    @Override
+                    public void onDownloadStart(String url, String userAgent,
+                                                String contentDisposition, String mimeType,
+                                                long contentLength) {
+                        carsaiStartDownload(url, userAgent, contentDisposition, mimeType);
+                    }
+                });
+            }
+        } catch (Exception e) {
+            // a app nunca pode partir por causa de uma descarga
+        }
+    }
+
+    private void carsaiStartDownload(String url, String userAgent,
+                                     String contentDisposition, String mimeType) {
+        try {
+            String name = carsaiFileName(contentDisposition, url);
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            req.setTitle(name);
+            req.setDescription("Carsai LMS");
+            req.setMimeType(mimeType != null && mimeType.length() > 0
+                    ? mimeType : "application/vnd.android.package-archive");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            if (userAgent != null && userAgent.length() > 0) req.addRequestHeader("User-Agent", userAgent);
+            try {
+                String cookie = CookieManager.getInstance().getCookie(url);
+                if (cookie != null && cookie.length() > 0) req.addRequestHeader("Cookie", cookie);
+            } catch (Exception ignored) {
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            } else {
+                req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, name);
+            }
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            carsaiDownloadId = dm.enqueue(req);
+            carsaiRegisterInstallReceiver();
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void carsaiRegisterInstallReceiver() {
+        BroadcastReceiver r = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ctx, Intent intent) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id == carsaiDownloadId) carsaiOpenInstaller(id);
+            }
+        };
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        try {
+            ContextCompat.registerReceiver(this, r, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+        } catch (Throwable t) {
+            try {
+                registerReceiver(r, f);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void carsaiOpenInstaller(long id) {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri uri = dm.getUriForDownloadedFile(id);
+            if (uri == null) return;
+            Intent it = new Intent(Intent.ACTION_VIEW);
+            it.setDataAndType(uri, "application/vnd.android.package-archive");
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(it);
+        } catch (Exception e) {
+            // sem auto-abrir: a notificação «Download concluído» continua utilizável
+        }
+    }
+
+    private static String carsaiFileName(String contentDisposition, String url) {
+        String name = null;
+        if (contentDisposition != null) {
+            int i = contentDisposition.indexOf("filename*=");
+            if (i >= 0) {
+                String v = contentDisposition.substring(i + 10);
+                int q = v.indexOf("''");
+                if (q >= 0) {
+                    try {
+                        name = java.net.URLDecoder.decode(v.substring(q + 2), "UTF-8");
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            if (name == null || name.length() == 0) {
+                int i2 = contentDisposition.indexOf("filename=");
+                if (i2 >= 0) {
+                    String v = contentDisposition.substring(i2 + 9).trim();
+                    if (v.startsWith("\\"")) {
+                        int e = v.indexOf('"', 1);
+                        if (e > 0) name = v.substring(1, e);
+                    } else {
+                        int sc = v.indexOf(';');
+                        name = (sc > 0 ? v.substring(0, sc) : v).trim();
+                    }
+                }
+            }
+        }
+        if (name == null || name.length() == 0) {
+            try {
+                String p = Uri.parse(url).getLastPathSegment();
+                if (p != null && p.length() > 0) name = p;
+            } catch (Exception ignored) {
+            }
+        }
+        if (name == null || name.length() == 0) name = "CarsaiLMS.apk";
+        return name.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+}
+`
+    writeFileSync(mainPath, MAIN_DL)
+    done.push(`download listener (${path.relative(AND, mainPath)})`)
+  }
+} catch (e) {
+  console.warn(`⚠️ download listener: ${e.message}`)
+}
+
+// permissão de instalação (o DownloadManager termina → a app abre o instalador)
+try {
+  let manifest = readFileSync(manifestPath, 'utf8')
+  if (manifest.includes('REQUEST_INSTALL_PACKAGES')) {
+    done.push('permissão install (já aplicada)')
+  } else {
+    const anchor = manifest.indexOf('<uses-permission android:name="android.permission.INTERNET" />')
+    if (anchor === -1) throw new Error('INTERNET permission não encontrada')
+    const PERM = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
+    manifest = manifest.slice(0, anchor) + PERM + manifest.slice(anchor)
+    writeFileSync(manifestPath, manifest)
+    done.push('permissão REQUEST_INSTALL_PACKAGES')
+  }
+} catch (e) {
+  console.warn(`⚠️ permissão install: ${e.message}`)
+}
+
 // ── 3. versão no build.gradle ────────────────────────────────────────────────
 // v2.97.1: defesa em profundidade — o Gradle REJEITA versionCode 0 em configure
 // («should be a positive integer»). Só escrevemos versionCode quando é inteiro

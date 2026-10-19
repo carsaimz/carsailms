@@ -296,7 +296,7 @@ export const PT: Dict = {
   'asg.notOpen': 'Ainda não aberto', 'asg.opensOn': 'Abre em {d}', 'asg.closed': 'Encerrado', 'asg.closedOn': 'O prazo terminou em {d}', 'asg.noWindow': 'sem prazo',
   'upd.title': 'Actualização disponível', 'upd.desc': 'A nova versão {v} está pronta — baixa agora para ficares actualizado.',
   'upd.downloadNow': 'Baixar agora', 'upd.openWeb': 'Abrir na web', 'upd.later': 'Mais tarde',
-  'upd.toast': 'Nova versão {v} disponível', 'upd.downloadStarted': 'Download iniciado — vê a pasta Downloads (na app) ou a barra de downloads.',
+  'upd.toast': 'Nova versão {v} disponível', 'upd.downloadStarted': 'Download iniciado — vê a pasta Downloads (na app) ou a barra de downloads.', 'upd.downloadStartedApp': 'Download iniciado — acompanha o progresso nas notificações; no fim, confirma a instalação.',
   'av.noQuizzes': 'Ainda não há quizzes nos teus cursos.', 'av.noAssignments': 'Ainda não há trabalhos nos teus cursos.',
   // v2.25 — aulas ao vivo (formador e estudante)
   'live.pageHint': 'Agenda aulas ao vivo (Meet/Zoom/Teams/Jitsi) e avisa os alunos com um clique.',
@@ -2650,7 +2650,7 @@ export const EN: Dict = {
   'asg.notOpen': 'Not open yet', 'asg.opensOn': 'Opens on {d}', 'asg.closed': 'Closed', 'asg.closedOn': 'The deadline passed on {d}', 'asg.noWindow': 'no deadline',
   'upd.title': 'Update available', 'upd.desc': 'New version {v} is ready — download it now to stay up to date.',
   'upd.downloadNow': 'Download now', 'upd.openWeb': 'Open website', 'upd.later': 'Later',
-  'upd.toast': 'New version {v} available', 'upd.downloadStarted': 'Download started — check the Downloads folder (in the app) or the downloads bar.',
+  'upd.toast': 'New version {v} available', 'upd.downloadStarted': 'Download started — check the Downloads folder (in the app) or the downloads bar.', 'upd.downloadStartedApp': 'Download started — follow the progress in the notifications; when it finishes, confirm the installation.',
   'av.noQuizzes': 'No quizzes in your courses yet.', 'av.noAssignments': 'No assignments in your courses yet.',
   // v2.25 — live classes (instructor & student)
   'live.pageHint': 'Schedule live classes (Meet/Zoom/Teams/Jitsi) and notify students with one click.',
@@ -4985,7 +4985,7 @@ export const ES: Dict = {
   'asg.notOpen': 'Aún no abierta', 'asg.opensOn': 'Abre el {d}', 'asg.closed': 'Cerrada', 'asg.closedOn': 'El plazo terminó el {d}', 'asg.noWindow': 'sin plazo',
   'upd.title': 'Actualización disponible', 'upd.desc': 'La nueva versión {v} está lista — descárgala ahora para estar al día.',
   'upd.downloadNow': 'Descargar ahora', 'upd.openWeb': 'Abrir la web', 'upd.later': 'Más tarde',
-  'upd.toast': 'Nueva versión {v} disponible', 'upd.downloadStarted': 'Descarga iniciada — mira la carpeta Descargas (en la app) o la barra de descargas.',
+  'upd.toast': 'Nueva versión {v} disponible', 'upd.downloadStarted': 'Descarga iniciada — mira la carpeta Descargas (en la app) o la barra de descargas.', 'upd.downloadStartedApp': 'Descarga iniciada — sigue el progreso en las notificaciones; al terminar, confirma la instalación.',
   'av.noQuizzes': 'Todavía no hay evaluaciones en tus cursos.', 'av.noAssignments': 'Todavía no hay trabajos en tus cursos.',
   // v2.25 — clases en vivo (instructor y estudiante)
   'live.pageHint': 'Programa clases en vivo (Meet/Zoom/Teams/Jitsi) y avisa a los alumnos con un clic.',

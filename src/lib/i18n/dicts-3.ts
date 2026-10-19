@@ -300,7 +300,7 @@ export const SW: Dict = {
   'asg.notOpen': 'Haijafunguka bado', 'asg.opensOn': 'Inafunguka {d}', 'asg.closed': 'Imefungwa', 'asg.closedOn': 'Muda wa mwisho uliisha {d}', 'asg.noWindow': 'hakuna muda wa mwisho',
   'upd.title': 'Sasisho lipo', 'upd.desc': 'Toleo jipya {v} liko tayari — pakua sasa ili ubaki na toleo jipya.',
   'upd.downloadNow': 'Pakua sasa', 'upd.openWeb': 'Fungua tovuti', 'upd.later': 'Baadaye',
-  'upd.toast': 'Toleo jipya {v} lipo', 'upd.downloadStarted': 'Upakuaji umeanza — angalia folda ya Downloads (ndani ya app) au upau wa upakuaji.',
+  'upd.toast': 'Toleo jipya {v} lipo', 'upd.downloadStarted': 'Upakuaji umeanza — angalia folda ya Downloads (ndani ya app) au upau wa upakuaji.', 'upd.downloadStartedApp': 'Upakuaji umeanza — fuatilia maendeleo kwenye arifa; ukimaliza, thibitisha usakinishaji.',
   'av.noQuizzes': 'Hakuna majaribio katika koj zako bado.', 'av.noAssignments': 'Hakuna zoezi katika kozi zako bado.',
   // v2.25 — masomo ya moja kwa moja (mwalimu na mwanafunzi)
   'live.pageHint': 'Mpangisha darasa la moja kwa moja (Meet/Zoom/Teams/Jitsi) na waarifiwa wanafunzi kwa klik moja.',
@@ -2693,7 +2693,7 @@ export const ZH: Dict = {
   'asg.notOpen': '尚未开放', 'asg.opensOn': '{d} 开放', 'asg.closed': '已截止', 'asg.closedOn': '截止时间为 {d}', 'asg.noWindow': '无截止时间',
   'upd.title': '有可用更新', 'upd.desc': '新版本 {v} 已就绪 — 立即下载以保持最新。',
   'upd.downloadNow': '立即下载', 'upd.openWeb': '打开网站', 'upd.later': '稍后',
-  'upd.toast': '新版本 {v} 已可用', 'upd.downloadStarted': '下载已开始 — 请查看（应用内的）Downloads 文件夹或下载栏。',
+  'upd.toast': '新版本 {v} 已可用', 'upd.downloadStarted': '下载已开始 — 请查看（应用内的）Downloads 文件夹或下载栏。', 'upd.downloadStartedApp': '下载已开始 — 在系统通知中查看进度；下载完成后请确认安装。',
   'av.noQuizzes': '您的课程中还没有测验。', 'av.noAssignments': '您的课程中还没有作业。',
   // v2.25 — 直播课（讲师与学生）
   'live.pageHint': '安排实时课程（Meet/Zoom/Teams/Jitsi）并一键通知学生。',
