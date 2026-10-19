@@ -25,7 +25,7 @@ import QRCode from 'qrcode'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
-import { apiUrl, authHeaders } from '@/lib/app-shell'
+import { apiUrl, authHeaders, isAndroidApp } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
@@ -38,7 +38,7 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 // v2.100: certificado com identidade completa (assinaturas, carimbo, marca d'água)
 // e baixar PDF DIRECTO (serial como nome) — já não abre a página de impressão
 import { downloadAttachment } from '@/lib/download-file'
-import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
+import { fetchCertForPdf, buildCertPdfFromData, downloadCertPdfSmart } from '@/lib/cert-download'
 import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA (diálogo partilhado) + rótulos traduzidos
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
@@ -48,6 +48,10 @@ import type { Course, Lesson, Enrollment, Payment, Certificate, Quiz, QuizQuesti
 // v2.101: o navegador consegue MOSTRAR PDF embutido? (desktop sim; WebView do
 // APK devolve pdfViewerEnabled=false → fallback para o cartão HTML)
 export function canEmbedPdf(): boolean {
+  // v2.125: na app ANDROID a WebView não tem leitor de PDF — o <iframe> ficava
+  // em branco (o certificado aparecia «vazio», sem nome nem curso); o cartão
+  // HTML passa a ser o preview garantido.
+  if (isAndroidApp()) return false
   if (typeof navigator === 'undefined') return false
   return (navigator as unknown as { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false
 }
@@ -2376,10 +2380,10 @@ export function CertificatesPage() {
                     setPdfBusySerial(c.serial)
                     try {
                       const cert = await fetchCertForPdf(c.serial, 'course')
-                      const origin = typeof window !== 'undefined' ? window.location.origin : ''
-                      const url = await buildCertPdfFromData(cert, origin, '', lang)
-                      const how = await downloadAttachment(certificatePdfFilename(c.serial), url)
-                      toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+                      // v2.125: na app o PDF vem da rota /api/certificates/pdf
+                      // (attachment HTTPS → DownloadManager); no site gera local
+                      const { how } = await downloadCertPdfSmart(cert, lang)
+                      toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
                     } catch (e) {
                       toast.error(e instanceof Error ? e.message : t('c.error'))
                     } finally {
@@ -2489,15 +2493,16 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
     if (!chosen) return
     setPdfBusy(true)
     try {
-      const origin = window.location.origin
-      const url = await buildCertPdfFromData({
+      // v2.125: download no caminho certo por plataforma (na app → rota HTTPS
+      // com attachment; no site → geração local que também alimenta o preview)
+      const payload = {
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-        kind: 'course', category: cert.category ?? null, certificate_motif: cert.certificate_motif ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
+        kind: 'course' as const, category: cert.category ?? null, certificate_motif: cert.certificate_motif ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
         instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
-      }, origin, '', chosen)
-      if (canEmbedPdf()) setPdfUrl(url)
-      const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
-      toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+      }
+      const { how, url } = await downloadCertPdfSmart(payload, chosen)
+      if (canEmbedPdf() && url) setPdfUrl(url)
+      toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('c.error'))
     } finally {
@@ -2542,7 +2547,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME da plataforma ABAIXO + SELO — mesmo
             desenho do PDF moderno (paridade com a versão descarregada) */}
-        <div className="relative px-8 pt-6 pb-3 text-center">
+        <div className="relative px-8 pt-12 pb-3 text-center">
           {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF)
               v2.122: deslocado para dentro — não colide com a roseta do canto */}
           <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
@@ -2591,7 +2596,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
           </div>
         </div>
-        <div className="border-t border-orange-500/30 px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
+        <div className="border-t border-orange-500/30 px-8 py-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
           <span>{t('pc.printVerifyQr')}</span>
           <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>

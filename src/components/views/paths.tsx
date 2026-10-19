@@ -32,7 +32,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // v2.100: baixar PDF do certificado DIRECTAMENTE (serial como nome) + documento
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
 import { downloadAttachment } from '@/lib/download-file'
-import { fetchCertForPdf, buildCertPdfFromData, certificatePdfFilename } from '@/lib/cert-download'
+import { fetchCertForPdf, buildCertPdfFromData, downloadCertPdfSmart } from '@/lib/cert-download'
 import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
@@ -443,10 +443,9 @@ export function MyPathsPage() {
                           setPdfBusySerial(serial)
                           try {
                             const cert = await fetchCertForPdf(serial, 'path')
-                            const origin = typeof window !== 'undefined' ? window.location.origin : ''
-                            const url = await buildCertPdfFromData(cert, origin, '', lang)
-                            const how = await downloadAttachment(certificatePdfFilename(serial), url)
-                            toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+                            // v2.125: na app o PDF vem da rota /api/certificates/pdf
+                            const { how } = await downloadCertPdfSmart(cert, lang)
+                            toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
                           } catch (e) {
                             toast.error(e instanceof Error ? e.message : t('c.error'))
                           } finally {
@@ -805,14 +804,15 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
     if (!chosen) return
     setPdfBusy(true)
     try {
-      const origin = window.location.origin
-      const url = await buildCertPdfFromData({
+      // v2.125: download no caminho certo por plataforma (na app → rota HTTPS
+      // com attachment; no site → geração local que também alimenta o preview)
+      const payload = {
         serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
-        kind: 'path', category: cert.category ?? null, instructor: null, signatory: cert.signatory ?? null,
-      }, origin, '', chosen)
-      if (canEmbedPdf()) setPdfUrl(url)
-      const how = await downloadAttachment(certificatePdfFilename(cert.serial), url)
-      toast.success(how === 'device' ? t('pc.certSavedDevice') : t('pc.certDownloaded'))
+        kind: 'path' as const, category: cert.category ?? null, instructor: null, signatory: cert.signatory ?? null,
+      }
+      const { how, url } = await downloadCertPdfSmart(payload, chosen)
+      if (canEmbedPdf() && url) setPdfUrl(url)
+      toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('c.error'))
     } finally {
@@ -855,7 +855,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
             anel dourado pontilhado + cantos com roseta/seta dupla */}
         <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
-        <div className="relative px-8 pt-6 pb-3 text-center">
+        <div className="relative px-8 pt-12 pb-3 text-center">
           {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF)
               v2.122: deslocado para dentro — não colide com a roseta do canto */}
           <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
@@ -892,7 +892,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <CertSignatures instructor={null} signatory={cert.signatory} />
           </div>
         </div>
-        <div className="border-t border-orange-500/30 px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
+        <div className="border-t border-orange-500/30 px-8 py-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
           <span>{t('pc.printVerifyQr')}</span>
           <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>

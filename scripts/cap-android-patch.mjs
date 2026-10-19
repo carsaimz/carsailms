@@ -264,7 +264,8 @@ if (existsSync(gsSrc)) {
 // Android: barra de progresso nas NOTIFICAÇÕES do sistema e, no fim, o
 // instalador do APK abre automaticamente.
 // Destino: Android 10+ → pasta Downloads pública (sem permissão); Android 6–9
-// → armazenamento privado da app (também sem permissão). A abertura do
+// → armazenamento privado da app (também sem permissão). v2.125: PDFs de
+// certificado ficam na SUBPASTA «Carsai LMS/Certificados» de Downloads. A abertura do
 // instalador usa o URI do DownloadManager com FLAG_GRANT_READ_URI_PERMISSION —
 // requer REQUEST_INSTALL_PACKAGES no manifest (injectado abaixo).
 const DL_MARKER = 'setDownloadListener'
@@ -345,7 +346,16 @@ public class MainActivity extends BridgeActivity {
                 if (cookie != null && cookie.length() > 0) req.addRequestHeader("Cookie", cookie);
             } catch (Exception ignored) {
             }
-            if (Build.VERSION.SDK_INT >= 29) {
+            // v2.125: CERTIFICADOS ficam em Downloads/Carsai LMS/Certificados
+            // (pedido do dono: «pasta Downloads do sistema ou Carsai LMS/certificates»);
+            // os restantes ficheiros (APK, anexos) continuam na raiz de Downloads.
+            if (url.contains("/api/certificates/")) {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Carsai LMS/Certificados/" + name);
+                } else {
+                    req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Carsai LMS/Certificados/" + name);
+                }
+            } else if (Build.VERSION.SDK_INT >= 29) {
                 req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
             } else {
                 req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, name);

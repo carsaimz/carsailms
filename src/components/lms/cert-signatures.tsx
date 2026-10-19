@@ -8,6 +8,8 @@
 //   /brand/stamp-carsaimz.png (projecto-mãe) e /brand/stamp-lms.png (plataforma)
 // — transparentes, sobre as assinaturas de direcão como carimbo real.
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
+// v2.125: MOLDURA CAPULANA (paridade com o PDF) — peixes/flores preenchidos,
+// sol-nascente nos cantos (fim dos traços finos).
 // v2.104: FUNDO DINÂMICO do fallback HTML (paridade com o PDF) — pontos suaves
 // + ícone lucide da CATEGORIA do curso (mesmo mapeamento certMotifFor do PDF).
 // v2.116: SUB-CATEGORIAS — 11 ícones novos (mesmos desenhos do PDF) e o título
@@ -17,6 +19,7 @@
 'use client'
 import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award,
   Table, FileText, Presentation, Camera, Clapperboard, Mic, Globe, Smartphone, Bot, Network, Banknote } from 'lucide-react'
+import { useId } from 'react'
 import type { ComponentType } from 'react'
 import { certMotifFor, type CertMotif } from '@/lib/certificate-pdf'
 
@@ -133,51 +136,146 @@ export function DocWatermark() {
   )
 }
 
-// ── MOLDURA ORNAMENTADA do cartão HTML (v2.122) ──
-// Paridade com a moldura tripla do PDF (mesma linguagem): anel dourado
-// PONTILHADO + fio creme por dentro da borda laranja; cada canto ganha nó
-// dourado no vértice, roseta (2 círculos + 4 pétalas), losango e SETA DUPLA;
-// os meios das margens (topo/fundo) ganham losango laranja com pontos dourados.
+// ── MOLDURA CAPULANA do cartão HTML (v2.125) ──
+// Paridade com a MOLDURA CAPULANA do PDF (mesma linguagem visual): bandas
+// topo/fundo com PEIXES e FLORES PREENCHIDOS alternados (motivos clássicos do
+// tecido moçambicano) via SVG <pattern> (preenche qualquer largura), colunas
+// de losangos nas laterais, SOL-NASCENTE nos 4 cantos, flor maior no meio do
+// topo e peixe terracota sobre ondas no meio do fundo. Fim dos traços finos —
+// agora são desenhos SÓLIDOS, autenticamente moçambicanos.
 // Tudo decorativo (aria-hidden, pointer-events-none) — usar dentro de um
 // container `relative overflow-hidden` com borda laranja.
-export function CertFrameOverlay() {
-  const corner = (cls: string) => (
-    <svg aria-hidden viewBox="0 0 84 84" className={`pointer-events-none absolute ${cls} w-16 md:w-[76px] h-16 md:h-[76px]`}>
-      <path d="M1.5 1.5 H35 M1.5 1.5 V35" fill="none" stroke="#EA580C" strokeWidth="4.8" />
-      <path d="M8 8 H24.5 M8 8 V24.5" fill="none" stroke="#F1A45F" strokeWidth="1.6" />
-      <path d="M14 34 L34 14 M10 26 L26 10 M7 19 L19 7" fill="none" stroke="#F1A45F" strokeWidth="2" />
-      <circle cx="30" cy="30" r="7.6" fill="none" stroke="#C9962E" strokeWidth="1.8" />
-      <circle cx="30" cy="30" r="10.8" fill="none" stroke="#EDD9A3" strokeWidth="1.2" />
-      <circle cx="21.4" cy="21.4" r="2.7" fill="#C9962E" />
-      <circle cx="38.6" cy="38.6" r="2.7" fill="#C9962E" />
-      <circle cx="21.4" cy="38.6" r="2.7" fill="#C9962E" />
-      <circle cx="38.6" cy="21.4" r="2.7" fill="#C9962E" />
-      <path d="M30 26 L34 30 L30 34 L26 30 Z" fill="#EA580C" />
-      <path d="M39 46 L48 48 L46 39" fill="none" stroke="#EA580C" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M44 51 L53 53 L51 44" fill="none" stroke="#C9962E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="1.5" cy="1.5" r="2.8" fill="#C9962E" />
+const CAP = {
+  orange: '#EA580C',
+  red: '#AD321E',
+  gold: '#C9962E',
+  goldSoft: '#EDD9A3',
+  dark: '#431407',
+  cream: '#FDF4E7',
+} as const
+
+/** Peixe capulana (corpo amêndoa + cauda + olho) — desenho PREENCHIDO. */
+function CapFish({ flip = false, color = CAP.orange }: { flip?: boolean; color?: string }) {
+  return (
+    <g transform={flip ? 'scale(1,-1)' : undefined} fill={color}>
+      <path d="M8 0 Q2.4 -3.6 -5.8 0 Q2.4 3.6 8 0 Z" />
+      <path d="M-4.6 0 L-11.6 -3.6 L-11.6 3.6 Z" />
+      <circle cx="4.6" cy="0.3" r="1" fill={CAP.cream} />
+    </g>
+  )
+}
+
+/** Flor capulana (8 pétalas preenchidas + coração + ponto creme). */
+function CapFlower({ color = CAP.orange, heart = CAP.gold, s = 1 }: { color?: string; heart?: string; s?: number }) {
+  const petals = Array.from({ length: 8 }, (_, k) => {
+    const a = (k / 8) * Math.PI * 2
+    return <circle key={k} cx={4.8 * s * Math.cos(a)} cy={4.8 * s * Math.sin(a)} r={2.4 * s} fill={color} />
+  })
+  return (
+    <g>
+      {petals}
+      <circle r={2.7 * s} fill={heart} />
+      <circle r={0.9 * s} fill={CAP.cream} />
+    </g>
+  )
+}
+
+/** Losango preenchido (colunas laterais). */
+function CapDiamond({ color }: { color: string }) {
+  return <path d="M0 -4.2 L4.2 0 L0 4.2 L-4.2 0 Z" fill={color} />
+}
+
+/** SOL-NASCENTE preenchido (12 raios sólidos + disco dourado) — cantos. */
+function CapSunburst({ className }: { className?: string }) {
+  const rays = Array.from({ length: 12 }, (_, k) => {
+    const a = (k / 12) * Math.PI * 2
+    const w = 0.24
+    const r1 = 7.8, r2 = 15
+    const pts = [
+      `${r1 * Math.cos(a - w)},${r1 * Math.sin(a - w)}`,
+      `${r2 * Math.cos(a)},${r2 * Math.sin(a)}`,
+      `${r1 * Math.cos(a + w)},${r1 * Math.sin(a + w)}`,
+    ].join(' ')
+    return <polygon key={k} points={pts} fill={CAP.orange} />
+  })
+  return (
+    <svg aria-hidden viewBox="-16 -16 32 32" className={className}>
+      {rays}
+      <circle r={7.8} fill={CAP.gold} />
+      <circle r={3.3} fill={CAP.dark} />
+      <circle r={1.35} fill={CAP.cream} />
     </svg>
   )
+}
+
+export function CertFrameOverlay() {
+  // ids únicos por instância — vários cartões na mesma página nunca colidem
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const bandTop = `capT${uid}`
+  const bandBot = `capB${uid}`
+  const colL = `capL${uid}`
+  const colR = `capR${uid}`
   return (
     <>
-      {/* moldura dourada pontilhada + fio creme (paridade PDF setdash) */}
-      <div aria-hidden className="pointer-events-none absolute inset-[5px] rounded-xl border border-dashed border-[#C9962E]/60" />
-      <div aria-hidden className="pointer-events-none absolute inset-[8px] rounded-lg border border-[#F1A45F]/30" />
-      {corner('left-1.5 top-1.5')}
-      {corner('right-1.5 top-1.5 -scale-x-100')}
-      {corner('left-1.5 bottom-1.5 -scale-y-100')}
-      {corner('right-1.5 bottom-1.5 -scale-100')}
-      {/* losango + pontos nos meios das margens (topo/fundo) */}
-      <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[5px] -translate-y-1/2 flex items-center gap-2.5">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
-        <span className="w-2.5 h-2.5 rotate-45 bg-orange-600" />
-        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
-      </span>
-      <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[5px] translate-y-1/2 flex items-center gap-2.5">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
-        <span className="w-2.5 h-2.5 rotate-45 bg-orange-600" />
-        <span className="w-1.5 h-1.5 rounded-full bg-[#C9962E]" />
-      </span>
+      {/* BANDAS CAPULANA topo/fundo — peixe ↔ flor alternados + pontos dourados */}
+      <svg aria-hidden className="pointer-events-none absolute left-0 right-0 top-[3px] h-[22px] w-full">
+        <defs>
+          <pattern id={bandTop} width="72" height="22" patternUnits="userSpaceOnUse">
+            <g transform="translate(18 11)"><CapFish color={CAP.orange} /></g>
+            <circle cx="36" cy="11" r="1.5" fill={CAP.goldSoft} />
+            <g transform="translate(54 11)"><CapFlower color={CAP.gold} /></g>
+            <circle cx="0" cy="11" r="1.5" fill={CAP.goldSoft} />
+          </pattern>
+        </defs>
+        <rect width="100%" height="22" fill={`url(#${bandTop})`} />
+      </svg>
+      <svg aria-hidden className="pointer-events-none absolute left-0 right-0 bottom-[3px] h-[22px] w-full">
+        <defs>
+          <pattern id={bandBot} width="72" height="22" patternUnits="userSpaceOnUse">
+            <g transform="translate(18 11)"><CapFish flip color={CAP.red} /></g>
+            <circle cx="36" cy="11" r="1.5" fill={CAP.goldSoft} />
+            <g transform="translate(54 11)"><CapFlower color={CAP.orange} /></g>
+            <circle cx="0" cy="11" r="1.5" fill={CAP.goldSoft} />
+          </pattern>
+        </defs>
+        <rect width="100%" height="22" fill={`url(#${bandBot})`} />
+      </svg>
+      {/* linha-limite dourada (como no PDF, y=34) */}
+      <div aria-hidden className="pointer-events-none absolute left-[5px] right-[5px] top-[31px] h-px bg-[#C9962E]/80" />
+      <div aria-hidden className="pointer-events-none absolute left-[5px] right-[5px] bottom-[31px] h-px bg-[#C9962E]/80" />
+      {/* COLUNAS laterais — corrente de losangos + pontos */}
+      <svg aria-hidden className="pointer-events-none absolute left-[3px] top-[31px] bottom-[31px] w-[22px] h-auto">
+        <defs>
+          <pattern id={colL} width="22" height="30" patternUnits="userSpaceOnUse">
+            <g transform="translate(11 7)"><CapDiamond color={CAP.gold} /></g>
+            <circle cx="11" cy="22" r="1.2" fill={CAP.goldSoft} />
+          </pattern>
+        </defs>
+        <rect width="22" height="100%" fill={`url(#${colL})`} />
+      </svg>
+      <svg aria-hidden className="pointer-events-none absolute right-[3px] top-[31px] bottom-[31px] w-[22px] h-auto">
+        <defs>
+          <pattern id={colR} width="22" height="30" patternUnits="userSpaceOnUse">
+            <g transform="translate(11 7)"><CapDiamond color={CAP.goldSoft} /></g>
+            <circle cx="11" cy="22" r="1.2" fill={CAP.gold} />
+          </pattern>
+        </defs>
+        <rect width="22" height="100%" fill={`url(#${colR})`} />
+      </svg>
+      {/* CANTOS — sol-nascente preenchido */}
+      <CapSunburst className="pointer-events-none absolute left-[6px] top-[6px] w-10 h-10" />
+      <CapSunburst className="pointer-events-none absolute right-[6px] top-[6px] w-10 h-10" />
+      <CapSunburst className="pointer-events-none absolute left-[6px] bottom-[6px] w-10 h-10" />
+      <CapSunburst className="pointer-events-none absolute right-[6px] bottom-[6px] w-10 h-10" />
+      {/* MEIOS — topo: flor maior · fundo: peixe terracota sobre ondas */}
+      <svg aria-hidden viewBox="-14 -14 28 28" className="pointer-events-none absolute left-1/2 top-[3px] -translate-x-1/2 w-8 h-8">
+        <CapFlower color={CAP.orange} heart={CAP.dark} s={1.35} />
+      </svg>
+      <svg aria-hidden viewBox="-26 -13 52 26" className="pointer-events-none absolute left-1/2 bottom-[3px] -translate-x-1/2 w-14 h-7">
+        <g transform="translate(-13 0)"><path d="M0 -4.5 Q5 -9 10 -4.5" fill="none" stroke={CAP.gold} strokeWidth="1.6" strokeLinecap="round" /></g>
+        <g transform="translate(0 0)"><CapFish color={CAP.red} /></g>
+        <g transform="translate(13 0)"><path d="M0 -4.5 Q5 -9 10 -4.5" fill="none" stroke={CAP.gold} strokeWidth="1.6" strokeLinecap="round" /></g>
+      </svg>
     </>
   )
 }

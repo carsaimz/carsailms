@@ -42,6 +42,15 @@ export function authHeaders(): Record<string, string> {
   return h
 }
 
+/** v2.125: verdadeiro SÓ na app Android (Capacitor) — a WebView do Android não
+ *  tem leitor de PDF embutido: o preview de documentos passa para o cartão HTML
+ *  e as descargas seguem o caminho NATIVO (DownloadListener → DownloadManager). */
+export function isAndroidApp(): boolean {
+  if (typeof window === 'undefined' || !APP_BUNDLE) return false
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return typeof cap?.isNativePlatform === 'function' && !!cap.isNativePlatform()
+}
+
 /** Converte um caminho relativo ('/api/data') na URL absoluta da API */
 export function apiUrl(path: string): string {
   if (!API_BASE) return path

@@ -1,3 +1,16 @@
+## [v2.125.0] — 2026-10-19
+
+### Correcções e novidades
+- **Certificado: download na app Android REPARADO** — o PDF era gerado no navegador como data-URL e a WebView do Android ignorava o clique (nada acontecia). Agora as apps descarregam pela nova rota pública `GET /api/certificates/pdf?serial=…&kind=…&lang=…` (o MESMO PDF, como resposta HTTPS «attachment»): o **DownloadListener nativo** (v2.124.0) entrega ao **DownloadManager** — progresso nas notificações e ficheiro guardado na pasta **Downloads/Carsai LMS/Certificados** do sistema (subpasta nova no patch da MainActivity; os restantes downloads continuam na raiz de Downloads).
+- **Certificado: pré-visualização em branco na app reparada** — a WebView do Android não tem leitor de PDF embutido e o preview em `<iframe>` aparecia vazio (o certificado parecia «sem nome nem curso»); na app o preview passa a ser o cartão HTML completo (nome do estudante, **nome do curso/trilha**, carga, nota, QR, assinaturas e carimbos) — o preview em PDF real continua no site e no desktop.
+- **Certificado: ARTE CAPULANA MOÇAMBICANA** (fim dos traços finos) — a moldura em traço fino deu lugar a desenhos SÓLIDOS preenchidos: **bandas capulana contínuas** topo/fundo com **peixes** e **flores de 8 pétalas** alternados (laranja/terracota/dourado) e pontos dourados, **SOL-NASCENTE** com 12 raios sólidos nos 4 cantos, colunas de losangos cheios nas laterais, flor maior no meio do topo e peixe terracota sobre ondas no meio do fundo; os medalhões da categoria ganharam insígnia (disco creme + anel laranja + pontos dourados). O mesmo desenho entrou no cartão HTML (paridade total).
+- **Correcção de um defecto antigo de renderização**: o helper de arcos do fundo do certificado emitia pontos de controlo de Bézier em coordenadas locais em vez de absolutas — nos motivos «louros», «megafone», «microfone» e «globo» disparavam **linhas diagonais gigantes** da medalha até aos cantos da página. Agora são arcos circulares verdadeiros (tangentes de Bézier corretas) e o teste ganhou um invariante que proíbe qualquer ponto de Bézier fora da página.
+- **Download por plataforma decidido num só sítio** (`downloadCertPdfSmart`): app Android recente → rota HTTPS (DownloadManager); app Android antiga (≤ 2.123.0, sem listener nativo) → o mesmo URL abre no browser do sistema; desktop (Electron) → guarda em ~/Downloads; no navegador web o PDF continua a ser gerado localmente (custo zero no servidor). A página pública de impressão passa a usar o mesmo caminho (4 botões de download unificados).
+- Toast de confirmação do certificado nas apps distinto do do site, em **8 idiomas**, indicando a pasta final (Downloads/Carsai LMS/Certificados).
+
+### Verificação
+- tsc 0 erros; eslint 0 erros; auditoria i18n 0 em falta (1 chave `pc.certAppDl` nova × 8 idiomas); `scripts/test-cert-pdf.mjs` 100% (novos checks: bandas capulana, sol-nascente, insígnia, rodapé acima da banda, invariante anti-raios; pypdf 1 página paisagem nas variantes curso/trilha e EN).
+
 ## [v2.124.1] — 2026-10-19
 
 ### Correcções

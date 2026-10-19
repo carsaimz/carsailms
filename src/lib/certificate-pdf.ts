@@ -1,4 +1,17 @@
-// Carsai LMS — v2.104.0: CERTIFICADO MODERNO em PDF REAL (A4 paisagem).
+// Carsai LMS — v2.125.0: CERTIFICADO com ARTE CAPULANA MOÇAMBICANA em PDF REAL
+// (A4 paisagem). v2.125 (dono: «os traços são finos … não me referia só a
+//     traços, mas sim um desenho ou pintura para deixar o certificado
+//     autêntico (autenticamente moçambicano/africano)»):
+//      • BANDA CAPULANA contínua (topo/fundo) com PEIXES e FLORES PREENCHIDOS
+//        alternados + pontos dourados — os motivos clássicos do tecimento
+//      • SOL-NASCENTE PREENCHIDO nos 4 cantos (12 raios sólidos)
+//      • COLUNAS de losangos cheios nas laterais; flor grande no meio do topo
+//        e peixe terracota sobre ondas no meio do fundo
+//      • INSIGNIA dos medalhões dinâmicos: disco creme + anel laranja + pontos
+//      • CORRECÇÃO de um bug antigo: o helper `arc` emitia coordenadas LOCAIS
+//        nos Béziers (sem X()/Y()) — raios diagonais disparavam da medalha ao
+//        canto da página nos motivos louros/megafone/microfone/globo; agora
+//        arcos circulares verdadeiros (tangentes K=(4/3)·tan(θ/4))
 // PT: o dono pediu «melhore certificado para melhor design e moderno. Logo acima
 //     do nome da plataforma, selo, traduções». Redesign v2.101:
 //      • LOGO CENTRADO no topo, com o NOME da plataforma ABAIXO (era banda larga)
@@ -83,6 +96,8 @@ const DARK = '0.263 0.078 0.027'        // #431407
 // rosetas de canto, nós e pontos; fica harmonioso com o laranja/creme
 const GOLD = '0.788 0.588 0.180'        // #C9962E — dourado clássico
 const GOLD_SOFT = '0.929 0.851 0.639'   // #EDD9A3 — dourado claro
+// v2.125: TERRACOTA da capulana — vermelho-terra moçambicano para os peixes
+const RED = '0.678 0.196 0.118'         // #AD321E
 // v2.104: tons CLAROS do fundo — mais discretos que ORANGE_SOFT para nunca
 // competir com o conteúdo (o dono: «desenhos bonitos, mas que não atrapalhe»)
 const BG_DOT = '0.953 0.922 0.882'      // pontos da grelha (#F3EBE1)
@@ -140,7 +155,7 @@ export function certMotifFor(category: string | null | undefined, kind: 'course'
  * reduzido») — q + cm ESCALA todo o desenho À VOLTA do centro do medalhão,
  * por isso o mesmo motivo funciona de r=27 a r=13 sem nova matemática.
  */
-function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r: number, scale = 1) {
+function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r: number, scale = 1, tone: string = BG_ICON) {
   const cyPdf = H - cyTop
   if (scale !== 1) {
     // matriz de escala sobre o centro: p' = centro + scale·(p − centro)
@@ -149,21 +164,28 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
   const X = (dx: number) => (cx + dx).toFixed(2)
   const Y = (dy: number) => (H - cyTop + dy).toFixed(2) // dy em TOPO: +para baixo
   const line = (x1: number, y1: number, x2: number, y2: number, w = 1) =>
-    ops.push(`${BG_ICON} RG ${w} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S`)
+    ops.push(`${tone} RG ${w} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S`)
   const dotFill = (dx: number, dy: number, s = 1.6) =>
-    ops.push(`${BG_ICON} rg ${X(dx - s / 2)} ${Y(dy - s / 2)} ${s} ${s} re f`)
+    ops.push(`${tone} rg ${X(dx - s / 2)} ${Y(dy - s / 2)} ${s} ${s} re f`)
   const arc = (dx: number, dy: number, rad: number, a0: number, a1: number, w = 1) => {
     // arco aproximado por Béziers (pos-fixo PDF) — passo de 45°
+    // v2.125: CORRECÇÃO — os pontos de controlo eram emitidos em coordenadas
+    //   LOCAIS (dx/dy em volta de 0,0) em vez de ABSOLUTAS (X()/Y()); o PDF
+    //   usa coordenadas absolutas, por isso o arco disparava da medalha até
+    //   ao CANTO da página (raios diagonais atravessavam o certificado nos
+    //   motivos louros/megafone/microfone/globo). Tudo passa por X()/Y().
     const K = 0.2652 // kappa·4/π ≈ tangente para 45°
-    const pts: string[] = [`${X(dx + rad * Math.cos(a0))} ${Y(-dy - rad * Math.sin(a0))} m`]
+    const pt = (lx: number, ly: number) => `${X(lx)} ${Y(ly)}`
+    const pts: string[] = [`${pt(dx + rad * Math.cos(a0), dy - rad * Math.sin(a0))} m`]
     for (let a = a0 + Math.PI / 4; a <= a1 + 1e-6; a += Math.PI / 4) {
-      const p0x = dx + rad * Math.cos(a - Math.PI / 8), p0y = -dy - rad * Math.sin(a - Math.PI / 8)
-      const p3x = dx + rad * Math.cos(a), p3y = -dy - rad * Math.sin(a)
+      const p0x = dx + rad * Math.cos(a - Math.PI / 8), p0y = dy - rad * Math.sin(a - Math.PI / 8)
+      const p3x = dx + rad * Math.cos(a), p3y = dy - rad * Math.sin(a)
       const c1x = dx + rad * Math.cos(a - Math.PI / 8) + K * rad * Math.cos(a - Math.PI / 8 + Math.PI / 2)
-      const c1y = -dy - rad * Math.sin(a - Math.PI / 8) + K * rad * Math.sin(a - Math.PI / 8 + Math.PI / 2)
-      pts.push(`${c1x.toFixed(2)} ${c1y.toFixed(2)} ${(p0x + (p3x - p0x) * 0.5).toFixed(2)} ${(p0y + (p3y - p0y) * 0.5).toFixed(2)} ${p3x.toFixed(2)} ${p3y.toFixed(2)} c`)
+      const c1y = dy - rad * Math.sin(a - Math.PI / 8) - K * rad * Math.sin(a - Math.PI / 8 + Math.PI / 2)
+      const mx = p0x + (p3x - p0x) * 0.5, my = p0y + (p3y - p0y) * 0.5
+      pts.push(`${pt(c1x, c1y)} ${pt(mx, my)} ${pt(p3x, p3y)} c`)
     }
-    ops.push(`${BG_ICON} RG ${w} w 1 J ${pts.join(' ')} S`)
+    ops.push(`${tone} RG ${w} w 1 J ${pts.join(' ')} S`)
   }
   // círculos do medalhão (Bézier pos-fixo, como sealOps/circlePath)
   const circle = (rad: number, w: number, gray: string) => {
@@ -177,7 +199,7 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
     }
     ops.push(`${gray} RG ${w} w ${parts.join(' ')} S`)
   }
-  circle(r, 1.1, BG_ICON)
+  circle(r, 1.1, tone)
   circle(r - 3.2, 0.6, BG_GUIDE)
   switch (motif) {
     case 'code': { // < / >
@@ -187,20 +209,20 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
       break
     }
     case 'monitor': { // ecrã + suporte
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
       line(0, -9, 0, -13); line(-6, -13, 6, -13)
       break
     }
     case 'megaphone': { // corneta + ondas
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-15)} ${Y(-4)} m ${X(-2)} ${Y(-9)} l ${X(-2)} ${Y(9)} l ${X(-15)} ${Y(4)} l h S`)
+      ops.push(`${tone} RG 1.1 w ${X(-15)} ${Y(-4)} m ${X(-2)} ${Y(-9)} l ${X(-2)} ${Y(9)} l ${X(-15)} ${Y(4)} l h S`)
       line(-2, 0, 3, 0); line(3, -5, 3, 5, 0.9)
       arc(6, 0, 5, -Math.PI / 3, Math.PI / 3, 0.9)
       arc(6, 0, 9, -Math.PI / 3, Math.PI / 3, 0.9)
       break
     }
     case 'briefcase': { // maleta
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-8)} ${26} ${16} re S`)
-      ops.push(`${BG_ICON} RG 0.9 w ${X(-5)} ${Y(8)} m ${X(-5)} ${Y(12)} l ${X(5)} ${Y(12)} l ${X(5)} ${Y(8)} l S`)
+      ops.push(`${tone} RG 1.1 w ${X(-13)} ${Y(-8)} ${26} ${16} re S`)
+      ops.push(`${tone} RG 0.9 w ${X(-5)} ${Y(8)} m ${X(-5)} ${Y(12)} l ${X(5)} ${Y(12)} l ${X(5)} ${Y(8)} l S`)
       line(-13, 0, 13, 0, 0.9)
       break
     }
@@ -211,71 +233,71 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
         const a = (i / seg) * Math.PI * 2
         pr.push(i === 0 ? `${X(10 * Math.cos(a))} ${Y(10 * Math.sin(a))} m` : `${X(10 * Math.cos(a))} ${Y(10 * Math.sin(a))} l`)
       }
-      ops.push(`${BG_ICON} RG 1.1 w ${pr.join(' ')} S`)
+      ops.push(`${tone} RG 1.1 w ${pr.join(' ')} S`)
       dotFill(-4, 4, 2); dotFill(4, 4, 2); dotFill(0, -4, 2)
       break
     }
     case 'route': { // rota da trilha: curva + paragens + bandeira
-      ops.push(`${BG_ICON} RG 1 w ${X(-15)} ${Y(-8)} m ${X(-5)} ${Y(-8)} ${X(-5)} ${Y(6)} ${X(5)} ${Y(6)} c S`)
-      ops.push(`${BG_ICON} RG 1 w ${X(5)} ${Y(6)} m ${X(12)} ${Y(6)} ${X(13)} ${Y(9)} ${X(15)} ${Y(9)} c S`)
+      ops.push(`${tone} RG 1 w ${X(-15)} ${Y(-8)} m ${X(-5)} ${Y(-8)} ${X(-5)} ${Y(6)} ${X(5)} ${Y(6)} c S`)
+      ops.push(`${tone} RG 1 w ${X(5)} ${Y(6)} m ${X(12)} ${Y(6)} ${X(13)} ${Y(9)} ${X(15)} ${Y(9)} c S`)
       dotFill(-15, -8, 3); dotFill(0, -1, 2.4)
-      line(15, 9, 15, 15, 1); ops.push(`${BG_ICON} rg ${X(15)} ${Y(15)} 6 3.6 re f`)
+      line(15, 9, 15, 15, 1); ops.push(`${tone} rg ${X(15)} ${Y(15)} 6 3.6 re f`)
       break
     }
     // ── v2.116: SUB-CATEGORIAS (11 desenhos novos, mesmo estilo/traço claro) ──
     case 'sheet': { // planilha/base de dados: grelha 3×3
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
       line(-13, 3, 13, 3, 0.9); line(-13, -3, 13, -3, 0.9)
       line(-4.3, -9, -4.3, 9, 0.9); line(4.3, -9, 4.3, 9, 0.9)
       break
     }
     case 'doc': { // documento/processador: página + dobra + linhas de texto
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-9)} ${Y(-12)} ${18} ${24} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-9)} ${Y(-12)} ${18} ${24} re S`)
       line(-5, -6, 5, -6, 0.9); line(-5, 0, 5, 0, 0.9); line(-5, 6, 2, 6, 0.9)
-      ops.push(`${BG_ICON} RG 1 w ${X(5)} ${Y(-12)} m ${X(9)} ${Y(-8)} l S`)
+      ops.push(`${tone} RG 1 w ${X(5)} ${Y(-12)} m ${X(9)} ${Y(-8)} l S`)
       break
     }
     case 'slides': { // apresentação: quadro + suporte
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-10)} ${26} ${15} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-13)} ${Y(-10)} ${26} ${15} re S`)
       line(0, 5, 0, 10, 1.1); line(-6, 13, 6, 13, 1.1)
       line(-6, 13, 0, 10, 0.9); line(6, 13, 0, 10, 0.9)
       line(-8, -5, 2, -5, 0.9); line(-8, 0, 5, 0, 0.9)
       break
     }
     case 'camera': { // fotografia: corpo + objectiva + prisma + flash
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-6)} ${Y(-11)} ${12} ${3} re S`)
-      circle(4.5, 1.1, BG_ICON)
+      ops.push(`${tone} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-6)} ${Y(-11)} ${12} ${3} re S`)
+      circle(4.5, 1.1, tone)
       dotFill(10, -4, 1.8)
       break
     }
     case 'video': { // vídeo: ecrã + play
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
-      ops.push(`${BG_ICON} rg ${X(-3)} ${Y(-4)} m ${X(5)} ${Y(0)} l ${X(-3)} ${Y(4)} l h f`)
+      ops.push(`${tone} RG 1.1 w ${X(-13)} ${Y(-9)} ${26} ${18} re S`)
+      ops.push(`${tone} rg ${X(-3)} ${Y(-4)} m ${X(5)} ${Y(0)} l ${X(-3)} ${Y(4)} l h f`)
       break
     }
     case 'mic': { // áudio/podcast: microfone com garra + haste + base
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-4)} ${Y(-13)} ${8} ${9} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-4)} ${Y(-13)} ${8} ${9} re S`)
       line(-2, -10, 2, -10, 0.7); line(-2, -7, 2, -7, 0.7)
       arc(0, 3, 4, Math.PI, 2 * Math.PI, 1.1)
       line(0, 1, 0, 9, 1.1); line(-5, 9, 5, 9, 1.1)
       break
     }
     case 'globe': { // web/internet: globo com meridiano + equador
-      circle(11, 1.1, BG_ICON)
+      circle(11, 1.1, tone)
       arc(0, 0, 5, -Math.PI / 2, Math.PI / 2, 0.9)
       arc(0, 0, 5, Math.PI / 2, Math.PI * 1.5, 0.9)
       line(-11, 0, 11, 0, 0.9)
       break
     }
     case 'mobile': { // telemóvel/aplicativos: corpo + altifalante + botão
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-8)} ${Y(-13)} ${16} ${26} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-8)} ${Y(-13)} ${16} ${26} re S`)
       line(-3, -9, 3, -9, 0.8)
       dotFill(0, 9, 2)
       break
     }
     case 'bot': { // IA/robôs: cabeça + olhos + antena + orelhas
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-11)} ${Y(-5)} ${22} ${14} re S`)
+      ops.push(`${tone} RG 1.1 w ${X(-11)} ${Y(-5)} ${22} ${14} re S`)
       dotFill(-4.5, 2, 2.2); dotFill(4.5, 2, 2.2)
       line(-4, 6, 4, 6, 0.9)
       line(0, -5, 0, -10, 1.1); dotFill(0, -11.5, 1.8)
@@ -290,8 +312,8 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
       break
     }
     case 'money': { // finanças: nota + moeda central
-      ops.push(`${BG_ICON} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
-      circle(4.5, 1, BG_ICON)
+      ops.push(`${tone} RG 1.1 w ${X(-14)} ${Y(-8)} ${28} ${16} re S`)
+      circle(4.5, 1, tone)
       dotFill(-9, 0, 1.6); dotFill(9, 0, 1.6)
       break
     }
@@ -306,7 +328,7 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
         star.push(`${X(4.5 * Math.cos(a))} ${Y(4.5 * Math.sin(a))} ${i === 0 ? 'm' : 'l'}`)
       }
-      ops.push(`${BG_ICON} rg ${star.join(' ')} h f`)
+      ops.push(`${tone} rg ${star.join(' ')} h f`)
       break
     }
   }
@@ -349,20 +371,17 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const stampLms = rStampLms.status === 'fulfilled' ? rStampLms.value : null
   const ttf = rTtf.status === 'fulfilled' ? rTtf.value : null
 
-  // ── moldura + ORNAMENTOS de canto ──
-  // v2.122 (dono: «melhore a moldura — setas, pinturas, cores, etc.»):
-  //   • MOLDURA TRIPLA — externa laranja cheia (2.4pt), INTERMÉDIA DOURADA
-  //     PONTILHADA (0.9pt, setdash — clássico de certificado) e fio interno
-  //     suave (0.6pt creme)
-  //   • canto: nó dourado no vértice + ROSETA dourada (círculo + 4 pétalas)
-  //     a ancorar o losango + SETA DUPLA (») em vez da simples
-  //   • MEIOS das margens superior/inferior: losango laranja + pontos dourados
-  //     (a moldura deixa de ser «vazia» nas margens)
-  // v2.103 — origem: «gráficos/desenhos ou setas, símbolos ou listras … que
-  //     não atrapalhe nada» (L duplo + listras + losango + seta mantidos)
-  ops.push(`${ORANGE} RG 2.4 w 14 14 ${W - 28} ${H - 28} re S`)
-  ops.push(`[2.6 2.6] 0 d ${GOLD} RG 0.9 w 21 21 ${W - 42} ${H - 42} re S [] 0 d`)
-  ops.push(`${ORANGE_SOFT} RG 0.6 w 25 25 ${W - 50} ${H - 50} re S`)
+  // ── MOLDURA CAPULANA (v2.125 — dono: «os traços são finos … não me referia
+  //    só a traços, mas sim um desenho ou pintura para deixar o certificado
+  //    autêntico (autenticamente moçambicano/africano)»): banda CAPULANA
+  //    contínua com PEIXES e FLORES PREENCHIDOS (os motivos clássicos do
+  //    tecido moçambicano), SOL-NASCENTE nos 4 cantos, colunas de losangos
+  //    nas laterais, flor grande no topo e peixe sobre ondas no rodapé —
+  //    FORMAS SÓLIDAS e coloridas (laranja/terracota/dourado), sem traços
+  //    finos. Tudo vectorial, fora da área de texto. ──
+  ops.push(`${ORANGE} RG 3 w 14 14 ${W - 28} ${H - 28} re S`)
+  ops.push(`${GOLD} RG 1 w 34 34 ${W - 68} ${H - 68} re S`)
+  ops.push(`${ORANGE_SOFT} RG 0.6 w 37 37 ${W - 74} ${H - 74} re S`)
   // helpers de CÍRCULO (Bézier) — simétricos, dispensam a transformação por canto
   const CK = 0.5523
   const circlePath = (ax: number, ay: number, r: number) => {
@@ -374,58 +393,78 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(`${color} RG ${w} w ${circlePath(ax, ay, r)} S`)
   const dot = (ax: number, ay: number, r: number, color: string) =>
     ops.push(`${color} rg ${circlePath(ax, ay, r)} f`)
-  const ci = 27 // recuo dos cantos
-  const corners: [number, number, number, number][] = [
-    [ci, ci, 1, 1], [W - ci, ci, -1, 1], [ci, H - ci, 1, -1], [W - ci, H - ci, -1, -1],
-  ]
-  // ponto canónico (lx, ly ≥ 0 a partir do canto) transformado por canto
-  const P = (cx0: number, cy0: number, dx: number, dy: number, lx: number, ly: number) =>
-    `${(cx0 + dx * lx).toFixed(2)} ${(cy0 + dy * ly).toFixed(2)}`
-  // absoluto (para formas simétricas — círculos/nós)
-  const A = (cx0: number, cy0: number, dx: number, dy: number, lx: number, ly: number): [number, number] =>
-    [cx0 + dx * lx, cy0 + dy * ly]
-  for (const [cx0, cy0, dx, dy] of corners) {
-    // NÓ dourado no vértice do canto (mini-losango preenchido — v2.122)
-    const [vx, vy] = A(cx0, cy0, dx, dy, 0, 0)
-    ops.push(`${GOLD} rg ${vx.toFixed(2)} ${(vy + 2.8).toFixed(2)} m ${(vx + 2.8).toFixed(2)} ${vy.toFixed(2)} l ${vx.toFixed(2)} ${(vy - 2.8).toFixed(2)} l ${(vx - 2.8).toFixed(2)} ${vy.toFixed(2)} l h f`)
-    // L externo (armadura)
-    ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 34, 0)} l S`)
-    ops.push(`${ORANGE} RG 2.4 w ${P(cx0, cy0, dx, dy, 0, 0)} m ${P(cx0, cy0, dx, dy, 0, 34)} l S`)
-    // L interno fino
-    ops.push(`${ORANGE_SOFT} RG 0.8 w ${P(cx0, cy0, dx, dy, 6.5, 6.5)} m ${P(cx0, cy0, dx, dy, 24.5, 6.5)} l S`)
-    ops.push(`${ORANGE_SOFT} RG 0.8 w ${P(cx0, cy0, dx, dy, 6.5, 6.5)} m ${P(cx0, cy0, dx, dy, 6.5, 24.5)} l S`)
-    // LISTRAS diagonais — a corda exterior liga as pontas do L
-    ops.push(`${ORANGE} RG 1.2 w ${P(cx0, cy0, dx, dy, 14, 34)} m ${P(cx0, cy0, dx, dy, 34, 14)} l S`)
-    ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 10, 26)} m ${P(cx0, cy0, dx, dy, 26, 10)} l S`)
-    ops.push(`${ORANGE_SOFT} RG 1 w ${P(cx0, cy0, dx, dy, 7, 19)} m ${P(cx0, cy0, dx, dy, 19, 7)} l S`)
-    // ROSETA DOURADA (v2.122) — círculo + 4 pétalas emolduram o losango
-    const [rx, ry] = A(cx0, cy0, dx, dy, 30, 30)
-    ring(rx, ry, 7.6, GOLD, 0.9)
-    ring(rx, ry, 10.8, GOLD_SOFT, 0.6)
-    const [d1x, d1y] = A(cx0, cy0, dx, dy, 21.4, 21.4)
-    const [d2x, d2y] = A(cx0, cy0, dx, dy, 38.6, 38.6)
-    const [d3x, d3y] = A(cx0, cy0, dx, dy, 21.4, 38.6)
-    const [d4x, d4y] = A(cx0, cy0, dx, dy, 38.6, 21.4)
-    dot(d1x, d1y, 1.35, GOLD); dot(d2x, d2y, 1.35, GOLD)
-    dot(d3x, d3y, 1.35, GOLD); dot(d4x, d4y, 1.35, GOLD)
-    // LOSANGO (símbolo) preenchido
-    ops.push(`${ORANGE} rg ${P(cx0, cy0, dx, dy, 30, 34)} m ${P(cx0, cy0, dx, dy, 34, 30)} l ${P(cx0, cy0, dx, dy, 30, 26)} l ${P(cx0, cy0, dx, dy, 26, 30)} l h f`)
-    // SETA DUPLA (v2.122) — dois chevrons apontando ao centro
-    ops.push(`${ORANGE} RG 1.4 w 1 J 1 j ${P(cx0, cy0, dx, dy, 39, 46)} m ${P(cx0, cy0, dx, dy, 48, 48)} l ${P(cx0, cy0, dx, dy, 46, 39)} l S`)
-    ops.push(`${GOLD} RG 1.1 w 1 J 1 j ${P(cx0, cy0, dx, dy, 44, 51)} m ${P(cx0, cy0, dx, dy, 53, 53)} l ${P(cx0, cy0, dx, dy, 51, 44)} l S`)
+  // — desenhos CAPULANA (v2.125): peixe, flor, losango, sol, ondas —
+  const CREAM = '0.996 0.984 0.957'
+  const fish = (cx: number, cy: number, s: number, gray: string, flip = 1) => {
+    // corpo amêndoa + cauda triangular + olho claro — motivo clássico capulana
+    const j = s * 0.36 // junta da cauda
+    ops.push(`${gray} rg ${(cx + s * 0.5).toFixed(2)} ${(cy + flip * s * 0.02).toFixed(2)} m ` +
+      `${(cx + s * 0.1).toFixed(2)} ${(cy + flip * s * 0.17).toFixed(2)} ${(cx - s * 0.16).toFixed(2)} ${(cy + flip * s * 0.13).toFixed(2)} ${(cx - j).toFixed(2)} ${(cy + flip * s * 0.02).toFixed(2)} c ` +
+      `${(cx - s * 0.16).toFixed(2)} ${(cy - flip * s * 0.11).toFixed(2)} ${(cx + s * 0.1).toFixed(2)} ${(cy - flip * s * 0.14).toFixed(2)} ${(cx + s * 0.5).toFixed(2)} ${(cy - flip * s * 0.02).toFixed(2)} c h f`)
+    ops.push(`${gray} rg ${(cx - j + 1.2).toFixed(2)} ${cy.toFixed(2)} m ${(cx - j - s * 0.2).toFixed(2)} ${(cy + flip * s * 0.18).toFixed(2)} l ${(cx - j - s * 0.2).toFixed(2)} ${(cy - flip * s * 0.18).toFixed(2)} l h f`)
+    ops.push(`${CREAM} rg ${(cx + s * 0.2).toFixed(2)} ${(cy + flip * s * 0.02).toFixed(2)} 1.5 1.5 re f`)
   }
-  // MEIOS das margens (v2.122) — losango + pontos nos topos/fundos da moldura
-  for (const my of [21, H - 21]) {
-    const mx = W / 2
-    ops.push(`${ORANGE} rg ${mx.toFixed(2)} ${(my + 4.6).toFixed(2)} m ${(mx + 4.6).toFixed(2)} ${my.toFixed(2)} l ${mx.toFixed(2)} ${(my - 4.6).toFixed(2)} l ${(mx - 4.6).toFixed(2)} ${my.toFixed(2)} l h f`)
-    dot(mx - 11, my, 1.5, GOLD); dot(mx + 11, my, 1.5, GOLD)
-    dot(mx - 17.5, my, 1.0, ORANGE_SOFT); dot(mx + 17.5, my, 1.0, ORANGE_SOFT)
+  const flower = (cx: number, cy: number, s: number, gray: string, heart = GOLD) => {
+    // 8 pétalas preenchidas + coração — segunda flor clássica da capulana
+    const pr = s * 0.16, R = s * 0.3
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2
+      ops.push(`${gray} rg ${circlePath(cx + R * Math.cos(a), cy + R * Math.sin(a), pr)} f`)
+    }
+    ops.push(`${heart} rg ${circlePath(cx, cy, s * 0.18)} f`)
+    ops.push(`${CREAM} rg ${circlePath(cx, cy, s * 0.06)} f`)
   }
+  const diamondF = (cx: number, cy: number, s: number, gray: string) => {
+    ops.push(`${gray} rg ${cx.toFixed(2)} ${(cy + s).toFixed(2)} m ${(cx + s).toFixed(2)} ${cy.toFixed(2)} l ${cx.toFixed(2)} ${(cy - s).toFixed(2)} l ${(cx - s).toFixed(2)} ${cy.toFixed(2)} l h f`)
+  }
+  const sunburst = (cx: number, cy: number, r: number) => {
+    // SOL-NASCENTE (identidade moçambicana): 12 raios PREENCHIDOS + disco
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2
+      const w = 0.24
+      const r1 = r * 0.52
+      ops.push(`${ORANGE} rg ${(cx + r1 * Math.cos(a - w)).toFixed(2)} ${(cy + r1 * Math.sin(a - w)).toFixed(2)} m ${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)} l ${(cx + r1 * Math.cos(a + w)).toFixed(2)} ${(cy + r1 * Math.sin(a + w)).toFixed(2)} l h f`)
+    }
+    ops.push(`${GOLD} rg ${circlePath(cx, cy, r * 0.52)} f`)
+    ops.push(`${DARK} rg ${circlePath(cx, cy, r * 0.22)} f`)
+    ops.push(`${CREAM} rg ${circlePath(cx, cy, r * 0.09)} f`)
+  }
+  const waves = (cx: number, cy: number, s: number, gray: string) => {
+    // ondas ÀS COSTAS do peixe (arcs laterais dentro da banda — nunca saem da moldura)
+    for (const side of [-1, 1]) {
+      const x0 = cx + side * s * 0.85
+      ops.push(`${gray} RG 1.4 w 1 J ${x0.toFixed(2)} ${(cy - s * 0.14).toFixed(2)} m ${(x0 + side * s * 0.14).toFixed(2)} ${(cy + s * 0.16).toFixed(2)} ${(x0 + side * s * 0.36).toFixed(2)} ${(cy + s * 0.16).toFixed(2)} ${(x0 + side * s * 0.5).toFixed(2)} ${(cy - s * 0.14).toFixed(2)} c S`)
+    }
+  }
+  // BANDAS CAPULANA topo/fundo — fila alternada peixe ↔ flor com pontos dourados
+  // (os motivos saltam a zona central: lá vive o ornamento maior do meio)
+  for (const [cy, flip] of [[H - 22, -1], [22, 1]] as [number, number][]) {
+    for (let x = 58, i = 0; x <= W - 50; x += 36, i++) {
+      if (Math.abs(x - W / 2) < 34) continue
+      if (i % 2 === 0) fish(x, cy, 15, i % 4 === 0 ? ORANGE : RED, flip)
+      else flower(x, cy, 15, i % 4 === 1 ? GOLD : ORANGE)
+      if (Math.abs(x + 18 - W / 2) >= 34) dot(x + 18, cy, 1.5, GOLD_SOFT)
+    }
+  }
+  // COLUNAS laterais — corrente de losangos preenchidos com pontos
+  for (const cx of [22, W - 22]) {
+    for (let yy = 52, i = 0; yy <= H - 52; yy += 30, i++) {
+      diamondF(cx, yy, 4.2, i % 2 === 0 ? GOLD : ORANGE_SOFT)
+      if (yy + 15 <= H - 52) dot(cx, yy + 15, 1.2, GOLD_SOFT)
+    }
+  }
+  // CANTOS — sol-nascente preenchido (sobre a banda, como na capulana)
+  sunburst(30, 30, 15); sunburst(W - 30, 30, 15)
+  sunburst(30, H - 30, 15); sunburst(W - 30, H - 30, 15)
+  // MEIOS das margens — topo: flor maior · fundo: peixe sobre ondas
+  flower(W / 2, H - 22, 19, ORANGE, DARK)
+  fish(W / 2, 22, 19, RED)
+  waves(W / 2, 22, 19, GOLD)
 
   // ── FUNDO RICO (v2.104 — dono: «mais detalhes no fundo (desenhos, ícones
   //    dinâmicos com base do tipo de curso, etc.)»): grelha de pontos +
-  //    guilhoché lateral + medalhões com o ícone da categoria. Tudo MUITO
-  //    claro (tons BG_*) — embelez sem nunca atrapalhar a leitura ──
+  //    flores capulana pálidas + medalhões com o ícone da categoria. Tudo
+  //    MUITO claro (tons BG_*) — embelez sem nunca atrapalhar a leitura ──
   const motif = certMotifFor(input.category, input.kind, input.course, input.motifOverride)
   // 1) grelha de pontos (1pt, passo 26) — só nas bandas superior/inferior
   //    laterais (x<250 ou x>W-250) para não texturizar atrás do texto central
@@ -434,30 +473,32 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
       ops.push(`${BG_DOT} rg ${gx.toFixed(2)} ${(H - gy).toFixed(2)} 1 1 re f`)
     }
   }
-  // 2) medalhas guilhoché nas laterais (meia-saída da página) — arcos concêntricos
-  const guilloche = (cx: number, cyTop: number) => {
-    for (const [rad, w] of [[92, 0.7], [78, 0.5], [64, 0.5]] as [number, number][]) {
-      const seg = 20
-      const parts: string[] = []
-      for (let i = 0; i <= seg; i++) {
-        const a = -Math.PI / 2 + (i / seg) * Math.PI // meia-volta virada para dentro
-        parts.push(i === 0 ? `${(cx + rad * Math.cos(a)).toFixed(2)} ${(H - cyTop + rad * Math.sin(a)).toFixed(2)} m` : `${(cx + rad * Math.cos(a)).toFixed(2)} ${(H - cyTop + rad * Math.sin(a)).toFixed(2)} l`)
-      }
-      ops.push(`${BG_GUIDE} RG ${w} w ${parts.join(' ')} S`)
+  // 2) v2.125: FLORES CAPULANA pálidas nas colunas interiores (eram arcos
+  //    guilhoché de traço fino — saem; a capulana entra em formas cheias)
+  flower(48, H / 2 + 8, 11, BG_GUIDE, BG_ICON)
+  flower(W - 48, H / 2 + 8, 11, BG_GUIDE, BG_ICON)
+  flower(48, H / 2 - 66, 9, BG_GUIDE, BG_ICON)
+  flower(W - 48, H / 2 - 66, 9, BG_GUIDE, BG_ICON)
+  flower(48, H / 2 + 82, 9, BG_GUIDE, BG_ICON)
+  flower(W - 48, H / 2 + 82, 9, BG_GUIDE, BG_ICON)
+  // 3) MEDALHÕES DINÂMICOS espelhados na banda do meio (flanqueiam data/QR —
+  //    áreas vazias x≈270 e x≈572) — v2.125: INSIGNIA com disco creme, anel
+  //    laranja cheio e pontos dourados (o ícone ganha contraste e peso)
+  const badge = (cx: number, cyTop: number) => {
+    const cy = H - cyTop
+    ops.push(`${CREAM} rg ${circlePath(cx, cy, 30)} f`)
+    ring(cx, cy, 27, ORANGE, 1.5)
+    ring(cx, cy, 30.5, GOLD, 0.8)
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8
+      dot(cx + 35 * Math.cos(a), cy + 35 * Math.sin(a), 1.4, GOLD)
     }
   }
-  guilloche(0, H / 2 + 8)
-  guilloche(W, H / 2 + 8)
-  // 3) MEDALHÕES DINÂMICOS espelhados na banda do meio (flanqueiam data/QR —
-  //    áreas vazias x≈270 e x≈572; nada colide)
-  motifOps(ops, motif, 270, 398, 27)
-  motifOps(ops, motif, W - 270, 398, 27)
-  // 4) v2.105: MAIS ÍCONES, MENORES e espalhados (dono: «espalhe mais ícones,
-  //    com tamanho um pouco reduzido») — medalhões pequenos (r=13, escala ½)
-  //    ANINHADOS no centro dos arcos guilhoché das laterais
-  motifOps(ops, motif, 44, H / 2 + 8, 13, 0.5)
-  motifOps(ops, motif, W - 44, H / 2 + 8, 13, 0.5)
-  // 5) v2.105: RABISCOS espalhados por diferentes lados/lugares (dono: «mais
+  badge(270, 398)
+  badge(W - 270, 398)
+  motifOps(ops, motif, 270, 398, 27, 1, ORANGE_SOFT)
+  motifOps(ops, motif, W - 270, 398, 27, 1, ORANGE_SOFT)
+  // 4) v2.105: RABISCOS espalhados por diferentes lados/lugares (dono: «mais
   //    desenhos») — estrelinhas de 4 pontas e losangos nos vazios das laterais,
   //    MUITO claros (tons BG_*) — embelezam sem nunca atrapalhar a leitura
   const sparkle = (cx: number, cyTop: number, s: number, gray: string) => {
@@ -469,10 +510,10 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     const cy = H - cyTop
     ops.push(`${gray} rg ${cx.toFixed(2)} ${(cy + s).toFixed(2)} m ${(cx + s).toFixed(2)} ${cy.toFixed(2)} l ${cx.toFixed(2)} ${(cy - s).toFixed(2)} l ${(cx - s).toFixed(2)} ${cy.toFixed(2)} l h f`)
   }
-  sparkle(58, 190, 5, BG_GUIDE); diamond(76, 206, 2.4, BG_DOT)
-  sparkle(W - 58, 190, 5, BG_GUIDE); diamond(W - 76, 206, 2.4, BG_DOT)
-  sparkle(58, 432, 5, BG_GUIDE); diamond(76, 418, 2.4, BG_DOT)
-  sparkle(W - 58, 432, 5, BG_GUIDE); diamond(W - 76, 418, 2.4, BG_DOT)
+  sparkle(80, 190, 5, BG_GUIDE); diamond(96, 206, 2.4, BG_DOT)
+  sparkle(W - 80, 190, 5, BG_GUIDE); diamond(W - 96, 206, 2.4, BG_DOT)
+  sparkle(80, 432, 5, BG_GUIDE); diamond(96, 418, 2.4, BG_DOT)
+  sparkle(W - 80, 432, 5, BG_GUIDE); diamond(W - 96, 418, 2.4, BG_DOT)
   diamond(140, 52, 3, BG_GUIDE); diamond(W - 140, 52, 3, BG_GUIDE)
   sparkle(116, 452, 3.4, BG_DOT); sparkle(W - 116, 452, 3.4, BG_DOT)
 
@@ -574,12 +615,12 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(drawImageOp('ImStampLms', col3 - sw / 2 + 26, stampTop, sw, stampH, y))
   }
 
-  // ── rodapé ──
-  text(28, 566, 7.5, 'F1', `Carsai LMS · ${L.footer}`, '0.55 0.55 0.55')
+  // ── rodapé (v2.125: subiu 12pt — a banda capulana ocupa a margem inferior) ──
+  text(28, 554, 7.5, 'F1', `Carsai LMS · ${L.footer}`, '0.55 0.55 0.55')
   {
     const ft = 'Carsai Mozambique · CarsaiDev'
     const fw = helvWidth(wa(ft), 8, true)
-    text(W - 28 - fw, 566, 8, 'F2', ft, DARK)
+    text(W - 28 - fw, 554, 8, 'F2', ft, DARK)
   }
 
   // ── montagem ──

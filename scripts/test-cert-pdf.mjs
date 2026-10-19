@@ -96,19 +96,33 @@ check(/343\.28 Tm \(concluiu com aproveitamento o curso\)/.test(content), 'frase
 check(/295\.28 540 34 re f/.test(content), 'caixa do curso desceu para a posição v2.102 (y=295.28)')
 // v2.104: fórmula de encerramento formal (topo 350 → y=245.28)
 check(/245\.28 Tm \(E, para constar aos devidos fins/.test(content), 'v2.104: fórmula de encerramento formal (y=245.28)')
-// v2.104: FUNDO RICO — pontos + guilhoché + medalhões dinâmicos
+// v2.104: FUNDO RICO — pontos + medalhões dinâmicos + v2.125 ARTE CAPULANA
 check((content.match(/0\.953 0\.922 0\.882 rg/g) || []).length >= 150, `v2.104: grelha de pontos do fundo (${(content.match(/0\.953 0\.922 0\.882 rg/g) || []).length} pontos ≥ 150)`)
-check((content.match(/0\.962 0\.906 0\.843 RG/g) || []).length >= 6, 'v2.104: arcos guilhoché nas 2 laterais (≥6)')
 check(content.includes('297.00 197.28 m'), 'v2.104: medalhão ESQUERDO do ícone (cx=270, y=398)')
 check(content.includes('598.89 197.28 m'), 'v2.104: medalhão DIREITO do ícone (cx=W−270)')
-check((content.match(/0\.951 0\.843 0\.722 (RG|rg)/g) || []).length >= 10, 'v2.104: ícone vectorial da categoria presente (2×)')
-// v2.105: MAIS ícones MENORES espalhados + rabiscos (pedido do dono)
-check((content.match(/q 0\.5 0 0 0\.5 /g) || []).length === 2, 'v2.105: 2 medalhões pequenos com matriz de escala ½ (q 0.5 … cm ×2)')
-check(content.includes('57.00 289.64 m'), 'v2.105: medalhão pequeno ESQ. aninhado no guilhoché (cx=44, meio)')
-check(content.includes('810.89 289.64 m'), 'v2.105: medalhão pequeno DIR. aninhado no guilhoché (cx=W−44)')
-check(content.includes('58.00 410.28 m') && content.includes('783.89 410.28 m'), 'v2.105: estrelinhas espelhadas em cima (topo 190)')
-check(content.includes('58.00 168.28 m') && content.includes('783.89 168.28 m'), 'v2.105: estrelinhas espelhadas em baixo (topo 432)')
-check(content.includes('76.00 391.68 m') && content.includes('765.89 391.68 m'), 'v2.105: losangos espelhados (topo 206)')
+check((content.match(/0\.945 0\.643 0\.373 (RG|rg)/g) || []).length >= 10, 'v2.104/2.125: ícone vectorial da categoria (tom laranja-suave) presente (2×)')
+// v2.125: ARTE CAPULANA — bandas de peixes/flores PREENCHIDOS, sol-nascente,
+// colunas de losangos e insignia dos medalhões (fim dos traços finos)
+check((content.match(/0\.678 0\.196 0\.118 rg/g) || []).length >= 6, `v2.125: peixes TERRACOTA na banda capulana (${(content.match(/0\.678 0\.196 0\.118 rg/g) || []).length} ≥ 6)`)
+check((content.match(/0\.918 0\.345 0\.047 rg/g) || []).length >= 40, `v2.125: raios do SOL-NASCENTE + motivos laranja preenchidos (${(content.match(/0\.918 0\.345 0\.047 rg/g) || []).length} ≥ 40)`)
+check((content.match(/0\.996 0\.984 0\.957 rg/g) || []).length >= 20, `v2.125: olhos/corações CREME nos desenhos (${(content.match(/0\.996 0\.984 0\.957 rg/g) || []).length} ≥ 20)`)
+check(content.includes('270.00 227.28 m'), 'v2.125: INSIGNIA creme dos medalhões (disco r=30 em cx=270)')
+check(content.includes('0.788 0.588 0.180 RG 1 w 34 34 773.89 527.28 re S'), 'v2.125: linha-limite dourada da banda capulana')
+// v2.125: INVARIANTE anti-raios — nenhum ponto de Bézier fora da página
+{
+  let offPage = 0
+  for (const seg of content.match(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) c/g) || []) {
+    const ns = seg.slice(0, -2).trim().split(/\s+/).map(Number)
+    for (let i = 0; i < 6; i += 2) {
+      if (ns[i] < -0.5 || ns[i] > 842.4 || ns[i + 1] < -0.5 || ns[i + 1] > 595.8) offPage++
+    }
+  }
+  check(offPage === 0, `v2.125: SEM pontos de Bézier fora da página (bug antigo dos raios diagonais — ${offPage} off-page)`)
+}
+// v2.105: rabiscos espalhados (posições v2.125 — afastados das flores da coluna)
+check(content.includes('80.00 410.28 m') && content.includes('761.89 410.28 m'), 'v2.105: estrelinhas espelhadas em cima (topo 190)')
+check(content.includes('80.00 168.28 m') && content.includes('761.89 168.28 m'), 'v2.105: estrelinhas espelhadas em baixo (topo 432)')
+check(content.includes('96.00 391.68 m') && content.includes('745.89 391.68 m'), 'v2.105: losangos espelhados (topo 206)')
 check(content.includes('140.00 546.28 m') && content.includes('701.89 546.28 m'), 'v2.105: losangos do topo junto à moldura (topo 52)')
 check(content.includes('116.00 146.68 m'), 'v2.105: estrelinha pequena junto às assinaturas (topo 452)')
 check(content.includes('(Formador)'), 'assinatura do FORMADOR (legenda)')
@@ -117,8 +131,8 @@ check(content.includes('(Diretor Geral · Carsai Mozambique)'), 'v2.103: coluna 
 check(content.includes('(Diretor Geral · Carsai LMS)'), 'v2.103: coluna Carsai LMS (fallback do CEO)')
 check((content.match(/\(Carimo S\. Mpinda\)/g) || []).length === 2, 'v2.103: CEO assina as DUAS colunas de direcão (2×)')
 check(content.includes('0.945 0.643 0.373 RG 0.8 w 88 ' + (595.28 - 470).toFixed(2)), 'v2.103: divisor da secção de assinaturas (y=125.28)')
-check((content.match(/1\.4 w 1 J 1 j/g) || []).length >= 4, 'v2.103: SETAS (chevrons) nos 4 cantos')
-check((content.match(/ h f/g) || []).length >= 5, 'v2.103: losangos preenchidos nos 4 cantos (+ roseta do selo)')
+check((content.match(/ h f/g) || []).length >= 20, 'v2.125: formas preenchidas da capulana (peixes/flores/losangos/sol)')
+check((content.match(/0\.788 0\.588 0\.180 rg/g) || []).length >= 8, 'v2.125: losangos/flores DOURADOS preenchidos nas colunas e bandas')
 // v2.103: SELO minúsculo no canto superior direito (era 258/H-405 r33)
 check(!content.includes('292.98 190.28 m'), 'v2.103: SELO antigo da banda EXTINTO')
 check(content.includes('794.85 471.28 m'), 'v2.103: SELO minúsculo no canto superior direito (r=16)')
@@ -154,6 +168,8 @@ check(contentSub.includes('(Excel do Zero ao Avançado)'), 'v2.116: título do c
 check(!contentSub.includes('carsailms.vercel.app/verify'), 'v2.116: segundo PDF também sem URL no papel')
 check(!/rg 20 /.test(content), 'sem rect da banda antiga (x=20 largura W-40)')
 check(content.includes('540 34 re f'), 'curso em caixa destacada (540×34)')
+// v2.125: rodapé subiu 12pt (banda capulana ocupa a margem inferior)
+check(content.includes('41.28 Tm (Carsai LMS'), 'v2.125: rodapé acima da banda capulana (y=41.28)')
 // v2.101: SELO vectorial — roseta serrilhada (96 segmentos 'l') + visto (1 J 1 j)
 check(content.includes('1 J 1 j'), 'SELO: visto central de traço redondo (1 J 1 j)')
 const sealSegs = (content.match(/\d+\.\d+ \d+\.\d+ l /g) || []).length
@@ -235,7 +251,7 @@ const bufCat = Buffer.from(urlCat.slice(urlCat.indexOf(',') + 1), 'base64')
 const pdfCat = bufCat.toString('latin1')
 const streamsCat = [...pdfCat.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 const contentCat = streamsCat.filter((s) => s.includes(' Tj')).pop() || ''
-check((contentCat.match(/0\.951 0\.843 0\.722 RG 1\.2 w (259\.00|560\.89)/g) || []).length === 2, 'v2.104: motivo CÓDIGO (< / >) nos 2 medalhões (categoria «Programação» — esq. 259.00/dir. 560.89)')
+check((contentCat.match(/0\.945 0\.643 0\.373 RG 1\.2 w (259\.00|560\.89)/g) || []).length === 2, 'v2.104/2.125: motivo CÓDIGO (< / >) nos 2 medalhões (categoria «Programação» — esq. 259.00/dir. 560.89)')
 
 // pypdf: páginas + texto principal extraível
 try {
