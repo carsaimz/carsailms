@@ -482,7 +482,9 @@ function PasswordTool() {
           <Button size="icon" variant="outline" onClick={copy} aria-label={t('tl.pwCopy')} data-testid="pw-copy">
             {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
           </Button>
-          <Button size="icon" variant="outline" onClick={gen} aria-label={t('tl.pwRegen')} data-testid="pw-regen">
+          {/* v2.123: o botão gerava uma senha nova e DEITAVA FORA (gen só devolve —
+              falta o setPw) — «o gerador de senha não funciona, não muda nada» */}
+          <Button size="icon" variant="outline" onClick={() => setPw(gen())} aria-label={t('tl.pwRegen')} data-testid="pw-regen">
             <RefreshCw className="w-4 h-4" />
           </Button>
         </div>

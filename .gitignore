@@ -92,3 +92,4 @@ scripts/.qa-*
 # Task 148: workspace temporário do hub de releases
 scripts/hub-work/
 scripts/tmp-secret/
+worklog.md

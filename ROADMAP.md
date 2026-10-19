@@ -17,6 +17,10 @@
 
 ## ✅ Completed
 
+### v2.123.0 — 2026-10-19
+- **Feito** — ferramenta de BD: orientação do SESSION POOLER (e fallback automático à Management API) quando o host directo só-IPv6 não responde; botão «Copiar SQL do exec_sql» como bootstrap sem ligação postgres; pesquisa em colunas jsonb por varredura (fim do erro `jsonb ~~* unknown`); gerador de palavras-passe volta a gerar; README (EN+PT) reescrito para visitantes e changelogs factuais; log de trabalho interno fora do repositório.
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.122.0 — 2026-10-19
 - **Feito** — página de download com botão «Voltar ao início» (RTL-aware) + link home no rodapé e logo transparente novo (`/brand/logo.png`); micro-animações nos primitivos (botões levantam/encolhem, cartões elevam com sombra, inputs acendem o contorno — tudo com `prefers-reduced-motion`); moldura do certificado repaginada: moldura TRIPLA com anel dourado pontilhado, rosetas de canto, setas duplas e losangos nos meios das margens (PDF + cartão HTML em paridade).
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
@@ -30,7 +34,7 @@
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
 
 ### v2.119.0 — 2026-10-18
-- **Feito** — revogar matrícula (admin/formador-dono) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
+- **Feito** — revogar matrícula (admin/formador do curso) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
 
 ### v2.118.0 — 2026-10-17
@@ -86,7 +90,7 @@
 - **Próximo** — variações de motivo por sub-categoria no certificado.
 
 ### v2.110.0 — 2026-10-08
-- **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android do dono reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
+- **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
 - **Próximo** — variações de motivo por sub-categoria no certificado.
 
 ### v2.109.0 — 2026-10-08

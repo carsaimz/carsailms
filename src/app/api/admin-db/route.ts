@@ -12,7 +12,7 @@ import { cookies } from 'next/headers'
 import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
-import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
+import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -177,6 +177,32 @@ async function columnsOf(admin: NonNullable<ReturnType<typeof getAdminClient>>, 
   return row ? Object.keys(row) : []
 }
 
+/** v2.123: tipos REAIS das colunas via OpenAPI do PostgREST (cache 10 min).
+ *  A amostra antiga confundia jsonb com texto — um valor escalar JSON volta como
+ *  string em JS e o ilike rebentava com «operator does not exist: jsonb ~~* unknown». */
+const colTypesCache = new Map<string, { t: number; types: Record<string, string> }>()
+async function columnTypesOf(table: string): Promise<Record<string, string>> {
+  const hit = colTypesCache.get(table)
+  if (hit && Date.now() - hit.t < 10 * 60_000) return hit.types
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!SUPABASE_URL || !svc) return hit?.types || {}
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+      headers: { apikey: svc, Authorization: `Bearer ${svc}` },
+      cache: 'no-store',
+    })
+    if (!r.ok) return hit?.types || {}
+    const spec = (await r.json()) as { definitions?: Record<string, { properties?: Record<string, { format?: string }> }> }
+    const props = spec.definitions?.[table]?.properties || {}
+    const types: Record<string, string> = {}
+    for (const [k, v] of Object.entries(props)) types[k] = String(v.format || '')
+    colTypesCache.set(table, { t: Date.now(), types })
+    return types
+  } catch {
+    return hit?.types || {}
+  }
+}
+
 type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
 
 /** v2.26: executa instruções via ligação postgres directa (db_url do pedido ou
@@ -184,7 +210,7 @@ type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; coun
  *  na base de dados (schema não re-importado). Devolve null sem fonte configurada.
  *  v2.121: a connection string passa por normalizePostgresUrl — senhas com #, @,
  *  espaços etc. já não partem o parser de URL do pg («DB_ERROR: Invalid URL»). */
-async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: SqlResult[] } | null> {
+async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: SqlResult[] } | { connectError: string } | null> {
   const cs = normalizePostgresUrl(String(dbUrl || process.env.SUPABASE_DB_URL || '').trim())
   if (!cs) return null
   try {
@@ -212,8 +238,10 @@ async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: 
     }
     await client.end()
     return { results }
-  } catch {
-    return null
+  } catch (e) {
+    // v2.123: a falha de LIGAÇÃO deixa de ser engolida — o editor SQL mostrava
+    // «SQL_MISSING_FN» (enganoso) quando na verdade o host nem sequer respondeu
+    return { connectError: e instanceof Error ? e.message : String(e) }
   }
 }
 
@@ -321,31 +349,58 @@ async function handle(req: NextRequest) {
 
       let cols = await columnsOf(admin, T)
       let q = admin.from(T).select('*', { count: 'exact' })
+      // v2.123: tipos reais (OpenAPI) — texto suporta ilike; jsonb NÃO (varre em JS)
+      const types = await columnTypesOf(T)
+      const TEXTY = new Set(['character varying', 'text', 'character'])
+      const textCols = Object.keys(types).filter((c) => !c.endsWith('_base64') && TEXTY.has(types[c]))
+      const hasJsonb = Object.values(types).some((f) => f === 'jsonb' || f === 'json')
+      // varredura em memória: jsonb não suporta ilike no PostgREST — cobre texto E jsonb
+      const scanSearch = async (): Promise<NextResponse> => {
+        const scan = await admin.from(T).select('*').order(cfg.pk, { ascending: false }).limit(2000)
+        const needle = search.toLowerCase()
+        const all = ((scan.data || []) as Row[]).filter((r) =>
+          Object.values(r).some((v) => v != null && JSON.stringify(v).toLowerCase().includes(needle))
+        )
+        const outCols = cols.length ? cols : (all.length ? Object.keys(all[0] as Row) : [])
+        const nScanned = ((scan.data || []) as Row[]).length
+        return NextResponse.json({ data: { rows: all.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE), count: all.length, columns: outCols, page, page_size: PAGE_SIZE, ...(nScanned >= 2000 ? { scanned: nScanned } : {}) } })
+      }
       if (search) {
-        // pesquisa apenas em colunas de texto curtas (evita ilike em uuid/binário)
-        const sample = await admin.from(T).select('*').limit(20)
-        const rows = (sample.data || []) as Row[]
-        if (rows.length) {
-          const allCols = Object.keys(rows[0] as Row)
-          const uuidish = /^[0-9a-f]{8}-[0-9a-f]{4}/i
-          const searchable = allCols.filter((c) => {
-            if (c.endsWith('_base64')) return false
-            const val = rows.find((r) => r[c] !== null && r[c] !== undefined)?.[c]
-            if (typeof val !== 'string') return false
-            if (uuidish.test(val)) return false
-            return val.length <= 500
-          })
-          if (searchable.length) {
-            q = q.or(searchable.map((c) => `${c}.ilike.%${search.replace(/[,()%]/g, '')}%`).join(','))
-          } else {
-            return NextResponse.json({ data: { rows: [], count: 0, columns: cols, page, page_size: PAGE_SIZE } })
+        const safe = search.replace(/[,()%]/g, '')
+        if (Object.keys(types).length) {
+          if (hasJsonb) return await scanSearch()
+          if (!textCols.length) return NextResponse.json({ data: { rows: [], count: 0, columns: cols, page, page_size: PAGE_SIZE } })
+          q = q.or(textCols.map((c) => `${c}.ilike.%${safe}%`).join(','))
+        } else {
+          // OpenAPI indisponível → heurística por amostra (só colunas de texto curtas)
+          const sample = await admin.from(T).select('*').limit(20)
+          const rows = (sample.data || []) as Row[]
+          if (rows.length) {
+            const allCols = Object.keys(rows[0] as Row)
+            const uuidish = /^[0-9a-f]{8}-[0-9a-f]{4}/i
+            const searchable = allCols.filter((c) => {
+              if (c.endsWith('_base64')) return false
+              const val = rows.find((r) => r[c] !== null && r[c] !== undefined)?.[c]
+              if (typeof val !== 'string') return false
+              if (uuidish.test(val)) return false
+              return val.length <= 500
+            })
+            if (searchable.length) {
+              q = q.or(searchable.map((c) => `${c}.ilike.%${safe}%`).join(','))
+            } else {
+              return NextResponse.json({ data: { rows: [], count: 0, columns: cols, page, page_size: PAGE_SIZE } })
+            }
           }
         }
         if (!cols.length) cols = await columnsOf(admin, T)
       }
       q = q.order(cfg.pk, { ascending: false }).range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)
       const { data, count, error } = await q
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      if (error) {
+        // v2.123: rede de segurança — se o ilike ainda topar um tipo exótico, refaz por varredura
+        if (/~~\*|jsonb/i.test(String(error.message))) return await scanSearch()
+        return NextResponse.json({ error: error.message }, { status: 400 })
+      }
       return NextResponse.json({ data: { rows: (data || []) as Row[], count: count ?? 0, columns: cols, page, page_size: PAGE_SIZE } })
     }
 
@@ -449,11 +504,17 @@ async function handle(req: NextRequest) {
           if (code === 'PGRST202' || msg.includes('exec_sql')) {
             // v2.26: exec_sql ainda não existe → tenta a ligação postgres directa
             const fb = await runSqlViaPg(list, body.db_url)
-            if (fb) {
+            if (fb && 'results' in fb) {
               await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões) via pg: ${raw.replace(/\s+/g, ' ').slice(0, 140)}`)
               return NextResponse.json({ data: { results: fb.results, total: stmts.length, capped, via: 'pg' } })
             }
-            results.push({ index: idx, sql: s, error: 'SQL_MISSING_FN' })
+            if (fb && 'connectError' in fb) {
+              // v2.123: a ligação postgres falhou (ex.: host directo só-IPv6) —
+              // o UI mostra a orientação do session pooler em vez de «Missing_fn»
+              results.push({ index: idx, sql: s, error: `SQL_PG_FAIL:${fb.connectError.slice(0, 200)}` })
+            } else {
+              results.push({ index: idx, sql: s, error: 'SQL_MISSING_FN' })
+            }
           } else {
             results.push({ index: idx, sql: s, error: msg })
           }
@@ -590,6 +651,20 @@ async function handle(req: NextRequest) {
             } catch { execSqlOk = null }
             await logActivity(user.id, user.full_name, 'db.schema_applied', `schema reaplicado por instruções (${viaBody ? 'db_url do pedido' : 'env'}; fonte ${src.origin} ${src.version || '?'}): ${rep.applied} ok, ${rep.skipped} já existiam, ${rep.failed} falharam, exec_sql ${execSqlOk === null ? '?' : execSqlOk ? 'criado' : 'AUSENTE'}`)
             return NextResponse.json({ data: { ok: rep.failed === 0, via: viaBody ? 'db_url' : 'env', statements: statements.length, exec_sql_ok: execSqlOk, ...repoMeta, ...rep } })
+          } catch (err) {
+            // v2.123: o host DIRECTO do Supabase (db.<ref>.supabase.co) é apenas IPv6
+            // em projectos sem add-on IPv4 — a Vercel só resolve IPv4 → «getaddrinfo
+            // ENOTFOUND». Sem Management API configurada, devolve a orientação do
+            // session pooler em vez de um DB_ERROR crú; com ela, segue para o caminho mgmt.
+            const msg = err instanceof Error ? err.message : String(err)
+            if (!(viaMgmt && ref)) {
+              if (pgDirectHostIssue(msg)) {
+                return NextResponse.json({ error: `PG_POOLER_NEEDED:${msg.slice(0, 200)}`, ...repoMeta }, { status: 502 })
+              }
+              return NextResponse.json({ error: `DB_ERROR: ${msg.slice(0, 220)}`, ...repoMeta }, { status: 500 })
+            }
+            // a ligação pg falhou ANTES de aplicar qualquer instrução (connect é o
+            // 1.º passo) — o schema ainda não foi tocado; a Management API assume
           } finally { await client.end().catch(() => {}) }
         }
         if (viaMgmt && ref) {

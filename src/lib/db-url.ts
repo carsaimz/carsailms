@@ -68,3 +68,17 @@ export function pgSslFor(cs: string): false | { rejectUnauthorized: false } {
     ? false
     : { rejectUnauthorized: false }
 }
+
+/**
+ * v2.123: detecta falha de ligação ao host DIRECTO do Supabase (db.<ref>.supabase.co).
+ * As ligações directas são apenas IPv6 em projectos sem o add-on IPv4 — e o Node em
+ * serverless (Vercel) só resolve IPv4 → «getaddrinfo ENOTFOUND db.xxx.supabase.co».
+ * Nesses casos a saída é a connection string do SESSION POOLER (aws-0-<região>.
+ * pooler.supabase.com:5432, utilizador postgres.<ref>) ou a Management API.
+ * Devolve 'POOLER' quando a mensagem aponta para esse cenário, null caso contrário.
+ */
+export function pgDirectHostIssue(msg: string): 'POOLER' | null {
+  const m = /getaddrinfo\s+\S+\s+([a-z0-9.-]+)/i.exec(String(msg || ''))
+  if (m && /^db\.[a-z0-9]{10,}\.supabase\.co$/i.test(m[1])) return 'POOLER'
+  return null
+}

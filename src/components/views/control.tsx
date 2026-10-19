@@ -5,6 +5,7 @@ import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
   ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play, Wrench,
+  Copy, Check,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -43,11 +44,82 @@ interface AnalyticsData {
 interface DbTable { name: string; count: number; readonly: boolean; pk: string }
 interface BrowseData {
   rows: Record<string, unknown>[]; count: number; columns: string[]
-  page: number; page_size: number
+  page: number; page_size: number; scanned?: number
 }
 
 const PIE_COLORS = ['#f97316', '#8b5cf6', '#e11d48', '#10b981', '#f59e0b', '#3b82f6']
 const BASE64_HINT = '_base64'
+
+// v2.123: SQL de criação do RPC exec_sql — cópia EXACTA do bloco do
+// supabase/schema.sql (mantém em sincronia se o schema mudar). Serve de
+// BOOTSTRAP quando a ligação postgres falha (host directo só-IPv6): basta
+// colar no SQL Editor do painel do Supabase.
+const EXEC_SQL_SNIPPET = `create or replace function public.exec_sql(query text, max_rows int default 500)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  q text := btrim(coalesce(query, ''));
+  cur refcursor;
+  rec record;
+  rows jsonb := '[]'::jsonb;
+  n int := 0;
+  lim int := greatest(coalesce(max_rows, 500), 1);
+  first_word text;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') not in ('service_role', 'postgres') then
+    raise exception 'exec_sql: apenas o serviço pode executar SQL (usa a chave de serviço)';
+  end if;
+  if q = '' then
+    raise exception 'exec_sql: consulta vazia';
+  end if;
+  first_word := q;
+  loop
+    first_word := ltrim(first_word);
+    exit when first_word = '';
+    if left(first_word, 2) = '--' then
+      if strpos(first_word, chr(10)) = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, chr(10)) + 1); end if;
+    elsif left(first_word, 2) = '/*' then
+      if strpos(first_word, '*/') = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, '*/') + 2); end if;
+    else
+      exit;
+    end if;
+  end loop;
+  first_word := lower(split_part(coalesce(first_word, ' '), ' ', 1));
+  if first_word in ('select', 'with', 'table', 'values', 'show') then
+    open cur for execute q;
+    loop
+      fetch cur into rec;
+      exit when not found;
+      rows := rows || to_jsonb(rec);
+      n := n + 1;
+      exit when n >= lim;
+    end loop;
+    close cur;
+    return jsonb_build_object('kind', 'select', 'rows', rows, 'count', n, 'truncated', (n >= lim));
+  else
+    execute q;
+    return jsonb_build_object('kind', 'exec', 'ok', true);
+  end if;
+exception
+  when others then
+    begin
+      if cur%isopen then close cur; end if;
+    exception when others then null;
+    end;
+    raise;
+end;
+$$;
+
+revoke all on function public.exec_sql(text, integer) from public;
+revoke all on function public.exec_sql(text, integer) from anon;
+revoke all on function public.exec_sql(text, integer) from authenticated;
+grant execute on function public.exec_sql(text, integer) to service_role;`
+const copyExecSql = async (): Promise<boolean> => {
+  try { await navigator.clipboard.writeText(EXEC_SQL_SNIPPET); return true } catch { return false }
+}
 
 // v2.87.1: nota discreta mostrada pelo ChartGuard quando um gráfico falha no dispositivo
 function ChartFallback({ msg, hint }: { msg: string; hint?: string }) {
@@ -471,6 +543,8 @@ export function DatabaseAdmin() {
   const [repBusy, setRepBusy] = useState(false)
   const [repUrl, setRepUrl] = useState('')
   const [repMsg, setRepMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // v2.123: feedback do botão «Copiar SQL do exec_sql»
+  const [execCopied, setExecCopied] = useState(false)
   // v2.63: estado do schema — fonte/versão que o "Reparar schema" vai aplicar
   type SchemaInfo = { bundled_version?: string | null; apply_source?: string; apply_version?: string | null; apply_bytes?: number; repo_status?: number | null; repo_error?: string | null; github_token_set?: boolean }
   const [schemaInfo, setSchemaInfo] = useState<SchemaInfo | null>(null)
@@ -515,7 +589,12 @@ export function DatabaseAdmin() {
       loadTables()
     } catch (e) {
       const m = e instanceof Error ? e.message : t('c.error')
-      setRepMsg({ ok: false, text: m === 'NO_DB_SOURCE' ? t('db.repairNeed') : m })
+      // v2.123: host directo do Supabase não responde por IPv4 → orientação do session pooler
+      if (m.startsWith('PG_POOLER_NEEDED:')) {
+        setRepMsg({ ok: false, text: `${t('db.repairPooler')} (${m.slice('PG_POOLER_NEEDED:'.length)})` })
+      } else {
+        setRepMsg({ ok: false, text: m === 'NO_DB_SOURCE' ? t('db.repairNeed') : m })
+      }
     } finally { setRepBusy(false) }
   }
 
@@ -697,6 +776,24 @@ export function DatabaseAdmin() {
             </Button>
           </div>
           <p className="text-[11px] text-muted-foreground">{t('db.repairHint')}</p>
+          {/* v2.123: bootstrap SEM ligação postgres — copia o SQL do exec_sql para o SQL Editor do painel */}
+          <div className="flex flex-wrap items-center gap-2 -mt-1">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-[11px]"
+              data-testid="db-execsql-copy"
+              onClick={async () => {
+                const ok = await copyExecSql()
+                setExecCopied(ok)
+                if (ok) setTimeout(() => setExecCopied(false), 2000)
+              }}
+            >
+              {execCopied ? <Check className="w-3 h-3 mr-1 text-emerald-600" /> : <Copy className="w-3 h-3 mr-1" />}
+              {t('db.execSqlCopy')}
+            </Button>
+            <span className="text-[11px] text-muted-foreground">{t('db.execSqlHint')}</span>
+          </div>
           {schemaInfo && (
             <p className="text-[11px] flex flex-wrap items-center gap-1.5" data-testid="db-repair-info">
               <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-mono">
@@ -771,6 +868,7 @@ export function DatabaseAdmin() {
                       <span className="text-rose-600 font-medium text-[11px]">
                         {r.error === 'SQL_MISSING_FN' ? t('db.sqlMissingFn')
                           : r.error === 'SQL_NO_SERVICE_ROLE' ? t('db.sqlNoServiceRole')
+                          : r.error.startsWith('SQL_PG_FAIL:') ? t('db.sqlPgFail')
                           : r.error}
                       </span>
                     ) : r.kind === 'select' ? (
@@ -779,9 +877,17 @@ export function DatabaseAdmin() {
                       <span className="text-emerald-600 font-medium">{t('db.sqlOk')}</span>
                     )}
                     {r.error === 'SQL_MISSING_FN' && (
-                      <button type="button" className="text-[11px] font-semibold text-amber-600 underline" onClick={() => document.querySelector('[data-testid="admin-repair-schema"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
-                        {t('db.repairGo')}
-                      </button>
+                      <>
+                        <button type="button" className="text-[11px] font-semibold text-amber-600 underline" onClick={() => document.querySelector('[data-testid="admin-repair-schema"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+                          {t('db.repairGo')}
+                        </button>
+                        <button type="button" className="text-[11px] font-semibold text-amber-600 underline" onClick={() => { copyExecSql().then((ok) => toast.success(ok ? t('db.execSqlCopy') : t('c.error'))) }}>
+                          {t('db.execSqlCopy')}
+                        </button>
+                      </>
+                    )}
+                    {r.error?.startsWith('SQL_PG_FAIL:') && (
+                      <span className="text-[10px] text-muted-foreground font-mono truncate max-w-64" title={r.error}>{r.error.slice('SQL_PG_FAIL:'.length, 90)}</span>
                     )}
                     <span className="ml-auto font-mono text-[10px] text-muted-foreground truncate hidden sm:block max-w-72">{r.sql.replace(/\s+/g, ' ').slice(0, 90)}</span>
                   </div>
@@ -890,6 +996,9 @@ export function DatabaseAdmin() {
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
                   <span className="text-muted-foreground">{t('db.page')} {browse.page + 1} {t('db.of')} {totalPages}</span>
+                  {browse.scanned != null && (
+                    <span className="text-[11px] text-amber-600" data-testid="db-scan-note">{t('db.scanNote').replace('{n}', String(browse.scanned))}</span>
+                  )}
                   <div className="flex items-center gap-2 flex-wrap">
                     <Button size="sm" variant="outline" disabled={page === 0}
                       onClick={() => { const p = page - 1; setPage(p); loadBrowse(sel, p, applied) }}>

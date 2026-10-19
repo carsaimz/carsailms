@@ -75,7 +75,7 @@ da Web Push* (só é necessária para notificações push no navegador/PWA).
 
 ## Novidade v2.95 — chaves na base de dados (sem redeploy)
 
-O dono pediu: «VAPID e outras coisas vamos botar via banco de dados». Feito:
+Decisão: VAPID e outros valores ficam guardados na base de dados. Feito:
 
 1. **Onde colar agora:** Admin → Definições → separador Discord/Firebase →
    secção Firebase. São 6 campos (`fb_apikey`, `fb_project_id`, `fb_sender_id`,
@@ -103,8 +103,8 @@ O dono pediu: «VAPID e outras coisas vamos botar via banco de dados». Feito:
    `cap-android-patch.mjs` copia-o para o build e liga o plugin Gradle
    `google-services` 4.4.2 quando o `applicationId` coincide — FCM nativo
    plug-and-play num futuro @capacitor-firebase/messaging.
-6. **Login social = Supabase third-party OAuth** (decisão do dono: «só quando
-   activados»). Não há nada para configurar no Carsai: activa o provedor na
+6. **Login social = Supabase third-party OAuth** (só quando
+   activados). Não há nada para configurar no Carsai: activa o provedor na
    consola **Supabase** (Authentication → Providers) e o botão aparece sozinho
    na página de autenticação (Google, GitHub, Facebook, Apple, Microsoft,
    Discord, LinkedIn, GitLab, Bitbucket, Keycloak, X, Spotify, Twitch, WorkOS,

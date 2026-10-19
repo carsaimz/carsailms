@@ -12,6 +12,10 @@
 
 ## ✅ Concluído / Completed
 
+### v2.123.0 — 2026-10-19
+- **Feito** — ferramenta de BD: orientação do SESSION POOLER (e fallback automático à Management API) quando o host directo só-IPv6 não responde; botão «Copiar SQL do exec_sql» como bootstrap sem ligação postgres; pesquisa em colunas jsonb por varredura (fim do erro `jsonb ~~* unknown`); gerador de palavras-passe volta a gerar; README (EN+PT) reescrito para visitantes e changelogs factuais; log de trabalho interno fora do repositório.
+- **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
+
 ### v2.122.0 — 2026-10-19
 - **Feito** — página de download com botão «Voltar ao início» (RTL-aware) + link home no rodapé e logo transparente novo (`/brand/logo.png`); micro-animações nos primitivos (botões levantam/encolhem, cartões elevam com sombra, inputs acendem o contorno — tudo com `prefers-reduced-motion`); moldura do certificado repaginada: moldura TRIPLA com anel dourado pontilhado, rosetas de canto, setas duplas e losangos nos meios das margens (PDF + cartão HTML em paridade).
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
@@ -25,7 +29,7 @@
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
 
 ### v2.119.0 — 2026-10-18
-- **Feito** — revogar matrícula (admin/formador-dono) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
+- **Feito** — revogar matrícula (admin/formador do curso) com limpeza TOTAL do progresso do aluno no curso (dúvidas, anotações, testes, trabalhos, certificado — tudo); ícones oficiais Android/Windows/Tux com cores de marca na página de download; responsividade global (overflow, badges, botões, selects, cards, dialogs, janelas de ads).
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
 
 ### v2.118.0 — 2026-10-17
@@ -81,7 +85,7 @@
 - **Próximo** — variações de motivo por sub-categoria no certificado.
 
 ### v2.110.0 — 2026-10-08
-- **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android do dono reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
+- **Feito** — página de descarga com botões categorizados Android/Windows/Linux (release apenas no Android; auto-descarga pelo sistema do visitante; ×8 idiomas); build release do Android assinado de facto (CARSAI_SIGNING + cp robusto — fim do «cp: cannot stat»); Windows (Setup.exe) e Linux (AppImage) publicados na plataforma a cada push (partes base64 ×kind) e expostos em /api/app-version; animações SEMPRE visíveis (guards reduced-motion removidos — o Android reportava reduce) + novas entradas/saídas: surgir, pular, girar e máquina de escrever (escrever/apagar) no texto destacado com fonte a mudar a cada ⅓ s na pausa.
 - **Próximo** — variações de motivo por sub-categoria no certificado.
 
 ### v2.109.0 — 2026-10-08
@@ -106,7 +110,7 @@
 
 ### v2.104.0 — 2026-10-07
 
-**Certificado nível 2 + a 1.ª funcionalidade SÓ na app** — o dono: «Ficou ANIMAL, gostei».
+**Certificado nível 2 + a 1.ª funcionalidade SÓ na app**.
 
 - Fundo rico: pontos suaves + guilhoché lateral + 2 medalhões com o ÍCONE DINÂMICO da categoria (código/megafone/maleta/paleta/monitor; trilha = rota; genérico = louros) — `certMotifFor` partilhado PDF↔HTML, tons claros que nunca atrapalham.
 - Textos formais: «Certificamos que … concluiu com aproveitamento o curso …» + fórmula de encerramento «E, para constar aos devidos fins, se lavrou o presente certificado.» (doc-labels ×6, i18n ×8).
@@ -116,10 +120,10 @@
 - i18n: +pc.printClosing ×8, +st.up* ×7 ×8, conectores formais — auditoria 2.683 usadas, 0 em falta. Sem schema novo.
 
 ### v2.103.0 — 2026-10-06
-- Lançado: emissor da factura fixo em «Carsai LMS» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens do dono (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
+- Lançado: emissor da factura fixo em «Carsai LMS» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens oficiais (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
 - Por baixo do capô: stamps-v2103.py (texto em arco, aros, normalização de alfa), varredura i18n completa das chaves dinâmicas (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + fallback humanizado nos badges (auditoria 0 em falta), testes alargados (coordenadas do selo, chevrons, 3 legendas, emissor da factura)
 ### v2.102.0 — 2026-10-06
-- Lançado: o certificado lê-se como UMA frase — «Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]» (redacção do dono); corpo antigo de duas linhas e «Concede-se a» removidos; a mesma estrutura de frase no cartão HTML de reserva e nos 6 idiomas de documento (ordem alemã respeitada no DE)
+- Lançado: o certificado lê-se como UMA frase — «Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]»; corpo antigo de duas linhas e «Concede-se a» removidos; a mesma estrutura de frase no cartão HTML de reserva e nos 6 idiomas de documento (ordem alemã respeitada no DE)
 - Por baixo do capô: doc-labels certifiesThat/completedCourse/completedPath (×6), caixa do curso desceu 24 pt, i18n 3 chaves ×8 + 3 chaves mortas removidas ×8 (auditoria 0 em falta), teste do PDF alargado com a frase e invariantes de posição
 ### v2.101.0 — 2026-10-06
 - Entregue: páginas do certificado/factura WYSIWYG (a página mostra o próprio PDF descarregado; imprimir = o mesmo ficheiro), certificado moderno (logo acima do nome, cantos em L, caixa do curso destacada, selo vectorial de autenticidade), descargas PEDEN O IDIOMA (6 idiomas de escrita latina, rótulos traduzidos, separador decimal por idioma), Discord reduzido a ANÚNCIOS PÚBLICOS
@@ -127,7 +131,7 @@
 - Por baixo do capô: doc-labels.ts com pacotes por idioma, selo vectorial sealOps/circlePath (Bézier pos-fixo), geometria da factura intacta (14 invariantes + variante EN), i18n 4 chaves ×8 + 2 valores actualizados (auditoria 0 em falta)
 ### v2.100.0 — 2026-10-06
 - Entregue: identidade da marca em todos os documentos (nome + logo em vez de URL), assinaturas do certificado (formador + direção) com fonte manuscrita, carimbo transparente da plataforma, marca d'água P&B, baixar PDF do certificado directamente com o serial no nome (A4 paisagem, QR vectorial)
-- Instruções de autenticação com URL removidas dos documentos (o QR autentica); «Imprimir» mantido como secundário; botões empilhados pela regra do dono
+- Instruções de autenticação com URL removidas dos documentos (o QR autentica); «Imprimir» mantido como secundário; botões empilhados por decisão de design
 - Por baixo do capô: núcleo PDF artesanal partilhado (assembler binário, JPEG directo, transparência /SMask, QR vectorial, TrueType embutido), assets da marca + subset manuscrito, i18n 3 chaves ×8 (auditoria 0 em falta)
 ### v2.99.0 — 2026-10-06
 - Facturas/pagamentos divididos por tipo (inscrição/certificado/premium) com filtro e selos
@@ -181,7 +185,7 @@
 - [x] Perfis sociais clicáveis em todo o lado (fórum, comentários do blog, reviews, Q&A, chat, grupos, amigos) via ProfileLink partilhado → /u/<username|id>
 - [x] Avatar do comentador corrigido nas postagens (comentários do blog + reviews mostram o avatar real)
 - [x] Toasts com offset de safe-area (nunca mais cortados pela barra de estado Android/iPhone)
-- [x] Firebase plug-and-play (SDK lazy + service worker FCM + painel de estado no admin + guias PT/EN) — chaves pendentes do dono
+- [x] Firebase plug-and-play (SDK lazy + service worker FCM + painel de estado no admin + guias PT/EN) — chaves pendentes de configuração
 
 ### v2.92.0 — 2026-10-04
 - [x] Texto rico no fórum com Quill 2 (campo de conteúdo do tópico): toolbar com títulos/listas/links/citação/código, renderização segura com DOMPurify, imagens coladas descartadas, pré-visualizações HTML→texto + espelho Discord, limite da API 8 000 → 20 000 (forum.bodyTooLong ×8)
@@ -200,7 +204,7 @@
 - [x] i18n: 61 chaves × 8 idiomas; Fórum na navegação do cabeçalho/rodapé/sidebar móvel
 
 ### v2.90.0 — 2026-10-03
-- [x] Moderação IA do Q&A — dúvidas sensíveis ocultadas com razão (mod_source/mod_reason), separador «Sinalizadas pela IA» no admin, botão do dono + reverter no cartão de dúvidas; fallback honesto sem IA
+- [x] Moderação IA do Q&A — dúvidas sensíveis ocultadas com razão (mod_source/mod_reason), separador «Sinalizadas pela IA» no admin, botão do autor da dúvida + reverter no cartão de dúvidas; fallback honesto sem IA
 - [x] Importação de programa com IA (PDF/DOCX/TXT/MD ou texto colado → rascunho com módulos/aulas) — /api/syllabus-import + extrator partilhado (DOCX via mammoth, também no RAG da base de conhecimento)
 - [x] i18n: 16 chaves × 8 idiomas para as duas funcionalidades
 - [ ] Legendas automáticas por IA para vídeos directos (precisa de provedor com transcrição)
@@ -305,13 +309,13 @@
 - [x] i18n: `sl.label`/`sl.ph`/`sl.hint` × 8 línguas (24 entradas); bump 2.77.0 (27700); sem schema novo
 
 ### v2.76.3 — Pesquisa removida das áreas autenticadas (2026-10-02)
-- [x] Botão de pesquisa (lupa/⌘K) removido do header das áreas logadas (pedido do dono); header fica com tema · idioma · notificações · perfil
+- [x] Botão de pesquisa (lupa/⌘K) removido do header das áreas logadas; header fica com tema · idioma · notificações · perfil
 - [x] Site público mantém a pesquisa intacta (offcanvas + CommandPalette `buttonless`); atalhos ⌘K e `/` continuam no site público
 - [x] bump 2.76.3 (27603); sem schema novo; sem i18n novo
 
 ### v2.76.2 — Botões empilham no telemóvel: notificações + app inteiro (2026-10-02)
 - [x] **Página de notificações**: no mobile, título em cima e botões um por linha (largura total) — «Só não lidas», «Apagar lidas», «Marcar todas como lidas»; a partir de `sm:` voltam à horizontal; modal de detalhes idem
-- [x] **App inteiro**: 46 fileiras de botões em 17 ficheiros com `flex-wrap` — cabem = lado a lado (exceção do dono); não cabem = passam para a linha de baixo; desktop intacto (detetor permanente scripts/find-button-rows.mjs)
+- [x] **App inteiro**: 46 fileiras de botões em 17 ficheiros com `flex-wrap` — cabem = lado a lado; não cabem = passam para a linha de baixo; desktop intacto (detetor permanente scripts/find-button-rows.mjs)
 - [x] Header `h-16` e fileiras só de ícones deliberamente intactos (h-16 cortaria conteúdo quebrado; ícones cabem sempre)
 - [x] bump 2.76.2 (27602); sem schema novo; sem i18n novo
 
@@ -323,7 +327,7 @@
 
 ### v2.76.0 — «Marcar como concluída» volta a funcionar + «–» do CarsaiBot fecha a janela (2026-10-01)
 - [x] **"duplicate key … lesson_progress_lesson_id_user_id_key" ao marcar concluída (em qualquer aula)**: o heartbeat cria a linha de progresso ao abrir a aula, mas o upsert do /api/data não tinha alvo de conflito (PostgREST usava a PK id → INSERT → violava o índice único (lesson_id,user_id)); agora conflige por (lesson_id,user_id) — UPSERT_CONFLICTS no servidor + body.conflict do cliente; re-concluir actualiza a linha sem erro e a gamificação mantém-se idempotente
-- [x] **«–» do chatbot agora FECHA a janela de vez (pedido do dono, igual ao X)**: minimizar removido — com a janela nunca arrastada a altura vinha da classe h-[28rem] e o «–» deixava uma casca vazia (parecia não funcionar)
+- [x] **«–» do chatbot agora FECHA a janela de vez (igual ao X)**: minimizar removido — com a janela nunca arrastada a altura vinha da classe h-[28rem] e o «–» deixava uma casca vazia (parecia não funcionar)
 - [x] bump 2.76.0 (27600); sem schema novo; sem chaves i18n novas
 
 ### v2.75.1 — Hotfix: janela do CarsaiBot não aparecia (fixed vs relative no Tailwind v4) (2026-10-01)
@@ -369,7 +373,7 @@
 - [x] bump 2.70.0 (27000); sem schema novo, sem chaves i18n novas
 
 ### v2.69 — Lote X (2.ª geração) completo: CSV de alunos por curso, pesquisa na documentação, dica de tutorial no painel, playbook do parceiro em PDF e AUDITORIA DE CHAVES i18n (2026-09-30)
-- [x] **Exportação de matrículas/progresso por curso (X-1)**: op nova `instructor_course_students` (só dono/admin) com aluno, e-mail, inscrição, progresso, conclusão, quizzes, melhor nota e certificado (serial); botão "CSV" por curso nos relatórios do formador
+- [x] **Exportação de matrículas/progresso por curso (X-1)**: op nova `instructor_course_students` (só autor do curso/admin) com aluno, e-mail, inscrição, progresso, conclusão, quizzes, melhor nota e certificado (serial); botão "CSV" por curso nos relatórios do formador
 - [x] **Pesquisa na documentação (X-2)**: hub /docs com pesquisa sem acentos em TODOS os títulos e corpos das 97 secções (idioma activo); resultados clicáveis rolam até à secção; âncoras `docs-sec-<guia>-<n>` com deep-link por hash
 - [x] **Widgets da documentação no painel (X-3)**: formador sem cursos vê o cartão de boas-vindas com atalho ao tutorial "Criar o seu primeiro curso" (aberto por âncora); dispensável (localStorage)
 - [x] **Sitemap dinâmico de cursos (X-4)**: já implementado desde v2.8/v2.21 — `/sitemap.xml` inclui cada curso publicado (`/c/<slug>` + `/course/<slug>`) com imagens e hreflang; item marcado como concluído nesta passagem
@@ -381,7 +385,7 @@
 - [x] **Duração da intersticial (W-1)**: o botão de fechar (e o fundo) só aparece no FIM da contagem — chip "Fechar em {n}s" com `aria-live`; duração por anúncio `ads.close_after` (predefinição 10 s, 0 = imediato, 10–15 s recomendado); campo "Segundos até fechar" no editor do admin E do parceiro
 - [x] **Equipa do projecto (W-2)**: tabela `team_members` (nome, cargo, bio, foto, e-mail, website, LinkedIn, GitHub, X, Instagram, ordem, visível) com RLS; CRUD no admin ("Equipa do projecto") com upload de foto; secção EQUIPA na página Sobre com cartões e botões sociais (escondida se vazia)
 - [x] **FAQ pesquisável (W-3)**: página pública /faq com 21 perguntas × 7 categorias (conta, cursos, pagamentos/VIP, certificados, comunidade, parceiros, apps/segurança/apoio); pesquisa que ignora acentos no idioma activo, chips com contagens, acordeão, CTA apoio; rodapé + sidebar + sitemap + meta SEO
-- [x] **Documentação exaustiva (pedido do dono)**: 72 → 97 secções — plataforma +5, estudante +4, formador +5, institucional +2, patrocinador +2, parceiro +2, doações +1, ferramentas +1, funcionalidades +3; tutoriais completos (calendário/WebCal, caderno/Q&A, sílabas/módulos, backup/duplicação, organização, patrocinador, 1.º anúncio, doação, fluxo de estudo) com passos numerados
+- [x] **Documentação exaustiva**: 72 → 97 secções — plataforma +5, estudante +4, formador +5, institucional +2, patrocinador +2, parceiro +2, doações +1, ferramentas +1, funcionalidades +3; tutoriais completos (calendário/WebCal, caderno/Q&A, sílabas/módulos, backup/duplicação, organização, patrocinador, 1.º anúncio, doação, fluxo de estudo) com passos numerados
 - [x] **FIX AuthPage**: três declarações `useState` corrompidas (`const ode, setMode]`, `const faStep`, `const faCode`) restauradas — a compilação volta a passar
 - [x] **Higiene**: logs acidentais `3111`/`3222` removidos do git; pasta local legada `upload/` limpa — repositório com ZERO imagens de pré-visualização (verificado em todas as branches)
 - [x] i18n: +87 chaves × 8 idiomas (docs ×50, equipa ×17, FAQ ×16, anúncios ×3, n.faq) + FAQ em `faq-data.ts` — 0 em falta
@@ -392,7 +396,7 @@
 - [x] **Significância A/B no admin (V-3)**: os selos de significância (p < 0,05, ≥ 100 impressões por variante) passam a aparecer na vista do admin — letras, CTR, coroa do vencedor e ponto verde/apagado por variante
 - [x] **Guia por curso em /docs (V-4)**: tab novo com lista VIVA do catálogo — cartão expansível por curso (programa/descrição, formador, nível, carga horária, aulas, estudantes, avaliação, preço, certificado verificável) + botão "Ver curso"
 - [x] **Tour guiado da documentação (V-5)**: 5 passos com realce no hub (plataforma → estudante → formador → parceiro → funcionalidades), cartão flutuante e "Saltar"; guardado em localStorage
-- [x] **Documentação profunda (pedido do dono)**: as 9 guias crescem para 5-10 secções (52 no total) com tutoriais passo-a-passo (criar conta, inscrever-se, certificado, criar curso, organização, patrocinador, planos/formatos/segmentação/A-B/moderação do parceiro); cada FERRAMENTA documentada; benefícios VIP, doações, mensagens, gamificação, apps, segurança; corpos com várias linhas viram passos numerados (`DocsBody`)
+- [x] **Documentação profunda**: as 9 guias crescem para 5-10 secções (52 no total) com tutoriais passo-a-passo (criar conta, inscrever-se, certificado, criar curso, organização, patrocinador, planos/formatos/segmentação/A-B/moderação do parceiro); cada FERRAMENTA documentada; benefícios VIP, doações, mensagens, gamificação, apps, segurança; corpos com várias linhas viram passos numerados (`DocsBody`)
 - [x] i18n: +98 chaves × 8 idiomas — 0 em falta (2949 chaves PT)
 
 ### v2.65 — Lote T completo: segmentação por dispositivo, relatório mensal do parceiro, pré-visualização segmentada, cap em banner/nativo e verificação pública com dados do curso (2026-09-30)
@@ -413,7 +417,7 @@
 - [x] i18n: 22 chaves novas × 8 idiomas — 0 em falta (2734 chaves PT)
 
 ### v2.63 — Lote R completo + Reparar schema busca do repo + gráficos das analíticas corrigidos (2026-09-29)
-- [x] **Reparar schema busca do REPO (pedido do dono)**: o `apply_schema` tenta PRIMEIRO o `supabase/schema.sql` do GitHub (main; token opcional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configuráveis) e só cai no bundle do deploy como fallback — o schema aplicado nunca mais fica velho; a resposta e o cartão Admin → BD mostram a FONTE e a VERSÃO ("Do repositório (GitHub) · v2.63") e a op `schema_info` dá o estado sem escrever nada
+- [x] **Reparar schema busca do REPO**: o `apply_schema` tenta PRIMEIRO o `supabase/schema.sql` do GitHub (main; token opcional `GITHUB_TOKEN`; `SCHEMA_URL/SCHEMA_REPO/SCHEMA_BRANCH` configuráveis) e só cai no bundle do deploy como fallback — o schema aplicado nunca mais fica velho; a resposta e o cartão Admin → BD mostram a FONTE e a VERSÃO ("Do repositório (GitHub) · v2.63") e a op `schema_info` dá o estado sem escrever nada
 - [x] **Gráficos das analíticas corrigidos (pedido "não vejo gráficos")**: a op `analytics` usava `Promise.all` sobre 10 tabelas — UMA em falta derrubava TODOS os gráficos; agora cada consulta falha isoladamente e a página mostra a causa real
 - [x] **Preferência do relatório do parceiro (R-1)**: Diário (e semanal) / Só semanal / Desligado em `user_prefs.ad_report_freq`, respeitado pelo cron (compatível sem linha) + contador `skipped_prefs`
 - [x] **Recibo/factura simulada (R-2)**: por anúncio (impressões, cliques, CTR, valor simulado = impressões ÷ 1000 × CPM 50 MT) com "Imprimir / Guardar PDF" (CSS de impressão dedicado); nota clara: NADA é cobrado
@@ -451,16 +455,16 @@
 - [x] **Detalhes da notificação enviada (admin)**: clicar numa linha de "Enviadas" abre o diálogo com mensagem COMPLETA, destinatário (nome/e-mail ou todos), quem enviou, link, estado dos canais com horas (in-app/e-mail/push ou "não enviada") e data exacta
 - [x] Higiene: +20 chaves i18n ×8 línguas — i18n-check 0 em falta; SEM alterações de schema (nada a reparar nesta versão)
 
-### v2.57 — Mensagens role-aware (bug do dono) + duplicar curso num clique (2026-09-28)
+### v2.57 — Mensagens role-aware + duplicar curso num clique (2026-09-28)
 - [x] **Correcção: a página de mensagens deixou de ser "universalmente de estudante"**: o diálogo de nova conversa tinha o título fixo "Conversar com o formador" para TODOS — agora estudantes vêem "Conversar com o formador", formadores vêem "Conversar com os meus alunos" e a administração vê "Nova conversa"
-- [x] **A administração também inicia conversas**: desde a v2.19 o servidor recusava admins e a vista de contactos não tinha ramo para admin — o dono (que muitas vezes É o formador) via a lista vazia com o texto DO ESTUDANTE a exigir inscrição; agora `chat_contacts` lista todos os utilizadores para admins (limite 300) e o `/api/data` deixa a moderação conversar com qualquer um; estado vazio do formador reescrito sem a redacção de "porta de inscrição"
+- [x] **A administração também inicia conversas**: desde a v2.19 o servidor recusava admins e a vista de contactos não tinha ramo para admin — o admin (que muitas vezes é o formador) via a lista vazia com o texto DO ESTUDANTE a exigir inscrição; agora `chat_contacts` lista todos os utilizadores para admins (limite 300) e o `/api/data` deixa a moderação conversar com qualquer um; estado vazio do formador reescrito sem a redacção de "porta de inscrição"
 - [x] **Duplicar curso num clique (Z-1)**: botão em cada cartão de "Os meus cursos" — copia meta, miniatura, preço, nível e idioma para um NOVO RASCUNHO, com todas as aulas por ordem (módulos, legendas, PDFs embutidos, grátis/prévia), quizzes com perguntas e trabalhos com prazo/rubrica; reutiliza a mecânica do backup JSON (Y-4) no servidor; a prévia única é respeitada
 - [x] Higiene: +6 chaves i18n ×8 línguas + texto do formador actualizado ×8 — i18n-check 0 em falta, auditoria de uso 0; SEM alterações de schema (nada a reparar nesta versão)
 
 ### v2.56 — Lote Y completo: módulos no LMS, pódio anual, desafios de turma, backup do curso em JSON (2026-09-28)
 - [x] **Módulos no LMS (Y-1, fecha o X-4)**: as aulas ganham o campo "Módulo" (etiqueta livre) — o editor agrupa a lista por cabeçalhos de módulo (só visual; a ordem de reprodução mantém-se), o player do estudante mostra os cabeçalhos no currículo e a importação de sílabas APLICA os cabeçalhos: "Módulo 3: Bancos de dados" dá nome ao módulo que agrupa as aulas seguintes, com o esboço a mostrar "{n} aulas em {m} módulos"
 - [x] **Pódio ANUAL por categoria (Y-2)**: além do mensal — corrida de Janeiro a Dezembro fechada com `?mode=annual` (período 'YYYY', badge própria `cat_champ_year` ao 1.º lugar, notificações próprias); cron de 1 de Janeiro + botão "Fechar ano anterior" no admin; o selector de períodos do pódio marca os anos
-- [x] **Desafios semanais entre turmas (Y-3)**: cartão "Desafio semanal de turmas" na área da instituição — aulas concluídas desde a 2.ª-feira por turma (cohort das sub-contas), com classificação, medalhas, barras, membros activos e líder da semana; calculado no servidor (dono vê a sua instituição, admin pode consultar outra)
+- [x] **Desafios semanais entre turmas (Y-3)**: cartão "Desafio semanal de turmas" na área da instituição — aulas concluídas desde a 2.ª-feira por turma (cohort das sub-contas), com classificação, medalhas, barras, membros activos e líder da semana; calculado no servidor (a instituição vê a sua, o admin pode consultar outra)
 - [x] **Backup do curso em JSON (Y-4)**: botões "Backup JSON" e "Importar backup" no editor — exporta aulas (conteúdo, vídeo, módulos, legendas, prévia/gratuita), quizzes com perguntas e trabalhos com rubricas/prazos num único ficheiro; importar recria tudo no curso ACTUAL (quizzes → aulas com módulos e ligações → trabalhos) — duplicar cursos e partilhar entre formadores
 - [x] FIX: a flag da prévia única (`is_preview`) era descartada ao gravar desde a v2.40 (faltava na whitelist do `/api/data`) — a prévia escolhida volta a persistir
 - [x] Higiene: schema v2.56 (`lessons.module_name` + badge `cat_champ_year`), cron anual no vercel.json, +20 chaves i18n ×8 línguas — i18n-check 0 em falta
@@ -505,10 +509,10 @@
 - [x] **Loja com inventário (B-2)**: stock limitado (restantes/esgotado, 409), coleções sazonais com prazo (410) e filtro por coleção
 - [x] **Emblemas mensais de categoria (B-3)**: pódio top 3 por categoria (cron do dia 1 + botão "Fechar mês anterior"), notificação aos vencedores, emblema `cat_champ` ao 1.º
 - [x] **CarsaiBot no Q&A (B-5)**: sugestão de resposta via RAG dos materiais do curso (`knowledge_chunks` + IA), aprovada pelo formador antes de publicar
-- [x] **Higiene e qualidade**: 38 imagens de preview removidas do repo (pedido do dono); auditor i18n corrigido (varria só a 1.ª chave por linha) e 65 chaves em falta detectadas + adicionadas ×8 línguas; 5 erros de TypeScript do lote reparados
+- [x] **Higiene e qualidade**: 38 imagens de preview removidas do repo; auditor i18n corrigido (varria só a 1.ª chave por linha) e 65 chaves em falta detectadas + adicionadas ×8 línguas; 5 erros de TypeScript do lote reparados
 
 ### v2.50 — Lote S completo + backlog parcial + conferência de traduções (2026-09-26)
-- [x] **Dúvidas & respostas por aula**: painel "Dúvidas da aula" na sala de aula (pergunta o estudante inscrito, responde o formador dono/admin no gestor de aulas), destaque sem-resposta, notificações automáticas nos dois sentidos, apagar a própria dúvida sem resposta (tabela nova `lesson_qa`)
+- [x] **Dúvidas & respostas por aula**: painel "Dúvidas da aula" na sala de aula (pergunta o estudante inscrito, responde o formador/admin no gestor de aulas), destaque sem-resposta, notificações automáticas nos dois sentidos, apagar a própria dúvida sem resposta (tabela nova `lesson_qa`)
 - [x] **Caderno do estudante**: notas privadas por aula com gravação automática + pesquisa nas notas do curso com salto para a aula (tabela nova `lesson_notes`, owner-only)
 - [x] **Calendário do estudante**: vista mensal em `student/calendar` com prazos de trabalhos e aulas ao vivo, hoje destacado, lista do dia com salto directo
 - [x] **Relatórios do formador**: `instructor/reports` com retenção por curso, resultados dos quizzes e aulas mais assistidas — tudo exportável em CSV
@@ -523,14 +527,14 @@
 - [x] **Carga horária pelo formador**: o formulário do curso do formador ganha o campo "Carga horária (horas)" (antes só o admin podia definir; enviado no payload e usado em toda a plataforma)
 - [x] **Player de vídeo melhorado (fecha o último item P2)**: vídeo directo ganha barra própria — recuar/avançar 10 s, velocidade 0,75×–2× (aplicada ao elemento), mini-janela PiP e ecrã inteiro; YouTube mantém os controlos próprios; i18n +4 chaves ×8
 
-### v2.48 — duração real dos cursos + carga horária (reporte do dono: "duração na trilha não combina com a do curso — há curso com apenas 8 mins") (2026-09-25)
+### v2.48 — duração real dos cursos + carga horária ("duração na trilha não combina com a do curso — há curso com apenas 8 mins") (2026-09-25)
 - [x] **Causa raiz**: o campo `courses.duration` era lido de TRÊS maneiras — editor do admin "(min)", página do curso "h", trilha tratava como minutos → curso de 8 h aparecia como "8 min"
 - [x] **Duração ≠ carga horária**: DURAÇÃO = tempo real do conteúdo, calculada da soma das aulas (idêntica em toda a plataforma); CARGA HORÁRIA = horas declaradas pelo formador/admin (campo existente, etiqueta corrigida para "Carga horária (horas)")
 - [x] Página do curso: "Duração" calculada das aulas + "Carga horária: Xh" separada; trilha: duração real por curso e total, + carga horária total; view `paths_public` devolve `lesson_min`/`total_lesson_min`
-- [x] Tema (decisão do dono): o ambiente não mudar a cor do texto foi considerado aceitável — "podemos deixar assim" (sem alteração)
+- [x] Tema: o ambiente não mudar a cor do texto foi considerado aceitável — "podemos deixar assim" (sem alteração)
 
 ### v2.47 — lote R completo: responsividade global, continuar no topo, progresso global, auto-avanço, +9 temas, conquistas com filtros (2026-09-25)
-- [x] **Imagem da trilha nos detalhes quebrava a responsividade (reporte do dono)** — causa raiz: páginas como flex-items com `mx-auto` ficam com largura `fit-content` (min-content 450px > ecrã 390px); o wrapper de rotas força agora `w-full` em TODAS as páginas (scrollWidth 450→390, verificado em produção)
+- [x] **Imagem da trilha nos detalhes quebrava a responsividade** — causa raiz: páginas como flex-items com `mx-auto` ficam com largura `fit-content` (min-content 450px > ecrã 390px); o wrapper de rotas força agora `w-full` em TODAS as páginas (scrollWidth 450→390, verificado em produção)
 - [x] **"Continuar" no topo do painel do estudante** (lote R-1) + **progresso global** de todas as inscrições (R-3)
 - [x] **Sala de aula**: auto-avanço para a aula seguinte após concluir + chip "Aula concluída" no estado feito (R-2; o falso "Sem permissão" ao concluir já tinha sido corrigido na v2.43 com recálculo server-side)
 - [x] **+5 accents (Rosa/Dourado/Teal/Céu/Magenta) + 4 ambientes (Areia/Lavanda/Menta/Ardósia)** com variantes clara/escura (R-6)
@@ -548,7 +552,7 @@
 ### v2.39 — perfis públicos/@username, amizades, grupos de estudo com auditoria, voz nativa do chatbot, correcção de cartões no mobile (2026-09-23)
 - [x] **Perfis públicos `/u/<username>`**: avatar, bio, emblemas, data de membro, contagem de amigos; cursos inscritos visíveis para **amigos aceites** (com aviso de privacidade para os restantes); @username editável no Perfil (validado no servidor, gerado automaticamente para contas existentes)
 - [x] **Amizades**: adicionar por @username/nome, aceitar/recusar, reenviar após recusa, pedido mútuo aceita-se sozinho; amigos conversam directamente (contactos das DMs incluem amigos) e mencionam-se em grupos
-- [x] **Grupos de estudo com auditoria completa**: grupos de formadores (adicionam os seus estudantes + amigos, validado no servidor), estudantes precisam de **VIP** para criar e só adicionam **amigos**; chat com polling, gestão de membros e trilha `group_audit` para dono/admin (criação/edição/entrada/remoção/saída/apagar mensagem)
+- [x] **Grupos de estudo com auditoria completa**: grupos de formadores (adicionam os seus estudantes + amigos, validado no servidor), estudantes precisam de **VIP** para criar e só adicionam **amigos**; chat com polling, gestão de membros e trilha `group_audit` para admin (criação/edição/entrada/remoção/saída/apagar mensagem)
 - [x] **Menções @username**: `@username` em grupos e DMs destaca e notifica a pessoa mencionada (associação verificada no servidor)
 - [x] **Voz do chatbot 100% nativa**: TTS por `speechSynthesis` (vozes do sistema, sem tokens), STT por Web Speech API / plugin cordova; rotas `/api/tts` + `/api/stt` removidas
 - [x] **Correcção de cartões no mobile**: ícone empilha acima do texto, quebra por palavras em vez de letra a letra/reticências (StatCard em 6 dashboards)
@@ -605,7 +609,7 @@
 
 ### v2.33 — certificados pagos, mínimos de saque por verificação, conversão USD, logo no herói, últimos posts (2026-09-22)
 - [x] **Certificados pagos (250 MT)**: concluir um curso mostra o cartão "Certificado disponível" (taxa configurável, 0 = grátis); pedido por provedores automáticos ou métodos manuais; **emitido no servidor quando o pagamento é aprovado** + notificação — corrigido também o bug silencioso de RLS que impedia qualquer emissão client-side / certificado pago com emissão no servidor
-- [x] **Mínimo de saque por verificação**: **2 500 MT (verificado) / 5 000 MT (não verificado)** — imposto no servidor e mostrado na página de saques / mínimos por estado de verificação (pedido do dono)
+- [x] **Mínimo de saque por verificação**: **2 500 MT (verificado) / 5 000 MT (não verificado)** — imposto no servidor e mostrado na página de saques / mínimos por estado de verificação
 - [x] **Conversão automática MZN→USD**: moeda por método (MZN/USD/ZAR/EUR), equivalente em USD mostrado no checkout e no Premium, taxa configurável pelo admin (`usd_mzn_rate`); montantes de Stripe/PayPal convertidos **no servidor** (corrigido o bug de cobrar MT como USD directo)
 - [x] **Responsividade da página Premium**: triggers limitados + itens quebram nomes longos (nome + nº de conta) + popup nunca ultrapassa o ecrã / deixa de esticar a página lateralmente
 - [x] **Logo no herói (preto/vermelho)**: marca Carsai com brilho vermelho no herói da página inicial
@@ -615,7 +619,7 @@
 ### v2.32 — saques (payouts) com aprovação do admin, ganhos só no líquido (2026-09-22)
 - [x] **Página de Saques (`/instructor/withdrawals`)**: cartões de saldo (disponível/em análise/já sacado), **gestor de métodos de pagamento** (M-Pesa/e-Mola/mKesh = carteiras auto; banco/outro = manual), método predefinido, pedido com mínimo + saldo guardado no servidor, histórico com estados / withdrawals page with payment methods and history
 - [x] **Gestão de saques pelo admin (`/admin/withdrawals`)**: fila de pendentes com totais, filtro por estado, Aprovar / Recusar com motivo (o valor volta ao saldo) / Marcar como pago com referência — o formador é notificado em cada decisão / admin withdrawal management with notifications
-- [x] **Ganhos só no líquido (esclarecimento do dono)**: a comissão da plataforma (20/25% independente · 10+10% instituição) é descontada antes do crédito — o formador só vê e levanta a parte líquida; Ganhos abre com "Disponível para saque" e mostra o líquido por inscrição / net-only earnings view
+- [x] **Ganhos só no líquido**: a comissão da plataforma (20/25% independente · 10+10% instituição) é descontada antes do crédito — o formador só vê e levanta a parte líquida; Ganhos abre com "Disponível para saque" e mostra o líquido por inscrição / net-only earnings view
 - [x] **Comissões de instituição levantáveis**: o dono da instituição levanta os 10% da instituição na mesma página / institution commissions withdrawable by the owner
 - [x] i18n: 68 chaves novas × 8 idiomas (`wd.*` + corrigidas `c.approve`/`c.reject` em falta) — 1843 chaves, 0 em falta
 
@@ -626,7 +630,7 @@
 - [x] **Repartição de receitas (comissões)**: livro `earnings_ledger` em cada pagamento/venda aprovada — independentes 20%/25% (verificado/não verificado); formadores de instituição: plataforma 10% (+5% se não verificado) + instituição 10%, que paga o formador; líquido do formador + relatório de Comissões do admin / revenue split with report
 - [x] **Mais filtros na loja**: forma (pílula/arredondada/quadrada/hexágono/escudo/anel), só GIF, intervalo de preço, novidades, limpar filtros / shop shape/GIF/price-range/newest filters
 - [x] **Atalhos de teclado**: ? abre a ajuda; d/c/m/l/n/p navegam; / ou Ctrl+K pesquisa — sem interferir com a escrita / global keyboard shortcuts
-- [x] **Premium actualizado (pedido do dono)**: 1 curso à escolha + cupão com 5 usos a 50% de desconto (configurável) / Premium benefits: 1 course + 5-use 50% coupon
+- [x] **Premium actualizado**: 1 curso à escolha + cupão com 5 usos a 50% de desconto (configurável) / Premium benefits: 1 course + 5-use 50% coupon
 - [x] **Polish das tabelas**: cabeçalho destacado, zebra, hover / table header + zebra polish
 - [x] i18n: 203 chaves novas × 8 idiomas (materiais/KYC/instituições/comissões/atalhos/filtros) — 1775 chaves, 0 em falta
 
@@ -887,7 +891,7 @@
 
 ### v2.26 — Premium por quota/cupão, limpar logs, reparar schema, cosméticos avançados, ranking, verificação de certificados, favoritos (2026-09-21)
 
-- ✅ **Premium reformulado** (pedido do dono): a assinatura deixa de dar acesso a todos os cursos pagos — passa a criar um grant com **quota de cursos à escolha (3-5, configurável)** + **cupão automático gerado (3-5 usos, desconto 100%)** + estado VIP cosmético; VIP da loja mantém o acesso total (`vip_source` distingue)
+- ✅ **Premium reformulado**: a assinatura deixa de dar acesso a todos os cursos pagos — passa a criar um grant com **quota de cursos à escolha (3-5, configurável)** + **cupão automático gerado (3-5 usos, desconto 100%)** + estado VIP cosmético; VIP da loja mantém o acesso total (`vip_source` distingue)
 - ✅ **Limpar logs**: Admin → Logs (com filtro de data opcional) e Admin → CarsaiBot apagam registos por acção dedicada no servidor (sem depender de `exec_sql`)
 - ✅ **Reparar schema sem SQL Editor**: cartão "Reparar schema" no gestor de BD reaplica o schema.sql (env `SUPABASE_DB_URL`, connection string colada, ou Management API); editor SQL com fallback PostgreSQL directo quando o RPC `exec_sql` não existe
 - ✅ **Cosméticos avançados**: formas (pílula/quadrada/hexágono/escudo/anel), animações CSS (brilho/pulsar/arco-íris/saltar/flutuar/brilhar) e GIFs animados (`media_url`); 12 itens novos com GIFs gerados por `scripts/gen_cosmetic_gifs.py`
@@ -897,14 +901,14 @@
 
 ### v2.27 — App nativa completa (UI embutida) + 2.ª vaga de cosméticos (2026-09-21)
 
-- ✅ **App nativa completa** (pedido do dono): Android/Windows deixam de carregar a URL do site — **embutem a UI inteira da plataforma** (export estático) e falam com a API de produção (sessão Bearer); botão "voltar" do Android, splash, refresco de sessão ao voltar ao foco e OAuth dentro da app por ponte de janela nativa
+- ✅ **App nativa completa**: Android/Windows deixam de carregar a URL do site — **embutem a UI inteira da plataforma** (export estático) e falam com a API de produção (sessão Bearer); botão "voltar" do Android, splash, refresco de sessão ao voltar ao foco e OAuth dentro da app por ponte de janela nativa
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
 ## 🔜 Próximos itens / Next up (roadmap v2.60)
 
 > **Lote O ENTREGUE na v2.60**: anexos + citação nas mensagens, duplicar curso com progresso, reordenar módulos inteiros, pódio por categoria — MAIS anúncios estilo AdSense (banner/interstitial/native, novos locais no blog e nos cursos, VIP sem anúncios) e planos do parceiro alinhados. Ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.60 pushadas mas sem deployment). Quando o webhook recuperar OU o dono fizer Redeploy manual, as DEZ versões entram de UMA vez.
+> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.60 pushadas mas sem deployment). Quando o webhook recuperar OU após um Redeploy manual, as DEZ versões entram de UMA vez.
 > Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
 
 ### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)

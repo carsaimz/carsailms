@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
+import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -100,11 +100,22 @@ export async function POST(req: NextRequest) {
         const client = new pg.Client({
           connectionString: cs,
           ssl: pgSslFor(cs),
+          connectionTimeoutMillis: 15000,
         })
-        await client.connect()
-        await client.query(sql)
-        await client.end()
-        return NextResponse.json({ ok: true, via: viaBody ? 'db_url' : 'env', message: 'Schema aplicado com sucesso (todas as tabelas + RLS)' })
+        try {
+          await client.connect()
+          await client.query(sql)
+          await client.end()
+          return NextResponse.json({ ok: true, via: viaBody ? 'db_url' : 'env', message: 'Schema aplicado com sucesso (todas as tabelas + RLS)' })
+        } catch (e) {
+          await client.end().catch(() => {})
+          // v2.123: host directo do Supabase é apenas IPv6 (serverless só tem IPv4)
+          const msg = e instanceof Error ? e.message : String(e)
+          if (pgDirectHostIssue(msg)) {
+            return NextResponse.json({ ok: false, error: `O host directo db.<ref>.supabase.co não responde por IPv4 (${msg.slice(0, 120)}) — ligações directas do Supabase são apenas IPv6. Usa a connection string do SESSION POOLER (Dashboard do Supabase → Connect → Session pooler; porta 5432, utilizador postgres.<ref>) ou aplica o schema via Management API (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF).` })
+          }
+          return NextResponse.json({ ok: false, error: `Falha de ligação: ${msg.slice(0, 200)}` })
+        }
       }
 
       if (viaMgmt && ref) {
@@ -132,21 +143,28 @@ export async function POST(req: NextRequest) {
 
   if (action === 'test_db') {
     const { db_url } = body
+    const pg = await import('pg')
+    // v2.121: normaliza a connection string — senha com # não é mais «Invalid URL»
+    const cs = normalizePostgresUrl(String(db_url || '').trim())
+    if (!cs) return NextResponse.json({ ok: false, error: 'Connection string vazia' })
+    const client = new pg.Client({
+      connectionString: cs,
+      ssl: pgSslFor(cs),
+      connectionTimeoutMillis: 15000,
+    })
     try {
-      const pg = await import('pg')
-      // v2.121: normaliza a connection string — senha com # não é mais «Invalid URL»
-      const cs = normalizePostgresUrl(String(db_url || '').trim())
-      if (!cs) return NextResponse.json({ ok: false, error: 'Connection string vazia' })
-      const client = new pg.Client({
-        connectionString: cs,
-        ssl: pgSslFor(cs),
-      })
       await client.connect()
       const r = await client.query('select version()')
       await client.end()
       return NextResponse.json({ ok: true, version: r.rows[0]?.version?.slice(0, 60) })
     } catch (e) {
-      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha de ligação' })
+      await client.end().catch(() => {})
+      // v2.123: orientação do session pooler quando o host directo não responde
+      const msg = e instanceof Error ? e.message : 'Falha de ligação'
+      if (pgDirectHostIssue(msg)) {
+        return NextResponse.json({ ok: false, error: `O host directo db.<ref>.supabase.co não responde por IPv4 (${msg.slice(0, 120)}) — ligações directas do Supabase são apenas IPv6. Usa a connection string do SESSION POOLER (Dashboard do Supabase → Connect → Session pooler; porta 5432, utilizador postgres.<ref>).` })
+      }
+      return NextResponse.json({ ok: false, error: msg.slice(0, 200) })
     }
   }
 

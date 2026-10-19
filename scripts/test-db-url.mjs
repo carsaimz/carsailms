@@ -1,6 +1,6 @@
 // Teste v2.121: normalizePostgresUrl — senhas com #, @, espaços, já codificadas
 // Uso: node scripts/test-db-url.mjs  (Node 24 corre .ts nativamente)
-import { normalizePostgresUrl, pgSslFor } from '../src/lib/db-url.ts'
+import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '../src/lib/db-url.ts'
 
 const cases = [
   ['postgres://postgres:pa#ss@db.x.supabase.co:5432/postgres',
@@ -53,5 +53,13 @@ if (real) {
   const broken = (() => { try { return real('postgres://postgres:pa#ss@db.x.supabase.co:5432/postgres') } catch (e) { return { error: e.message } } })()
   console.log(`— sem normalizar, o pg lê: ${JSON.stringify(broken.password ?? broken.error)} (por isso o bug)`)
 }
+// v2.123: pgDirectHostIssue — host directo do Supabase (só-IPv6) detectado
+if (pgDirectHostIssue('getaddrinfo ENOTFOUND db.hczxijybfcwbtwqlgsqw.supabase.co') === 'POOLER') console.log('✓ pgDirectHostIssue: ENOTFOUND db.<ref>.supabase.co → POOLER')
+else { fail++; console.log('✗ pgDirectHostIssue: ENOTFOUND directo') }
+if (pgDirectHostIssue('getaddrinfo ENOTFOUND aws-0-eu-central-1.pooler.supabase.com') === null) console.log('✓ pgDirectHostIssue: pooler host → null (não dá pista errada)')
+else { fail++; console.log('✗ pgDirectHostIssue: pooler host não devia dar POOLER') }
+if (pgDirectHostIssue('password authentication failed for user postgres') === null) console.log('✓ pgDirectHostIssue: erro de senha → null')
+else { fail++; console.log('✗ pgDirectHostIssue: erro de senha não devia dar POOLER') }
+
 console.log(fail ? `\n${fail} FALHAS` : '\nTODOS OS TESTES PASSARAM')
 process.exit(fail ? 1 : 0)
