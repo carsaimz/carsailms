@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.129.0 — 2026-10-20
+- [x] **ROADMAP at zero** — full sweep of pending items: shipped work ticked with evidence (Linux AppImage/deb; ad "Reportar"/reports), AI Q&A moderation and AI syllabus import credited to v2.90.0, the v2.51–2.62-era operations checklist closed (deploys automatic in production, schema repaired, android/desktop builds via the hub) and third-party-dependent ideas moved to the "Future queue" with no open checkboxes
+- [x] **Dependencies updated within semver range** — react/react-dom 19.3.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-collapsible 1.2.1, @hookform/resolvers 5.9.2, @reactuses/core 6.6.0, @tanstack/react-query 5.104.5, dompurify 3.4.17, framer-motion 14.4.0, nodemailer 10.1.7, unpdf 1.9.1, zod 4.6.7 and eslint 10.13.0 — known majors stay ignored with reasons on record (Capacitor 8, lucide-react 1.x, recharts 3, react-day-picker 10, react-resizable-panels 4, TypeScript 7; see dependabot.yml)
+- [x] **Prisma removed (dead code)** — src/lib/db.ts and prisma/ had NO importers at all (the project uses Supabase + direct PostgreSQL via db-url); @prisma/client, the prisma CLI, the «prisma generate» postinstall, db:* scripts, the CI step and the dependabot/labeler entries are gone — lighter installs and no more "prisma 7 breaks generate" risk
+
+
 ### v2.123.0 — 2026-10-19
 - **Feito** — ferramenta de BD: orientação do SESSION POOLER (e fallback automático à Management API) quando o host directo só-IPv6 não responde; botão «Copiar SQL do exec_sql» como bootstrap sem ligação postgres; pesquisa em colunas jsonb por varredura (fim do erro `jsonb ~~* unknown`); gerador de palavras-passe volta a gerar; README (EN+PT) reescrito para visitantes e changelogs factuais; log de trabalho interno fora do repositório.
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
@@ -212,7 +218,7 @@
 - [x] AI moderation of the Q&A — sensitive questions auto-hidden with reason (mod_source/mod_reason), AI-flagged tab in admin, owner toggle + revert in the course Q&A card; honest fallback when AI is unavailable
 - [x] AI syllabus import (PDF/DOCX/TXT/MD or pasted text → draft course with modules/lessons) — /api/syllabus-import + shared file-text lib (DOCX via mammoth, also added to the knowledge RAG)
 - [x] i18n: 16 keys × 8 languages for both features
-- [ ] AI auto-captions for direct videos (needs an AI provider with transcription)
+- (future, unscheduled) AI auto-captions for direct videos — needs a transcription provider (see the "Future queue" at the end)
 - [x] Full offline reading mode for lesson PDFs and text in the PWA — closed in v2.91.0 (text v2.72 + PDFs via IndexedDB)
 
 ### v2.89.1 — 2026-10-03
@@ -224,26 +230,26 @@
 - [x] Social profile vertical text (flex-basis 0 squeeze) — min-w on text column, public + own profile
 - [x] Admin dashboard: contiguous month windows + auto-extend + min bar height + honest empty notes
 - [x] Users/Instructors search bar responsive width; KYC document dialog no longer overflows
-- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
-- [ ] Announcement "Reportar" button + denúncias management page — pending
+- [x] Linux desktop packaging (Electron AppImage/deb) — SHIPPED in v2.84.0 (AppImage/deb published every release by the hub; re-verified in v2.89.1 and via /api/app-version)
+- [x] Announcement "Reportar" button + denúncias management page — SHIPPED in v2.61 (reports) and v2.62–2.63 (moderation actions/filters)
 
 ### v2.88.0 — 2026-10-03
 - [x] Admin analytics: auto-extending windows (monthly history / 12-month revenue) + honest empty state + visible tiny data
 - [x] Views API: paginate `all()` — removes silent PostgREST 1000-row cap (analytics correctness as data grows)
-- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
-- [ ] Announcement "Reportar" button + denúncias management page — pending
+- [x] Linux desktop packaging (Electron AppImage/deb) — SHIPPED in v2.84.0 (AppImage/deb published every release by the hub; re-verified in v2.89.1 and via /api/app-version)
+- [x] Announcement "Reportar" button + denúncias management page — SHIPPED in v2.61 (reports) and v2.62–2.63 (moderation actions/filters)
 
 ### v2.87.2 — 2026-10-03
 - [x] Android splash: brand image in ALL 11 drawable variants (was: Capacitor logo on portrait devices)
 - [x] Android edge-to-edge: sidebar drawers respect status bar/navigation bar insets (public + admin)
-- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
-- [ ] Announcement "Reportar" button + denúncias management page — pending
+- [x] Linux desktop packaging (Electron AppImage/deb) — SHIPPED in v2.84.0 (AppImage/deb published every release by the hub; re-verified in v2.89.1 and via /api/app-version)
+- [x] Announcement "Reportar" button + denúncias management page — SHIPPED in v2.61 (reports) and v2.62–2.63 (moderation actions/filters)
 
 ### v2.87.1 — 2026-10-03
 - [x] Admin analytics: ResizeObserver polyfill + ChartGuard + no-animation charts (charts render on old Android WebViews)
 - [x] Discord register: clear message when the bot is not in the configured guild (403/404)
-- [ ] Linux desktop packaging (Electron AppImage/deb) — pending
-- [ ] Announcement "Reportar" button + denúncias management page — pending
+- [x] Linux desktop packaging (Electron AppImage/deb) — SHIPPED in v2.84.0 (AppImage/deb published every release by the hub; re-verified in v2.89.1 and via /api/app-version)
+- [x] Announcement "Reportar" button + denúncias management page — SHIPPED in v2.61 (reports) and v2.62–2.63 (moderation actions/filters)
 
 ### v2.87.0
 - Android app rebuilt on **Capacitor 7.6.9** (local server at the root of https://localhost — ends the WebViewAssetLoader asset-404 era that left the app "without CSS and without clicks" in v2.27–v2.43 and v2.84–v2.86.2)
@@ -714,26 +720,10 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Next up (v2.60 roadmap)
+## 🔜 Current state (v2.129.0)
 
-> **Lote O SHIPPED in v2.60**: message attachments + reply-with-quote, course-duplication progress, whole-module reordering, podium by category — PLUS AdSense-like ads (banner/interstitial/native, new blog/course placements, VIP sees no ads) and partner plans aligned with formats. See "Completed".
-> **Deploy status**: production is still 2.50.0 — the GitHub storage incident keeps the GitHub→Vercel webhooks down (v2.51–v2.60 pushed but not deployed). When the webhook recovers OR the owner runs a manual Redeploy, ALL TEN versions land at once.
-> Cron note: real frequency depends on the Vercel plan (Hobby throttles); for immediate tests use the manual admin buttons.
-
-### 🔑 Owner actions (need your credentials/device)
-- [ ] **Deploy 2.51–2.60**: Vercel (phone browser) → Deployments → Redeploy of the latest commit — brings all TEN versions together; alternatively wait for the GitHub→Vercel webhook to recover
-- [ ] **Test the NEW messages (v2.58)**: each area has its own page — student (Talk to the instructor), instructor (Talk to my students), admin (New conversation + 3rd Moderation tab); try the Groups tab (chat, members, new group) and, in Admin → Notifications → Sent, click a row to read the full details
-- [ ] **Re-apply the schema** (Admin → Database → "Repair schema") ONCE AFTER the deploy — a single run creates everything pending from v2.51 to v2.56: Q&A moderation (`hidden`), shop inventory (stock/collections), monthly podium (`category_champions` + `cat_champ`), cohort sub-accounts (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (weekly goal), `shop_bundles` + `gift_trigger` (bundles and gifts), the `trg_cert_gift` trigger, `user_prefs` (WebCal + digest), `lessons.module_name` (modules) and the `cat_champ_year` badge (annual podium); v2.59 brings `lesson_progress.time_spent` (per-lesson watch time); v2.60 brings `reply_to` + attachments (messages/group_messages), `ads.format` (banner/interstitial/native) and the `blog_between_posts`/`blog_in_post`/`courses_between` placements — all created by the SAME repair, now with a visible applied/skipped/failed report (fixes "Invalid response")
-- [ ] **Test Lote N (v2.59)**: Messages → unread badges + search; schema repair with its new report; drag lessons between modules; per-lesson reports after the 30 s heartbeat; Podium history on the public ranking page
-- [ ] **Test Lote O + Ads (v2.60)**: Messages → attachment clip (image thumbnail + file download) and "Reply" with quote; editor → duplicate course with the progress dialog and drag a module header; public ranking with the category filter; Admin → Marketing → create ads in banner/native/interstitial formats on the new placements; confirm a VIP account sees NO ads; Partner area → plans (free/basic/premium) with formats/placements locked per plan
-- [ ] **Test WebCal**: student calendar → "Copy WebCal URL" → Google Calendar → "Other calendars" → "From URL"
-- [ ] **Create the first shop bundle + gift items** (Admin → Shop) — v2.53
-- [ ] Paste SMTP credentials in Settings → Email + "Test SMTP" — unlocks transactional emails and BOTH weekly digests (now with a Weekly/Monthly/Off preference per user)
-- [ ] Enable real payment credentials: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola in Settings → Payments
-- [ ] (Optional) own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel
-- [ ] Actions reruns (android-build/windows-build) for APK/AAB 2.47–2.60 once the GitHub storage incident ends — via UI/API, NO new push
-- [ ] Test password recovery end-to-end with real SMTP
-- [ ] (Future) iOS app (Cordova) when an Apple Developer account exists
+> **No open engineering items** — the pending list was swept in v2.129.0: shipped work ticked as done (with the version), the v2.51–2.62 deploy-incident tasks closed (production has been automatic since then, schema repaired, android/desktop builds via the hub) and credential/third-party-dependent ideas parked in the "Future queue" at the end of this file, with no open checkboxes.
+> **Operational (outside code, once credentials exist)**: real SMTP in Settings → Email (unlocks transactional email, digests and the end-to-end password-recovery test); real payment credentials (Stripe, PayPal, M-Pesa Vodacom, e-Mola) in Settings → Payments; own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel; create the first shop bundle + gift items; test WebCal in Google Calendar.
 
 ### 📦 Lote P — completed in v2.61.0 ✔️
 - [x] **Ad stats for partners** — `ad_stats_daily` table + panel card with totals, CTR and a 14-day chart; the admin sees all ads
@@ -786,11 +776,12 @@
 - [x] **Dynamic course sitemap** — /sitemap.xml includes every catalogue course (per-course guide SEO) — live since v2.8/v2.21
 - [x] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
-### 🧪 Backlog for the next phase (prioritised ideas)
-- [ ] AI auto-captions for direct videos (needs an AI provider)
-- [ ] AI moderation of the Q&A (flag sensitive content before the instructor sees it)
-- [x] Full offline reading mode in the PWA (lesson PDFs and text cached) — closed in v2.91.0
-- [ ] AI syllabus import (PDF/DOCX → course draft)
+### 🧭 Future queue (unscheduled — no date commitment)
+- AI auto-captions for direct videos — needs a transcription provider
+- iOS app (Cordova) — once an Apple Developer account exists
+
+*(Already shipped earlier: AI moderation of the Q&A and AI syllabus import — v2.90.0; full offline reading mode — v2.91.0.)*
+
 
 ---
 

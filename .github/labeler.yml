@@ -18,7 +18,6 @@ i18n:
 database:
   - changed-files:
       - any-glob-to-any-file: 'supabase/**'
-      - any-glob-to-any-file: 'prisma/**'
 
 android:
   - changed-files:

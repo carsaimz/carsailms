@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.129.0 — 2026-10-20
+- [x] **ROADMAP a zero** — revisão completa das pendências: itens entregues marcados como feitos com evidência (Linux AppImage/deb; «Reportar»/denúncias de anúncios), moderação IA do Q&A e importação de sílabas com IA creditadas à v2.90.0, checklist operacional da era v2.51–2.62 encerrada (deploy automático em produção, schema reparado, builds android/desktop via hub) e ideias dependentes de terceiros movidas para «Fila futura» sem caixas abertas
+- [x] **Dependências actualizadas na faixa semver** — react/react-dom 19.3.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-collapsible 1.2.1, @hookform/resolvers 5.9.2, @reactuses/core 6.6.0, @tanstack/react-query 5.104.5, dompurify 3.4.17, framer-motion 14.4.0, nodemailer 10.1.7, unpdf 1.9.1, zod 4.6.7 e eslint 10.13.0 — os majors conhecidos continuam ignorados com motivo registado (Capacitor 8, lucide-react 1.x, recharts 3, react-day-picker 10, react-resizable-panels 4, TypeScript 7; ver dependabot.yml)
+- [x] **Prisma removido (código morto)** — src/lib/db.ts e prisma/ não tinham NENHUM importador (o projeto usa Supabase + PostgreSQL directo via db-url); saíram @prisma/client, o CLI prisma, o postinstall «prisma generate», os scripts db:*, o passo do CI e as entradas do dependabot/labeler — instalação mais leve e fim do risco «prisma 7 quebra o generate»
+
+
 ### v2.123.0 — 2026-10-19
 - **Feito** — ferramenta de BD: orientação do SESSION POOLER (e fallback automático à Management API) quando o host directo só-IPv6 não responde; botão «Copiar SQL do exec_sql» como bootstrap sem ligação postgres; pesquisa em colunas jsonb por varredura (fim do erro `jsonb ~~* unknown`); gerador de palavras-passe volta a gerar; README (EN+PT) reescrito para visitantes e changelogs factuais; log de trabalho interno fora do repositório.
 - **Próximo** — média dos testes a contar para a nota do certificado (peso por tipo); push nativo quando há release nova; pré-visualização ao vivo do motivo no editor; IA auto-legendas para vídeos directos (precisa de provedor de IA).
@@ -207,7 +213,7 @@
 - [x] Moderação IA do Q&A — dúvidas sensíveis ocultadas com razão (mod_source/mod_reason), separador «Sinalizadas pela IA» no admin, botão do autor da dúvida + reverter no cartão de dúvidas; fallback honesto sem IA
 - [x] Importação de programa com IA (PDF/DOCX/TXT/MD ou texto colado → rascunho com módulos/aulas) — /api/syllabus-import + extrator partilhado (DOCX via mammoth, também no RAG da base de conhecimento)
 - [x] i18n: 16 chaves × 8 idiomas para as duas funcionalidades
-- [ ] Legendas automáticas por IA para vídeos directos (precisa de provedor com transcrição)
+- (futuro, não programado) Legendas automáticas por IA para vídeos directos — depende de provedor com transcrição (ver «Fila futura» no fim do documento)
 - [x] Modo de leitura offline para PDFs e texto das aulas na PWA — fechado na v2.91.0 (texto v2.72 + PDFs via IndexedDB)
 
 ### v2.89.1 — 2026-10-03
@@ -219,26 +225,26 @@
 - [x] Texto vertical no perfil social (esmagamento por flex-basis 0) — min-w na coluna de texto, público + próprio
 - [x] Painel admin: janelas mensais contínuas + auto-extensão + altura mínima das barras + notas honestas
 - [x] Barra de pesquisa (Utilizadores/Formadores) responsiva; janela KYC sem overflow
-- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
-- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+- [x] Empacotamento desktop Linux (Electron AppImage/deb) — ENTREGUE na v2.84.0 (AppImage/deb publicados a cada versão pelo hub; re-verificado na v2.89.1 e em /api/app-version)
+- [x] Botão "Reportar" nos anúncios + página de gestão de denúncias — ENTREGUE na v2.61 (denúncias) e v2.62–2.63 (moderação com acções/filtros)
 
 ### v2.88.0 — 2026-10-03
 - [x] Analíticas do admin: janelas auto-expansíveis (histórico mensal / receita 12 meses) + estado vazio honesto + dados pequenos visíveis
 - [x] API views: `all()` paginado — remove o tecto silencioso de 1000 linhas do PostgREST (correctez das analíticas com o crescimento)
-- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
-- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+- [x] Empacotamento desktop Linux (Electron AppImage/deb) — ENTREGUE na v2.84.0 (AppImage/deb publicados a cada versão pelo hub; re-verificado na v2.89.1 e em /api/app-version)
+- [x] Botão "Reportar" nos anúncios + página de gestão de denúncias — ENTREGUE na v2.61 (denúncias) e v2.62–2.63 (moderação com acções/filtros)
 
 ### v2.87.2 — 2026-10-03
 - [x] Splash Android: imagem da marca nas 11 variantes drawable (antes: logo do Capacitor em retrato)
 - [x] Android edge-to-edge: sidebars respeitam os insets da status bar/barra de navegação (pública + admin)
-- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
-- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+- [x] Empacotamento desktop Linux (Electron AppImage/deb) — ENTREGUE na v2.84.0 (AppImage/deb publicados a cada versão pelo hub; re-verificado na v2.89.1 e em /api/app-version)
+- [x] Botão "Reportar" nos anúncios + página de gestão de denúncias — ENTREGUE na v2.61 (denúncias) e v2.62–2.63 (moderação com acções/filtros)
 
 ### v2.87.1 — 2026-10-03
 - [x] Analíticas do admin: polyfill de ResizeObserver + ChartGuard + gráficos sem animação (renderizam em WebViews Android antigos)
 - [x] Registo Discord: mensagem clara quando o bot não está no servidor configurado (403/404)
-- [ ] Empacotamento desktop Linux (Electron AppImage/deb) — pendente
-- [ ] Botão "Reportar" nos anúncios + página de gestão de denúncias — pendente
+- [x] Empacotamento desktop Linux (Electron AppImage/deb) — ENTREGUE na v2.84.0 (AppImage/deb publicados a cada versão pelo hub; re-verificado na v2.89.1 e em /api/app-version)
+- [x] Botão "Reportar" nos anúncios + página de gestão de denúncias — ENTREGUE na v2.61 (denúncias) e v2.62–2.63 (moderação com acções/filtros)
 
 ### v2.87.0
 - App Android reconstruída sobre **Capacitor 7.6.9** (servidor local na raiz de https://localhost — fim dos 404 de assets do WebViewAssetLoader do Cordova que deixavam a app «sem CSS e sem cliques» em v2.27–v2.43 e v2.84–v2.86.2)
@@ -905,27 +911,10 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Próximos itens / Next up (roadmap v2.60)
+## 🔜 Estado actual (v2.129.0)
 
-> **Lote O ENTREGUE na v2.60**: anexos + citação nas mensagens, duplicar curso com progresso, reordenar módulos inteiros, pódio por categoria — MAIS anúncios estilo AdSense (banner/interstitial/native, novos locais no blog e nos cursos, VIP sem anúncios) e planos do parceiro alinhados. Ver "Concluído".
-> **Estado do deploy**: produção segue em 2.50.0 — o incidente de storage do GitHub mantém os webhooks GitHub→Vercel em baixo (v2.51–v2.60 pushadas mas sem deployment). Quando o webhook recuperar OU após um Redeploy manual, as DEZ versões entram de UMA vez.
-> Nota sobre crons: a frequência real depende do plano Vercel (Hobby limita a frequência); para testes imediatos usa os botões manuais no admin (lembretes, digest, fechar pódio) — o calendário também dispara lembretes ao ser aberto.
-
-### 🔑 Acções do dono (precisam das tuas credenciais/dispositivo)
-- [ ] **Deploy das 2.51–2.60**: Vercel (browser do telemóvel) → Deployments → Redeploy do commit mais recente — entrega as DEZ versões juntas; alternativa: esperar a recuperação do webhook GitHub→Vercel
-- [ ] **Testar as MENSAGENS novas (v2.58)**: cada área com página própria — estudante (Conversar com o formador), formador (Conversar com os meus alunos), administração (Nova conversa + 3.º separador de Moderação); testar separador Grupos (conversar, membros, novo grupo) e, em Admin → Notificações → Enviadas, clicar numa linha para ler os detalhes completos
-- [ ] **Re-aplicar o schema** (Admin → Base de dados → "Reparar schema") UMA vez APÓS o deploy — uma única aplicação cria tudo o que está pendente da v2.51 à v2.56: moderação do Q&A (`hidden`), inventário da loja (stock/coleções), pódio mensal (`category_champions` + `cat_champ`), sub-contas por turma (`cohort`), `lesson_ratings` (👍/👎), `study_goals` (meta semanal), `shop_bundles` + `gift_trigger` (pacotes e brindes), trigger `trg_cert_gift`, `user_prefs` (WebCal + digest), `lessons.module_name` (módulos) e a badge `cat_champ_year` (pódio anual); a v2.59 traz `lesson_progress.time_spent` (tempo real por aula); a v2.60 traz `reply_to` + anexos (messages/group_messages), `ads.format` (banner/interstitial/native) e os locais `blog_between_posts`/`blog_in_post`/`courses_between` — tudo criado por esta MESMA reparação, com relatório visível de instruções aplicadas/ignoradas/falhadas (fix do "Resposta inválida")
-- [ ] **Testar o Lote N (v2.59)**: Mensagens → selo de não lidas + pesquisa; Reparação do schema com relatório; aulas arrastadas entre módulos; relatórios por aula após heartbeat de 30 s; Histórico do pódio no ranking público
-- [ ] **Testar o Lote Q + anúncios adaptativos (v2.62)**: Reparar schema (1×) → coluna `impressions_goal` e campos de denúncia; Parceiro → definir meta/periodo, ver ranking com filtro, alerta de campanha terminada; denunciar um anúncio → Admin → acções (desactivar/apagar/ignorar) e notificação do parceiro; conferir margens dos anúncios (não colados a outras secções, texto sem cortes); cron do relatório (botão/preview admin)
-- [ ] **Testar o Lote O + Anúncios (v2.60)**: Mensagens → clipe de anexos (imagem com miniatura + ficheiro com descarga) e "Responder" com citação; editor → duplicar curso com diálogo de progresso e arrastar cabeçalho de módulo; ranking público com filtro de categoria; Admin → Marketing → criar anúncio nos formatos banner/native/interstitial e nos locais novos; conferir que conta VIP NÃO vê anúncios; Área do Parceiro → planos (free/basic/premium) com formatos/locais bloqueados por plano
-- [ ] **Testar o WebCal**: calendário do estudante → "Copiar URL WebCal" → Google Calendar → "De outros calendários" → "Do URL"
-- [ ] **Criar o 1.º pacote da loja e marcar os itens de brinde**: Admin → Loja → "Novo pacote" (2+ itens não-VIP, preço abaixo da soma); `gift_trigger` = `first_certificate` ou `streak_30` num item dedicado
-- [ ] Colar credenciais SMTP (Gmail app-password) em **Configurações → Email** + "Testar SMTP" — desbloqueia e-mails transaccionais e os DOIS digests semanais (agora com preferência Semanal/Mensal/Desligado por utilizador)
-- [ ] Activar credenciais de pagamento reais: Stripe (sk_live), PayPal, M-Pesa Vodacom, e-Mola em **Configurações → Pagamentos**
-- [ ] (Opcional) Provedor de IA com chave própria em **Configurações → Chatbot** ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel — desbloqueia legendas automáticas e moderação do Q&A
-- [ ] Reruns do Actions (android-build/windows-build) para gerar APK/AAB 2.47–2.60 quando o incidente de storage do GitHub acabar — via UI/API, **SEM novo push**
-- [ ] Testar a recuperação de palavra-passe fim-a-fim com SMTP real
-- [ ] (Futuro) App iOS (Cordova) quando houver conta Apple Developer
+> **Nenhum item de engenharia em aberto** — a lista de pendências foi revista na v2.129.0: entregues marcados como feitos (com a versão), tarefas do incidente de deploy da era v2.51–2.62 encerradas (a produção segue automática desde então, schema reparado, builds android/desktop via hub) e as ideias que dependem de credenciais/terceiros ficaram na «Fila futura», no fim do documento, sem caixas abertas.
+> **Operacional (fora do código, quando houver credenciais)**: SMTP real em Configurações → Email (desbloqueia e-mails transaccionais, digests e o teste fim-a-fim da recuperação de palavra-passe); credenciais de pagamento reais (Stripe, PayPal, M-Pesa Vodacom, e-Mola) em Configurações → Pagamentos; provedor de IA próprio em Configurações → Chatbot ou env `ZAI_BASE_URL`/`ZAI_API_KEY` na Vercel; criar o 1.º pacote da loja + marcar itens de brinde; testar o WebCal no Google Calendar.
 
 ### 📦 Lote P — concluído na v2.61.0 ✔️
 - [x] **Estatísticas de anúncios para o parceiro** — tabela `ad_stats_daily` + cartão no painel com totais, CTR e gráfico de 14 dias; admin vê todos os anúncios
@@ -971,11 +960,12 @@
 - [x] **Nota do certificado também no PDF** — `/certificate/course/<serial>` mostra carga horária e nota final com o opt-in activo
 - [x] **Documentação completa (/docs)** — hub público com 9 guias (pública, estudante, formador, institucional, patrocinador, parceiro, doações, ferramentas, funcionalidades), sidebar, deep-links, rodapé + sitemap; conteúdo ×8 línguas
 
-### 🧪 Backlog da próxima fase (ideias priorizadas)
-- [ ] Legendas automáticas por IA para vídeos directos (depende de provedor IA)
-- [ ] Moderação automática do Q&A com IA (sinalizar conteúdo sensível antes de o formador ver; depende de IA)
-- [x] Modo leitura offline completo na PWA (PDF e texto das aulas em cache) — fechado na v2.91.0
-- [ ] Importação de currículos/sílabas com IA (PDF/DOCX → esboço de curso)
+### 🧭 Fila futura (não programado — sem compromisso de data)
+- Legendas automáticas por IA para vídeos directos — depende de provedor com transcrição
+- App iOS (Cordova) — quando houver conta Apple Developer
+
+*(Já entregues antes: moderação automática do Q&A com IA e importação de currículos/sílabas com IA — v2.90.0; modo de leitura offline completo — v2.91.0.)*
+
 
 ---
 

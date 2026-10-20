@@ -31,9 +31,6 @@ jobs:
       - name: Instalar dependências / Install dependencies
         run: bun install --frozen-lockfile || bun install
 
-      - name: Gerar cliente Prisma / Generate Prisma client
-        run: bunx prisma generate
-
       - name: Lint (ESLint)
         run: bun run lint
 

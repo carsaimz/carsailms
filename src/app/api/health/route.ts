@@ -6,7 +6,7 @@ import { db, DbNotConfiguredError } from '@/lib/server-db'
 
 export const dynamic = 'force-dynamic'
 
-const APP_VERSION = '2.128.1'
+const APP_VERSION = '2.129.0'
 
 export async function GET() {
   const started = Date.now()

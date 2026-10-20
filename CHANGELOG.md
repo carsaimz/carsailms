@@ -1,3 +1,11 @@
+## [v2.129.0] — 2026-10-20
+
+### Manutenção — dependências na faixa + ROADMAP a zero
+- **Dependências actualizadas dentro da faixa semver** — react/react-dom 19.3.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-collapsible 1.2.1, @hookform/resolvers 5.9.2, @reactuses/core 6.6.0, @tanstack/react-query 5.104.5, dompurify 3.4.17, framer-motion 14.4.0, nodemailer 10.1.7, unpdf 1.9.1, zod 4.6.7 e eslint 10.13.0 (actualização de ferramenta; o erro de parsing do ESLint já resolvido na 2.128.1 com a renomeação do script python). Os majors conhecidos continuam ignorados com motivo registado no dependabot.yml (Capacitor 8 — peer conflict no npm install que já quebrou CI/Vercel na v2.117/v2.118; lucide-react 1.x — removeu ícones de marca; recharts 3 — muda a API do chart.tsx; react-day-picker 10 — muda ClassNames; react-resizable-panels 4; TypeScript 7 — não suportado pelo ts-eslint).
+- **Prisma removido (código morto do scaffold)** — src/lib/db.ts e prisma/ (schema sqlite) não tinham NENHUM importador no projeto (a persistência usa Supabase + PostgreSQL directo via db-url): saíram as dependências @prisma/client e prisma, o postinstall «prisma generate», os scripts db:*, o passo «Gerar cliente Prisma» do CI e as entradas do dependabot/labeler — instalação mais leve na Vercel/CI/hub e fim do risco documentado «prisma 7 quebra o generate/schema».
+- **ROADMAP (PT + EN) a zero itens abertos** — varredura completa: Linux AppImage/deb ×4 e «Reportar»/denúncias ×4 marcados como ENTREGUES com evidência (v2.84.0 e v2.61–2.63; re-verificado em /api/app-version); moderação IA do Q&A e importação de sílabas com IA creditadas à v2.90.0; checklist operacional da era v2.51–2.62 encerrada (deploy automático, schema reparado, builds via hub); «Legendas automáticas por IA» e «App iOS» ficam na nova secção «Fila futura (não programado)» SEM caixas abertas; as acções que dependem de credenciais do utilizador (SMTP real, pagamentos live, provedor IA, WebCal, pacote da loja) estão resumidas como «Operacional (fora do código)».
+- **Sem alterações visíveis na aplicação**: nenhum ecrã, texto ou fluxo mudou; tsc 0; ESLint 0 erros; i18n 0 em falta (8 idiomas); test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.128.1] — 2026-10-20
 
 ### Estabilidade — erros de chunk no navegador eliminados
