@@ -1,4 +1,10 @@
-// Carsai LMS — v2.127.0: CERTIFICADO REDESENHADO — «estiloso e único».
+// Carsai LMS — v2.128.0: MAPA DE ÁFRICA NO LADO OPOSTO (dono: «já que um lado
+//     tem mapa de Moçambique, outro lado coloque o de África») — silhueta do
+//     continente (Natural Earth 110m, continent AFRICA + Madagascar) na margem
+//     direita, mesma tinta clara do mapa MZ, estrela dourada marcando
+//     MOÇAMBIQUE dentro do continente (paridade HTML); helper genérico
+//     mapSideOps desenha os dois mapas (MZ esquerda, África direita).
+// v2.127.0: CERTIFICADO REDESENHADO — «estiloso e único».
 // PT: o dono analisou o papel v2.126 e pediu (1) os CARIMBOS OFICIAIS de
 //     volta («não são mais os mesmos» — os PNG /brand/stamp-*.png de v2.103,
 //     texto em arco + aro duplo, tinta vermelha sobre transparente); (2) o
@@ -35,7 +41,8 @@
 //     (DocLang — ver doc-labels.ts), marca d'água, fonte manuscrita.
 // EN: elegant classic A4-landscape certificate: double orange/gold frame with
 //     engraved corners, centered B&W logo watermark, Mozambique map silhouette
-//     on the left margin (gold star on Maputo), the owner's OFFICIAL rubber
+//     on the left margin (gold star on Maputo) and Africa continent silhouette
+//     on the right margin (gold star on Mozambique), the owner's OFFICIAL rubber
 //     stamps (PNG assets) over the direction signatures, QR → public verify
 //     page, translated labels (6 Latin-script languages). Zero dependencies;
 //     server-side stamps use a pure-JS PNG decoder (no sharp needed).
@@ -51,6 +58,9 @@ import { signatureTextWidth } from './signature-font.ts'
 import { CERT_LABELS, toDocLang, type DocLang } from './doc-labels.ts'
 // v2.126: contorno de MOÇAMBIQUE (silhueta lateral do papel)
 import { MOZ_POLYGON, MAPUTO_NORM } from './moz-map.ts'
+// v2.128: contorno de ÁFRICA (lado oposto do papel — dono: «já que um lado
+// tem mapa de Moçambique, outro lado coloque o de África»)
+import { AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA } from './africa-map.ts'
 
 export interface CertificatePdfInput {
   kind: 'course' | 'path'
@@ -148,22 +158,35 @@ function starOps(ops: string[], cx: number, cyPdf: number, r: number, gray: stri
   ops.push(`${gray} rg ${pts.join(' ')} h f`)
 }
 
-// ── v2.127: MAPA DE MOÇAMBIQUE DE LADO (dono: «o mapa poderia estar de lado
-//    ou como iconezinhos») — silhueta VERTICAL muito clara na margem esquerda,
-//    estrela dourada em Maputo. Identidade do país sem ocupar o centro (que
-//    voltou a ser da marca d'água do logo). ──
-function mozMapSideOps(ops: string[], cx: number, cyTop: number, w: number, h: number) {
-  const s = Math.min(w / 614.2, h / 1000) // MOZ_POLYGON vive num espaço 614.2×1000
-  const x0 = cx - (614.2 * s) / 2
+// ── v2.127: MAPAS DE LADO (dono: «o mapa poderia estar de lado ou como
+//    iconezinhos»; v2.128: «já que um lado tem mapa de Moçambique, outro lado
+//    coloque o de África») — silhuetas MUITO claras nas margens, estrela
+//    dourada no ponto de identidade (Maputo no MZ; Moçambique em África).
+//    Identidade sem ocupar o centro (que voltou a ser da marca d'água). ──
+/** Helper genérico: desenha UMA silhueta de lado — anéis num espaço SW×SH
+ *  (y para baixo) escalados para caber na caixa, preenchidos + contorno
+ *  claro + estrela dourada opcional no ponto de identidade. */
+function mapSideOps(
+  ops: string[],
+  rings: readonly (readonly [number, number])[][],
+  spaceW: number, spaceH: number,
+  star: readonly [number, number] | null,
+  cx: number, cyTop: number, w: number, h: number,
+) {
+  const s = Math.min(w / spaceW, h / spaceH)
+  const x0 = cx - (spaceW * s) / 2
   const y0 = cyTop - h / 2 // topo da caixa (coordenadas TOPO)
   const PX = (nx: number) => x0 + nx * s
   const PY = (ny: number) => (H - (y0 + ny * s)).toFixed(2)
-  const path = MOZ_POLYGON.map(([nx, ny], i) => `${i === 0 ? `${PX(nx).toFixed(2)} ${PY(ny)} m` : `${PX(nx).toFixed(2)} ${PY(ny)} l`}`).join(' ')
-  ops.push(`${MAP_FILL} rg ${path} h f`)
-  ops.push(`${BG_ICON} RG 1.1 w 1 J 1 j ${path} h S`)
-  // estrela dourada na posição de MAPUTO (identidade do país no papel)
-  const [mx, my] = MAPUTO_NORM
-  starOps(ops, PX(mx), H - (y0 + my * s), Math.max(4.5, 9 * s), GOLD)
+  // TODOS os anéis num SÓ caminho (sub-caminhos m…l…h) — continente + ilhas
+  // (Madagascar; no MZ é um anel único — mesmo caminho serve para os dois)
+  const path = rings.map((ring) =>
+    ring.map(([nx, ny], j) => `${j === 0 ? `${PX(nx).toFixed(2)} ${PY(ny)} m` : `${PX(nx).toFixed(2)} ${PY(ny)} l`}`).join(' ') + ' h',
+  ).join(' ')
+  ops.push(`${MAP_FILL} rg ${path} f`)
+  ops.push(`${BG_ICON} RG 1.1 w 1 J 1 j ${path} S`)
+  // estrela dourada no ponto de identidade (Maputo / Moçambique em África)
+  if (star) starOps(ops, PX(star[0]), H - (y0 + star[1] * s), Math.max(4.5, 9 * s), GOLD)
 }
 
 export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promise<string> {
@@ -240,9 +263,12 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     ops.push(drawImageOp('ImMark', (W - mw) / 2, (H - mh) / 2 + 20, mw, mh, y))
   }
 
-  // ── v2.127: MAPA DE MOÇAMBIQUE DE LADO — silhueta vertical na margem
-  //    esquerda (dono: «o mapa poderia estar de lado»), muito clara ──
-  mozMapSideOps(ops, 118, 253, 126, 206)
+  // ── v2.127/2.128: MAPAS DE LADO — Moçambique na margem ESQUERDA (dono:
+  //    «o mapa poderia estar de lado») e ÁFRICA na DIREITA (dono: «já que um
+  //    lado tem mapa de Moçambique, outro lado coloque o de África»), ambos
+  //    muito claros, centrados no mesmo eixo; estrela dourada de identidade ──
+  mapSideOps(ops, [MOZ_POLYGON], 614.2, 1000, MAPUTO_NORM, 118, 253, 126, 206)
+  mapSideOps(ops, AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA, W - 118, 253, 126, 132)
 
   // ── cabeçalho: LOGO em cima, NOME da plataforma ABAIXO (pedido do dono) ──
   if (logoImg) {

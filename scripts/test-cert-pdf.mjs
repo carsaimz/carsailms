@@ -1,8 +1,8 @@
-// Teste do gerador de PDF do CERTIFICADO (v2.127.0) — importa o TS directamente
+// Teste do gerador de PDF do CERTIFICADO (v2.128.0) — importa o TS directamente
 // (node 24 type-stripping). Valida: paisagem, fonte manuscrita EMBUTIDA
 // (/FontFile2), MARCA D'ÁGUA do logo de volta, MOLDURA CLÁSSICA (réguas +
-// linha tracejada + cantos gravados), MAPA DE MOÇAMBIQUE DE LADO (estrela de
-// Maputo), CARIMBOS OFICIAIS PNG (ImStampMz/ImStampLms com /SMask — via
+// linha tracejada + cantos gravados), MAPAS DE LADO (Moçambique à esquerda
+// com a estrela de Maputo; ÁFRICA à direita com a estrela em Moçambique), CARIMBOS OFICIAIS PNG (ImStampMz/ImStampLms com /SMask — via
 // decodificador PNG em JS puro no Node), SELO minúsculo no canto superior
 // direito, QR vectorial, NENHUM URL do site, SECÇÃO DE ASSINATURAS com 3
 // colunas (Formador > Carsai Mozambique > Carsai LMS), FRASE CONTÍNUA formal,
@@ -85,10 +85,13 @@ check(content.includes('40.00 558.68 m 43.40 555.28 l 40.00 551.88 l 36.60 555.2
 // QR vectorial: muitos rectângulos 're f' no stream de conteúdo
 const rects = (content.match(/re f/g) || []).length
 check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
-// ── v2.127: MAPA DE MOÇAMBIQUE DE LADO (margem esquerda, sem medalhões) ──
-check(content.includes('0.982 0.952 0.908 rg'), 'v2.127: MAPA DE MOÇAMBIQUE preenchido (creme ~7% tinta)')
-check((content.match(/0\.951 0\.843 0\.722 RG 1\.1 w 1 J 1 j/g) || []).length === 1, 'v2.127: contorno do mapa UMA vez (fim dos 4+2 medalhões)')
-check(content.includes('0.788 0.588 0.180 rg'), 'v2.127: estrela DOURADA de Maputo no mapa')
+// ── v2.128: MAPAS DE LADO — Moçambique (esquerda) + ÁFRICA (direita) ──
+check((content.match(/0\.982 0\.952 0\.908 rg/g) || []).length === 2, 'v2.128: DOIS mapas preenchidos (MZ + África, creme ~7% tinta)')
+check((content.match(/0\.951 0\.843 0\.722 RG 1\.1 w 1 J 1 j/g) || []).length === 2, 'v2.128: contorno DOS DOIS mapas (MZ + África; sem medalhões)')
+check((content.match(/0\.788 0\.588 0\.180 rg/g) || []).length === 2, 'v2.128: estrelas DOURADAS ×2 (Maputo no MZ; Moçambique em África)')
+// o SEGUNDO mapa (África) vive na margem DIREITA — coordenadas x > 650 no caminho
+const mapFills = content.match(/0\.982 0\.952 0\.908 rg [\s\S]*? h f/g) || []
+check(mapFills.length === 2 && mapFills[1].split(/\s+/).some((t) => { const v = parseFloat(t); return !isNaN(v) && v > 650 }), 'v2.128: mapa de África na margem DIREITA (x > 650)')
 // ── v2.127: PAPEL LIMPO — sem capulana, sem círculos/medalhões/rabiscos ──
 check(!content.includes('0.678 0.196 0.118 rg'), 'v2.127: peixes TERRACOTA extintos (banda capulana saiu)')
 check(!content.includes('0.996 0.984 0.957 rg'), 'v2.127: olhos/corações CREME extintos (capulana saiu)')

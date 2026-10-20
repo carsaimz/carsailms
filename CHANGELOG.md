@@ -1,3 +1,13 @@
+## [v2.128.0] — 2026-10-20
+
+### Certificado — mapa de África no lado oposto
+- **Mapa de ÁFRICA na margem direita do papel** — o dono pediu: «já que um lado tem mapa de Moçambique, outro lado coloque o de África». O certificado ganhou a silhueta do continente (com Madagascar) na margem direita, em paridade com o mapa de Moçambique da esquerda: mesma tinta clara (preenchimento creme ~7% + contorno `#F2D7B8`) e **estrela dourada marcando Moçambique** dentro do continente (a estrela da esquerda marca Maputo). Os dois mapas ficam centrados no mesmo eixo horizontal, sem colidir com o selo, o QR nem as assinaturas.
+- **Fonte de dados nova: `src/lib/africa-map.ts`** — contorno gerado a partir do Natural Earth 110m (feição «Continent: AFRICA» + ilha MADAGASCAR), Douglas-Peucker 0,35° (117 pontos), projecção plate carrée com cos(lat médio) no mesmo espaço normalizado do mapa MZ (máx. 1000, y para baixo). O gerador fica em `scripts/gen-africa-map.mjs` (reprodutível).
+- **Paridade no cartão HTML** — novo componente `AfricaMapWatermark` (SVG) na margem direita do cartão de pré-visualização, mesmo desenho/cores do papel; o mapa MZ continua à esquerda. O desenho dos dois mapas no PDF passou por um helper genérico (`mapSideOps`) que aceita uma ou mais silhuetas por mapa.
+- **Painel admin (página inicial/analíticas)** — nos gráficos de barras de receita e matrículas, os rótulos «MM/AA» passam a alternar quando há mais de 8 meses (fim da sobreposição de rótulos em ecrãs estreitos); a responsividade do card «Cursos populares» tinha entrado na v2.124.1 e foi revista — sem outras ocorrências na página.
+- **Nota sobre erro de build reportado (versões anteriores)** — o «Expression expected» em `cert-signatures.tsx` vinha de um comentário que continha `*/` no meio do texto (`-scale-*/`), fechando o comentário antes do fim; o comentário fora reescrito antes do lançamento da v2.127.0 e a versão publicada compila sem erro — nenhuma acção adicional foi necessária.
+- **Testes**: `scripts/test-cert-pdf.mjs` actualizado — dois mapas preenchidos, dois contornos, duas estrelas douradas e o mapa de África verificado na margem direita (x > 650); tsc 0; eslint 0; i18n 0 em falta (8 idiomas); build de produção OK.
+
 ## [v2.127.0] — 2026-10-20
 
 ### Certificado — redesign elegante «clássico + identidade moçambicana»

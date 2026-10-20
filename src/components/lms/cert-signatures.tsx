@@ -8,6 +8,10 @@
 //   /brand/stamp-carsaimz.png (projecto-mãe) e /brand/stamp-lms.png (plataforma)
 // — transparentes, sobre as assinaturas de direcão como carimbo real.
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
+// v2.128 (dono: «já que um lado tem mapa de Moçambique, outro lado coloque o
+//     de África»): AfricaMapWatermark na margem DIREITA do cartão — silhueta
+//     do continente + Madagascar, estrela dourada marcando MOÇAMBIQUE
+//     (paridade com o papel v2.128; mesma tinta clara do mapa MZ).
 // v2.127 (dono: «carimbos não são mais os mesmos (oficiais)» / «tirou logo no
 //     fundo (o mapa poderia estar de lado)» / «tire aqueles símbolos/círculos
 //     e tal» / «melhore design … mais estiloso e único»): CARTÃO REDESENHADO
@@ -25,6 +29,7 @@ import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award,
 import type { ComponentType } from 'react'
 import type { CertMotif } from '@/lib/certificate-pdf'
 import { MOZ_POLYGON, MAPUTO_NORM } from '@/lib/moz-map'
+import { AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA } from '@/lib/africa-map'
 
 export interface CertSignatory { name: string; role_title: string }
 
@@ -40,10 +45,11 @@ export const MOTIF_ICON: Record<CertMotif, ComponentType<{ className?: string }>
 const CEO_FALLBACK = 'Carimo S. Mpinda'
 const DG_FALLBACK = 'Diretor Geral'
 
-/** Fundo do cartão HTML (v2.127 — paridade com o papel): MARCA D'ÁGUA do logo
- *  ao centro + MAPA DE MOÇAMBIQUE DE LADO na margem esquerda. Tudo MUITO
- *  suave — embeleza sem nunca atrapalhar a leitura (sem círculos nem
- *  medalhões: «tire aqueles símbolos/círculos e tal»). */
+/** Fundo do cartão HTML (v2.128 — paridade com o papel): MARCA D'ÁGUA do logo
+ *  ao centro + MAPA DE MOÇAMBIQUE DE LADO na margem esquerda + MAPA DE ÁFRICA
+ *  na margem DIREITA. Tudo MUITO suave — embeleza sem nunca atrapalhar a
+ *  leitura (sem círculos nem medalhões: «tire aqueles símbolos/círculos e
+ *  tal»). */
 export function CertCategoryBackground() {
   return (
     <>
@@ -54,6 +60,8 @@ export function CertCategoryBackground() {
       />
       {/* v2.127: MAPA DE MOÇAMBIQUE DE LADO — silhueta na margem esquerda */}
       <MozMapWatermark className="pointer-events-none absolute left-[1.5%] top-1/2 h-[62%] w-auto -translate-y-1/2" />
+      {/* v2.128: MAPA DE ÁFRICA na margem direita (paridade com o papel) */}
+      <AfricaMapWatermark className="pointer-events-none absolute right-[1.5%] top-1/2 h-[38%] w-auto -translate-y-1/2" />
     </>
   )
 }
@@ -134,6 +142,21 @@ export function MozMapWatermark({ className }: { className?: string }) {
   const [mx, my] = MAPUTO_NORM
   return (
     <svg aria-hidden viewBox="-32 -22 678 1044" className={className}>
+      <path d={d} fill="#FAF3E8" stroke="#F2D7B8" strokeWidth="7" strokeLinejoin="round" />
+      <MozStar cx={mx} cy={my} r={30} fill="#C9962E" />
+    </svg>
+  )
+}
+
+/** MAPA DE ÁFRICA em SVG (v2.128 — dono: «outro lado coloque o de África») —
+ *  MESMA silhueta do papel (africa-map.ts: continente + Madagascar). Na margem
+ *  DIREITA do cartão, mesma tinta clara do mapa MZ; estrela dourada marca
+ *  MOÇAMBIQUE dentro do continente (paridade com o papel). */
+export function AfricaMapWatermark({ className }: { className?: string }) {
+  const d = AFRICA_POLYGONS.map((ring) => 'M' + ring.map(([x, y]) => `${x} ${y}`).join(' L') + ' Z').join(' ')
+  const [mx, my] = MOZ_IN_AFRICA
+  return (
+    <svg aria-hidden viewBox={`-32 -22 ${AFRICA_W + 64} ${AFRICA_H + 44}`} className={className}>
       <path d={d} fill="#FAF3E8" stroke="#F2D7B8" strokeWidth="7" strokeLinejoin="round" />
       <MozStar cx={mx} cy={my} r={30} fill="#C9962E" />
     </svg>

@@ -155,11 +155,12 @@ export function AdminDashboard() {
           ) : (
           <div className="flex items-end gap-2 h-40">
             {(data.revenue_by_month || []).map((m, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
+              <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
                 <span className="text-[10px] text-muted-foreground">{shortMoney(m.amount)}</span>
                 {/* v2.89: minHeight 3px — valores pequenos mostravam barra invisível (0px) */}
                 <div className="w-full bg-gradient-to-t from-orange-600 to-orange-400 rounded-t-lg transition-all" style={{ height: `${(m.amount / maxRev) * 100}%`, minHeight: m.amount > 0 ? 3 : 0 }} />
-                <span className="text-[10px] text-muted-foreground">{mLabel(m.month)}</span>
+                {/* v2.128: muitos meses em ecrã estreito sobrepunham «MM/AA» — rótulos alternados (>8 meses) */}
+                <span className="text-[10px] text-muted-foreground whitespace-nowrap">{(data.revenue_by_month || []).length > 8 && i % 2 === 1 ? '\u00A0' : mLabel(m.month)}</span>
               </div>
             ))}
           </div>
@@ -176,10 +177,11 @@ export function AdminDashboard() {
           ) : (
           <div className="flex items-end gap-2 h-40">
             {(data.enrollments_by_month || []).map((m, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
+              <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
                 <span className="text-[10px] text-muted-foreground">{m.count}</span>
                 <div className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-lg" style={{ height: `${(m.count / maxEnr) * 100}%`, minHeight: m.count > 0 ? 3 : 0 }} />
-                <span className="text-[10px] text-muted-foreground">{mLabel(m.month)}</span>
+                {/* v2.128: rótulos alternados quando há muitos meses (>8) */}
+                <span className="text-[10px] text-muted-foreground whitespace-nowrap">{(data.enrollments_by_month || []).length > 8 && i % 2 === 1 ? '\u00A0' : mLabel(m.month)}</span>
               </div>
             ))}
           </div>
