@@ -24,7 +24,8 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
-import QRCode from 'qrcode' // v2.50 — S-5: QR nos certificados de trilha
+// v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
+// fora do bundle inicial do navegador (polyfill buffer incluído).
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
@@ -339,6 +340,7 @@ export function MyPathsPage() {
     let alive = true
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
     ;(async () => {
+      const QRCode = (await import('qrcode')).default
       const map: Record<string, string> = {}
       for (const p of withSerial) {
         try {
@@ -764,7 +766,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
   useEffect(() => {
     if (!cert) return
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 })
+    import('qrcode').then((m) => m.default.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 

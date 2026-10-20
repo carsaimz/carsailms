@@ -38,7 +38,7 @@ import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, 
 import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
-import { CERT_MOTIFS } from '@/lib/certificate-pdf'
+import { CERT_MOTIFS } from '@/lib/cert-motifs'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },

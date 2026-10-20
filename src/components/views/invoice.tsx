@@ -21,7 +21,10 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { downloadAttachment } from '@/lib/download-file'
-import { buildInvoicePdfUrl } from '@/lib/invoice-pdf'
+// v2.128.1: gerador de PDF carregado SOB DEMANDA (import dinâmico nos 2 pontos
+// de uso) — qrcode/pdf-core saem do bundle inicial do navegador (fim do
+// polyfill next/dist/compiled/buffer no [app-client] e de erros de chunk
+// desactualizado em redes lentas).
 import { Loading, Empty } from '@/components/lms/shared'
 // v2.100: nome + logo em TODO documento (marca d'água incluída)
 import { DocWatermark } from '@/components/lms/cert-signatures'
@@ -91,6 +94,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           : payKind === 'certificate' ? t('pay.typeCertificate')
           : payKind === 'premium' || data.payment?.prem_plan ? t('pay.typePremium')
           : t('pay.typeCourse')
+        const { buildInvoicePdfUrl } = await import('@/lib/invoice-pdf')
         const url = await buildInvoicePdfUrl({
           orgName: data.org.name || siteName, orgNif: data.org.nif || '', orgAddress: data.org.address || '', footerNote: data.org.footer_note || '',
           number: inv.number, dateStr: fmtDate(inv.created_at), currency: inv.currency || 'MZN',
@@ -189,6 +193,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
     if (!chosen) return
     setPdfBusy(true)
     try {
+      const { buildInvoicePdfUrl } = await import('@/lib/invoice-pdf')
       const url = await buildInvoicePdfUrl(pdfInput(chosen))
       if (canEmbedPdf()) setPdfUrl(url)
       // v2.100: o PDF da factura leva LOGO no cabeçalho e marca d'água (dentro do gerador)

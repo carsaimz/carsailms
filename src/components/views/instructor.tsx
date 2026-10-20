@@ -34,7 +34,7 @@ import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizK
 import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
-import { CERT_MOTIFS } from '@/lib/certificate-pdf'
+import { CERT_MOTIFS } from '@/lib/cert-motifs'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {

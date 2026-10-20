@@ -21,7 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import QRCode from 'qrcode'
+// v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
+// fora do bundle inicial do navegador (era ele que puxava o polyfill
+// next/dist/compiled/buffer para o [app-client]).
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
@@ -2327,6 +2329,7 @@ export function CertificatesPage() {
     let alive = true
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
     ;(async () => {
+      const QRCode = (await import('qrcode')).default
       const map: Record<string, string> = {}
       for (const c of certs) {
         try {
@@ -2450,7 +2453,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   useEffect(() => {
     if (!cert) return
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 })
+    import('qrcode').then((m) => m.default.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 

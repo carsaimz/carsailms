@@ -1,3 +1,11 @@
+## [v2.128.1] — 2026-10-20
+
+### Estabilidade — erros de chunk no navegador eliminados
+- **Fim do polyfill `buffer` no bundle inicial do navegador** — os relatos anteriores de «Module …/next/dist/compiled/buffer/index.js [app-client] … module factory is not available» vinham da cadeia de imports estáticos que arrastava o gerador de PDF para a aplicação inteira: os editores de cursos importavam apenas a LISTA de motivos (`CERT_MOTIFS`) e, com ela, `certificate-pdf` → `pdf-core` → `qrcode` (que exige o polyfill `buffer` do Next). A lista vive agora em `src/lib/cert-motifs.ts` (módulo mínimo, sem dependências) e o gerador de PDF passou a carregar SOB DEMANDA (import dinâmico) nos pontos de uso: factura (pré-visualização + descarga), certificado no navegador (`cert-download.ts`) e QR codes (certificados de cursos e trilhas). O `qrcode`, o `pdf-core` e a fonte manuscrita (~4 MB) saem do arranque e carregam só quando um PDF/QR é gerado de facto.
+- **Service Worker: caches v3 → v4** — os caches `carsai-*-v3` não mudavam de nome desde a v2.72 e o `activate` só apaga caches com OUTRO nome: acumulavam HTML e chunks de dezenas de versões. HTML antigo servido pelo SW referenciava chunks que a Vercel já podou — a origem dos erros «module factory is not available» e «Encountered a script tag while rendering React component» relatados em versões anteriores (dois sintomas do mesmo desvio entre cache e deploy). A virada para v4 força a limpeza total no primeiro carregamento após esta actualização; as navegações deixam de casar por caminho sem query (`ignoreSearch` removido — /t/abc?lang=pt e /t/abc?lang=de são HTML diferentes).
+- **Lint: script Python com extensão .mjs renomeado** — `scripts/make-moz-poly.mjs` (shebang python3, gerador do polígono normalizado de Moçambique) passou a `make-moz-poly.py`; o ESLint já não tenta parseá-lo como JavaScript (1 erro de parsing eliminado).
+- **Sem alterações visíveis**: nenhum ecrã, texto ou fluxo mudou; tsc 0; ESLint 0 erros; i18n 0 em falta (8 idiomas); test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.128.0] — 2026-10-20
 
 ### Certificado — mapa de África no lado oposto

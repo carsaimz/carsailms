@@ -5,10 +5,17 @@
      e serve /offline.html quando a rede falha e não há cópia guardada.
      Sem telemetria. As respostas da API NUNCA são cacheadas (dados vivos).
    v2.72 (Z): caches v2 → v3 — ao actualizar, TODAS as páginas antigas em
-   cache são apagadas (limpa conteúdo velho do dispositivo do utilizador). */
+   cache são apagadas (limpa conteúdo velho do dispositivo do utilizador).
+   v2.128.1: caches v3 → v4 — os caches v3 acumularam HTML e chunks de MUITAS
+   versões (os nomes não mudavam desde a v2.72, o «activate» só apaga caches
+   com OUTRO nome). HTML velho servido pelo SW referenciava chunks antigos que
+   a Vercel já podou → «module factory is not available» (next/dist/compiled/
+   buffer exigido por pdf-core) no arranque. A virada de versão força uma
+   limpeza total; as navegações deixam de casar com ?query (o match
+   ignoreSearch podia devolver o HTML de OUTRO idioma/variante da mesma rota). */
 
-const SHELL_CACHE = 'carsai-shell-v3'
-const STATIC_CACHE = 'carsai-static-v3'
+const SHELL_CACHE = 'carsai-shell-v4'
+const STATIC_CACHE = 'carsai-static-v4'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
@@ -113,7 +120,9 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE)
-      const cached = await cache.match(req, { ignoreSearch: true })
+      // v2.128.1: SEM ignoreSearch — /t/abc?lang=pt e /t/abc?lang=de são HTML
+      // diferentes; casar por caminho servia o idioma antigo guardado primeiro.
+      const cached = await cache.match(req)
       const network = fetch(req).then((res) => {
         if (res && res.ok) cache.put(req, res.clone())
         return res

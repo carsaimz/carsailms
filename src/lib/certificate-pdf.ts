@@ -61,6 +61,13 @@ import { MOZ_POLYGON, MAPUTO_NORM } from './moz-map.ts'
 // v2.128: contorno de ÁFRICA (lado oposto do papel — dono: «já que um lado
 // tem mapa de Moçambique, outro lado coloque o de África»)
 import { AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA } from './africa-map.ts'
+// v2.128.1: CertMotif/CERT_MOTIFS vivem em ./cert-motifs.ts (módulo mínimo,
+// sem dependências) — os editores client importam a lista de LÁ, para não
+// arrastarem pdf-core + qrcode (polyfill buffer) para o bundle inicial do
+// navegador. Aqui apenas re-exportado (rota /api/certificates/pdf, testes).
+import { CERT_MOTIFS, type CertMotif } from './cert-motifs.ts'
+export { CERT_MOTIFS }
+export type { CertMotif }
 
 export interface CertificatePdfInput {
   kind: 'course' | 'path'
@@ -109,13 +116,6 @@ const CEO_FALLBACK = 'Carimo S. Mpinda'
  *  Exportado para o cartão HTML e os editores (admin/formador) usarem o MESMO
  *  mapeamento (lucide). v2.127: o PAPEL limpo já não desenha medalhões, mas o
  *  mapeamento mantém-se (contrato dos editores e do seletor de motivos). */
-export type CertMotif = 'code' | 'monitor' | 'megaphone' | 'briefcase' | 'palette' | 'route' | 'laurel'
-  | 'sheet' | 'doc' | 'slides' | 'camera' | 'video' | 'mic' | 'globe' | 'mobile' | 'bot' | 'network' | 'money'
-// v2.116.3 (roadmap): ESCOLHA MANUAL — o admin/formador pode fixar o motivo do
-// certificado POR CURSO (courses.certificate_motif); ''/inválido = automático.
-// Lista exportada para os editores validarem e para o certMotifFor aceitar.
-export const CERT_MOTIFS: readonly CertMotif[] = ['code', 'monitor', 'megaphone', 'briefcase', 'palette', 'route', 'laurel',
-  'sheet', 'doc', 'slides', 'camera', 'video', 'mic', 'globe', 'mobile', 'bot', 'network', 'money'] as const
 export function certMotifFor(category: string | null | undefined, kind: 'course' | 'path', course?: string | null, override?: string | null): CertMotif {
   if (kind === 'path') return 'route'
   // v2.116.3: override MANUAL do curso ganha sempre (se for um motivo válido)

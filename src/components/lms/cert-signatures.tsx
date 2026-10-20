@@ -27,7 +27,7 @@
 import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award,
   Table, FileText, Presentation, Camera, Clapperboard, Mic, Globe, Smartphone, Bot, Network, Banknote } from 'lucide-react'
 import type { ComponentType } from 'react'
-import type { CertMotif } from '@/lib/certificate-pdf'
+import type { CertMotif } from '@/lib/cert-motifs'
 import { MOZ_POLYGON, MAPUTO_NORM } from '@/lib/moz-map'
 import { AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA } from '@/lib/africa-map'
 

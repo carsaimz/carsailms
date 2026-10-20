@@ -20,7 +20,9 @@
 
 import { api, fmtDate } from './client'
 import { apiUrl } from './app-shell'
-import { buildCertificatePdfUrl } from './certificate-pdf'
+// v2.128.1: gerador carregado SOB DEMANDA — o import estático arrastava
+// pdf-core + qrcode (polyfill next/dist/compiled/buffer) para o bundle inicial
+// de quem só quer VER a lista de certificados.
 import { downloadAttachment, openExternalUrl } from './download-file'
 import { shellInfo, newerThan, NATIVE_DOWNLOAD_SINCE } from './app-update'
 import type { DocLang } from './doc-labels.ts'
@@ -48,6 +50,7 @@ export function certificatePdfFilename(serial: string): string {
 /** Gera o PDF do certificado a partir dos dados (URL de verificação = só QR).
  *  v2.101: `lang` escolhe o idioma dos RÓTULOS (o dono: baixar pede idioma). */
 export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string, assetBase = '', lang: DocLang | string = 'pt'): Promise<string> {
+  const { buildCertificatePdfUrl } = await import('./certificate-pdf')
   return buildCertificatePdfUrl({
     kind: cert.kind,
     serial: cert.serial,
