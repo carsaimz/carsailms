@@ -2556,8 +2556,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
-          {/* v2.116: fundo dinâmico — pontos + ícone da SUB-CATEGORIA (paridade com o PDF) */}
-          <CertCategoryBackground category={cert.category} kind="course" course={cert.course} motifOverride={cert.certificate_motif ?? null} />
+          {/* v2.127: fundo do cartão — logo de volta + mapa de lado (paridade com o PDF) */}
+          <CertCategoryBackground />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» */}

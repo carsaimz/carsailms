@@ -851,8 +851,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
         </div>
       ) : (
       <div className="cert-print relative rounded-2xl border-[3px] border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
-        {/* v2.122: MOLDURA ORNAMENTADA (paridade com o PDF) — borda laranja +
-            anel dourado pontilhado + cantos com roseta/seta dupla */}
+        {/* v2.127: MOLDURA CLÁSSICA (paridade com o PDF) — filete dourado +
+            linha tracejada + cantos gravados */}
         <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
         <div className="relative px-8 pt-12 pb-3 text-center">
@@ -864,8 +864,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
         </div>
         <div className="relative">
-          {/* v2.116: fundo dinâmico — trilha mantém o motivo ROTA (paridade com o PDF) */}
-          <CertCategoryBackground category={cert.category} kind="path" course={cert.course} />
+          {/* v2.127: fundo do cartão — logo de volta + mapa de lado (paridade com o PDF) */}
+          <CertCategoryBackground />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso a trilha [Trilha]» */}

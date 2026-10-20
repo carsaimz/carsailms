@@ -1,3 +1,14 @@
+## [v2.127.0] — 2026-10-20
+
+### Certificado — redesign elegante «clássico + identidade moçambicana»
+- **Carimbos OFICIAIS de volta** — os carimbos circulares oficiais (assets `/brand/stamp-carsaimz.png` e `/brand/stamp-lms.png` de v2.103, com texto em arco, aro duplo e a arte original) substituem os carimbos vectoriais da v2.126 (mantido o desenho original de v2.103). Voltam semi-transparentes sobre as duas assinaturas de direcão, sem inclinação, exactamente como os originais. **Fim do problema do servidorless:** o `sharp` nunca entrava no bundle da Vercel e os PNG saíam invisíveis — agora existe um **decodificador PNG em JavaScript puro** em `pdf-core.ts` (chunks + zlib via `DecompressionStream` + des-filtro Paeth), que corre igual no navegador, no serverless e nos testes, sem dependências nativas.
+- **Marca d'água do logo de volta ao fundo** — o logo preto-e-branco volta ao centro do papel (tinha saído na v2.126); paridade no cartão HTML.
+- **Mapa de Moçambique DE LADO** — a silhueta do país sai do centro e fica de pé na margem esquerda, muito clara, com a **estrela dourada em Maputo**; o cartão HTML recebe o mesmo mapa em SVG na mesma posição.
+- **Fim dos símbolos/círculos** — removidos do papel e do cartão: bandas capulana de peixes e flores, sol-nascentes dos cantos, colunas de losangos, grelha de pontos, medalhões/insígnias da categoria, rabiscos (estrelinhas e losangos). O papel fica limpo, com o **nome do estudante como herói** (modelos modernos analisados: menos ornamento, mais espaço branco).
+- **Moldura clássica elegante** — régua laranja 2,5 pt + filete dourado 0,9 pt + **linha fina tracejada** (textura guilhoché discreta dos diplomas clássicos) + **cantos gravados** (L duplo dourado/laranja com losango âncora). O mesmo desenho no cartão HTML (paridade).
+- O mapa de motivos por categoria (`certMotifFor`) mantém-se para os seletores de motivo dos editores; o papel limpo deixa de desenhar medalhões.
+- **Testes**: `scripts/test-cert-pdf.mjs` reescrito para a v2.127 — carimbos PNG com `/SMask` ×2, marca d'água `ImMark` de volta, 4 cantos gravados, mapa lateral (contorno único), ausência total de capulana/círculos/rabiscos/tinta vectorial, **novo invariante de LINHAS** (nenhum ponto m/l fora da página — apanhou e corrigiu um bug de sinal nos braços dos cantos), anti-raios Bézier mantido, pypdf/pdftoppm OK. tsc 0; eslint 0; i18n 0 em falta; build OK.
+
 ## [v2.126.0] — 2026-10-20
 
 ### Certificado — mapa de Moçambique, carimbos visíveis e nome do curso garantido

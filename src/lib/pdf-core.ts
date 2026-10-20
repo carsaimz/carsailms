@@ -175,48 +175,133 @@ export async function loadImageWithAlpha(src: string, base = '', alphaScale = 1)
   return { rgb: jpeg, rgbFilter: 'DCTDecode', w: cv.width, h: cv.height, alpha: d ? d.bytes : alpha, alphaFlate: !!d }
 }
 
-// ── v2.125.1: mesmo trabalho NO SERVIDOR (rotas API / funções serverless) ──
-// PT: sem canvas no Node, os carimbos circulares ficavam de fora do PDF
-//     gerado em /api/certificates/pdf (download nas APPS). Agora o PNG é
-//     decodificado com sharp (dependência do next/image, já no bundle do
-//     servidor) → RGBA cru → RGB e alfa comprimidos (/FlateDecode + SMask).
-//     O import do sharp é OPACO (new Function) para o bundler do NAVEGADOR
-//     nunca tentar empacotar o binário nativo — este caminho só corre quando
-//     não existe DOM (typeof document === 'undefined').
-// EN: Node/serverless counterpart of loadImageWithAlpha — decodes the PNG with
-//     sharp and embeds RGB + alpha as /FlateDecode objects with an /SMask.
-interface SharpPipe {
-  ensureAlpha(): SharpPipe
-  raw(): SharpPipe
-  toBuffer(o: { resolveWithObject: boolean }): Promise<{ data: Buffer; info: { width: number; height: number } }>
-}
-
-export async function loadImageWithAlphaNode(src: string, base = '', alphaScale = 1): Promise<AlphaImage> {
+// ── v2.127: decodificador PNG em JS PURO (fim do sharp) ────────────────
+// PT: o sharp nunca entrava no bundle serverless (o import dinâmico opaco
+//     escapava ao file-trace do Next) e os carimbos oficiais saíam do PDF
+//     descarregado nas APPS SEM imagem. PNG é simples: chunks + zlib
+//     (RFC 1950) + des-filtro por linha — tudo em JS puro, sem imports
+//     nativos. O stream descomprime com DecompressionStream('deflate'),
+//     que existe NO NAVEGADOR e no NODE 18+ (Vercel): paridade total entre
+//     browser, serverless e testes, sem bundler e sem binários.
+// EN: pure-JS PNG decoder (chunks + zlib inflate + per-scanline un-filter)
+//     using DecompressionStream — available in browsers AND Node 18+, so the
+//     official stamp PNGs embed identically in the browser, on Vercel and in
+//     tests. Replaces the sharp-based server path that never made it into
+//     the serverless bundle.
+export async function loadPngWithAlpha(src: string, base = '', alphaScale = 1): Promise<AlphaImage> {
   const r = await fetch(base + src)
   if (!r.ok) throw new Error(`fetch ${src} → ${r.status}`)
-  const buf = Buffer.from(await r.arrayBuffer())
-  const dynImport = new Function('m', 'return import(m)') as (m: string) => Promise<{ default: (b: Buffer) => SharpPipe }>
-  const sharp = (await dynImport('sharp')).default
-  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  const n = info.width * info.height
+  const buf = new Uint8Array(await r.arrayBuffer())
+  if (buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) {
+    throw new Error(`${src}: não é PNG`)
+  }
+  let w = 0, h = 0, bitDepth = 8, colorType = 6, interlace = 0
+  const idat: Uint8Array[] = []
+  let plte: Uint8Array | null = null
+  let trns: Uint8Array | null = null
+  let off = 8
+  while (off + 8 <= buf.length) {
+    const len = (buf[off] << 24) | (buf[off + 1] << 16) | (buf[off + 2] << 8) | buf[off + 3]
+    const type = String.fromCharCode(buf[off + 4], buf[off + 5], buf[off + 6], buf[off + 7])
+    if (off + 12 + len > buf.length) break
+    const data = buf.subarray(off + 8, off + 8 + len)
+    if (type === 'IHDR') {
+      w = (data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]
+      h = (data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7]
+      bitDepth = data[8]
+      colorType = data[9]
+      interlace = data[12]
+    } else if (type === 'IDAT') idat.push(data)
+    else if (type === 'PLTE') plte = data
+    else if (type === 'tRNS') trns = data
+    else if (type === 'IEND') break
+    off += 12 + len
+  }
+  if (!w || !h || !idat.length) throw new Error(`${src}: PNG sem IHDR/IDAT`)
+  if (bitDepth !== 8) throw new Error(`${src}: bitDepth ${bitDepth} não suportado (só 8)`)
+  if (interlace) throw new Error(`${src}: PNG interlaçado não suportado`)
+  if (typeof DecompressionStream === 'undefined') throw new Error(`${src}: DecompressionStream indisponível`)
+  const total = idat.reduce((a, b) => a + b.length, 0)
+  const z = new Uint8Array(total)
+  let p = 0
+  for (const c of idat) { z.set(c, p); p += c.length }
+  const ds = new DecompressionStream('deflate') // PNG = wrapper zlib (RFC 1950)
+  const wr = ds.writable.getWriter()
+  void wr.write(z as unknown as BufferSource)
+  void wr.close()
+  const raw = new Uint8Array(await new Response(ds.readable).arrayBuffer())
+  const ch = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : colorType === 0 || colorType === 3 ? 1 : 0
+  if (!ch) throw new Error(`${src}: colorType ${colorType} não suportado`)
+  const stride = w * ch
+  if (raw.length < (stride + 1) * h) throw new Error(`${src}: IDAT curto`)
+  const n = w * h
   const rgb = new Uint8Array(n * 3)
   const alpha = new Uint8Array(n)
-  for (let i = 0; i < n; i++) {
-    rgb[i * 3] = data[i * 4]
-    rgb[i * 3 + 1] = data[i * 4 + 1]
-    rgb[i * 3 + 2] = data[i * 4 + 2]
-    // alphaScale: carimbo é desenhado SEMI-TRANSPARENTE (como no navegador)
-    alpha[i] = Math.round(data[i * 4 + 3] * alphaScale)
+  const un = new Uint8Array(stride)
+  const prev = new Uint8Array(stride)
+  let px = 0
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)]
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
+    for (let i = 0; i < stride; i++) {
+      const a = i >= ch ? un[i - ch] : 0
+      const b = prev[i]
+      const c = i >= ch ? prev[i - ch] : 0
+      let v = line[i]
+      if (f === 1) v += a
+      else if (f === 2) v += b
+      else if (f === 3) v += (a + b) >> 1
+      else if (f === 4) {
+        const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c)
+        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
+      }
+      un[i] = v & 0xff
+    }
+    prev.set(un)
+    for (let x = 0; x < w; x++, px++) {
+      const o = x * ch
+      if (colorType === 6) {
+        rgb[px * 3] = un[o]; rgb[px * 3 + 1] = un[o + 1]; rgb[px * 3 + 2] = un[o + 2]
+        alpha[px] = Math.round(un[o + 3] * alphaScale)
+      } else if (colorType === 2) {
+        rgb[px * 3] = un[o]; rgb[px * 3 + 1] = un[o + 1]; rgb[px * 3 + 2] = un[o + 2]
+        alpha[px] = 255
+      } else if (colorType === 0) {
+        rgb[px * 3] = rgb[px * 3 + 1] = rgb[px * 3 + 2] = un[o]
+        alpha[px] = 255
+      } else if (colorType === 4) {
+        rgb[px * 3] = rgb[px * 3 + 1] = rgb[px * 3 + 2] = un[o]
+        alpha[px] = Math.round(un[o + 1] * alphaScale)
+      } else {
+        const idx = un[o]
+        rgb[px * 3] = plte ? plte[idx * 3] : 0
+        rgb[px * 3 + 1] = plte ? plte[idx * 3 + 1] : 0
+        rgb[px * 3 + 2] = plte ? plte[idx * 3 + 2] : 0
+        alpha[px] = trns && idx < trns.length ? Math.round(trns[idx] * alphaScale) : trns ? 0 : 255
+      }
+    }
   }
   const [eRgb, eAlpha] = await Promise.all([deflateBytes(rgb), deflateBytes(alpha)])
   return {
     rgb: eRgb ? eRgb.bytes : rgb,
     rgbFilter: eRgb ? 'FlateDecode' : 'none',
-    w: info.width,
-    h: info.height,
+    w, h,
     alpha: eAlpha ? eAlpha.bytes : alpha,
     alphaFlate: !!eAlpha,
   }
+}
+
+/** v2.127: CARIMBOS OFICIAIS — os PNG do dono (/brand/stamp-*.png, v2.103)
+ *  voltam ao papel, browser E servidor. No navegador usa o canvas (como
+ *  sempre); sem DOM (serverless/testes) usa o decodificador PNG puro de
+ *  cima — o sharp que nunca entrou no bundle ficou EXTINTO. */
+export async function loadStampImage(src: string, base = '', alphaScale = 1): Promise<AlphaImage> {
+  if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
+    try {
+      return await loadImageWithAlpha(src, base, alphaScale)
+    } catch { /* cai para o decodificador JS puro */ }
+  }
+  return loadPngWithAlpha(src, base, alphaScale)
 }
 
 /** Objecto XObject de imagem JPEG (/DCTDecode). */

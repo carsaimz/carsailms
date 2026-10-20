@@ -1,6 +1,6 @@
 {
   "name": "carsai-lms",
-  "version": "2.126.0",
+  "version": "2.127.0",
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
