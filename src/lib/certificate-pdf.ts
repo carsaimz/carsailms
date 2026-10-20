@@ -1,5 +1,21 @@
-// Carsai LMS — v2.125.0: CERTIFICADO com ARTE CAPULANA MOÇAMBICANA em PDF REAL
-// (A4 paisagem). v2.125 (dono: «os traços são finos … não me referia só a
+// Carsai LMS — v2.126.0: CERTIFICADO — MAPA DE MOÇAMBIQUE no fundo + CARIMBOS
+// VECTORIAIS + ÍCONES DA CATEGORIA de volta + rodapé limpo (A4 paisagem).
+// v2.126 (dono):
+//      • «sem carimbos» — os carimbos PNG/sharp NUNCA chegavam ao serverless
+//        (o import dinâmico escapava ao file-trace) → agora CARIMBOS 100%
+//        VECTORIAIS (anéis + texto em ARCO + estrelas + arte central: mini-map
+//        no carimbo CarsaiMz, barrete de formatura no Carsai LMS; tinta
+//        vermelha semi-transparente /GSs, inclinados sobre as assinaturas)
+//      • «sem nome de curso» — SNAPSHOT do título na emissão (certificates.
+//        course_title / path_certificates.path_title, schema + fallback no
+//        select) — apagar o curso já não apaga o nome do papel
+//      • «tire as palavras do footer dos dois cantos» — rodapé removido
+//      • «voltasse àquele método de mostrar ícones no fundo com base na
+//        categoria … mapa de Moçambique ou algo parecido» — 4 medalhões da
+//        categoria nas laterais + MAPA VECTORIAL DE MOÇAMBIQUE como marca de
+//        água central (substitui a marca d'água P&B do logo), estrela de
+//        Maputo; src/lib/moz-map.ts partilhado com o cartão HTML
+// v2.125 (dono: «os traços são finos … não me referia só a
 //     traços, mas sim um desenho ou pintura para deixar o certificado
 //     autêntico (autenticamente moçambicano/africano)»):
 //      • BANDA CAPULANA contínua (topo/fundo) com PEIXES e FLORES PREENCHIDOS
@@ -27,9 +43,7 @@
 //        diagonais + losango + seta (chevron) apontando ao centro, por canto
 //      • SELO minúsculo no canto SUPERIOR DIREITO (era grande na banda do meio)
 //      • SECÇÃO DE ASSINATURAS fixa por baixo (única, separada por divisor):
-//        Formador > Carsai Mozambique > Carsai LMS (ordem do dono), com os
-//        CARIMBOS CIRCULARES novos (assets /brand/stamp-*.png) sobre as
-//        assinaturas das duas direcões
+//        Formador > Carsai Mozambique > Carsai LMS (ordem do dono)
 // v2.104 (dono: «Ficou ANIMAL … mais detalhes no fundo (desenhos, ícones
 //        dinâmicos com base do tipo de curso)» + «textos mais formal e
 //        profissional»):
@@ -52,17 +66,20 @@
 // v2.125.1: SEM «use client» — módulo PARTILHADO. A rota de servidor
 //     /api/certificates/pdf (download nas APPS) importa este gerador; com a
 //     directiva, recebia «client references» e o download devolvia
-//     {"error":"Erro ao gerar o certificado"}. Os carimbos usam canvas no
-//     navegador e sharp no servidor (ver pdf-core.loadImageWithAlphaNode).
+//     {"error":"Erro ao gerar o certificado"}.
+// v2.126: os carimbos são VECTORIAIS (stampOps) — a via PNG/canvas/sharp
+//     (pdf-core.loadImageWithAlpha*) saiu deste gerador.
 
 import {
-  PdfBuilder, bytesToDataUrl, wa, latin1Bytes, loadJpeg, loadImageWithAlpha, loadImageWithAlphaNode,
-  addJpegObject, addAlphaImageObject, addSignatureFontObject,
-  loadSignatureTtf, qrMatrix, qrOps, drawImageOp, sealOps,
+  PdfBuilder, bytesToDataUrl, wa, latin1Bytes, loadJpeg,
+  addJpegObject, addSignatureFontObject,
+  loadSignatureTtf, qrMatrix, qrOps, drawImageOp, sealOps, circlePath,
 } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
 import { signatureTextWidth } from './signature-font.ts'
 import { CERT_LABELS, toDocLang, type DocLang } from './doc-labels.ts'
+// v2.126: contorno de MOÇAMBIQUE (fundo do papel + arte do carimbo CarsaiMz)
+import { MOZ_POLYGON, MAPUTO_NORM } from './moz-map.ts'
 
 export interface CertificatePdfInput {
   kind: 'course' | 'path'
@@ -339,6 +356,110 @@ function motifOps(ops: string[], motif: CertMotif, cx: number, cyTop: number, r:
   if (scale !== 1) ops.push('Q')
 }
 
+// ── v2.126: MAPA DE MOÇAMBIQUE no fundo (dono: «gostaria de mapa de Moçambique
+//    ou algo parecido») — contorno vectorial MUITO claro no centro do papel
+//    (substitui a marca d'água P&B do logo), com estrela dourada em Maputo ──
+const MAP_FILL = '0.982 0.952 0.908' // preenchimento do mapa (creme quente, ~7% tinta)
+function mozMapOps(ops: string[], cx: number, cyTop: number, w: number, h: number) {
+  const s = Math.min(w / 614.2, h / 1000) // MOZ_POLYGON vive num espaço 614.2×1000
+  const x0 = cx - (614.2 * s) / 2
+  const y0 = cyTop - h / 2 // topo da caixa (coordenadas TOPO)
+  const PX = (nx: number) => x0 + nx * s
+  const PY = (ny: number) => (H - (y0 + ny * s)).toFixed(2)
+  const path = MOZ_POLYGON.map(([nx, ny], i) => `${i === 0 ? `${PX(nx).toFixed(2)} ${PY(ny)} m` : `${PX(nx).toFixed(2)} ${PY(ny)} l`}`).join(' ')
+  ops.push(`${MAP_FILL} rg ${path} h f`)
+  ops.push(`${BG_ICON} RG 1.2 w 1 J 1 j ${path} h S`)
+  // estrela dourada na posição de MAPUTO (identidade do país no papel)
+  const [mx, my] = MAPUTO_NORM
+  starOps(ops, PX(mx), H - (y0 + my * s), Math.max(4.5, 9 * s), GOLD)
+}
+
+/** Estrela de 5 pontas PREENCHIDA centrada em (cx, cyPdf) — PDF pos-fixo. */
+function starOps(ops: string[], cx: number, cyPdf: number, r: number, gray: string) {
+  const pts: string[] = []
+  for (let i = 0; i <= 5; i++) {
+    const a = Math.PI / 2 + (i * 2 * Math.PI) / 5
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)} ${(cyPdf + r * Math.sin(a)).toFixed(2)} ${i === 0 ? 'm' : 'l'}`)
+    const a2 = a + Math.PI / 5
+    const r2 = r * 0.42
+    pts.push(`${(cx + r2 * Math.cos(a2)).toFixed(2)} ${(cyPdf + r2 * Math.sin(a2)).toFixed(2)} l`)
+  }
+  ops.push(`${gray} rg ${pts.join(' ')} h f`)
+}
+
+// ── v2.126: TEXTO EM ARCO (para os carimbos vectoriais) — cada caractere com a
+//    sua matriz Tm (rotação tangente ao círculo). «top» = texto direito no arco
+//    superior (lê-se da esquerda para a direita); «bottom» = arco inferior com o
+//    topo dos caracteres virado para o CENTRO (como nos carimbos reais). ──
+function arcTextOps(ops: string[], cx: number, cyPdf: number, r: number, s: string, size: number, mode: 'top' | 'bottom', gray: string) {
+  const chars = [...wa(s)]
+  if (!chars.length) return
+  const ws = chars.map((ch) => helvWidth(ch, size, true))
+  const track = size * 0.3
+  const total = ws.reduce((a, b) => a + b, 0) + track * (chars.length - 1)
+  let acc = 0
+  for (let i = 0; i < chars.length; i++) {
+    const mid = acc + ws[i] / 2 // distância ao longo do arco
+    acc += ws[i] + track
+    const off = (total / 2 - mid) / r
+    const phi = mode === 'top' ? Math.PI / 2 + off : (3 * Math.PI) / 2 - off
+    const rho = mode === 'top' ? phi - Math.PI / 2 : phi - (3 * Math.PI) / 2
+    const x = cx + r * Math.cos(phi)
+    const y = cyPdf + r * Math.sin(phi)
+    ops.push(`BT /F2 ${size} Tf ${gray} rg ${Math.cos(rho).toFixed(5)} ${Math.sin(rho).toFixed(5)} ${(-Math.sin(rho)).toFixed(5)} ${Math.cos(rho).toFixed(5)} ${x.toFixed(2)} ${y.toFixed(2)} Tm (${wa(chars[i])}) Tj ET`)
+  }
+}
+
+// ── v2.126: CARIMBO CIRCULAR 100% VECTORIAL (fim da dependência sharp/PNG) ──
+// PT: em produção o import dinâmico do sharp nunca entrava no bundle serverless
+// (new Function esconde-o do file-trace do Next) e o PDF descarregado nas apps
+// saía SEM carimbos. Agora o carimbo é desenhado como no estúdio: anéis, texto
+// em arco (topo + fundo), estrelas laterais e arte central (mapa de Moçambique
+// no carimbo CarsaiMz; barrete de formatura no carimbo Carsai LMS), tudo num só
+// tom de tinta vermelha com transparência real (/GSs) que cruza as assinaturas
+// como um carimbo autêntico. Paridade browser/servidor automática.
+const STAMP_INK = '0.722 0.129 0.180' // vermelho de tinta de carimbo (#B8212E)
+function stampOps(ops: string[], cx: number, cyTop: number, r: number, variant: 'mz' | 'lms', rotDeg: number) {
+  const cy = H - cyTop
+  const th = (rotDeg * Math.PI) / 180
+  const c = Math.cos(th), s = Math.sin(th)
+  // rotação em torno do centro do carimbo (q … Q mantém o resto do papel)
+  ops.push(`q ${c.toFixed(5)} ${s.toFixed(5)} ${(-s).toFixed(5)} ${c.toFixed(5)} ${(cx - c * cx + s * cy).toFixed(2)} ${(cy - s * cx - c * cy).toFixed(2)} cm /GSs gs`)
+  const circle = (rad: number, w: number) => ops.push(`${STAMP_INK} RG ${w} w ${circlePath(cx, cy, rad)} S`)
+  circle(r, 2.6)
+  circle(r - 5.5, 0.8)
+  const top = variant === 'mz' ? 'CARSAI MOZAMBIQUE' : 'CARSAI LMS'
+  const bottom = variant === 'mz' ? 'CERTIFICADO OFICIAL' : 'VERIFICADO'
+  arcTextOps(ops, cx, cy, r - 10.5, top, variant === 'mz' ? 6.6 : 7.4, 'top', STAMP_INK)
+  arcTextOps(ops, cx, cy, r - 10.5, bottom, variant === 'mz' ? 6.2 : 7.0, 'bottom', STAMP_INK)
+  starOps(ops, cx - (r - 11), cy, 2.6, STAMP_INK)
+  starOps(ops, cx + (r - 11), cy, 2.6, STAMP_INK)
+  if (variant === 'mz') {
+    // arte central: MINI-MAPA de Moçambique (silhueta de tinta) — como o carimbo
+    // de uma instituição moçambicana que carimba com a forma do país
+    const mh = r * 1.02
+    const mw = (mh * 614.2) / 1000
+    const ms = mh / 1000
+    const mx0 = cx - mw / 2
+    const my0 = cy + mh / 2 // topo da caixa em PDF-y
+    const path = MOZ_POLYGON.map(([nx, ny], i) => `${(mx0 + nx * ms).toFixed(2)} ${(my0 - ny * ms).toFixed(2)} ${i === 0 ? 'm' : 'l'}`).join(' ')
+    ops.push(`${STAMP_INK} RG 1.15 w 1 J 1 j ${path} h S`)
+  } else {
+    // arte central: BARRETE DE FORMATURA (mortarboard) + borla — certificado escolar
+    const cap: string[] = []
+    cap.push(`${(cx - 15).toFixed(2)} ${(cy - 2).toFixed(2)} m`) // ponta esquerda (abre o caminho)
+    cap.push(`${cx.toFixed(2)} ${(cy + 5).toFixed(2)} l`)
+    cap.push(`${(cx + 15).toFixed(2)} ${(cy - 2).toFixed(2)} l`)
+    cap.push(`${cx.toFixed(2)} ${(cy - 9).toFixed(2)} l`)
+    ops.push(`${STAMP_INK} rg ${cap.join(' ')} h f`)
+    // base (cabeça) + borla
+    ops.push(`${STAMP_INK} RG 1.1 w ${circlePath(cx, cy + 9, 5.2)} S`)
+    ops.push(`${STAMP_INK} RG 1.1 w ${(cx + 14).toFixed(2)} ${(cy - 1).toFixed(2)} m ${(cx + 14).toFixed(2)} ${(cy + 9).toFixed(2)} l S`)
+    ops.push(`${STAMP_INK} rg ${circlePath(cx + 14, cy + 11.5, 1.8)} f`)
+  }
+  ops.push('Q')
+}
+
 export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promise<string> {
   const y = (top: number) => (H - top).toFixed(2)
   const base = input.assetBase || ''
@@ -360,26 +481,17 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   }
 
   // ── assets (falha suave — o PDF nunca depende da rede) ──
-  // v2.103: carimbos CIRCULARES nos assets (dono: «guardar nos assets, assim
-  // como logo, e preparar as rotas/URLs para pegar carimbo») — /brand/*.png
-  // v2.125.1: PARIDADE browser/servidor — o carimbo usa canvas no navegador e
-  // sharp no servidor (Node não tem canvas; antes o PDF descarregado nas
-  // apps saía SEM os carimbos). Qualquer falha → null (PDF continua).
-  const stamp = (src: string) =>
-    (typeof document !== 'undefined' && typeof Image !== 'undefined')
-      ? loadImageWithAlpha(src, base, 0.75).catch(() => null)
-      : loadImageWithAlphaNode(src, base, 0.75).catch(() => null)
-  const [rMark, rLogo, rTtf, rStampMz, rStampLms] = await Promise.allSettled([
-    loadJpeg('/brand/logo-watermark.jpg', base),
+  // v2.126: FIM dos carimbos PNG/sharp — em produção (Vercel serverless) o
+  // import dinâmico do sharp nunca entrava no bundle (o `new Function` esconde
+  // -o do file-trace do Next) e o PDF descarregado nas apps saía SEM carimbos
+  // (o dono: «sem carimbos»). Agora são VECTORIAIS (stampOps) — sem rede, sem
+  // sharp, paridade browser/servidor automática. A marca d'água P&B do logo
+  // deu lugar ao MAPA DE MOÇAMBIQUE no fundo (pedido do dono).
+  const [rLogo, rTtf] = await Promise.allSettled([
     loadJpeg('/brand/logo-print.jpg', base),
     loadSignatureTtf(base),
-    stamp('/brand/stamp-carsaimz.png'),
-    stamp('/brand/stamp-lms.png'),
   ])
-  const markImg = rMark.status === 'fulfilled' ? rMark.value : null
   const logoImg = rLogo.status === 'fulfilled' ? rLogo.value : null
-  const stampMz = rStampMz.status === 'fulfilled' ? rStampMz.value : null
-  const stampLms = rStampLms.status === 'fulfilled' ? rStampLms.value : null
   const ttf = rTtf.status === 'fulfilled' ? rTtf.value : null
 
   // ── MOLDURA CAPULANA (v2.125 — dono: «os traços são finos … não me referia
@@ -393,13 +505,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   ops.push(`${ORANGE} RG 3 w 14 14 ${W - 28} ${H - 28} re S`)
   ops.push(`${GOLD} RG 1 w 34 34 ${W - 68} ${H - 68} re S`)
   ops.push(`${ORANGE_SOFT} RG 0.6 w 37 37 ${W - 74} ${H - 74} re S`)
-  // helpers de CÍRCULO (Bézier) — simétricos, dispensam a transformação por canto
-  const CK = 0.5523
-  const circlePath = (ax: number, ay: number, r: number) => {
-    const k = CK * r
-    const n = (v: number) => v.toFixed(2)
-    return `${n(ax)} ${n(ay + r)} m ${n(ax + k)} ${n(ay + r)} ${n(ax + r)} ${n(ay + k)} ${n(ax + r)} ${n(ay)} c ${n(ax + r)} ${n(ay - k)} ${n(ax + k)} ${n(ay - r)} ${n(ax)} ${n(ay - r)} c ${n(ax - k)} ${n(ay - r)} ${n(ax - r)} ${n(ay - k)} ${n(ax - r)} ${n(ay)} c ${n(ax - r)} ${n(ay + k)} ${n(ax - k)} ${n(ay + r)} ${n(ax)} ${n(ay + r)} c h`
-  }
+  // helpers de CÍRCULO — circlePath vem do pdf-core (mesmo formato Bézier)
   const ring = (ax: number, ay: number, r: number, color: string, w: number) =>
     ops.push(`${color} RG ${w} w ${circlePath(ax, ay, r)} S`)
   const dot = (ax: number, ay: number, r: number, color: string) =>
@@ -528,12 +634,17 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   diamond(140, 52, 3, BG_GUIDE); diamond(W - 140, 52, 3, BG_GUIDE)
   sparkle(116, 452, 3.4, BG_DOT); sparkle(W - 116, 452, 3.4, BG_DOT)
 
-  // ── marca d'água (FUNDO — preto e branco, muito clara) ──
-  if (markImg) {
-    const mh = 290
-    const mw = (mh * markImg.w) / markImg.h
-    ops.push(drawImageOp('ImMark', (W - mw) / 2, (H - mh) / 2 + 20, mw, mh, y))
-  }
+  // ── v2.126: MAPA DE MOÇAMBIQUE como marca de água central (dono: «gostaria
+  //    de mapa de Moçambique ou algo parecido») — muito claro, nunca compete
+  //    com o texto; estrela dourada em Maputo. Substitui a marca d'água P&B. ──
+  mozMapOps(ops, W / 2, 285, 200, 316)
+  // ── v2.126: ÍCONES DA CATEGORIA de volta AO FUNDO (dono: «voltasse àquele
+  //    método de mostrar ícones no fundo com base na categoria do curso») —
+  //    4 medalhões claros nas laterais, mesmo motivo dinâmico dos 2 principais ──
+  motifOps(ops, motif, 150, 152, 17, 0.63, BG_ICON)
+  motifOps(ops, motif, W - 150, 152, 17, 0.63, BG_ICON)
+  motifOps(ops, motif, 150, 310, 17, 0.63, BG_ICON)
+  motifOps(ops, motif, W - 150, 310, 17, 0.63, BG_ICON)
 
   // ── cabeçalho: LOGO em cima, NOME da plataforma ABAIXO (pedido do dono) ──
   if (logoImg) {
@@ -614,33 +725,19 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   sig(col2, CEO_FALLBACK, `${L.dgRole} · Carsai Mozambique`)
   sig(col3, input.signatoryName || CEO_FALLBACK, `${input.signatoryRole || L.dgRole} · Carsai LMS`)
 
-  // ── CARIMBOS CIRCULARES (assets) sobre as duas assinaturas de direcão ──
-  const stampTop = 462
-  const stampH = 72
-  if (stampMz) {
-    const sw = (stampH * stampMz.w) / stampMz.h
-    ops.push(drawImageOp('ImStampMz', col2 - sw / 2 + 26, stampTop, sw, stampH, y))
-  }
-  if (stampLms) {
-    const sw = (stampH * stampLms.w) / stampLms.h
-    ops.push(drawImageOp('ImStampLms', col3 - sw / 2 + 26, stampTop, sw, stampH, y))
-  }
+  // ── CARIMBOS VECTORIAIS (v2.126) sobre as duas assinaturas de direcão ──
+  // vermelho de tinta com transparência real (/GSs), inclinados como um
+  // carimbo de mão — cruzam as linhas das assinaturas (autêntico)
+  stampOps(ops, col2 + 30, 498, 40, 'mz', -7)
+  stampOps(ops, col3 + 30, 498, 40, 'lms', 6)
 
-  // ── rodapé (v2.125: subiu 12pt — a banda capulana ocupa a margem inferior) ──
-  text(28, 554, 7.5, 'F1', `Carsai LMS · ${L.footer}`, '0.55 0.55 0.55')
-  {
-    const ft = 'Carsai Mozambique · CarsaiDev'
-    const fw = helvWidth(wa(ft), 8, true)
-    text(W - 28 - fw, 554, 8, 'F2', ft, DARK)
-  }
+  // ── v2.126: rodapé das duas pontas REMOVIDO (dono: «tire as palavras do
+  //    footer dos dois cantos») — a banda capulana fica sozinha na margem ──
 
   // ── montagem ──
   const builder = new PdfBuilder()
   const xobj: string[] = []
-  if (markImg) xobj.push(`/ImMark ${addJpegObject(builder, markImg)} 0 R`)
   if (logoImg) xobj.push(`/ImLogo ${addJpegObject(builder, logoImg)} 0 R`)
-  if (stampMz) xobj.push(`/ImStampMz ${addAlphaImageObject(builder, stampMz)} 0 R`)
-  if (stampLms) xobj.push(`/ImStampLms ${addAlphaImageObject(builder, stampLms)} 0 R`)
   const f1 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
   const f2 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
   const f3 = builder.add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>')
@@ -652,6 +749,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const page = builder.add(
     `<< /Type /Page /Parent ${parentNum} 0 R /MediaBox [0 0 ${W.toFixed(2)} ${H.toFixed(2)}] ` +
     `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R${f5 ? ` /F5 ${f5} 0 R` : ''} >>` +
+    ` /ExtGState << /GSs << /Type /ExtGState /ca 0.78 /CA 0.78 >> >>` + // v2.126: tinta do carimbo semi-transparente
     (xobj.length ? ` /XObject << ${xobj.join(' ')} >>` : '') +
     ` >> /Contents ${content} 0 R >>`,
   )

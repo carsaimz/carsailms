@@ -33,7 +33,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, downloadCertPdfSmart } from '@/lib/cert-download'
-import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, CertCategoryBackground, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
 import { toDocLang } from '@/lib/doc-labels'
@@ -866,7 +866,6 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
         <div className="relative">
           {/* v2.116: fundo dinâmico — trilha mantém o motivo ROTA (paridade com o PDF) */}
           <CertCategoryBackground category={cert.category} kind="path" course={cert.course} />
-          <DocWatermark />
           <div className="relative px-8 py-7 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso a trilha [Trilha]» */}
@@ -885,16 +884,18 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
-            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão */}
-            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
+            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão
+                v2.126: dica do QR passa para BAIXO do código (rodapé removido) */}
+            {qr && (
+              <div className="flex flex-col items-center gap-1">
+                <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />
+                <p className="text-[9px] leading-snug text-[#78350f]/60 max-w-[9rem] text-center">{t('pc.printVerifyQr')}</p>
+              </div>
+            )}
           </div>
           {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai LMS */}
           <CertSignatures instructor={null} signatory={cert.signatory} />
           </div>
-        </div>
-        <div className="border-t border-orange-500/30 px-8 py-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
-          <span>{t('pc.printVerifyQr')}</span>
-          <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>
       </div>
       )}

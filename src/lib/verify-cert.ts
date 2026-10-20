@@ -42,19 +42,37 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
   } catch { return null }
   const teamQuery = () =>
     C.from('team_members').select('name, role_title').eq('is_active', true).order('sort_order', { ascending: true }).limit(50)
+  // v2.126: SNAPSHOT do título (course_title/path_title) — gravado na EMISSÃO;
+  // se a coluna ainda não existir na BD ao vivo (schema antigo), repete sem ela
+  const snap = (row: unknown): string | null =>
+    String((row as { course_title?: string | null; path_title?: string | null } | null)?.course_title
+      ?? (row as { path_title?: string | null } | null)?.path_title
+      ?? '') || null
   try {
-    const r = await C.from('certificates')
-      .select('serial, issued_at, user_id, course_id')
+    let r = await C.from('certificates')
+      .select('serial, issued_at, user_id, course_id, course_title')
       .eq('serial', serial)
       .maybeSingle()
+    if (r.error) {
+      r = await C.from('certificates')
+        .select('serial, issued_at, user_id, course_id')
+        .eq('serial', serial)
+        .maybeSingle()
+    }
     const cert = (r.data as unknown as { serial: string; issued_at: string; user_id: string; course_id: string } | null) || null
     if (!cert) {
       // v2.35: certificados de TRILHA (serial CARSP-…) — mesma verificação pública
       try {
-        const pr = await C.from('path_certificates')
-          .select('serial, issued_at, user_id, path_id')
+        let pr = await C.from('path_certificates')
+          .select('serial, issued_at, user_id, path_id, path_title')
           .eq('serial', serial)
           .maybeSingle()
+        if (pr.error) {
+          pr = await C.from('path_certificates')
+            .select('serial, issued_at, user_id, path_id')
+            .eq('serial', serial)
+            .maybeSingle()
+        }
         const pcert = (pr.data as unknown as { serial: string; issued_at: string; user_id: string; path_id: string } | null) || null
         if (!pcert) return null
         const [prr, ptr, teamR] = await Promise.all([
@@ -66,7 +84,8 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
           serial: pcert.serial,
           issued_at: pcert.issued_at,
           student: (prr.data as unknown as { full_name: string } | null)?.full_name || '—',
-          course: (ptr.data as unknown as { title: string } | null)?.title || '—',
+          // v2.126: título ao vivo → snapshot da emissão → '—'
+          course: (ptr.data as unknown as { title: string } | null)?.title || snap(pcert) || '—',
           course_slug: (ptr.data as unknown as { slug: string } | null)?.slug || null,
           kind: 'path',
           category: null,
@@ -124,7 +143,9 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
       serial: cert.serial,
       issued_at: cert.issued_at,
       student: (pr.data as unknown as { full_name: string } | null)?.full_name || '—',
-      course: course?.title || '—',
+      // v2.126: título ao vivo → SNAPSHOT da emissão → '—' (o dono: certificado
+      // sem nome de curso quando o curso é apagado depois da emissão)
+      course: course?.title || snap(cert) || '—',
       course_slug: course?.slug || null,
       kind: 'course',
       category: catName,

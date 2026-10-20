@@ -1,3 +1,17 @@
+## [v2.126.0] — 2026-10-20
+
+### Certificado — mapa de Moçambique, carimbos visíveis e nome do curso garantido
+- **Carimbos que faltavam: REPARADO a fundo.** Os carimbos circulares (Carsai Mozambique + Carsai LMS) não apareciam no PDF descarregado nas apps: em produção (serverless) o import dinâmico do `sharp` nunca entrava no bundle e a falha era silenciosa. Agora os carimbos são **100% vectoriais**, desenhados directamente no PDF (anéis duplos, texto em arco «CARSAI MOZAMBIQUE / CERTIFICADO OFICIAL» e «CARSAI LMS / VERIFICADO», estrelas laterais, tinta vermelha semi-transparente, inclinados sobre as assinaturas como um carimbo real). Sem rede, sem `sharp`, sem dependência de assets — o mesmo desenho no navegador e no servidor. Arte central: **silhueta do mapa de Moçambique** no carimbo Carsai Mozambique e **barrete de formatura** no carimbo Carsai LMS.
+- **Nome do curso garantido no papel (snapshot na emissão)** — se um curso ou trilha for apagado depois de o certificado ser emitido, o PDF e a página de verificação pública passam a mostrar o **título guardado no momento da emissão** (novas colunas `certificates.course_title` / `path_certificates.path_title` no schema; a emissão grava-o automaticamente; a leitura aceita bases antigas sem a coluna e cai para o título ao vivo → snapshot → «—»). Antes, apagar o curso deixava o certificado com «—» no lugar do nome. Em bases existentes, as colunas são criadas pelo botão **Reparar schema** (Ferramenta de BD) ou pelo schema atualizado.
+- **Mapa de Moçambique como marca de água central** — contorno vectorial do país (fonte aberta, 215 pontos) em tom creme muito claro no fundo do certificado, com **estrela dourada em Maputo**; substitui a marca d'água preto-e-branco do logo (que continua no cabeçalho). O cartão HTML de pré-visualização recebeu o **mesmo mapa em SVG** (polígono partilhado em `src/lib/moz-map.ts`) — paridade total.
+- **Ícones da categoria de volta ao fundo** — para além dos dois medalhões que ladeiam o QR, o fundo volta a espalhar o ícone dinâmico da categoria do curso (programação, idiomas/marketing, design, informática, trilhas, etc.) em quatro medalhões claros nas laterais, como nas versões anteriores.
+- **Rodapé limpo** — removidas as palavras dos dois cantos do rodapé do PDF («Carsai LMS · documento oficial · verificação digital» e «Carsai Mozambique · CarsaiDev»); no cartão HTML a barra de rodapé saiu e a dica de verificação passou para baixo do código QR. A banda capulana fica sozinha na margem.
+
+### Verificação
+- `scripts/test-cert-pdf.mjs` 100%: dois carimbos vectoriais (`/GSs gs` ×2), texto em arco por caractere, tinta vermelha ≥16 traços, rotação −7°/+6°, mapa preenchido + estrela de Maputo, medalhões laterais, rodapé extinto (`documento oficial`/`CarsaiDev` ausentes), invariante anti-raios (Bézier fora da página = 0, regex agora ignora `cm`); pypdf 1 página A4 paisagem nas variantes curso/trilha/EN; render poppler sem erros de sintaxe.
+- tsc 0 erros; eslint 0 erros; auditoria i18n 0 em falta; build de produção OK.
+
+
 ## [v2.125.1] — 2026-10-20
 
 ### Correcções

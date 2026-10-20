@@ -70,12 +70,11 @@ const pdf1 = buf1.toString('latin1')
 
 // estrutura
 check(pdf1.includes('/FontFile2'), 'fonte manuscrita EMBUTIDA (/FontFile2 — Dancing Script)')
-check(pdf1.includes('/ImMark'), 'marca d\u2019água presente (ImMark)')
+check(!pdf1.includes('/ImMark'), 'v2.126: marca d\u2019água P&B do logo EXTINTA (lugar do mapa de Moçambique)')
 check(pdf1.includes('/ImLogo'), 'logo do cabeçalho presente (ImLogo)')
 check(!pdf1.includes('/ImBand'), 'banda larga antiga EXTINTA (ImBand removido na v2.101)')
-check(pdf1.includes('/ImStampMz') && pdf1.includes('/ImStampLms'), 'v2.125.1: carimbos presentes TAMBÉM em node (sharp — paridade browser/servidor)')
-check(pdf1.includes('/SMask'), 'v2.125.1: transparência dos carimbos preservada (/SMask)')
-check((pdf1.match(/\/Filter \/FlateDecode/g) || []).length >= 3, 'v2.125.1: carimbos embutidos como /FlateDecode (RGB + alfa)')
+check(!pdf1.includes('/ImStamp'), 'v2.126: carimbos PNG/sharp EXTINTOS (agora vectoriais — eram invisíveis no serverless)')
+check(pdf1.includes('/ExtGState << /GSs << /Type /ExtGState /ca 0.78'), 'v2.126: transparência real da tinta do carimbo (/GSs ca 0.78)')
 check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
 check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595.28)')
 // QR vectorial: muitos rectângulos 're f' no stream de conteúdo
@@ -83,6 +82,18 @@ const streams = [...pdf1.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => 
 const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
 const rects = (content.match(/re f/g) || []).length
 check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
+// v2.126: MAPA DE MOÇAMBIQUE no fundo + ÍCONES DA CATEGORIA nas laterais
+check(content.includes('0.982 0.952 0.908 rg'), 'v2.126: MAPA DE MOÇAMBIQUE preenchido no fundo (creme ~7% tinta)')
+check(content.includes('0.951 0.843 0.722 RG 1.2 w 1 J 1 j'), 'v2.126: contorno do mapa de Moçambique (traço BG_ICON)')
+check(content.includes('0.788 0.588 0.180 rg'), 'v2.126: estrela DOURADA de Maputo no mapa')
+check((content.match(/0\.951 0\.843 0\.722 RG 1\.1 w/g) || []).length >= 4, 'v2.126: medalhões da categoria nas laterais (4 × círculo exterior)')
+// v2.126: CARIMBOS VECTORIAIS — texto em ARCO + anéis + transparência
+const countStamps = (content.match(/\/GSs gs/g) || []).length
+check(countStamps === 2, `v2.126: DOIS carimbos vectoriais (mz + lms — ${countStamps}/2)`)
+check((content.match(/\(V\) Tj/g) || []).length === 1, 'v2.126: carimbo LMS com «VERIFICADO» em arco inferior')
+check((content.match(/\(O\) Tj/g) || []).length === 4, 'v2.126: arcos dos carimbos presentes (MOZAMBIQUE 1 + CERTIFICADO OFICIAL 2 + VERIFICADO 1 = 4× O)')
+check((content.match(/0\.722 0\.129 0\.180 (RG|rg)/g) || []).length >= 16, `v2.126: tinta VERMELHA dos carimbos (${(content.match(/0\.722 0\.129 0\.180 (RG|rg)/g) || []).length} traços ≥ 16: anéis, estrelas, arte central, arcos)`)
+check(/q 0\.99255 -0\.12187 0\.12187 0\.99255|q 0\.99452 0\.10453 -0\.10453 0\.99452/.test(content), 'v2.126: carimbos INCLINADOS (cm de rotação −7°/+6°)')
 check(content.includes('(CERTIFICADO)'), 'título CERTIFICADO presente')
 // v2.102/2.104: FRASE CONTÍNUA FORMAL — «Certificamos que [Nome] concluiu com
 // aproveitamento o curso [Curso]» + fórmula de encerramento
@@ -108,12 +119,12 @@ check((content.match(/0\.945 0\.643 0\.373 (RG|rg)/g) || []).length >= 10, 'v2.1
 check((content.match(/0\.678 0\.196 0\.118 rg/g) || []).length >= 6, `v2.125: peixes TERRACOTA na banda capulana (${(content.match(/0\.678 0\.196 0\.118 rg/g) || []).length} ≥ 6)`)
 check((content.match(/0\.918 0\.345 0\.047 rg/g) || []).length >= 40, `v2.125: raios do SOL-NASCENTE + motivos laranja preenchidos (${(content.match(/0\.918 0\.345 0\.047 rg/g) || []).length} ≥ 40)`)
 check((content.match(/0\.996 0\.984 0\.957 rg/g) || []).length >= 20, `v2.125: olhos/corações CREME nos desenhos (${(content.match(/0\.996 0\.984 0\.957 rg/g) || []).length} ≥ 20)`)
-check(content.includes('270.00 227.28 m'), 'v2.125: INSIGNIA creme dos medalhões (disco r=30 em cx=270)')
+check(content.includes('300.00 197.28 m'), 'v2.125: INSIGNIA creme dos medalhões (disco r=30 em cx=270 — início do circlePath do pdf-core)')
 check(content.includes('0.788 0.588 0.180 RG 1 w 34 34 773.89 527.28 re S'), 'v2.125: linha-limite dourada da banda capulana')
 // v2.125: INVARIANTE anti-raios — nenhum ponto de Bézier fora da página
 {
   let offPage = 0
-  for (const seg of content.match(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) c/g) || []) {
+  for (const seg of content.match(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) c(?!m)/g) || []) {
     const ns = seg.slice(0, -2).trim().split(/\s+/).map(Number)
     for (let i = 0; i < 6; i += 2) {
       if (ns[i] < -0.5 || ns[i] > 842.4 || ns[i + 1] < -0.5 || ns[i + 1] > 595.8) offPage++
@@ -170,8 +181,11 @@ check(contentSub.includes('(Excel do Zero ao Avançado)'), 'v2.116: título do c
 check(!contentSub.includes('carsailms.vercel.app/verify'), 'v2.116: segundo PDF também sem URL no papel')
 check(!/rg 20 /.test(content), 'sem rect da banda antiga (x=20 largura W-40)')
 check(content.includes('540 34 re f'), 'curso em caixa destacada (540×34)')
-// v2.125: rodapé subiu 12pt (banda capulana ocupa a margem inferior)
-check(content.includes('41.28 Tm (Carsai LMS'), 'v2.125: rodapé acima da banda capulana (y=41.28)')
+// v2.126: rodapé das duas pontas REMOVIDO (dono: «tire as palavras do footer
+// dos dois cantos») — sem «documento oficial» nem «CarsaiDev» no papel
+check(!content.includes('documento oficial'), 'v2.126: palavra do rodapé esquerdo EXTINTA (documento oficial)')
+check(!content.includes('CarsaiDev'), 'v2.126: palavra do rodapé direito EXTINTA (CarsaiDev)')
+check(!content.includes('41.28 Tm (Carsai LMS'), 'v2.126: linha de rodapé extinta (a banda capulana fica sozinha)')
 // v2.101: SELO vectorial — roseta serrilhada (96 segmentos 'l') + visto (1 J 1 j)
 check(content.includes('1 J 1 j'), 'SELO: visto central de traço redondo (1 J 1 j)')
 const sealSegs = (content.match(/\d+\.\d+ \d+\.\d+ l /g) || []).length

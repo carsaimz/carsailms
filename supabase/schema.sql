@@ -204,8 +204,13 @@ create table if not exists certificates (
   user_id uuid not null references profiles(id) on delete cascade,
   course_id uuid not null references courses(id) on delete cascade,
   serial text not null unique,
-  issued_at timestamptz not null default now()
+  issued_at timestamptz not null default now(),
+  course_title text
 );
+-- v2.126: SNAPSHOT do título na emissão — o certificado mostra o nome do curso
+-- mesmo que o curso seja apagado depois (o dono: certificado sem nome de curso);
+-- em BDs antigas a coluna entra por aqui (idempotente):
+alter table certificates add column if not exists course_title text;
 
 -- ─── Avaliações ───────────────────────────────────────────────
 create table if not exists reviews (
@@ -2651,8 +2656,11 @@ create table if not exists path_certificates (
   user_id uuid not null references profiles(id) on delete cascade,
   path_id uuid not null references learning_paths(id) on delete cascade,
   serial text not null unique,
-  issued_at timestamptz not null default now()
+  issued_at timestamptz not null default now(),
+  path_title text
 );
+-- v2.126: SNAPSHOT do título da trilha na emissão (mesma defesa dos cursos)
+alter table path_certificates add column if not exists path_title text;
 create index if not exists idx_path_certs_user on path_certificates(user_id);
 create index if not exists idx_path_certs_path on path_certificates(path_id);
 alter table path_certificates enable row level security;

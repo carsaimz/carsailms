@@ -468,9 +468,10 @@ async function handleViews(req: NextRequest) {
         const [certs, courses, profiles, cats] = await Promise.all([all('certificates'), all('courses'), all('profiles'), all('categories')])
         const data = (certs as unknown as Certificate[]).filter((c) => c.user_id === uid || isStaff)
           .map((c) => {
+            // v2.126: título ao vivo → SNAPSHOT da emissão (course_title) → ''
             const crs = courses.find((x) => x.id === c.course_id)
             const cat = crs ? cats.find((k) => String(k.id) === String(crs.category_id)) : null
-            return { ...c, course_title: crs?.title || '', student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '', course_category: (cat?.name as string | undefined) || (crs?.category_id as string | undefined) || null }
+            return { ...c, course_title: crs?.title || (c as unknown as { course_title?: string }).course_title || '', student_name: profiles.find((p) => p.id === c.user_id)?.full_name || '', course_category: (cat?.name as string | undefined) || (crs?.category_id as string | undefined) || null }
           })
         return NextResponse.json({ data })
       }

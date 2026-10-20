@@ -51,7 +51,6 @@ export interface CertLabels {
   serial: string
   qrHint: string
   instructor: string
-  footer: string
   /** v2.104: fórmula de encerramento formal (pedido do dono: textos mais
    *  formais e profissionais) — desenhada sob a carga horária/nota */
   closing: string
@@ -64,7 +63,8 @@ export interface CertLabels {
 // v2.104: REGISTO FORMAL (dono: «torne textos no certificado mais formal e
 // profissional») — voz institucional («Certificamos que»), «com aproveitamento»
 // (expressão clássica dos certificados lusófonos), fórmula de encerramento
-// («E, para constar aos devidos fins…») e QR/footer em registo documental.
+// («E, para constar aos devidos fins…») e QR em registo documental (o rodapé
+// das duas pontas foi REMOVIDO na v2.126 — pedido do dono).
 export const CERT_LABELS: Record<DocLang, CertLabels> = {
   pt: {
     title: 'CERTIFICADO',
@@ -79,7 +79,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Serial',
     qrHint: 'A autenticidade deste documento pode ser confirmada através do código QR',
     instructor: 'Formador',
-    footer: 'documento oficial · verificação digital',
     closing: 'E, para constar aos devidos fins, se lavrou o presente certificado.',
     dgRole: 'Diretor Geral',
     sigEmpty: '(assinatura)',
@@ -97,7 +96,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Serial',
     qrHint: 'The authenticity of this document can be confirmed by scanning the QR code',
     instructor: 'Instructor',
-    footer: 'official document · digital verification',
     closing: 'In witness whereof, this certificate has been duly issued.',
     dgRole: 'General Director',
     sigEmpty: '(signature)',
@@ -115,7 +113,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Serie',
     qrHint: 'La autenticidad de este documento puede confirmarse mediante el código QR',
     instructor: 'Formador',
-    footer: 'documento oficial · verificación digital',
     closing: 'Y para que así conste, se expide el presente certificado.',
     dgRole: 'Director General',
     sigEmpty: '(firma)',
@@ -133,7 +130,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Série',
     qrHint: 'L’authenticité de ce document peut être confirmée à l’aide du code QR',
     instructor: 'Formateur',
-    footer: 'document officiel · vérification numérique',
     closing: 'En foi de quoi, le présent certificat est délivré pour valoir ce que de droit.',
     dgRole: 'Directeur Général',
     sigEmpty: '(signature)',
@@ -152,7 +148,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Seriennummer',
     qrHint: 'Die Echtheit dieses Dokuments kann durch Scannen des QR-Codes bestätigt werden',
     instructor: 'Trainer',
-    footer: 'offizielles Dokument · digitale Verifizierung',
     closing: 'Zur Beglaubigung wurde dieses Zeugnis hiermit ausgestellt.',
     dgRole: 'Generaldirektor',
     sigEmpty: '(Unterschrift)',
@@ -170,7 +165,6 @@ export const CERT_LABELS: Record<DocLang, CertLabels> = {
     serial: 'Namba ya mfululizo',
     qrHint: 'Uhalali wa hati hii unaweza kuthibitishwa kwa kutumia kode ya QR',
     instructor: 'Mfundishi',
-    footer: 'hati rasmi · uthibitishaji wa kidijitali',
     closing: 'Na ili kudhibitisha hilo, cheti hiki kimetolewa rasmi.',
     dgRole: 'Mkurugenzi Mkuu',
     sigEmpty: '(sahihi)',

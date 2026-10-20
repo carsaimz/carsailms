@@ -10,6 +10,10 @@
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
 // v2.125: MOLDURA CAPULANA (paridade com o PDF) — peixes/flores preenchidos,
 // sol-nascente nos cantos (fim dos traços finos).
+// v2.126: MAPA DE MOÇAMBIQUE no fundo do cartão (paridade com o PDF — o dono:
+// «gostaria de mapa de Moçambique ou algo parecido») — mesmo polígono de
+// src/lib/moz-map.ts, tom creme muito claro + estrela dourada em Maputo;
+// a marca d'água P&B do logo (DocWatermark) saiu (paridade com o papel).
 // v2.104: FUNDO DINÂMICO do fallback HTML (paridade com o PDF) — pontos suaves
 // + ícone lucide da CATEGORIA do curso (mesmo mapeamento certMotifFor do PDF).
 // v2.116: SUB-CATEGORIAS — 11 ícones novos (mesmos desenhos do PDF) e o título
@@ -22,6 +26,7 @@ import { Code2, Monitor, Megaphone, Briefcase, Palette, Route, Award,
 import { useId } from 'react'
 import type { ComponentType } from 'react'
 import { certMotifFor, type CertMotif } from '@/lib/certificate-pdf'
+import { MOZ_POLYGON, MAPUTO_NORM } from '@/lib/moz-map'
 
 export interface CertSignatory { name: string; role_title: string }
 
@@ -43,8 +48,9 @@ function Sparkle({ className }: { className?: string }) {
   )
 }
 
-/** Fundo dinâmico do cartão HTML: grelha de pontos + ícone da categoria
- *  espelhado nas laterais (tudo MUITO suave — nunca atrapalha a leitura).
+/** Fundo dinâmico do cartão HTML: MAPA DE MOÇAMBIQUE (v2.126) + grelha de
+ *  pontos + ícone da categoria espelhado nas laterais (tudo MUITO suave —
+ *  nunca atrapalha a leitura).
  *  v2.105: ícones principais um pouco MENORES (w-20 → w-16) + MAIS ícones
  *  pequenos e rabiscos espalhados por diferentes lados (pedido do dono). */
 export function CertCategoryBackground({ category, kind, course, motifOverride }: { category?: string | null; kind: 'course' | 'path'; course?: string | null; motifOverride?: string | null }) {
@@ -53,6 +59,8 @@ export function CertCategoryBackground({ category, kind, course, motifOverride }
   const Icon = MOTIF_ICON[certMotifFor(category, kind, course, motifOverride)]
   return (
     <>
+      {/* v2.126: MAPA DE MOÇAMBIQUE — mesma marca de água do PDF */}
+      <MozMapWatermark className="pointer-events-none absolute left-1/2 top-1/2 h-[92%] w-auto -translate-x-1/2 -translate-y-1/2" />
       <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{ backgroundImage: 'radial-gradient(circle, rgba(234,88,12,0.07) 1px, transparent 1.5px)', backgroundSize: '24px 24px' }} />
       {/* medalhões principais — flanqueiam o meio (agora w-16) */}
@@ -127,12 +135,39 @@ export function CertSignatures({ instructor, signatory }: { instructor?: string 
   )
 }
 
-/** Marca d'água (logo preto e branco muito claro) — fundo do documento. */
+/** Marca d'água P&B do logo — mantida para a FACTURA (invoice.tsx). Nos
+ *  CERTIFICADOS saiu na v2.126: o papel e o cartão usam o MAPA DE MOÇAMBIQUE
+ *  (MozMapWatermark) — pedido do dono. */
 export function DocWatermark() {
   return (
     <div className="doc-watermark" aria-hidden>
       <img src="/brand/logo-watermark.jpg" alt="" />
     </div>
+  )
+}
+
+/** v2.126: MAPA DE MOÇAMBIQUE em SVG — MESMA marca de água do PDF (moz-map.ts;
+ *  nos certificados substitui a marca d'água P&B do logo). Cores do papel:
+ *  preenchimento #FAF3E8, contorno #F2D7B8, estrela de Maputo #C9962E. */
+function MozStar({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
+  const pts: string[] = []
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
+    pts.push(`${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`)
+    const a2 = a + Math.PI / 5
+    pts.push(`${cx + r * 0.42 * Math.cos(a2)},${cy + r * 0.42 * Math.sin(a2)}`)
+  }
+  return <polygon points={pts.join(' ')} fill={fill} />
+}
+
+export function MozMapWatermark({ className }: { className?: string }) {
+  const d = 'M' + MOZ_POLYGON.map(([x, y]) => `${x} ${y}`).join(' L') + ' Z'
+  const [mx, my] = MAPUTO_NORM
+  return (
+    <svg aria-hidden viewBox="-32 -22 678 1044" className={className}>
+      <path d={d} fill="#FAF3E8" stroke="#F2D7B8" strokeWidth="7" strokeLinejoin="round" />
+      <MozStar cx={mx} cy={my} r={30} fill="#C9962E" />
+    </svg>
   )
 }
 

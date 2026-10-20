@@ -155,7 +155,20 @@ export async function issueCertificate(userId: string, courseId: string): Promis
     if (existing) return { ok: true, already: true, serial: existing.serial }
   } catch { /* continua — tabela pode estar em falta */ }
   const serial = genCertSerial(courseId)
-  const ins = await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial } as never)
+  // v2.126: SNAPSHOT do título na emissão — apagar o curso depois já não apaga
+  // o nome do certificado (dono: «sem nome de curso»). Sem a coluna na BD ao
+  // vivo (schema antigo), o insert repete sem ela — nunca bloqueia a emissão.
+  let title: string | null = null
+  try {
+    const t = await client.from('courses').select('title').eq('id', courseId).maybeSingle()
+    title = (t.data as unknown as { title?: string } | null)?.title || null
+  } catch { /* sem título */ }
+  let ins = title
+    ? await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial, course_title: title } as never)
+    : await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial } as never)
+  if (ins.error && title) {
+    ins = await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial } as never)
+  }
   if (ins.error) return { ok: false, error: 'Falha ao emitir certificado' }
   // notificação in-app + e-mail/push quando activos
   client.from('notifications').insert({
@@ -233,14 +246,20 @@ export async function issuePathCertificate(userId: string, pathId: string): Prom
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const pick = (n: number) => Array.from({ length: n }, () => abc[Math.floor(Math.random() * abc.length)]).join('')
   const serial = `CARSP-${pathId.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${pick(6)}`
-  const ins = await client.from('path_certificates').insert({ user_id: userId, path_id: pathId, serial } as never)
-  if (ins.error) return { ok: false, error: 'Falha ao emitir certificado da trilha' }
-  // título da trilha para a notificação
+  // v2.126: SNAPSHOT do título da trilha na emissão (mesma defesa dos cursos)
   let title = ''
   try {
     const pr = await client.from('learning_paths').select('title').eq('id', pathId).maybeSingle()
     title = String((pr.data as unknown as { title?: string } | null)?.title || '')
   } catch { /* sem título */ }
+  let ins = title
+    ? await client.from('path_certificates').insert({ user_id: userId, path_id: pathId, serial, path_title: title } as never)
+    : await client.from('path_certificates').insert({ user_id: userId, path_id: pathId, serial } as never)
+  if (ins.error && title) {
+    ins = await client.from('path_certificates').insert({ user_id: userId, path_id: pathId, serial } as never)
+  }
+  if (ins.error) return { ok: false, error: 'Falha ao emitir certificado da trilha' }
+  // (o título já foi buscado acima para o snapshot — notificação usa-o)
   client.from('notifications').insert({
     user_id: userId,
     title: 'Certificado de trilha emitido',

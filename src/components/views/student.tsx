@@ -39,7 +39,7 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 // e baixar PDF DIRECTO (serial como nome) — já não abre a página de impressão
 import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, downloadCertPdfSmart } from '@/lib/cert-download'
-import { CertSignatures, CertCategoryBackground, DocWatermark, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
+import { CertSignatures, CertCategoryBackground, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA (diálogo partilhado) + rótulos traduzidos
 import { DocLangDialog, useDocLang } from '@/components/lms/doc-lang-dialog'
 import { toDocLang } from '@/lib/doc-labels'
@@ -2558,7 +2558,6 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         <div className="relative">
           {/* v2.116: fundo dinâmico — pontos + ícone da SUB-CATEGORIA (paridade com o PDF) */}
           <CertCategoryBackground category={cert.category} kind="course" course={cert.course} motifOverride={cert.certificate_motif ?? null} />
-          <DocWatermark />
           <div className="relative px-8 py-6 text-center space-y-4">
           <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» */}
@@ -2589,16 +2588,19 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
               <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mt-2">{t('pc.printSerial')}</p>
               <p className="font-mono text-sm" dir="ltr">{cert.serial}</p>
             </div>
-            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão */}
-            {qr && <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />}
+            {/* v2.103: selo saiu da banda — está no canto superior direito do cartão
+                v2.126: dica do QR passa para BAIXO do código (rodapé das duas
+                pontas removido — pedido do dono, paridade com o PDF) */}
+            {qr && (
+              <div className="flex flex-col items-center gap-1">
+                <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />
+                <p className="text-[9px] leading-snug text-[#78350f]/60 max-w-[9rem] text-center">{t('pc.printVerifyQr')}</p>
+              </div>
+            )}
           </div>
           {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai LMS */}
           <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
           </div>
-        </div>
-        <div className="border-t border-orange-500/30 px-8 py-6 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78350f]/70">
-          <span>{t('pc.printVerifyQr')}</span>
-          <span className="font-semibold">Carsai Mozambique · CarsaiDev</span>
         </div>
       </div>
       )}
