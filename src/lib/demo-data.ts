@@ -138,7 +138,7 @@ export const DEMO_MESSAGES: Message[] = [
   { id: 'm2', conversation_id: 'conv1', sender_id: 'u-inst2', body: 'Boa tarde, Ernesto! Claro, as arrow functions têm uma diferença importante no "this". Vou explicar amanhã na aula ao vivo.', read_at: iso(0.1), created_at: iso(0.15) },
   { id: 'm3', conversation_id: 'conv1', sender_id: 'u-stud1', body: 'Perfeito, obrigado!', read_at: null, created_at: iso(0.1) },
   { id: 'm4', conversation_id: 'conv3', sender_id: 'u-stud1', body: 'Prezados, precisam de algum documento meu para o certificado?', read_at: iso(1.9), created_at: iso(2) },
-  { id: 'm5', conversation_id: 'conv3', sender_id: 'u-admin', body: 'Olá Ernesto! Não, o certificado é emitido automaticamente após concluir o curso.', read_at: null, created_at: iso(1.95) },
+  { id: 'm5', conversation_id: 'conv3', sender_id: 'u-admin', body: 'Olá Ernesto! Não, não é preciso documento: o certificado é emitido ao concluir o curso e fica disponível após o pagamento da taxa definida.', read_at: null, created_at: iso(1.95) },
 ]
 
 export const DEMO_TICKETS: Ticket[] = [

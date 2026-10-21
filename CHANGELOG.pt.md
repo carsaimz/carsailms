@@ -1,3 +1,13 @@
+## [v2.129.1] — 2026-10-21
+
+### Termos e FAQ — foro mais próximo + taxa de certificado
+- **Termo 13 (Lei Aplicável e Resolução de Disputas)** — o foro deixa de ser fixado na Cidade de Maputo: as disputas, não resolvidas por diálogo com o suporte, ficam submetidas aos tribunais competentes do distrito ou da província onde o utilizador residir, ou seja, o foro mais próximo da sua localidade. Texto actualizado nas 8 línguas (pt/en/es/fr/de/ar/sw/zh); na tradução árabe corrigidos dois erros pré-existentes na mesma frase («قوانيم»→«قوانين», «الحقوغير»→«الحقوق غير») e na chinesa foi removida a palavra inglesa «competent» que tinha ficado no meio da frase.
+- **Termo 9 (Certificados) e FAQ «Recebo certificado no final?»** — passa a informar que o certificado, embora emitido automaticamente quando o estudante conclui as aulas obrigatórias e atinge a pontuação mínima, só fica disponível para download em PDF após o pagamento de uma taxa definida. Texto actualizado nas 8 línguas.
+- **Mensagem de demonstração** (conversa exemplo do modo demo) alinhada com a mesma política: sem necessidade de documentos; disponibilidade após o pagamento da taxa definida.
+- **README (EN + PT)** — a secção Certificados passa a mencionar a emissão na conclusão e a disponibilização após pagamento da taxa (referência ao Termo 9).
+- **bun.lock** — concluída a actualização iniciada na v2.129.0: lockfile alinhado com o package.json (saída de @prisma/client e prisma; eslint 10.13.0).
+- Sem alterações de código, ecrãs ou fluxos: tsc 0; ESLint 0 erros; i18n 0 em falta (8 idiomas); test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.129.0] — 2026-10-20
 
 ### Manutenção — dependências na faixa + ROADMAP a zero
