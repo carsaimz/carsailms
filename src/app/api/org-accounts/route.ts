@@ -1,5 +1,5 @@
 // Carsai LMS — v2.51 (B-1): sub-contas institucionais por turma
-// Continuação do bulk-enroll (v2.22): o DONO de uma instituição (ou admin)
+// Continuação do bulk-enroll (v2.22): o requisito de uma instituição (ou admin)
 // cria contas de ESTUDANTE para as suas turmas, agrupadas por "cohort"
 // (turma/etiqueta). Acções: create/bulk, set_status (activar/suspender),
 // set_cohort, resend_invite (link de configuração de palavra-passe) e delete.

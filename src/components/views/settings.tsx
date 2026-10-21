@@ -1,5 +1,5 @@
 // Carsai LMS — v2.82.0: Página «Configurações» nas áreas autenticadas (pedido do
-// dono: "não há página de configurações nas áreas autenticadas (além de
+// regra: "não há página de configurações nas áreas autenticadas (além de
 // administrativa)"). Uma página só para TODAS as áreas (student/instructor/
 // partner/organisation/admin) — junta o que estava espalhado pelo cabeçalho:
 //   • Aparência — modo claro/escuro/sistema + botão que abre a tela completa de
@@ -57,7 +57,7 @@ export function SettingsPage({ area }: { area: string }) {
   // tela completa de temas e fontes (a mesma do botão sol/lua do cabeçalho)
   const [customize, setCustomize] = useState(false)
 
-  // ── v2.104: VERIFICAÇÃO DE ATUALIZAÇÕES (SÓ na app — dono: «funcionalidades
+  // ── v2.104: VERIFICAÇÃO DE ATUALIZAÇÕES (SÓ na app — Regra: «funcionalidades
   //    possíveis apenas no APP») — pergunta a última release do GitHub e
   //    oferece o download DIRECTO do APK no browser do sistema ──
   const [upBusy, setUpBusy] = useState(false)
@@ -174,7 +174,7 @@ export function SettingsPage({ area }: { area: string }) {
               <button key={l.code} onClick={() => setLang(l.code)} data-testid={`settings-lang-${l.code}`}
                 className={cn('flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm transition-colors',
                   lang === l.code ? 'border-primary bg-primary/5 font-semibold' : 'border-border hover:border-muted-foreground/40')}>
-                {/* v2.109: bandeiras nos idiomas (pedido do dono) */}
+                {/* v2.109: bandeiras nos idiomas (pedido do produto) */}
                 <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
                 <span className="truncate">{l.native}</span>
                 {lang === l.code && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}

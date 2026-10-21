@@ -9,7 +9,7 @@ import {
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
   Code2, Palette, Briefcase, Monitor, Terminal,
 } from 'lucide-react'
-// v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do dono)
+// v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do produto)
 import { Reveal, FloatIcon } from '@/components/lms/reveal'
 import { maintenanceActive } from '@/lib/maintenance'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -59,7 +59,7 @@ export function HomePage() {
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
   // v2.106: parallax do herói — secção referenciada para o efeito de scroll
   const heroRef = useRef<HTMLElement>(null)
-  // v2.114.0: CTA «baixar aplicativo» só no SITE (dono) — após o mount para
+  // v2.114.0: CTA «baixar aplicativo» só no SITE (regra) — após o mount para
   // nunca divergir da hidratação (SSR assume site, app nativa/desktop oculta);
   // setState diferido (timeout 0) — react-hooks v7 proíbe setState síncrono
   // logo no corpo do effect (cascata de renders)
@@ -70,7 +70,7 @@ export function HomePage() {
   }, [])
   const goDownloads = useCallback(() => { router.push('/download-app') }, [router])
   // v2.109: texto destacado do herói troca de FONTE a cada 1/3 de segundo
-  // (pedido do dono: «texto destacado no hero deve mudar de fonte a cada ⅓ de
+  // (Requisito: «texto destacado no hero deve mudar de fonte a cada ⅓ de
   // segundo (todas fontes existentes na plataforma)») — roda pelas fontes
   // integradas (Personalizar aparência) + SignatureFont, via DOM directo
   // (sem re-render) e interval limpo no unmount.
@@ -84,13 +84,13 @@ export function HomePage() {
     fetchBrandLogos('collab').then(setCollabs).catch(() => setCollabs([]))
   }, [])
 
-  // v2.106: PARALLAX suave do herói (pedido do dono: «parallax suave no herói»).
+  // v2.106: PARALLAX suave do herói (Requisito: «parallax suave no herói»).
   // As camadas decorativas com data-parallax deslizam a velocidades diferentes
   // ao rolar — PROFUNDIDADE sem pesar: UM listener passivo + requestAnimationFrame
   // (máx. 1 escrita por frame), só transform (GPU), SEM setState (zero re-render).
-  // v2.107: camadas movem-se TAMBÉM PARA OS LADOS (dono: «camadas podem se
+  // v2.107: camadas movem-se TAMBÉM PARA OS LADOS (regra: «camadas podem se
   // moverem para lados também») — data-parallax-x dá a deriva lateral.
-  // v2.110: SEM guard reduced-motion — o dono não via o parallax (o Android
+  // v2.110: SEM guard reduced-motion — o requisito não via o parallax (o Android
   // dele reporta reduce) e pediu animações visíveis em tudo.
   useEffect(() => {
     const sec = heroRef.current
@@ -118,7 +118,7 @@ export function HomePage() {
     }
   }, [])
 
-  // v2.112: rotação de FRASES COMPLETAS (dono: «as palavras que ficam
+  // v2.112: rotação de FRASES COMPLETAS (regra: «as palavras que ficam
   // alterando no hero não fazem sentido — há vezes que fica "Learn skills
   // that online" — melhor mudar toda a frase em vez das últimas palavras») —
   // h.phrases ×8 traz frases AUTÓNOMAS (a 1.ª é o h.title) e a máquina de
@@ -189,7 +189,7 @@ export function HomePage() {
     <div>
       {/* Hero */}
       <section ref={heroRef} className="carsai-hero-full relative overflow-hidden bg-stone-950 text-white flex items-center">
-        {/* v2.109: movimentos 2× MAIS LENTOS (dono: «diminua velocidade das
+        {/* v2.109: movimentos 2× MAIS LENTOS (regra: «diminua velocidade das
             animações em 2× mais lentos») — eram 0.16/0.32/0.44/0.20 com deriva
             X ±0.10/−0.08 (v2.108); agora metade: 0.08/0.16/0.22/0.10. */}
         <div data-parallax="0.08" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
@@ -197,7 +197,7 @@ export function HomePage() {
         {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
         <div data-parallax="0.22" data-parallax-x="-0.05" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
         {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
-            categorias PEQUENOS em flutuação lenta (pedido do dono). Tudo
+            categorias PEQUENOS em flutuação lenta (pedido do produto). Tudo
             pointer-events-none e só transform/opacity — não torna o site lento.
             v2.106: camada inteira em parallax lento (0.14) — profundidade.
             v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico.
@@ -241,7 +241,7 @@ export function HomePage() {
           <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={14} />
           <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} hop />
           <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={20} />
-          {/* v2.111: BOLHAS a subir no fundo (dono: «floating no fundo e mais») — só transform/opacity */}
+          {/* v2.111: BOLHAS a subir no fundo (regra: «floating no fundo e mais») — só transform/opacity */}
           {[
             { l: '12%', s: 34, d: 17, delay: 0 },
             { l: '32%', s: 18, d: 13, delay: 4 },
@@ -255,7 +255,7 @@ export function HomePage() {
           ))}
         </div>
         {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
-            100vh) e conteúdo CENTRADO na vertical (dono: «hero deve ser do
+            100vh) e conteúdo CENTRADO na vertical (regra: «hero deve ser do
             tipo página inteira, cobrindo a tela inteira, em todos
             dispositivos»). */}
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-24 relative w-full">
@@ -264,7 +264,7 @@ export function HomePage() {
             {/* v2.33: logótipo da marca no herói (preto/vermelho) — v2.37: usa o
                 logo real da plataforma (marca CARSAI LMS) em vez do logo.svg */}
             {/* v2.38: slider de colaboradores ao lado da linha divisória (sem a remover) */}
-            {/* v2.105: badge 🇲🇿 REMOVIDO (pedido do dono); entrada em escada */}
+            {/* v2.105: badge 🇲🇿 REMOVIDO (pedido do produto); entrada em escada */}
             <Reveal dir="down" className="flex items-center gap-3 mb-2" testid="hero-logo">
               <div className="relative shrink-0">
                 <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-rose-600/50 via-rose-700/20 to-transparent blur-md" aria-hidden />
@@ -312,7 +312,7 @@ export function HomePage() {
                     {t('h.cta2')}
                   </Button>
                 )}
-                {/* v2.114.0: descarregar a app — só no site (dono) */}
+                {/* v2.114.0: descarregar a app — só no site (regra) */}
                 {webSite && (
                   <Button size="lg" variant="outline" className="text-base border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white gap-2"
                     onClick={goDownloads} data-testid="hero-appdl">
@@ -322,7 +322,7 @@ export function HomePage() {
               </div>
             </Reveal>
           </div>
-            {/* v2.112: LOGÓTIPO GRANDE à direita no desktop (dono: «no desktop
+            {/* v2.112: LOGÓTIPO GRANDE à direita no desktop (regra: «no desktop
                 deixa espaço sem nada onde o texto nem alcança — ou o texto
                 preenche todo o herói ou fica o logótipo; um pouco grande») —
                 flutua suavemente (carsai-float), some no mobile (lá o logo
@@ -468,7 +468,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* v2.114.0: secção «baixar aplicativo» — SÓ no site (dono: «só deve
+      {/* v2.114.0: secção «baixar aplicativo» — SÓ no site (regra: «só deve
           aparecer no site»); dentro das apps fica escondida. 3 cartões com os
           6 tipos reais da página /download-app (release+beta, instalável+
           portátil, AppImage+deb). */}
@@ -532,7 +532,7 @@ export function HomePage() {
   )
 }
 
-// v2.38: faixa de patrocinadores — v2.45 (pedido do dono): GRELHA FIXA em vez de
+// v2.38: faixa de patrocinadores — v2.45 (pedido do produto): GRELHA FIXA em vez de
 // slider (4 colunas no mobile, 8 no desktop) e sem duplicação de logotipos;
 // só aparece quando o admin adicionou patrocinadores activos em Colaboração.
 export function SponsorsStrip() {
@@ -1688,7 +1688,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [error, setError] = useState('')
   // v2.20: OAuth — botões só aparecem quando activados no Supabase
   // v2.95: genérico — TODOS os providers que o Supabase reporta (Google, GitHub,
-  // Facebook, Apple, Microsoft…) aparecem sozinhos quando o dono os activa
+  // Facebook, Apple, Microsoft…) aparecem sozinhos quando o requisito os activa
   const [oauth, setOauth] = useState<{ providers: Record<string, boolean>; authorize_base: string } | null>(null)
   const [oauthError, setOauthError] = useState('')
   // v2.24: 2.º passo do login — código TOTP quando a conta tem 2FA activo
@@ -1793,7 +1793,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
         p = useApp.getState().profile
       }
       if (!p) throw new Error(t('au.noSession'))
-      // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
+      // v2.111: MODO MANUTENÇÃO — login apenas para admin (regra)
       if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
         try { await useApp.getState().logout() } catch { /* ignore */ }
         setError(t('maint.loginBlocked'))
@@ -1820,7 +1820,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
         p = useApp.getState().profile
       }
       if (!p) throw new Error(t('au.noSession'))
-      // v2.111: MODO MANUTENÇÃO — login apenas para admin (dono)
+      // v2.111: MODO MANUTENÇÃO — login apenas para admin (regra)
       if (p.role !== 'admin' && maintenanceActive(useApp.getState().settings)) {
         try { await useApp.getState().logout() } catch { /* ignore */ }
         setError(t('maint.loginBlocked'))
@@ -2126,7 +2126,7 @@ export function PremiumPage() {
   const enabled = settings.prem_enabled === true
   const pMonthly = Number(settings.prem_price_monthly || 0)
   const pYearly = Number(settings.prem_price_yearly || 0)
-  // v2.31: padrões do dono — 1 curso à escolha · cupão 5 usos · 50% de desconto
+  // v2.31: padrões dregra — 1 curso à escolha · cupão 5 usos · 50% de desconto
   const quotaCfg = Number(settings.prem_quota_courses ?? 1) || 1
   const couponCfg = Number(settings.prem_coupon_uses ?? 5) || 5
   const couponDiscount = Number(settings.prem_coupon_discount ?? 50) || 50

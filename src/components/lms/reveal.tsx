@@ -1,12 +1,12 @@
-// Carsai LMS — v2.105: revelar/esconder ao rolar (pedido do dono:
+// Carsai LMS — v2.105: revelar/esconder ao rolar (pedido do produto:
 // «animações de texto aparecendo/desaparecendo, em direções diferentes,
 // ao dar scroll — no hero e em algumas páginas… desde que não deixe o site lento»)
 //
-// PERFORMANCE (o dono exigiu rapidez):
+// PERFORMANCE (o requisito exigiu rapidez):
 // • UM ÚNICO IntersectionObserver partilhado por toda a app (não um por elemento)
 // • só animamos transform + opacity (compositado na GPU, zero layout/paint)
 // • durações curtas (≤720ms) e easing de saída rápida
-// • v2.110: SEM guard de prefers-reduced-motion — o dono não via NENHUMA
+// • v2.110: SEM guard de prefers-reduced-motion — o requisito não via NENHUMA
 //   animação (o Android dele reporta reduce) e pediu «Deveria ter animações
 //   suaves de entrada e saída…» — agora anima SEMPRE (só GPU)
 'use client'

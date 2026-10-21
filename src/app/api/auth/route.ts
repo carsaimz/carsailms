@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
       const regPayload = { u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 }
       await setSessionCookie(regPayload)
       void sendWelcomeEmail(email, name, lang) // e-mail de boas-vindas (silencioso se SMTP ausente)
-      // v2.101: Discord NÃO recebe eventos individuais (dono: só notícias públicas)
+      // v2.101: Discord NÃO recebe eventos individuais (regra: só notícias públicas)
       return NextResponse.json({ profile, ...(isAppRequest(req) ? { session: encodeSession(regPayload) } : {}) })
     }
     void sendWelcomeEmail(email, name, lang)
@@ -261,7 +261,7 @@ export async function POST(req: NextRequest) {
   }
 
   // ── v2.43: admin define a palavra-passe de QUALQUER utilizador ──
-  // (pedido do dono: "e-mail de reset nunca chega → admin deve poder mudar senha")
+  // (Requisito: "e-mail de reset nunca chega → admin deve poder mudar senha")
   if (action === 'admin_set_password') {
     const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
     if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
@@ -393,8 +393,8 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   // ── v2.20: provedores OAuth activados no Supabase (para os botões da autenticação) ──
   // v2.95: devolve TODOS os providers que o Supabase reporta como activos
-  // (pedido do dono: «só quando activados») — o login social é sempre via
-  // Supabase third-party OAuth; os botões aparecem sozinhos quando o dono
+  // (Requisito: «só quando activados») — o login social é sempre via
+  // Supabase third-party OAuth; os botões aparecem sozinhos quando o requisito
   // activa o provedor na consola. Lista fechada = chaves estranhas nunca passam.
   if (new URL(req.url).searchParams.get('providers')) {
     const SAFE: Record<string, string> = {

@@ -73,30 +73,38 @@ check(/MediaBox \[0 0 841\.89 595\.28\]/.test(pdf1), 'A4 PAISAGEM (841.89 × 595
 const streams = [...pdf1.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 const content = streams.filter((s) => s.includes(' Tj')).pop() || ''
 
-// ── v2.127: MOLDURA CLÁSSICA (régua laranja + filete dourado + tracejado) ──
-check(content.includes('0.918 0.345 0.047 RG 2.5 w 16 16 809.89 563.28 re S'), 'v2.127: régua LARANJA exterior (2.5pt)')
-check(content.includes('0.788 0.588 0.180 RG 0.9 w 26 26 789.89 543.28 re S'), 'v2.127: filete DOURADO (0.9pt)')
-check(content.includes('0.929 0.851 0.639 RG 0.5 w [0.9 2.7] 0 d 31 31 779.89 533.28 re S [] 0 d'), 'v2.127: linha TRACEJADA guilhoché (dourado claro)')
-// cantos gravados — L dourado topo-esquerdo (52pt de braço) + losango âncora
-check(content.includes('40.00 555.28 m 92.00 555.28 l 40.00 555.28 m 40.00 503.28 l S'), 'v2.127: CANTO GRAVADO topo-esquerdo (L dourado)')
-check((content.match(/0\.788 0\.588 0\.180 RG 1\.6 w/g) || []).length === 4, 'v2.127: QUATRO cantos gravados (L dourado ×4)')
-check((content.match(/0\.918 0\.345 0\.047 RG 0\.8 w 1 J/g) || []).length === 4, 'v2.127: L laranja interior nos 4 cantos')
-check(content.includes('40.00 558.68 m 43.40 555.28 l 40.00 551.88 l 36.60 555.28 l h f'), 'v2.127: losango âncora do canto (r=3.4)')
+// ── v2.131: MOLDURA MODERNA (anel laranja arredondado + filete dourado +
+//    quartos-de-disco nos cantos superiores; guilhoché e cantos gravados fora) ──
+check(content.includes('0.918 0.345 0.047 RG 2.2 w'), 'v2.131: ANEL laranja ARREDONDADO (2.2pt, Bézier)')
+check(content.includes('0.788 0.588 0.180 RG 0.7 w'), 'v2.131: filete DOURADO interior (0.7pt, Bézier)')
+check(!content.includes('[0.9 2.7]'), 'v2.131: linha TRACEJADA guilhoché EXTINTA')
+check(!content.includes('0.788 0.588 0.180 RG 1.6 w'), 'v2.131: CANTOS GRAVADOS (L dourado) EXTINTOS')
+check(!content.includes('0.918 0.345 0.047 RG 0.8 w'), 'v2.131: L laranja dos cantos EXTINTO')
+check(content.includes('0.992 0.957 0.906 rg 16.00 579.28 m'), 'v2.131: quarto-de-DISCO sup-esq (creme, centro 16,579.28)')
+check(content.includes('0.929 0.851 0.639 rg 825.89 579.28 m'), 'v2.131: quarto-de-DISCO sup-dir (dourado claro, centro 825.89,579.28)')
+// v2.131: BARRA DE GRADIENTE laranja→dourado (30 segmentos 5×3 sob o nome)
+check((content.match(/ rg \d+\.\d+ \d+\.\d+ 5\.00 3 re f/g) || []).length === 30, 'v2.131: BARRA DE GRADIENTE (30 segmentos de 5×3)')
+check(content.includes('0.918 0.345 0.047 rg 345.94 480.78 5.00 3 re f'), 'v2.131: gradiente COMEÇA no laranja (segmento 0)')
+check(content.includes('0.788 0.588 0.180 rg 490.94 480.78 5.00 3 re f'), 'v2.131: gradiente TERMINA no dourado (segmento 29)')
 // QR vectorial: muitos rectângulos 're f' no stream de conteúdo
 const rects = (content.match(/re f/g) || []).length
 check(rects > 60, `QR desenhado a rectângulos vectoriais (${rects} re f > 60)`)
 // ── v2.128: MAPAS DE LADO — Moçambique (esquerda) + ÁFRICA (direita) ──
 check((content.match(/0\.982 0\.952 0\.908 rg/g) || []).length === 2, 'v2.128: DOIS mapas preenchidos (MZ + África, creme ~7% tinta)')
 check((content.match(/0\.951 0\.843 0\.722 RG 1\.1 w 1 J 1 j/g) || []).length === 2, 'v2.128: contorno DOS DOIS mapas (MZ + África; sem medalhões)')
-check((content.match(/0\.788 0\.588 0\.180 rg/g) || []).length === 2, 'v2.128: estrelas DOURADAS ×2 (Maputo no MZ; Moçambique em África)')
+check((content.match(/0\.788 0\.588 0\.180 rg/g) || []).length === 3, 'v2.131: estrelas DOURADAS ×2 + FIM do gradiente (3 preenchimentos)')
 // o SEGUNDO mapa (África) vive na margem DIREITA — coordenadas x > 650 no caminho
 const mapFills = content.match(/0\.982 0\.952 0\.908 rg [\s\S]*? h f/g) || []
 check(mapFills.length === 2 && mapFills[1].split(/\s+/).some((t) => { const v = parseFloat(t); return !isNaN(v) && v > 650 }), 'v2.128: mapa de África na margem DIREITA (x > 650)')
 // ── v2.127: PAPEL LIMPO — sem capulana, sem círculos/medalhões/rabiscos ──
 check(!content.includes('0.678 0.196 0.118 rg'), 'v2.127: peixes TERRACOTA extintos (banda capulana saiu)')
 check(!content.includes('0.996 0.984 0.957 rg'), 'v2.127: olhos/corações CREME extintos (capulana saiu)')
-check((content.match(/0\.918 0\.345 0\.047 rg/g) || []).length === 6, 'v2.127: laranja preenchido = 2 rectângulos (divisor + barra da caixa) + 4 losangos âncora')
-check((content.match(/0\.945 0\.643 0\.373 (RG|rg)/g) || []).length === 1, 'v2.127: laranja-suave só no DIVISOR de assinaturas (medalhões extintos)')
+check((content.match(/0\.918 0\.345 0\.047 rg/g) || []).length === 2, 'v2.131: laranja preenchido = início do gradiente + barra da caixa do curso')
+check((content.match(/0\.945 0\.643 0\.373 RG 0\.8 w/g) || []).length === 2, 'v2.131: laranja-suave = DIVISOR de assinaturas + contorno do QR (×2)')
+// v2.131: SUBTÍTULO em PILL arredondada + caixa do curso ARREDONDADA + CHIPS
+check((content.match(/0\.992 0\.957 0\.906 rg/g) || []).length === 4, 'v2.131: creme = disco sup-esq + PILL do subtítulo + caixa do curso + selo (×4)')
+check((content.match(/0\.929 0\.851 0\.639 rg/g) || []).length === 3, 'v2.131: dourado claro = disco sup-dir + 2 CHIPS de carga/nota (×3)')
+check(content.includes(`${(841.89 / 2 - 267).toFixed(2)} ${(595.28 - 269 - 28).toFixed(2)} 4.5 28 re f`), 'v2.131: BARRA lateral da caixa do curso (4.5×28 dentro do canto arredondado)')
 check(!content.includes('300.00 197.28 m'), 'v2.127: insígnia creme dos medalhões EXTINTA')
 check(!content.includes('297.00 197.28 m'), 'v2.127: medalhão ESQUERDO dos ícones EXTINTO (cx=270)')
 check(!content.includes('598.89 197.28 m'), 'v2.127: medalhão DIREITO dos ícones EXTINTO (cx=W−270)')
@@ -121,7 +129,7 @@ check(!content.includes('conclusão verificada'), 'corpo antigo de 2 linhas EXTI
 // invariantes de posição (PDF-y = 595.28 − topo): 191→404.28, 223→372.28, 252→343.28, caixa em 295.28
 check(/404\.28 Tm \(Certificamos que\)/.test(content), 'frase formal: «Certificamos que» em cima (y=404.28)')
 check(/343\.28 Tm \(concluiu com aproveitamento o curso\)/.test(content), 'frase formal: conector entre o nome e a caixa (y=343.28)')
-check(/295\.28 540 34 re f/.test(content), 'caixa do curso desceu para a posição v2.102 (y=295.28)')
+check(!content.includes('295.28 540 34 re f'), 'v2.131: caixa do curso ARREDONDADA (rect flat extinto)')
 // v2.104: fórmula de encerramento formal (topo 350 → y=245.28)
 check(/245\.28 Tm \(E, para constar aos devidos fins/.test(content), 'v2.104: fórmula de encerramento formal (y=245.28)')
 // v2.125: INVARIANTE anti-raios — nenhum ponto de Bézier fora da página

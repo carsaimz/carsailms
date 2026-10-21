@@ -232,13 +232,13 @@ export function AreaShell({ area, items, children }: {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* v2.76.3: botão de pesquisa removido das áreas autenticadas (pedido do dono) — o site público mantém a sua pesquisa (header-footer, CommandPalette buttonless) */}
+            {/* v2.76.3: botão de pesquisa removido das áreas autenticadas (pedido do produto) — o site público mantém a sua pesquisa (header-footer, CommandPalette buttonless) */}
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('c.language')} data-testid="area-lang-btn">
                   {/* v2.109: bandeira do idioma activo em vez do ícone de globo
-                      (pedido do dono: «ao invés de ficar emoji 🌍, deve ficar
+                      (Requisito: «ao invés de ficar emoji 🌍, deve ficar
                       bandeira do idioma ativo») */}
                   <LangFlag code={lang} className="w-5 h-3.5 rounded-[2px]" />
                   <span className="hidden sm:inline uppercase text-xs font-semibold">{lang}</span>
@@ -280,7 +280,7 @@ export function AreaShell({ area, items, children }: {
                       <p className="text-xs text-muted-foreground font-normal truncate">{profile.email}</p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {/* v2.82.0: Configurações acessível a partir do menu da conta (pedido do dono) */}
+                    {/* v2.82.0: Configurações acessível a partir do menu da conta (pedido do produto) */}
                     <DropdownMenuItem onClick={() => go(`${area}/settings`)}>
                       {t('n.settings')}
                     </DropdownMenuItem>

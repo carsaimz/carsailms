@@ -143,7 +143,7 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
       serial: cert.serial,
       issued_at: cert.issued_at,
       student: (pr.data as unknown as { full_name: string } | null)?.full_name || '—',
-      // v2.126: título ao vivo → SNAPSHOT da emissão → '—' (o dono: certificado
+      // v2.126: título ao vivo → SNAPSHOT da emissão → '—' (regra: certificado
       // sem nome de curso quando o curso é apagado depois da emissão)
       course: course?.title || snap(cert) || '—',
       course_slug: course?.slug || null,

@@ -692,7 +692,7 @@ async function handle(req: NextRequest) {
               if (errors.length < 5) errors.push(msg.slice(0, 160))
             }
           }
-          // v2.121: confirma se o exec_sql ficou criado (o dono pergunta «SQL diz
+          // v2.121: confirma se o exec_sql ficou criado (o requisito pergunta «SQL diz
           // que a função exec_sql não existe» — agora o relatório mostra o estado)
           let execSqlOk: boolean | null = null
           try {

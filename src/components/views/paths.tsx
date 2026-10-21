@@ -65,7 +65,7 @@ export interface LearningPath {
 // v2.48: etiqueta de duração — minutos REAIS das aulas (fmtMin); sem aulas
 // medidas, cai para a carga horária declarada (horas). Antes o mesmo número era
 // lido como minutos aqui e como horas na página do curso — um curso de 8 h
-// aparecia como "8 min" na trilha (bug reportado pelo dono).
+// aparecia como "8 min" na trilha (bug reportado pelo requisito).
 function durLabel(lessonMin?: number | null, declaredHours?: number | null): string {
   if (Number(lessonMin || 0) > 0) return fmtMin(lessonMin)
   const h = Number(declaredHours || 0)
@@ -438,7 +438,7 @@ export function MyPathsPage() {
                       {/* v2.51 — T-3: PDF da trilha · v2.100: baixar PDF DIRECTO (serial no nome) */}
                       <Button size="sm" variant="outline" className="shrink-0" disabled={pdfBusySerial === p.path_cert_serial}
                         onClick={async () => {
-                          // v2.101: o dono — «ao clicar em baixar, deve pedir idioma»
+                          // v2.101: regra — «ao clicar em baixar, deve pedir idioma»
                           const lang = await dlg.ask()
                           if (!lang) return
                           const serial = p.path_cert_serial!
@@ -725,7 +725,7 @@ export function PathsAdmin() {
 // ─── v2.51 — T-3: certificado de TRILHA em PDF (/certificate/path/<serial>) ──
 // Vista imprimível dedicada (A4 paisagem). Rota pública (igual a /verify/<serial>):
 // quem tiver o serial consegue verificar/imprimir.
-// v2.100 (dono): baixar PDF DIRECTO (serial como nome), NOME+LOGO no topo
+// v2.100 (regra): baixar PDF DIRECTO (serial como nome), NOME+LOGO no topo
 // (sem URL), assinaturas em fonte manuscrita, carimbo e marca d'água.
 interface VerifiedCert {
   serial: string; issued_at: string; student: string
@@ -736,7 +736,7 @@ interface VerifiedCert {
 export function PathCertificatePrintPage({ serial }: { serial: string }) {
   const { t, lang } = useI18n()
   const { profile } = useApp()
-  // v2.104 (dono): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
+  // v2.104 (regra): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
   const canPrint = profile?.role !== 'student'
   const [cert, setCert] = useState<VerifiedCert | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -832,12 +832,12 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
         <Button variant="outline" size="sm" onClick={() => window.history.back()}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        {/* regra do dono: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        {/* regra de produto: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="flex flex-col items-end gap-2">
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="path-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          {/* v2.104 (dono): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
+          {/* v2.104 (regra): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
           {canPrint && (
             <Button variant="outline" onClick={printDoc} data-testid="path-cert-print-btn">
               <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
@@ -852,9 +852,9 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
         </div>
       ) : (
-      <div className="cert-print relative rounded-2xl border-[3px] border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
-        {/* v2.127: MOLDURA CLÁSSICA (paridade com o PDF) — filete dourado +
-            linha tracejada + cantos gravados */}
+      <div className="cert-print relative rounded-2xl border-2 border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
+        {/* v2.131: MOLDURA MODERNA (paridade com o PDF) — anel laranja arredondado
+            + filete dourado + quartos-de-disco nos cantos superiores */}
         <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME ABAIXO (paridade com o PDF moderno) */}
         <div className="relative px-8 pt-12 pb-3 text-center">
@@ -863,18 +863,20 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
           <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
-          <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
+          {/* v2.131: BARRA DE GRADIENTE laranja→dourado (paridade com o PDF) */}
+          <div className="h-[3px] w-36 mx-auto mt-1.5 rounded-full bg-gradient-to-r from-orange-500 to-[#C9962E]" />
         </div>
         <div className="relative">
           {/* v2.127: fundo do cartão — logo de volta + mapa de lado (paridade com o PDF) */}
           <CertCategoryBackground />
           <div className="relative px-8 py-7 text-center space-y-4">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitle')}</p>
+          {/* v2.131: subtítulo numa PILL arredondada (paridade com o PDF) */}
+          <p className="inline-block rounded-full bg-orange-50 px-4 py-1 text-[11px] uppercase tracking-[0.3em] text-[#431407] font-semibold">{t('pc.printSubtitle')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso a trilha [Trilha]» */}
           <p className="text-sm">{t('pc.printCertifies')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
           <p className="text-sm">{t('pc.printCompletedPath')}</p>
-          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
+          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-xl px-5 py-2.5">
             <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
           </div>
           {/* v2.104: fórmula de encerramento formal (paridade com o PDF) */}

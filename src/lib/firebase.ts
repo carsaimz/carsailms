@@ -1,6 +1,6 @@
 // Carsai LMS — v2.93: Firebase PREPARADO (plug-and-play)
 // ═══════════════════════════════════════════════════════════════
-// PT: O dono traz as chaves → tudo funciona sem mais código. A configuração
+// PT: As chaves vêm da configuração → tudo funciona sem mais código. A configuração
 //     vem de variáveis de ambiente NEXT_PUBLIC_FIREBASE_* (os MESMOS nomes que
 //     o wizard Passo 5 e o painel Admin → Definições → Firebase mostram).
 //     Nada disto corre se as chaves não estiverem presentes — a app funciona
@@ -36,7 +36,7 @@ export function firebaseEnvStatus(): FirebaseEnvStatus {
 }
 
 // ─── v2.95: configuração também na BASE DE DADOS (site_settings.fb_*) ──────
-// Pedido do dono: «Vapid e outras coisas vamos botar via banco de dados» —
+// Requisito: «Vapid e outras coisas vamos botar via banco de dados» —
 // o Admin cola as chaves em Admin → Definições e fica a funcionar SEM redeploy.
 // Ordem de resolução por campo: BD (fb_*) → env (NEXT_PUBLIC_FIREBASE_*).
 export interface FirebaseCfg {

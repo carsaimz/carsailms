@@ -1,5 +1,5 @@
 // Carsai LMS — v2.101.0: escolha do IDIOMA do documento ao BAIXAR.
-// PT: o dono: «ao clicar em baixar, deve pedir idioma e retornar certificado
+// PT: o Regra: «ao clicar em baixar, deve pedir idioma e retornar certificado
 //     traduzido, o mesmo vale para facturas». Diálogo partilhado por todos os
 //     botões de download de documentos (certificados de curso/trilha + facturas).
 //     6 idiomas com escrita latina (o PDF artesanal embute fontes WinAnsi —
@@ -35,7 +35,7 @@ export function DocLangDialog({ resolve, onClose }: { resolve: DocLangResolve | 
           <DialogTitle className="flex items-center gap-2"><Languages className="w-5 h-5 text-primary" />{t('dl.title')}</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground -mt-2">{t('dl.hint')}</p>
-        {/* regra do dono: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        {/* regra de produto: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="grid gap-2">
           {DOC_LANGS.map((l) => (
             <Button

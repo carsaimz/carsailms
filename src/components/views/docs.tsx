@@ -4,7 +4,7 @@
 // funcionalidades e GUia POR CURSO (v2.67 V-4 — gerado do catálogo) —
 // tudo o que a plataforma tem a oferecer, por audiência.
 // v2.67: corpos com várias linhas (\n) são renderizados como PASSOS
-// numerados — tutoriais passo-a-passo em cada guia (pedido do dono:
+// numerados — tutoriais passo-a-passo em cada guia (pedido do produto:
 // "tutoriais ou instruções para cada tipo de utilizador e área").
 // v2.67 (V-5): TOUR GUIADO na primeira visita ao hub — 5 passos que
 // realçam os cartões principais (guardado em localStorage).

@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
   }
 
   // v2.55 — X-1: revogar o token WebCal (só com sessão — quem só tem o token
-  // não pode o substituir; o dono da conta faz isto no perfil). O URL antigo
+  // não pode o substituir; o requisito da conta faz isto no perfil). O URL antigo
   // deixa de funcionar logo à primeira consulta do calendário externo.
   if (params.get('reset') === '1') {
     if (viaToken) return NextResponse.json({ error: 'Sessão necessária para revogar o token' }, { status: 401 })

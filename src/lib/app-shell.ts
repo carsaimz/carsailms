@@ -58,7 +58,7 @@ export function apiUrl(path: string): string {
 }
 
 /** v2.114.0: verdadeiro SÓ no site — falso dentro das apps (Android Capacitor,
- *  desktop Electron). Dono: «botão para baixar o aplicativo só deve aparecer
+ *  desktop Electron). Regra: «botão para baixar o aplicativo só deve aparecer
  *  no site» — quem já usa a app não precisa de a descarregar. No servidor
  *  devolve true (SSR); os componentes só a mostram após o mount, para nunca
  *  haver desvio de hidratação. */

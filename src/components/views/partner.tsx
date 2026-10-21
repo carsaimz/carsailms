@@ -1263,6 +1263,6 @@ export const PARTNER_NAV = [
   { key: 'pt.navAds', path: 'partner/ads', icon: Megaphone },
   { key: 'pt.navBlog', path: 'partner/blog', icon: Newspaper },
   { key: 'n.profile', path: 'partner/profile', icon: BadgeCheck },
-  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
   { key: 'n.settings', path: 'partner/settings', icon: Settings },
 ]

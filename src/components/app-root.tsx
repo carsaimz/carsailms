@@ -32,7 +32,7 @@ import { ConfirmHost } from '@/components/lms/confirm'
 import AppUpdateWatcher from '@/components/app-update-watcher'
 import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
 import { ToolsPage } from '@/components/views/tools'
-// v2.111: modo manutenção — página + barra do admin (dono)
+// v2.111: modo manutenção — página + barra do admin (regra)
 import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/maintenance'
 import { maintenanceActive } from '@/lib/maintenance'
 // v2.66: páginas de documentação (/docs) — hub + 9 guias por audiência
@@ -49,7 +49,7 @@ import {
   CourseCertificatePrintPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
-// v2.82.0: página de Configurações nas áreas autenticadas (pedido do dono)
+// v2.82.0: página de Configurações nas áreas autenticadas (pedido do produto)
 import { SettingsPage } from '@/components/views/settings'
 import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
 import { GamificationPage, AchievementsPage } from '@/components/views/gamification'
@@ -96,7 +96,7 @@ const STUDENT_NAV = [
   { key: 'n.support', path: 'student/support', icon: LifeBuoy },
   { key: 'off.title', path: 'student/offline', icon: WifiOff },
   { key: 'n.profile', path: 'student/profile', icon: User },
-  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
   { key: 'n.settings', path: 'student/settings', icon: Settings },
 ]
 

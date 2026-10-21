@@ -1,9 +1,9 @@
-// Carsai LMS — v2.79.0: Tela «Personalizar aparência» (pedido do dono: "uma tela de
+// Carsai LMS — v2.79.0: Tela «Personalizar aparência» (Requisito: "uma tela de
 // personalização de temas (visual inteiro), desde cor de letras, fonte, etc.").
 // Junta TUDO num só ecrã: modo claro/escuro/sistema, ambiente (21 temas — incluindo
 // os 6 trazidos do carsaimz/xcoder, fork do Acode), cor de destaque e FONTE do texto.
 // Aberta a partir do seletor de tema no cabeçalho (theme-toggle) — vale para toda a app.
-// v2.80.0 (pedido do dono: "Pegou só 6? Porque não todos?" / "pegasse fontes e seu
+// v2.80.0 (Requisito: "Pegou só 6? Porque não todos?" / "pegasse fontes e seu
 // layout de seleção (incluindo lógicas)"):
 //   • Ambiente — coleção COMPLETA do xcoder (38 ambientes) + busca por nome;
 //   • Fonte — port do FONT MANAGER do xcoder (pages/fontManager): lista com BUSCA,
@@ -11,7 +11,7 @@
 //     personalizada/aplicada), BADGES dos alvos aplicados, diálogo de DESTINO
 //     (site / editores / todos) como o chooseApplyTarget, ADICIONAR fonte própria
 //     (.ttf/.otf/.woff → IndexedDB + @font-face) e APAGAR com restauro dos alvos.
-// v2.81.0: VIP (pedido do dono: "selecione algumas fontes e temas só para VIP
+// v2.81.0: VIP (Requisito: "selecione algumas fontes e temas só para VIP
 // (pelo menos 2 podem ser free)") — ambientes/fontes marcados vip:true ficam
 // EXCLUSIVOS para membros VIP: coroa + selo VIP nos cartões, clique de não-VIP
 // abre o diálogo «Tornar-se VIP» (→ /premium); ao abrir a tela, escolhas VIP

@@ -1,10 +1,10 @@
 // Carsai LMS — v2.102.0: RÓTULOS dos documentos (certificado/factura) por IDIOMA.
-// PT: o dono pediu «ao clicar em baixar, deve pedir idioma e retornar certificado
+// PT: requisito: «ao clicar em baixar, deve pedir idioma e retornar certificado
 //     traduzido, o mesmo vale para facturas». O PDF artesanal (WinAnsi/latin-1)
 //     cobre 6 idiomas com escrita latina — árabe exigiria shaping + fonte árabe
 //     embutida e chinês fontes CID (podem vir depois). Nomes próprios e títulos
 //     de cursos mantêm o original; só os RÓTULOS fixos são traduzidos.
-// v2.102: o dono pediu a FRASE contínua «Certifica-se de que [Nome] concluiu
+// v2.102: FRASE contínua «Certifica-se de que [Nome] concluiu
 //     com sucesso curso [Curso]» — o corpo antigo («pela conclusão de todas
 //     as aulas…») saiu; certifiesThat abre a frase, o nome fica grande e
 //     completedCourse/completedPath ligam ao nome do curso/trilha na caixa.
@@ -51,7 +51,7 @@ export interface CertLabels {
   serial: string
   qrHint: string
   instructor: string
-  /** v2.104: fórmula de encerramento formal (pedido do dono: textos mais
+  /** v2.104: fórmula de encerramento formal (Requisito: textos mais
    *  formais e profissionais) — desenhada sob a carga horária/nota */
   closing: string
   /** cargo de reserva quando não há membro de direção (CEO a assinar) */
@@ -60,11 +60,11 @@ export interface CertLabels {
   sigEmpty: string
 }
 
-// v2.104: REGISTO FORMAL (dono: «torne textos no certificado mais formal e
+// v2.104: REGISTO FORMAL (regra: «torne textos no certificado mais formal e
 // profissional») — voz institucional («Certificamos que»), «com aproveitamento»
 // (expressão clássica dos certificados lusófonos), fórmula de encerramento
 // («E, para constar aos devidos fins…») e QR em registo documental (o rodapé
-// das duas pontas foi REMOVIDO na v2.126 — pedido do dono).
+// das duas pontas foi REMOVIDO na v2.126 — pedido do produto).
 export const CERT_LABELS: Record<DocLang, CertLabels> = {
   pt: {
     title: 'CERTIFICADO',

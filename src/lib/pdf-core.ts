@@ -1,6 +1,6 @@
 // Carsai LMS — v2.100.0: NÚCLEO do gerador de PDF desenhado à mão (zero dependências).
 // PT: a v2.98 criou o PDF da factura por causa do «papel em branco»; a v2.100
-//     estende a ideia a TODOS os documentos (pedido do dono: «nome e logo em todo
+//     estende a ideia a TODOS os documentos (Requisito: «nome e logo em todo
 //     documento», carimbo transparente, marca d'água preto e branco e assinaturas
 //     com aspecto manuscrito). Este módulo fornece:
 //      • PdfBuilder   — assembler binário (objectos/xref com offsets em bytes)
@@ -164,7 +164,7 @@ export async function loadImageWithAlpha(src: string, base = '', alphaScale = 1)
     rgb[i * 3] = px[i * 4]
     rgb[i * 3 + 1] = px[i * 4 + 1]
     rgb[i * 3 + 2] = px[i * 4 + 2]
-    // alphaScale: carimbo é desenhado SEMI-TRANSPARENTE (o dono: «logo, transparente»)
+    // alphaScale: carimbo é desenhado SEMI-TRANSPARENTE (regra: «logo, transparente»)
     alpha[i] = Math.round(px[i * 4 + 3] * alphaScale)
   }
   // RGB → JPEG via canvas (qualidade alta, passthrough DCTDecode)
@@ -291,7 +291,7 @@ export async function loadPngWithAlpha(src: string, base = '', alphaScale = 1): 
   }
 }
 
-/** v2.127: CARIMBOS OFICIAIS — os PNG do dono (/brand/stamp-*.png, v2.103)
+/** v2.127: CARIMBOS OFICIAIS — os PNG oficiais (/brand/stamp-*.png, v2.103)
  *  voltam ao papel, browser E servidor. No navegador usa o canvas (como
  *  sempre); sem DOM (serverless/testes) usa o decodificador PNG puro de
  *  cima — o sharp que nunca entrou no bundle ficou EXTINTO. */
@@ -391,7 +391,7 @@ export function drawImageOp(name: string, x: number, top: number, w: number, h: 
 }
 
 // ── v2.101: SELO vectorial de autenticidade (roseta serrilhada + visto) ──
-// PT: o dono pediu um «selo» no certificado moderno. Desenhado à mão (sem
+// PT: o «selo» no certificado moderno. Desenhado à mão (sem
 //     imagens): roseta com bordo serrilhado r(θ)=r·(1+0.06·cos 14θ), aro
 //     interior duplo e um VISTO de traço largo com pontas redondas.
 // EN: vector authenticity seal — scalloped rosette + inner rings + round check.

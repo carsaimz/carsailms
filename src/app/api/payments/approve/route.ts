@@ -1,6 +1,6 @@
 // Carsai LMS — v2.99: aprovação MANUAL pelo admin com o FLUXO COMPLETO
 //
-// O dono relatou: «na factura de certificado, ao aprovar pagamento, deve emitir
+// o requisito relatou: «na factura de certificado, ao aprovar pagamento, deve emitir
 // certificado imediatamente». A aprovação manual antiga (PaymentsAdmin) fazia um
 // update directo do status + insert de inscrição — BYPASSAVA approveCoursePayment:
 // certificados não eram emitidos, cupões não contabilizavam, comissões não

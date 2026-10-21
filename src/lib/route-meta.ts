@@ -1,4 +1,4 @@
-// Carsai LMS — v2.120.0: METADATA DINÂMICA por rota da SPA (dono: «imagem OG
+// Carsai LMS — v2.120.0: METADATA DINÂMICA por rota da SPA (regra: «imagem OG
 // dinâmico: se for URL de curso (ou post), então mostrar imagem/thumbnail e
 // descrição, cada página com título e descrição, incluindo áreas autenticadas»).
 // ════════════════════════════════════════════════════════════════════════════
@@ -165,7 +165,7 @@ const STATIC_META: Record<string, MetaPiece> = {
   invoice: { title: 'Factura · Carsai LMS', noindex: true },
 }
 
-// Áreas autenticadas — título próprio + noindex (dono: «incluindo áreas autenticadas»)
+// Áreas autenticadas — título próprio + noindex (regra: «incluindo áreas autenticadas»)
 const AREAS: { prefix: string; title: string; description: string }[] = [
   { prefix: 'student', title: 'Área do Aluno · Carsai LMS', description: 'Os teus cursos, aulas, testes, certificados e progresso — tudo num só lugar.' },
   { prefix: 'instructor', title: 'Painel do Formador · Carsai LMS', description: 'Gere cursos, aulas, avaliações, trabalhos e alunos do teu painel de formador.' },

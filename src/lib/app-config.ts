@@ -1,4 +1,4 @@
-// Carsai LMS — v2.115: CONFIGURAÇÃO LOCAL da app (dono: «arquivo para algumas
+// Carsai LMS — v2.115: CONFIGURAÇÃO LOCAL da app (regra: «arquivo para algumas
 // configurações locais… pelo menos Firebase e outros dados que podem ser
 // processados localmente»).
 // ══════════════════════════════════════════════════════════════════════

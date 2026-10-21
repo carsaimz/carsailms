@@ -522,7 +522,7 @@ export function InstructorInstitution() {
       const r = await api.data<{ id: string }>({
         op: 'insert', table: 'institutions', payload: { ...form, verified: false, status: 'active' },
       })
-      // v2.34 FIX: tornar-se membro activo (dono) — antes o criador não tinha
+      // v2.34 FIX: tornar-se membro activo (regra) — antes o criador não tinha
       // linha em institution_members e a própria instituição não lhe aparecia
       const instId = (r.data as { id?: string } | null)?.id
       if (instId) {
@@ -666,7 +666,7 @@ export function InstructorInstitution() {
         </CardContent></Card>
       )}
 
-      {/* pedidos de entrada (dono) */}
+      {/* pedidos de entrada (regra) */}
       {isOwner && requests.length > 0 && (
         <Card className="py-0 border-amber-500/30"><CardContent className="p-5">
           <h3 className="font-semibold mb-3">{t('ins.requests')} ({requests.length})</h3>

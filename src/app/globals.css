@@ -240,7 +240,7 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
 :root[data-look="sakura"] { --background: rgb(248, 234, 240); --foreground: rgb(58, 42, 50); --card: rgb(253, 246, 249); --card-foreground: rgb(58, 42, 50); --popover: rgb(253, 246, 249); --popover-foreground: rgb(58, 42, 50); --primary: rgb(215, 80, 130); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(242, 222, 231); --secondary-foreground: rgb(94, 66, 78); --muted: rgb(242, 222, 231); --muted-foreground: rgb(120, 90, 104); --accent: rgb(242, 222, 231); --accent-foreground: rgb(58, 42, 50); --sidebar: rgb(251, 242, 246); --sidebar-foreground: rgb(58, 42, 50); --sidebar-primary: rgb(215, 80, 130); --sidebar-border: rgb(238, 214, 224); --border: rgb(238, 214, 224); --input: rgb(238, 214, 224); --ring: rgb(215, 80, 130); }
 .dark[data-look="sakura"] { --background: rgb(30, 22, 27); --foreground: rgb(245, 232, 238); --card: rgb(26, 19, 24); --card-foreground: rgb(245, 232, 238); --popover: rgb(26, 19, 24); --popover-foreground: rgb(245, 232, 238); --primary: rgb(225, 95, 145); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(48, 36, 42); --secondary-foreground: rgb(190, 160, 172); --muted: rgb(48, 36, 42); --muted-foreground: rgb(190, 160, 172); --accent: rgb(48, 36, 42); --accent-foreground: rgb(245, 232, 238); --sidebar: rgb(26, 19, 24); --sidebar-foreground: rgb(245, 232, 238); --sidebar-primary: rgb(225, 95, 145); --sidebar-border: rgba(225, 95, 145, 0.2); --border: rgba(225, 95, 145, 0.2); --input: rgba(225, 95, 145, 0.2); --ring: rgb(225, 95, 145); }
 
-/* v2.80.0: temas restantes do carsaimz/xcoder — coleção COMPLETA (pedido do dono:
+/* v2.80.0: temas restantes do carsaimz/xcoder — coleção COMPLETA (pedido do produto:
      "Pegou só 6? Porque não todos?"); paletas fiéis ao preInstalled.js, companheiros
      claro/escuro derivados por HSL como na v2.79.0 */
 :root[data-look="dark"] { --background: rgb(239, 241, 243); --foreground: rgb(35, 39, 42); --card: rgb(247, 247, 248); --card-foreground: rgb(35, 39, 42); --popover: rgb(247, 247, 248); --popover-foreground: rgb(35, 39, 42); --primary: rgb(66, 133, 244); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(226, 229, 230); --secondary-foreground: rgb(35, 39, 42); --muted: rgb(226, 229, 230); --muted-foreground: rgb(102, 114, 122); --accent: rgb(226, 229, 230); --accent-foreground: rgb(35, 39, 42); --sidebar: rgb(244, 245, 245); --sidebar-foreground: rgb(35, 39, 42); --sidebar-primary: rgb(66, 133, 244); --sidebar-border: rgb(210, 215, 218); --border: rgb(210, 215, 218); --input: rgb(210, 215, 218); --ring: rgb(66, 133, 244); }
@@ -309,7 +309,7 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
   html.print-cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* ─── v2.100: identidade dos DOCUMENTOS (dono: «nome e logo em todo documento») ── */
+/* ─── v2.100: identidade dos DOCUMENTOS (regra: «nome e logo em todo documento») ── */
 /* Fonte manuscrita das assinaturas (formador/direção) — Dancing Script (SIL OFL) */
 @font-face {
   font-family: 'SignatureFont';
@@ -541,7 +541,7 @@ pre {
   50% { box-shadow: 0 0 12px 4px rgba(255,120,40,.7); }
 }
 .cos-anim-glow { animation: cos-glow-shadow 1.9s ease-in-out infinite; }
-/* v2.110: SEM prefers-reduced-motion — o dono não vê NENHUMA animação no
+/* v2.110: SEM prefers-reduced-motion — o requisito não vê NENHUMA animação no
    Android (WebView reporta reduce) e pediu «Deveria ter animações suaves
    de entrada e saída…» — os movimentos da marca correm SEMPRE (só GPU). */
 
@@ -553,7 +553,7 @@ pre {
 /* v2.110: marquee também corre com reduced-motion (dono quer ver animações) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.105 — Revelar/ESCONDER ao rolar (pedido do dono: «animações de
+   v2.105 — Revelar/ESCONDER ao rolar (Requisito: «animações de
    texto aparecendo/desaparecendo, em direções diferentes, ao dar scroll»)
    • data-reveal = direção de onde o elemento CHEGA
    • data-visible = presente quando no ecrã (Reveal.jsx controla)
@@ -562,7 +562,7 @@ pre {
    ═════════════════════════════════════════════════════════════ */
 [data-reveal] {
   opacity: 0;
-  /* v2.109 (dono: «diminua velocidade das animações em 2× mais lentos»)
+  /* v2.109 (regra: «diminua velocidade das animações em 2× mais lentos»)
      — 0.36s → 0.72s (o dobro da duração = metade da velocidade) */
   transition:
     opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
@@ -574,7 +574,7 @@ pre {
 [data-reveal='right'] { transform: translateX(44px); }
 [data-reveal='zoom'] { transform: scale(0.93); }
 [data-reveal][data-visible] { opacity: 1; transform: none; }
-/* v2.110: reveal SEM guard de reduced-motion — o dono não via NENHUMA
+/* v2.110: reveal SEM guard de reduced-motion — o requisito não via NENHUMA
    animação (o Android/WebView dele reporta reduce) e pediu entrada/saída
    visíveis; continua só transform+opacity na GPU */
 
@@ -583,13 +583,13 @@ pre {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-9px) rotate(2.5deg); }
 }
-/* v2.109: flutuação 2× MAIS LENTA (era 4.5s — dono: «diminua velocidade das
+/* v2.109: flutuação 2× MAIS LENTA (era 4.5s — Regra: «diminua velocidade das
    animações em 2× mais lentos») */
 .carsai-float { animation: carsai-float-y 9s ease-in-out infinite; }
 /* v2.110: flutuação sempre visível (sem guard reduced-motion) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.106 — TRANSIÇÃO ENTRE PÁGINAS (pedido do dono: «adicione
+   v2.106 — TRANSIÇÃO ENTRE PÁGINAS (Requisito: «adicione
    transições entre páginas»)
    • o Router monta cada vista dentro de um contentor key={rota}
      (app-root.tsx) — ao mudar de rota o contentor remonta e a
@@ -606,14 +606,14 @@ pre {
   /* v2.107: SEM fill-mode «both» — o transform persistente criava um
      containing-block que quebrava elementos FIXED dentro do contentor
      (offcanvas da área ficava ancorado ao contentor em vez do viewport) */
-  /* v2.109: transição de página 2× MAIS LENTA (era 0.2s — dono: «diminua
+  /* v2.109: transição de página 2× MAIS LENTA (era 0.2s — Regra: «diminua
      velocidade das animações em 2× mais lentos») */
   animation: carsai-page-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* v2.110: entrada de página SEM guard reduced-motion (dono: «não vejo
+/* v2.110: entrada de página SEM guard reduced-motion (regra: «não vejo
    animações sequer… deveria ter animações suaves de entrada e saída») */
 
-/* v2.107 — SEM SCROLL HORIZONTAL (dono: «dá para dar scroll horizontal até
+/* v2.107 — SEM SCROLL HORIZONTAL (regra: «dá para dar scroll horizontal até
    acabar limites de layout e restar espaço»): overflow-x clip NO html+body
    corta TODO o scroll horizontal da página — clip não cria scroll-container
    (position:sticky continua a funcionar) e não cria área de scroll fantasma.
@@ -629,10 +629,10 @@ html, body {
    aplicado por UM listener passivo + requestAnimationFrame, SEM
    setState (zero re-render). */
 .carsai-parallax { will-change: transform; }
-/* v2.110: parallax sempre activo (sem guard reduced-motion — pedido do dono) */
+/* v2.110: parallax sempre activo (sem guard reduced-motion — pedido do produto) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.110 — NOVAS animações de entrada/saída (dono: «Deveria ter
+   v2.110 — NOVAS animações de entrada/saída (regra: «Deveria ter
    animações suaves de entrada e saída (escrever, apagar, surgir,
    pular, girar, etc.) nas páginas públicas e partes estáticas»)
    • carsai-pop-in  = SURGIR (escala + opacidade, GPU)
@@ -684,7 +684,7 @@ html, body {
 }
 
 /* ═════════════════════════════════════════════════════════════
-   v2.122 — MICRO-INTERACÇÕES globais (dono: «queria aumentar
+   v2.122 — MICRO-INTERACÇÕES globais (regra: «queria aumentar
    animações nos botões, cards e inputs — hover, ao clicar, cores,
    sombras, etc.») — complemento dos primitives (button/card/input
    já levam as suas classes Tailwind):
@@ -719,7 +719,7 @@ html, body {
    se com body[data-print-target] para os dois botões imprimirem só a sua área
    v2.98 (BUG DO PAPEL EM BRANCO) — «body * { visibility: hidden }» aplicava-se
    a TODAS as páginas em impressão: a factura do estudante (sem data-print-
-   -target) saía LITERALMENTE EM BRANCO (relato do dono: «documento em branco
+   -target) saía LITERALMENTE EM BRANCO (relato do Regra: «documento em branco
    de 2 páginas»). Agora o esconder-tudo só acontece quando existe um alvo de
    impressão escolhido; a factura do estudante ganhou o alvo «student_invoice»
    com texto PRETO no papel (em tema escuro o texto branco ficava invisível
@@ -761,7 +761,7 @@ html, body {
 .rich-html pre { overflow-x: auto; }
 
 /* ═══ v2.82.0: Identidade visual dos ambientes — [LOOK-IDENTITY-V282] ═══════
-   Pedido do dono: os ambientes pareciam iguais ("não mudam cores de texto ou
+   Requisito: os ambientes pareciam iguais ("não mudam cores de texto ou
    algo do tipo, nem bordas ou sombras"). Esta secção dá a CADA ambiente o seu
    conjunto de cores de TEXTO, BORDAS, PRIMÁRIA e SOMBRA/BRILHO — fica no fim
    do ficheiro para ganhar às regras anteriores (cascade), sem as apagar.      */
@@ -824,7 +824,7 @@ html, body {
 
 /* ═══ v2.83.0: Camada de cartões dos ambientes — [LOOK-CARDS-V283] ═══════
 
-   Pedido do dono: os ambientes DEVEM aplicar-se nas cartões e no modo escuro.
+   Requisito: os ambientes DEVEM aplicar-se nas cartões e no modo escuro.
    Raiz: os looks escuros originais punham --card = --background (cartões
    invisíveis na página). Aqui, cada ambiente ganha uma camada de superfície
    própria (cartões + popovers/dropdowns/selects + diálogos) e uma sombra de
@@ -1065,9 +1065,9 @@ html, body {
 
 /* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
 
-/* ─── v2.111: MANUTENÇÃO + fundo flutuante + onda do rodapé (dono: «floating
+/* ─── v2.111: MANUTENÇÃO + fundo flutuante + onda do rodapé (regra: «floating
    no fundo + wave no footer e mais») — só transform/opacity (GPU), SEM corte
-   por prefers-reduced-motion (v2.111: animações SEMPRE, decisão do dono) ─── */
+   por prefers-reduced-motion (v2.111: animações SEMPRE, decisão do produto) ─── */
 @keyframes carsai-wave-x {
   from { transform: translateX(0); }
   to { transform: translateX(-25%); }
@@ -1097,13 +1097,13 @@ html, body {
 .carsai-breathe { animation: carsai-breathe 3.4s ease-in-out infinite; will-change: transform; }
 
 /* ═══ v2.112.0: Herói em ECRÃ INTEIRO + aulas texto/HTML responsivas ═══════
-   Pedido do dono: «hero deve ser do tipo página inteira (cobrindo a tela
+   Requisito: «hero deve ser do tipo página inteira (cobrindo a tela
    inteira, em todos dispositivos)» — 100svh quando o navegador suporta
    (correto em telemóveis com chrome dinâmico), 100vh como fallback.          */
 .carsai-hero-full { min-height: 100vh; }
 @supports (min-height: 100svh) { .carsai-hero-full { min-height: 100svh; } }
 
-/* v2.112: aulas do tipo texto/HTML SEMPRE responsivas (dono: «não têm
+/* v2.112: aulas do tipo texto/HTML SEMPRE responsivas (regra: «não têm
    responsividade»). O .rich-html já limitava tabelas/imagens; faltava o
    conteúdo COLADO de outras fontes com larguras fixas inline, os embeds de
    vídeo do Quill (width/height fixos — ficavam distorcidos/no telémóvel) e
@@ -1119,7 +1119,7 @@ html, body {
 .rich-html h1, .rich-html h2, .rich-html h3, .rich-html h4, .rich-html p { overflow-wrap: break-word; }
 
 /* ═══ v2.113.0: ANÚNCIOS 100% RESPONSIVOS (JS, GIF, vídeo, imagem, HTML) ═══
-   Pedido do dono: «melhore a renderização e responsividade de anúncios
+   Requisito: «melhore a renderização e responsividade de anúncios
    (principalmente de JavaScript ou GIF, videos e imagens)». Todo o conteúdo
    injectado dentro dos slots fica preso ao ecrã: nada de larguras fixas,
    iframes proporcionais, imagens que escalam sem distorcer.                 */
@@ -1145,7 +1145,7 @@ html, body {
 .carsai-ad-html .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 /* ═══ v2.119.0: RESPONSIVIDADE GLOBAL — todas as páginas ═════════════════
-   Pedido do dono: «melhore a responsividade em todas páginas, todos
+   Requisito: «melhore a responsividade em todas páginas, todos
    selectors, badges, botões, cards, dialogs, janelas de ads, etc.».
    Camada de defesa: nada estica a página para os lados (decoração com
    blur/larguras fixas incluída), palavras compridas (emails, URLs, nomes

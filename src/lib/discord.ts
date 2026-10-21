@@ -1,7 +1,7 @@
 // Carsai LMS — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
 // O admin configura o webhook do canal Carsai (Admin → Definições → Discord) e
 // a plataforma espelha eventos importantes no servidor da comunidade.
-// v2.101: SÓ ANÚNCIOS PÚBLICOS chegam ao Discord (dono): courses · posts ·
+// v2.101: SÓ ANÚNCIOS PÚBLICOS chegam ao Discord (regra): courses · posts ·
 //   announcements · digest. Mensagens privadas/de grupos, fórum e eventos
 //   individuais (pagamentos, inscrições, certificados por aluno, quiz…)
 //   NUNCA são enviados — o Discord é o canal PÚBLICO da comunidade.
@@ -119,7 +119,7 @@ async function profileName(client: ReturnType<typeof db>, id: unknown): Promise<
 }
 
 /** Espelho dos eventos de dados no Discord (chamado de notifyDataEvent — antes do gate SMTP).
- *  v2.101 (dono): «nenhuma mensagem dentro da plataforma deve ser ir pro Discord,
+ *  v2.101 (regra): «nenhuma mensagem dentro da plataforma deve ser ir pro Discord,
  *  só notificações PÚBLICAS e não individuais ou específicas». Restaram APENAS os
  *  anúncios públicos de conteúdo: curso aprovado/publicado e post publicado.
  *  Mensagens privadas/de grupos, fórum, pagamentos, inscrições, certificados
@@ -136,7 +136,7 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
     const client = db()
 
     // v2.101: aprovação de curso = notícia PÚBLICA — «curso X foi adicionado e
-    // aprovado com sucesso» (exemplo literal do dono)
+    // aprovado com sucesso» (exemplo literal do produto)
     if (table === 'courses' && ev('courses') && String(row.status) === 'published') {
       const prev = extra?.prev as Record<string, unknown> | null | undefined
       if (op === 'update' && prev && String(prev.status) === 'published') return

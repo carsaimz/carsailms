@@ -1,7 +1,7 @@
 // Carsai LMS — rota catch-all opcional: serve TODAS as URLs reais (/courses,
 // /admin, /student/..., ...) sem quebrar as rotas específicas /c/[slug] (Next
 // dá prioridade às rotas estáticas/dinâmicas).
-// v2.120.0: METADATA DINÂMICA (dono: «imagem OG dinâmico: se for URL de curso
+// v2.120.0: METADATA DINÂMICA (regra: «imagem OG dinâmico: se for URL de curso
 // (ou post), mostrar imagem/thumbnail e descrição, cada página com título e
 // descrição, incluindo áreas autenticadas») — generateMetadata resolve curso/
 // post/trilha/perfil/tópico REAIS do banco e títulos próprios para todas as

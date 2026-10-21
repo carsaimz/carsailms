@@ -1,11 +1,11 @@
 // Carsai LMS — v2.22: Factura com número fiscal (página de impressão)
-// Acessível ao dono da conta e ao admin; impressão PDF via ⌘P/Ctrl+P.
+// Acessível ao requisito da conta e ao admin; impressão PDF via ⌘P/Ctrl+P.
 // v2.98: BOTÃO «BAIXAR PDF» (PDF real gerado no navegador, src/lib/invoice-pdf.ts,
 // zero dependências — via downloadAttachment funciona também na app nativa) e o
 // botão IMPRIMIR corrigido — antes saía papel EM BRANCO (a regra print global
 // escondia tudo; agora usa body[data-print-target=student_invoice] e limpa
 // o atributo no afterprint).
-// v2.101 (dono): «a página de factura não devia mostrar o mesmo documento
+// v2.101 (regra): «a página de factura não devia mostrar o mesmo documento
 // renderizado em PDF?» — a página mostra o PRÓPRIO PDF num iframe (a descarga e
 // a impressão saem do MESMO ficheiro — zero diferenças de posição); baixar PEDE
 // IDIOMA (certificado traduzido como pedido). Fallback: cartão HTML em WebViews
@@ -141,7 +141,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const netAmount = meta.net_amount !== undefined ? Number(meta.net_amount) : null
   const taxAmount = meta.tax_amount !== undefined ? Number(meta.tax_amount) : null
 
-  // v2.99: TIPO do documento — o dono: «factura é qualquer documento que sai da
+  // v2.99: TIPO do documento — o Regra: «factura é qualquer documento que sai da
   // plataforma», dividido por tipo (inscrição, certificado, premium, doação)
   const payKind = String(data.payment?.pay_kind || '')
   const typeLabel = inv.kind === 'donation' ? t('inv.donation')
@@ -186,7 +186,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
 
   // v2.98: PDF REAL (não é o diálogo de impressão) — gera no navegador e
   // descarrega; na app nativa grava no dispositivo (cordova-plugin-file)
-  // v2.101: PEDE O IDIOMA antes (o dono: «o mesmo vale para facturas») e
+  // v2.101: PEDE O IDIOMA antes (regra: «o mesmo vale para facturas») e
   // actualiza a pré-visualização para o idioma escolhido
   const downloadPdf = async () => {
     const chosen = await dlg.ask()
@@ -212,12 +212,12 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
         <Button variant="ghost" size="sm" className="-ml-2 shrink-0" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        {/* v2.99: regra do dono — botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        {/* v2.99: regra dregra — botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="flex flex-col items-end gap-2">
           <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
             <Download className="w-4 h-4 mr-2" /> {t('inv.downloadPdf')}
           </Button>
-          {/* v2.104 (dono): IMPRIMIR fica para admin/outros — estudante baixa e guarda */}
+          {/* v2.104 (regra): IMPRIMIR fica para admin/outros — estudante baixa e guarda */}
           {profile?.role !== 'student' && (
             <Button size="sm" onClick={printInvoice} data-testid="invoice-print">
               <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
@@ -241,7 +241,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           {/* cabeçalho: LOGO + organização + número */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              {/* v2.103 (dono): o emissor é sempre a PLATAFORMA — «Carsai LMS» */}
+              {/* v2.103 (regra): o emissor é sempre a PLATAFORMA — «Carsai LMS» */}
               <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto rounded-lg shrink-0" />
               <div>
                 <p className="text-2xl font-extrabold tracking-tight">Carsai LMS</p>

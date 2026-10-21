@@ -156,7 +156,7 @@ function kindOf(col: string, v: unknown): FieldKind {
 }
 
 // ─── Página de Analíticas ────────────────────────────────────
-// ─── v2.111: SELECTOR DE TIPO DE GRÁFICO (dono: «mudar entre tipos: linha,
+// ─── v2.111: SELECTOR DE TIPO DE GRÁFICO (regra: «mudar entre tipos: linha,
 // pizza, barras») — SVG inline (os nomes LineChart/AreaChart/PieChart já
 // pertencem ao recharts neste ficheiro) + persistência por gráfico.
 type ChartKind = 'area' | 'line' | 'bar' | 'pie'

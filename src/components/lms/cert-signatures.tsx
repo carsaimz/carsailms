@@ -1,18 +1,18 @@
 // Carsai LMS — v2.103.0: SECÇÃO DE ASSINATURAS dos documentos (fixa por baixo,
-// única — pedido do dono: «a secção de assinaturas deve ser fixa por baixo
+// única — Requisito: «a secção de assinaturas deve ser fixa por baixo
 // (única, sem junção de mais nada, apenas secção de assinaturas)»).
-// PT: ORDEM do dono — Formador > Carsai Mozambique > Carsai LMS. Nomes com
+// PT: ORDEM dregra — Formador > Carsai Mozambique > Carsai LMS. Nomes com
 // aspecto manuscrito (Dancing Script via .font-signature); sem membro adequado
 // na equipa, o CEO «Carimo S. Mpinda» assina a plataforma como «Diretor Geral».
-// CARIMBOS OFICIAIS nos assets (dono: «guardar nos assets, assim como logo»):
+// CARIMBOS OFICIAIS nos assets (regra: «guardar nos assets, assim como logo»):
 //   /brand/stamp-carsaimz.png (projecto-mãe) e /brand/stamp-lms.png (plataforma)
 // — transparentes, sobre as assinaturas de direcão como carimbo real.
 // Rótulos fixos em PORTUGUÊS (documento oficial — mesma escola do PDF).
-// v2.128 (dono: «já que um lado tem mapa de Moçambique, outro lado coloque o
+// v2.128 (regra: «já que um lado tem mapa de Moçambique, outro lado coloque o
 //     de África»): AfricaMapWatermark na margem DIREITA do cartão — silhueta
 //     do continente + Madagascar, estrela dourada marcando MOÇAMBIQUE
 //     (paridade com o papel v2.128; mesma tinta clara do mapa MZ).
-// v2.127 (dono: «carimbos não são mais os mesmos (oficiais)» / «tirou logo no
+// v2.127 (regra: «carimbos não são mais os mesmos (oficiais)» / «tirou logo no
 //     fundo (o mapa poderia estar de lado)» / «tire aqueles símbolos/círculos
 //     e tal» / «melhore design … mais estiloso e único»): CARTÃO REDESENHADO
 //     em paridade com o papel v2.127 — CARIMBOS PNG OFICIAIS (sempre estiveram
@@ -20,7 +20,7 @@
 //     LADO (margem esquerda, MozMapWatermark), MOLDURA CLÁSSICA (filete
 //     dourado + linha tracejada + cantos gravados com losango) — FIM das
 //     bandas capulana, sol-nascentes, medalhões, insígnias e rabiscos.
-// v2.126: mapa de Moçambique no fundo (saía do centro na v2.127 — dono).
+// v2.126: mapa de Moçambique no fundo (saía do centro na v2.127).
 // v2.104/2.116/2.116.3: MOTIF_ICON — mapeamento dos ícones lucide dos motivos
 //     (usado pelos seletores de motivo dos editores admin/formador).
 'use client'
@@ -148,7 +148,7 @@ export function MozMapWatermark({ className }: { className?: string }) {
   )
 }
 
-/** MAPA DE ÁFRICA em SVG (v2.128 — dono: «outro lado coloque o de África») —
+/** MAPA DE ÁFRICA em SVG (v2.128 — Regra: «outro lado coloque o de África») —
  *  MESMA silhueta do papel (africa-map.ts: continente + Madagascar). Na margem
  *  DIREITA do cartão, mesma tinta clara do mapa MZ; estrela dourada marca
  *  MOÇAMBIQUE dentro do continente (paridade com o papel). */
@@ -163,39 +163,22 @@ export function AfricaMapWatermark({ className }: { className?: string }) {
   )
 }
 
-// ── MOLDURA CLÁSSICA do cartão HTML (v2.127) ──
-// Paridade com a MOLDURA CLÁSSICA do PDF: filete dourado + linha fina
-// TRACEJADA (guilhoché discreto) + CANTOS GRAVADOS (L duplo dourado/laranja
-// com losango âncora). Fim das bandas capulana e dos sol-nascentes.
-// Tudo decorativo (aria-hidden, pointer-events-none) — usar dentro de um
-// container `relative overflow-hidden` com borda laranja.
-
-/** Canto gravado — L duplo + losango âncora (vira com classes -scale do Tailwind). */
-function CornerOrnament({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="-8 -8 72 72" className={`pointer-events-none absolute h-14 w-14 ${className ?? ''}`}>
-      {/* L dourado */}
-      <path d="M0 0 H52 M0 0 V52" fill="none" stroke="#C9962E" strokeWidth="3.2" strokeLinecap="square" />
-      {/* L laranja (8pt para dentro) */}
-      <path d="M8 8 H36 M8 8 V36" fill="none" stroke="#EA580C" strokeWidth="1.5" strokeLinecap="square" />
-      {/* losango âncora no vértice */}
-      <polygon points="0,-5 5,0 0,5 -5,0" fill="#EA580C" />
-    </svg>
-  )
-}
-
+// ── MOLDURA MODERNA do cartão HTML (v2.131) ──
+// Paridade com a MOLDURA MODERNA do PDF: ANEL laranja ARREDONDADO + filete
+// dourado interior + QUARTOS-DE-DISCO muito claros nos dois cantos superiores.
+// Fim do guilhoché tracejado, dos cantos gravados, das bandas capulana e dos
+// sol-nascentes. Tudo decorativo (aria-hidden, pointer-events-none) — usar
+// dentro de um container `relative overflow-hidden rounded-2xl`.
 export function CertFrameOverlay() {
   return (
     <>
-      {/* filete dourado (como a régua 0.9pt do PDF) */}
-      <div aria-hidden className="pointer-events-none absolute inset-[10px] border border-[#C9962E]/80" />
-      {/* linha fina tracejada — textura guilhoché discreta */}
-      <div aria-hidden className="pointer-events-none absolute inset-[15px] border border-dashed border-[#EDD9A3]" />
-      {/* CANTOS GRAVADOS (4×) */}
-      <CornerOrnament className="left-[14px] top-[14px]" />
-      <CornerOrnament className="right-[14px] top-[14px] -scale-x-100" />
-      <CornerOrnament className="left-[14px] bottom-[14px] -scale-y-100" />
-      <CornerOrnament className="right-[14px] bottom-[14px] -scale-x-100 -scale-y-100" />
+      {/* quartos-de-disco de canto (acento geométrico, muito claros) */}
+      <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-44 w-44 rounded-full bg-[#FDF4E7]" />
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[#EDD9A3]/60" />
+      {/* anel laranja arredondado (como a régua 2.2pt do PDF) */}
+      <div aria-hidden className="pointer-events-none absolute inset-[8px] rounded-[18px] border-2 border-[#EA580C]" />
+      {/* filete dourado interior (como o filete 0.7pt do PDF) */}
+      <div aria-hidden className="pointer-events-none absolute inset-[16px] rounded-xl border border-[#C9962E]/70" />
     </>
   )
 }

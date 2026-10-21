@@ -1,4 +1,4 @@
-// Carsai LMS — v2.108: PACING GLOBAL das intersticiais (pedido do dono:
+// Carsai LMS — v2.108: PACING GLOBAL das intersticiais (pedido do produto:
 // «para usuários não premium e visitantes, os anúncios do tipo interstitial
 // e que cobrem a página devem aparecer em cada 10 (visitantes) - 15 (não
 // visitantes) cliques/páginas. O resto de anúncios que não atrapalha, mantém»).

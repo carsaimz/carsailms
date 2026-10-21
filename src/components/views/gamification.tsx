@@ -171,7 +171,7 @@ export function GamificationPage() {
       </Card>
 
       {/* Medalhas — movidas para a página dedicada "Conquistas" (v2.43,
-          pedido do dono: "ao invés de empilhar tudo na classificação") */}
+          Requisito: "ao invés de empilhar tudo na classificação") */}
       <div className="flex items-center justify-between flex-wrap gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
         <p className="text-sm text-muted-foreground">🏅 {t('gm.badgesMoved')}</p>
         <Button size="sm" onClick={() => navigate('student/achievements')} data-testid="goto-achievements">{t('n.achievements')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
@@ -253,7 +253,7 @@ export function GamificationPage() {
 }
 
 // ─── v2.43: Página dedicada de CONQUISTAS (estudante E formador) ───
-// Pedido do dono: "página de conquistas na parte de instructor e estudantes,
+// Requisito: "página de conquistas na parte de instructor e estudantes,
 // ao invés de empilhar tudo na classificação ou perfil". Mostra TODAS as
 // medalhas do catálogo (ganhas e bloqueadas, com ícone e forma reais),
 // pontos/ranking/streak e resumo de actividade.

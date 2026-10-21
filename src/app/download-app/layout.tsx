@@ -1,4 +1,4 @@
-// Carsai LMS — v2.120.0: METADATA da página de download (dono: «cada página
+// Carsai LMS — v2.120.0: METADATA da página de download (regra: «cada página
 // com título e descrição» — a página é 'use client', o metadata vive aqui).
 // PT: layout server-only só para metadata; EN: server layout for metadata.
 import type { Metadata } from 'next'

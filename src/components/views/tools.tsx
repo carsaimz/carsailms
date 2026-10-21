@@ -622,7 +622,7 @@ const CATALOG: { id: ToolId; icon: React.ComponentType<{ className?: string }>; 
   { id: 'currency', icon: ArrowLeftRight, nameKey: 'tl.currency', descKey: 'tl.currencyDesc', accent: 'text-emerald-600 bg-emerald-500/10' },
   { id: 'grades', icon: GraduationCap, nameKey: 'tl.grades', descKey: 'tl.gradesDesc', accent: 'text-indigo-600 bg-indigo-500/10' },
   { id: 'checklist', icon: ListChecks, nameKey: 'tl.checklist', descKey: 'tl.checklistDesc', accent: 'text-teal-600 bg-teal-500/10' },
-  // v2.111: +3 ferramentas (dono: «adicione mais ferramentas»)
+  // v2.111: +3 ferramentas (regra: «adicione mais ferramentas»)
   { id: 'password', icon: KeyRound, nameKey: 'tl.pw', descKey: 'tl.pwDesc', accent: 'text-cyan-600 bg-cyan-500/10' },
   { id: 'wordcount', icon: Type, nameKey: 'tl.word', descKey: 'tl.wordDesc', accent: 'text-fuchsia-600 bg-fuchsia-500/10' },
   { id: 'units', icon: Ruler, nameKey: 'tl.units', descKey: 'tl.unitsDesc', accent: 'text-blue-600 bg-blue-500/10' },
@@ -647,7 +647,7 @@ export function ToolsPage() {
   const { route } = useApp()
   const [open, setOpen] = useState<ToolId | null>(route.params.verify ? 'verify' : null)
 
-  // v2.121 (dono: «ao clicar na ferramenta, a página dá scroll até footer ao
+  // v2.121 (regra: «ao clicar na ferramenta, a página dá scroll até footer ao
   // invés de voltar para cima») — abrir/fechar uma ferramenta é só estado local:
   // sem este efeito o ecrã ficava onde o clique aconteceu (fundo da grelha,
   // junto ao rodapé) e era preciso rolar manualmente para cima
@@ -662,7 +662,7 @@ export function ToolsPage() {
           <ChevronLeft className="w-4 h-4 mr-1" /> {t('tl.allTools')}
         </Button>
         {tool && (
-          /* v2.111: ÍCONE EM CIMA do título (dono: «ícone deve ficar em cima do título») */
+          /* v2.111: ÍCONE EM CIMA do título (regra: «ícone deve ficar em cima do título») */
           <div className="flex flex-col items-center text-center gap-2.5 mb-6">
             <div className={cn('carsai-breathe w-12 h-12 rounded-2xl flex items-center justify-center', tool.accent)}>
               <tool.icon className="w-6 h-6" />

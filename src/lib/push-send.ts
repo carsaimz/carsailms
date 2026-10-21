@@ -73,7 +73,7 @@ export async function sendPushWeb(client: DbClient, userIds: string[], title: st
 }
 
 /** v2.95: chave de servidor FCM da BD (site_settings.push_fcm_key) com fallback
- *  para env FCM_SERVER_KEY — o dono pediu «Vapid e outras coisas via banco de dados». */
+ *  para env FCM_SERVER_KEY — requisito: «Vapid e outras coisas via banco de dados». */
 export async function getFcmServerKey(client: DbClient): Promise<string> {
   try {
     const s = await client.from('site_settings').select('value').eq('key', 'push_fcm_key').maybeSingle()

@@ -1,11 +1,11 @@
-// Carsai LMS — v2.46: inscrição a preço ZERO pelo servidor (pedido do dono)
+// Carsai LMS — v2.46: inscrição a preço ZERO pelo servidor (pedido do produto)
 //
 // Dois casos chegam aqui (sempre a partir do checkout):
 //  1. Curso gratuito (is_free) — o checkout mostra só a confirmação; esta rota
 //     cria a inscrição de forma idempotente e validada no servidor.
 //  2. Curso PAGO com cupão de 100% (o desconto chega a 0) — comportamento de
 //     gratuito, MAS fica o registo do pagamento aprovado com amount = 0 e a
-//     FACTURA correspondente emitida (o dono pediu: "mantém 0 na factura").
+//     FACTURA correspondente emitida (o requisito pediu: "mantém 0 na factura").
 //
 // NOTA: VIP da loja / quota Premium / bolsa por mérito continuam pelo insert
 // directo de enrollments — o guard de /api/data valida e CONSOME a quota

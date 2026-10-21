@@ -78,7 +78,7 @@ function migrateLegacyHash(): void {
   }
 }
 
-// ─── v2.108: última rota da APP (onresume — dono: «quando saio e demoro de
+// ─── v2.108: última rota da APP (onresume — Regra: «quando saio e demoro de
 // entrar, ele abre do zero») — a rota viaja no fragmento (#/rota); quando o
 // Android mata o processo, o WebView recarrega SEM hash e a app caía na home.
 // Agora: cada navegação grava a rota e o arranque restaura-a do localStorage
@@ -160,7 +160,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   loadSession: async () => {
     // v2.94.0: 1) pinta já com a cache (se fresca); 2) revalida sempre em fundo
-    // v2.108 (dono: «a sessão na app depende de dados móveis — sem internet, ao
+    // v2.108 (regra: «a sessão na app depende de dados móveis — sem internet, ao
     // entrar fica sem sessão»): a cache do perfil passou de sessionStorage (TTL
     // 10 min — morria com o processo da app e expirava rápido) para localStorage
     // com TTL de 30 DIAS: a UI arranca LOGADO mesmo offline; a rede revalida em
@@ -263,7 +263,7 @@ export function initRouter(onChange: (r: Route) => void) {
   }
 }
 
-// ─── v2.94.0: cache de arranque (site «rápido» — pedido do dono) ───────────
+// ─── v2.94.0: cache de arranque (site «rápido» — pedido do produto) ───────────
 // PT: O primeiro arranque espera pela API (cold start da Vercel + Supabase).
 //     Nas visitas seguintes o perfil e as settings voltam da cache (TTL curto)
 //     e a UI pinta INSTANTANEAMENTE; a rede revalida em fundo e corrige
@@ -271,7 +271,7 @@ export function initRouter(onChange: (r: Route) => void) {
 // EN: First boot waits on the API (Vercel cold start + Supabase). Subsequent
 //     visits restore profile/settings from cache (short TTL) and the UI paints
 //     INSTANTLY; the network revalidates in the background.
-// v2.108 (dono: «queria que persistisse localmente»): sessionStorage →
+// v2.108 (regra: «queria que persistisse localmente»): sessionStorage →
 // LOCALSTORAGE — o perfil sobrevive à morte do processo da app (onresume) e
 // continua válido offline dentro do TTL; o logout limpa tudo.
 const BOOT_PROFILE_KEY = 'carsai:boot:v1:profile'

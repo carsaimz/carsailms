@@ -2,8 +2,8 @@
 // v2.18: secção "Ambiente" — temas que mudam também o fundo da aplicação.
 // v2.79.0: item «Personalizar aparência» abre a tela completa (appearance-screen).
 // v2.81.0: ambientes VIP com coroa no atalho.
-// v2.81.1: dropdown reduzido a uma só opção (pedido do dono).
-// v2.82.0 (pedido do dono: "Ao clicar no ícone de tema, ao invés de vir opção de
+// v2.81.1: dropdown reduzido a uma só opção (pedido do produto).
+// v2.82.0 (Requisito: "Ao clicar no ícone de tema, ao invés de vir opção de
 // personalização, deve abrir diretamente layout"): SEM dropdown — o clique no
 // sol/lua abre a tela «Personalizar aparência» imediatamente. O menu da área
 // autenticada ganhou Configurações (n.settings → área/settings), que também

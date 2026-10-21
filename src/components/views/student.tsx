@@ -1099,7 +1099,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 </>
               )}
               {/* v2.112: p-4 no telemóvel — aula texto/HTML com margem própria
-                  em ecrãs pequenos (dono: «não têm responsividade») */}
+                  em ecrãs pequenos (regra: «não têm responsividade») */}
               {(lesson.lesson_type === 'text') && (
                 <div className="p-4 sm:p-6">
                   {/* v2.72 (Z): guardar a aula para leitura offline */}
@@ -1624,8 +1624,8 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   // v2.107: LIMITE VIP — inscrições directas já usadas. Aqui no checkout
   // (sem lista de pagamentos carregada) usa-se uma contagem CONSERVADORA:
   // 1.ª inscrição directa disponível; o guard do servidor valida a regra final
-  // (cursos pagos sem pagamento aprovado). Dono: «é 1 curso, mas fiz 3».
-  // v2.108 (dono: «deve depender de limite de acordo com benefício de VIP»):
+  // (cursos pagos sem pagamento aprovado). Regra: «é 1 curso, mas fiz 3».
+  // v2.108 (regra: «deve depender de limite de acordo com benefício de VIP»):
   // o limite é lido do benefício configurado (prem_quota_courses — o MESMO
   // campo que o admin define nos benefícios Premium; omissão = 1)
   const vipQuota = Math.max(1, Math.round(Number(settings.prem_quota_courses ?? 1)) || 1)
@@ -1966,7 +1966,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const [vipSource, setVipSource] = useState<string | null>(null)
   const [quotaLeft, setQuotaLeft] = useState(0)
   // v2.107: cursos em que o utilizador está inscrito — para contar as
-  // inscrições directas VIP já usadas (limite do dono: 1 curso para VIP sem grant)
+  // inscrições directas VIP já usadas (limite configurado: 1 curso para VIP sem grant)
   const [enr, setEnr] = useState<string[]>([])
   const [meritInfo, setMeritInfo] = useState<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null } | null>(null)
   const [enrolling, setEnrolling] = useState(false)
@@ -1976,10 +1976,10 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   const hasQuota = quotaLeft > 0
   // v2.107: LIMITE VIP real — inscrições directas já usadas = cursos pagos em que
   // o utilizador está inscrito SEM pagamento aprovado. VIP sem grant (loja/admin/
-  // legado) tem o limite do BENEFÍCIO (dono: «é 1 curso, mas fiz 3»); o cartão
+  // legado) tem o limite do BENEFÍCIO (regra: «é 1 curso, mas fiz 3»); o cartão
   // «Premium activo» passa a reflectir o limite e desaparece quando ele é
   // atingido. v2.108: o limite é prem_quota_courses (se no benefício é 2,
-  // passa a ser 2 inscrições — pedido do dono).
+  // passa a ser 2 inscrições — pedido do produto).
   const vipQuota = Math.max(1, Math.round(Number(settings.prem_quota_courses ?? 1)) || 1)
   const paidIds = new Set((pays || []).filter((p) => p.status === 'approved' && p.course_id).map((p) => p.course_id as string))
   const vipUsed = enr.filter((cid) => {
@@ -2023,7 +2023,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   // v2.23/2.26: estado VIP + quota + elegibilidade de bolsa para o curso seleccionado
   // v2.107: extraído para refreshVip — chamado no arranque E depois de cada
   // inscrição directa (o cartão «Premium activo» desaparece quando a quota acaba:
-  // dono: «cada curso que escolho vem Premium activo… é 1 curso, mas fiz 3»)
+  // Regra: «cada curso que escolho vem Premium activo… é 1 curso, mas fiz 3»)
   const refreshVip = useCallback(() => {
     if (!profile) return
     api.view<{ vip_until: string | null; vip_source: string | null }>('my_cosmetics', {})
@@ -2411,7 +2411,7 @@ export function CertificatesPage() {
                     como nome de ficheiro) sem passar pela página de impressão */}
                 <Button variant="outline" size="sm" className="w-full" disabled={pdfBusySerial === c.serial}
                   onClick={async () => {
-                    // v2.101: o dono — «ao clicar em baixar, deve pedir idioma»
+                    // v2.101: regra — «ao clicar em baixar, deve pedir idioma»
                     const lang = await dlg.ask()
                     if (!lang) return
                     setPdfBusySerial(c.serial)
@@ -2444,14 +2444,14 @@ export function CertificatesPage() {
 // ─── v2.64 — S-5: certificado de CURSO em PDF (/certificate/course/<serial>) ──
 // Vista imprimível dedicada (A4 paisagem) com QR verificável. Rota pública
 // (igual a /verify/<serial>): quem tiver o serial consegue verificar/imprimir.
-// v2.100 (dono): o botão de baixar NÃO abre a impressão — gera o PDF no
+// v2.100 (regra): o botão de baixar NÃO abre a impressão — gera o PDF no
 // navegador e descarrega DIRECTAMENTE (serial como nome do ficheiro); o
 // documento tem NOME+LOGO (nada de URL — o QR autentica), assinaturas de
 // formador e direção em fonte manuscrita, carimbo e marca d'água.
 export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const { t, lang } = useI18n()
   const { profile } = useApp()
-  // v2.104 (dono): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
+  // v2.104 (regra): IMPRIMIR fica para admin/instrutor — estudante SÓ baixa/guarda
   const canPrint = profile?.role !== 'student'
   // v2.66 (U-5): o certificado imprimível mostra carga horária e nota final
   // quando o opt-in do formador (courses.show_grades_on_verify) está activo
@@ -2460,7 +2460,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   const [notFound, setNotFound] = useState(false)
   const [qr, setQr] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
-  // v2.101: PRÉ-VISUALIZAÇÃO = o PRÓPRIO PDF (dono: «a página não devia mostrar
+  // v2.101: PRÉ-VISUALIZAÇÃO = o PRÓPRIO PDF (regra: «a página não devia mostrar
   // o mesmo certificado renderizado em PDF?»). iframe com o ficheiro REAL que a
   // descarga devolve — zero diferenças; impressão sai do mesmo PDF (o carimbo
   // fica onde está no ficheiro, nunca «um pouco longe»).
@@ -2522,7 +2522,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   if (!cert) return <Loading />
   const issued = fmtDate(cert.issued_at)
   // v2.100: baixar PDF REAL (não o diálogo de impressão) — serial como nome
-  // v2.101: pede o IDIOMA antes (o dono: «retornar certificado traduzido») e
+  // v2.101: pede o IDIOMA antes (regra: «retornar certificado traduzido») e
   // actualiza a pré-visualização para o idioma escolhido (paridade total)
   const downloadPdf = async () => {
     if (!cert || pdfBusy) return
@@ -2558,12 +2558,12 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
         <Button variant="outline" size="sm" onClick={() => window.history.back()}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        {/* regra do dono: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
+        {/* regra de produto: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="flex flex-col items-end gap-2">
           <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="course-cert-pdf-btn">
             <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
           </Button>
-          {/* v2.104 (dono): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
+          {/* v2.104 (regra): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
           {canPrint && (
             <Button variant="outline" onClick={printDoc} data-testid="course-cert-print-btn">
               <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
@@ -2578,9 +2578,9 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
         </div>
       ) : (
-      <div className="cert-print relative rounded-2xl border-[3px] border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
-        {/* v2.122: MOLDURA ORNAMENTADA (paridade com o PDF) — borda laranja +
-            anel dourado pontilhado + cantos com roseta/seta dupla */}
+      <div className="cert-print relative rounded-2xl border-2 border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
+        {/* v2.131: MOLDURA MODERNA (paridade com o PDF) — anel laranja arredondado
+            + filete dourado + quartos-de-disco nos cantos superiores */}
         <CertFrameOverlay />
         {/* v2.101: LOGO em cima, NOME da plataforma ABAIXO + SELO — mesmo
             desenho do PDF moderno (paridade com a versão descarregada) */}
@@ -2590,29 +2590,32 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
-          <div className="h-[3px] w-14 bg-orange-500 mx-auto mt-1.5 rounded-full" />
+          {/* v2.131: BARRA DE GRADIENTE laranja→dourado (paridade com o PDF) */}
+          <div className="h-[3px] w-36 mx-auto mt-1.5 rounded-full bg-gradient-to-r from-orange-500 to-[#C9962E]" />
         </div>
         <div className="relative">
           {/* v2.127: fundo do cartão — logo de volta + mapa de lado (paridade com o PDF) */}
           <CertCategoryBackground />
           <div className="relative px-8 py-6 text-center space-y-4">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-orange-700 font-semibold">{t('pc.printSubtitleCourse')}</p>
+          {/* v2.131: subtítulo numa PILL arredondada (paridade com o PDF) */}
+          <p className="inline-block rounded-full bg-orange-50 px-4 py-1 text-[11px] uppercase tracking-[0.3em] text-[#431407] font-semibold">{t('pc.printSubtitleCourse')}</p>
           {/* v2.102: frase contínua — «Certifica-se de que [Nome] concluiu com sucesso o curso [Curso]» */}
           <p className="text-sm">{t('pc.printCertifies')}</p>
           <p className="text-3xl font-black border-b-2 border-orange-500/50 inline-block px-8 pb-1">{cert.student}</p>
           <p className="text-sm">{t('pc.printCompletedCourse')}</p>
-          {/* v2.101: curso em caixa destacada (como no PDF) */}
-          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-r-xl px-5 py-2.5">
+          {/* v2.101: curso em caixa ARREDONDADA destacada (como no PDF v2.131) */}
+          <div className="max-w-xl mx-auto bg-orange-50 border-l-4 border-orange-500 rounded-xl px-5 py-2.5">
             <p className="text-base sm:text-lg font-bold leading-snug">{cert.course}</p>
           </div>
-          {/* v2.66 (U-5): carga horária + nota final (só com o opt-in activo) */}
+          {/* v2.66 (U-5): carga horária + nota final (só com o opt-in activo)
+              v2.131: em CHIPS arredondados dourados (paridade com o PDF) */}
           {(cert.workload && cert.workload > 0) || cert.final_grade != null ? (
-            <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
               {cert.workload && cert.workload > 0 && (
-                <p><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.workload')}</span><span className="font-semibold">{cert.workload}h</span></p>
+                <p className="rounded-full bg-[#EDD9A3]/60 px-3.5 py-1"><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.workload')}</span><span className="font-semibold">{cert.workload}h</span></p>
               )}
               {cert.final_grade != null && (
-                <p><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.finalGrade')}</span><span className="font-semibold">{String(cert.final_grade).replace('.', ',')}%</span></p>
+                <p className="rounded-full bg-[#EDD9A3]/60 px-3.5 py-1"><span className="text-[10px] uppercase tracking-widest text-[#78350f]/70 mr-1.5">{t('verify.finalGrade')}</span><span className="font-semibold">{String(cert.final_grade).replace('.', ',')}%</span></p>
               )}
             </div>
           ) : null}
@@ -2627,7 +2630,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
             </div>
             {/* v2.103: selo saiu da banda — está no canto superior direito do cartão
                 v2.126: dica do QR passa para BAIXO do código (rodapé das duas
-                pontas removido — pedido do dono, paridade com o PDF) */}
+                pontas removido — pedido do produto, paridade com o PDF) */}
             {qr && (
               <div className="flex flex-col items-center gap-1">
                 <img src={qr} alt={`QR ${cert.serial}`} className="w-24 h-24 rounded-lg bg-white border border-orange-200 p-1" />
@@ -2783,7 +2786,7 @@ export function SupportPage() {
 
 // ─── v2.19: Notificações — página partilhada (estudante, formador e caixa de entrada admin) ───
 // v2.29: clicar abre um modal com os detalhes completos + botão do link anexado
-// v2.103 (dono: «faça varredura sempre completa»): qualquer tipo sem tradução
+// v2.103 (regra: «faça varredura sempre completa»): qualquer tipo sem tradução
 // mostra «Mensagem»-estilo (capitalizado) em vez da chave crua nf.type.x
 const nfBadge = (t: (k: string, f?: string) => string, ty: string) =>
   t(`nf.type.${ty}`, ty.charAt(0).toUpperCase() + ty.slice(1))

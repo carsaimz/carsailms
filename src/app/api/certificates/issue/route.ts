@@ -1,6 +1,6 @@
 // Carsai LMS — v2.99: emissão MANUAL de certificados (staff)
 //
-// O dono pediu: «deve dar para emitir certificado manualmente (mostrar estudantes
+// requisito: «deve dar para emitir certificado manualmente (mostrar estudantes
 // elegíveis com curso concluído, pago ou não — mas deve dar para emitir sem ser
 // pago)». A guarda client-side de /api/data (cert_fee > 0 → negado) impede o
 // insert directo, por isso existe esta rota staff-only:

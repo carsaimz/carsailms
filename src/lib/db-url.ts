@@ -1,6 +1,6 @@
 // Carsai LMS — v2.121: normalização de connection strings Postgres
 //
-// PROBLEMA (dono: «Quando colo connection string vem "DB_ERROR: Invalid URL",
+// PROBLEMA (regra: «Quando colo connection string vem "DB_ERROR: Invalid URL",
 // será que porque há símbolo # na senha de DB contida na string?»): o parser
 // de URLs do `pg` parte a string em delimitadores estruturais — `#` inicia o
 // fragmento, espaços/`<`/`|` são ilegais, `%ZZ` (percentagem solta) rebenta o

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.115.0: publica META-INFO ONLY (dono: «site_settings ocupa
+// Carsai LMS — v2.115.0: publica META-INFO ONLY (regra: «site_settings ocupa
 // 93% da BD (500 MB)» — causa: os binários viviam em partes base64 na tabela;
 // ~360 MB × 1,33 (overhead base64) ≈ 480 MB = 96% da quota).
 // ══════════════════════════════════════════════════════════════════════
@@ -35,7 +35,7 @@ import { purgePartsMatching } from '@/lib/settings-purge'
 
 const REPO = 'carsaimz/carsailms'
 // v2.120.0: os ASSETS passam a viver na release do repo PÚBLICO carsaimz/
-// carsailms-app (dono: «qualquer um iria baixar no GitHub ou site») — a meta
+// carsailms-app (regra: «qualquer um iria baixar no GitHub ou site») — a meta
 // continua a publicar-se aqui e o token pode ter acesso a QUALQUER um dos 2
 // repos (os workflows usam o mesmo APP_GITHUB_TOKEN)
 const ASSET_REPO = 'carsaimz/carsailms-app'
@@ -146,7 +146,7 @@ export async function POST(req: Request) {
     if (up.error) return Response.json({ error: up.error.message }, { status: 500 })
     // auto-limpeza: apaga as partes base64 LEGADO deste tipo (a BD encolhe na
     // hora, sem workflow extra — a primeira publicação v2.115 já limpa);
-    // count exact → o dono vê QUANTAS partes cada tipo tinha.
+    // count exact → o requisito vê QUANTAS partes cada tipo tinha.
     // v2.116.2: em LOTES de 20 chaves — o DELETE único morria no
     // statement_timeout (~8 s) do pooler; e com SERVICE_ROLE (RLS bloqueava o
     // anon — legacy_parts_removed: 0 em todas as publicações até à v2.116.1).

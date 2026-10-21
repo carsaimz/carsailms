@@ -64,7 +64,7 @@ export function openAdLink(url: string) {
 }
 
 /** Renderiza o conteúdo do anúncio conforme o tipo.
- *  v2.113 (dono: «melhore a renderização e responsividade de anúncios
+ *  v2.113 (regra: «melhore a renderização e responsividade de anúncios
  *  (principalmente de JavaScript ou GIF, videos e imagens)») — TODO o
  *  conteúdo fica dentro de contentores responsivos: imagens/GIF escalam
  *  (w-full, altura automática, teto de altura, object-contain), vídeo idem,
@@ -306,7 +306,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
 }) {
   const { t, lang } = useI18n()
   // v2.108: profile (sessão iniciada?) entra no pacing — visitante 10 páginas,
-  // sessão iniciada 15 (dono: «em cada 10 - 15 cliques/páginas»)
+  // sessão iniciada 15 (regra: «em cada 10 - 15 cliques/páginas»)
   const { cosmetics, profile } = useApp()
   // v2.60: VIP nunca vê anúncios — para qualquer local e qualquer formato
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
@@ -401,7 +401,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s
   // v2.64 (S-2): LIMITE DE FREQUÊNCIA — máximo frequency_cap por utilizador/dia
   // (contagem local por anúncio+dia) — "respiro" estilo AdSense.
-  // v2.108 (dono: «anúncios interstitial devem aparecer em cada 10 (visitantes)
+  // v2.108 (regra: «anúncios interstitial devem aparecer em cada 10 (visitantes)
   // - 15 (não-visitantes) cliques/páginas»): a GATE principal passou a ser o
   // PACING GLOBAL por páginas navegadas (src/lib/ad-pacing.ts). O cap diário
   // por anúncio mantém-se SÓ quando o admin definiu frequency_cap > 0 (o
@@ -450,7 +450,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   const body = <AdBody ad={creative} />
 
   // ── INTERSTITIAL: overlay de ecrã inteiro ──
-  // v2.108 (dono: «quando a contagem termina e permite fechar, ela fecha
+  // v2.108 (regra: «quando a contagem termina e permite fechar, ela fecha
   // clicando em qualquer lugar, até fora do anúncio»): o fecho pelo FUNDO foi
   // REMOVIDO — só o botão ✕ fecha. Cliques dentro do cartão (e do diálogo de
   // denúncia, que é um portal) nunca fecham.

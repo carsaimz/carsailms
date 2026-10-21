@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // 4) meta do curso — só preenche o que está VAZIO (nunca pisa conteúdo do dono)
+  // 4) meta do curso — só preenche o que está VAZIO (nunca pisa conteúdo do produto)
   const upd: Record<string, unknown> = {}
   if (syllabus.title && (!course.title || course.title.length < 3)) upd.title = syllabus.title
   if (syllabus.description) upd.description = syllabus.description

@@ -1,5 +1,5 @@
 // Carsai LMS — v2.100.0: PDF do CERTIFICADO descarregado DIRECTAMENTE.
-// PT: o dono: «o botão de baixar de certificado não deve levar para página de
+// PT: o Regra: «o botão de baixar de certificado não deve levar para página de
 //     impressão, mas sim baixar PDF directamente (com serial como nome do
 //     arquivo)». Este utilitário busca os dados públicos (verify_certificate —
 //     inclui formador e direção), gera o PDF no navegador (src/lib/certificate-
@@ -48,7 +48,7 @@ export function certificatePdfFilename(serial: string): string {
 }
 
 /** Gera o PDF do certificado a partir dos dados (URL de verificação = só QR).
- *  v2.101: `lang` escolhe o idioma dos RÓTULOS (o dono: baixar pede idioma). */
+ *  v2.101: `lang` escolhe o idioma dos RÓTULOS (regra: baixar pede idioma). */
 export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string, assetBase = '', lang: DocLang | string = 'pt'): Promise<string> {
   const { buildCertificatePdfUrl } = await import('./certificate-pdf')
   return buildCertificatePdfUrl({

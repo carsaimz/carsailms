@@ -1,4 +1,4 @@
-// Carsai LMS — v2.104.0: VERIFICAÇÃO DE ATUALIZAÇÕES da APP (dono: «adicione
+// Carsai LMS — v2.104.0: VERIFICAÇÃO DE ATUALIZAÇÕES da APP (regra: «adicione
 // verificação de atualização e download direto de novas actualizações no app
 // (funcionalidades possíveis apenas no APP)»).
 // PT: A app (Capacitor/WebView) consulta esta rota nas Configurações → Sobre.
@@ -13,7 +13,7 @@
 // v2.110: também devolve WINDOWS (Setup.exe) e LINUX (AppImage) — a página
 //     /download-app mostra os 3 sistemas com botões categorizados (dono:
 //     «todos app com botões categorizados (Android, Windows e Linux)»).
-// v2.113: TODOS OS TIPOS (dono: «deve ter todos tipos») — + android_beta
+// v2.113: TODOS OS TIPOS (regra: «deve ter todos tipos») — + android_beta
 //     (ex-debug), windows_portable e linux_deb.
 export const dynamic = 'force-dynamic'
 

@@ -88,7 +88,7 @@ async function isAdminUser() {
 // as publicações — confirmado nos logs do android-build). Com a tabela ainda
 // gigante, o select('*') deste GET falhava/estourava o tempo limite e as
 // rows=[ ] faziam o site mostrar SÓ os defaults («nem números, nem métodos de
-// pagamento, nem VIP…» — relato do dono) — e um Guardar no admin com o form
+// pagamento, nem VIP…» — relato do produto) — e um Guardar no admin com o form
 // vazio sobrescreveu as configurações reais com defaults.
 // v2.116.2: a purga corre em SEGUNDO PLANO (after) e em LOTES de 20 chaves —
 // o DELETE único de ~480 MB da v2.116.1 morria no statement_timeout (~8 s) do

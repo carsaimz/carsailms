@@ -1,15 +1,15 @@
 // Carsai LMS — v2.122.0: página pública de DOWNLOAD com TODOS OS TIPOS
-// v2.122 (dono: «adicione botão para voltar para home ou header e footer na
+// v2.122 (regra: «adicione botão para voltar para home ou header e footer na
 // página de download (e logo deve ser sem fundo)»): LOGO TRANSPARENTE
 // (/brand/logo.png — vermelho sem caixa branca) + BOTÃO «Voltar ao início»
 // fixo no canto superior + link para a home no rodapé (a página é standalone,
 // fora do header/footer do site — o botão cumpre o papel do header).
-// (dono: «deve ter todos tipos» + «não precisa baixar automaticamente, deve se
+// (regra: «deve ter todos tipos» + «não precisa baixar automaticamente, deve se
 // clicar em baixar») — 3 cartões (Android/Windows/Linux), cada um com 2 botões.
 // v2.115: os FICHEIROS saíram da base de dados (site_settings estava em 93% da
 // quota de 500 MB) e vivem nos GitHub Release Assets — o clique abre
 // /api/app-download?kind=… que faz streaming do ficheiro (sem montar nada no
-// browser). v2.115.1 (dono: «precisamos tirar para que só use releases»): o
+// browser). v2.115.1 (regra: «precisamos tirar para que só use releases»): o
 // caminho legado (partes base64 em site_settings) foi REMOVIDO — esta página
 // serve ficheiros EXCLUSIVAMENTE dos GitHub Release Assets; da BD vem só a
 // meta (~2 KB/tipo) para mostrar versão/tamanho nos cartões.
@@ -205,7 +205,7 @@ function pickLang(): { code: string; s: Strings } {
 }
 
 // v2.113: SÓ destaca o sistema do visitante (badge «recomendado») — NÃO
-// descarrega nada automaticamente (dono: «não precisa baixar automaticamente,
+// descarrega nada automaticamente (regra: «não precisa baixar automaticamente,
 // deve se clicar em baixar»)
 function detectPlatform(): 'android' | 'windows' | 'linux' {
   const ua = navigator.userAgent || ''
@@ -217,7 +217,7 @@ function detectPlatform(): 'android' | 'windows' | 'linux' {
 
 // v2.119: ícones OFICIAIS das plataformas (traçados de simple-icons: a cabeça
 // do robô Android actual, o logotipo de 4 painéis da Microsoft e o Tux
-// verdadeiro) — o dono: «os ícones de Android e Linux nem se parecem com
+// verdadeiro) — o Regra: «os ícones de Android e Linux nem se parecem com
 // originais». Cores de marca próprias por cartão (BRAND abaixo).
 function IconAndroid({ className }: { className?: string }) {
   return (
@@ -282,7 +282,7 @@ export default function DownloadAppPage() {
     try {
       const m = metas[kind]
       if (!m?.version) throw new Error('nenhuma versão publicada ainda')
-      // v2.115.1: SÓ GitHub Releases (dono: «precisamos tirar para que só use
+      // v2.115.1: SÓ GitHub Releases (regra: «precisamos tirar para que só use
       // releases») — o browser descarrega em NATIVO via /api/app-download
       // (streaming do servidor com o token da plataforma; sem JS a montar nada)
       const a = document.createElement('a')
@@ -414,7 +414,7 @@ export default function DownloadAppPage() {
           })}
         </div>
 
-        {/* v2.130: novidades (changelog) das últimas versões — dono: «updates devem
+        {/* v2.130: novidades (changelog) das últimas versões — Regra: «updates devem
             vir com changelogs no app (ou na página de download)» */}
         <div className="text-start rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/80 dark:bg-white/5 backdrop-blur p-5" data-testid="dl-changelog">
           <h2 className="font-bold text-[#431407] dark:text-orange-50 text-sm uppercase tracking-wide">{s.nov}</h2>

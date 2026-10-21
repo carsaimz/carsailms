@@ -536,7 +536,7 @@ export function ProfileEditCard({ core, shopHref }: { core: ProfileCore; shopHre
 // ─── v2.55 — X-1/X-5: cartão WebCal (todas as áreas) ─────────────
 // Copiar o URL de subscrição pessoal e REVOGAR o token (gera outro; o URL
 // antigo deixa de funcionar). O feed inclui os cursos em que o utilizador
-// está inscrito E os que leciona (X-5). Só o dono da sessão consegue revogar.
+// está inscrito E os que leciona (X-5). Só o requisito da sessão consegue revogar.
 export function WebCalCard() {
   const { t } = useI18n()
   const { profile } = useApp()

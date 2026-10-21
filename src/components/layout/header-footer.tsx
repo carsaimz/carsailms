@@ -86,7 +86,7 @@ export function Header() {
   }, [open])
 
   // v2.25: ícones em todas as opções da sidebar + mais opções
-  // v2.110.1: header desktop mais limpo (dono: «Diminua opções no header público
+  // v2.110.1: header desktop mais limpo (regra: «Diminua opções no header público
   // no modo desktop») — só os 5 essenciais ficam visíveis; as restantes 9 vivem
   // no menu «Mais» e continuam TODAS na sidebar offcanvas.
   const nav = [
@@ -231,7 +231,7 @@ export function Header() {
         </div>
         <div>
           <p className="text-xs text-muted-foreground mb-1.5">{t('c.language')}</p>
-          {/* v2.109: DROPDOWN com o idioma activo + bandeira (pedido do dono:
+          {/* v2.109: DROPDOWN com o idioma activo + bandeira (pedido do produto:
               «ao invés de ter todos idiomas ali, vamos colocar dropdown
               (mostrando idioma ativo e sua bandeira)») — a grelha de 8 botões
               foi substituída por um selector compacto. */}
@@ -260,7 +260,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.130.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.131.0</p>
       </div>
     </div>
   )
@@ -380,7 +380,7 @@ export function Footer() {
   const payments = (settings.payment_methods as { name: string }[]) || []
   return (
     <footer className="relative mt-auto bg-stone-950 text-stone-300">
-      {/* v2.111: ONDA no topo do rodapé (dono: «wave no footer») — recorte do fundo
+      {/* v2.111: ONDA no topo do rodapé (regra: «wave no footer») — recorte do fundo
           da página + camada laranja a ondular devagar (só transform, GPU) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-10 md:h-14 overflow-hidden" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 56" preserveAspectRatio="none">
@@ -455,7 +455,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.130.0</span>
+              <span>Carsai LMS v2.131.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

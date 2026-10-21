@@ -9,7 +9,7 @@
 //         adiciona AMIGOS aceites
 //       - admin pode tudo
 //   • auditoria completa em group_audit (criação, edição, entrada/saída,
-//     remoção, mensagens apagadas) — visível ao dono e ao admin
+//     remoção, mensagens apagadas) — visível ao requisito e ao admin
 //   • menções @username em mensagens de grupo geram notificações
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'

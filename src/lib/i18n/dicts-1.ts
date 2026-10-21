@@ -520,7 +520,7 @@ export const PT: Dict = {
   'n.more': 'Mais',
   // v2.116.3: manutenção tem NAMESPACE PRÓPRIO `maint.*` — antes vivia em `mt.*`
   // (colidia com MATERIAIS: «mt.title» = «Materiais» aparecia como título da
-  // página de manutenção). Título novo pedido pelo dono: «Em manutenção».
+  // página de manutenção). Título novo (regra): «Em manutenção».
   'maint.title': 'Em manutenção',
   'maint.desc': 'Estamos a fazer melhorias para te servir melhor. Voltamos muito breve!',
   'maint.indefinite': 'Manutenção em curso — voltamos logo que possível.',

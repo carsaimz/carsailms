@@ -3,7 +3,7 @@
 // v2.23: pagamentos com prem_plan activam a assinatura Premium.
 // v2.26: Premium já não desbloqueia todos os cursos — cria um prem_grant com
 //        quota de cursos à escolha + cupão gerado automaticamente + estado VIP.
-// v2.31: benefícios ajustados pelo dono — 1 curso à escolha + cupão com 5 usos
+// v2.31: benefícios ajustados pelregra — 1 curso à escolha + cupão com 5 usos
 //        a 50% de desconto; repartição de receitas (comissões) no earnings_ledger:
 //        independentes 20% (verificado) / 25% (não verificado); membros de
 //        instituição: plataforma 10% (+5% se não verificado) · instituição 10%.
@@ -11,7 +11,7 @@ import 'server-only'
 import { db } from '@/lib/server-db'
 import { notifyDataEvent } from '@/lib/mailer'
 // v2.99 emitia anúncio no Discord com o nome do estudante em cada certificado;
-// v2.101 (dono): o Discord deixa de receber eventos INDIVIDUAIS — só notícias
+// v2.101 (regra): o Discord deixa de receber eventos INDIVIDUAIS — só notícias
 // públicas. A notificação IN-APP do estudante mantém-se (isso é interno).
 
 type Row = Record<string, unknown>
@@ -36,13 +36,13 @@ function genCouponCode(): string {
 /** v2.26 (ajustado em v2.31): benefícios da assinatura — 1 curso à escolha +
  *  cupão com 5 usos a 50% de desconto (configurável) + VIP cosmético.
  *  Valores lidos de site_settings: prem_quota_courses / prem_coupon_uses /
- *  prem_coupon_discount (padrão 1 / 5 / 50 — pedido do dono). */
+ *  prem_coupon_discount (padrão 1 / 5 / 50 — pedido do produto). */
 export async function grantPremium(userId: string, plan: string, paymentId?: string | null): Promise<boolean> {
   const months = premMonths(plan)
   if (!months) return false
   const client = db()
 
-  // configuração dos benefícios (padrão do dono: 1 curso · cupão 5 usos · 50%)
+  // configuração dos benefícios (padrão dregra: 1 curso · cupão 5 usos · 50%)
   let quota = 1
   let couponUses = 5
   let discountPct = 50
@@ -147,7 +147,7 @@ function genCertSerial(courseId: string): string {
 }
 
 /**
- * v2.130 — REGRA DOS TESTES PARA O CERTIFICADO (dono: «se curso tem testes, deve
+ * v2.130 — REGRA DOS TESTES PARA O CERTIFICADO (regra: «se curso tem testes, deve
  * ser obrigatório fazê-los e ter média acima de 8 pontos/valores; se não houver
  * pode solicitar mesmo assim»). As pontuações são percentagens (0–100), por isso
  * «8 valores em 10» = média > 80%. Cursos SEM testes ficam sempre elegíveis.
@@ -202,7 +202,7 @@ export async function issueCertificate(userId: string, courseId: string): Promis
   } catch { /* continua — tabela pode estar em falta */ }
   const serial = genCertSerial(courseId)
   // v2.126: SNAPSHOT do título na emissão — apagar o curso depois já não apaga
-  // o nome do certificado (dono: «sem nome de curso»). Sem a coluna na BD ao
+  // o nome do certificado (regra: «sem nome de curso»). Sem a coluna na BD ao
   // vivo (schema antigo), o insert repete sem ela — nunca bloqueia a emissão.
   let title: string | null = null
   try {
@@ -224,7 +224,7 @@ export async function issueCertificate(userId: string, courseId: string): Promis
     type: 'success',
     link: 'profile',
   } as never).then(() => {}, () => {})
-  // v2.101: sem anúncio no Discord — evento INDIVIDUAL (o dono: só notícias públicas)
+  // v2.101: sem anúncio no Discord — evento INDIVIDUAL (regra: só notícias públicas)
   return { ok: true, serial }
 }
 
@@ -318,7 +318,7 @@ export async function issuePathCertificate(userId: string, pathId: string): Prom
     type: 'success',
     link: 'student/paths',
   } as never).then(() => {}, () => {})
-  // v2.101: sem anúncio no Discord — evento INDIVIDUAL (o dono: só notícias públicas)
+  // v2.101: sem anúncio no Discord — evento INDIVIDUAL (regra: só notícias públicas)
   return { ok: true, serial }
 }
 
@@ -409,7 +409,7 @@ export async function ensureInvoiceForDonation(donationId: string): Promise<void
 // ══════════════════════════════════════════════════════════════
 // v2.31 — Repartição de receitas (comissões da plataforma)
 //
-// Regras pedidas pelo dono (v2.34 — "taxas", não comissões):
+// Regras pedidas pelo requisito (v2.34 — "taxas", não comissões):
 //  · Cursos · formador INDEPENDENTE: a plataforma fica com 25% (verificado)
 //    ou 30% (não verificado); o formador ganha o resto por inscrição.
 //  · Cursos · formador DE INSTITUIÇÃO: taxa total também de 25/30% —

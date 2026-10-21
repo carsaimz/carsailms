@@ -126,7 +126,7 @@ export function ChatbotWidget() {
   const [win, setWin] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   // v2.76: «minimizar» foi REMOVIDO — com win === null (janela nunca arrastada) a altura
   // vinha da classe h-[28rem] e o «–» só escondia o conteúdo (casca vazia). Pedido do
-  // dono: o «–» passa a FECHAR a janela de vez, igual ao X do FAB.
+  // regra: o «–» passa a FECHAR a janela de vez, igual ao X do FAB.
   const [maximized, setMaximized] = useState(false)
   const dragRef = useRef<{ sx: number; sy: number; base: { x: number; y: number; w: number; h: number }; moved: boolean; mode: 'fab' | 'win' | 'resize-l' | 'resize-r' } | null>(null)
   const fabMovedRef = useRef(false)
@@ -480,7 +480,7 @@ export function ChatbotWidget() {
                 <Sparkles className="w-3 h-3" /> {t('cb.sub')} {profile ? `· ${profile.full_name.split(' ')[0]}` : ''}
               </p>
             </div>
-            {/* v2.76: o «–» FECHA a janela de vez (pedido do dono: "que feche como o X");
+            {/* v2.76: o «–» FECHA a janela de vez (Requisito: "que feche como o X");
                 maximizar alterna; lixeira limpa a conversa */}
             <div className="flex items-center gap-0.5 shrink-0">
               <button onClick={() => { stopSpeaking(); setOpen(false) }} aria-label={t('cb.minimize')} title={t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">

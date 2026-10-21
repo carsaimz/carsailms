@@ -2,7 +2,7 @@
 // v2.18: "look" — ambientes completos que mudam o fundo (clássico, creme, OLED,
 // oceano, floresta, cereja) em combinação com o modo claro/escuro e o accent.
 // v2.43: +5 ambientes IMERSIVOS (néon, cyberpunk, pôr-do-sol, candy, café) que
-// mudam TAMBÉM os textos e superfícies — pedido do dono ("mudar ambiente todo,
+// mudam TAMBÉM os textos e superfícies — pedido do produto ("mudar ambiente todo,
 // desde fundo até textos").
 // v2.47 (lote R): +5 accents (rosa, dourado, teal, céu, magenta) e +4 ambientes
 // (areia, lavanda, menta, ardósia) — pedido "mais temas".
@@ -10,7 +10,7 @@
 // completos trazidos do carsaimz/xcoder (fork do Acode): xcoder, aurora, nord,
 // matcha, mocha e sakura — paletas fiéis ao preInstalled.js (visual inteiro:
 // fundo, cartas, letras e destaque) + tela «Personalizar aparência».
-// v2.80.0: coleção COMPLETA do xcoder (pedido do dono: "Pegou só 6? Porque não
+// v2.80.0: coleção COMPLETA do xcoder (Requisito: "Pegou só 6? Porque não
 // todos?") — +17 ambientes (dark, light, glass, glass-dark, bump, bling, moon,
 // atticus, tomyris, menes, obsidian, ember, dusk, carbon, sandstone, blossom,
 // legacy) e as paletas de oled/ocean/neon/sunset/mint passam a ser as autênticas.
@@ -20,7 +20,7 @@
 // do utilizador (ficheiro .ttf/.otf/.woff → IndexedDB + @font-face, ver
 // src/lib/custom-fonts.ts).
 // v2.81.0: VIP — parte dos ambientes e das fontes passa a ser EXCLUSIVA para
-// membros VIP (pedido do dono: "selecione algumas fontes e temas só para VIP
+// membros VIP (Requisito: "selecione algumas fontes e temas só para VIP
 // (pelo menos 2 podem ser free)"). 10 ambientes VIP + 28 livres, 4 fontes VIP
 // + 8 livres (a Padrão e as personalizadas ficam sempre livres); o bloqueio é
 // na seleção (appearance-screen/theme-toggle) e escolhas VIP guardadas são

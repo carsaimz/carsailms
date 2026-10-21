@@ -1,5 +1,5 @@
 // Carsai LMS — v2.98.0: Factura em PDF REAL, gerado no próprio navegador
-// PT: o dono pediu «botões de baixar PDF e imprimir» — o print devolvia papel
+// PT: requisito: «botões de baixar PDF e imprimir» — o print devolvia papel
 //     em branco (CSS print global) e não existia descarga. Sem dependências
 //     novas (padrão do projecto): construímos o PDF à mão (spec 1.4 — catálogo,
 //     página A4, stream de conteúdo, xref). Tipografia Helvetica/Helvetica-Bold
@@ -8,7 +8,7 @@
 //     aspas tipográficas, travessões) são normalizados ou substituídos por
 //     «?» — rótulos fixos em PORTUGUÊS (documento fiscal em Moçambique).
 // v2.99: layout da coluna direita em posição FIXA (fim do empilhamento).
-// v2.100.0 (dono: «nome e logo em todo documento» + marca d'água):
+// v2.100.0 (regra: «nome e logo em todo documento» + marca d'água):
 //     • LOGO da marca no cabeçalho (JPEG /DCTDecode passthrough — zero deps)
 //     • MARCA D'ÁGUA preto e branco (logo cinza claro, primeira operação = fundo)
 //     • núcleo partilhado src/lib/pdf-core.ts (assembler binário + xref em bytes)
@@ -33,11 +33,11 @@ export interface InvoicePdfInput {
   subtotalStr: string | null; taxLabel: string | null; taxAmountStr: string | null
   method: string; reference: string
   // v2.99: tipo do documento (Inscrição / Certificado / Premium / Doação) —
-  // o dono define «factura» como QUALQUER documento da plataforma e quer o tipo visível
+  // o requisito define «factura» como QUALQUER documento da plataforma e quer o tipo visível
   typeLabel?: string | null
   // v2.100: base para buscar assets (testes node usam file://; vazio = mesma origem)
   assetBase?: string
-  // v2.101: idioma dos RÓTULOS (o dono: baixar pede idioma; nomes mantêm o original)
+  // v2.101: idioma dos RÓTULOS (regra: baixar pede idioma; nomes mantêm o original)
   lang?: DocLang | string | null
 }
 
@@ -107,7 +107,7 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
     ops.push(drawImageOp('ImLogo', ML, 60, lw, LOGO_H, y))
     nameX = ML + lw + 10
   }
-  // v2.103 (dono): a factura é um documento da PLATAFORMA — o emissor é sempre
+  // v2.103 (regra): a factura é um documento da PLATAFORMA — o emissor é sempre
   // «Carsai LMS» (o org.name da BD podia estar com o nome do projecto-mãe)
   text(nameX, 66, 15, 'F2', 'Carsai LMS')
   const addrX = logoImg ? nameX : ML

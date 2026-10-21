@@ -12,7 +12,7 @@
 // SEMPRE como notificação interna (dedupe por semana ISO); o PUSH
 // (v2.52 — U-2) vai logo a seguir à notificação; o E-MAIL só é enviado
 // quando o SMTP estiver configurado (senão devolve status honesto
-// smtp_not_configured — a infra-estrutura fica pronta para o dono
+// smtp_not_configured — a infra-estrutura fica pronta para o requisito
 // activar em Configurações → Email).
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'

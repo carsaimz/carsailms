@@ -1,10 +1,10 @@
 'use client'
-// Carsai LMS — v2.111: PÁGINA DE MANUTENÇÃO (dono: «página de manutenção com
+// Carsai LMS — v2.111: PÁGINA DE MANUTENÇÃO (regra: «página de manutenção com
 // duração, configuração de duração, login apenas para admin») + barra do admin
 // durante a manutenção. Animações SEMPRE (breathe/wiggle/rise — só GPU).
 // v2.116.3: chaves i18n próprias `maint.*` — antes usavam `mt.*` e Colidiam com
 // o MÓDULO MATERIAIS («mt.title» = «Materiais» → a página de manutenção mostrava
-// «Materiais» como título; bug reportado pelo dono no ar).
+// «Materiais» como título; bug reportado pelo requisito no ar).
 import React, { useEffect, useState } from 'react'
 import { Wrench, Mail } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'

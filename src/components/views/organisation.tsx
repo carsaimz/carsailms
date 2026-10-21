@@ -206,7 +206,7 @@ export function OrganisationMembers() {
 }
 
 // ─── v2.51 — B-1: sub-contas institucionais por turma ───────────
-// O dono cria contas de estudante (individual ou em lote), agrupa por
+// o requisito cria contas de estudante (individual ou em lote), agrupa por
 // turma (cohort), suspende/activa, reenvia o link de palavra-passe e
 // remove membros. Contas novas recebem palavra-passe temporária + link.
 interface OrgAccountRow {

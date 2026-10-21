@@ -618,7 +618,7 @@ async function internalNotifications(table: string, op: string, row: Record<stri
     const ins = (payload: Record<string, unknown>) =>
       client.from('notifications').insert({ type: 'info', created_at: new Date().toISOString(), ...payload } as never)
         .then(() => undefined, () => undefined)
-    // v2.108 (dono: «adicione mais notificações — instituições, docência,
+    // v2.108 (regra: «adicione mais notificações — instituições, docência,
     // parcerias, patrocínios, aprendizado, etc.»): fan-out em lotes de 500 +
     // lista de admins — reutilizados pelos novos eventos abaixo.
     const fanOut = async (ids: (string | null | undefined)[], payload: Record<string, unknown>, exclude?: string) => {
@@ -739,7 +739,7 @@ async function internalNotifications(table: string, op: string, row: Record<stri
     }
 
     if (table === 'courses' && String(row.status) === 'published') {
-      // v2.101 (dono): a aprovação de um curso é NOTÍCIA PÚBLICA — «curso X foi
+      // v2.101 (regra): a aprovação de um curso é NOTÍCIA PÚBLICA — «curso X foi
       // adicionado e aprovado com sucesso» chega a TODOS os utilizadores (antes
       // era só para o formador). Guard: só na TRANSIÇÃO para published.
       const prev = extra?.prev as Record<string, unknown> | null | undefined
@@ -810,7 +810,7 @@ async function internalNotifications(table: string, op: string, row: Record<stri
       return
     }
 
-    // ═══ v2.108 (dono: «adicione mais notificações — para acções de instituições,
+    // ═══ v2.108 (regra: «adicione mais notificações — para acções de instituições,
     // docência, parcerias, patrocínios, aprendizado, etc.») ═══
 
     // ── DOCÊNCIA: pagamento aprovado → recibo para o aluno ──

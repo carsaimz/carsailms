@@ -85,7 +85,7 @@ export const ADMIN_NAV = [
   { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
   { key: 'er.nav', path: 'admin/errors', icon: Bug },
   // v2.98: a opção «Equipa» (team_members) usava a chave 'tm.title' do módulo de
-  // TESTEMUNHOS — o menu mostrava «Depoimentos» duas vezes (relato do dono).
+  // TESTEMUNHOS — o menu mostrava «Depoimentos» duas vezes (relato do produto).
   // A página interna já usava team.adminTitle; o menu agora tem chave própria.
   { key: 'ad.team', path: 'admin/team', icon: Users },
   { key: 'col.title', path: 'admin/collaboration', icon: Images },
@@ -344,7 +344,7 @@ export function UsersAdmin() {
   const [edit, setEdit] = useState<null | { id: string; full_name: string; email: string; phone: string; bio: string; role: string; status: string }>(null)
   // v2.16: ajuste manual de pontos
   const [pts, setPts] = useState<null | { user: Profile; delta: string; current: number | null }>(null)
-  // v2.42: atribuir/remover VIP (pedido do dono)
+  // v2.42: atribuir/remover VIP (pedido do produto)
   const [vip, setVip] = useState<null | { user: Profile; days: string }>(null)
   // v2.43: admin redefine a palavra-passe de qualquer utilizador (S-5)
   const [pwd, setPwd] = useState<null | { user: Profile; password: string }>(null)
@@ -783,7 +783,7 @@ export function CoursesAdmin() {
             <div className="space-y-4">
               <div><Label>{t('in.courseTitle')} *</Label>
                 <Input value={edit.title || ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} className="mt-1.5" data-testid="course-edit-title" /></div>
-              {/* v2.77: slug editável — endereço público /c/[slug] (pedido do dono) */}
+              {/* v2.77: slug editável — endereço público /c/[slug] (pedido do produto) */}
               <div><Label>{t('sl.label')}</Label>
                 <Input value={edit.slug || ''} onChange={(e) => setEdit({ ...edit, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="course-edit-slug" />
                 <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{edit.slug ? ` — /c/${edit.slug}` : ''}</p></div>
@@ -1258,7 +1258,7 @@ export function PaymentsAdmin() {
   }, [])
   useEffect(() => { load() }, [load])
 
-  // v2.99: tipo do documento — o dono: «factura é qualquer documento que sai da
+  // v2.99: tipo do documento — o Regra: «factura é qualquer documento que sai da
   // plataforma» · inscrição (curso), certificado (taxa) e premium (assinatura)
   const typeOf = (p: Payment): 'course' | 'certificate' | 'premium' => {
     const pk = String((p as unknown as { pay_kind?: string | null }).pay_kind || '')
@@ -1276,7 +1276,7 @@ export function PaymentsAdmin() {
     setBusyId(p.id)
     try {
       // v2.99: aprovação pelo FLUXO COMPLETO do servidor — um pagamento de
-      // certificado aprovado EMITE o certificado imediatamente (pedido do dono);
+      // certificado aprovado EMITE o certificado imediatamente (pedido do produto);
       // cupões, comissões e factura fiscal também deixam de ser saltados
       const res = await api.paymentsApprove({ payment_id: p.id, action: status === 'approved' ? 'approve' : 'reject' })
       if (!res.ok) throw new Error(res.error || t('c.error'))
@@ -1373,7 +1373,7 @@ export function CouponsAdmin() {
   // v2.78.0: cats/paths removidos do formulário — agora só existem 2 tipos de cupão (geral e curso específico)
   const [usage, setUsage] = useState<(Payment & { coupon_code?: string | null; user_name?: string; course_title?: string })[] | null>(null)
   const [form, setForm] = useState<Partial<Coupon>>({ code: '', discount_percent: 10, max_uses: 100 })
-  // v2.78.0: 2 tipos de cupão (pedido do dono) — 'general' vale para qualquer compra; 'course' fica preso a 1 curso
+  // v2.78.0: 2 tipos de cupão (pedido do produto) — 'general' vale para qualquer compra; 'course' fica preso a 1 curso
   const [kind, setKind] = useState<'general' | 'course'>('general')
 
   const load = useCallback(() => {
@@ -1408,7 +1408,7 @@ export function CouponsAdmin() {
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-coupons">
       <h1 className="text-2xl font-bold">{t('ad.manageCoupons')}</h1>
       <Card className="py-0"><CardContent className="p-4 space-y-2">
-        {/* v2.78.0: 2 tipos de cupão (pedido do dono) — Geral (qualquer compra) ou Curso específico; categoria/trilha continuam válidas nos cupões antigos, mas já não se criam aqui */}
+        {/* v2.78.0: 2 tipos de cupão (pedido do produto) — Geral (qualquer compra) ou Curso específico; categoria/trilha continuam válidas nos cupões antigos, mas já não se criam aqui */}
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
           <Select value={kind} onValueChange={(v) => setKind(v === 'course' ? 'course' : 'general')}>
             <SelectTrigger data-testid="coupon-type-select"><SelectValue /></SelectTrigger>
@@ -1493,7 +1493,7 @@ type CertEligRow = {
 export function CertificatesAdmin() {
   const { t } = useI18n()
   const [certs, setCerts] = useState<(Certificate & { student_name?: string; course_title?: string })[] | null>(null)
-  // v2.99: emissão MANUAL — o dono: «mostrar estudantes elegíveis com curso
+  // v2.99: emissão MANUAL — o Regra: «mostrar estudantes elegíveis com curso
   // concluído, pago ou não, mas deve dar para emitir sem ser pago»
   const [tab, setTab] = useState<'issued' | 'eligible'>('issued')
   const [elig, setElig] = useState<CertEligRow[] | null>(null)
@@ -1668,7 +1668,7 @@ export function PostsAdmin() {
           {dialog && (
             <div className="space-y-4">
               <div><Label>{t('bl.title')} *</Label><Input value={dialog.title || ''} onChange={(e) => setDialog({ ...dialog, title: e.target.value })} className="mt-1.5" /></div>
-              {/* v2.77: slug editável — endereço público /b/[slug] (pedido do dono) */}
+              {/* v2.77: slug editável — endereço público /b/[slug] (pedido do produto) */}
               <div><Label>{t('sl.label')}</Label>
                 <Input value={dialog.slug || ''} onChange={(e) => setDialog({ ...dialog, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="post-slug" />
                 <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{dialog.slug ? ` — /b/${dialog.slug}` : ''}</p></div>
@@ -1946,7 +1946,7 @@ export function UserPickList({ users, selected, onChange, heightClass = 'h-56' }
 }
 
 // ─── v2.19: Notificações (admin) — Recebidas | Enviadas | Enviar (e-mail + push) ──
-// v2.103 (dono: «faça varredura sempre completa»): qualquer tipo sem tradução
+// v2.103 (regra: «faça varredura sempre completa»): qualquer tipo sem tradução
 // mostra «Mensagem»-estilo (capitalizado) em vez da chave crua nf.type.x
 const nfBadge = (t: (k: string, f?: string) => string, ty: string) =>
   t(`nf.type.${ty}`, ty.charAt(0).toUpperCase() + ty.slice(1))
@@ -1982,7 +1982,7 @@ export function NotificationsAdmin() {
   const loadSent = () => {
     api.view<(Record<string, unknown>)[]>('notifications_admin_sent').then((r) => setSent(r.data || [])).catch(() => {})
   }
-  // v2.51 — Lote T-4: correr o cron dos lembretes manualmente (teste do dono)
+  // v2.51 — Lote T-4: correr o cron dos lembretes manualmente (teste do produto)
   const runReminders = async () => {
     setBusy(true)
     try {
@@ -2760,7 +2760,7 @@ export function SettingsAdmin() {
           <TabsTrigger value="email"><Mail className="w-3.5 h-3.5 mr-1" />{t('em.title')}</TabsTrigger>
           <TabsTrigger value="chatbot"><Bot className="w-3.5 h-3.5 mr-1" />{t('ad.chatbot')}</TabsTrigger>
           <TabsTrigger value="discord">{t('dis.title')}</TabsTrigger>
-          {/* v2.96: Firebase ganhou ABA PRÓPRIA — estava escondido no fundo da aba Discord e o dono não o encontrava */}
+          {/* v2.96: Firebase ganhou ABA PRÓPRIA — estava escondido no fundo da aba Discord e o requisito não o encontrava */}
           <TabsTrigger value="firebase"><Flame className="w-3.5 h-3.5 mr-1" />{t('ad.tabFirebase')}</TabsTrigger>
           <TabsTrigger value="security"><ShieldCheck className="w-3.5 h-3.5 mr-1" />{t('mfa.tab')}</TabsTrigger>
         </TabsList>
@@ -2812,7 +2812,7 @@ export function SettingsAdmin() {
               <Textarea rows={6} className="font-mono text-xs" data-testid="custom-head-html" value={String(form.custom_head_html || '')} onChange={(e) => upd('custom_head_html', e.target.value)} placeholder={t('ad.analyticsPh')} />
               <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">{t('ad.analyticsHint')}</p>
             </div>
-            {/* v2.111: MODO MANUTENÇÃO — página com duração configurável (dono) */}
+            {/* v2.111: MODO MANUTENÇÃO — página com duração configurável (regra) */}
             <div className="rounded-xl border border-dashed p-4 space-y-3 bg-secondary/20" data-testid="maintenance-settings">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
@@ -3051,7 +3051,7 @@ export function SettingsAdmin() {
               </div>
             </div>
 
-            {/* v2.97: o bloco de push (VAPID/FCM/conta de serviço) moveu-se para a ABA FIREBASE — era invisível aqui no meio da Visão geral (relato do dono) */}
+            {/* v2.97: o bloco de push (VAPID/FCM/conta de serviço) moveu-se para a ABA FIREBASE — era invisível aqui no meio da Visão geral (relato do produto) */}
 
             {/* v2.34: taxas da plataforma (antes "comissões") */}
             <div className="border-t pt-4 space-y-3" data-testid="fee-settings">
@@ -3160,7 +3160,7 @@ export function SettingsAdmin() {
               <p className="text-xs text-muted-foreground mt-1">{t('dis.webhookHint')}</p></div>
             <div>
               <Label>{t('dis.events')}</Label>
-              {/* v2.101 (dono): o Discord é canal PÚBLICO — só anúncios de conteúdo.
+              {/* v2.101 (regra): o Discord é canal PÚBLICO — só anúncios de conteúdo.
                   Mensagens privadas/de grupos e eventos individuais nunca são enviados. */}
               <p className="text-xs text-muted-foreground mt-1">{t('dis.pubOnly')}</p>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
@@ -3413,13 +3413,13 @@ function DiscordTestBox({ webhook }: { webhook: string }) {
 // O admin cola Application ID + Chave pública + Token (dev portal do Discord),
 // guarda, clica «Registar comandos /lms» e cola a URL do endpoint no portal.
 // v2.93: Firebase PREPARADO (plug-and-play) - estado REAL das chaves no cliente.
-// v2.95: as chaves vivem NA BASE DE DADOS (site_settings.fb_*) — o dono cola-as
+// v2.95: as chaves vivem NA BASE DE DADOS (site_settings.fb_*) — o requisito cola-as
 // AQUI (Admin → Definições → Discord/Firebase) e guarda: funciona sem redeploy.
 // Guia: docs/FIREBASE-GUIA.md.
 function FirebaseSection({ form, upd }: { form: Record<string, unknown>; upd: (k: string, v: unknown) => void }) {
   const { t } = useI18n()
   const env = firebaseEnvStatus()
-  // v2.95: configuração NA BASE DE DADOS (site_settings.fb_*) — o dono pediu
+  // v2.95: configuração NA BASE DE DADOS (site_settings.fb_*) — o requisito pediu
   // «Vapid e outras coisas vamos botar via banco de dados». Colar aqui + guardar
   // = funciona sem redeploy; as env vars continuam como fallback.
   const fields: { k: string; label: string; ph: string; env: keyof ReturnType<typeof firebaseEnvStatus> }[] = [
@@ -3567,7 +3567,7 @@ export function EmailAdmin() {
 
   const smtpReady = Boolean(settings.smtp_host && settings.smtp_user) || Boolean(settings.smtp_host)
 
-  // v2.51 — Lote T-5: gerar e enviar o digest semanal manualmente (teste do dono)
+  // v2.51 — Lote T-5: gerar e enviar o digest semanal manualmente (teste do produto)
   // v2.53 — Lote V-1: o mesmo endpoint também envia o digest dos FORMADORES
   const runDigest = async () => {
     setBusy(true)
@@ -4526,7 +4526,7 @@ const EMPTY_BADGE: BadgeDef = { id: '', code: '', name: '', description: '', ico
 
 // v2.43: GamificationAdmin ficou SÓ com números/leaderboard — a gestão de
 // conquistas (catálogo de medalhas + atribuição manual) passou para a página
-// dedicada AchievementsAdmin (pedido do dono).
+// dedicada AchievementsAdmin (pedido do produto).
 export function GamificationAdmin() {
   const { t } = useI18n()
   const { navigate } = useApp()

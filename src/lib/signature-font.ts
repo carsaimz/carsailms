@@ -1,7 +1,7 @@
 // GERADO por scripts/signature-font-v2100.py (v2.100.0) — NÃO editar à mão.
 // Dancing Script (OFL) instância wght=500, subset latino — métricas em unidades PDF (1000/em).
 // Usado por src/lib/certificate-pdf.ts para EMBUTIR a fonte (/FontFile2) e desenhar
-// nomes de assinatura com aspecto manuscrito (pedido do dono).
+// nomes de assinatura com aspecto manuscrito (pedido do produto).
 export const SIGNATURE_FONT = {
   name: 'DancingScript-Medium',
   file: '/fonts/signature.ttf',

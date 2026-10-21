@@ -118,7 +118,7 @@ const ALLOWED: Record<string, string[]> = {
   // v2.63 (R-3): variants — criativos alternativos para teste A/B
   // (variant_stats NÃO é escrita por clientes — só pelo tracking no servidor)
   // v2.64 (S): segmentação idioma/país + cap da intersticial + A/B multi
-  // (ab_weight/winner_variant — o vencedor só o dono/admin declaram)
+  // (ab_weight/winner_variant — o vencedor só o requisito/admin declaram)
   ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'target_device', 'target_categories', 'frequency_cap', 'ab_weight', 'winner_variant', 'close_after'],
   // v2.68 (W-2): equipa do projecto — leitura pública, escrita só admin
   team_members: ['id', 'name', 'role_title', 'bio', 'photo_base64', 'email', 'website', 'linkedin', 'github', 'x_url', 'instagram', 'sort_order', 'is_active'],
@@ -841,7 +841,7 @@ async function handleData(req: NextRequest) {
         // do aluno neste curso E TODO o progresso dele: aulas concluídas/tempo,
         // dúvidas (lesson_qa), anotações (lesson_notes), avaliações rápidas,
         // tentativas de testes, submissões de trabalhos e o certificado
-        // (dono: «revogar matrícula e todo o progresso, incluindo dúvidas e anotações»)
+        // (regra: «revogar matrícula e todo o progresso, incluindo dúvidas e anotações»)
         const courseId = String(body.payload?.course_id || '')
         const studentId = String(body.payload?.student_id || '')
         if (!courseId || !studentId) return NextResponse.json({ error: 'course_id e student_id são necessários' }, { status: 400 })
@@ -883,7 +883,7 @@ async function handleData(req: NextRequest) {
         const { data: certDel } = await db().from('certificates').delete()
           .eq('course_id', courseId).eq('user_id', studentId).select('id')
         counts.certificates = certDel?.length || 0
-        // v2.120: AVISAR o estudante (dono: «revogação deve avisar estudante») —
+        // v2.120: AVISAR o estudante (regra: «revogação deve avisar estudante») —
         // notificação in-app best-effort no MESMO molde das outras do servidor
         // (qaNotify*); nunca bloqueia a revogação
         try {
@@ -929,9 +929,9 @@ async function handleData(req: NextRequest) {
               const hasPaid = (pay.data as unknown as { id: string }[] | null)?.length
               const vip = (prof.data as unknown as { vip_until?: string | null; vip_source?: string | null } | null)?.vip_until
               const isVip = vip ? new Date(vip).getTime() > Date.now() : false
-              // (v2.26 «shopVip = loja/acesso total» foi REMOVIDO na v2.107: o dono
+              // (v2.26 «shopVip = loja/acesso total» foi REMOVIDO na v2.107: o requisito
               // definiu limite de cursos do VIP — ver bloco de fallback abaixo)
-              // v2.107: o LIMITE passa a valer para TODOS os VIPs (dono: «passando
+              // v2.107: o LIMITE passa a valer para TODOS os VIPs (regra: «passando
               // limite de cursos permitidos para usuário VIP — pois é 1 curso, mas
               // fiz 3»). Antes o VIP da loja/admin/legado saltava esta verificação
               // toda e podia inscrever-se ilimitadamente; agora: grant activo
@@ -964,7 +964,7 @@ async function handleData(req: NextRequest) {
                       // v2.107 FALLBACK VIP sem grant activo — inscrições directas
                       // no total: conta inscrições em cursos pagos SEM pagamento
                       // aprovado.
-                      // v2.108 (dono: «deve depender de limite de acordo com
+                      // v2.108 (regra: «deve depender de limite de acordo com
                       // benefício de VIP — se no benefício é 2, então limite
                       // passa a ser 2 inscrições»): o limite passa a ser lido do
                       // benefício configurado (site_settings.prem_quota_courses,
@@ -1237,7 +1237,7 @@ async function handleData(req: NextRequest) {
         break
       }
       return deny('Sem permissão')
-    // v2.31: instituições — leitura pública; criação/edição pelo dono ou admin
+    // v2.31: instituições — leitura pública; criação/edição pelo requisito ou admin
     case 'institutions':
       if (body.op === 'insert') {
         if (!isStaff) return deny('Apenas formadores podem criar instituições')
@@ -1251,7 +1251,7 @@ async function handleData(req: NextRequest) {
         const instId = filters.find((f) => f.col === 'id')?.val
         if (!isAdmin) {
           const { data: inst } = await db().from('institutions').select('owner_id').eq('id', String(instId)).maybeSingle()
-          if (!inst || (inst as Record<string, unknown>).owner_id !== uid) return deny('Apenas o dono ou administradores')
+          if (!inst || (inst as Record<string, unknown>).owner_id !== uid) return deny('Apenas o requisito ou administradores')
         }
         if (body.op === 'update' && payload) delete payload.owner_id
       }
@@ -1363,7 +1363,7 @@ async function handleData(req: NextRequest) {
     case 'earnings_ledger':
       if (body.op !== 'select') return deny('A repartição é calculada automaticamente pelo servidor')
       break // join/filtro fino em /api/views (earnings_full / my_earnings)
-    // v2.32: métodos de pagamento para saques — o dono gere os seus
+    // v2.32: métodos de pagamento para saques — o requisito gere os seus
     case 'payout_methods': {
       if (!uid) return deny('Sessão necessária')
       if (body.op === 'select') {
@@ -1937,7 +1937,7 @@ async function handleData(req: NextRequest) {
     // v2.19: mensagens — estudante só conversa com formadores dos cursos inscritos,
     // formador só com alunos inscritos nos seus cursos;
     // v2.57: a administração TAMBÉM inicia conversas (com qualquer utilizador) —
-    // o dono-formador não pode ficar bloqueado pela porta de inscrição
+    // o requisito-formador não pode ficar bloqueado pela porta de inscrição
     case 'conversations':
       if (body.op === 'select' && !isStaff) {
         // apenas conversas onde participa

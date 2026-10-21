@@ -151,7 +151,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
           <div className="space-y-4">
             <div><Label>{t('in.lessonTitle')} *</Label>
               <Input value={state.title || ''} onChange={(e) => setState({ ...state, title: e.target.value })} className="mt-1.5" data-testid="lesson-title" /></div>
-            {/* v2.108 (dono: «o formador não pode adicionar descrição da aula — não vejo campo»):
+            {/* v2.108 (regra: «o formador não pode adicionar descrição da aula — não vejo campo»):
                 descrição SEMPRE visível para todos os tipos — resumo curto que o aluno
                 vê no player por baixo do título (o conteúdo completo continua nos
                 campos próprios: texto rico/trabalho/vídeo/PDF) */}
@@ -455,7 +455,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'n.groups', path: 'instructor/groups', icon: UsersRound },
   { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },
   { key: 'n.profile', path: 'instructor/profile', icon: Users },
-  // v2.82.0: página de configurações nas áreas autenticadas (pedido do dono)
+  // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
   { key: 'n.settings', path: 'instructor/settings', icon: Settings },
 ]
 
@@ -1271,7 +1271,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       <Card className="py-0"><CardContent className="p-6 space-y-4">
         <div><Label>{t('in.courseTitle')} *</Label>
           <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
-        {/* v2.77: slug editável — endereço público /c/[slug] (pedido do dono) */}
+        {/* v2.77: slug editável — endereço público /c/[slug] (pedido do produto) */}
         <div><Label>{t('sl.label')}</Label>
           <Input value={meta.slug || ''} onChange={(e) => setMeta({ ...meta, slug: e.target.value })} className="mt-1.5" placeholder={t('sl.ph')} data-testid="course-slug" />
           <p className="text-xs text-muted-foreground mt-1.5">{t('sl.hint')}{meta.slug ? ` — /c/${meta.slug}` : ''}</p></div>
@@ -1900,7 +1900,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 // v2.119: REVOGAR matrícula — admin vê TODAS as matrículas aqui e pode revogar
 // qualquer uma (formador: só as dos próprios cursos — o servidor valida).
 // Revogar apaga a matrícula E todo o progresso do aluno no curso (dúvidas e
-// anotações incluídas — pedido do dono).
+// anotações incluídas — pedido do produto).
 export function InstructorStudents() {
   const { t } = useI18n()
   const [data, setData] = useState<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[] | null>(null)
@@ -3018,7 +3018,7 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyId(null) }
   }
 
-  // v2.90: reverter o ocultamento (IA ou manual) — o dono do curso pode mostrar de novo
+  // v2.90: reverter o ocultamento (IA ou manual) — o requisito do curso pode mostrar de novo
   const unhide = async (row: QACourseRow) => {
     setBusyId(row.id)
     try {

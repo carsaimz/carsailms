@@ -1,7 +1,7 @@
 // Carsai LMS — v2.38: Slider (marquee) de logotipos · v2.45: grelha fixa
 // Usado no herói (colaboradores, ao lado da linha divisória) e antes do
 // rodapé (patrocinadores). Animação CSS pura — pausa ao pairar, sem JS.
-// v2.45 (pedido do dono): listas PEQUENAS nunca duplicam nem deslizam — o slider
+// v2.45 (pedido do produto): listas PEQUENAS nunca duplicam nem deslizam — o slider
 // só arranca quando há logotipos de sobra (staticBelow); os PATROCINADORES deixam
 // de usar slider e passam a grelha FIXA em colunas (4 no mobile, 8 no desktop).
 // Se não houver logotipos activos, mostra só os nomes (nunca fica vazio).
@@ -95,7 +95,7 @@ export function LogoMarquee({ items, speedSec = 30, className = '', dark = false
   )
 }
 
-/** v2.45 (pedido do dono): PATROCINADORES em grelha FIXA — sem slider.
+/** v2.45 (pedido do produto): PATROCINADORES em grelha FIXA — sem slider.
  *  4 colunas no mobile ("4x4"), 6 no tablet e 8 no desktop; sempre centrado. */
 export function LogoGrid({ items, className = '', testid }: {
   items: BrandLogo[]

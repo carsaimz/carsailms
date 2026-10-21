@@ -2,7 +2,7 @@
 // dinamicamente para que as chaves (públicas por design) sejam injectadas NO
 // SERVIDOR a cada pedido — nada de chaves hard-coded.
 // v2.95: as chaves podem vir da BASE DE DADOS (site_settings.fb_*, coladas no
-// Admin → Definições — pedido do dono: «via banco de dados») com fallback para
+// Admin → Definições — Requisito: «via banco de dados») com fallback para
 // as NEXT_PUBLIC_FIREBASE_*. Pedido por src/lib/firebase.ts requestFcmToken()
 // quando o utilizador aceita notificações push. Sem chaves configuradas → 404.
 import { NextResponse } from 'next/server'

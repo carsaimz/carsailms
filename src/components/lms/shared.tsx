@@ -427,7 +427,7 @@ export function Empty({ icon: Icon = BookOpen, title, action }: { icon?: React.C
 }
 
 /** Título de secção com ícone (páginas públicas)
- *  v2.111: ÍCONE EM CIMA do título (dono: «onde tem ícone e título, o ícone deve
+ *  v2.111: ÍCONE EM CIMA do título (regra: «onde tem ícone e título, o ícone deve
  *  ficar em cima do título e não ao lado») — centrado, com respiração suave. */
 export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
   return (

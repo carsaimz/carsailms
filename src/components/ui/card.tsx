@@ -7,9 +7,10 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       // v2.122: micro-interacção — levantamento suave + sombra ao passar o rato
-      // (dono: «aumentar animações nos cards»). Desligado com reduced-motion.
+      // (regra: «aumentar animações nos cards»). Desligado com reduced-motion.
       className={cn(
-        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm transition-all duration-300 ease-out hover:shadow-lg hover:shadow-black/5 hover:-translate-y-0.5 hover:border-ring/40 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:hover:shadow-sm",
+        // v2.131: min-w-0 — card dentro de grelha nunca empurra a página para os lados
+        "bg-card text-card-foreground flex min-w-0 flex-col gap-6 rounded-xl border py-6 shadow-sm transition-all duration-300 ease-out hover:shadow-lg hover:shadow-black/5 hover:-translate-y-0.5 hover:border-ring/40 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:hover:shadow-sm",
         className
       )}
       {...props}
@@ -34,7 +35,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("leading-none font-semibold", className)}
+      className={cn("leading-none font-semibold min-w-0 break-words", className)}
       {...props}
     />
   )

@@ -373,7 +373,7 @@ async function handleViews(req: NextRequest) {
       }
 
       // Detalhe dum tópico + respostas. Oculto: só admin/autor; respostas
-      // ocultas: só admin (a do próprio aparece para o dono da resposta).
+      // ocultas: só admin (a do próprio aparece para o requisito da resposta).
       case 'forum_thread_detail': {
         const [threads, replies, profiles] = await Promise.all([all('forum_threads'), all('forum_replies'), all('profiles')])
         const th = threads.find((r) => r.id === String(params.id || ''))
@@ -1067,7 +1067,7 @@ async function handleViews(req: NextRequest) {
           ids = [...new Set(enrollments.filter((e) => myCourses.includes(String(e.course_id))).map((e) => String(e.student_id)))]
         } else if (role === 'admin') {
           // v2.57: a administração também inicia conversas — lista todos os outros utilizadores
-          // (o site pode ser pequeno: sem a lista, o dono-formador ficava sem ninguém para contactar)
+          // (o site pode ser pequeno: sem a lista, o requisito-formador ficava sem ninguém para contactar)
           ids = profiles.map((p) => String(p.id)).filter((id) => id !== uid).slice(0, 300)
         }
         // v2.39: AMIGOS aceites também são contactos de conversa directa
@@ -1340,7 +1340,7 @@ async function handleViews(req: NextRequest) {
       }
 
       case 'group_candidates': {
-        // quem o dono pode adicionar: formador → seus estudantes (+ amigos);
+        // quem o requisito pode adicionar: formador → seus estudantes (+ amigos);
         // estudante VIP → amigos; admin → todos
         if (!uid) return NextResponse.json({ data: [] })
         let groups: Row[] = []
@@ -1750,7 +1750,7 @@ async function handleViews(req: NextRequest) {
       }
 
       // ─── v2.99: ELEGÍVEIS para certificado (emissão manual do admin) ───
-      // O dono: «mostrar estudantes elegíveis com curso concluído, pago ou não».
+      // O Regra: «mostrar estudantes elegíveis com curso concluído, pago ou não».
       // Só entram inscrições CONCLUÍDAS sem certificado ainda emitido; o estado
       // de pagamento da taxa (pago/pendente/não pago) é apenas informativo —
       // emitir SEM pagamento é permitido de propósito (rota /api/certificates/issue).
@@ -2627,7 +2627,7 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
-      // comissões — formador: próprias + da instituição (dono); admin: tudo
+      // comissões — formador: próprias + da instituição (regra); admin: tudo
       case 'earnings_full': {
         const led = await all('earnings_ledger')
         const [courses, mats, insts, profiles] = await Promise.all([all('courses'), all('materials'), all('institutions'), all('profiles')])
@@ -2935,7 +2935,7 @@ async function handleViews(req: NextRequest) {
 
       // ── v2.51 — B-1: sub-contas institucionais (dono da instituição) ──
       // Lista dos membros ESTUDANTE criados pela instituição, com turma,
-      // estado e nome. O dono vê apenas a SUA instituição (admin: params.institution_id).
+      // estado e nome. o requisito vê apenas a SUA instituição (admin: params.institution_id).
       case 'org_accounts': {
         if (!uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const { data: insts } = await db().from('institutions').select('id, name, slug')
@@ -2979,7 +2979,7 @@ async function handleViews(req: NextRequest) {
       // Aulas concluídas desde a 2.ª-feira 00:00 (UTC) pelos estudantes
       // ACTIVOS da instituição, agregados por turma (cohort). Devolve a
       // classificação da semana com membro activo e líder de cada turma.
-      // O dono vê a SUA instituição (admin pode passar institution_id).
+      // o requisito vê a SUA instituição (admin pode passar institution_id).
       case 'cohort_challenge': {
         if (!uid) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
         const { data: insts } = await db().from('institutions').select('id, name')

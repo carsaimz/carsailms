@@ -11,11 +11,11 @@
 //   GET /api/app-download?kind=android            → ficheiro (attachment)
 //   kind: android | android_beta | windows | win_portable | linux | lin_deb
 //
-// v2.115.1 (dono: «precisamos tirar para que só use releases»): o caminho
+// v2.115.1 (regra: «precisamos tirar para que só use releases»): o caminho
 // legado (partes base64 em site_settings) foi REMOVIDO — sem meta completa
 // (tipo nunca publicado no fluxo novo) devolve 404; sem token → 503.
 // Rate limit simples por IP.
-// v2.120.0 (dono: «Vamos escolher repo carsailms-app para assets de builds e
+// v2.120.0 (regra: «Vamos escolher repo carsailms-app para assets de builds e
 // CHANGELOG de cada versão (releases), assim qualquer um iria baixar no GitHub
 // ou site»): os assets vivem agora na release do repo PÚBLICO carsaimz/
 // carsailms-app — o download directo pelo GitHub também funciona (repo

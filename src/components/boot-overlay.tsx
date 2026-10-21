@@ -1,5 +1,5 @@
 // Carsai LMS — v2.94.0: overlay de arranque — cobre a página INTEIRA até a
-// base de dados responder (pedido do dono: «tela de loading overlay que cobre
+// base de dados responder (Requisito: «tela de loading overlay que cobre
 // página inteira até carregar banco de dados, em todos idiomas»).
 // PT: Mostra o logo da marca (object-contain — nunca esticado) + texto
 //     traduzido nos 8 idiomas + spinner. Depois de sessionLoaded faz fade-out

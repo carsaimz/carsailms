@@ -1,7 +1,7 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
 // Carsai LMS — v2.45: tradução instantânea de conteúdo manual
-// v2.46: o dono pediu "traduzir TUDO o que estiver em português
+// v2.46: o requisito pediu "traduzir TUDO o que estiver em português
 // enquanto outro idioma estiver seleccionado — não só o blog, mas
 // pelo SITE INTEIRO. Ou seja, onde não foi traduzido."
 //
@@ -18,7 +18,7 @@
 //   mesma ordem; formato alternativo [[trad, lang], …] também
 //   aceite). Fallback: 1 texto por pedido com translate_a/single.
 // · MARCA: "Carsai Mozambique" é restaurado depois da tradução —
-//   o Google devolvia "Carsai Msumbiji" (mesmo bug que o dono
+//   o Google devolvia "Carsai Msumbiji" (mesmo bug que o requisito
 //   reportou no dicionário).
 // · pt → restaura o original; cache por sessão; MutationObserver
 //   para conteúdo assíncrono; fila serializada (restauro/troca de

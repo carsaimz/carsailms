@@ -2,7 +2,7 @@
 // fonte: datasets/geo-countries (ISO MOZ, anel principal 2259 pts → Douglas-Peucker 215 pts),
 // projecção plate carrée com cos(lat médio), escala máx = 1000 (y para baixo).
 // Usado PELO PDF (certificate-pdf.ts) e pelo cartão HTML (cert-signatures.tsx) —
-// o dono pediu «mapa de Moçambique ou algo parecido» no fundo do certificado.
+// requisito: «mapa de Moçambique ou algo parecido» no fundo do certificado.
 // MAPUTO_NORM: posição da cidade de Maputo no mesmo espaço (estrela dourada).
 export const MOZ_POLYGON: [number, number][] = [
   [108.9, 999.4], [104.6, 965.4], [106.0, 952.8], [99.4, 945.5],
