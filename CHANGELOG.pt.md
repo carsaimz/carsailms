@@ -1,3 +1,12 @@
+## [v2.130.0] — 2026-10-21
+
+### Changelog no app · IA lê o curso · regra dos testes no certificado
+- **CHANGELOG dentro do app** (dono: «updates devem vir com changelogs no app (ou na página de download ou actualização)») — a rota /api/app-version passa a devolver `changelog` (as últimas 3 entradas de CHANGELOG.md, que viaja no bundle serverless via outputFileTracingIncludes); a página /download-app ganhou a secção «Novidades da versão» (8 idiomas) e o diálogo de actualização das Configurações (app instalada) mostra as novidades por baixo do botão de download.
+- **IA de testes lê o curso inteiro** (dono: «a IA deve ler descrição de curso e cada aula, incluindo títulos das aulas; título determina sobre o que perguntar e descrição determina o que se tratou») — /api/quiz-gen aceita `course_id`: carrega a descrição do curso e TODAS as aulas (título + descrição, até 80) e monta o contexto para o provedor IA, com instruções para basear cada pergunta nesse material real, distribuídas pelas aulas. O construtor de testes envia o curso automaticamente (o diálogo indica «A IA vai ler a descrição do curso…»); o tema/foco continua opcional.
+- **REGRA DOS TESTES PARA O CERTIFICADO** (dono: «se curso tem testes, deve ser obrigatório fazê-los e ter média acima de 8 pontos/valores; se não houver pode solicitar mesmo assim») — quando o curso tem testes (quizzes), o estudante tem de os fazer TODOS e ter média (melhores tentativas) acima de 80% (8 valores em 10); cursos sem testes mantêm a elegibilidade normal. Aplicado no SERVIDOR em 3 pontos: checkout da taxa (bloqueia ANTES de pagar), emissão grátis via /api/data e defesa extra na aprovação do pagamento (ensureCertificateForPayment) — a emissão manual pelo staff continua permitida por decisão. A UI do estudante mostra o requisito no cartão do certificado (média actual, testes em falta X/Y), desactiva o botão enquanto não cumprir e passa a emitir automaticamente (curso sem taxa) quando a regra fica cumprida DEPOIS da conclusão das aulas.
+- **README do repo de app (carsailms-app) simplificado** (dono: «não precisa de tantos detalhes, só fale sobre app e um pouco de plataforma») — reescrito via API para um formato enxuto focado na app.
+- i18n: 4 chaves novas × 8 idiomas (upd.whatsNew, cert.testsReq, cert.testsMissing, cert.testsAvg, qb.aiCtx). tsc 0; ESLint 0 erros; i18n 0 em falta; test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.129.1] — 2026-10-21
 
 ### Termos e FAQ — foro mais próximo + taxa de certificado

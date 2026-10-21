@@ -7,7 +7,7 @@ import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session
 import { guard } from '@/lib/rate-limit'
 import { notifyDataEvent, getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { awardForMutation } from '@/lib/points'
-import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, issuePathCertificate, pathCertFeeAmount, splitEarningsForPayment, splitEarningsForMaterialPurchase } from '@/lib/payments-approve'
+import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment, ensureCertificateForPayment, certFeeAmount, issueCertificate, issuePathCertificate, pathCertFeeAmount, splitEarningsForPayment, splitEarningsForMaterialPurchase, courseTestRule, CERT_TEST_RULE_MSG } from '@/lib/payments-approve'
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
 // v2.90: moderação IA de dúvidas (Q&A) — sinaliza sensível antes de o formador ver
 import { moderateQaInsert } from '@/lib/ai-moderate'
@@ -1492,9 +1492,12 @@ async function handleData(req: NextRequest) {
           if (!courseId) return deny('Curso em falta')
           const fee = await certFeeAmount()
           if (fee > 0) return deny('O certificado tem taxa — usa “Obter certificado” no curso')
-          const en = await db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle()
-          const enr = en.data as Record<string, unknown> | null
-          if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) return deny('Completa o curso a 100% para receber o certificado')
+          const enr = await db().from('enrollments').select('progress, is_completed').eq('course_id', courseId).eq('student_id', uid).maybeSingle()
+          const enr2 = enr.data as Record<string, unknown> | null
+          if (!enr2 || (Number(enr2.progress || 0) < 100 && !enr2.is_completed)) return deny('Completa o curso a 100% para receber o certificado')
+          // v2.130: regra dos testes — curso com testes exige todos feitos + média > 80% (8 valores)
+          const rule = await courseTestRule(uid, courseId).catch(() => null)
+          if (rule && !rule.met) return deny(CERT_TEST_RULE_MSG)
           const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
           if (ex.data) return deny('Certificado já emitido')
           if (payload) {

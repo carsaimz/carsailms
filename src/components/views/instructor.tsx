@@ -1600,7 +1600,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
     if (!state || !aiTopic.trim()) return
     setAiBusy(true)
     try {
-      const r = await api.quizGen({ topic: aiTopic.trim(), difficulty: aiDiff, kind: aiKind, count: aiCount })
+      const r = await api.quizGen({ topic: aiTopic.trim(), difficulty: aiDiff, kind: aiKind, count: aiCount, course_id: state.course_id || undefined })
       const newQs: QuizQuestion[] = (r.questions || []).map((q, i) => ({
         id: '', quiz_id: state.id || '', question_type: q.question_type, question_text: q.question_text,
         options: q.question_type === 'multiple_choice' ? (q.options as QuizQuestion['options']) : null,
@@ -1885,6 +1885,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
               <Input type="number" min={1} max={10} value={aiCount} onChange={(e) => setAiCount(Math.min(10, Math.max(1, Number(e.target.value) || 5)))} className="mt-1.5 w-24" />
             </div>
             <p className="text-xs text-muted-foreground">{t('qb.aiHint')}</p>
+            {state?.course_id && <p className="text-xs text-orange-600 dark:text-orange-400" data-testid="quiz-ai-ctx">{t('qb.aiCtx')}</p>}
             <Button className="w-full" onClick={generateWithAI} disabled={aiBusy || !aiTopic.trim()} data-testid="quiz-ai-generate">
               <Sparkles className="w-4 h-4 mr-2" /> {aiBusy ? t('c.loading') : t('qb.aiGenerate')}
             </Button>

@@ -21,6 +21,10 @@ const webConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/admin-db": ["./supabase/schema.sql"],
     "/api/installer": ["./supabase/schema.sql"],
+    // v2.130: o CHANGELOG viaja com o bundle serverless — /api/app-version e
+    // /download-app mostram as «novidades» de cada versão dentro do app
+    "/api/app-version": ["./CHANGELOG.md"],
+    "/download-app": ["./CHANGELOG.md"],
   },
   typescript: {
     ignoreBuildErrors: true,

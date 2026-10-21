@@ -24,7 +24,7 @@ import { useApp } from '@/store/app'
 import { APP_VERSION } from '@/lib/version'
 import { APP_BUNDLE, API_BASE } from '@/lib/app-shell'
 // v2.117: download da actualização DENTRO do app (fallback: web)
-import { inAppDownload, openWebDownload, shellInfo, type ShellKind } from '@/lib/app-update'
+import { inAppDownload, openWebDownload, shellInfo, type ShellKind, type ChangelogEntry } from '@/lib/app-update'
 import { cn } from '@/lib/utils'
 
 /** Linha clicável das secções Conta/Sobre (seta à direita, como as listas do sistema) */
@@ -64,6 +64,8 @@ export function SettingsPage({ area }: { area: string }) {
   const [upState, setUpState] = useState<'idle' | 'uptodate' | 'available' | 'error'>('idle')
   const [upVersion, setUpVersion] = useState<string | null>(null)
   const [upUrl, setUpUrl] = useState<string | null>(null)
+  // v2.130: «novidades» — changelog que vem na resposta de /api/app-version
+  const [upLog, setUpLog] = useState<ChangelogEntry[]>([])
   // v2.117: plataforma da shell — define o kind do download in-app
   const [shellKind, setShellKind] = useState<ShellKind>('other')
   const [shellVer, setShellVer] = useState<string | null>(null)
@@ -80,10 +82,11 @@ export function SettingsPage({ area }: { area: string }) {
     setUpBusy(true)
     try {
       const res = await fetch(`${API_BASE}/api/app-version`, { headers: { Accept: 'application/json' } })
-      const j = (await res.json()) as { version?: string | null; apk?: string | null }
+      const j = (await res.json()) as { version?: string | null; apk?: string | null; changelog?: ChangelogEntry[] }
       if (!j.version) throw new Error('sem versão')
       setUpVersion(j.version)
       setUpUrl(j.apk || null)
+      setUpLog(Array.isArray(j.changelog) ? j.changelog.slice(0, 3) : [])
       if (newerThan(j.version, APP_VERSION) && j.apk) {
         setUpState('available')
         toast.success(`${t('st.upAvailable')} — v${j.version}`)
@@ -203,17 +206,31 @@ export function SettingsPage({ area }: { area: string }) {
           </CardHeader>
           <CardContent className="space-y-2">
             {upState === 'available' && upVersion ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-500/10 px-3 py-2.5 text-sm" data-testid="settings-update-available">
-                <span className="font-medium">{t('st.upAvailable')} — v{upVersion}</span>
-                <span className="flex gap-1.5">
-                  <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
-                    <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
-                  </Button>
-                  {/* v2.117: fallback explícito — abrir na web quando o in-app falhar */}
-                  <Button size="sm" variant="ghost" onClick={() => openWebDownload()} data-testid="settings-update-web">
-                    <Globe className="w-4 h-4 mr-1.5" /> {t('upd.openWeb')}
-                  </Button>
-                </span>
+              <div className="space-y-2" data-testid="settings-update-available">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-500/10 px-3 py-2.5 text-sm">
+                  <span className="font-medium">{t('st.upAvailable')} — v{upVersion}</span>
+                  <span className="flex gap-1.5">
+                    <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
+                      <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
+                    </Button>
+                    {/* v2.117: fallback explícito — abrir na web quando o in-app falhar */}
+                    <Button size="sm" variant="ghost" onClick={() => openWebDownload()} data-testid="settings-update-web">
+                      <Globe className="w-4 h-4 mr-1.5" /> {t('upd.openWeb')}
+                    </Button>
+                  </span>
+                </div>
+                {/* v2.130: changelog da actualização — o que muda nesta versão */}
+                {upLog.length > 0 && (
+                  <div className="rounded-xl border bg-muted/30 px-3 py-2.5 max-h-60 overflow-y-auto" data-testid="settings-update-changelog">
+                    <p className="font-semibold text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5">{t('upd.whatsNew')}</p>
+                    {upLog.map((e) => (
+                      <div key={e.version} className="mb-2 last:mb-0">
+                        <p className="text-xs font-bold">v{e.version}{e.date ? ` — ${e.date}` : ''}{e.title ? ` · ${e.title}` : ''}</p>
+                        <p className="text-xs text-muted-foreground whitespace-pre-line mt-0.5">{e.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <button onClick={checkUpdate} disabled={upBusy} data-testid="settings-update-check"

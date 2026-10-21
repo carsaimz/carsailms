@@ -1,6 +1,6 @@
 // Carsai LMS — Área do estudante
 'use client'
-import React, { useEffect, useState, useCallback, useRef, Fragment } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'react'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User,
   PlayCircle, FileText, HelpCircle, CheckCircle2, Circle, ArrowLeft, ArrowRight,
@@ -482,6 +482,16 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const certFee = Math.max(0, Number(settings.cert_fee ?? 250) || 0)
   const [hasCert, setHasCert] = useState(false)
   const [certOpen, setCertOpen] = useState(false)
+  // v2.130: regra dos testes — curso com testes exige TODOS feitos + média > 80%
+  // (8 valores em 10; as pontuações dos testes são percentagens 0–100)
+  const certTestRule = useMemo(() => {
+    const quizzes = courseQuizzes || []
+    const hasTests = quizzes.length > 0
+    const missing = quizzes.filter((q) => !quizBest[q.id]).length
+    const vals = quizzes.map((q) => quizBest[q.id]?.score).filter((v): v is number => typeof v === 'number')
+    const avg = vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : 0
+    return { hasTests, met: !hasTests || (missing === 0 && avg > 80), avg, missing, total: quizzes.length }
+  }, [courseQuizzes, quizBest])
   // v2.36: guardar PDF offline (app nativa) — estado por aula
   const [pdfSave, setPdfSave] = useState<'idle' | 'saving' | 'saved' | 'err'>('idle')
   useEffect(() => {
@@ -592,6 +602,19 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       .then((r) => setHasCert(!!(r.data || []).find((c) => c.course_id === data.course.id)))
       .catch(() => setHasCert(false))
   }, [profile, enrollDone, data?.course?.id])
+
+  // v2.130: emissão automática no curso SEM taxa quando a regra dos testes fica
+  // cumprida DEPOIS da conclusão das aulas (terminou aulas → fez testes depois);
+  // o servidor revalida tudo (progresso 100% + regra dos testes)
+  const certAutoTried = useRef(false)
+  useEffect(() => {
+    if (!profile || !courseId || certFee > 0 || hasCert) return
+    if (!enrollDone || !certTestRule.met || certAutoTried.current) return
+    certAutoTried.current = true
+    api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: courseId } })
+      .then(() => { setHasCert(true); toast.success('🎓 ' + t('co.certIncluded')) })
+      .catch(() => { certAutoTried.current = false })
+  }, [profile, courseId, certFee, hasCert, enrollDone, certTestRule.met, t])
 
   // v2.10: controlo de velocidade do vídeo (YouTube IFrame API via postMessage)
   const ytFrameRef = useRef<HTMLIFrameElement | null>(null)
@@ -735,14 +758,16 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
         // v2.33: certificado — grátis (cert_fee = 0) emite logo no SERVIDOR;
         // com taxa, mostra o cartão de pedido (o cliente NÃO pode inserir —
         // a política RLS antiga bloqueava o INSERT e o certificado nunca nascia)
-        if (certFee <= 0) {
+        // v2.130: com testes, a emissão só acontece se a regra estiver cumprida
+        // (todos os testes feitos + média > 80%) — senão o cartão abaixo explica
+        if (certFee <= 0 && certTestRule.met) {
           try {
             await api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: data.course.id } })
             setHasCert(true)
             toast.success('🎓 ' + t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
           } catch { /* pode já existir */ }
         } else {
-          toast.success('🎓 ' + t('st.completed') + ' 100%! ' + t('cert.completedHint'))
+          toast.success('🎓 ' + t('st.completed') + ' 100%!' + (certTestRule.met ? ' ' + t('cert.completedHint') : ''))
         }
       } else toast.success(t('st.completedLesson'))
       const r = await api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId })
@@ -942,16 +967,25 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           <Button size="sm" variant="outline" onClick={() => navigate('student/profile')}>{t('cert.viewProfile')}</Button>
         </div>
       )}
-      {enrollDone && !hasCert && certFee > 0 && (
+      {enrollDone && !hasCert && (certFee > 0 || !certTestRule.met) && (
         <div className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-cta">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
             <div className="min-w-0">
-              <p className="font-semibold text-sm">{t('cert.available')} — {fmtMoney(certFee, 'MZN')}</p>
+              <p className="font-semibold text-sm">{t('cert.available')}{certFee > 0 ? ` — ${fmtMoney(certFee, 'MZN')}` : ''}</p>
               <p className="text-xs text-muted-foreground">{t('cert.feeHint')}</p>
+              {certTestRule.hasTests && !certTestRule.met && (
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mt-1" data-testid="cert-tests-required">
+                  {t('cert.testsReq')} · {certTestRule.missing > 0
+                    ? `${t('cert.testsMissing')}: ${certTestRule.missing}/${certTestRule.total}`
+                    : `${t('cert.testsAvg')}: ${certTestRule.avg}% (min. 80%)`}
+                </p>
+              )}
             </div>
           </div>
-          <Button size="sm" onClick={() => setCertOpen(true)} data-testid="cert-open">{t('cert.get')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
+          {certFee > 0 && (
+            <Button size="sm" disabled={!certTestRule.met} onClick={() => setCertOpen(true)} data-testid="cert-open">{t('cert.get')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
+          )}
         </div>
       )}
 

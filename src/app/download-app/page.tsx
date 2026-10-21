@@ -69,6 +69,7 @@ type Strings = {
   okA: string; okW: string; okL: string; again: string; err: string; foot: string
   rec: string; betaNote: string; relNote: string
   home: string
+  nov: string; novEmpty: string
 }
 const L: Record<string, Strings> = {
   pt: {
@@ -83,6 +84,7 @@ const L: Record<string, Strings> = {
     rec: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
     home: 'Voltar ao início',
     foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
+    nov: 'Novidades da versão', novEmpty: 'Sem novidades publicadas para esta versão.',
   },
   en: {
     title: 'Carsai LMS apps', sub: 'Get the latest version, straight from the official platform',
@@ -96,6 +98,7 @@ const L: Record<string, Strings> = {
     rec: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
     home: 'Back to home',
     foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
+    nov: "What's new in this version", novEmpty: 'No release notes published for this version yet.',
   },
   es: {
     title: 'Aplicaciones Carsai LMS', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
@@ -109,6 +112,7 @@ const L: Record<string, Strings> = {
     rec: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
     home: 'Volver al inicio',
     foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
+    nov: 'Novedades de la versión', novEmpty: 'Aún no hay novedades publicadas para esta versión.',
   },
   fr: {
     title: 'Applications Carsai LMS', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
@@ -122,6 +126,7 @@ const L: Record<string, Strings> = {
     rec: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
     home: 'Retour à l’accueil',
     foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
+    nov: 'Nouveautés de cette version', novEmpty: 'Pas encore de notes publiées pour cette version.',
   },
   de: {
     title: 'Carsai-LMS-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
@@ -135,6 +140,7 @@ const L: Record<string, Strings> = {
     rec: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
     home: 'Zurück zur Startseite',
     foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
+    nov: 'Neu in dieser Version', novEmpty: 'Für diese Version gibt es noch keine Hinweise.',
   },
   sw: {
     title: 'Programu za Carsai LMS', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
@@ -148,6 +154,7 @@ const L: Record<string, Strings> = {
     rec: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
     home: 'Rudi ukurasa wa mwanzo',
     foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
+    nov: 'Habari mpya za toleo', novEmpty: 'Hakuna taarifa mpya zilizochapishwa kwa toleo hili bado.',
   },
   ar: {
     title: 'تطبيقات كارساي LMS', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
@@ -161,6 +168,7 @@ const L: Record<string, Strings> = {
     rec: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
     home: 'العودة إلى الصفحة الرئيسية',
     foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
+    nov: 'جديد هذا الإصدار', novEmpty: 'لا توجد ملاحظات منشورة لهذا الإصدار بعد.',
   },
   zh: {
     title: 'Carsai LMS 应用', sub: '从官方平台直接获取最新版本',
@@ -174,6 +182,7 @@ const L: Record<string, Strings> = {
     rec: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
     home: '返回首页',
     foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
+    nov: '本版本更新内容', novEmpty: '此版本暂无发布说明。',
   },
 }
 
@@ -262,6 +271,8 @@ export default function DownloadAppPage() {
   const [activeKind, setActiveKind] = useState<Kind | null>(null)
   const [error, setError] = useState('')
   const [platform, setPlatform] = useState<Platform>('android')
+  // v2.130: «novidades» — changelog das últimas versões, lido de /api/app-version
+  const [log, setLog] = useState<{ version: string; date: string; title: string; body: string }[]>([])
 
   const download = useCallback(async (kind: Kind) => {
     if (state === 'working') return
@@ -305,6 +316,12 @@ export default function DownloadAppPage() {
         ])
         if (!alive) return
         setMetas({ android: a ?? undefined, android_beta: b ?? undefined, windows: w ?? undefined, win_portable: wp ?? undefined, linux: l ?? undefined, lin_deb: deb ?? undefined })
+        // v2.130: changelog (falha silenciosa — a secção fica vazia)
+        try {
+          const r = await fetch('/api/app-version', { headers: { Accept: 'application/json' } })
+          const j = (await r.json()) as { changelog?: { version: string; date: string; title: string; body: string }[] }
+          if (alive && Array.isArray(j.changelog)) setLog(j.changelog.slice(0, 3))
+        } catch { /* secção fica vazia */ }
       } catch { /* cartões ficam «não disponível» */ }
     })()
     return () => { alive = false; clearTimeout(t) }
@@ -395,6 +412,24 @@ export default function DownloadAppPage() {
               </div>
             )
           })}
+        </div>
+
+        {/* v2.130: novidades (changelog) das últimas versões — dono: «updates devem
+            vir com changelogs no app (ou na página de download)» */}
+        <div className="text-start rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/80 dark:bg-white/5 backdrop-blur p-5" data-testid="dl-changelog">
+          <h2 className="font-bold text-[#431407] dark:text-orange-50 text-sm uppercase tracking-wide">{s.nov}</h2>
+          {log.length === 0 ? (
+            <p className="text-xs text-muted-foreground mt-1.5">{s.novEmpty}</p>
+          ) : (
+            <div className="mt-2 space-y-3 max-h-64 overflow-y-auto pe-1">
+              {log.map((e) => (
+                <div key={e.version} className="border-t border-orange-200/50 dark:border-orange-900/30 pt-2 first:border-0 first:pt-0">
+                  <p className="text-xs font-bold text-orange-700 dark:text-orange-300">v{e.version}{e.date ? ` — ${e.date}` : ''}{e.title ? ` · ${e.title}` : ''}</p>
+                  <p className="text-xs text-[#78350f]/80 dark:text-orange-200/70 whitespace-pre-line mt-1">{e.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {state === 'done' && activeKind && (

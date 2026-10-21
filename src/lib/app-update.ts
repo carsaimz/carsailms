@@ -24,6 +24,8 @@ import { APP_VERSION } from './version'
 import { openExternalUrl } from './download-file'
 
 /** Versão publicada de cada plataforma, tal como /api/app-version devolve */
+export interface ChangelogEntry { version: string; date: string; title: string; body: string }
+
 export interface AppVersionInfo {
   version: string | null
   windows: { version: string; name?: string | null; size?: number | null } | null
@@ -31,6 +33,8 @@ export interface AppVersionInfo {
   android_beta: { version: string } | null
   windows_portable: { version: string } | null
   linux_deb: { version: string } | null
+  /** v2.130: últimas entradas do CHANGELOG («novidades» no diálogo de actualização) */
+  changelog?: ChangelogEntry[]
 }
 
 /** Plataforma da shell — define QUE release comparar e QUE kind descarregar */

@@ -60,8 +60,9 @@ export const api = {
   /** v2.23: elegibilidade de bolsas por mérito (pré-visualização; admin pode testar outro utilizador) */
   meritCheck: (courseId: string, userId?: string) =>
     post<{ eligible: boolean; kind?: 'percent' | 'free' | null; percent?: number; rule_name?: string | null; stats?: { points: number; streak: number; completed: number }; base_amount?: number; final_amount?: number; currency?: string; error?: string }>('/api/merit', { course_id: courseId, ...(userId ? { user_id: userId } : {}) }),
-  /** v2.12: geração assistida de perguntas por IA (formador/admin) */
-  quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number }) =>
+  /** v2.12: geração assistida de perguntas por IA (formador/admin) — v2.130 envia
+   *  course_id para a IA ler a descrição do curso + títulos/descrições das aulas */
+  quizGen: (payload: { topic: string; difficulty: string; kind: string; count: number; course_id?: string }) =>
     post<{ questions: { question_type: 'multiple_choice' | 'short_answer'; question_text: string; options: { id: string; text: string }[] | null; correct_answer: string; points: number }[] }>('/api/quiz-gen', payload),
   // v2.39: voz TTS/STT passou a ser 100% NATIVA no widget (speechSynthesis +
   // SpeechRecognition + plugin cordova) — os métodos tts/stt do servidor foram

@@ -146,6 +146,52 @@ function genCertSerial(courseId: string): string {
   return `CARS-${courseId.slice(0, 6).toUpperCase()}-${new Date().getFullYear()}-${pick(6)}`
 }
 
+/**
+ * v2.130 — REGRA DOS TESTES PARA O CERTIFICADO (dono: «se curso tem testes, deve
+ * ser obrigatório fazê-los e ter média acima de 8 pontos/valores; se não houver
+ * pode solicitar mesmo assim»). As pontuações são percentagens (0–100), por isso
+ * «8 valores em 10» = média > 80%. Cursos SEM testes ficam sempre elegíveis.
+ */
+export const CERT_TEST_MIN_AVG = 80
+
+export interface CertTestRule {
+  hasTests: boolean
+  met: boolean
+  /** média das melhores tentativas, 0–100 (arredondada) */
+  avg: number
+  /** testes ainda sem nenhuma tentativa */
+  missing: number
+  total: number
+}
+
+/**
+ * Verifica a regra dos testes de um curso para um estudante: quando o curso tem
+ * testes (quizzes), TODOS têm de ter pelo menos uma tentativa e a média das
+ * MELHORES tentativas tem de ficar acima de 80% (8 valores em 10).
+ * Erro de BD ⇒ tratado como «sem testes» para nunca bloquear por falha técnica.
+ */
+export async function courseTestRule(userId: string, courseId: string): Promise<CertTestRule> {
+  const none: CertTestRule = { hasTests: false, met: true, avg: 0, missing: 0, total: 0 }
+  try {
+    const qz = await db().from('quizzes').select('id').eq('course_id', courseId).limit(500)
+    const ids = (((qz.data as unknown as { id: string }[]) || [])).map((q) => q.id)
+    if (!ids.length) return none
+    const at = await db().from('quiz_attempts').select('quiz_id, score').eq('user_id', userId).in('quiz_id', ids).limit(2000)
+    const best: Record<string, number> = {}
+    for (const a of (((at.data as unknown as { quiz_id: string; score: number }[]) || []))) {
+      const s = Number(a.score || 0)
+      if (best[a.quiz_id] === undefined || s > best[a.quiz_id]) best[a.quiz_id] = s
+    }
+    const vals = ids.map((id) => best[id]).filter((v) => typeof v === 'number')
+    const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0
+    const missing = ids.filter((id) => best[id] === undefined).length
+    return { hasTests: true, met: missing === 0 && avg > CERT_TEST_MIN_AVG, avg: Math.round(avg), missing, total: ids.length }
+  } catch { return none }
+}
+
+/** Mensagem única (servidor) — a UI mostra o equivalente traduzido. */
+export const CERT_TEST_RULE_MSG = 'Este curso tem testes: faz TODOS os testes com média acima de 80% (8 valores em 10) para receber o certificado'
+
 /** Emite o certificado de um estudante num curso concluído (idempotente). */
 export async function issueCertificate(userId: string, courseId: string): Promise<{ ok: boolean; already?: boolean; serial?: string; error?: string }> {
   const client = db()
@@ -188,7 +234,12 @@ export async function ensureCertificateForPayment(paymentId: string): Promise<vo
     const pr = await db().from('payments').select('user_id, course_id, path_id, pay_kind, status').eq('id', paymentId).maybeSingle()
     const pay = pr.data as unknown as { user_id: string; course_id: string | null; path_id: string | null; pay_kind: string | null; status: string } | null
     if (pay?.status === 'approved' && pay.pay_kind === 'certificate') {
-      if (pay.course_id) await issueCertificate(pay.user_id, pay.course_id)
+      if (pay.course_id) {
+        // v2.130: defesa extra — o checkout já bloqueia, mas um pagamento antigo
+        // ou webhook não pode emitir certificado a quem não cumpre a regra dos testes
+        const rule = await courseTestRule(pay.user_id, pay.course_id).catch(() => ({ hasTests: false, met: true }) as CertTestRule)
+        if (rule.met) await issueCertificate(pay.user_id, pay.course_id)
+      }
       else if (pay.path_id) await issuePathCertificate(pay.user_id, pay.path_id)
     }
   } catch { /* silencioso */ }

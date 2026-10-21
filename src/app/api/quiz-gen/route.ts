@@ -37,7 +37,10 @@ export async function POST(req: NextRequest) {
   const kind = ['multiple_choice', 'short_answer', 'mixed'].includes(String((body as { kind?: string }).kind)) ? String((body as { kind?: string }).kind) : 'mixed'
   const count = Math.min(10, Math.max(1, Number((body as { count?: number }).count) || 5))
   const lang = String((body as { lang?: string }).lang || 'pt').slice(0, 2)
-  if (!topic) return NextResponse.json({ error: 'Tema em falta' }, { status: 400 })
+  // v2.130: contexto do curso — a IA lê a descrição do curso e cada aula
+  // (títulos + descrições) e baseia as perguntas nesse material real
+  const courseId = String((body as { course_id?: string }).course_id || '').trim().slice(0, 36)
+  if (!topic && !courseId) return NextResponse.json({ error: 'Tema em falta' }, { status: 400 })
 
   const cfg = await getChatbotConfig()
   const provider = String(cfg.chatbot_provider || 'zai')
@@ -57,11 +60,44 @@ export async function POST(req: NextRequest) {
       `És um criador de conteúdo pedagógico para o Carsai LMS. Gera ${count} perguntas de avaliação sobre o tema pedido, em português de Moçambique` +
       (lang !== 'pt' ? ` (ou no idioma "${lang}" se o tema estiver nesse idioma)` : '') +
       `. Dificuldade: ${difficulty}. ${typeHint}. ` +
+      `Quando é fornecido o CONTEXTO DO CURSO, baseia CADA pergunta nesse material real: o TÍTULO de cada aula define SOBRE O QUE perguntar e a DESCRIÇÃO define O QUE FOI TRATADO na aula; não inventes temas que não estejam no conteúdo indicado e distribui as perguntas pelas aulas (não todas na primeira). ` +
       `Responde APENAS com um array JSON válido (sem texto antes ou depois, sem markdown), com esta forma exacta: ` +
       `[{"question_type":"multiple_choice"|"short_answer","question_text":"...","options":[{"id":"a","text":"..."},{"id":"b","text":"..."}],"correct_answer":"a","points":10}]. ` +
       `Regras: escolha múltipla tem 4 opções (ids a,b,c,d) e correct_answer é a letra da opção correcta; resposta curta tem options:null e correct_answer é a resposta esperada (curta); points entre 5 e 25.`,
   }
-  const user: ChatMsg = { role: 'user', content: `Tema: ${topic}` }
+  // v2.130: monta o contexto (curso + aulas) — nunca bloqueia a geração se a
+  // leitura falhar (segue só com o tema)
+  const ctxLines: string[] = []
+  let ctxMeta = 'sem curso'
+  if (courseId) {
+    try {
+      const cr = await db().from('courses').select('title, description').eq('id', courseId).maybeSingle()
+      const course = cr.data as unknown as { title?: string; description?: string } | null
+      if (course?.title) {
+        ctxMeta = course.title.slice(0, 120)
+        ctxLines.push(`CURSO: ${course.title}`)
+        if (course.description) ctxLines.push(`DESCRIÇÃO DO CURSO: ${course.description.trim().slice(0, 1500)}`)
+        const lr = await db().from('lessons').select('title, description').eq('course_id', courseId).order('sort_order').limit(80)
+        const lessons = (lr.data as unknown as { title?: string; description?: string }[]) || []
+        if (lessons.length) {
+          ctxLines.push('AULAS (o TÍTULO define sobre o que perguntar; a DESCRIÇÃO define o que foi tratado na aula):')
+          lessons.forEach((l, i) => {
+            const d = (l.description || '').trim()
+            ctxLines.push(`${i + 1}. ${String(l.title || '').slice(0, 200)}${d ? ` — ${d.slice(0, 400)}` : ''}`)
+          })
+        }
+      }
+    } catch { /* sem contexto — segue com o tema */ }
+  }
+  const user: ChatMsg = {
+    role: 'user',
+    content: topic
+      ? `Tema/foco pedido pelo formador: ${topic}`
+      : 'Gera as perguntas a partir do conteúdo do curso abaixo, cobrindo as aulas de forma equilibrada.',
+  }
+  if (ctxLines.length) {
+    user.content += `\n\nCONTEXTO DO CURSO (usa como base do conteúdo):\n${ctxLines.join('\n')}\n\nAs perguntas têm de ser fiéis a este material.`
+  }
   // v2.30: diagnóstico — a mensagem de erro indica o MOTIVO (HTTP 401/404,
   // chave em falta, modelo inválido…) em vez de "nenhum provedor" às cegas
   const { text: raw, error: provErr } = await callProviderDetailed(cfg, [system, user])
@@ -112,7 +148,7 @@ export async function POST(req: NextRequest) {
   // log fire-and-forget no chat_logs (auditoria da geração)
   try {
     void db().from('chat_logs').insert({
-      user_id: su.profile.id, question: `[quiz-gen] ${topic} (${difficulty}/${kind}×${count})`,
+      user_id: su.profile.id, question: `[quiz-gen] ${topic || '(curso)'} (${difficulty}/${kind}×${count} · ${ctxMeta})`,
       reply: `${questions.length} perguntas geradas`, provider: String(provider), page_route: 'instructor/courses',
     } as never).then(() => undefined, () => undefined)
   } catch { /* nunca bloqueia */ }

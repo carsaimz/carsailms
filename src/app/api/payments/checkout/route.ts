@@ -10,7 +10,7 @@ import { db, validateCoupon, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { createCheckout, providerStatus, loadPaymentSettings } from '@/lib/payments'
-import { approveCoursePayment } from '@/lib/payments-approve'
+import { approveCoursePayment, courseTestRule, CERT_TEST_RULE_MSG } from '@/lib/payments-approve'
 import type { ProviderId } from '@/lib/payments'
 
 export const dynamic = 'force-dynamic'
@@ -182,6 +182,10 @@ export async function POST(req: NextRequest) {
       if (!enr || (Number(enr.progress || 0) < 100 && !enr.is_completed)) {
         return NextResponse.json({ error: 'Completa o curso a 100% para pedir o certificado' }, { status: 400 })
       }
+      // v2.130: regra dos testes — curso com testes exige todos feitos + média > 80% (8 valores)
+      // (bloqueia ANTES do pagamento — ninguém paga a taxa sem estar elegível)
+      const rule = await courseTestRule(uid, courseId).catch(() => null)
+      if (rule && !rule.met) return NextResponse.json({ error: CERT_TEST_RULE_MSG }, { status: 400 })
       const ex = await db().from('certificates').select('id').eq('user_id', uid).eq('course_id', courseId).maybeSingle()
       if (ex.data) return NextResponse.json({ error: 'O certificado deste curso já foi emitido' }, { status: 400 })
       const feeRow = await db().from('site_settings').select('value').eq('key', 'cert_fee').maybeSingle()

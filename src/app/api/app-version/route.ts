@@ -18,6 +18,53 @@
 export const dynamic = 'force-dynamic'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+
+// v2.130: «novidades» — o CHANGELOG.md (PT, mesmas entradas dos dois ficheiros)
+// viaja no bundle serverless (outputFileTracingIncludes no next.config.ts) e é
+// devolvido como `changelog` (últimas 3 entradas) para /download-app e para o
+// diálogo de actualização das Configurações mostrarem O QUE MUDOU.
+export interface ChangelogEntry { version: string; date: string; title: string; body: string }
+
+function parseChangelog(md: string, max = 3): ChangelogEntry[] {
+  const out: ChangelogEntry[] = []
+  const lines = md.split('\n')
+  let cur: ChangelogEntry | null = null
+  let bodyLines: string[] = []
+  const push = () => {
+    if (cur) {
+      cur.body = bodyLines.join('\n').trim().slice(0, 1200)
+      out.push(cur)
+    }
+    bodyLines = []
+  }
+  for (const ln of lines) {
+    const m = /^##\s*\[v([^\]]+)\]\s*[—\-–]\s*(.+)$/.exec(ln.trim())
+    if (m) {
+      push()
+      cur = { version: m[1].trim(), date: m[2].trim(), title: '', body: '' }
+      continue
+    }
+    if (!cur) continue
+    const t = /^###\s+(.+)$/.exec(ln.trim())
+    if (t && !cur.title) { cur.title = t[1].trim(); continue }
+    if (/^##\s/.test(ln)) { push(); cur = null; continue }
+    if (/^[-*]\s|^\d+\.\s/.test(ln.trim())) {
+      bodyLines.push(ln.trim().replace(/^[-*]\s+/, '').replace(/\*\*/g, ''))
+      if (bodyLines.length >= 8) { push(); cur = null }
+    }
+  }
+  push()
+  return out.slice(0, max)
+}
+
+async function readChangelog(): Promise<ChangelogEntry[]> {
+  try {
+    const md = await readFile(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8')
+    return parseChangelog(md)
+  } catch { return [] }
+}
 
 const META_KEY = 'app_release_meta'
 const BETA_KEY = 'app_beta_meta'
@@ -50,6 +97,7 @@ export async function GET(req: Request) {
     const lin = await readMeta(client, LIN_KEY)
     const lindeb = await readMeta(client, LINDEB_KEY)
     if (!meta?.version) return Response.json({ version: null, apk: null, reason: 'sem APK publicado' }, { status: 200 })
+    const changelog = await readChangelog()
     const origin = new URL(req.url).origin
     const dl = `${origin}/download-app`
     const shaped = (m: ReleaseMeta | null) =>
@@ -70,6 +118,8 @@ export async function GET(req: Request) {
         android_beta: shaped(beta),
         windows_portable: shaped(winp),
         linux_deb: shaped(lindeb),
+        // v2.130: últimas entradas do CHANGELOG (novidades no app / página de download)
+        changelog,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )
