@@ -11,6 +11,7 @@ import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { db } from "@/lib/server-db";
 import { headTagsFromHtml } from "@/lib/head-tags";
+import { connection } from "next/server";
 
 /** Aplica o tema guardado antes da hidratação (evita flash de tema errado).
  *  v2.80.0: fontes PERSONALIZADAS — se a escolha não for integrada, o nome vem
@@ -83,11 +84,11 @@ export const metadata: Metadata = {
   },
 };
 
-// v2.134: o layout lê site_settings a cada pedido (tags de verificação do
-// admin têm de sair no HTML — crawlers não executam JS). Tudo sob force-dynamic:
-// sem isto, a pré-compilação do build congelaria as tags do head até ao deploy.
-export const dynamic = "force-dynamic";
-
+// v2.134: o layout lê site_settings a cada pedido no SITE (tags de verificação
+// do admin têm de sair no HTML — crawlers não executam JS). `connection()`
+// torna as páginas dinâmicas no deploy web sem a config `dynamic`, que quebraria
+// o export estático do bundle nativo (NEXT_PUBLIC_APP_BUNDLE=1 salta aqui e
+// o export prerrenderiza com head vazio — a app não precisa das tags).
 export const viewport: Viewport = {
   themeColor: "#ea580c",
   width: "device-width",
@@ -134,12 +135,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // v2.134: <meta>/<link> de verificação (Monetag, AdSense, Search Console…)
-  // injectados SERVER-SIDE — a verificação de posse do site é feita por
-  // crawlers que não executam JavaScript, por isso as tags têm de estar no
-  // HTML. Os <script> (GA, Monetag, AdSense) continuam no cliente:
-  // AnalyticsScripts (analytics) + AdsNetworkScripts (monetização, nunca a
-  // premium/VIP nem admin). Falha da BD nunca quebra o site.
+  // v2.134: tags de verificação (Monetag, AdSense, Search Console…) servidas
+  // SERVER-SIDE — crawlers não executam JavaScript. connection() garante
+  // pedido-a-pedido no site; no bundle nativo o salto permite o export estático.
+  if (process.env.NEXT_PUBLIC_APP_BUNDLE !== "1") await connection();
   let adminHeadTags: React.ReactNode[] = [];
   try {
     const { data } = await db()

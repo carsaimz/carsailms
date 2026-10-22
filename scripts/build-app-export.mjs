@@ -83,6 +83,11 @@ const MOVE_ASIDE = [
   'src/app/t',
   'src/app/robots.ts',
   'src/app/sitemap.ts',
+  // v2.134: sitemap/ads.txt passaram a route handlers próprios — continuam
+  // server-only (força-dinâmico) e incompatíveis com output:export
+  'src/app/sitemap.xml',
+  'src/app/sitemap-style.xsl',
+  'src/app/ads.txt',
   'src/proxy.ts',
   // v2.96.1: o SW do FCM é gerado DINAMICAMENTE no servidor (lê fb_* da BD) —
   // force-dynamic é incompatível com output:export («Failed to collect page data»);
