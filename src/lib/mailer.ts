@@ -610,6 +610,9 @@ function emailThrottle(key: string, windowMs: number): boolean {
 // v2.108: throttle por curso para o fan-out «nova aula publicada» (a importação
 // de sílabas insere muitas aulas seguidas — só 1 fan-out por curso a cada 10 min).
 const internalNotificationsLessonAt = new Map<string, number>()
+// v2.133: throttle por curso para o fan-out «curso actualizado» (gravações
+// repetidas do mesmo curso em pouco tempo não geram vários avisos).
+const internalNotificationsCourseUpdatedAt = new Map<string, number>()
 
 async function internalNotifications(table: string, op: string, row: Record<string, unknown>, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
   try {
@@ -736,6 +739,34 @@ async function internalNotifications(table: string, op: string, row: Record<stri
         })
       }
       return
+    }
+
+    // v2.133: edição de curso JÁ publicado — não volta a pendente; apenas avisa
+    // a administração e os estudantes matriculados que o curso foi actualizado
+    // (a transição pendente→publicada segue o anúncio público abaixo)
+    if (table === 'courses' && op === 'update' && String(row.status) === 'published') {
+      const prevC = extra?.prev as Record<string, unknown> | null | undefined
+      if (prevC && String(prevC.status) === 'published') {
+        const cidU = String(row.id || '')
+        if (cidU) {
+          const nowU = Date.now()
+          if (!((internalNotificationsCourseUpdatedAt.get(cidU) || 0) > nowU - 10 * 60_000)) {
+            internalNotificationsCourseUpdatedAt.set(cidU, nowU)
+            if (internalNotificationsCourseUpdatedAt.size > 200) {
+              for (const [k, t3] of internalNotificationsCourseUpdatedAt) if (t3 < nowU - 60 * 60_000) internalNotificationsCourseUpdatedAt.delete(k)
+            }
+            const { data: enrsU } = await client.from('enrollments').select('student_id').eq('course_id', cidU).limit(1000)
+            const stuIds = ((enrsU || []) as Record<string, unknown>[]).map((e) => String(e.student_id || ''))
+            const admIds = await adminsOf()
+            await fanOut([...stuIds, ...admIds], {
+              title: 'Curso actualizado 🔄',
+              message: `“${String(row.title || '—').slice(0, 80)}” foi actualizado — abre o curso para ver as novidades.`,
+              link: `student/learn?course=${cidU}`, type: 'info',
+            }, String(row.instructor_id || ''))
+          }
+          return
+        }
+      }
     }
 
     if (table === 'courses' && String(row.status) === 'published') {

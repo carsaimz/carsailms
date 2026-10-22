@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: 'courses', freq: 'daily', prio: 0.9 },
     { path: 'paths', freq: 'weekly', prio: 0.7 },
     { path: 'blog', freq: 'weekly', prio: 0.7 },
+    { path: 'forum', freq: 'hourly', prio: 0.6 },
     { path: 'about', freq: 'monthly', prio: 0.6 },
     { path: 'faq', freq: 'monthly', prio: 0.6 },
     { path: 'contact', freq: 'monthly', prio: 0.5 },
@@ -35,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: 'tools', freq: 'monthly', prio: 0.5 },
     { path: 'docs', freq: 'weekly', prio: 0.6 },
     { path: 'become-instructor', freq: 'monthly', prio: 0.5 },
+    { path: 'download-app', freq: 'weekly', prio: 0.6 },
     { path: 'terms', freq: 'yearly', prio: 0.3 },
     { path: 'privacy', freq: 'yearly', prio: 0.3 },
   ]
@@ -101,6 +103,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (!lp.slug) continue
         const u = `${base}/path/${lp.slug}`
         entries.push({ url: u, lastModified: now, changeFrequency: 'weekly', priority: 0.6, alternates: alternates(u) })
+      }
+      // v2.133: tópicos visíveis do fórum → /forum/<id> (o índice /forum já está
+      // nas estáticas; a leitura é pública, só publicar exige sessão)
+      const { data: threads } = await client.from('forum_threads').select('id, created_at').eq('hidden', false).limit(500)
+      for (const th of (threads || []) as { id?: string; created_at?: string | null }[]) {
+        if (!th.id) continue
+        const u = `${base}/forum/${th.id}`
+        entries.push({
+          url: u,
+          lastModified: th.created_at ? new Date(th.created_at) : now,
+          changeFrequency: 'daily',
+          priority: 0.5,
+          alternates: alternates(u),
+        })
+      }
+      // v2.133: perfis públicos — formadores /t/<id> (a página SSR filtra
+      // role='instructor') e o seu /u/<username> quando tiverem @username
+      const { data: profs } = await client.from('profiles').select('id, username, role').eq('role', 'instructor').limit(300)
+      for (const pr of (profs || []) as { id?: string; username?: string | null }[]) {
+        if (!pr.id) continue
+        const ut = `${base}/t/${pr.id}`
+        entries.push({ url: ut, lastModified: now, changeFrequency: 'weekly', priority: 0.5, alternates: alternates(ut) })
+        if (pr.username) {
+          const uu = `${base}/u/${encodeURIComponent(pr.username)}`
+          entries.push({ url: uu, lastModified: now, changeFrequency: 'weekly', priority: 0.4, alternates: alternates(uu) })
+        }
       }
     }
   } catch { /* banco indisponível — devolve só as estáticas */ }

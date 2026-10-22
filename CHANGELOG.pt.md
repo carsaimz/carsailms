@@ -1,3 +1,11 @@
+## [v2.133.0] — 2026-10-22
+
+### Editar curso publicado deixa de voltar a pendente · sitemap completo
+- **A edição mantém o curso publicado** — na rota /api/data, qualquer gravação do formador num curso com estado «publicado» era forçada de volta a «pendente» (o servidor reescrevia `status: published` → `pending` em cada update), retirando o curso do catálogo público após qualquer edição até nova aprovação do administrador. O servidor passa a ler o estado actual antes de gravar: curso já publicado mantém-se publicado quando editado; só a PRIMEIRA publicação (rascunho/pendente/rejeitado) continua a ir para pendente para aprovação do administrador. Despublicar deliberadamente (guardar como rascunho) e todo o fluxo de primeira aprovação mantêm-se.
+- **Avisos de actualização do curso** — gravar um curso publicado envia agora uma notificação interna («Curso actualizado») à administração e a todos os estudantes matriculados, com ligação directa para a sala de aula; o formador que grava não é avisado da própria acção. Um throttle de 10 minutos por curso impede que gravações repetidas gerem avisos repetidos (mesmo padrão do fan-out «nova aula publicada»). A aprovação de um curso novo mantém o anúncio público a todos os utilizadores.
+- **Sitemap completo** — o /sitemap.xml já existia e era referido no robots.txt, mas faltava-lhe o conteúdo da comunidade: passa a listar também o índice do fórum (/forum), todos os tópicos visíveis do fórum (/forum/<id>), as páginas de perfil de formador (/t/<id>, com o mesmo filtro de role da página SSR) com os perfis públicos /u/<username>, e a página de download da app (/download-app). Estáticas, cursos, artigos e trilhas mantêm-se como antes, todos com alternates hreflang nos 8 idiomas.
+- i18n: chave nova `in.courseUpdated` ×8 idiomas (toast de curso actualizado). README actualizado com a cobertura completa do sitemap e o novo comportamento de edição. tsc 0; ESLint 0 erros; i18n 0 em falta; test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.132.0] — 2026-10-22
 
 ### Guardar teste reparado · admin ganha tipo de teste e aula

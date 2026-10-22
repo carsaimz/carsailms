@@ -723,16 +723,22 @@ async function handleData(req: NextRequest) {
       } else if (body.op === 'update' || body.op === 'delete') {
         const id = filters.find((f) => f.col === 'id')?.val
         if (!isAdmin && !(await isCourseOwner(user, id))) return deny('Sem permissão sobre este curso')
-        if (!isAdmin && payload && 'status' in payload && payload.status === 'published') {
-          // instrutor submete para aprovação
-          payload.status = 'pending'
-        }
-        // v2.86: guarda o estado anterior quando o status muda (notificações)
-        if (body.op === 'update' && payload && 'status' in payload && id) {
+        // v2.133: lê o estado actual ANTES do write — decide o status e alimenta
+        // as notificações (prev) para TODOS os updates de cursos
+        if (body.op === 'update' && payload && id) {
           try {
             const { data: before } = await db().from('courses').select('status').eq('id', String(id)).maybeSingle()
             prevRow = (before as Record<string, unknown> | null) || null
           } catch { /* best-effort */ }
+        }
+        if (!isAdmin && payload && 'status' in payload && payload.status === 'published') {
+          // v2.133: editar curso JÁ publicado mantém-no publicado (não volta a
+          // pendente) — os interessados são avisados da actualização; apenas a
+          // PRIMEIRA publicação continua a exigir aprovação do admin → 'pending'
+          if (String(prevRow?.status || '') !== 'published') {
+            // instrutor submete para aprovação
+            payload.status = 'pending'
+          }
         }
       }
       break

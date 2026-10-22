@@ -1,3 +1,11 @@
+## [v2.133.0] — 2026-10-22
+
+### Editing a published course no longer drops it back to pending · complete sitemap
+- **Course edits keep the course live** — in the /api/data route, every save made by the owner of a course whose status was already «published» was forced back to «pending» (the server rewrote `status: published` → `pending` on each update), silently pulling the course out of the public catalogue after any edit until an administrator approved it again. The server now reads the current status before writing: an already published course stays published when edited; only the FIRST publication (draft/pending/rejected) still goes to pending for administrator approval. Deliberately unpublishing (saving as draft) and the whole first-approval flow remain unchanged.
+- **Course update notices** — saving a published course now sends an in-app notification («Course updated») to the administration and to every enrolled student, with a direct link to the classroom; the instructor who saves is not notified about their own action. A 10-minute throttle per course keeps repeated saves from generating repeated notices (same pattern as the «new lesson published» fan-out). Approving a new course keeps its public announcement to all users.
+- **Sitemap completed** — /sitemap.xml already existed and was referenced in robots.txt, but community content was missing: it now also lists the forum index (/forum), every visible forum topic (/forum/<id>), the trainer profile pages (/t/<id>, matching the SSR page's role filter) with their public /u/<username> profiles, and the app download page (/download-app). Static pages, courses, posts and learning paths remain as before, all with hreflang alternates for the 8 languages.
+- i18n: new key `in.courseUpdated` ×8 languages (course updated toast). README updated with the full sitemap coverage and the new course edit behaviour. tsc 0; ESLint 0 errors; i18n 0 missing; test-cert-pdf 100%; test-invoice-pdf 100%; production build OK.
+
 ## [v2.132.0] — 2026-10-22
 
 ### Saving a test fixed · admin gets test type and lesson

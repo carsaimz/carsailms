@@ -1071,7 +1071,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           .then((r) => { const c = r.data as unknown as Course; if (c?.slug) setMeta((m) => (m.slug === c.slug ? m : { ...m, slug: c.slug })) })
           .catch(() => {})
       }
-      if (!silent) toast.success(meta.status === 'pending' ? t('in.submitted') : t('c.saved'))
+      // v2.133: curso publicado → edição mantém-no publicado e avisa admins + estudantes
+      if (!silent) toast.success(meta.status === 'pending' ? t('in.submitted') : meta.status === 'published' ? t('in.courseUpdated') : t('c.saved'))
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }
   }
 
