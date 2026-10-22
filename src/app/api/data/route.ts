@@ -2354,7 +2354,11 @@ async function handleData(req: NextRequest) {
           if (f.op === 'or') continue
           mq = mq[f.op](f.col, f.val)
         }
-        return (body.op === 'update' ? await mq.select().single() : await mq) as { error: { message: string } | null; data: unknown }
+        // update pode corresponder a 0 linhas (ex.: desligar a aula anterior de
+        // um teste novo ainda sem aula) — maybeSingle devolve data:null nesse
+        // caso; .single() falhava com «Cannot coerce the result to a single
+        // JSON object» (PGRST116) e abortava operações legítimas
+        return (body.op === 'update' ? await mq.select().maybeSingle() : await mq) as { error: { message: string } | null; data: unknown }
       })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       if (body.op === 'update') {

@@ -1,3 +1,10 @@
+## [v2.132.0] — 2026-10-22
+
+### Saving a test fixed · admin gets test type and lesson
+- **Fixed the «Cannot coerce the result to a single JSON object» error when saving a test** — in the /api/data route, EVERY update operation ended with `.select().single()`: when the update matched 0 rows (e.g., the step that detaches the previous lesson of a brand-new test with no lesson yet), PostgREST returned the PGRST116 error and the whole save aborted. Updates now use `.maybeSingle()`: 0 rows returns `data: null` without error (the update still applies), 1 row returns the row, multiple rows still fail as before. The fix is global — it covers every screen and table making conditional updates (deleting a test also performed this update and could fail the same way).
+- **Admin: the test builder now has «Test type» and «Lesson»** — the admin only managed course/title/passing score; it now loads the lessons of all courses and receives the same selectors as the instructor: type (lesson exercise, periodic, final), the attached lesson (exercise) and «available after lesson» (periodic). Saving syncs the lesson link like the instructor does: detaches the test from any previous lesson and, for exercises, turns the chosen lesson into a quiz lesson; opening an existing test restores the saved type and lesson.
+- i18n: no new keys (reuses existing qz.kind/qz.lesson/qz.lessonPick/qz.afterLesson ×8 languages). tsc 0; ESLint 0 errors; i18n 0 missing; test-cert-pdf 100%; test-invoice-pdf 100%; production build OK.
+
 ## [v2.131.1] — 2026-10-22
 
 ### Assessments/tests — «Test course», «Test type» and «Lesson» selectable again

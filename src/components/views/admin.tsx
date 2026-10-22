@@ -34,7 +34,7 @@ import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip,
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
-import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion, ShopItem, ShopKind, MyCosmetics, Enrollment } from '@/lib/types'
+import type { Profile, Course, Category, Payment, Coupon, Post, Ticket, Review, Certificate, ActivityLog, Comment, Lesson, Quiz, QuizQuestion, QuizKind, ShopItem, ShopKind, MyCosmetics, Enrollment } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
@@ -1074,17 +1074,21 @@ export function QuizzesAdmin() {
   const [quizzes, setQuizzes] = useState<(Quiz & { course_title?: string; question_count?: number })[] | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [q, setQ] = useState('')
-  const [builder, setBuilder] = useState<null | { id?: string; course_id: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[] }>(null)
+  const [builder, setBuilder] = useState<null | { id?: string; course_id: string | null; title: string; passing_score: number; time_limit: number | null; questions: QuizQuestion[]; kind?: QuizKind; lesson_id?: string | null; after_lesson_id?: string | null }>(null)
   const [busy, setBusy] = useState(false)
+  // aulas de todos os cursos — o admin também define o TIPO do teste e a aula ligada
+  const [allLessons, setAllLessons] = useState<Lesson[]>([])
 
   const load = useCallback(() => {
     Promise.all([
       api.data<Quiz>({ op: 'select', table: 'quizzes', order: { col: 'created_at', ascending: false }, limit: 1000 }),
       api.data<Course>({ op: 'select', table: 'courses', order: { col: 'title' } }),
       api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', order: { col: 'sort_order' }, limit: 5000 }),
-    ]).then(([qz, c, qq]) => {
+      api.data<Lesson>({ op: 'select', table: 'lessons', order: { col: 'sort_order' }, limit: 3000 }),
+    ]).then(([qz, c, qq, ls]) => {
       const cl = (c.data as unknown as Course[]) || []
       const cqq = (qq.data as unknown as QuizQuestion[]) || []
+      setAllLessons((ls.data as unknown as Lesson[]) || [])
       setCourses(cl)
       setQuizzes(((qz.data as unknown as Quiz[]) || []).map((x) => ({ ...x, course_title: cl.find((cc) => cc.id === x.course_id)?.title || '—', question_count: cqq.filter((y) => y.quiz_id === x.id).length })))
     }).catch(() => setQuizzes([]))
@@ -1092,10 +1096,10 @@ export function QuizzesAdmin() {
   useEffect(() => { load() }, [load])
 
   const openBuilder = (quiz?: Quiz & { course_title?: string; question_count?: number }) => {
-    if (quiz) setBuilder({ id: quiz.id, course_id: quiz.course_id, title: quiz.title, passing_score: quiz.passing_score ?? 70, time_limit: quiz.time_limit ?? null, questions: [] })
+    if (quiz) setBuilder({ id: quiz.id, course_id: quiz.course_id, title: quiz.title, passing_score: quiz.passing_score ?? 70, time_limit: quiz.time_limit ?? null, questions: [], kind: quiz.kind || 'exercise', lesson_id: quiz.lesson_id || null, after_lesson_id: quiz.after_lesson_id || null })
     else {
       if (courses.length === 0) { toast.error(t('ad.needCourse')); return }
-      setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [] })
+      setBuilder({ course_id: courses[0].id, title: '', passing_score: 70, time_limit: null, questions: [], kind: 'exercise', lesson_id: null, after_lesson_id: null })
     }
   }
 
@@ -1104,13 +1108,23 @@ export function QuizzesAdmin() {
     setBusy(true)
     try {
       let quizId = builder.id
-      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null }
+      // tipo do teste — exercício liga-se a uma aula (fica como quiz DA aula);
+      // periódico pode ficar bloqueado até concluírem certa aula; final só abre
+      // com o curso completo (sem aula) — mesma regra do formador
+      const kind = builder.kind || 'exercise'
+      const qPayload = { course_id: builder.course_id, title: builder.title, passing_score: Number(builder.passing_score) || 70, time_limit: builder.time_limit ? Number(builder.time_limit) : null, kind, lesson_id: kind === 'exercise' ? (builder.lesson_id || null) : null, after_lesson_id: kind === 'periodic' ? (builder.after_lesson_id || null) : null }
       if (quizId) await api.data({ op: 'update', table: 'quizzes', filters: [{ op: 'eq', col: 'id', val: quizId }], payload: qPayload })
       else {
         const r = await api.data<Quiz>({ op: 'insert', table: 'quizzes', payload: qPayload })
         quizId = (r.data as unknown as Quiz)?.id || undefined
       }
       if (!quizId) throw new Error('quiz id')
+      // sincronizar a ligação à aula — desliga o teste de qualquer aula anterior
+      // e, no exercício, transforma a aula escolhida em aula de quiz
+      await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }], payload: { quiz_id: null } })
+      if (kind === 'exercise' && qPayload.lesson_id) {
+        await api.data({ op: 'update', table: 'lessons', filters: [{ op: 'eq', col: 'id', val: qPayload.lesson_id }], payload: { quiz_id: quizId, lesson_type: 'quiz' } })
+      }
       const existing = await api.data<QuizQuestion>({ op: 'select', table: 'quiz_questions', filters: [{ op: 'eq', col: 'quiz_id', val: quizId }] })
       const oldIds = ((existing.data as unknown as QuizQuestion[]) || []).map((x) => x.id)
       const keep = (builder.questions || []).filter((x) => x.id).map((x) => x.id)
@@ -1179,6 +1193,7 @@ export function QuizzesAdmin() {
           state={builder}
           setState={(s) => setBuilder((prev) => (s ? { ...(prev || { course_id: '' }), ...s } : null))}
           courses={(courses || []).map((c) => ({ id: c.id, title: c.title }))}
+          lessons={allLessons.filter((l) => l.course_id === (builder?.course_id || ''))}
           onSave={saveBuilder}
           t={t}
         />

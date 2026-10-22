@@ -1,3 +1,10 @@
+## [v2.132.0] — 2026-10-22
+
+### Guardar teste reparado · admin ganha tipo de teste e aula
+- **Reparado o erro «Cannot coerce the result to a single JSON object» ao guardar teste** — na rota /api/data, TODA a operação de update terminava com `.select().single()`: quando o update correspondia a 0 linhas (ex.: o passo que desliga a aula anterior de um teste novo ainda sem aula), o PostgREST devolvia o erro PGRST116 e a gravação abortava inteira. O update passou a usar `.maybeSingle()`: 0 linhas devolve `data: null` sem erro (o update aplica-se na mesma), 1 linha devolve a linha, várias linhas continuam a falhar como antes. A correcção é global — vale para todos os ecrãs e tabelas que fazem updates condicionais (apagar teste também fazia este update e podia falhar da mesma forma).
+- **Admin: o construtor de testes passa a ter «Tipo de teste» e «Aula»** — o admin geria só curso/título/nota; agora carrega as aulas de todos os cursos e recebe os mesmos seletores do formador: tipo (exercício da aula, periódico, final), aula ligada (exercício) e «disponível após a aula» (periódico). A gravação sincroniza a ligação à aula como no formador: desliga o teste de qualquer aula anterior e, no exercício, transforma a aula escolhida em aula de quiz; ao abrir um teste existente, o tipo e a aula guardados voltam seleccionados.
+- i18n: sem chaves novas (reusa qz.kind/qz.lesson/qz.lessonPick/qz.afterLesson já existentes ×8 idiomas). tsc 0; ESLint 0 erros; i18n 0 em falta; test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.131.1] — 2026-10-22
 
 ### Avaliações/testes — «Curso do teste», «Tipo de teste» e «Aula» voltam a ser escolhíveis
