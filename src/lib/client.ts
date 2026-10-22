@@ -10,20 +10,26 @@ function captureSession(json: unknown): void {
   if (APP_BUNDLE && typeof s === 'string' && s.length > 10) setAppSession(s)
 }
 
+// v2.133.1: resposta tolerante partilhada — lê o corpo como TEXTO primeiro; se
+// vier HTML/texto puro (ex.: «An error occurred…» do gateway quando a função
+// rebenta ou excede o tempo), mostra esse conteúdo (ou o código HTTP) em vez de
+// rebentar com «Unexpected token 'A' … is not valid JSON».
+async function tolerantJson<T>(r: Response): Promise<T> {
+  const raw = await r.text().catch(() => '')
+  let json: Record<string, unknown>
+  try { json = JSON.parse(raw) as Record<string, unknown> }
+  catch { json = { error: (raw || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180) || `HTTP ${r.status}` } }
+  if (!r.ok) throw new Error((json as { error?: string }).error || `HTTP ${r.status}`)
+  return json as T
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(apiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   })
-  // v2.59: ler o corpo como TEXTO primeiro — se o servidor devolver HTML/texto
-  // puro (ex.: 502/504 do gateway ou handler que rebentou), mostrar o conteúdo
-  // real (ou o código HTTP) em vez de "Resposta inválida" sem pistas
-  const raw = await r.text().catch(() => '')
-  let json: Record<string, unknown>
-  try { json = JSON.parse(raw) as Record<string, unknown> }
-  catch { json = { error: (raw || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180) || `HTTP ${r.status}` } }
-  if (!r.ok) throw new Error((json as { error?: string }).error || `HTTP ${r.status}`)
+  const json = await tolerantJson<Record<string, unknown>>(r)
   captureSession(json)
   return json as T
 }
@@ -102,8 +108,10 @@ export const api = {
     } catch { return { providers: {}, authorize_base: '' } }
   },
   me: async () => {
+    // v2.133.1: parser tolerante — erro do gateway aparece legível, nunca
+    // «Unexpected token …» (o chamador já tem try/catch e mantém a cache)
     const r = await fetch(apiUrl('/api/auth'), { headers: authHeaders() })
-    const j = await r.json() as { profile: ProfileLite | null; session?: string }
+    const j = await tolerantJson<{ profile: ProfileLite | null; session?: string }>(r)
     // v2.27: sessão expirada/renovada — sincroniza o storage da app
     if (APP_BUNDLE) {
       if (typeof j.session === 'string' && j.session.length > 10) setAppSession(j.session)
@@ -112,11 +120,14 @@ export const api = {
     return j
   },
   settings: async () => {
+    // v2.133.1: parser tolerante (mesma razão de me())
     const r = await fetch(apiUrl('/api/settings'), { headers: authHeaders() })
-    return r.json() as Promise<{ settings: Record<string, unknown>; notConfigured?: boolean }>
+    return tolerantJson<{ settings: Record<string, unknown>; notConfigured?: boolean }>(r)
   },
   saveSettings: (settings: Record<string, unknown>) =>
-    fetch(apiUrl('/api/settings'), { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(settings) }).then(async (r) => r.json()),
+    // v2.133.1: parser tolerante — «Guardar» mostra o erro real do servidor
+    // (ex.: valor demasiado grande) em vez de «Unexpected token … is not valid JSON»
+    fetch(apiUrl('/api/settings'), { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(settings) }).then((r) => tolerantJson<{ ok: true }>(r)),
   chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }, lang?: string) =>
     post<{ reply: string; provider?: string }>('/api/chat', { messages, page, lang }),
   /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve texto + motor usado. */

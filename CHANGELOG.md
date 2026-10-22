@@ -1,3 +1,10 @@
+## [v2.133.1] — 2026-10-22
+
+### «Unexpected token … is not valid JSON» fixed · settings saved in one batch
+- **Readable errors instead of JSON parse noise** — saving the site settings (payment methods included) hit a response that was not JSON and the browser surfaced the raw parse error «Unexpected token 'A', "An error o"… is not valid JSON», with no clue about the real problem. Every settings/session call now reads the body as text first and only then tries to parse: a gateway/function failure shows the actual server text (or the HTTP code), and the friendly error path already used by the rest of the API client (v2.59) now also covers `me()`, `settings()` and `saveSettings()`.
+- **Settings save is now one atomic batch** — the PUT /api/settings handler was writing the whole configuration KEY BY KEY (dozens of sequential queries per save). A slow round-trip chain could exhaust the function time budget; when that happened the platform returned a plain-text error — which the client then failed to parse (the very symptom reported). The handler now validates the size limits as before and writes everything in a single upsert: orders of magnitude faster, atomic (all keys saved or none), with an automatic chunked fallback if a huge payload ever needs it. Partial saves of half the configuration are no longer possible.
+- No database or UI changes; the payment methods editor keeps working exactly the same. tsc 0; ESLint 0 errors; i18n 0 missing; test-cert-pdf 100%; test-invoice-pdf 100%; production build OK.
+
 ## [v2.133.0] — 2026-10-22
 
 ### Editing a published course no longer drops it back to pending · complete sitemap

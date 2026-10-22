@@ -147,6 +147,7 @@ export async function PUT(req: NextRequest) {
     // com binários base64). Nenhuma configuração legítima passa de ~600 KB —
     // ficheiros grandes pertencem ao GitHub Releases/Storage, nunca à BD.
     const MAX_VALUE = 600_000
+    const rows: { key: string; value: unknown }[] = []
     for (const [key, value] of Object.entries(body)) {
       // v2.116.1: `installed` é BANDEIRA DO INSTALADOR — o form do admin nunca
       // a escreve (um Guardar com o form vazio chegou a rebentar com ela).
@@ -158,8 +159,26 @@ export async function PUT(req: NextRequest) {
           { status: 413 },
         )
       }
-      await admin.from('site_settings').upsert({ key, value })
+      rows.push({ key, value: value ?? '' })
     }
+    // v2.133.1: UPSERT EM LOTE — antes gravava CHAVE A CHAVE (dezenas de queries
+    // sequenciais por Guardar: num formulário lento podia estourar o tempo da
+    // função e o gateway devolvia texto puro, que o cliente mostrava como
+    // «Unexpected token 'A' … is not valid JSON» em vez do erro real). Uma
+    // única query é atómica (grava tudo ou nada) e centenas de vezes mais
+    // rápida; se o lote único falhar (payload muito grande), reparte em blocos.
+    const upsertRows = async (list: typeof rows): Promise<{ error: { message: string } | null }> => {
+      const r = await admin.from('site_settings').upsert(list)
+      return { error: r.error ? { message: r.error.message } : null }
+    }
+    let result = await upsertRows(rows)
+    if (result.error && rows.length > 1) {
+      for (let i = 0; i < rows.length; i += 25) {
+        result = await upsertRows(rows.slice(i, i + 25))
+        if (result.error) break
+      }
+    }
+    if (result.error) return NextResponse.json({ error: result.error.message }, { status: 500 })
     return NextResponse.json({ ok: true })
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Erro' }, { status: 500 })

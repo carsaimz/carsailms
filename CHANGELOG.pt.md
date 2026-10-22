@@ -1,3 +1,10 @@
+## [v2.133.1] — 2026-10-22
+
+### «Unexpected token … is not valid JSON» reparado · configurações gravadas num único lote
+- **Erros legíveis em vez de ruído de parse** — ao gravar as configurações do site (métodos de pagamento incluídos), chegava uma resposta que não era JSON e o navegador mostrava o erro cru de parse «Unexpected token 'A', "An error o"… is not valid JSON», sem pista nenhuma do problema real. Todas as chamadas de configurações/sessão passam a ler o corpo como TEXTO primeiro e só depois tentar o parse: uma falha do gateway/função mostra o texto real do servidor (ou o código HTTP), e o caminho de erro amigável que o resto do cliente de API já usava desde a v2.59 cobre agora também `me()`, `settings()` e `saveSettings()`.
+- **Gravação das configurações num único lote atómico** — o PUT /api/settings gravava a configuração CHAVE A CHAVE (dezenas de queries sequenciais por cada Guardar). Uma cadeia lenta podia esgotar o tempo da função; quando isso acontecia, a plataforma devolvia um erro em texto puro — que o cliente depois não conseguia interpretar (o sintoma reportado). O handler passa a validar os limites de tamanho como antes e gravar tudo numa única upsert: ordens de grandeza mais rápido, atómico (grava tudo ou nada), com fallback automático em blocos se um payload muito grande o exigir. Gravações parciais (metade da configuração) deixaram de ser possíveis.
+- Sem alterações de base de dados nem de ecrãs; o editor de métodos de pagamento funciona exactamente igual. tsc 0; ESLint 0 erros; i18n 0 em falta; test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.133.0] — 2026-10-22
 
 ### Editar curso publicado deixa de voltar a pendente · sitemap completo
