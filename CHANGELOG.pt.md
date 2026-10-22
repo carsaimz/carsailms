@@ -1,3 +1,10 @@
+## [v2.131.1] — 2026-10-22
+
+### Avaliações/testes — «Curso do teste», «Tipo de teste» e «Aula» voltam a ser escolhíveis
+- **Reparado: os seletores do construtor de testes não abriam** — no diálogo de criação/edição de testes (em Avaliações), os campos «Curso do teste», «Tipo de teste», «Aula» e «Disponível após a aula» mostravam apenas o rótulo e a linha de dica, sem qualquer controlo clicável: os quatro componentes Select estavam sem `SelectTrigger`, o elemento que abre a lista de opções no Radix UI — a lista nunca surgia e nada podia ser escolhido (nem curso, nem tipo, nem aula). Cada campo passou a ter o gatilho visível com a selecção actual e placeholders próprios («Escolhe o curso do teste», «Escolher aula (opcional)», «Logo no início»).
+- Varredura de toda a base de código confirma que nenhum outro Select do projecto ficou sem trigger.
+- i18n: 1 chave nova (`qz.lessonPick`) × 8 idiomas. tsc 0; ESLint 0 erros; i18n 0 em falta; test-cert-pdf 100%; test-invoice-pdf 100%; build de produção OK.
+
 ## [v2.131.0] — 2026-10-22
 
 ### Certificado moderno · responsividade global · higiene de documentação

@@ -1,3 +1,10 @@
+## [v2.131.1] — 2026-10-22
+
+### Assessments/tests — «Test course», «Test type» and «Lesson» selectable again
+- **Fixed: the test builder dropdowns did not open** — in the test creation/editing dialog (under Assessments), the fields «Test course», «Test type», «Lesson» and «Available after lesson» showed only the label and the hint line, with no clickable control: the four Select components were missing `SelectTrigger`, the element that opens the options list in Radix UI — the list never appeared and nothing could be chosen (course, type or lesson). Each field now has the visible trigger with the current selection and its own placeholders («Pick the test course», «Pick a lesson (optional)», «Right away»).
+- A sweep of the whole codebase confirms no other Select in the project is left without a trigger.
+- i18n: 1 new key (`qz.lessonPick`) × 8 languages. tsc 0; ESLint 0 errors; i18n 0 missing; test-cert-pdf 100%; test-invoice-pdf 100%; production build OK.
+
 ## [v2.131.0] — 2026-10-22
 
 ### Certificado moderno · responsividade global · higiene de documentação

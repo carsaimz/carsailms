@@ -1682,7 +1682,10 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
           {courses && courses.length > 0 && (
             <div>
               <Label>{t('qz.course')} *</Label>
+              {/* Radix Select só abre com SelectTrigger — sem ele não há controlo
+                  clicável e o campo fica invisível (só label/dica apareciam) */}
               <Select value={state.course_id || ''} onValueChange={(v) => setState({ ...state, course_id: v, lesson_id: null, after_lesson_id: null })}>
+                <SelectTrigger className="mt-1.5" data-testid="quiz-course-select"><SelectValue placeholder={t('qz.courseNeeded')} /></SelectTrigger>
                 <SelectContent>
                   {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
                 </SelectContent>
@@ -1698,6 +1701,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
               <div>
                 <Label>{t('qz.kind')}</Label>
                 <Select value={state.kind || 'exercise'} onValueChange={(v) => setState({ ...state, kind: v as QuizKind, lesson_id: v === 'exercise' ? (state.lesson_id ?? null) : null, after_lesson_id: v === 'periodic' ? (state.after_lesson_id ?? null) : null })}>
+                  <SelectTrigger className="mt-1.5" data-testid="quiz-kind-select"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="exercise">{t('qz.kindExercise')}</SelectItem>
                     <SelectItem value="periodic">{t('qz.kindPeriodic')}</SelectItem>
@@ -1710,6 +1714,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
                 <div>
                   <Label>{t('qz.lesson')}</Label>
                   <Select value={state.lesson_id || ''} onValueChange={(v) => setState({ ...state, lesson_id: v || null })}>
+                    <SelectTrigger className="mt-1.5" data-testid="quiz-lesson-select"><SelectValue placeholder={t('qz.lessonPick')} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">{t('qz.lessonNone')}</SelectItem>
                       {lessons.map((l) => <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>)}
@@ -1721,6 +1726,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
                 <div>
                   <Label>{t('qz.afterLesson')}</Label>
                   <Select value={state.after_lesson_id || ''} onValueChange={(v) => setState({ ...state, after_lesson_id: v || null })}>
+                    <SelectTrigger className="mt-1.5" data-testid="quiz-after-lesson-select"><SelectValue placeholder={t('qz.afterLessonAny')} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">{t('qz.afterLessonAny')}</SelectItem>
                       {lessons.map((l) => <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>)}

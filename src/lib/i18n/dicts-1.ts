@@ -286,7 +286,7 @@ export const PT: Dict = {
   'av.hint': 'Quizzes e trabalhos dos teus cursos num só lugar.',
   // v2.117 (roadmap): tipos de teste + secção «Avaliações do curso» + janela dos trabalhos + actualizações in-app
   'qz.kind': 'Tipo de teste', 'qz.kindHint': 'Onde o teste aparece para os alunos.', 'qz.kindExercise': 'Exercício da aula', 'qz.kindPeriodic': 'Teste periódico', 'qz.kindFinal': 'Teste final',
-  'qz.lesson': 'Aula', 'qz.lessonNone': 'Sem aula (só nas Avaliações do curso)', 'qz.lessonHint': 'O teste fica associado a esta aula — o tipo da aula passa a «quiz».', 'qz.lessonMissing': 'aula removida',
+  'qz.lesson': 'Aula', 'qz.lessonPick': 'Escolher aula (opcional)', 'qz.lessonNone': 'Sem aula (só nas Avaliações do curso)', 'qz.lessonHint': 'O teste fica associado a esta aula — o tipo da aula passa a «quiz».', 'qz.lessonMissing': 'aula removida',
   'qz.afterLesson': 'Disponível após a aula', 'qz.afterLessonAny': 'Logo no início', 'qz.afterLessonHint': 'O teste desbloqueia quando esta aula for concluída.', 'qz.afterLessonShort': 'após a aula',
   'qz.finalHint': 'Só abre com o curso concluído a 100%.', 'qz.sectionTitle': 'Avaliações do curso',
   // v2.118: curso do teste — privacidade entre formadores
@@ -2642,7 +2642,7 @@ export const EN: Dict = {
   'av.hint': 'Quizzes and assignments from your courses in one place.',
   // v2.117 (roadmap): quiz kinds + «Course assessments» section + assignment window + in-app updates
   'qz.kind': 'Test type', 'qz.kindHint': 'Where the test shows up for students.', 'qz.kindExercise': 'Lesson exercise', 'qz.kindPeriodic': 'Periodic test', 'qz.kindFinal': 'Final test',
-  'qz.lesson': 'Lesson', 'qz.lessonNone': 'No lesson (only in Course assessments)', 'qz.lessonHint': 'The test is attached to this lesson — the lesson type becomes «quiz».', 'qz.lessonMissing': 'lesson removed',
+  'qz.lesson': 'Lesson', 'qz.lessonPick': 'Pick a lesson (optional)', 'qz.lessonNone': 'No lesson (only in Course assessments)', 'qz.lessonHint': 'The test is attached to this lesson — the lesson type becomes «quiz».', 'qz.lessonMissing': 'lesson removed',
   'qz.afterLesson': 'Available after lesson', 'qz.afterLessonAny': 'Right away', 'qz.afterLessonHint': 'The test unlocks once this lesson is completed.', 'qz.afterLessonShort': 'after lesson',
   'qz.finalHint': 'Only opens when the course is 100% complete.', 'qz.sectionTitle': 'Course assessments',
   // v2.118: test course — privacy between instructors
@@ -4979,7 +4979,7 @@ export const ES: Dict = {
   'av.hint': 'Evaluaciones y trabajos de tus cursos en un solo lugar.',
   // v2.117 (roadmap): tipos de prueba + sección «Evaluaciones del curso» + ventana de tareas + actualizaciones en la app
   'qz.kind': 'Tipo de prueba', 'qz.kindHint': 'Dónde aparece la prueba para los alumnos.', 'qz.kindExercise': 'Ejercicio de la lección', 'qz.kindPeriodic': 'Prueba periódica', 'qz.kindFinal': 'Prueba final',
-  'qz.lesson': 'Lección', 'qz.lessonNone': 'Sin lección (solo en Evaluaciones del curso)', 'qz.lessonHint': 'La prueba queda asociada a esta lección — el tipo pasa a «quiz».', 'qz.lessonMissing': 'lección eliminada',
+  'qz.lesson': 'Lección', 'qz.lessonPick': 'Elegir lección (opcional)', 'qz.lessonNone': 'Sin lección (solo en Evaluaciones del curso)', 'qz.lessonHint': 'La prueba queda asociada a esta lección — el tipo pasa a «quiz».', 'qz.lessonMissing': 'lección eliminada',
   'qz.afterLesson': 'Disponible tras la lección', 'qz.afterLessonAny': 'Desde el inicio', 'qz.afterLessonHint': 'La prueba se desbloquea al completar esta lección.', 'qz.afterLessonShort': 'tras la lección',
   'qz.finalHint': 'Solo se abre con el curso completado al 100%.', 'qz.sectionTitle': 'Evaluaciones del curso',
   // v2.118: curso de la prueba — privacidad entre formadores

@@ -290,7 +290,7 @@ export const FR: Dict = {
   'av.hint': "Quiz et devoirs de vos cours en un seul endroit.",
   // v2.117 (roadmap) : types de test + section « Évaluations du cours » + fenêtre des devoirs + mises à jour intégrées
   'qz.kind': 'Type de test', 'qz.kindHint': 'Où le test apparaît pour les élèves.', 'qz.kindExercise': 'Exercice de la leçon', 'qz.kindPeriodic': 'Test périodique', 'qz.kindFinal': 'Test final',
-  'qz.lesson': 'Leçon', 'qz.lessonNone': 'Sans leçon (uniquement dans Évaluations du cours)', 'qz.lessonHint': 'Le test est rattaché à cette leçon — son type devient « quiz ».', 'qz.lessonMissing': 'leçon supprimée',
+  'qz.lesson': 'Leçon', 'qz.lessonPick': 'Choisir une leçon (facultatif)', 'qz.lessonNone': 'Sans leçon (uniquement dans Évaluations du cours)', 'qz.lessonHint': 'Le test est rattaché à cette leçon — son type devient « quiz ».', 'qz.lessonMissing': 'leçon supprimée',
   'qz.afterLesson': 'Disponible après la leçon', 'qz.afterLessonAny': 'Tout de suite', 'qz.afterLessonHint': 'Le test se débloque une fois cette leçon terminée.', 'qz.afterLessonShort': 'après la leçon',
   'qz.finalHint': "S'ouvre uniquement lorsque le cours est terminé à 100 %.", 'qz.sectionTitle': 'Évaluations du cours',
   // v2.118: cours du test — confidentialité entre formateurs
@@ -2685,7 +2685,7 @@ export const DE: Dict = {
   'av.hint': 'Quiz und Aufgaben aus Ihren Kursen an einem Ort.',
   // v2.117 (Roadmap): Testarten + Bereich «Kursbewertungen» + Aufgabenfenster + In-App-Updates
   'qz.kind': 'Testart', 'qz.kindHint': 'Wo der Test für die Schüler erscheint.', 'qz.kindExercise': 'Übung der Lektion', 'qz.kindPeriodic': 'Periodischer Test', 'qz.kindFinal': 'Abschlusstest',
-  'qz.lesson': 'Lektion', 'qz.lessonNone': 'Ohne Lektion (nur in Kursbewertungen)', 'qz.lessonHint': 'Der Test wird an diese Lektion gebunden — der Typ wird «Quiz».', 'qz.lessonMissing': 'Lektion entfernt',
+  'qz.lesson': 'Lektion', 'qz.lessonPick': 'Lektion wählen (optional)', 'qz.lessonNone': 'Ohne Lektion (nur in Kursbewertungen)', 'qz.lessonHint': 'Der Test wird an diese Lektion gebunden — der Typ wird «Quiz».', 'qz.lessonMissing': 'Lektion entfernt',
   'qz.afterLesson': 'Verfügbar nach Lektion', 'qz.afterLessonAny': 'Sofort', 'qz.afterLessonHint': 'Der Test wird freigeschaltet, sobald diese Lektion abgeschlossen ist.', 'qz.afterLessonShort': 'nach Lektion',
   'qz.finalHint': 'Öffnet erst, wenn der Kurs zu 100 % abgeschlossen ist.', 'qz.sectionTitle': 'Kursbewertungen',
   // v2.118: Testkurs — Privatsphäre zwischen Trainern
@@ -5080,7 +5080,7 @@ export const AR: Dict = {
   'av.hint': 'الاختبارات والواجبات من دوراتك في مكان واحد.',
   // v2.117 (خارطة الطريق): أنواع الاختبارات + قسم «تقييمات الدورة» + نافذة الواجبات + التحديثات داخل التطبيق
   'qz.kind': 'نوع الاختبار', 'qz.kindHint': 'أين يظهر الاختبار للطلاب.', 'qz.kindExercise': 'تمرين الدرس', 'qz.kindPeriodic': 'اختبار دوري', 'qz.kindFinal': 'الاختبار النهائي',
-  'qz.lesson': 'الدرس', 'qz.lessonNone': 'بدون درس (في تقييمات الدورة فقط)', 'qz.lessonHint': 'يرتبط الاختبار بهذا الدرس — يصبح نوع الدرس «اختبار».', 'qz.lessonMissing': 'درس محذوف',
+  'qz.lesson': 'الدرس', 'qz.lessonPick': 'اختر درسًا (اختياري)', 'qz.lessonNone': 'بدون درس (في تقييمات الدورة فقط)', 'qz.lessonHint': 'يرتبط الاختبار بهذا الدرس — يصبح نوع الدرس «اختبار».', 'qz.lessonMissing': 'درس محذوف',
   'qz.afterLesson': 'متاح بعد الدرس', 'qz.afterLessonAny': 'من البداية', 'qz.afterLessonHint': 'يُفتح الاختبار بعد إكمال هذا الدرس.', 'qz.afterLessonShort': 'بعد الدرس',
   'qz.finalHint': 'لا يُفتح إلا بعد إكمال الدورة بنسبة 100%.', 'qz.sectionTitle': 'تقييمات الدورة',
   // v2.118: دورة الاختبار — الخصوصية بين المدربين

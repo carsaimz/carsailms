@@ -290,7 +290,7 @@ export const SW: Dict = {
   'av.hint': 'Mitihani na kazi za koja zako katika mahali pamoja.',
   // v2.117 (roadmap): aina za mtihani + sehemu ya «Tathmini za Kozi» + dirisha la kazi + masasisho ndani ya app
   'qz.kind': 'Aina ya mtihani', 'qz.kindHint': 'Mtihani unapoonekana kwa wanafunzi.', 'qz.kindExercise': 'Zoezi la somo', 'qz.kindPeriodic': 'Mtihani wa mara kwa mara', 'qz.kindFinal': 'Mtihani wa mwisho',
-  'qz.lesson': 'Somo', 'qz.lessonNone': 'Bila somo (katika Tathmini za Kozi tu)', 'qz.lessonHint': 'Mtihani unashikamana na somo hili — aina yake inakuwa «quiz».', 'qz.lessonMissing': 'somo limeondolewa',
+  'qz.lesson': 'Somo', 'qz.lessonPick': 'Chagua somo (si lazima)', 'qz.lessonNone': 'Bila somo (katika Tathmini za Kozi tu)', 'qz.lessonHint': 'Mtihani unashikamana na somo hili — aina yake inakuwa «quiz».', 'qz.lessonMissing': 'somo limeondolewa',
   'qz.afterLesson': 'Inapatikana baada ya somo', 'qz.afterLessonAny': 'Mara moja', 'qz.afterLessonHint': 'Mtihani unafunguka somo hili likikamilika.', 'qz.afterLessonShort': 'baada ya somo',
   'qz.finalHint': 'Huftunguliwa tu kozi ikikamilika 100%.', 'qz.sectionTitle': 'Tathmini za Kozi',
   // v2.118: kozi ya jaribio — faragha kati ya wakufunzi
@@ -2685,7 +2685,7 @@ export const ZH: Dict = {
   'av.hint': '您的课程测验和作业都在一个地方。',
   // v2.117 (路线图): 测试类型 + «课程测验»区 + 作业时间窗 + 应用内更新
   'qz.kind': '测试类型', 'qz.kindHint': '测试在学员端显示的位置。', 'qz.kindExercise': '课时练习', 'qz.kindPeriodic': '阶段测试', 'qz.kindFinal': '期末测试',
-  'qz.lesson': '课时', 'qz.lessonNone': '无课时（仅出现在课程测验中）', 'qz.lessonHint': '测试将关联到该课时 — 课时类型会变为「测验」。', 'qz.lessonMissing': '课时已删除',
+  'qz.lesson': '课时', 'qz.lessonPick': '选择课时（可选）', 'qz.lessonNone': '无课时（仅出现在课程测验中）', 'qz.lessonHint': '测试将关联到该课时 — 课时类型会变为「测验」。', 'qz.lessonMissing': '课时已删除',
   'qz.afterLesson': '在该课时后开放', 'qz.afterLessonAny': '立即开放', 'qz.afterLessonHint': '完成该课时后测试解锁。', 'qz.afterLessonShort': '课时后',
   'qz.finalHint': '课程完成 100% 后才会开放。', 'qz.sectionTitle': '课程测验',
   // v2.118: 测验所属课程 — 讲师之间的隐私
