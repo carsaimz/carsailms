@@ -105,8 +105,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entries.push({ url: u, lastModified: now, changeFrequency: 'weekly', priority: 0.6, alternates: alternates(u) })
       }
       // v2.133: tópicos visíveis do fórum → /forum/<id> (o índice /forum já está
-      // nas estáticas; a leitura é pública, só publicar exige sessão)
-      const { data: threads } = await client.from('forum_threads').select('id, created_at').eq('hidden', false).limit(500)
+      // nas estáticas; a leitura é pública, só publicar exige sessão). Regra da
+      // lista: hidden falso OU nulo é visível → .neq(hidden, true), não .eq(false)
+      const { data: threads } = await client.from('forum_threads').select('id, created_at').neq('hidden', true).limit(500)
       for (const th of (threads || []) as { id?: string; created_at?: string | null }[]) {
         if (!th.id) continue
         const u = `${base}/forum/${th.id}`
