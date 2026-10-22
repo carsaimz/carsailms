@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight, Flag,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight, Flag, CircleDollarSign,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -2777,6 +2777,8 @@ export function SettingsAdmin() {
           <TabsTrigger value="discord">{t('dis.title')}</TabsTrigger>
           {/* v2.96: Firebase ganhou ABA PRÓPRIA — estava escondido no fundo da aba Discord e o requisito não o encontrava */}
           <TabsTrigger value="firebase"><Flame className="w-3.5 h-3.5 mr-1" />{t('ad.tabFirebase')}</TabsTrigger>
+          {/* v2.134: Monetização — redes externas de anúncios (site + app) */}
+          <TabsTrigger value="monetize" data-testid="tab-monetize"><CircleDollarSign className="w-3.5 h-3.5 mr-1" />{t('ad.tabMonetize')}</TabsTrigger>
           <TabsTrigger value="security"><ShieldCheck className="w-3.5 h-3.5 mr-1" />{t('mfa.tab')}</TabsTrigger>
         </TabsList>
 
@@ -3229,6 +3231,57 @@ export function SettingsAdmin() {
                 <Input type="password" value={String(form.push_fcm_key || '')} onChange={(e) => upd('push_fcm_key', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" data-testid="set-push-fcm" />
                 <p className="text-xs text-muted-foreground mt-1">{t('set.pushFcmHint')} {t('set.pushFcmLegacyNote')}</p></div>
             </div>
+            <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
+          </div>
+        </TabsContent>
+
+        {/* v2.134: ABA MONETIZAÇÃO — redes externas de anúncios (site + app Android).
+            Regra: anúncios NUNCA aparecem a contas premium (VIP) nem a admin. */}
+        <TabsContent value="monetize" className="mt-4">
+          <div className="space-y-4" data-testid="monetize-settings">
+            <div className="rounded-xl border border-dashed p-4 space-y-3 bg-secondary/20">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CircleDollarSign className="w-4 h-4 text-orange-600 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-sm">{t('ad.monetEnabled')}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.monetDesc')}</p>
+                  </div>
+                </div>
+                <Switch checked={form.ads_networks_enabled === true} onCheckedChange={(v) => upd('ads_networks_enabled', v)} data-testid="ads-networks-enabled" />
+              </div>
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">{t('ad.monetVipNote')}</p>
+            </div>
+
+            <div>
+              <Label>{t('ad.monetHead')}</Label>
+              <Textarea rows={6} className="font-mono text-xs mt-1.5" dir="ltr" data-testid="ads-network-head-html"
+                value={String(form.ads_network_head_html || '')} onChange={(e) => upd('ads_network_head_html', e.target.value)}
+                placeholder={t('ad.monetHeadPh')} />
+              <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{t('ad.monetHeadHint')}</p>
+            </div>
+
+            <div>
+              <Label>{t('ad.monetAdsTxt')}</Label>
+              <Textarea rows={4} className="font-mono text-xs mt-1.5" dir="ltr" data-testid="ads-ads-txt"
+                value={String(form.ads_ads_txt || '')} onChange={(e) => upd('ads_ads_txt', e.target.value)}
+                placeholder={t('ad.monetAdsTxtPh')} />
+              <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{t('ad.monetAdsTxtHint')}</p>
+            </div>
+
+            <div className="border-t pt-4 space-y-3">
+              <p className="text-sm font-semibold flex items-center gap-2"><Smartphone className="w-4 h-4 text-orange-500" /> {t('ad.monetAdmobT')}</p>
+              <p className="text-xs text-muted-foreground">{t('ad.monetAdmobHint')}</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2"><Label>{t('ad.monetAdmobApp')}</Label>
+                  <Input value={String(form.ads_admob_app_id || '')} onChange={(e) => upd('ads_admob_app_id', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="ca-app-pub-3940256099942544~3347511713" data-testid="ads-admob-app-id" /></div>
+                <div><Label>{t('ad.monetAdmobBanner')}</Label>
+                  <Input value={String(form.ads_admob_banner_unit_id || '')} onChange={(e) => upd('ads_admob_banner_unit_id', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="ca-app-pub-3940256099942544/6300978111" data-testid="ads-admob-banner" /></div>
+                <div><Label>{t('ad.monetAdmobInter')}</Label>
+                  <Input value={String(form.ads_admob_interstitial_unit_id || '')} onChange={(e) => upd('ads_admob_interstitial_unit_id', e.target.value)} className="mt-1 font-mono text-xs" dir="ltr" placeholder="ca-app-pub-3940256099942544/1033173712" data-testid="ads-admob-inter" /></div>
+              </div>
+            </div>
+
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
           </div>
         </TabsContent>

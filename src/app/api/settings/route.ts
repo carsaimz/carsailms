@@ -67,6 +67,15 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   // Ordem de resolução: BD → env NEXT_PUBLIC_FIREBASE_* (src/lib/firebase.ts).
   fb_apikey: '', fb_project_id: '', fb_sender_id: '', fb_app_id: '',
   fb_storage_bucket: '', fb_vapid: '',
+  // v2.134: MONETIZAÇÃO — redes externas de anúncios (Monetag, AdSense, AdMob…).
+  // IDs da AdMob são identificadores públicos (entram no APK, não são segredos);
+  // os snippets vão injectados no site e NUNCA aparecem a premium (VIP) nem a admin.
+  ads_networks_enabled: false,
+  ads_network_head_html: '',
+  ads_ads_txt: '',
+  ads_admob_app_id: '',
+  ads_admob_banner_unit_id: '',
+  ads_admob_interstitial_unit_id: '',
 }
 
 async function isAdminUser() {

@@ -310,6 +310,8 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   const { cosmetics, profile } = useApp()
   // v2.60: VIP nunca vê anúncios — para qualquer local e qualquer formato
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
+  // v2.134 (regra): admin também nunca vê anúncios internos nem de redes externas
+  const isAdmin = profile?.role === 'admin'
   const [ad, setAd] = useState<Ad | null>(null)
   const [interOpen, setInterOpen] = useState(false)
   const [repOpen, setRepOpen] = useState(false)
@@ -360,7 +362,8 @@ export function AdSlot({ placement, className, label = true, testid, category = 
     // v2.60: VIP não busca anúncios (o guard de render abaixo esconde tudo)
     // v2.64 (S-1): espera o geo (país) para o filtro de segmentação valer à
     // primeira; um anúncio segmentado por idioma/país não desperdiça impressão
-    if (isVip || !geoReady) return
+    // v2.134: admin também não busca
+    if (isVip || isAdmin || !geoReady) return
     let alive = true
     api.data<Ad[]>({ op: 'select', table: 'ads', filters: [{ op: 'eq', col: 'placement', val: placement }], limit: 20 })
       .then((r) => {
@@ -386,17 +389,17 @@ export function AdSlot({ placement, className, label = true, testid, category = 
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [placement, isVip, geoReady, country, lang, category])
+  }, [placement, isVip, isAdmin, geoReady, country, lang, category])
 
   // impressão: banner/native contam ao montar; interstitial conta ao ABRIR
   useEffect(() => {
-    if (!ad || isVip || format === 'interstitial') return
+    if (!ad || isVip || isAdmin || format === 'interstitial') return
     const key = `${ad.id}:${variant}`
     if (shownFor.current === key) return
     shownFor.current = key
     trackAd('ad_impression', ad.id, variant)
     countDailyCap(ad) // v2.65 (T-4): conta para o limite diário de banner/nativo
-  }, [ad, format, isVip, variant])
+  }, [ad, format, isVip, isAdmin, variant])
 
   // v2.60: interstitial — no máximo 1× por sessão por local; abre após ~2.5 s
   // v2.64 (S-2): LIMITE DE FREQUÊNCIA — máximo frequency_cap por utilizador/dia
@@ -409,7 +412,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
   // por local» foi substituído pelo pacing + trava de concorrência entre
   // colocações na mesma página.
   useEffect(() => {
-    if (!ad || isVip || format !== 'interstitial') return
+    if (!ad || isVip || isAdmin || format !== 'interstitial') return
     const cap = Math.max(0, Math.round(Number(ad.frequency_cap ?? 0)))
     const dayKey = cap > 0 ? `ad_intst_${ad.id}_${new Date().toISOString().slice(0, 10)}` : ''
     if (dayKey) {
@@ -432,7 +435,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
       trackAd('ad_impression', ad.id, variant)
     }, 2500)
     return () => { clearTimeout(timer); if (interstitialClaim === placement) interstitialClaim = null }
-  }, [ad, format, placement, isVip, variant, profile])
+  }, [ad, format, placement, isVip, isAdmin, variant, profile])
 
   // v2.68 (W-1): tique-taque 1×/s enquanto a intersticial estiver aberta e
   // houver contagem — ao chegar a 0 o fecho fica disponível
@@ -442,7 +445,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
     return () => clearInterval(iv)
   }, [interOpen, closeIn])
 
-  if (!ad || isVip) return null
+  if (!ad || isVip || isAdmin) return null
   const slotId = testid || `ad-${placement}`
   const report = <AdReportLink onReport={() => setRepOpen(true)} />
   const repDlg = <AdReportDialog adId={ad.id} open={repOpen} onClose={() => setRepOpen(false)} />

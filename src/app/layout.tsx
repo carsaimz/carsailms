@@ -5,9 +5,12 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import NativeBridge from "@/components/native-bridge";
 import AnalyticsScripts from "@/components/analytics-scripts";
+import AdsNetworkScripts from "@/components/ads-network-scripts"; // v2.134: redes de monetização (nunca a premium/admin)
 import SwRegister from "@/components/sw-register"; // v2.51: offline shell + push em todas as páginas
 import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { db } from "@/lib/server-db";
+import { headTagsFromHtml } from "@/lib/head-tags";
 
 /** Aplica o tema guardado antes da hidratação (evita flash de tema errado).
  *  v2.80.0: fontes PERSONALIZADAS — se a escolha não for integrada, o nome vem
@@ -80,6 +83,11 @@ export const metadata: Metadata = {
   },
 };
 
+// v2.134: o layout lê site_settings a cada pedido (tags de verificação do
+// admin têm de sair no HTML — crawlers não executam JS). Tudo sob force-dynamic:
+// sem isto, a pré-compilação do build congelaria as tags do head até ao deploy.
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   themeColor: "#ea580c",
   width: "device-width",
@@ -121,11 +129,28 @@ const jsonLdSite = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // v2.134: <meta>/<link> de verificação (Monetag, AdSense, Search Console…)
+  // injectados SERVER-SIDE — a verificação de posse do site é feita por
+  // crawlers que não executam JavaScript, por isso as tags têm de estar no
+  // HTML. Os <script> (GA, Monetag, AdSense) continuam no cliente:
+  // AnalyticsScripts (analytics) + AdsNetworkScripts (monetização, nunca a
+  // premium/VIP nem admin). Falha da BD nunca quebra o site.
+  let adminHeadTags: React.ReactNode[] = [];
+  try {
+    const { data } = await db()
+      .from("site_settings")
+      .select("key,value")
+      .in("key", ["custom_head_html", "ads_network_head_html"]);
+    for (const row of (data || []) as { key: string; value: unknown }[]) {
+      const prefix = row.key === "ads_network_head_html" ? "ads" : "an";
+      adminHeadTags = adminHeadTags.concat(headTagsFromHtml(row.value, prefix));
+    }
+  } catch { /* head do admin é best-effort */ }
   // v2.27: bundle da app nativa — cordova.js (plugins) + ponte nativa
   const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
   // v2.79.0: fontes da tela «Personalizar aparência» — carregadas de uma vez só (display=swap;
@@ -142,6 +167,8 @@ export default function RootLayout({
         <link rel="stylesheet" href={fontsHref} />
         <Script id="ld-org" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
         <Script id="ld-site" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSite) }} />
+        {/* v2.134: meta/link de verificação do admin — servidos no HTML bruto */}
+        {adminHeadTags}
       </head>
       <body className="antialiased bg-background text-foreground min-h-screen">
         <ThemeProvider>
@@ -150,6 +177,8 @@ export default function RootLayout({
           {isAppBundle ? <Script src="cordova.js" strategy="beforeInteractive" /> : null}
           {/* v2.44: scripts de terceiros (GA/Google Tag/Firebase…) definidos pelo admin */}
           <AnalyticsScripts />
+          {/* v2.134: scripts das redes de monetização — nunca a premium (VIP) nem admin */}
+          <AdsNetworkScripts />
           {!isAppBundle ? <SwRegister /> : null}
           <Toaster />
           {/* v2.93: toasts NUNCA cortados por cima — as margens respeitam a

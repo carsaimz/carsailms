@@ -6,7 +6,9 @@
 // Nunca lança: todas as funções engolem erros para não quebrar a operação principal.
 import nodemailer from 'nodemailer'
 import type { Transporter } from 'nodemailer'
+import { after } from 'next/server'
 import { getAdminClient } from '@/lib/server-db'
+import { sendPushAll } from '@/lib/push-send'
 import { discordFromDataEvent } from '@/lib/discord'
 import { MAIL, mailFill, normalizeMailLang, type MailLang, type MailStrings } from '@/lib/mail-strings'
 
@@ -605,6 +607,93 @@ function emailThrottle(key: string, windowMs: number): boolean {
   return true
 }
 
+// ── v2.134: entrega MULTICANAL das notificações internas (in-app + push + e-mail) ──
+// Regra: «notificações importantes devem ser enviadas in-app, push e email
+// simultaneamente». O sino (in-app) continua na hora; push e e-mail correm em
+// SEGUNDO PLANO (after()) para nunca atrasar a resposta do pedido — se after()
+// não estiver disponível (sem contexto de request), corre logo.
+// O e-mail reserva-se para o que é transaccional/milestone; eventos de ALTA
+// frequência (comentários, avaliações, quizzes, distintivos, submissões)
+// ficam só com in-app + push — evita caixas de entrada inundadas.
+const NOTIF_EMAIL_SKIP = new Set(['comments', 'reviews', 'quiz_attempts', 'user_badges'])
+const NOTIF_EMAIL_CAP = 60 // máx. e-mails por evento (fan-outs grandes chegam por push + in-app)
+const NOTIF_PUSH_CAP = 500 // máx. destinatários de push por evento (igual ao envio manual do admin)
+
+/** E-mail ligado/desligado por evento — alta frequência fica só com in-app + push;
+ *  «trabalho avaliado» (milestone do aluno) continua a ter e-mail. */
+function emailOn(tbl: string, o: string): boolean {
+  if (tbl === 'assignment_submissions') return o === 'update'
+  return !NOTIF_EMAIL_SKIP.has(tbl)
+}
+
+type NotifDb = { from: (t: string) => any }
+
+/** E-mails + nomes dos destinatários numa só query (sem N consultas). */
+async function emailsOfUsers(client: NotifDb, ids: string[]): Promise<UserContact[]> {
+  if (!ids.length) return []
+  try {
+    const { data } = await client.from('profiles').select('email, full_name, preferences').in('id', ids).limit(NOTIF_EMAIL_CAP + 10)
+    const out: UserContact[] = []
+    for (const row of (data || []) as Record<string, unknown>[]) {
+      const email = String(row.email || '').trim()
+      if (!email) continue
+      const prefs = (row.preferences && typeof row.preferences === 'object') ? row.preferences as Record<string, unknown> : {}
+      out.push({ email, name: String(row.full_name || ''), lang: normalizeMailLang(prefs.language) })
+    }
+    return out
+  } catch { return [] }
+}
+
+/** E-mail brandido no idioma de cada destinatário (agrupa por idioma). */
+async function emailFanOut(client: NotifDb, note: { title: string; message: string; link?: string | null }, recipients: UserContact[]): Promise<void> {
+  if (!recipients.length) return
+  const cfg = await getSmtpConfig()
+  if (!isSmtpConfigured(cfg)) return
+  const st = await loadSettingsMap()
+  if (st.notifications_email_enabled === 'false') return // interruptor global (igual ao envio manual do admin)
+  const site = String(st.site_name || 'Carsai LMS')
+  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+  const byLang = new Map<MailLang, UserContact[]>()
+  for (const r of recipients) {
+    const l = r.lang
+    if (!byLang.has(l)) byLang.set(l, [])
+    byLang.get(l)!.push(r)
+  }
+  for (const [lang, list] of byLang) {
+    const m = MAIL[lang] || MAIL.pt
+    const esc = note.message.replace(/</g, '&lt;')
+    const url = note.link ? (note.link.startsWith('http') ? note.link : `${base}/#/${String(note.link).replace(/^\/+/, '')}`) : ''
+    const html = brandedEmail(note.title,
+      `${p(`${m.hi}, <strong>${escapeHtml(list[0].name || '')}</strong>`)}` +
+      box(esc) +
+      (url ? btn(url, m.open) : ''),
+      cfg!, site, lang)
+    for (const r of list.slice(0, NOTIF_EMAIL_CAP)) {
+      await sendMail({ to: r.email, subject: `${note.title} — ${site}`, html }).catch(() => undefined)
+    }
+  }
+}
+
+/** Push + e-mail da notificação em segundo plano — nunca bloqueia nem lança. */
+function queueMulti(client: NotifDb, userIds: string[], note: { title: string; message: string; link?: string | null }, email: boolean): void {
+  if (!userIds.length) return
+  const run = async () => {
+    try {
+      await sendPushAll(client as Parameters<typeof sendPushAll>[0], userIds.slice(0, NOTIF_PUSH_CAP), note.title, note.message, note.link || '')
+    } catch { /* push nunca bloqueia */ }
+    if (email) {
+      try {
+        await emailFanOut(client, note, await emailsOfUsers(client, userIds.slice(0, NOTIF_EMAIL_CAP)))
+      } catch { /* e-mail nunca bloqueia */ }
+    }
+  }
+  try {
+    after(() => run())
+  } catch {
+    void run().catch(() => undefined) // sem contexto de request (caso raro) — corre já
+  }
+}
+
 // ── v2.86: notificações internas (sino do painel) para as partes interessadas ──
 // Independente do SMTP e do Discord. O actor nunca se notifica a si próprio.
 // v2.108: throttle por curso para o fan-out «nova aula publicada» (a importação
@@ -620,7 +709,13 @@ async function internalNotifications(table: string, op: string, row: Record<stri
     if (!client) return
     const ins = (payload: Record<string, unknown>) =>
       client.from('notifications').insert({ type: 'info', created_at: new Date().toISOString(), ...payload } as never)
-        .then(() => undefined, () => undefined)
+        .then(() => {
+          // v2.134: entrega multicanal — push (+ e-mail nos eventos importantes)
+          // simultaneamente com o sino; em segundo plano, nunca bloqueia
+          const uid = String(payload.user_id || '')
+          if (uid) queueMulti(client, [uid], { title: String(payload.title || ''), message: String(payload.message || ''), link: (payload.link as string) || null }, emailOn(table, op))
+          return undefined
+        }, () => undefined)
     // v2.108 (regra: «adicione mais notificações — instituições, docência,
     // parcerias, patrocínios, aprendizado, etc.»): fan-out em lotes de 500 +
     // lista de admins — reutilizados pelos novos eventos abaixo.
@@ -632,6 +727,8 @@ async function internalNotifications(table: string, op: string, row: Record<stri
           list.slice(i, i + 500).map((uid2) => ({ user_id: uid2, type: 'info', created_at: now, ...payload })),
         ).then(() => undefined, () => undefined)
       }
+      // v2.134: push + e-mail para os destinatários do fan-out (multicanal)
+      queueMulti(client, list, { title: String(payload.title || ''), message: String(payload.message || ''), link: (payload.link as string) || null }, emailOn(table, op))
     }
     const adminsOf = async (): Promise<string[]> => {
       try {
@@ -791,6 +888,9 @@ async function internalNotifications(table: string, op: string, row: Record<stri
             })) as never,
           ).then(() => undefined, () => undefined)
         }
+        // v2.134: multicanal — push (até 500) + e-mail (primeiros 60, em segundo
+        // plano) para TODOS os utilizadores na aprovação de um curso
+        queueMulti(client, ids, { title: 'Novo curso publicado 🎉', message: pubMsg, link: pubLink }, true)
       } catch { /* notificação pública nunca bloqueia */ }
       return
     }

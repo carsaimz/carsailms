@@ -16,27 +16,7 @@
 //     <script> elements are created (innerHTML does not execute scripts).
 // ═══════════════════════════════════════════════════════════════
 import { useEffect } from 'react'
-
-/** Injects nodes parsed from raw HTML into the document head (scripts execute). */
-function injectHtml(html: string) {
-  const doc = new DOMParser().parseFromString(`<head>${html}</head>`, 'text/html')
-  const head = document.head
-  for (const node of Array.from(doc.head.childNodes)) {
-    if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.COMMENT_NODE) {
-      if (node.textContent?.trim()) continue // texto solto não faz sentido no head
-      continue
-    }
-    if (node.nodeName.toLowerCase() === 'script') {
-      const old = node as HTMLScriptElement
-      const s = document.createElement('script')
-      for (const attr of Array.from(old.attributes)) s.setAttribute(attr.name, attr.value)
-      s.text = old.text
-      head.appendChild(s)
-    } else {
-      try { head.appendChild(document.importNode(node, true)) } catch { /* nó inválido — ignora */ }
-    }
-  }
-}
+import { injectHtml } from '@/lib/inject-head'
 
 export default function AnalyticsScripts() {
   useEffect(() => {

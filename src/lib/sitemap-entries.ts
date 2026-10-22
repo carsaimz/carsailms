@@ -1,11 +1,12 @@
-// Carsai LMS — sitemap.xml (todas as páginas públicas com URLs reais + páginas SSR /c/[slug])
+// Carsai LMS — v2.134: construtor de entradas do sitemap (partilhado pela rota
+// /sitemap.xml). Extraído de src/app/sitemap.ts para a rota poder emitir XML
+// com folha de estilo (leitura organizada no navegador) sem perder nenhuma URL.
 import type { MetadataRoute } from 'next'
 import { getAdminClient } from '@/lib/server-db'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 3600
+export type SitemapEntry = MetadataRoute.Sitemap[number]
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
   const now = new Date()
   // v2.9: hreflang — os 8 idiomas são servidos pela mesma página via ?lang= (client-side)
