@@ -7,7 +7,7 @@ import {
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
-  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight, Flag, CircleDollarSign,
+  Package, Percent, BadgeCheck, Building2, Banknote, User, Bug, KeyRound, Images, Briefcase, ImagePlus, EyeOff, MessageCircleQuestion, QrCode, PackageOpen, CalendarClock, ChevronRight, Flag, CircleDollarSign, Code2, Braces, Hourglass,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -2739,6 +2739,11 @@ export function SettingsAdmin() {
   }
 
   const upd = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
+  // v2.135: listas de monetização avançada (integrações nomeadas + pontos específicos)
+  const adsIntegrations = (Array.isArray(form.ads_integrations) ? form.ads_integrations : []) as { id: string; name?: string; enabled?: boolean; code?: string }[]
+  const adsSlots = (Array.isArray(form.ads_slots) ? form.ads_slots : []) as { id: string; placement?: string; kind?: string; enabled?: boolean; code?: string }[]
+  // v2.135: pontos da página onde <ExternalAdSlot placement="…"/> está montado
+  const EXTERNAL_PLACEMENTS = ['home_top', 'home_bottom', 'courses_top', 'course_top', 'lesson_bottom', 'forum_top'] as const
   // v2.85: URL do endpoint de interacções do Discord (mostrado na secção do bot)
   const siteUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
   // v2.35: push Web (VAPID) — gerar par de chaves sem terminal
@@ -2902,6 +2907,26 @@ export function SettingsAdmin() {
             <div><Label>{t('em.supportEmail')}</Label><Input type="email" value={String(form.support_email || '')} onChange={(e) => upd('support_email', e.target.value)} className="mt-1.5" placeholder="carimosaidempinda@gmail.com" /></div>
             <Button onClick={save} disabled={busy} className="w-full"><SaveIcon /> {t('c.save')}</Button>
             <SmtpTestBox />
+          </CardContent></Card>
+
+          {/* v2.135: e-mails de INATIVIDADE — cron diário (03:20 UTC) */}
+          <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="inactivity-settings">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-sm flex items-center gap-2"><Hourglass className="w-4 h-4 text-orange-500 shrink-0" /> {t('set.inactT')}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">{t('set.inactDesc')}</p>
+              </div>
+              <Switch checked={form.inactivity_enabled === true} onCheckedChange={(v) => upd('inactivity_enabled', v)} data-testid="inactivity-enabled" />
+            </div>
+            <div>
+              <Label>{t('set.inactTh')}</Label>
+              <Input
+                value={(Array.isArray(form.inactivity_thresholds) ? (form.inactivity_thresholds as unknown[]) : []).map(Number).filter(Number.isFinite).join(', ') || '7, 14, 30, 60, 90'}
+                onChange={(e) => upd('inactivity_thresholds', e.target.value.split(/[,\s]+/).map((n) => Number(n)).filter((n) => Number.isFinite(n) && n >= 1 && n <= 3650))}
+                dir="ltr" placeholder="7, 14, 30, 60, 90" className="mt-1.5 max-w-xs" data-testid="inactivity-thresholds" />
+              <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{t('set.inactHint')}</p>
+            </div>
+            <p className="text-[11px] text-muted-foreground">{t('set.inactRun')}</p>
           </CardContent></Card>
         </TabsContent>
 
@@ -3259,6 +3284,69 @@ export function SettingsAdmin() {
                 value={String(form.ads_network_head_html || '')} onChange={(e) => upd('ads_network_head_html', e.target.value)}
                 placeholder={t('ad.monetHeadPh')} />
               <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{t('ad.monetHeadHint')}</p>
+            </div>
+
+            {/* v2.135: mais campos de integração — tags HTML e script JS dedicados */}
+            <div>
+              <Label className="flex items-center gap-2"><Code2 className="w-4 h-4 text-orange-500" /> {t('ad.monetHtml')}</Label>
+              <Textarea rows={4} className="font-mono text-xs mt-1.5" dir="ltr" data-testid="ads-html-tags"
+                value={String(form.ads_html_tags || '')} onChange={(e) => upd('ads_html_tags', e.target.value)}
+                placeholder={'<meta name="monetag" content="…"/>\n<link rel="…” href="…">'} />
+              <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{t('ad.monetHtmlHint')}</p>
+            </div>
+            <div>
+              <Label className="flex items-center gap-2"><Braces className="w-4 h-4 text-orange-500" /> {t('ad.monetJs')}</Label>
+              <Textarea rows={4} className="font-mono text-xs mt-1.5" dir="ltr" data-testid="ads-js-code"
+                value={String(form.ads_js_code || '')} onChange={(e) => upd('ads_js_code', e.target.value)}
+                placeholder={'(function(){ /* SDK da rede */ })();'} />
+              <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{t('ad.monetJsHint')}</p>
+            </div>
+
+            {/* v2.135: integrações nomeadas (Unity Ads, AppLovin MAX, LevelPlay…) */}
+            <div className="border-t pt-4 space-y-3">
+              <p className="text-sm font-semibold flex items-center gap-2"><Braces className="w-4 h-4 text-orange-500" /> {t('ad.monetIntegrT')}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.monetIntegrHint')}</p>
+              {adsIntegrations.map((it, idx) => (
+                <div key={it.id || idx} className="rounded-xl border p-3 space-y-2 bg-secondary/20">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input value={it.name || ''} onChange={(e) => { const arr = [...adsIntegrations]; arr[idx] = { ...it, name: e.target.value }; upd('ads_integrations', arr) }} className="flex-1 min-w-[10rem]" placeholder={t('ad.monetIntegrNamePh')} data-testid={`ads-integr-name-${idx}`} />
+                    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap"><Switch checked={it.enabled !== false} onCheckedChange={(v) => { const arr = [...adsIntegrations]; arr[idx] = { ...it, enabled: v }; upd('ads_integrations', arr) }} /> {t('c.active')}</label>
+                    <Button variant="ghost" size="icon" className="text-rose-600 h-8 w-8 shrink-0" onClick={() => upd('ads_integrations', adsIntegrations.filter((_, i) => i !== idx))} data-testid={`ads-integr-del-${idx}`}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  </div>
+                  <Textarea rows={3} className="font-mono text-xs" dir="ltr" value={it.code || ''} onChange={(e) => { const arr = [...adsIntegrations]; arr[idx] = { ...it, code: e.target.value }; upd('ads_integrations', arr) }} placeholder={t('ad.monetIntegrCode')} data-testid={`ads-integr-code-${idx}`} />
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => upd('ads_integrations', [...adsIntegrations, { id: `int_${Date.now().toString(36)}`, name: '', enabled: true, code: '' }])} data-testid="ads-integr-add"><Plus className="w-4 h-4 mr-1.5" /> {t('ad.monetAddIntegr')}</Button>
+            </div>
+
+            {/* v2.135: anúncios em PONTOS ESPECÍFICOS (não «em qualquer lugar») */}
+            <div className="border-t pt-4 space-y-3">
+              <p className="text-sm font-semibold flex items-center gap-2"><Globe className="w-4 h-4 text-orange-500" /> {t('ad.monetSlotsT')}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{t('ad.monetSlotsHint')}</p>
+              {adsSlots.map((sl, idx) => (
+                <div key={sl.id || idx} className="rounded-xl border p-3 space-y-2 bg-secondary/20">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select value={sl.placement || 'home_top'} onValueChange={(v) => { const arr = [...adsSlots]; arr[idx] = { ...sl, placement: v }; upd('ads_slots', arr) }}>
+                      <SelectTrigger className="flex-1 min-w-[12rem]" data-testid={`ads-slot-place-${idx}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {EXTERNAL_PLACEMENTS.map((p) => <SelectItem key={p} value={p}>{t(`ad.place${p.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()).replace(/^(\w)/, (c) => c.toUpperCase())}`)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select value={String(sl.kind || 'html')} onValueChange={(v) => { const arr = [...adsSlots]; arr[idx] = { ...sl, kind: v }; upd('ads_slots', arr) }}>
+                      <SelectTrigger className="w-[10rem]" data-testid={`ads-slot-kind-${idx}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="html">{t('ad.kindHtml')}</SelectItem>
+                        <SelectItem value="js">{t('ad.kindJs')}</SelectItem>
+                        <SelectItem value="iframe">{t('ad.kindIframe')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap"><Switch checked={sl.enabled !== false} onCheckedChange={(v) => { const arr = [...adsSlots]; arr[idx] = { ...sl, enabled: v }; upd('ads_slots', arr) }} /> {t('c.active')}</label>
+                    <Button variant="ghost" size="icon" className="text-rose-600 h-8 w-8 shrink-0" onClick={() => upd('ads_slots', adsSlots.filter((_, i) => i !== idx))} data-testid={`ads-slot-del-${idx}`}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  </div>
+                  <Textarea rows={3} className="font-mono text-xs" dir="ltr" value={sl.code || ''} onChange={(e) => { const arr = [...adsSlots]; arr[idx] = { ...sl, code: e.target.value }; upd('ads_slots', arr) }} placeholder={t('ad.monetSlotCode')} data-testid={`ads-slot-code-${idx}`} />
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => upd('ads_slots', [...adsSlots, { id: `slot_${Date.now().toString(36)}`, placement: 'home_top', kind: 'html', enabled: true, code: '' }])} data-testid="ads-slot-add"><Plus className="w-4 h-4 mr-1.5" /> {t('ad.monetAddSlot')}</Button>
             </div>
 
             <div>

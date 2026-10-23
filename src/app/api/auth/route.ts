@@ -1,8 +1,8 @@
 // Carsai LMS — API de autenticação (login, registo, sessão, logout, recuperação de palavra-passe)
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
-import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
+import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY, type SessionUser } from '@/lib/server-db'
 import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions, sessionFromRequest, isAppRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
@@ -390,6 +390,28 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ error: 'Acção desconhecida' }, { status: 400 })
 }
 
+/**
+ * v2.135: heartbeat de INATIVIDADE — grava preferences.last_seen_at (throttle
+ * 60 min por sessão, corre em segundo plano via after(); nunca atrasa a
+ * resposta). Quando a conta volta a ter actividade, limpa os avisos de
+ * inatividade já enviados (preferences.inactivity_notified) para que o cron
+ * volte a avisar na PRÓXIMA janela de inatividade (7/14/30… dias).
+ */
+function touchLastSeenInBackground(user: SessionUser): void {
+  if (!user?.id) return
+  after(async () => {
+    try {
+      const prefs = { ...((user.profile?.preferences && typeof user.profile.preferences === 'object') ? user.profile.preferences as Record<string, unknown> : {}) }
+      const last = typeof prefs.last_seen_at === 'string' ? Date.parse(prefs.last_seen_at) : 0
+      const notified = (prefs.inactivity_notified && typeof prefs.inactivity_notified === 'object') ? prefs.inactivity_notified as Record<string, string> : null
+      if (Date.now() - (last || 0) < 60 * 60_000 && !notified) return // throttle 1 h (sem avisos a limpar)
+      prefs.last_seen_at = new Date().toISOString()
+      if (notified) delete prefs.inactivity_notified // voltou — cron recomeça a contar do zero
+      await db().from('profiles').update({ preferences: prefs }).eq('id', user.id)
+    } catch { /* heartbeat é best-effort */ }
+  })
+}
+
 export async function GET(req: NextRequest) {
   // ── v2.20: provedores OAuth activados no Supabase (para os botões da autenticação) ──
   // v2.95: devolve TODOS os providers que o Supabase reporta como activos
@@ -438,11 +460,13 @@ export async function GET(req: NextRequest) {
         await setSessionCookie(refPayload)
         user = await verifySupabaseToken(data.session.access_token)
         if (user && isAppRequest(req)) {
+          touchLastSeenInBackground(user)
           return NextResponse.json({ profile: user.profile, session: encodeSession(refPayload) })
         }
       }
     } catch { /* expirado */ }
   }
   if (!user) return NextResponse.json({ profile: null })
+  touchLastSeenInBackground(user)
   return NextResponse.json({ profile: user.profile })
 }

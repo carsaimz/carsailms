@@ -76,6 +76,24 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   ads_admob_app_id: '',
   ads_admob_banner_unit_id: '',
   ads_admob_interstitial_unit_id: '',
+  // v2.135: MONETIZAÇÃO AVANÇADA — mais campos de integração e anúncios em
+  // PONTOS ESPECÍFICOS (em vez do padrão da rede que injeta em qualquer lugar).
+  // Todas as chaves são código/cfg público de renderização (nunca segredos).
+  // ads_html_tags: tags HTML extra (meta/link/…), servidas pelo SERVIDOR no head.
+  // ads_js_code: script JS de anúncios executado no cliente (nunca VIP/admin).
+  // ads_integrations: lista de integrações nomeadas (Unity Ads, LevelPlay…) —
+  //   [{ id, name, enabled, code }], code executado no cliente quando activa.
+  // ads_slots: anúncios em pontos concretos do site —
+  //   [{ id, placement, kind: 'html'|'js'|'iframe', enabled, code }] renderizados
+  //   pelo componente ExternalAdSlot no ponto certo (home, cursos, aula, fórum…).
+  ads_html_tags: '',
+  ads_js_code: '',
+  ads_integrations: [],
+  ads_slots: [],
+  // v2.135: E-MAILS DE INATIVIDADE — cron diário avisa contas sem actividade
+  // (heartbeat em /api/auth grava preferences.last_seen_at). Padrão 7/14/30/60/90.
+  inactivity_enabled: false,
+  inactivity_thresholds: [7, 14, 30, 60, 90],
 }
 
 async function isAdminUser() {

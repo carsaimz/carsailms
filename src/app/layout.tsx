@@ -140,13 +140,17 @@ export default async function RootLayout({
   // pedido-a-pedido no site; no bundle nativo o salto permite o export estático.
   if (process.env.NEXT_PUBLIC_APP_BUNDLE !== "1") await connection();
   let adminHeadTags: React.ReactNode[] = [];
+  // v2.135: ads_html_tags entra na mesma lista — tags HTML de monetização
+  // adicionais do admin também são servidas no HTML bruto (crawlers incluem
+  // as de verificação); os <script> de TODOS estes snippets continuam a ser
+  // executados no cliente por AdsNetworkScripts (nunca a premium/admin).
   try {
     const { data } = await db()
       .from("site_settings")
       .select("key,value")
-      .in("key", ["custom_head_html", "ads_network_head_html"]);
+      .in("key", ["custom_head_html", "ads_network_head_html", "ads_html_tags"]);
     for (const row of (data || []) as { key: string; value: unknown }[]) {
-      const prefix = row.key === "ads_network_head_html" ? "ads" : "an";
+      const prefix = row.key === "ads_network_head_html" ? "ads" : row.key === "ads_html_tags" ? "ah" : "an";
       adminHeadTags = adminHeadTags.concat(headTagsFromHtml(row.value, prefix));
     }
   } catch { /* head do admin é best-effort */ }

@@ -32,6 +32,7 @@ import { apiUrl, authHeaders, isAndroidApp } from '@/lib/app-shell'
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
 import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
+import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import { MentionText } from '@/components/views/social'
 // v2.91: denúncia de dúvidas do Q&A (ReportDialog partilhado com o fórum)
 import { ReportDialog } from '@/components/views/forum'
@@ -1256,6 +1257,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           {lesson.description && lesson.lesson_type !== 'text' && lesson.lesson_type !== 'assignment' && (
             <RichContent html={lesson.description} className="text-sm text-muted-foreground" />
           )}
+
+          {/* v2.135: rede externa — fundo do conteúdo da aula (nunca a premium/admin) */}
+          <ExternalAdSlot placement="lesson_bottom" />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button variant="outline" disabled={idx <= 0} onClick={() => { setCurrentId(data.lessons[idx - 1].id); setCourseQuizOpen(null) }}>

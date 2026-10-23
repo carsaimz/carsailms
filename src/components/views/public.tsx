@@ -33,6 +33,7 @@ import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } fro
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, ProfileLink, TagChip, VerifiedBadge, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
+import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 
 type CourseFull = Course & {
@@ -340,6 +341,8 @@ export function HomePage() {
 
       {/* v2.18: anúncio após o hero (quando existir) */}
       <div className="max-w-7xl mx-auto px-4"><AdSlot placement="home_top" className="mt-8" /></div>
+      {/* v2.135: anúncio de REDE EXTERNA num ponto específico (nunca a premium/admin) */}
+      <div className="max-w-7xl mx-auto px-4"><ExternalAdSlot placement="home_top" /></div>
 
       {/* Estatísticas */}
       <section className="border-y bg-muted/40">
@@ -526,6 +529,8 @@ export function HomePage() {
       </section>
       {/* v2.18: anúncio no fundo da home (quando existir) */}
       <div className="max-w-7xl mx-auto px-4 pb-10"><AdSlot placement="home_bottom" /></div>
+      {/* v2.135: rede externa — fundo da home */}
+      <div className="max-w-7xl mx-auto px-4 pb-10"><ExternalAdSlot placement="home_bottom" /></div>
       {/* v2.38: slider de patrocinadores antes do rodapé */}
       <SponsorsStrip />
     </div>
@@ -605,6 +610,8 @@ export function CoursesPage() {
 
       {/* v2.18: anúncio no topo do catálogo (quando existir) — v2.66: segmentado pela categoria do filtro */}
       <AdSlot placement="courses_top" className="mt-6" category={activeCatName} />
+      {/* v2.135: rede externa — topo do catálogo de cursos */}
+      <ExternalAdSlot placement="courses_top" className="mt-6" />
 
       {/* Filtros */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
@@ -792,6 +799,8 @@ export function CourseDetailPage({ id }: { id: string }) {
       {/* v2.40: grid-cols-1 explícito (minmax(0,1fr)) + min-w-0 nas colunas —
           sem isto, a trilha implícita do grid cresce até ao min-content do
           currículo (badge + duração + título) e a página transborda no telemóvel */}
+      {/* v2.135: rede externa — topo do detalhe do curso (antes da imagem) */}
+      <ExternalAdSlot placement="course_top" />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8 min-w-0">
           {/* v2.29: imagem inteira sobre fundo desfocado — já não é cortada */}

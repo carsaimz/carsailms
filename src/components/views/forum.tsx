@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
+import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -198,6 +199,8 @@ export function ForumPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 px-3 py-2 sm:px-6" data-testid="forum-page">
+      {/* v2.135: rede externa — topo do fórum (nunca a premium/admin) */}
+      <ExternalAdSlot placement="forum_top" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" /> {t('forum.title')}</h1>
