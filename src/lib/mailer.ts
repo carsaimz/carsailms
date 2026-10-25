@@ -628,7 +628,11 @@ function emailOn(tbl: string, o: string): boolean {
 
 type NotifDb = { from: (t: string) => any }
 
-/** E-mails + nomes dos destinatários numa só query (sem N consultas). */
+/** E-mails + nomes dos destinatários numa só query (sem N consultas).
+ *  v2.136 (AE — roadmap): quem desligou «E-mail de notificações» nas
+ *  Configurações (preferences.email_off) fica fora dos fan-outs de
+ *  notificação — e-mails transaccionais (recuperar palavra-passe,
+ *  boas-vindas) continuam sempre. */
 async function emailsOfUsers(client: NotifDb, ids: string[]): Promise<UserContact[]> {
   if (!ids.length) return []
   try {
@@ -638,6 +642,7 @@ async function emailsOfUsers(client: NotifDb, ids: string[]): Promise<UserContac
       const email = String(row.email || '').trim()
       if (!email) continue
       const prefs = (row.preferences && typeof row.preferences === 'object') ? row.preferences as Record<string, unknown> : {}
+      if (Boolean(prefs.email_off)) continue // preferência do utilizador (AE)
       out.push({ email, name: String(row.full_name || ''), lang: normalizeMailLang(prefs.language) })
     }
     return out

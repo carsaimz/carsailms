@@ -170,6 +170,8 @@ export default async function RootLayout({
         <link rel="stylesheet" href={fontsHref} />
         <Script id="ld-org" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
         <Script id="ld-site" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSite) }} />
+        {/* v2.136 (AD): feed RSS do blog descoberto pelos leitores/motores */}
+        <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml" />
         {/* v2.134: meta/link de verificação do admin — servidos no HTML bruto */}
         {adminHeadTags}
       </head>

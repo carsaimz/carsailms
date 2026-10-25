@@ -194,9 +194,12 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  // perfis com e-mail (cap 200 por corrida — cron semanal aguenta)
-  const { data: profiles } = await client.from('profiles').select('id, email, full_name').limit(200)
-  const people = ((profiles || []) as { id: string; email: string; full_name: string }[]).filter((p) => p.email && wantsDigest(String(p.id)))
+  // perfis com e-mail (cap 200 por corrida — cron semanal aguarda)
+  // v2.136 (AE): preferences.email_off (Configurações → Notificações) silencia
+  // também o resumo — é um e-mail de notificação, não transaccional.
+  const { data: profiles } = await client.from('profiles').select('id, email, full_name, preferences').limit(200)
+  const people = ((profiles || []) as { id: string; email: string; full_name: string; preferences?: Record<string, unknown> | null }[])
+    .filter((p) => p.email && !(p.preferences && typeof p.preferences === 'object' && Boolean((p.preferences as Record<string, unknown>).email_off)) && wantsDigest(String(p.id)))
   if (!people.length) return NextResponse.json({ ok: true, recipients: 0, status: 'no_profiles' })
 
   const [asgs, lessons, courses, streaks] = await Promise.all([

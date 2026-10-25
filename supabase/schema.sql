@@ -211,6 +211,11 @@ create table if not exists certificates (
 -- mesmo que o curso seja apagado depois (o dono: certificado sem nome de curso);
 -- em BDs antigas a coluna entra por aqui (idempotente):
 alter table certificates add column if not exists course_title text;
+-- v2.136 (AA — roadmap): SNAPSHOT da NOTA FINAL na emissão — média PONDERADA
+-- pelos tipos de teste do curso (exercise ×1, periodic ×2, final ×3), 0–100.
+-- Gravada quando o certificado é emitido; verificação/PDF/cartão mostram a
+-- snapshot (a nota não «mexe» quando o formador muda os testes depois).
+alter table certificates add column if not exists final_grade numeric;
 
 -- ─── Avaliações ───────────────────────────────────────────────
 create table if not exists reviews (

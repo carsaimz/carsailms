@@ -39,6 +39,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
+import { CertMotifPreview } from '@/components/lms/cert-preview'
 
 export const ADMIN_NAV = [
   { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
@@ -817,6 +818,8 @@ export function CoursesAdmin() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-1.5">{t('cert.motifHelp')}</p>
+                {/* v2.136 (AB): pré-visualização ao vivo — vê-se o motivo antes de imprimir */}
+                <CertMotifPreview motif={edit.certificate_motif} title={edit.title} />
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div><Label>{t('in.coursePrice')}</Label>

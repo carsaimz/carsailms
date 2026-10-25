@@ -50,15 +50,23 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
       ?? '') || null
   try {
     let r = await C.from('certificates')
-      .select('serial, issued_at, user_id, course_id, course_title')
+      .select('serial, issued_at, user_id, course_id, course_title, final_grade')
       .eq('serial', serial)
       .maybeSingle()
+    if (r.error) {
+      r = await C.from('certificates')
+        .select('serial, issued_at, user_id, course_id, course_title')
+        .eq('serial', serial)
+        .maybeSingle()
+    }
     if (r.error) {
       r = await C.from('certificates')
         .select('serial, issued_at, user_id, course_id')
         .eq('serial', serial)
         .maybeSingle()
     }
+    // v2.136 (AA): snapshot da nota gravada na emissão (se a coluna existir)
+    const storedGrade = Number((r.data as unknown as { final_grade?: number | null } | null)?.final_grade)
     const cert = (r.data as unknown as { serial: string; issued_at: string; user_id: string; course_id: string } | null) || null
     if (!cert) {
       // v2.35: certificados de TRILHA (serial CARSP-…) — mesma verificação pública
@@ -116,19 +124,26 @@ export async function fetchVerifyCertificate(serial: string): Promise<CertVerify
       const dur = Number(course.duration || 0)
       if (dur > 0) workload = dur
       if (course.show_grades_on_verify) {
-        try {
-          const qz = await C.from('quizzes').select('id').eq('course_id', cert.course_id)
-          const qids = ((qz.data as unknown as { id: string }[]) || []).map((q) => q.id)
-          if (qids.length) {
-            const at = await C.from('quiz_attempts').select('quiz_id, score').eq('user_id', cert.user_id).in('quiz_id', qids)
-            const best = new Map<string, number>()
-            for (const a of ((at.data as unknown as { quiz_id: string; score: number }[]) || [])) {
-              const s = Number(a.score || 0)
-              if (!best.has(a.quiz_id) || s > (best.get(a.quiz_id) || 0)) best.set(a.quiz_id, s)
+        // v2.136 (AA): a SNAPSHOT ponderada gravada na emissão manda — a média
+        // ao vivo (média simples das melhores tentativas) é só o fallback para
+        // certificados emitidos antes da coluna existir.
+        if (!isNaN(storedGrade) && storedGrade > 0) {
+          final_grade = storedGrade
+        } else {
+          try {
+            const qz = await C.from('quizzes').select('id').eq('course_id', cert.course_id)
+            const qids = ((qz.data as unknown as { id: string }[]) || []).map((q) => q.id)
+            if (qids.length) {
+              const at = await C.from('quiz_attempts').select('quiz_id, score').eq('user_id', cert.user_id).in('quiz_id', qids)
+              const best = new Map<string, number>()
+              for (const a of ((at.data as unknown as { quiz_id: string; score: number }[]) || [])) {
+                const s = Number(a.score || 0)
+                if (!best.has(a.quiz_id) || s > (best.get(a.quiz_id) || 0)) best.set(a.quiz_id, s)
+              }
+              if (best.size) final_grade = Math.round((Array.from(best.values()).reduce((s, v) => s + v, 0) / best.size) * 10) / 10
             }
-            if (best.size) final_grade = Math.round((Array.from(best.values()).reduce((s, v) => s + v, 0) / best.size) * 10) / 10
-          }
-        } catch { /* nota é best-effort — nunca derruba a verificação */ }
+          } catch { /* nota é best-effort — nunca derruba a verificação */ }
+        }
       }
     }
     // v2.100: formador (assinatura) + direção (assinatura/carimbo)

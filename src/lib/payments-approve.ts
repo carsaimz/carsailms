@@ -192,6 +192,42 @@ export async function courseTestRule(userId: string, courseId: string): Promise<
 /** Mensagem única (servidor) — a UI mostra o equivalente traduzido. */
 export const CERT_TEST_RULE_MSG = 'Este curso tem testes: faz TODOS os testes com média acima de 80% (8 valores em 10) para receber o certificado'
 
+// ══════════════════════════════════════════════════════════════
+// v2.136 (AA — roadmap): NOTA FINAL PONDERADA POR TIPO DE TESTE
+// A média simples (courseTestRule) decide a ELEGIBILIDADE; a nota que fica
+// no certificado é PONDERADA: exercício da aula ×1, periódico ×2, final ×3
+// (um «final» pesa tanto como três exercícios — reflecte o peso real de cada
+// avaliação no percurso). Falta de coluna/BD antiga nunca bloqueia a emissão.
+// ══════════════════════════════════════════════════════════════
+export const CERT_GRADE_WEIGHTS: Record<string, number> = { exercise: 1, periodic: 2, final: 3 }
+
+/** Média ponderada das MELHORES tentativas do curso (0–100, 1 decimal).
+ *  Devolve null quando o curso não tem testes (nada a ponderar) ou em erro —
+ *  a emissão do certificado nunca deve falhar por causa da nota. */
+export async function weightedCourseGrade(userId: string, courseId: string): Promise<number | null> {
+  try {
+    const qz = await db().from('quizzes').select('id, kind').eq('course_id', courseId).limit(500)
+    const rows = ((qz.data as unknown as { id: string; kind?: string }[]) || [])
+    if (!rows.length) return null
+    const at = await db().from('quiz_attempts').select('quiz_id, score').eq('user_id', userId).in('quiz_id', rows.map((q) => q.id)).limit(2000)
+    const best: Record<string, number> = {}
+    for (const a of (((at.data as unknown as { quiz_id: string; score: number }[]) || []))) {
+      const s = Number(a.score || 0)
+      if (best[a.quiz_id] === undefined || s > best[a.quiz_id]) best[a.quiz_id] = s
+    }
+    let sum = 0, wsum = 0
+    for (const q of rows) {
+      const s = best[q.id]
+      if (typeof s !== 'number') continue // teste sem tentativa não pontua (regra dos testes já exige todas)
+      const w = CERT_GRADE_WEIGHTS[String(q.kind || 'exercise')] || 1
+      sum += s * w
+      wsum += w
+    }
+    if (!wsum) return null
+    return Math.round((sum / wsum) * 10) / 10
+  } catch { return null }
+}
+
 /** Emite o certificado de um estudante num curso concluído (idempotente). */
 export async function issueCertificate(userId: string, courseId: string): Promise<{ ok: boolean; already?: boolean; serial?: string; error?: string }> {
   const client = db()
@@ -216,6 +252,17 @@ export async function issueCertificate(userId: string, courseId: string): Promis
     ins = await client.from('certificates').insert({ user_id: userId, course_id: courseId, serial } as never)
   }
   if (ins.error) return { ok: false, error: 'Falha ao emitir certificado' }
+  // v2.136 (AA): SNAPSHOT da nota final ponderada (exercise ×1, periodic ×2,
+  // final ×3) na emissão — verificação pública, PDF e cartão mostram sempre a
+  // nota de quando o certificado saiu. best-effort: BD antiga sem a coluna
+  // devolve erro silencioso e a emissão continua.
+  try {
+    const grade = await weightedCourseGrade(userId, courseId)
+    if (grade != null) {
+      const upd = await client.from('certificates').update({ final_grade: grade } as never).eq('serial', serial)
+      if (upd.error) { /* coluna ausente — certificado fica sem nota */ }
+    }
+  } catch { /* nota é best-effort */ }
   // notificação in-app + e-mail/push quando activos
   client.from('notifications').insert({
     user_id: userId,

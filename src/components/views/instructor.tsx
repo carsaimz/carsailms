@@ -35,6 +35,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
+import { CertMotifPreview } from '@/components/lms/cert-preview'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -1327,6 +1328,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground mt-1.5">{t('cert.motifHelp')}</p>
+          {/* v2.136 (AB): pré-visualização ao vivo — vê-se o motivo antes de imprimir */}
+          <CertMotifPreview motif={meta.certificate_motif} title={meta.title} />
         </div>
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm"><Switch checked={!!meta.is_free} onCheckedChange={(v) => setMeta({ ...meta, is_free: v })} /> {t('co.free')}</label>

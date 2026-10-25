@@ -96,6 +96,9 @@ export async function POST(req: NextRequest) {
   for (const p of people) {
     if (sent >= MAX_EMAILS_PER_RUN) break
     const prefs = (p.preferences && typeof p.preferences === 'object') ? { ...p.preferences } as Record<string, unknown> : {}
+    // v2.136 (AE): quem desligou «E-mail de notificações» nas Configurações
+    // também não recebe o reengajamento — a escolha do utilizador manda.
+    if (Boolean(prefs.email_off)) continue
     const lastSeen = typeof prefs.last_seen_at === 'string' && Date.parse(prefs.last_seen_at) > 0 ? Date.parse(prefs.last_seen_at) : Date.parse(p.created_at || '') || 0
     const inactiveDays = Math.floor((now - lastSeen) / DAY)
     const highest = [...thresholds].reverse().find((d) => inactiveDays >= d)

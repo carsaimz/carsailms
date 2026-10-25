@@ -31,6 +31,10 @@
     {
       "path": "/api/cron/inactivity",
       "schedule": "20 3 * * *"
+    },
+    {
+      "path": "/api/cron/release-announce",
+      "schedule": "40 4 * * *"
     }
   ]
 }

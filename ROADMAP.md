@@ -720,10 +720,19 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Current state (v2.129.0)
+## 🔜 Current state (v2.136.0)
 
 > **No open engineering items** — the pending list was swept in v2.129.0: shipped work ticked as done (with the version), the v2.51–2.62 deploy-incident tasks closed (production has been automatic since then, schema repaired, android/desktop builds via the hub) and credential/third-party-dependent ideas parked in the "Future queue" at the end of this file, with no open checkboxes.
+> **Lote AA–AF (v2.136.0)** — autonomous batch: no requests, the platform picked its own next steps — including the certificate grade by quiz-type weight that had been promised since v2.116 and never delivered.
 > **Operational (outside code, once credentials exist)**: real SMTP in Settings → Email (unlocks transactional email, digests and the end-to-end password-recovery test); real payment credentials (Stripe, PayPal, M-Pesa Vodacom, e-Mola) in Settings → Payments; own AI provider in Settings → Chatbot or env `ZAI_BASE_URL`/`ZAI_API_KEY` on Vercel; create the first shop bundle + gift items; test WebCal in Google Calendar.
+
+### 📦 Lote AA–AF — autonomous batch, completed in v2.136.0 ✔️
+- [x] **AA — Certificate final grade weighted by quiz type** (promised since v2.116, delivered now): when a certificate is issued, the weighted average of the BEST attempts is stored on the certificate itself (`certificates.final_grade`, snapshot) — exercise ×1, periodic ×2, final ×3; the public verification, the PDF and the student card show the stored grade (the live simple average remains as fallback for older certificates); courses without quizzes keep no grade
+- [x] **AB — Live certificate-motif preview in the editor**: shared `CertMotifPreview` (double frame, gold dashed ring, corner rosettes, the chosen motif's icon) under the motif Select in BOTH the instructor and the admin course editor — what you see is what gets printed; «Automatic» is flagged when no fixed motif is chosen
+- [x] **AC — New-version announcement (cron)**: daily `/api/cron/release-announce` (04:40 UTC) compares the hub-published release meta against `release_announced_version`; on a new version every active account gets ONE in-app notification + push (VAPID/FCM, push-off preference respected) pointing to /download-app; deliberately no email (light notice, not a transaction); repeats impossible (announced version stored)
+- [x] **AD — Blog RSS feed (`/feed.xml`)**: RSS 2.0 with the latest 50 published posts (title, link, description, pubDate), `application/rss+xml` + 10-min cache; discovered via `<link rel="alternate">` in every page's head; server-only handler (excluded from the app export like the sitemap)
+- [x] **AE — Per-user notification preferences**: Settings (all areas) → Notifications — two switches (notification email / push) stored in `profiles.preferences` (`email_off`/`push_off`) and honoured SERVER-SIDE at every chokepoint: mailer fan-out, `sendPushAll` (web push + FCM), weekly digest and the inactivity cron; the in-app bell stays always on and transactional email (password recovery) is never affected
+- [x] **AF — Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy` (camera/geolocation denied, microphone kept for the bot's STT) on every web route — deliberately WITHOUT a script-src CSP, which would break the monetization script injection (Monetag/AdSense/Unity)
 
 ### 📦 Lote P — completed in v2.61.0 ✔️
 - [x] **Ad stats for partners** — `ad_stats_daily` table + panel card with totals, CTR and a 14-day chart; the admin sees all ads

@@ -16,11 +16,13 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Switch } from '@/components/ui/switch'
 import { AppearanceScreen } from '@/components/appearance-screen'
 import { useTheme, ACCENTS, FONTS, type ThemeMode } from '@/components/theme-provider'
 import { useI18n, LANGS } from '@/lib/i18n'
 import { LangFlag } from '@/components/lms/lang-flag'
 import { useApp } from '@/store/app'
+import { api } from '@/lib/client'
 import { APP_VERSION } from '@/lib/version'
 import { APP_BUNDLE, API_BASE } from '@/lib/app-shell'
 // v2.117: download da actualização DENTRO do app (fallback: web)
@@ -56,6 +58,32 @@ export function SettingsPage({ area }: { area: string }) {
   const { navigate, logout, profile } = useApp()
   // tela completa de temas e fontes (a mesma do botão sol/lua do cabeçalho)
   const [customize, setCustomize] = useState(false)
+
+  // ── v2.136 (AE — roadmap): preferências de NOTIFICAÇÃO do utilizador ──
+  // email_off/push_off vivem em profiles.preferences e são respeitados no
+  // SERVIDOR (mailer fan-out, sendPushAll, digests e cron de inatividade).
+  // O sino in-app continua SEMPRE — só os canais externos são opcionais.
+  const [emailOff, setEmailOff] = useState<boolean>(Boolean((profile?.preferences as Record<string, unknown> | undefined)?.email_off))
+  const [pushOff, setPushOff] = useState<boolean>(Boolean((profile?.preferences as Record<string, unknown> | undefined)?.push_off))
+  const [notifBusy, setNotifBusy] = useState(false)
+  const saveNotifPref = async (key: 'email_off' | 'push_off', value: boolean) => {
+    if (!profile?.id || notifBusy) return
+    setNotifBusy(true)
+    // optimista — reverte se a gravação falhar
+    if (key === 'email_off') setEmailOff(value)
+    else setPushOff(value)
+    try {
+      const prefs = { ...((profile.preferences && typeof profile.preferences === 'object') ? profile.preferences as Record<string, unknown> : {}), [key]: value }
+      await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: profile.id }], payload: { preferences: prefs } })
+      toast.success(t('c.saved'))
+    } catch {
+      if (key === 'email_off') setEmailOff(!value)
+      else setPushOff(!value)
+      toast.error(t('c.error'))
+    } finally {
+      setNotifBusy(false)
+    }
+  }
 
   // ── v2.104: VERIFICAÇÃO DE ATUALIZAÇÕES (SÓ na app — Regra: «funcionalidades
   //    possíveis apenas no APP») — pergunta a última release do GitHub e
@@ -180,6 +208,30 @@ export function SettingsPage({ area }: { area: string }) {
                 {lang === l.code && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}
               </button>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── v2.136 (AE): Notificações — canais externos ligados/desligados ── */}
+      <Card data-testid="settings-notifications">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base"><Bell className="w-4 h-4 text-primary" /> {t('n.notifications')}</CardTitle>
+          <CardDescription>{t('st.notifHint')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border p-3" data-testid="settings-notif-email">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{t('st.notifEmail')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('st.notifEmailHint')}</p>
+            </div>
+            <Switch checked={!emailOff} disabled={notifBusy} onCheckedChange={(v) => void saveNotifPref('email_off', !v)} aria-label={t('st.notifEmail')} />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border p-3" data-testid="settings-notif-push">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{t('st.notifPush')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('st.notifPushHint')}</p>
+            </div>
+            <Switch checked={!pushOff} disabled={notifBusy} onCheckedChange={(v) => void saveNotifPref('push_off', !v)} aria-label={t('st.notifPush')} />
           </div>
         </CardContent>
       </Card>

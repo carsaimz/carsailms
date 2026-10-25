@@ -599,7 +599,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const enrollDone = !!data?.enrollment && (enrollPct >= 100 || !!data.enrollment.is_completed)
   useEffect(() => {
     if (!profile || !enrollDone || !data?.course?.id) return
-    api.view<(Certificate & { course_title?: string })[]>('my_certificates', {})
+    api.view<(Certificate & { course_title?: string; final_grade?: number | null })[]>('my_certificates', {})
       .then((r) => setHasCert(!!(r.data || []).find((c) => c.course_id === data.course.id)))
       .catch(() => setHasCert(false))
   }, [profile, enrollDone, data?.course?.id])
@@ -2358,7 +2358,7 @@ export function CertificatesPage() {
 
   useEffect(() => {
     if (!profile) return
-    api.view<(Certificate & { course_title?: string })[]>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
+    api.view<(Certificate & { course_title?: string; final_grade?: number | null })[]>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
   }, [profile])
 
   // gera QR code (URL de verificação) por certificado
@@ -2401,6 +2401,12 @@ export function CertificatesPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">{t('st.certSerial')}: <span className="font-mono">{c.serial}</span></p>
                   <p className="text-xs text-muted-foreground">{t('st.issuedAt')}: {fmtDate(c.issued_at)}</p>
+                  {/* v2.136 (AA): nota final ponderada gravada na emissão (quando o curso tem testes) */}
+                  {typeof (c as { final_grade?: number | null }).final_grade === 'number' && (c as { final_grade?: number | null }).final_grade! > 0 && (
+                    <p className="text-xs mt-1 inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2 py-0.5 font-semibold" data-testid="cert-grade">
+                      {t('verify.finalGrade')}: {String((c as { final_grade?: number | null }).final_grade).replace('.', ',')}%
+                    </p>
+                  )}
                 </div>
                 {qrMap[c.serial] && (
                   <div className="flex items-center gap-3 rounded-xl border bg-secondary/30 p-3">

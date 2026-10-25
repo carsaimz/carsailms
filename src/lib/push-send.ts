@@ -146,20 +146,34 @@ export async function sendPushFcmV1(client: DbClient, userIds: string[], title: 
 
 /** Fan-out completo de push (VAPID + FCM) — usado pelos lembretes e digest.
  *  v2.97: FCM HTTP v1 (conta de serviço) tem prioridade; a chave legada fica
- *  como fallback para quem ainda a tiver activa. */
+ *  como fallback para quem ainda a tiver activa.
+ *  v2.136 (AE — roadmap): respeita a preferência do utilizador — quem desligou
+ *  «Push» nas Configurações (preferences.push_off) fica fora de TODOS os
+ *  fan-outs (multicanal, digests, lembretes, admin). Notificações in-app e
+ *  e-mails transaccionais nunca são afectados. */
 export async function sendPushAll(client: DbClient, userIds: string[], title: string, body: string, link: string): Promise<{ sent: number; failed: number; status: string }> {
   if (!userIds.length) return { sent: 0, failed: 0, status: 'no_recipients' }
-  const web = await sendPushWeb(client, userIds, title, body, link)
+  // filtro de preferências (AE): push_off → sem push; falha de BD = envia (best-effort)
+  let targets = userIds
+  try {
+    const { data: prs } = await client.from('profiles').select('id, preferences').in('id', userIds)
+    const off = new Set((((prs || []) as Record<string, unknown>[]))
+      .filter((p) => (p.preferences && typeof p.preferences === 'object') ? Boolean((p.preferences as Record<string, unknown>).push_off) : false)
+      .map((p) => String(p.id)))
+    if (off.size) targets = userIds.filter((id) => !off.has(id))
+  } catch { /* sem filtro — push continua como antes */ }
+  if (!targets.length) return { sent: 0, failed: 0, status: 'no_recipients' }
+  const web = await sendPushWeb(client, targets, title, body, link)
   let fcm = { sent: 0, failed: 0 }
   let fcmStatus = 'fcm_not_configured'
-  const v1 = await sendPushFcmV1(client, userIds, title, body, link)
+  const v1 = await sendPushFcmV1(client, targets, title, body, link)
   if (v1.status !== 'fcm_not_configured') {
     fcm = v1
     fcmStatus = v1.status
   } else {
     const fcmKey = await getFcmServerKey(client)
     if (fcmKey) {
-      fcm = await sendPushFcm(client, fcmKey, userIds, title, body, link)
+      fcm = await sendPushFcm(client, fcmKey, targets, title, body, link)
       fcmStatus = 'sent'
     }
   }

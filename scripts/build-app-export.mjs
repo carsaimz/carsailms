@@ -88,6 +88,8 @@ const MOVE_ASIDE = [
   'src/app/sitemap.xml',
   'src/app/sitemap-style.xsl',
   'src/app/ads.txt',
+  // v2.136: feed RSS do blog — handler server-only (force-dynamic), igual ao sitemap
+  'src/app/feed.xml',
   'src/proxy.ts',
   // v2.96.1: o SW do FCM é gerado DINAMICAMENTE no servidor (lê fb_* da BD) —
   // force-dynamic é incompatível com output:export («Failed to collect page data»);

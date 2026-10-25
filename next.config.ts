@@ -16,6 +16,24 @@ const appBundleConfig: NextConfig = {
 
 const webConfig: NextConfig = {
   output: "standalone",
+  // v2.136 (AF — roadmap): cabeçalhos de segurança em TODAS as rotas web.
+  // Deliberadamente SEM Content-Security-Policy com script-src: a injecção de
+  // anúncios (Monetag/AdSense) e integrações (HTML/JS/Unity) do admin precisa
+  // de scripts externos — um CSP restrito quebrava toda a área de monetização.
+  // O microfone fica (self): o STT do CarsaiBot usa-o na própria origem.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+        ],
+      },
+    ];
+  },
   // v2.26: o schema.sql viaja com o bundle serverless — necessário para as acções
   // 'apply_schema' do gestor de BD (/api/admin-db) e do instalador (/api/installer)
   outputFileTracingIncludes: {
