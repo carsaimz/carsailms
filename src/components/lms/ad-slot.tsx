@@ -25,6 +25,7 @@ import { useApp } from '@/store/app'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { adPacingDue, adPacingConsume } from '@/lib/ad-pacing'
+import { hardenRichHtml } from '@/components/lms/shared' // v2.137: tabelas de anúncios HTML contidas (mesma regra das aulas)
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -87,9 +88,9 @@ function AdBody({ ad }: { ad: Ad }) {
     // v2.30: texto criado no Quill (HTML rico) — renderiza formatado; texto
     // simples legado mantém o comportamento anterior
     if (/<(p|div|span|br|h[1-6]|ul|ol|li|strong|em|b|i|u|a|img|blockquote|section)[\s>/]/i.test(ad.content)) {
-      const clean = ad.content.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
-      // v2.113: classe rich-html — herda as contenções de tabelas/imagens/código
-      const rich = <div className="rich-html rich-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: clean }} />
+      // v2.137: hardenRichHtml — tabelas embrulhadas com profundidade segura
+      // (mesma regra das aulas); classe rich-html herda as contenções
+      const rich = <div className="rich-html rich-content text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: hardenRichHtml(ad.content) }} />
       return ad.link_url ? <a href={ad.link_url} target="_blank" rel="noreferrer noopener" className="hover:underline block">{rich}</a> : rich
     }
     const body = <p className="text-sm leading-relaxed whitespace-pre-wrap">{ad.content}</p>

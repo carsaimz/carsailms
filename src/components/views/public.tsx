@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { BrandMark } from '@/components/layout/header-footer'
 import { LogoMarquee, LogoGrid, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
 import { APP_BUNDLE, API_BASE, setAppSession, isWebsite } from '@/lib/app-shell' // v2.27: app nativa; v2.114: isWebsite (CTA só no site)
+import { wasHeadInjection } from '@/lib/inject-head' // v2.137: login recarrega quando já correm scripts de terceiros (VIP/admin nunca herdam anúncios)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -31,7 +32,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
-import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, ProfileLink, TagChip, VerifiedBadge, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, ProfileLink, TagChip, VerifiedBadge, fmtMin, hardenRichHtml, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
@@ -1196,20 +1197,35 @@ export function BlogPage() {
 }
 
 /**
- * v2.60: conteúdo do post com anúncios in-feed — sanitiza como o RichContent,
- * divide em blocos de parágrafos (</p>) e insere um AdSlot após o 2.º e o 5.º
- * bloco (apenas quando existe conteúdo posterior). Texto preservado à letra.
+ * v2.60: conteúdo do post com anúncios in-feed — sanitiza como o RichContent
+ * (hardenRichHtml desde a v2.137), divide em blocos de parágrafos (</p>) e
+ * insere um AdSlot após o 2.º e o 5.º bloco (apenas quando existe conteúdo
+ * posterior). Conteúdo com <table> NÃO é dividido (o corte partia tabelas ao
+ * meio) — renderiza inteiro num único bloco com o mesmo confinamento.
  */
 function PostContentWithAds({ html, className }: { html?: string | null; className?: string }) {
   if (!html) return null
-  const clean = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '')
+  // v2.137: hardenRichHtml (tabelas embrulhadas com profundidade segura);
+  // conteúdo COM tabela deixa de ser cortado ao meio pela divisão de parágrafos
+  // (o corte partia <td><p>…</p>…</table> em fragmentos sem fecho — layout
+  // partido). Com tabela: um único bloco com o mesmo confinamento rich-html.
+  const clean = hardenRichHtml(html)
+  if (/<table/i.test(clean)) {
+    return (
+      <div
+        className={`rich-html prose prose-sm dark:prose-invert max-w-none ${className || ''}`}
+        data-testid="post-content"
+        dangerouslySetInnerHTML={{ __html: clean }}
+      />
+    )
+  }
   const chunks = clean.split(/<\/p>/i)
   return (
     <div className={className} data-testid="post-content">
       {chunks.map((chunk, i) => (
         <React.Fragment key={i}>
           <div
-            className="prose prose-sm dark:prose-invert max-w-none"
+            className="rich-html prose prose-sm dark:prose-invert max-w-none"
             dangerouslySetInnerHTML={{ __html: chunk + (i < chunks.length - 1 ? '</p>' : '') }}
           />
           {(i === 1 || i === 4) && i < chunks.length - 1 && (
@@ -1811,6 +1827,11 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       useApp.setState({ profile: p })
       toast.success(t('au.sessionStarted'))
       navigateToArea(p.role, redirectTarget)
+      // v2.137: anúncios/scripts de terceiros já injectados no estado de
+      // visitante continuavam a correr após o login (SPA, sem recarga) — um VIP
+      // que entrasse via login via ads até fechar o separador. Recarrega: a
+      // página nova re-avalia a audiência do zero com a sessão aberta.
+      if (wasHeadInjection()) { window.location.reload(); return }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('c.error'))
     } finally { setBusy(false) }
@@ -1838,6 +1859,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       useApp.setState({ profile: p })
       toast.success(t('au.sessionStarted'))
       navigateToArea(p.role, redirectTarget)
+      if (wasHeadInjection()) { window.location.reload(); return } // v2.137: ver submit()
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
       // v2.39.3: causas reais em vez de códigos crus

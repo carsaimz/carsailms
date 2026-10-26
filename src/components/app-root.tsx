@@ -11,6 +11,7 @@ import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
 import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.114: registo do token FCM nativo
+import { wasHeadInjection } from '@/lib/inject-head' // v2.137: OAuth recarrega quando já correm scripts de terceiros (VIP/admin nunca herdam anúncios)
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
@@ -520,6 +521,10 @@ function useOAuthCallback() {
           sessionStorage.removeItem('carsai:oauth-redirect')
         } catch { /* ignore */ }
         navigateToArea(res.profile.role, redirect)
+        // v2.137: scripts de terceiros injectados no estado de visitante (OAuth
+        // volta pela MESMA carga da página) — recarrega para re-avaliar a
+        // audiência com a sessão aberta; VIP/admin nunca herdam anúncios.
+        if (wasHeadInjection()) { window.location.reload(); return }
       } catch {
         if (!alive) return
         try { sessionStorage.setItem('carsai:oauth-error', '1') } catch { /* ignore */ }

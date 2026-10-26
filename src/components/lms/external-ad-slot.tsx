@@ -85,5 +85,7 @@ export default function ExternalAdSlot({ placement, className }: { placement: st
   }, [blocked, slot])
 
   if (blocked !== false || !slot) return null
-  return <div ref={ref} data-testid={`external-ad-${placement}`} className={cn('my-5 overflow-hidden', className)} />
+  // v2.137: classe rich-html — o conteúdo html do anúncio herda as contenções
+  // (tabelas/imagens/iframes nunca esticam a página, igual aos anúncios internos)
+  return <div ref={ref} data-testid={`external-ad-${placement}`} className={cn('rich-html my-5 overflow-hidden', className)} />
 }

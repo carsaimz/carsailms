@@ -1118,6 +1118,20 @@ html, body {
 .rich-html ul, .rich-html ol { padding-inline-start: clamp(1.1rem, 5vw, 2.5rem); }
 .rich-html h1, .rich-html h2, .rich-html h3, .rich-html h4, .rich-html p { overflow-wrap: break-word; }
 
+/* ═══ v2.137: TABELAS DE AULAS HTML 100% CONTIDAS (regra: «aulas do tipo HTML
+   quebram a responsividade, principalmente as tabelas») ═══
+   O .table-wrap já rola horizontalmente, mas células que COLAM texto
+   (white-space: nowrap) e larguras mínimas inline (min-width colado do
+   Word/Notion) iam PARA ALÉM do próprio embrulho. No pequeno ecrã o texto
+   quebra, larguras fixas de atributo/style cedem ao max-width e nada força
+   o layout da página. */
+.rich-html .table-wrap { width: 100%; }
+@media (max-width: 640px) {
+  .rich-html td, .rich-html th { white-space: normal !important; word-break: break-word; vertical-align: top; }
+  .rich-html [style*="min-width"] { min-width: 0 !important; }
+  .rich-html table[width], .rich-html table[style*="width"] { width: auto !important; max-width: 100% !important; }
+}
+
 /* ═══ v2.113.0: ANÚNCIOS 100% RESPONSIVOS (JS, GIF, vídeo, imagem, HTML) ═══
    Requisito: «melhore a renderização e responsividade de anúncios
    (principalmente de JavaScript ou GIF, videos e imagens)». Todo o conteúdo

@@ -12,19 +12,19 @@
 // REGRA: anúncios de redes externas NUNCA aparecem a contas premium (VIP)
 // nem a admin — a injecção espera pela sessão e pela loja de cosméticos
 // (vip_until) antes de decidir. Visitantes e contas normais vêem.
+// v2.137: dedupe central no inject-head (revalidação das settings re-disparava
+// o efeito e o mesmo snippet corria 2×).
 // ═══════════════════════════════════════════════════════════════
 import { useEffect } from 'react'
 import { useApp } from '@/store/app'
-import { injectHtml } from '@/lib/inject-head'
+import { injectHtml, injectScriptCode } from '@/lib/inject-head'
 
 /** JS cru (sem tags) → embrulha em <script>; snippet com tags → injecta tal e qual. */
 function injectCode(raw: string): void {
   const code = String(raw || '').trim()
   if (!code) return
   if (/<script/i.test(code)) { injectHtml(code); return }
-  const s = document.createElement('script')
-  s.text = code
-  document.head.appendChild(s)
+  injectScriptCode(code)
 }
 
 export default function AdsNetworkScripts() {
@@ -52,4 +52,19 @@ export default function AdsNetworkScripts() {
   }, [profile, cosmetics, settings, sessionLoaded, settingsLoaded])
 
   return null
+}
+
+// v2.137: regra de audiência partilhada com AnalyticsScripts — exportada para
+// futuros pontos de injecção (mesma espera de sessão+cosméticos, nunca VIP/admin).
+export function adsAudienceAllowed(s: {
+  profile: { role?: string } | null
+  cosmetics: { vip_until?: string | null } | null
+  sessionLoaded: boolean
+  settingsLoaded: boolean
+}): boolean {
+  if (!s.settingsLoaded || !s.sessionLoaded) return false
+  if (s.profile?.role === 'admin') return false
+  if (s.profile && !s.cosmetics) return false
+  if (s.cosmetics?.vip_until && new Date(s.cosmetics.vip_until) > new Date()) return false
+  return true
 }

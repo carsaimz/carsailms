@@ -389,17 +389,41 @@ export function RichEditor({ value, onChange, minHeight = 160, placeholder, vari
   return <QuillEditor value={value} onChange={onChange} minHeight={minHeight} placeholder={placeholder} variant={variant} />
 }
 
+/**
+ * v2.137: prepara HTML de aulas/posts (sanitizado de scripts) para o ecrã —
+ * remove <script> e handlers `on*`, e embrulha CADA <table> num .table-wrap
+ * (scroll horizontal) com RASTREIO DE PROFUNDIDADE: tabelas aninhadas, marcação
+ * malformada (</table> em falta) e <table> dentro de comentários já não geram
+ * divs desenquadradas que partem o layout (o método antigo — regex cega —
+ * fechava </div> a mais e partia a página). Função de STRING pura: mesmo
+ * resultado no servidor e no cliente (sem mismatch de hidratação).
+ */
+export function hardenRichHtml(html: string): string {
+  const base = html
+    .replace(/<!--[\s\S]*?-->/g, '') // comentários primeiro (tabelas condicionais fantasma)
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/ on\w+="[^"]*"/gi, '')
+    .replace(/ on\w+='[^']*'/gi, '')
+  let depth = 0
+  return base.replace(/<\/?table\b[^>]*>/gi, (tag) => {
+    if (/^<\//.test(tag)) {
+      // fecho: só acrescenta </div> se houver embrulho aberto correspondente
+      if (depth > 0) { depth--; return '</table></div>' }
+      return '</table>'
+    }
+    depth++
+    return `<div class="table-wrap">${tag}`
+  })
+}
+
 /** Renderiza conteúdo HTML de aulas/posts (sanitizado de scripts) */
 export function RichContent({ html, className }: { html?: string | null; className?: string }) {
   if (!html) return null
   // v2.71 (Y-1): tabelas no conteúdo (aulas texto/HTML, descrições) não podem
   // esticar a página — cada <table> é embrulhada num .table-wrap com scroll
   // horizontal (CSS em globals.css); imagens/vídeos limitados por .rich-html
-  const clean = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/ on\w+="[^"]*"/gi, '')
-    .replace(/<table(\s|>)/gi, '<div class="table-wrap"><table$1')
-    .replace(/<\/table>/gi, '</table></div>')
+  // v2.137: embalamento à prova de falhas (hardenRichHtml)
+  const clean = hardenRichHtml(html)
   return <div className={`rich-html prose prose-sm dark:prose-invert max-w-none ${className || ''}`} dangerouslySetInnerHTML={{ __html: clean }} />
 }
 
