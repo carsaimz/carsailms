@@ -378,6 +378,7 @@ export const SW: Dict = {
 
   // v2.24 — MFA (hatua ya pili ya kuingia)
   'au.mfaTitle': 'Thibitisho wa hatua mbili', 'au.mfaHint': 'Ingia kodi ya namba sita kutoka kwenye app yako yauthenticator.',
+  'au.mfaRecLabel': 'Msimbo wa kupona', 'au.mfaRecUse': 'Huna simu? Tumia msimbo wa kupona', 'au.mfaRecBack': '← Rudi kwenye msimbo wa app',
   'au.mfaCode': 'Kodi ya Namba 6', 'au.mfaVerify': 'Thibisha kodi', 'au.mfaBadCode': 'Kodi batili — angalia na jaribu tena.',
   // v2.24 — Usalama (2FA)
   'mfa.tab': 'Usalama', 'mfa.title': 'uthenticatia ya vipengele viwili (TOTP)',
@@ -393,6 +394,7 @@ export const SW: Dict = {
   'mfa.network': 'Haikuweza kufikia seva yauthentikesheni — angalia muunganisho na jaribu tena.',
   'mfa.sessionOld': 'Session imeshindwa — tafadhali ingia tena na jaribu tena.',
   'mfa.unavailable': '2FA haipatikani kwenye mradi huu wa Supabase — huduma ya Auth haina njia za MFA. Anzisha upya mradi kwenye dashibodi ya Supabase (Settings → General → Restart project) kisha ujaribu tena; ikiwa itaendelea, wasiliana na usaidizi wa Supabase.',
+  'mfa.recT': 'Misimbo ya kupona', 'mfa.recHint': 'Kila msimbo unafanya kazi MARA moja — tumia usipoweza kupata msimbo kutoka kwenye app yako ya uthibitisho. Hifadhi vizuri: mtu yeyote mwenye msimbo halali anaweza kuingia kwenye akaunti yako.', 'mfa.recGen': 'Tengeneza misimbo', 'mfa.regenerate': 'Tengeneza upya misimbo', 'mfa.recLeft': '{n} kati ya 10 zimebaki.', 'mfa.recOnce': 'Misimbo hii inaonyeshwa mara MOJA tu. Inakili na ihifadhi sasa.', 'mfa.recCopyAll': 'Nakili zote',
   // v2.24 — Chelezo kamili
   'db.backupTitle': 'Upya kamili', 'db.backupBtn': 'Toa nakala ya kuokoa (JSON)',
   'db.backupHint': 'Jedwaa za mtoaji zote kwenye JSON (hadriki 1000 kila jedwaa) — hifadhi mahali salama.',
@@ -1055,6 +1057,7 @@ export const SW: Dict = {
   'st.appearance': 'Mwonekano',
   'st.appearanceHint': 'Hali, mandhari, rangi ya mstari na fonti ya maandishi — inatumika kwenye tovuti yote.',
   'st.account': 'Akaunti',
+  'st.pwdT': 'Badilisha neno la siri', 'st.pwdHint': 'Thibitisha neno lako la siri la sasa na weka jipya — kipindi hiki kitaendelea na mengine yatafungwa.', 'st.pwdCurrent': 'Neno la siri la sasa', 'st.pwdNew': 'Neno jipya la siri', 'st.pwdNew2': 'Rudia neno jipya la siri', 'st.pwdOk': 'Neno la siri limebadilishwa — vipindi vingine vimefungwa.', 'st.pwdShort': 'Neno jipya la siri linahitaji herufi 6 au zaidi.', 'st.pwdMismatch': 'Maneno mapya ya siri hayafanani.', 'st.pwdWrong': 'Neno la siri la sasa si sahihi.', 'st.logoutAll': 'Toka kwenye vifaa vyote', 'st.logoutAllHint': 'Inafunga vipindi kwenye simu, kompyuta na app — ikiwemo hii.', 'st.logoutAllConfirm': 'Kufunga kipindi kwenye VIFAA VYOTE (ikiwemo hii)?', 'st.logoutAllOk': 'Vipindi vyote vimefungwa.', 'st.exportData': 'Hamisha data yangu', 'st.exportDataHint': 'Pakua faili la JSON yenye kila kitu: wasifu, kozi, maendeleo, cheti, malipo na michango.', 'st.exportOk': 'Faili limetengenezwa — angalia folda ya vipakuliwa.', 'st.whatsNew': 'Mpya', 'st.whatsNewHint': 'Kilichobadilika katika toleo za hivi karibuni za jukwaa.', 'st.whatsNewEmpty': 'Hakuna taarifa mpya iliyochapishwa kwa sasa.',
   'st.accountHint': 'Wasifu, arifa na kipindi.',
   'st.languageHint': 'Lugha ya kiolesura — lugha 8 zinapatikana.',
   'st.about': 'Kuhusu',
@@ -2819,6 +2822,7 @@ export const ZH: Dict = {
 
   // v2.24 — MFA（登录第二步）
   'au.mfaTitle': '两步验证', 'au.mfaHint': '输入您身份验证器应用中的6位代码。',
+  'au.mfaRecLabel': '恢复代码', 'au.mfaRecUse': '没有手机？使用恢复代码', 'au.mfaRecBack': '← 返回应用代码',
   'au.mfaCode': '6位代码', 'au.mfaVerify': '验证代码', 'au.mfaBadCode': '无效代码 — 请检查后重试。',
   // v2.24 — 安全（2FA）
   'mfa.tab': '安全', 'mfa.title': '双因素认证 (TOTP)',
@@ -2834,6 +2838,7 @@ export const ZH: Dict = {
   'mfa.network': '无法联系认证服务器 — 检查连接并重试。',
   'mfa.sessionOld': '会话已过期 — 请重新登录并重试。',
   'mfa.unavailable': '该 Supabase 项目无法使用双因素认证（2FA）——Auth 服务缺少 MFA 路由。请在 Supabase 控制台重启项目（Settings → General → Restart project）后重试；若仍然存在，请联系 Supabase 支持。',
+  'mfa.recT': '恢复代码', 'mfa.recHint': '每个代码只能使用一次——当您无法从身份验证器应用获取代码时使用。请妥善保存：任何拥有有效代码的人都可以登录您的账户。', 'mfa.recGen': '生成代码', 'mfa.regenerate': '重新生成代码', 'mfa.recLeft': '10 个代码中还剩 {n} 个可用。', 'mfa.recOnce': '这些代码只显示一次。请立即复制并保存。', 'mfa.recCopyAll': '全部复制',
   // v2.24 — 完整备份
   'db.backupTitle': '完整备份', 'db.backupBtn': '导出备份 (JSON)',
   'db.backupHint': '平台所有表格的JSON格式（每表最多1000条记录）—保存在安全位置。',
@@ -3496,6 +3501,7 @@ export const ZH: Dict = {
   'st.appearance': '外观',
   'st.appearanceHint': '模式、主题、强调色和文本字体 — 适用于整个网站。',
   'st.account': '账户',
+  'st.pwdT': '修改密码', 'st.pwdHint': '确认当前密码并设置新密码——当前会话保持登录，其他会话将被退出。', 'st.pwdCurrent': '当前密码', 'st.pwdNew': '新密码', 'st.pwdNew2': '重复新密码', 'st.pwdOk': '密码已修改——其他会话已退出。', 'st.pwdShort': '新密码至少需要 6 个字符。', 'st.pwdMismatch': '两次输入的新密码不一致。', 'st.pwdWrong': '当前密码不正确。', 'st.logoutAll': '在所有设备上退出登录', 'st.logoutAllHint': '退出手机、电脑和应用上的所有会话——包括当前会话。', 'st.logoutAllConfirm': '在所有设备上退出登录（包括本设备）？', 'st.logoutAllOk': '已在所有设备上退出登录。', 'st.exportData': '导出我的数据', 'st.exportDataHint': '下载包含所有内容的 JSON 文件：个人资料、课程、进度、证书、付款和贡献。', 'st.exportOk': '文件已生成——请查看下载文件夹。', 'st.whatsNew': '新功能', 'st.whatsNewHint': '平台最近版本的变化。', 'st.whatsNewEmpty': '暂无发布的公告。',
   'st.accountHint': '个人资料、通知和会话。',
   'st.languageHint': '界面语言 — 提供 8 种语言。',
   'st.about': '关于',

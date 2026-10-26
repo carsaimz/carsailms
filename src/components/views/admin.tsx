@@ -3390,18 +3390,50 @@ function SaveIcon() {
 }
 
 // ─── v2.24: Segurança — Autenticação em dois factores (TOTP) ──
+// v2.138 (AG): + códigos de recuperação de uso único (XXXX-XXXX) — o servidor
+// guarda apenas o hash sha256 em profiles.preferences.mfa_recovery; os códigos
+// em claro são mostrados UMA vez e servem para entrar sem o telefone.
 function MfaSection() {
   const { t } = useI18n()
   const [enrolled, setEnrolled] = useState<boolean | null>(null)
   const [setup, setSetup] = useState<{ factor_id: string; qr_code: string; secret: string } | null>(null)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  // v2.138 (AG): códigos de recuperação
+  const [recLeft, setRecLeft] = useState<number | null>(null)
+  const [recCodes, setRecCodes] = useState<string[] | null>(null)
+  const [recOpen, setRecOpen] = useState(false)
+  const [recBusy, setRecBusy] = useState(false)
 
   const loadStatus = useCallback(() => {
-    api.auth('mfa_status', {}).then((r) => setEnrolled(!!r.enrolled)).catch(() => setEnrolled(false))
+    api.auth('mfa_status', {}).then((r) => {
+      setEnrolled(!!r.enrolled)
+      setRecLeft(typeof r.recovery_left === 'number' ? r.recovery_left : null)
+    }).catch(() => setEnrolled(false))
   }, [])
 
   useEffect(() => { loadStatus() }, [loadStatus])
+
+  const generateRec = async () => {
+    setRecBusy(true)
+    try {
+      const r = await api.auth('mfa_recovery_generate', {})
+      if (Array.isArray(r.codes) && r.codes.length) {
+        setRecCodes(r.codes)
+        setRecLeft(typeof r.left === 'number' ? r.left : r.codes.length)
+        setRecOpen(true)
+      } else throw new Error(r.error || t('c.error'))
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      if (msg === 'MFA_NO_FACTOR') toast.error(t('mfa.badCode'))
+      else toast.error(msg || t('c.error'))
+    } finally { setRecBusy(false) }
+  }
+
+  const copyAllRec = async () => {
+    if (!recCodes) return
+    try { await navigator.clipboard.writeText(recCodes.join('\n')); toast.success(t('c.copied')) } catch { /* clipboard indisponível */ }
+  }
 
   const startEnroll = async () => {
     setBusy(true)
@@ -3456,6 +3488,7 @@ function MfaSection() {
   const qrSrc = setup?.qr_code || ''
 
   return (
+    <>
     <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="mfa-settings">
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -3472,9 +3505,18 @@ function MfaSection() {
       {enrolled ? (
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">{t('mfa.enforcedNote')}</p>
-          <Button variant="outline" onClick={disable} disabled={busy} data-testid="mfa-disable">
-            <ShieldCheck className="w-4 h-4 mr-2" /> {t('mfa.disable')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={disable} disabled={busy} data-testid="mfa-disable">
+              <ShieldCheck className="w-4 h-4 mr-2" /> {t('mfa.disable')}
+            </Button>
+            {/* v2.138 (AG): gerar/regenerar códigos de recuperação */}
+            <Button variant="outline" onClick={() => void generateRec()} disabled={recBusy} data-testid="mfa-recovery">
+              <KeyRound className="w-4 h-4 mr-2" /> {recCodes ? t('mfa.regenerate') : t('mfa.recGen')}
+            </Button>
+          </div>
+          {recLeft !== null && recLeft > 0 && (
+            <p className="text-xs text-muted-foreground" data-testid="mfa-recovery-left">{t('mfa.recLeft').replace('{n}', String(recLeft))}</p>
+          )}
         </div>
       ) : setup ? (
         <div className="space-y-4" data-testid="mfa-setup">
@@ -3510,6 +3552,38 @@ function MfaSection() {
         </div>
       )}
     </CardContent></Card>
+
+    {/* v2.138 (AG): diálogo dos códigos de recuperação — mostrados UMA vez */}
+    <Dialog open={recOpen} onOpenChange={setRecOpen}>
+      <DialogContent className="sm:max-w-md" data-testid="mfa-recovery-dialog">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><KeyRound className="w-4 h-4 text-orange-500" /> {t('mfa.recT')}</DialogTitle>
+        </DialogHeader>
+        {recCodes ? (
+          <div className="space-y-3">
+            <p className="text-sm text-amber-600 bg-amber-500/10 rounded-lg px-3 py-2">{t('mfa.recOnce')}</p>
+            <div className="grid grid-cols-2 gap-2" data-testid="mfa-recovery-codes">
+              {recCodes.map((c, i) => (
+                <span key={i} className="rounded-lg border bg-secondary/60 px-3 py-2 text-center font-mono text-sm tracking-widest" dir="ltr">{c}</span>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">{t('mfa.recHint')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void copyAllRec()} data-testid="mfa-recovery-copy"><Copy className="w-4 h-4 mr-2" /> {t('mfa.recCopyAll')}</Button>
+              <Button onClick={() => setRecOpen(false)}>{t('c.close')}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t('mfa.recHint')}</p>
+            <Button onClick={() => void generateRec()} disabled={recBusy} data-testid="mfa-recovery-gen">
+              {recBusy ? t('c.loading') : t('mfa.recGen')}
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }
 

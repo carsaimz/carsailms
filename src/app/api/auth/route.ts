@@ -66,6 +66,17 @@ async function mfaErrFrom(r: Response | null): Promise<string> {
   return `MFA_HTTP_${status}${detail ? `: ${detail}` : ''}`
 }
 
+/** v2.138 (AG): quantos códigos de recuperação continuam disponíveis (não usados) */
+async function recoveryCodesLeft(uid: string): Promise<number> {
+  try {
+    const { data } = await db().from('profiles').select('preferences').eq('id', uid).maybeSingle()
+    const prefs = (data as { preferences?: Record<string, unknown> } | null)?.preferences
+    const rec = (prefs && typeof prefs === 'object' ? prefs as Record<string, unknown> : {}).mfa_recovery
+    const list = (rec && typeof rec === 'object' ? rec as { codes?: { used_at?: string | null }[] } : {}).codes || []
+    return list.filter((c) => !c.used_at).length
+  } catch { return 0 }
+}
+
 /** O utilizador tem factores TOTP verificados? (cache 5 min; via service role) */
 async function hasVerifiedMfa(uid: string): Promise<boolean> {
   const hit = mfaFactorCache.get(uid)
@@ -289,7 +300,33 @@ export async function POST(req: NextRequest) {
   if (action === 'mfa_status') {
     const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
     if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-    return NextResponse.json({ enrolled: await hasVerifiedMfa(session.u) })
+    return NextResponse.json({ enrolled: await hasVerifiedMfa(session.u), recovery_left: await recoveryCodesLeft(session.u) })
+  }
+
+  // ── v2.138 (AG): códigos de recuperação do 2FA ──────────────────────
+  // 10 códigos de uso único (XXXX-XXXX) gerados no servidor; só o HASH
+  // sha256 fica em profiles.preferences.mfa_recovery — o código em claro
+  // é mostrado UMA vez na resposta. Servem para entrar quando o telefone
+  // com a aplicação autenticadora não está disponível.
+  if (action === 'mfa_recovery_generate') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    if (!(await hasVerifiedMfa(session.u))) return NextResponse.json({ error: 'MFA_NO_FACTOR' }, { status: 400 })
+    const admin = getAdminClient()
+    if (!admin) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
+    const codes: string[] = []
+    const hashed: { h: string; used_at: string | null }[] = []
+    for (let i = 0; i < 10; i++) {
+      const core = randomBytes(4).toString('hex').toUpperCase() // 8 hex
+      codes.push(`${core.slice(0, 4)}-${core.slice(4)}`)
+      hashed.push({ h: createHash('sha256').update(core).digest('hex'), used_at: null })
+    }
+    const { data: cur } = await admin.from('profiles').select('preferences').eq('id', session.u).maybeSingle()
+    const prefs = (cur as { preferences?: Record<string, unknown> } | null)?.preferences
+    const next = { ...((prefs && typeof prefs === 'object') ? prefs as Record<string, unknown> : {}), mfa_recovery: { generated_at: new Date().toISOString(), codes: hashed } }
+    const { error: upErr } = await admin.from('profiles').update({ preferences: next }).eq('id', session.u)
+    if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 })
+    return NextResponse.json({ codes, left: codes.length })
   }
 
   if (action === 'mfa_enroll') {
@@ -337,7 +374,35 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'MFA_SESSION_EXPIRED' }, { status: 401 })
     }
     const code = String(body.code || '').replace(/\s+/g, '')
-    if (!/^\d{6}$/.test(code)) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 400 })
+    // v2.138 (AG): código de RECUPERAÇÃO (XXXX-XXXX) em vez do TOTP de 6 dígitos —
+    // quando o telefone com a aplicação autenticadora não está disponível.
+    // Formato ≠ 6 dígitos → caminho de recuperação: hash sha256 comparado com
+    // profiles.preferences.mfa_recovery; um código só serve uma vez (used_at).
+    if (!/^\d{6}$/.test(code)) {
+      const core = code.replace(/-/g, '').toUpperCase()
+      if (!/^[A-Z0-9]{8}$/.test(core)) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 400 })
+      const h = createHash('sha256').update(core).digest('hex')
+      const admin = getAdminClient()
+      if (!admin) return NextResponse.json({ error: 'Base de dados não configurada' }, { status: 503 })
+      const { data: prof } = await admin.from('profiles').select('preferences').eq('id', pre.u).maybeSingle()
+      const prefs = (prof as { preferences?: Record<string, unknown> } | null)?.preferences
+      const rec = (prefs && typeof prefs === 'object' ? prefs as Record<string, unknown> : {}).mfa_recovery
+      const list = (rec && typeof rec === 'object' ? rec as { codes?: { h?: string; used_at?: string | null }[] } : {}).codes || []
+      const hit = list.find((c) => c.h === h && !c.used_at)
+      if (!hit) return NextResponse.json({ error: 'MFA_INVALID_CODE' }, { status: 401 })
+      hit.used_at = new Date().toISOString()
+      const nextPrefs = { ...((prefs && typeof prefs === 'object') ? prefs as Record<string, unknown> : {}) }
+      nextPrefs.mfa_recovery = { ...(rec as Record<string, unknown>), codes: list }
+      await admin.from('profiles').update({ preferences: nextPrefs }).eq('id', pre.u)
+      // a pré-sessão AAL1 traz o access_token do 1.º passo (palavra-passe) —
+      // válido no Supabase; basta promovê-la a sessão completa com a2
+      const su = await verifySupabaseToken(pre.t)
+      if (!su) return NextResponse.json({ error: 'MFA_SESSION_EXPIRED' }, { status: 401 })
+      if (!isAppRequest(req)) jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
+      const recPayload = { u: pre.u, t: pre.t, r: pre.r || '', exp: Date.now() + 7 * 86400000, a2: Date.now() }
+      await setSessionCookie(recPayload)
+      return NextResponse.json({ profile: su.profile, recovery_used: true, ...(isAppRequest(req) ? { session: encodeSession(recPayload) } : {}) })
+    }
     let fid = String(body.factor_id || pre.f || '')
     if (!fid) {
       const r = await goTrue(`/admin/mfa/factors?user_id=${encodeURIComponent(pre.u)}`, { method: 'GET', service: true })
@@ -368,6 +433,54 @@ export async function POST(req: NextRequest) {
 
   if (action === 'mfa_cancel') {
     const jar = await cookies()
+    jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── v2.138 (AJ): alterar palavra-passe SEM sair da conta ────────────
+  // Verifica a palavra-passe actual (signInWithPassword — como o reset por
+  // e-mail faz), define a nova via admin API e revoga as OUTRAS sessões
+  // (scope=others) — a sessão actual continua válida.
+  if (action === 'change_password') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    const bearer = await sessionFromRequest()
+    const s = bearer ?? session
+    if (!s?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    const current = String(body.current_password || '')
+    const next = String(body.password || '')
+    if (!current || next.length < 6) return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres' }, { status: 400 })
+    const anon = getAnonClient()
+    if (!anon) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
+    const { data: prof } = await db().from('profiles').select('email').eq('id', s.u).maybeSingle()
+    const email = (prof as { email?: string } | null)?.email
+    if (!email) return NextResponse.json({ error: 'Conta não encontrada' }, { status: 404 })
+    const chk = await anon.auth.signInWithPassword({ email, password: current })
+    if (chk.error) return NextResponse.json({ error: 'WRONG_PASSWORD' }, { status: 401 })
+    const admin = getAdminClient()
+    if (!admin) return NextResponse.json({ error: 'Base de dados não configurada — executa o assistente de instalação (/wizard)' }, { status: 503 })
+    const { error: upErr } = await admin.auth.admin.updateUserById(s.u, { password: next })
+    if (upErr) return NextResponse.json({ error: upErr.message }, { status: 400 })
+    // revoga as restantes sessões (todos os refresh tokens excepto o actual)
+    try { await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY || '', Authorization: `Bearer ${s.t}` }, body: '{}' }) } catch { /* best-effort */ }
+    return NextResponse.json({ ok: true })
+  }
+
+  // ── v2.138 (AI): terminar sessão em TODOS os dispositivos ───────────
+  // POST /auth/v1/logout?scope=global com o token do utilizador revoga TODOS
+  // os refresh tokens da conta: os outros dispositivos falham o refresh no
+  // próximo me() e voltam ao ecrã de login. A sessão actual também sai.
+  if (action === 'logout_everywhere') {
+    const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
+    const bearer = await sessionFromRequest()
+    const s = bearer ?? session
+    if (!s?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    if (SUPABASE_URL) {
+      try {
+        await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=global`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY || '', Authorization: `Bearer ${s.t}` }, body: '{}' })
+      } catch { /* best-effort — o cookie local é limpo na mesma */ }
+    }
+    const jar = await cookies()
+    jar.set(SESSION_COOKIE, '', { path: '/', maxAge: 0 })
     jar.set(MFA_COOKIE, '', { path: '/', maxAge: 0 })
     return NextResponse.json({ ok: true })
   }

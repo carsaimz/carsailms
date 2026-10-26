@@ -374,6 +374,7 @@ export const PT: Dict = {
 
   // v2.24 — MFA (2.º passo do login)
   'au.mfaTitle': 'Verificação em dois passos', 'au.mfaHint': 'Introduz o código de 6 dígitos da tua aplicação autenticadora.',
+  'au.mfaRecLabel': 'Código de recuperação', 'au.mfaRecUse': 'Não tens o telefone? Usar um código de recuperação', 'au.mfaRecBack': '← Voltar ao código da aplicação',
   'au.mfaCode': 'Código de 6 dígitos', 'au.mfaVerify': 'Verificar código', 'au.mfaBadCode': 'Código inválido — verifica e tenta novamente.',
   // v2.24 — Segurança (2FA)
   'mfa.tab': 'Segurança', 'mfa.title': 'Autenticação em dois factores (TOTP)',
@@ -389,6 +390,7 @@ export const PT: Dict = {
   'mfa.network': 'Não foi possível contactar o servidor de autenticação — verifica a ligação e tenta novamente.',
   'mfa.sessionOld': 'Sessão expirada — volta a entrar e tenta de novo.',
   'mfa.unavailable': '2FA indisponível neste projecto Supabase — o serviço Auth não tem as rotas MFA. Reinicia o projecto no painel Supabase (Settings → General → Restart project) e tenta de novo; se persistir, contacta o suporte Supabase.',
+  'mfa.recT': 'Códigos de recuperação', 'mfa.recHint': 'Cada código serve UMA vez — usa-o se não puderes receber o código da aplicação autenticadora. Guarda-os num lugar seguro: quem tiver um código válido entra na tua conta.', 'mfa.recGen': 'Gerar códigos', 'mfa.regenerate': 'Regerar códigos', 'mfa.recLeft': '{n} de 10 códigos ainda disponíveis.', 'mfa.recOnce': 'Estes códigos só são mostrados UMA vez. Copia-os e guarda-os agora.', 'mfa.recCopyAll': 'Copiar todos',
   // v2.24 — Backup completo
   'db.backupTitle': 'Backup completo', 'db.backupBtn': 'Exportar backup (JSON)',
   'db.backupHint': 'Todas as tabelas da plataforma em JSON (até 1000 registos por tabela) — guarda num local seguro.',
@@ -1056,6 +1058,7 @@ export const PT: Dict = {
   'st.appearance': 'Aparência',
   'st.appearanceHint': 'Modo, ambiente, cor de destaque e fonte do texto — aplica-se a todo o site.',
   'st.account': 'Conta',
+  'st.pwdT': 'Alterar palavra-passe', 'st.pwdHint': 'Confirma a palavra-passe actual e define uma nova — a sessão actual continua e as restantes são terminadas.', 'st.pwdCurrent': 'Palavra-passe actual', 'st.pwdNew': 'Nova palavra-passe', 'st.pwdNew2': 'Repetir a nova palavra-passe', 'st.pwdOk': 'Palavra-passe alterada — as outras sessões foram terminadas.', 'st.pwdShort': 'A nova palavra-passe deve ter pelo menos 6 caracteres.', 'st.pwdMismatch': 'As novas palavras-passe não coincidem.', 'st.pwdWrong': 'A palavra-passe actual está incorrecta.', 'st.logoutAll': 'Terminar sessão em todos os dispositivos', 'st.logoutAllHint': 'Revoga as sessões no telefone, computador e app — a própria sessão também sai.', 'st.logoutAllConfirm': 'Terminar a sessão em TODOS os dispositivos (incluindo este)?', 'st.logoutAllOk': 'Sessões terminadas em todos os dispositivos.', 'st.exportData': 'Exportar os meus dados', 'st.exportDataHint': 'Descarrega um ficheiro JSON com tudo: perfil, cursos, progresso, certificados, pagamentos e contribuições.', 'st.exportOk': 'Ficheiro gerado — verifica a pasta de descargas.', 'st.whatsNew': 'Novidades', 'st.whatsNewHint': 'O que mudou nas últimas versões da plataforma.', 'st.whatsNewEmpty': 'Sem novidades publicadas por agora.',
   'st.accountHint': 'Perfil, notificações e sessão.',
   'st.languageHint': 'Idioma da interface — 8 línguas disponíveis.',
   'st.about': 'Sobre',
@@ -2776,6 +2779,7 @@ export const EN: Dict = {
 
   // v2.24 — MFA (login second step)
   'au.mfaTitle': 'Two-step verification', 'au.mfaHint': 'Enter the 6-digit code from your authenticator app.',
+  'au.mfaRecLabel': 'Recovery code', 'au.mfaRecUse': 'No phone? Use a recovery code', 'au.mfaRecBack': '← Back to the app code',
   'au.mfaCode': '6-digit code', 'au.mfaVerify': 'Verify code', 'au.mfaBadCode': 'Invalid code — check it and try again.',
   // v2.24 — Security (2FA)
   'mfa.tab': 'Security', 'mfa.title': 'Two-factor authentication (TOTP)',
@@ -2791,6 +2795,7 @@ export const EN: Dict = {
   'mfa.network': 'Could not reach the authentication server — check your connection and try again.',
   'mfa.sessionOld': 'Session expired — sign in again and try once more.',
   'mfa.unavailable': '2FA unavailable on this Supabase project — the Auth service lacks the MFA routes. Restart the project in the Supabase dashboard (Settings → General → Restart project) and try again; if it persists, contact Supabase support.',
+  'mfa.recT': 'Recovery codes', 'mfa.recHint': 'Each code works ONCE — use one when you cannot get the code from your authenticator app. Store them somewhere safe: anyone with a valid code can sign in to your account.', 'mfa.recGen': 'Generate codes', 'mfa.regenerate': 'Regenerate codes', 'mfa.recLeft': '{n} of 10 codes still available.', 'mfa.recOnce': 'These codes are shown only ONCE. Copy and store them now.', 'mfa.recCopyAll': 'Copy all',
   // v2.24 — Full backup
   'db.backupTitle': 'Full backup', 'db.backupBtn': 'Export backup (JSON)',
   'db.backupHint': 'All platform tables as JSON (up to 1000 rows per table) — keep it somewhere safe.',
@@ -3455,6 +3460,7 @@ export const EN: Dict = {
   'st.appearance': 'Appearance',
   'st.appearanceHint': 'Mode, theme, accent colour and text font — applies to the whole site.',
   'st.account': 'Account',
+  'st.pwdT': 'Change password', 'st.pwdHint': 'Confirm your current password and set a new one — this session stays and the other sessions are signed out.', 'st.pwdCurrent': 'Current password', 'st.pwdNew': 'New password', 'st.pwdNew2': 'Repeat the new password', 'st.pwdOk': 'Password changed — the other sessions were signed out.', 'st.pwdShort': 'The new password must be at least 6 characters.', 'st.pwdMismatch': 'The new passwords do not match.', 'st.pwdWrong': 'The current password is incorrect.', 'st.logoutAll': 'Log out on all devices', 'st.logoutAllHint': 'Signs out the phone, computer and app sessions — including this one.', 'st.logoutAllConfirm': 'Sign out on ALL devices (including this one)?', 'st.logoutAllOk': 'Signed out on all devices.', 'st.exportData': 'Export my data', 'st.exportDataHint': 'Download a JSON file with everything: profile, courses, progress, certificates, payments and contributions.', 'st.exportOk': 'File generated — check your downloads.', 'st.whatsNew': 'What\'s new', 'st.whatsNewHint': 'What changed in the latest platform versions.', 'st.whatsNewEmpty': 'No announcements published yet.',
   'st.accountHint': 'Profile, notifications and session.',
   'st.languageHint': 'Interface language — 8 languages available.',
   'st.about': 'About',
@@ -5159,6 +5165,7 @@ export const ES: Dict = {
 
   // v2.24 — MFA (2.º paso del login)
   'au.mfaTitle': 'Verificación en dos pasos', 'au.mfaHint': 'Introduce el código de 6 dígitos de tu aplicación autenticadora.',
+  'au.mfaRecLabel': 'Código de recuperación', 'au.mfaRecUse': '¿Sin teléfono? Usar un código de recuperación', 'au.mfaRecBack': '← Volver al código de la aplicación',
   'au.mfaCode': 'Código de 6 dígitos', 'au.mfaVerify': 'Verificar código', 'au.mfaBadCode': 'Código inválido — comprueba e inténtalo de nuevo.',
   // v2.24 — Seguridad (2FA)
   'mfa.tab': 'Seguridad', 'mfa.title': 'Autenticación en dos pasos (TOTP)',
@@ -5174,6 +5181,7 @@ export const ES: Dict = {
   'mfa.network': 'No se pudo contactar el servidor de autenticación — comprueba tu conexión e inténtalo de nuevo.',
   'mfa.sessionOld': 'Sesión caducada — vuelve a entrar e inténtalo otra vez.',
   'mfa.unavailable': '2FA no disponible en este proyecto de Supabase — el servicio Auth no tiene las rutas MFA. Reinicia el proyecto en el panel de Supabase (Settings → General → Restart project) e inténtalo de nuevo; si persiste, contacta con el soporte de Supabase.',
+  'mfa.recT': 'Códigos de recuperación', 'mfa.recHint': 'Cada código funciona UNA vez — úsalo cuando no puedas recibir el código de tu aplicación autenticadora. Guárdalos en un lugar seguro: quien tenga un código válido puede entrar en tu cuenta.', 'mfa.recGen': 'Generar códigos', 'mfa.regenerate': 'Regenerar códigos', 'mfa.recLeft': '{n} de 10 códigos aún disponibles.', 'mfa.recOnce': 'Estos códigos se muestran una sola vez. Cópialos y guárdalos ahora.', 'mfa.recCopyAll': 'Copiar todos',
   // v2.24 — Copia de seguridad completa
   'db.backupTitle': 'Copia de seguridad completa', 'db.backupBtn': 'Exportar respaldo (JSON)',
   'db.backupHint': 'Todas las tablas de la plataforma en JSON (hasta 1000 filas por tabla) — guárdalo en un lugar seguro.',
@@ -5835,6 +5843,7 @@ export const ES: Dict = {
   'st.appearance': 'Apariencia',
   'st.appearanceHint': 'Modo, ambiente, color de acento y fuente del texto — se aplica a todo el sitio.',
   'st.account': 'Cuenta',
+  'st.pwdT': 'Cambiar contraseña', 'st.pwdHint': 'Confirma tu contraseña actual y define una nueva — esta sesión sigue activa y las demás se cierran.', 'st.pwdCurrent': 'Contraseña actual', 'st.pwdNew': 'Nueva contraseña', 'st.pwdNew2': 'Repetir la nueva contraseña', 'st.pwdOk': 'Contraseña cambiada — las demás sesiones se cerraron.', 'st.pwdShort': 'La nueva contraseña debe tener al menos 6 caracteres.', 'st.pwdMismatch': 'Las nuevas contraseñas no coinciden.', 'st.pwdWrong': 'La contraseña actual es incorrecta.', 'st.logoutAll': 'Cerrar sesión en todos los dispositivos', 'st.logoutAllHint': 'Cierra las sesiones del teléfono, ordenador y app — incluida esta.', 'st.logoutAllConfirm': '¿Cerrar la sesión en TODOS los dispositivos (incluido este)?', 'st.logoutAllOk': 'Sesiones cerradas en todos los dispositivos.', 'st.exportData': 'Exportar mis datos', 'st.exportDataHint': 'Descarga un archivo JSON con todo: perfil, cursos, progreso, certificados, pagos y contribuciones.', 'st.exportOk': 'Archivo generado — revisa tus descargas.', 'st.whatsNew': 'Novedades', 'st.whatsNewHint': 'Qué cambió en las últimas versiones de la plataforma.', 'st.whatsNewEmpty': 'Sin novedades publicadas por ahora.',
   'st.accountHint': 'Perfil, notificaciones y sesión.',
   'st.languageHint': 'Idioma de la interfaz — 8 idiomas disponibles.',
   'st.about': 'Acerca de',

@@ -92,9 +92,25 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'admin_set_password', payload: Record<string, unknown>) => {
-    if (APP_BUNDLE && action === 'logout') setAppSession(null) // v2.27: limpa a sessão local da app
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'mfa_recovery_generate' | 'change_password' | 'logout_everywhere' | 'admin_set_password', payload: Record<string, unknown>) => {
+    // v2.138 (AI): logout_everywhere também limpa a sessão local da app
+    if (APP_BUNDLE && (action === 'logout' || action === 'logout_everywhere')) setAppSession(null)
     return post<AuthResponse>('/api/auth', { action, ...payload })
+  },
+  /** v2.138 (AH): exportar os meus dados — POST /api/export devolve JSON;
+   *  descarregado como ficheiro via blob (web) ou link no browser da app */
+  exportData: async (): Promise<void> => {
+    const r = await fetch(apiUrl('/api/export'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: '{}' })
+    const j = await tolerantJson<Record<string, unknown>>(r) // valida erros (HTTP 429/401…) antes do blob
+    const blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `carsailms-meus-dados-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
   },
   /** v2.20: provedores OAuth activados no Supabase — botões só aparecem quando activos
    *  v2.95: devolve TODOS os activos (Google, GitHub, Facebook, Apple… via Supabase
@@ -263,6 +279,11 @@ export interface AuthResponse {
   factor_id?: string
   qr_code?: string
   secret?: string
+  // v2.138 (AG/AI): códigos de recuperação + sessões
+  codes?: string[]
+  left?: number
+  recovery_left?: number
+  recovery_used?: boolean
   // v2.27: sessão assinada devolvida à app nativa (Bearer)
   session?: string
 }

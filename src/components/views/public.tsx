@@ -1720,6 +1720,9 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [mfaStep, setMfaStep] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaToken, setMfaToken] = useState('') // v2.27: pré-sessão da app nativa (sem cookies)
+  // v2.138 (AG): modo «código de recuperação» — XXXX-XXXX de uso único quando o
+  // telefone com a aplicação autenticadora não está disponível
+  const [mfaRec, setMfaRec] = useState(false)
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
   // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
@@ -1838,12 +1841,15 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }
 
   // v2.24: verifica o código TOTP do 2.º passo e abre a sessão
+  // v2.138 (AG): em modo recuperação envia o código XXXX-XXXX (o servidor
+  // compara o hash com os códigos de uso único guardados na conta)
   const verifyMfa = async () => {
     setError('')
-    if (!/^\d{6}$/.test(mfaCode)) { setError(t('au.mfaHint')); return }
+    if (!mfaRec && !/^\d{6}$/.test(mfaCode)) { setError(t('au.mfaHint')); return }
+    if (mfaRec && mfaCode.trim().length < 6) { setError(t('au.mfaRecUse')); return }
     setBusy(true)
     try {
-      const res = await api.auth('mfa_login_verify', { code: mfaCode, ...(mfaToken ? { mfa_token: mfaToken } : {}) })
+      const res = await api.auth('mfa_login_verify', { code: mfaCode.trim(), recovery: mfaRec, ...(mfaToken ? { mfa_token: mfaToken } : {}) })
       let p: ProfileLite | null | undefined = res.profile
       if (!p) { // fallback: repõe a sessão pelo cookie
         await loadSession()
@@ -1944,16 +1950,20 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                         <p className="text-sm text-muted-foreground mt-1">{t('au.mfaHint')}</p>
                       </div>
                       <div>
-                        <Label>{t('au.mfaCode')}</Label>
-                        <Input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                          value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/[^0-9]/g, ''))}
+                        <Label>{mfaRec ? t('au.mfaRecLabel') : t('au.mfaCode')}</Label>
+                        <Input dir="ltr" inputMode={mfaRec ? 'text' : 'numeric'} autoComplete={mfaRec ? 'off' : 'one-time-code'} maxLength={mfaRec ? 12 : 6}
+                          value={mfaCode} onChange={(e) => setMfaCode(mfaRec ? e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') : e.target.value.replace(/[^0-9]/g, ''))}
                           onKeyDown={(e) => e.key === 'Enter' && verifyMfa()}
-                          className="mt-1.5 text-center text-2xl tracking-[0.5em] font-mono" placeholder="000000" data-testid="auth-mfa-code" />
+                          className="mt-1.5 text-center text-2xl tracking-[0.3em] font-mono" placeholder={mfaRec ? 'XXXX-XXXX' : '000000'} data-testid="auth-mfa-code" />
                       </div>
                       {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-mfa-error">{error}</p> : null}
-                      <Button className="w-full h-11" onClick={verifyMfa} disabled={busy || mfaCode.length !== 6} data-testid="auth-mfa-verify">
+                      <Button className="w-full h-11" onClick={verifyMfa} disabled={busy || (mfaRec ? mfaCode.trim().length < 6 : mfaCode.length !== 6)} data-testid="auth-mfa-verify">
                         {busy ? t('c.loading') : t('au.mfaVerify')}
                       </Button>
+                      {/* v2.138 (AG): alternar entre o código da app e o código de recuperação */}
+                      <button type="button" className="text-sm text-primary hover:underline w-full text-center" onClick={() => { setMfaRec(!mfaRec); setMfaCode(''); setError('') }} data-testid="auth-mfa-rec-toggle">
+                        {mfaRec ? t('au.mfaRecBack') : t('au.mfaRecUse')}
+                      </button>
                       <button type="button" className="text-sm text-muted-foreground hover:text-foreground w-full text-center" onClick={cancelMfa} data-testid="auth-mfa-cancel">
                         ← {t('au.backToLogin')}
                       </button>
