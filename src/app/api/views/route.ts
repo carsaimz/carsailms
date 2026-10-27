@@ -725,6 +725,63 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data: rows })
       }
 
+      // ── v2.140 (AO): BOLETIM DE NOTAS (gradebook) — matriz alunos × testes ──
+      // params.course_id → { course, quizzes: [{id,title,kind,passing}], students: [
+      //   { id, name, email, progress, completed, time_spent, attempts, best: {quizId: score}, certificate } ] }
+      // Melhor resultado por teste (como no certificado) + tempo total de estudo
+      // (soma de lesson_progress.time_spent, heartbeat v2.59) + serial do certificado.
+      case 'instructor_gradebook': {
+        const who = isAdmin && params.instructor_id ? String(params.instructor_id) : uid
+        if (!who || !isStaff) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+        const courseId = String(params.course_id || '')
+        if (!courseId) return NextResponse.json({ data: null })
+        const [courses, quizzes, attempts, enrollments, profiles, certificates, lp] = await Promise.all([
+          all('courses'), all('quizzes'), all('quiz_attempts'), all('enrollments'), all('profiles'), all('certificates'), all('lesson_progress'),
+        ])
+        const course = (courses as unknown as Row[]).find((c) => String(c.id) === courseId && String(c.instructor_id) === who)
+        if (!course) return NextResponse.json({ data: null })
+        const qRows = (quizzes as unknown as Row[])
+          .filter((q) => String(q.course_id) === courseId)
+          .map((q) => ({ id: String(q.id), title: String(q.title || 'Quiz'), kind: String(q.kind || 'exercise'), passing: Number(q.passing_score || 70) }))
+        const qIds = new Set(qRows.map((q) => q.id))
+        const students = (enrollments as unknown as Row[])
+          .filter((e) => String(e.course_id) === courseId)
+          .map((e) => {
+            const st = (profiles as unknown as Row[]).find((p) => String(p.id) === String(e.student_id))
+            const best: Record<string, number> = {}
+            let attemptsN = 0
+            for (const a of (attempts as unknown as Row[])) {
+              if (String(a.user_id) !== String(e.student_id) || !qIds.has(String(a.quiz_id))) continue
+              attemptsN++
+              const sc = Number(a.score || 0)
+              best[String(a.quiz_id)] = Math.max(Number(best[String(a.quiz_id)] ?? 0), sc)
+            }
+            const timeTotal = ((lp as unknown as Row[]) as { user_id: string; course_id: string; time_spent?: number | null }[])
+              .filter((r) => String(r.user_id) === String(e.student_id) && String(r.course_id) === courseId)
+              .reduce((sum, r) => sum + Number(r.time_spent || 0), 0)
+            const cert = (certificates as unknown as Row[]).find((c) => String(c.user_id) === String(e.student_id) && String(c.course_id) === courseId)
+            return {
+              id: String(e.student_id),
+              name: String(st?.full_name || st?.email || '—'),
+              email: String(st?.email || ''),
+              progress: Number(e.progress || 0),
+              completed: Boolean(e.is_completed || Number(e.progress || 0) >= 100),
+              time_spent: timeTotal,
+              attempts: attemptsN,
+              best,
+              certificate: cert ? String(cert.serial || '') : '',
+            }
+          })
+          .sort((a, b) => b.progress - a.progress || a.name.localeCompare(b.name))
+        return NextResponse.json({
+          data: {
+            course: { id: String(course.id), title: String(course.title || ''), drip_days: Number(course.drip_days || 0) },
+            quizzes: qRows,
+            students,
+          },
+        })
+      }
+
       // ── v2.52 — U-3: avaliação rápida por aula — resumo para o player ──
       // params.lesson_id → { up, down, mine } (mine: 1 | -1 | null)
       case 'lesson_ratings_summary': {

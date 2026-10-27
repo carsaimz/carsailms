@@ -862,6 +862,23 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }
   const canGoNext = idx >= 0 && idx < data.lessons.length - 1 && !locked.has(data.lessons[idx + 1].id)
 
+  // v2.140 (AO): DRIP CONTENT — cursos com drip_days > 0 libertam a aula de
+  // índice N só N × drip_days DIAS depois da inscrição (a 1.ª abre logo).
+  // O servidor também recusa concluir uma aula ainda fechada; aqui o ecrã
+  // bloqueia a lista, o player e o botão «marcar concluída» com a data de abertura.
+  const dripAt = new Map<string, number>()
+  {
+    const dripDays = Number(data.course.drip_days || 0)
+    const enAt = data.enrollment?.created_at ? new Date(data.enrollment.created_at).getTime() : NaN
+    if (dripDays > 0 && Number.isFinite(enAt)) {
+      data.lessons.forEach((l, i) => { if (i > 0) dripAt.set(l.id, enAt + i * dripDays * 86400000) })
+      for (const [lid, at] of [...dripAt]) if (nowTs >= at) dripAt.delete(lid)
+      for (const lid of dripAt.keys()) locked.add(lid)
+    }
+  }
+  const dripLockedHere = dripAt.has(lesson.id)
+  const dripHereDate = dripLockedHere ? fmtDate(new Date(dripAt.get(lesson.id) as number).toISOString()) : ''
+
   // v2.21: estado da aula ao vivo (agendada / a decorrer / terminada)
   const sched = lesson.scheduled_at ? new Date(lesson.scheduled_at).getTime() : null
   const liveWindowMs = Math.max(15, Number(lesson.duration) || 60) * 60000
@@ -996,7 +1013,15 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           <Card className="py-0 overflow-hidden" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
             <CardContent className="p-0">
               {/* v2.117: teste do curso aberto → o card mostra SÓ o runner do teste */}
-              {courseQuizOpen ? courseQuizPane : (<>
+              {/* v2.140 (AO): aula ainda fechada pela liberação programada — o card mostra só o aviso com a data de abertura */}
+              {courseQuizOpen ? courseQuizPane : dripLockedHere ? (
+                <div className="p-8 text-center space-y-3" data-testid="drip-locked">
+                  <Lock className="w-10 h-10 text-muted-foreground/50 mx-auto" />
+                  <p className="font-semibold text-lg">{t('st.dripLocked')}</p>
+                  <p className="text-sm text-muted-foreground">{t('st.dripOpensOn').replace('{d}', dripHereDate)}</p>
+                  <p className="text-xs text-muted-foreground">{t('st.dripDesc')}</p>
+                </div>
+              ) : (<>
               {lesson.lesson_type === 'video' && lesson.video_url && !isDirectVideo && (
                 <div className="relative aspect-video bg-black">
                   <iframe ref={ytFrameRef} src={embedUrl} title={lesson.title} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
@@ -1276,7 +1301,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-3 py-1.5" data-testid="lesson-done-chip">
                   <CheckCircle2 className="w-4 h-4" /> {t('st.lessonDone')}
                 </span>
-              ) : lesson.lesson_type !== 'quiz' && (
+              ) : lesson.lesson_type !== 'quiz' && !dripLockedHere && (
                 <Button variant="outline" onClick={markComplete} data-testid="mark-complete">
                   <CheckCircle2 className="w-4 h-4 mr-2" /> {t('st.markComplete')}
                 </Button>
@@ -1327,7 +1352,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     <button onClick={() => { if (!isLocked) { setCurrentId(l.id); setCourseQuizOpen(null) } }} disabled={isLocked}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
                         l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
-                      title={isLocked ? t('lk.completeFirst') : undefined}>
+                      title={isLocked ? (dripAt.has(l.id) ? t('st.dripOpensOn').replace('{d}', fmtDate(new Date(dripAt.get(l.id) as number).toISOString())) : t('lk.completeFirst')) : undefined}>
                       {isLocked
                         ? <Lock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
                         : doneSet.has(l.id) ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />}

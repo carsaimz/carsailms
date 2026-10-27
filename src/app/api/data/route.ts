@@ -44,7 +44,7 @@ const ALLOWED: Record<string, string[]> = {
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   // v2.116.3 (roadmap): certificate_motif — motivo do certificado ESCOLHIDO pelo
   // admin/formador ('' = automático por categoria+título; ids válidos em CERT_MOTIFS)
-  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify', 'certificate_motif'],
+  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify', 'certificate_motif', 'drip_days'],
   // v2.56 (Y-1): module_name (módulos nas aulas) + is_preview (correcção: a
   // flag da prévia única ficava de fora da lista e era descartada no save)
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'is_preview', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url', 'module_name'],
@@ -1064,6 +1064,27 @@ async function handleData(req: NextRequest) {
               const doneIds = new Set((((prog as unknown as { lesson_id: string; is_completed: boolean }[]) || [])).filter((p) => p.is_completed).map((p) => p.lesson_id))
               const missing = prevIds.filter((id2) => !doneIds.has(id2))
               if (missing.length) return deny('Conclui as aulas anteriores primeiro (faltam ' + missing.length + ')')
+            }
+            // v2.140 (AO): DRIP CONTENT — cursos com drip_days > 0 abrem a aula
+            // de índice N só N × drip_days dias depois da INSCRIÇÃO; o servidor
+            // recusa a conclusão antecipada (o cliente também bloqueia o botão)
+            const { data: crsD } = await db().from('courses').select('drip_days').eq('id', row.course_id).maybeSingle()
+            const drip = Number((crsD as unknown as { drip_days?: number | null } | null)?.drip_days || 0)
+            if (drip > 0) {
+              const { data: enrD } = await db().from('enrollments').select('created_at').eq('student_id', payload.user_id).eq('course_id', row.course_id).maybeSingle()
+              const enrolledAt = enrD ? new Date(String((enrD as unknown as { created_at: string }).created_at)) : null
+              if (enrolledAt && !isNaN(enrolledAt.getTime())) {
+                const dripPos = list.findIndex((l) => l.id === lid)
+                if (dripPos > 0) {
+                  const unlockAt = enrolledAt.getTime() + dripPos * drip * 86400000
+                  if (Date.now() < unlockAt) {
+                    const d = new Date(unlockAt)
+                    const dd = String(d.getDate()).padStart(2, '0')
+                    const mm = String(d.getMonth() + 1).padStart(2, '0')
+                    return deny('Aula com liberação programada — disponível em ' + dd + '/' + mm + '/' + d.getFullYear())
+                  }
+                }
+              }
             }
           }
         } catch { /* tabelas em falta — não bloqueia a progressão */ }

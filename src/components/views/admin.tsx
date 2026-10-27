@@ -731,6 +731,8 @@ export function CoursesAdmin() {
         show_grades_on_verify: !!edit.show_grades_on_verify,
         // v2.116.3: motivo do certificado ESCOLHIDO ('' = automático)
         certificate_motif: edit.certificate_motif || '',
+        // v2.140 (AO): drip content — dias entre aulas (0 = desligado)
+        drip_days: Math.max(0, Math.min(365, Number(edit.drip_days) || 0)),
         short_description: edit.short_description || '', description: edit.description || '',
       }
       if (thumb) payload.thumbnail_base64 = thumb
@@ -830,6 +832,10 @@ export function CoursesAdmin() {
                   <Input value={edit.currency || 'MZN'} onChange={(e) => setEdit({ ...edit, currency: e.target.value })} className="mt-1.5" maxLength={5} /></div>
                 <div><Label>{t('co.workloadHours')}</Label>
                   <Input type="number" value={edit.duration ?? ''} onChange={(e) => setEdit({ ...edit, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" /></div>
+                {/* v2.140 (AO): liberação programada de aulas (drip) */}
+                <div data-testid="admin-course-drip"><Label>{t('co.drip')}</Label>
+                  <Input type="number" min={0} max={365} value={edit.drip_days ?? 0} onChange={(e) => setEdit({ ...edit, drip_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} className="mt-1.5" />
+                  <p className="text-[11px] text-muted-foreground mt-1">{t('co.dripHint')}</p></div>
               </div>
               {/* v2.65 (T-5): opt-in do formador/admin — verificação pública mostra carga horária + nota final */}
               <label className="flex items-center gap-2 text-sm" title={t('co.showGradesHint')}><Switch checked={!!edit.show_grades_on_verify} onCheckedChange={(v) => setEdit({ ...edit, show_grades_on_verify: v })} data-testid="admin-course-show-grades" /> {t('co.showGradesOnVerify')}</label>

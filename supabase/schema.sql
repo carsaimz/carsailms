@@ -3781,3 +3781,15 @@ create index if not exists idx_quizzes_course_kind on quizzes(course_id, kind);
 -- a ser o fim — passado o prazo o trabalho fica INATIVO e ninguém pode entregar
 -- (bloqueado no cliente E validado no servidor em /api/data).
 alter table assignments add column if not exists opens_at timestamptz;
+
+-- ─── v2.140.0 (lote AO-AP): DRIP CONTENT — liberação programada de aulas ────
+-- courses.drip_days = intervalo em DIAS entre aulas (0 = desligado, omissão):
+-- a aula de índice N (por sort_order, base 0) abre N × drip_days dias depois
+-- da INSCRIÇÃO do estudante — o conteúdo é libertado aos poucos («drip»).
+-- O servidor RECUSA a conclusão de aula ainda fechada (lesson_progress) e o
+-- classroom mostra a data de abertura na lista e no player. Staff nunca é
+-- bloqueado. Idempotente (Reparar schema aplica sozinho).
+alter table courses add column if not exists drip_days integer not null default 0;
+do $$ begin
+  alter table courses add constraint courses_drip_days_check check (drip_days between 0 and 365);
+exception when duplicate_object then null; end $$;

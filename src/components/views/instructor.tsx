@@ -32,6 +32,7 @@ import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
 import { AreaShell } from '@/components/views/student'
 import type { Course, Lesson, Category, Profile, Enrollment, Review, Quiz, QuizKind, QuizQuestion, Assignment, AssignmentSubmission, WithdrawOverview, PayoutMethod, RubricCriterion } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
+import { toCSV, downloadCSV } from '@/lib/csv'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
@@ -447,6 +448,7 @@ export const INSTRUCTOR_NAV = [
   { key: 'ky.nav', path: 'instructor/verification', icon: BadgeCheck },
   { key: 'ins.nav', path: 'instructor/institution', icon: Building2 },
   { key: 'n.students', path: 'instructor/students', icon: Users },
+  { key: 'gb.title', path: 'instructor/gradebook', icon: ClipboardList },
   { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
   { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
   { key: 'wd.nav', path: 'instructor/withdrawals', icon: Banknote },
@@ -1053,6 +1055,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         show_grades_on_verify: !!meta.show_grades_on_verify,
         // v2.116.3: motivo do certificado ESCOLHIDO ('' = automático)
         certificate_motif: meta.certificate_motif || '',
+        // v2.140 (AO): drip content — dias entre aulas (0 = desligado)
+        drip_days: Math.max(0, Math.min(365, Number(meta.drip_days) || 0)),
         thumbnail_base64: thumb,
         status: meta.status || 'draft',
         instructor_id: profile.id,
@@ -1313,6 +1317,10 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           {/* v2.49: o formador também declara a carga horária (horas) — antes só o admin */}
           <div><Label>{t('co.workloadHours')}</Label>
             <Input type="number" min={0} value={meta.duration ?? ''} onChange={(e) => setMeta({ ...meta, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" placeholder="8" data-testid="course-workload" /></div>
+          {/* v2.140 (AO): liberação programada de aulas (drip) — 1 aula a cada N dias desde a inscrição */}
+          <div data-testid="course-drip"><Label>{t('co.drip')}</Label>
+            <Input type="number" min={0} max={365} value={meta.drip_days ?? 0} onChange={(e) => setMeta({ ...meta, drip_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} className="mt-1.5" placeholder="0" data-testid="course-drip-input" />
+            <p className="text-[11px] text-muted-foreground mt-1">{t('co.dripHint')}</p></div>
         </div>
         {/* v2.116.3 (roadmap): ESCOLHA MANUAL do motivo do certificado — o mesmo
             mapeamento do PDF (certMotifFor); '' mantém a escolha automática */}
@@ -1979,6 +1987,169 @@ export function InstructorStudents() {
             </tbody>
           </table>
         </CardContent></Card>
+      )}
+    </div>
+  )
+}
+
+// ─── Boletim de notas (v2.140 AO) ────────────────────────────
+// Matriz alunos × testes do curso: melhor resultado por teste (com cor
+// aprova/reprova pelo passing_score), progresso, tempo de estudo (heartbeat
+// v2.59) e certificado emitido. Exporta CSV no mesmo formato do ecrã.
+type GradebookData = {
+  course: { id: string; title: string; drip_days: number }
+  quizzes: { id: string; title: string; kind: string; passing: number }[]
+  students: { id: string; name: string; email: string; progress: number; completed: boolean; time_spent: number; attempts: number; best: Record<string, number>; certificate: string }[]
+}
+
+export function InstructorGradebook() {
+  const { t } = useI18n()
+  const [courses, setCourses] = useState<ICourse[] | null>(null)
+  const [courseId, setCourseId] = useState('')
+  const [data, setData] = useState<GradebookData | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    api.view<ICourse[]>('instructor_courses').then((r) => setCourses(r.data)).catch(() => setCourses([]))
+  }, [])
+
+  const loadGb = useCallback((cid: string) => {
+    if (!cid) { setData(null); return }
+    setLoading(true)
+    api.view<GradebookData>('instructor_gradebook', { course_id: cid })
+      .then((r) => setData(r.data || null))
+      .catch(() => setData(null))
+      .finally(() => setLoading(false))
+  }, [])
+  useEffect(() => { loadGb(courseId) }, [courseId, loadGb])
+
+  const fmtTime = (sec: number) => {
+    const m = Math.round(sec / 60)
+    if (m < 1) return '—'
+    if (m < 60) return `${m} min`
+    return `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim()
+  }
+
+  const exportCsv = () => {
+    if (!data) return
+    const rows = data.students.map((st) => {
+      const flat: Record<string, unknown> = {
+        name: st.name, email: st.email, progress: st.progress,
+        time_min: Math.round(st.time_spent / 60), attempts: st.attempts, certificate: st.certificate,
+      }
+      for (const q of data.quizzes) flat[q.id] = st.best[q.id] ?? ''
+      return flat
+    })
+    downloadCSV(`carsai-boletim-${data.course.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, [
+      { key: 'name', label: t('c.name') }, { key: 'email', label: t('c.email') },
+      { key: 'progress', label: t('st.myProgress') + ' (%)' }, { key: 'time_min', label: t('gb.time') + ' (min)' },
+      ...data.quizzes.map((q) => ({ key: q.id, label: `${q.title} (%)` })),
+      { key: 'attempts', label: t('gb.attempts') }, { key: 'certificate', label: t('n.certificates') },
+    ]))
+  }
+
+  if (!courses) return <Loading />
+  return (
+    <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-gradebook">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('gb.title')}</h1>
+        {data && data.students.length > 0 && (
+          <Button variant="outline" size="sm" onClick={exportCsv} data-testid="gradebook-csv">
+            <Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}
+          </Button>
+        )}
+      </div>
+      <div className="max-w-md">
+        <Label>{t('gb.course')}</Label>
+        <Select value={courseId} onValueChange={setCourseId}>
+          <SelectTrigger className="mt-1.5" data-testid="gradebook-course">
+            <SelectValue placeholder={t('gb.pickCourse')} />
+          </SelectTrigger>
+          <SelectContent>
+            {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {!courseId ? (
+        <Empty icon={ClipboardList} title={t('gb.pickCourse')} />
+      ) : loading ? (
+        <Loading />
+      ) : !data ? (
+        <Empty icon={ClipboardList} title={t('c.noData')} />
+      ) : data.students.length === 0 ? (
+        <Empty icon={Users} title={t('c.noData')} />
+      ) : data.quizzes.length === 0 ? (
+        <div className="space-y-4">
+          <Empty icon={HelpCircle} title={t('gb.noQuizzes')} />
+          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+            <table className="w-full text-sm min-w-[560px]">
+              <thead><tr className="border-b bg-muted/50 text-left">
+                <th className="px-4 py-3 font-medium">{t('c.name')}</th>
+                <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
+                <th className="px-4 py-3 font-medium">{t('gb.time')}</th>
+                <th className="px-4 py-3 font-medium">{t('n.certificates')}</th>
+              </tr></thead>
+              <tbody>
+                {data.students.map((st) => (
+                  <tr key={st.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <td className="px-4 py-3 max-w-[200px]"><p className="font-medium truncate">{st.name}</p><p className="text-xs text-muted-foreground truncate">{st.email}</p></td>
+                    <td className="px-4 py-3 w-36"><Progress value={st.progress} /><span className="text-xs text-muted-foreground">{st.progress}%</span></td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(st.time_spent)}</td>
+                    <td className="px-4 py-3">{st.certificate ? <Badge className="bg-emerald-600">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent></Card>
+        </div>
+      ) : (
+        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <table className="w-full text-sm min-w-[720px]" data-testid="gradebook-table">
+            <thead><tr className="border-b bg-muted/50 text-left">
+              <th className="px-4 py-3 font-medium sticky left-0 bg-muted/50 min-w-[180px]">{t('c.name')}</th>
+              {data.quizzes.map((q) => (
+                <th key={q.id} className="px-3 py-3 font-medium text-center min-w-[110px]" title={q.title}>
+                  <span className="block truncate max-w-[110px] mx-auto">{q.title}</span>
+                  <span className="block text-[10px] font-normal text-muted-foreground">{q.kind === 'final' ? t('qz.kindFinal') : q.kind === 'periodic' ? t('qz.kindPeriodic') : t('qz.kindExercise')}</span>
+                </th>
+              ))}
+              <th className="px-4 py-3 font-medium min-w-[120px]">{t('st.myProgress')}</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">{t('gb.time')}</th>
+              <th className="px-4 py-3 font-medium text-center">{t('n.certificates')}</th>
+            </tr></thead>
+            <tbody>
+              {data.students.map((st) => (
+                <tr key={st.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <td className="px-4 py-3 sticky left-0 bg-card max-w-[200px]"><p className="font-medium truncate">{st.name}</p><p className="text-xs text-muted-foreground truncate">{st.email}</p></td>
+                  {data.quizzes.map((q) => {
+                    const sc = st.best[q.id]
+                    const pass = typeof sc === 'number' && sc >= q.passing
+                    return (
+                      <td key={q.id} className="px-3 py-3 text-center">
+                        {typeof sc === 'number' ? (
+                          <Badge variant="outline" className={pass ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/40' : 'bg-amber-500/10 text-amber-600 border-amber-500/40'} data-testid={`gb-score-${q.id}`}>
+                            {sc}%
+                          </Badge>
+                        ) : <span className="text-muted-foreground/50">—</span>}
+                      </td>
+                    )
+                  })}
+                  <td className="px-4 py-3 w-32"><Progress value={st.progress} /><span className="text-xs text-muted-foreground">{st.progress}%</span></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(st.time_spent)}</td>
+                  <td className="px-4 py-3 text-center">{st.certificate ? <Badge className="bg-emerald-600">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent></Card>
+      )}
+      {data && data.quizzes.length > 0 && data.students.length > 0 && (
+        <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />{t('gb.passed')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />{t('gb.belowPass')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40 inline-block" />{t('gb.noAttempt')}</span>
+        </p>
       )}
     </div>
   )

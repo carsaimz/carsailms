@@ -71,6 +71,9 @@ export interface Course {
   // v2.116.3 (roadmap): motivo do certificado ESCOLHIDO pelo admin/formador —
   // '' ou ausente = automático (categoria + título); ver CERT_MOTIFS
   certificate_motif?: string | null
+  // v2.140 (AO): drip content — intervalo em DIAS entre aulas (0 = desligado):
+  // a aula de índice N abre N × drip_days dias depois da inscrição
+  drip_days?: number | null
   status: CourseStatus
   created_at: string
   // agregados (join calculado)

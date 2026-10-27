@@ -56,7 +56,7 @@ import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
 import { GamificationPage, AchievementsPage } from '@/components/views/gamification'
 import { KnowledgeAdmin } from '@/components/views/knowledge'
 import {
-  INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage,
+  INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage, InstructorGradebook,
   InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
   InstructorWithdrawals, InstructorReports, InstructorReportsPrint, InstructorMessages,
 } from '@/components/views/instructor'
@@ -331,6 +331,7 @@ function Router() {
       case 'instructor/withdrawals': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorWithdrawals /></AreaShell></RoleGuard>
       case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
       case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
+      case 'instructor/gradebook': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorGradebook /></AreaShell></RoleGuard>
       case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
       case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       // v2.43: conquistas do formador (mesma página partilhada)
