@@ -1,6 +1,6 @@
 // Carsai LMS — Componentes partilhados
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -425,6 +425,135 @@ export function RichContent({ html, className }: { html?: string | null; classNa
   // v2.137: embalamento à prova de falhas (hardenRichHtml)
   const clean = hardenRichHtml(html)
   return <div className={`rich-html prose prose-sm dark:prose-invert max-w-none ${className || ''}`} dangerouslySetInnerHTML={{ __html: clean }} />
+}
+
+/** v2.139 (AL): documento HTML isolado para o iframe da aula — viewport próprio,
+ *  CSS responsivo À PROVA DE QUALQUER COISA (tabelas em .table-wrap com scroll,
+ *  imagens/embeds limitados, overflow-x escondido) e <base target="_blank">.
+ *  O HTML malformado (div não fechado, <style> que vaza, larguras fixas) fica
+ *  PRESO dentro do iframe — o browser fecha tudo no </body> e a página da app
+ *  nunca mais parte. Tema (cores/fonte) entra como variáveis resolvidas. */
+function buildIsolatedDoc(inner: string, v: { bg: string; fg: string; muted: string; border: string; primary: string; font: string }): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:${v.bg};color:${v.fg};font-family:${v.font};font-size:15px;line-height:1.65;overflow-x:hidden;width:100%}
+img,video,object,embed{max-width:100%!important;height:auto}
+img[height]{height:auto!important}
+svg,iframe{max-width:100%!important}
+iframe{width:100%!important;aspect-ratio:16/9;border:0}
+table{border-collapse:collapse;max-width:100%}
+.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+th,td{overflow-wrap:anywhere}
+pre{max-width:100%;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+code{word-break:break-word}
+p,h1,h2,h3,h4,h5,h6,li,a{overflow-wrap:break-word}
+ul,ol{padding-inline-start:clamp(1.1rem,5vw,2.5rem)}
+p{margin:.8em 0}
+h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.1em 0 .45em}
+a{color:${v.primary}}
+blockquote{border-left:3px solid ${v.border};margin:1em 0;padding:.2em 1em;color:${v.muted}}
+hr{border:0;border-top:1px solid ${v.border};margin:1.5em 0}
+</style></head><body>${inner}</body></html>`
+}
+
+/** v2.139 (AL): aula texto/HTML renderizada num IFRAME ARENADO (srcDoc) —
+ *  isolamento TOTAL em vez de CSS a tentar domar HTML arbitrário:
+ *  1. sandbox sem allow-scripts → scripts/handlers nunca correm (hardenRichHtml
+ *     já remove; isto é a segunda barreira);
+ *  2. allow-same-origin → o pai MEDE a altura real do documento (sem postMessage);
+ *  3. CSS interno + viewport próprios → tabelas, embeds e larguras fixas
+ *     confinam-se ao iframe — a página da app (cabeçalho, sidebar, rodapé)
+ *     fica intocada mesmo com HTML malformado que abre <div> sem fechar;
+ *  4. altura automática (ResizeObserver + load de imagens + polling curto +
+ *     resize) e tema vivo (observa .dark / data-look e reconstrói o doc).
+ *  Uso: conteúdo de AULAS (student.tsx). RichContent continua para snippets
+ *  curtos (descrições, feedback) que não partem o layout. */
+export function RichIsolated({ html, className, title }: { html?: string | null; className?: string; title?: string }) {
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const [doc, setDoc] = useState('')
+  const [height, setHeight] = useState(240)
+  const [loadEpoch, setLoadEpoch] = useState(0)
+
+  // tema → documento. Reage a .dark / data-look (MutationObserver no <html>).
+  useEffect(() => {
+    const readVars = () => {
+      if (typeof window === 'undefined') return { bg: '#ffffff', fg: '#111111', muted: '#666666', border: '#e5e5e5', primary: '#ea580c', font: 'system-ui, sans-serif' }
+      const cs = getComputedStyle(document.documentElement)
+      const body = getComputedStyle(document.body)
+      const v = (n: string, fb: string) => (cs.getPropertyValue(n) || '').trim() || fb
+      return {
+        bg: v('--background', '#ffffff'),
+        fg: v('--foreground', '#111111'),
+        muted: v('--muted-foreground', '#666666'),
+        border: v('--border', '#e5e5e5'),
+        primary: v('--primary', '#ea580c'),
+        font: body.fontFamily || 'system-ui, sans-serif',
+      }
+    }
+    let vars = readVars()
+    setDoc(buildIsolatedDoc(hardenRichHtml(html || ''), vars))
+    const obs = new MutationObserver(() => {
+      const next = readVars()
+      if (JSON.stringify(next) !== JSON.stringify(vars)) {
+        vars = next
+        setDoc(buildIsolatedDoc(hardenRichHtml(html || ''), vars))
+      }
+    })
+    if (typeof window !== 'undefined') obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-look'] })
+    return () => obs.disconnect()
+  }, [html])
+
+  // altura automática — o documento interno é same-origin (allow-same-origin),
+  // por isso o pai mede scrollHeight directamente (resize por largura, load
+  // tardio de imagens/fontes, polling curto para o resto).
+  useEffect(() => {
+    const frame = frameRef.current
+    const d = frame?.contentDocument
+    if (!frame || !d || !d.body) return
+    let ro: ResizeObserver | null = null
+    let roDoc: ResizeObserver | null = null
+    let poll = 0
+    const measure = () => {
+      try {
+        const b = d.body
+        const h = d.documentElement
+        if (!b) return
+        const next = Math.max(b.scrollHeight, h?.scrollHeight || 0, 160)
+        setHeight((cur) => (Math.abs(cur - next) > 1 ? next : cur))
+      } catch { /* documento ainda a trocar */ }
+    }
+    try {
+      ro = new ResizeObserver(measure)
+      ro.observe(d.body)
+      roDoc = new ResizeObserver(measure)
+      if (d.documentElement) roDoc.observe(d.documentElement)
+    } catch { /* RO indisponível */ }
+    const onWinResize = () => measure()
+    window.addEventListener('resize', onWinResize)
+    const onLateLoad = () => window.setTimeout(measure, 60)
+    d.addEventListener('load', onLateLoad, true) // imagens/embeds que chegam tarde
+    const iv = window.setInterval(() => { measure(); if (++poll > 12) window.clearInterval(iv) }, 400)
+    measure()
+    return () => {
+      try { ro?.disconnect(); roDoc?.disconnect() } catch { /* ignore */ }
+      window.removeEventListener('resize', onWinResize)
+      d.removeEventListener('load', onLateLoad, true)
+      window.clearInterval(iv)
+    }
+  }, [loadEpoch, doc])
+
+  return (
+    <div className={cn('w-full', className)}>
+      <iframe
+        ref={frameRef}
+        title={title || 'Conteúdo'}
+        srcDoc={doc}
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        onLoad={() => setLoadEpoch((e) => e + 1)}
+        style={{ width: '100%', height, border: 0, display: 'block', background: 'transparent' }}
+      />
+    </div>
+  )
 }
 
 /** Spinner de carregamento */

@@ -30,7 +30,7 @@ import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd,
 import { apiUrl, authHeaders, isAndroidApp } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
-import { B64Image, RichContent, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+import { B64Image, RichContent, RichIsolated, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import { MentionText } from '@/components/views/social'
@@ -1110,7 +1110,11 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       {offSaved ? t('off.saved') : t('off.save')}
                     </Button>
                   </div>
-                  <RichContent html={lesson.content} />
+                  {/* v2.139 (AL): aula texto/HTML num IFRAME ISOLADO — HTML
+                      malformado (tabelas/divs não fechados, <style> que vaza,
+                      larguras fixas) fica preso no iframe e nunca mais parte
+                      a página (o RichContent inline deixava escapar). */}
+                  <RichIsolated html={lesson.content} title={lesson.title} />
                 </div>
               )}
               {lesson.lesson_type === 'quiz' && (

@@ -78,28 +78,15 @@ function migrateLegacyHash(): void {
   }
 }
 
-// ─── v2.108: última rota da APP (onresume — Regra: «quando saio e demoro de
-// entrar, ele abre do zero») — a rota viaja no fragmento (#/rota); quando o
-// Android mata o processo, o WebView recarrega SEM hash e a app caía na home.
-// Agora: cada navegação grava a rota e o arranque restaura-a do localStorage
-// (sobrevive à morte do processo, ao contrário do sessionStorage).
-const LAST_ROUTE_KEY = 'carsai:lastRoute:v1'
-
-function saveLastRoute(r: Route): void {
-  if (typeof window === 'undefined') return
-  try { window.localStorage.setItem(LAST_ROUTE_KEY, JSON.stringify(r)) } catch { /* storage indisponível */ }
-}
-
-function readLastRoute(): Route | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(LAST_ROUTE_KEY)
-    if (!raw) return null
-    const j = JSON.parse(raw) as Route
-    if (!j || typeof j.path !== 'string' || !j.path || j.path === 'auth') return null
-    return { path: j.path, params: (j.params && typeof j.params === 'object') ? j.params : {} }
-  } catch { return null }
-}
+// ─── v2.139 (AM): profundidade de histórico EMPURRADO nesta sessão ──────────
+// O botão voltar nativo (@capacitor/app → backButton) usa-a para decidir entre
+// «history.back()» (há navegação desta sessão para desfazer) e «navigate
+// ('home')» (chegou por deep link em arranque a frio — não há para onde
+// voltar). pushState conta; replaceState não; popstate (voltar) devolve.
+let appHistoryDepth = 0
+export function getAppHistoryDepth(): number { return appHistoryDepth }
+function notePush(): void { appHistoryDepth++ }
+function notePop(): void { appHistoryDepth = Math.max(0, appHistoryDepth - 1) }
 
 function parseLocation(): Route {
   if (typeof window === 'undefined') return { path: 'home', params: {} }
@@ -117,10 +104,15 @@ function parseLocation(): Route {
       for (const [k, v] of new URLSearchParams(window.location.search)) params[k] = v
     }
     if (path) return { path, params }
-    // v2.108 (onresume): sem hash (processo morto e recriado) — restaura a
-    // última rota em vez de cair na home «do zero»
-    const last = readLastRoute()
-    if (last) return last
+    // v2.139 (AN): arranque a frio é SEMPRE do zero (regra: «app sempre abre
+    // onde parou da última vez, mesmo fechando por completo — fica parecendo
+    // onresume»). O restauro localStorage da v2.108 sobrevivia à morte do
+    // processo e repunha a última rota no cold start; pior: «ecoava» no botão
+    // voltar — back chegava à entrada sem hash e o restauro repunha a MESMA
+    // rota, parecendo que o voltar não fazia nada. Agora: cold start → home
+    // (deep links entram pelo appUrlOpen/getLaunchUrl, não por aqui); em
+    // processo, reload mantém o hash (#/rota) e restaura por aí; onresume
+    // (processo vivo) nunca recarrega — o WebView preserva a página.
     return { path: 'home', params }
   }
   migrateLegacyHash()
@@ -143,8 +135,8 @@ export const useApp = create<AppState>((set, get) => ({
   navigate: (path, params = {}, opts) => {
     if (typeof window === 'undefined') return
     const url = urlFor(path, params)
-    // v2.108: grava a última rota (restaurada no arranque da app — onresume)
-    saveLastRoute({ path: path.replace(/^\/+|\/+$/g, '') || 'home', params })
+    // v2.139 (AM): pushState desta sessão conta para o voltar nativo (replace não)
+    if (!opts?.replace) notePush()
     // v2.27 — modo app: rotas no fragmento (o WebView só serve index.html)
     if (APP_BUNDLE) {
       const hashUrl = url === '/' ? '#/' : `#${url}`
@@ -244,7 +236,9 @@ export const useApp = create<AppState>((set, get) => ({
 
 // Listener global do router (History API: popstate para voltar/avançar + NAV_EVENT para pushState)
 export function initRouter(onChange: (r: Route) => void) {
-  const handler = () => {
+  const handler = (e?: Event) => {
+    // v2.139 (AM): voltar/avançar devolve uma unidade de profundidade de push
+    if (e?.type === 'popstate') notePop()
     const r = parseLocation()
     // v2.108: PACING de intersticiais — cada mudança de página conta (10
     // páginas visitante / 15 sessão iniciada — ver src/lib/ad-pacing.ts)
@@ -297,7 +291,8 @@ function clearBootCache(): void {
   try {
     localStorage.removeItem(BOOT_PROFILE_KEY)
     localStorage.removeItem(BOOT_SETTINGS_KEY)
-    localStorage.removeItem(LAST_ROUTE_KEY) // v2.108: logout esquece a última rota
+    // v2.139 (AN): a última rota deixou de ser persistida (cold start é sempre
+    // do zero) — nada mais a esquecer aqui
   } catch { /* ignore */ }
 }
 
