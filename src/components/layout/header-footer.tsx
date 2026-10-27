@@ -16,6 +16,7 @@ import { useI18n, LANGS } from '@/lib/i18n'
 import { LangFlag } from '@/components/lms/lang-flag'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
+import { isWebsite } from '@/lib/app-shell'
 import { cn } from '@/lib/utils'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
 import type { ShopItem } from '@/lib/types'
@@ -378,6 +379,17 @@ export function Footer() {
   const { t } = useI18n()
   const { navigate, settings } = useApp()
   const payments = (settings.payment_methods as { name: string }[]) || []
+  // v2.142: /status e /press são rotas reais do SITE (SSR) — fora do bundle nativo.
+  // No site navegam normalmente (relativo); na app nativa/desktop abrem o site
+  // online no navegador (absoluto + _blank). setState diferido — react-hooks v7
+  // proíbe setState síncrono no corpo do effect (cascatas de renders).
+  const [onSite, setOnSite] = useState(true)
+  useEffect(() => {
+    const id = window.setTimeout(() => setOnSite(isWebsite()), 0)
+    return () => window.clearTimeout(id)
+  }, [])
+  const siteBase = onSite ? '' : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
+  const extProps = onSite ? {} : { target: '_blank', rel: 'noreferrer' as const }
   return (
     <footer className="relative mt-auto bg-stone-950 text-stone-300">
       {/* v2.111: ONDA no topo do rodapé (regra: «wave no footer») — recorte do fundo
@@ -431,8 +443,8 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('blog')}>{t('n.blog')}</button></li>
             {/* v2.66: documentação completa da plataforma */}
             <li><button className="hover:text-orange-400" onClick={() => navigate('docs')}>{t('docs.title')}</button></li>
-            {/* v2.142: imprensa & media kit (rota real /press) */}
-            <li><a className="hover:text-orange-400 cursor-pointer" href="/press">{t('n.press')}</a></li>
+            {/* v2.142: imprensa & media kit (rota real /press — no site; na app abre online) */}
+            <li><a className="hover:text-orange-400 cursor-pointer" href={`${siteBase}/press`} {...extProps}>{t('n.press')}</a></li>
           </ul>
         </div>
         <div>
@@ -441,8 +453,8 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('contact')}>{t('n.contact')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('terms')}>{t('n.terms')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('privacy')}>{t('n.privacy')}</button></li>
-            {/* v2.142: estado público da plataforma (rota real /status) */}
-            <li><a className="hover:text-orange-400 cursor-pointer" href="/status">{t('n.status')}</a></li>
+            {/* v2.142: estado público da plataforma (rota real /status — no site; na app abre online) */}
+            <li><a className="hover:text-orange-400 cursor-pointer" href={`${siteBase}/status`} {...extProps}>{t('n.status')}</a></li>
             <li><span className="text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span></li>
             <li><span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span></li>
           </ul>

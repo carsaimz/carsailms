@@ -90,6 +90,11 @@ const MOVE_ASIDE = [
   'src/app/ads.txt',
   // v2.136: feed RSS do blog — handler server-only (force-dynamic), igual ao sitemap
   'src/app/feed.xml',
+  // v2.142: /status e /press — páginas SSR institucionais (force-dynamic + headers
+  // + base de dados) — incompatíveis com output:export; na app, o rodapé abre o
+  // site online no navegador (links absolutos quando !isWebsite()).
+  'src/app/status',
+  'src/app/press',
   'src/proxy.ts',
   // v2.96.1: o SW do FCM é gerado DINAMICAMENTE no servidor (lê fb_* da BD) —
   // force-dynamic é incompatível com output:export («Failed to collect page data»);
