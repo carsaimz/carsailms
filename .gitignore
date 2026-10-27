@@ -95,3 +95,6 @@ scripts/tmp-secret/
 worklog.md
 www/
 hub-workspace
+
+# marketing: intermediários de vídeo não vão para o repo
+marketing/videos/.tmp/
