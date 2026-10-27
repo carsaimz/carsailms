@@ -454,7 +454,7 @@ export function HomePage() {
             {[
               { icon: Clock, ti: 'h.why1t', de: 'h.why1d' },
               { icon: Award, ti: 'h.why2t', de: 'h.why2d' },
-              { icon: Wallet, ti: 'h.why3t', de: 'h.why3d' },
+              { icon: Globe, ti: 'h.why3t', de: 'h.why3d' },
             ].map((w, i) => (
               <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 120}>
                 <Card className="border-0 shadow-none bg-transparent py-0">
@@ -964,7 +964,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                   { icon: CheckCircle2, label: t('co.lifetime') },
                   { icon: Award, label: t('co.certIncluded') },
                   { icon: HelpCircle, label: t('co.quizIncluded') },
-                  { icon: Smartphone, label: t('h.why3t') },
+                  { icon: Smartphone, label: t('co.mobile') },
                 ].map((f, i) => (
                   <li key={i} className="flex items-center gap-3 text-muted-foreground">
                     <f.icon className="w-4 h-4 text-orange-600" /> {f.label}

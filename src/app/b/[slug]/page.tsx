@@ -120,6 +120,16 @@ export default async function BlogLandingPage({ params }: { params: Promise<{ sl
   return (
     <main className="min-h-screen bg-background text-foreground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {/* v2.142 (AT): BreadcrumbList — Início → Blog → artigo (resultado enriquecido) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Início', item: BASE },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${BASE}/blog` },
+          { '@type': 'ListItem', position: 3, name: post.title, item: `${BASE}/b/${post.slug}` },
+        ],
+      }) }} />
       <article className="max-w-3xl mx-auto px-4 py-12 space-y-6">
         <header className="space-y-3">
           <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai LMS — Blog</p>

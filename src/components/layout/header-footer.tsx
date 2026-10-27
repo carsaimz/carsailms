@@ -260,7 +260,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.141.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.142.0</p>
       </div>
     </div>
   )
@@ -431,6 +431,8 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('blog')}>{t('n.blog')}</button></li>
             {/* v2.66: documentação completa da plataforma */}
             <li><button className="hover:text-orange-400" onClick={() => navigate('docs')}>{t('docs.title')}</button></li>
+            {/* v2.142: imprensa & media kit (rota real /press) */}
+            <li><a className="hover:text-orange-400 cursor-pointer" href="/press">{t('n.press')}</a></li>
           </ul>
         </div>
         <div>
@@ -439,6 +441,8 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('contact')}>{t('n.contact')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('terms')}>{t('n.terms')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('privacy')}>{t('n.privacy')}</button></li>
+            {/* v2.142: estado público da plataforma (rota real /status) */}
+            <li><a className="hover:text-orange-400 cursor-pointer" href="/status">{t('n.status')}</a></li>
             <li><span className="text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span></li>
             <li><span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span></li>
           </ul>
@@ -455,7 +459,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.141.0</span>
+              <span>Carsai LMS v2.142.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

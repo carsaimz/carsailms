@@ -61,8 +61,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
   title: "Carsai LMS — Aprende hoje, lidera amanhã",
   description:
-    "Plataforma de formação online da Carsai Mozambique. Cursos em programação, marketing, negócios e mais, com certificado e pagamentos locais (M-Pesa, e-Mola, M-Kesh).",
-  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "formação"],
+    "A escola digital da Carsai Mozambique: formação online com certificado para Moçambique, a comunidade PALOP e o mundo — no navegador e na aplicação Android.",
+  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
   icons: {
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Carsai LMS",
-    description: "Aprende hoje, lidera amanhã — plataforma de formação online da Carsai Mozambique",
+    description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
     siteName: "Carsai LMS",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai LMS" }],
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Carsai LMS",
-    description: "Aprende hoje, lidera amanhã — plataforma de formação online da Carsai Mozambique",
+    description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
     images: ["/og.png"],
   },
 };

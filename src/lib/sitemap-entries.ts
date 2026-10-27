@@ -36,6 +36,8 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     { path: 'verify', freq: 'monthly', prio: 0.4 },
     { path: 'tools', freq: 'monthly', prio: 0.5 },
     { path: 'docs', freq: 'weekly', prio: 0.6 },
+    { path: 'status', freq: 'daily', prio: 0.4 },
+    { path: 'press', freq: 'monthly', prio: 0.4 },
     { path: 'become-instructor', freq: 'monthly', prio: 0.5 },
     { path: 'download-app', freq: 'weekly', prio: 0.6 },
     { path: 'terms', freq: 'yearly', prio: 0.3 },

@@ -8,7 +8,7 @@
 
 **Carsai Mozambique's online learning platform**
 
-[![Version](https://img.shields.io/badge/version-2.123.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms-app/releases)
+[![Version](https://img.shields.io/badge/version-2.142.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms-app/releases)
 [![Web](https://img.shields.io/badge/web-carsailms.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://carsailms.vercel.app)
 [![Downloads](https://img.shields.io/badge/download-all%20platforms-10B981?style=for-the-badge&logo=github&logoColor=white)](https://carsailms.vercel.app/download-app)
 [![i18n](https://img.shields.io/badge/i18n-8%20languages-orange?style=for-the-badge)](#-languages)
@@ -24,7 +24,7 @@
 
 ## 📖 About
 
-Carsai LMS is a modern, multi-platform learning platform: online courses with video, rich-text and PDF lessons, auto-graded tests, assignments, gamification, local payments (M-Pesa, e-Mola, PayPal, Stripe), an AI assistant, **8 languages** — plus a lightweight **Android app that updates itself**, **Windows** and **Linux** desktop apps, and a full public website.
+Carsai LMS is the digital school by Carsai Mozambique — quality education from Mozambique to the PALOP community and the world: online courses with video, rich-text and PDF lessons, auto-graded tests, assignments, gamification, local payments (M-Pesa, e-Mola, PayPal, Stripe), an AI assistant, **8 languages** — plus a lightweight **Android app that updates itself**, **Windows** and **Linux** desktop apps, and a full public website with a public [platform status page](https://carsailms.vercel.app/status) and a [press & media kit](https://carsailms.vercel.app/press).
 
 | | |
 |---|---|
@@ -32,6 +32,8 @@ Carsai LMS is a modern, multi-platform learning platform: online courses with vi
 | 📥 **Download page** | https://carsailms.vercel.app/download-app |
 | 📦 **App releases (GitHub)** | https://github.com/carsaimz/carsailms-app/releases |
 | 📱 **App ID** | `com.carsaimz.lms` (Capacitor) |
+| 📊 **Platform status** | https://carsailms.vercel.app/status |
+| 📰 **Press & media kit** | https://carsailms.vercel.app/press |
 
 ## 📥 Download
 

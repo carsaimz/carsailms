@@ -1,7 +1,7 @@
 {
   "name": "Carsai LMS",
   "short_name": "Carsai LMS",
-  "description": "Plataforma de formação online da Carsai Mozambique",
+  "description": "A escola digital da Carsai Mozambique: formação com certificado, de Moçambique para a comunidade PALOP e o mundo.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0a09",

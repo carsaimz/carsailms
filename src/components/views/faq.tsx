@@ -3,8 +3,10 @@
 // comunidade, parceiros, técnica) × 8 idiomas — conteúdo em faq-data.ts.
 // Pesquisa cliente (diacríticos ignorados) + filtros por categoria +
 // acordeão com respostas — zero pedidos ao servidor (estático, rápido).
+// v2.142 (AT): FAQPage JSON-LD (schema.org) injectado no <head> com o FAQ do
+// idioma activo — respostas elegíveis para resultados ricos no Google.
 'use client'
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Search, HelpCircle, BookOpen, Wallet, Award, Users, Megaphone, Smartphone, MessageCircleQuestion } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { FAQ_ITEMS, FAQ_CATS, type FaqItem } from '@/lib/i18n/faq-data'
@@ -23,6 +25,30 @@ export function FaqPage() {
   const { t, lang } = useI18n()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<'all' | FaqItem['cat']>('all')
+
+  // v2.142 (AT): FAQPage JSON-LD — repõe/actualiza o <script> no <head> sempre
+  // que o idioma muda; removido no unmount (o FAQ é uma vista SPA partilhada).
+  useEffect(() => {
+    const ID = 'ld-faqpage'
+    const ld = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ_ITEMS.map((it) => ({
+        '@type': 'Question',
+        name: it.q[lang] || it.q.pt,
+        acceptedAnswer: { '@type': 'Answer', text: it.a[lang] || it.a.pt },
+      })),
+    }
+    let el = document.getElementById(ID) as HTMLScriptElement | null
+    if (!el) {
+      el = document.createElement('script')
+      el.type = 'application/ld+json'
+      el.id = ID
+      document.head.appendChild(el)
+    }
+    el.textContent = JSON.stringify(ld)
+    return () => { el?.remove() }
+  }, [lang])
 
   const items = useMemo(() => {
     const needle = norm(q.trim())
