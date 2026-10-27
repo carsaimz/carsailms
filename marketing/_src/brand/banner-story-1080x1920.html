@@ -1,0 +1,236 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background: #0B0B12; color: #F4F4F8;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.stage { position: relative; overflow: hidden; }
+.aurora { position: absolute; inset: 0; pointer-events: none; }
+.aurora i { position: absolute; border-radius: 50%; display: block; }
+.au-a { width: 62%; height: 62%; right: -14%; top: -20%;
+  background: radial-gradient(circle, rgba(249,115,22,0.34) 0%, rgba(249,115,22,0) 68%); }
+.au-b { width: 52%; height: 52%; left: -16%; bottom: -24%;
+  background: radial-gradient(circle, rgba(225,29,72,0.26) 0%, rgba(225,29,72,0) 68%); }
+.au-c { width: 46%; height: 46%; right: 6%; bottom: -18%;
+  background: radial-gradient(circle, rgba(124,58,237,0.22) 0%, rgba(124,58,237,0) 70%); }
+.au-d { width: 38%; height: 38%; left: 12%; top: -14%;
+  background: radial-gradient(circle, rgba(37,99,235,0.20) 0%, rgba(37,99,235,0) 70%); }
+.noise { position: absolute; inset: 0; opacity: 0.045; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); background-size: 160px 160px; }
+.gridlines { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(255,255,255,0.030) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,0.030) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 30%, transparent 100%);
+          mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 30%, transparent 100%); }
+
+.brand { display: flex; align-items: center; gap: 13px; }
+.brand img { height: 46px; width: auto; display: block; }
+.brand-name { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 23px; letter-spacing: -0.01em; }
+.brand-name em { font-style: normal; color: #FB923C; }
+
+.kicker { display: inline-flex; align-items: center; gap: 11px; font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.32em; text-transform: uppercase; color: rgba(244,244,248,0.66); }
+.kicker::before { content: ''; width: 26px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, #F97316, #E11D48); }
+
+h1.headline { font-family: 'Sora', sans-serif; font-weight: 800; line-height: 1.04;
+  letter-spacing: -0.028em; }
+.grad { background: linear-gradient(94deg, #FDBA74 0%, #FB923C 42%, #FB7185 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: rgba(244,244,248,0.72); font-weight: 400; line-height: 1.55; }
+.sub b { color: #F4F4F8; font-weight: 600; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: linear-gradient(96deg, #F97316 0%, #EA580C 52%, #E11D48 115%);
+  color: #fff; font-weight: 700; border-radius: 999px; letter-spacing: 0.01em;
+  box-shadow: 0 14px 34px rgba(249,115,22,0.38), inset 0 1px 0 rgba(255,255,255,0.28); }
+.btn.ghost { background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: none; color: #F4F4F8; font-weight: 600; }
+
+.chip { display: inline-flex; align-items: center; gap: 9px;
+  background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.13);
+  border-radius: 999px; font-weight: 600; color: #FFEDD5; }
+.chip svg { flex: none; }
+
+.glass { background: linear-gradient(165deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.028) 100%);
+  border: 1px solid rgba(255,255,255,0.115); border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.10); }
+
+.stat-num { font-family: 'Sora', sans-serif; font-weight: 800;
+  background: linear-gradient(94deg, #FDBA74, #FB7185); -webkit-background-clip: text;
+  background-clip: text; color: transparent; }
+
+.hairline { height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03)); }
+
+.url-chip { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; color: #F4F4F8; }
+.url-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E;
+  box-shadow: 0 0 0 4px rgba(34,197,94,0.18); }
+
+/* ─── Telemóvel mockup ─── */
+.phone-wrap { position: relative; }
+.phone { position: relative; border-radius: 54px; padding: 12px;
+  background: linear-gradient(160deg, #2A2A38 0%, #101018 40%, #1D1D2B 100%);
+  box-shadow: 0 40px 90px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.09),
+              inset 0 1px 0 rgba(255,255,255,0.14); }
+.phone::after { content: ''; position: absolute; inset: 12px; border-radius: 43px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); pointer-events: none; }
+.screen { position: relative; border-radius: 43px; overflow: hidden; height: 100%;
+  background: linear-gradient(175deg, #15152A 0%, #0C0C18 60%, #120D1E 100%); }
+.notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 86px; height: 24px; border-radius: 14px; background: #05050A; z-index: 5; }
+.s-status { display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 22px 0; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.85); }
+.s-status .batt { display: flex; gap: 5px; align-items: center; }
+.s-status .batt i { width: 15px; height: 8px; border-radius: 3px; background: rgba(255,255,255,0.75); display: block; }
+.s-hello { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 0; }
+.s-hello .hi { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 19px; }
+.s-hello .hi span { display: block; font-family: 'Inter', sans-serif; font-weight: 500;
+  font-size: 11.5px; color: rgba(255,255,255,0.55); margin-top: 3px; }
+.s-streak { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700;
+  color: #FDBA74; background: rgba(249,115,22,0.14); border: 1px solid rgba(251,146,60,0.35);
+  padding: 7px 12px; border-radius: 999px; }
+.s-label { padding: 18px 20px 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: rgba(255,255,255,0.45); }
+.s-card { margin: 0 14px 10px; border-radius: 18px; padding: 12px;
+  background: linear-gradient(165deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+  border: 1px solid rgba(255,255,255,0.09); display: flex; gap: 12px; align-items: center; }
+.s-thumb { width: 46px; height: 46px; border-radius: 13px; flex: none; position: relative; overflow: hidden; }
+.s-thumb::after { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(18px 18px at 50% 50%, rgba(255,255,255,0.9) 0 3px, transparent 4px); opacity: .9; }
+.s-info { flex: 1; min-width: 0; }
+.s-info .t { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-info .m { font-size: 10.5px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+.s-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.10); margin-top: 7px; overflow: hidden; }
+.s-bar i { display: block; height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, #F97316, #FB7185); }
+.s-nav { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 54px; border-radius: 20px;
+  background: rgba(10,10,20,0.85); border: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: center; justify-content: space-around; }
+.s-nav span { width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center;
+  justify-content: center; color: rgba(255,255,255,0.45); }
+.s-nav span.on { background: linear-gradient(120deg, rgba(249,115,22,0.28), rgba(225,29,72,0.28));
+  color: #FDBA74; border: 1px solid rgba(251,146,60,0.35); }
+
+/* cartões flutuantes junto ao telemóvel */
+.float-chip { position: absolute; display: flex; align-items: center; gap: 10px; z-index: 6; white-space: nowrap;
+  background: linear-gradient(165deg, rgba(30,30,48,0.92), rgba(18,18,32,0.92));
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 11px 16px;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.10); }
+.float-chip .ic { width: 30px; height: 30px; border-radius: 10px; flex: none;
+  display: flex; align-items: center; justify-content: center; }
+.float-chip .tx b { display: block; font-size: 13px; font-weight: 700; }
+.float-chip .tx span { font-size: 11px; color: rgba(255,255,255,0.55); }
+
+/* QR */
+.qr-card { background: #FFFFFF; border-radius: 18px; padding: 12px; display: inline-block;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.45); }
+.qr-card img { display: block; }
+
+/* rodapé dos materiais */
+.foot { display: flex; justify-content: space-between; align-items: center;
+  color: rgba(244,244,248,0.55); }
+</style>
+<style>
+  .stage { width: 1080px; height: 1920px;
+    background: radial-gradient(900px 700px at 88% -8%, #1D1032 0%, rgba(29,16,50,0) 60%),
+                radial-gradient(800px 700px at -10% 104%, #0F1B36 0%, rgba(15,27,54,0) 58%),
+                linear-gradient(170deg, #0B0B12 0%, #0D0D19 55%, #131022 100%); }
+  .wrap { position: relative; height: 100%; padding: 64px 72px 56px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .headline { font-size: 96px; margin: 44px 0 26px; }
+  .sub { font-size: 27px; max-width: 840px; }
+  .phone-pos { position: relative; z-index: 2; margin: 54px auto 0; transform: rotate(-3deg); }
+  .feats { display: flex; flex-direction: column; gap: 16px; margin-top: 56px; }
+  .feat { display: flex; align-items: center; gap: 18px; padding: 22px 26px; }
+  .feat b { font-size: 22px; font-weight: 700; display: block; }
+  .feat span.d { font-size: 16.5px; color: rgba(244,244,248,0.6); display: block; margin-top: 3px; }
+  .stats { display: flex; justify-content: space-between; padding: 30px 8px 0; }
+  .stat { text-align: center; }
+  .stat .stat-num { font-size: 44px; }
+  .stat span.l { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; color: rgba(244,244,248,0.5); }
+  .cta-band { margin-top: 44px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .btn { padding: 24px 44px; font-size: 23px; }
+  .qr-zone { display: flex; align-items: center; gap: 16px; }
+  .qr-tx b { display: block; font-size: 18px; }
+  .qr-tx span { font-size: 14.5px; color: rgba(244,244,248,0.55); }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; font-weight: 600; color: rgba(244,244,248,0.5); padding-top: 22px; }
+</style></head><body><div class="stage">
+  <div class="aurora"><i class="au-a"></i><i class="au-b"></i><i class="au-c"></i><i class="au-d"></i></div>
+  <div class="gridlines"></div><div class="noise"></div>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><img src="../assets/logo-white.png" style="height:54px"><span class="brand-name" style="font-size:27px">Carsai <em>LMS</em></span></div>
+      <span class="url-chip"><span class="dot"></span>carsailms<b style="color:#FB923C">.vercel.app</b></span>
+    </div>
+    <span class="kicker" style="margin-top:52px">Plataforma de ensino · Moçambique</span>
+    <h1 class="headline">Aprende hoje,<br><span class="grad">lidera amanhã.</span></h1>
+    <p class="sub">Cursos com <b>certificado verificado</b>, aulas <b>offline</b> no telemóvel e
+    testes corrigidos automaticamente — <b>grátis para começar</b>.</p>
+    <div class="phone-pos"><div class="phone-wrap" style="width:301px;height:620px"><div style="transform:scale(0.94);transform-origin:top left">
+    <div class="phone" style="width:320px;height:660px">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="s-status"><span>09:41</span>
+          <span class="batt"><svg width="15" height="11" viewBox="0 0 15 11" fill="none"><path d="M1 3.5h7.5v4H1z" stroke="rgba(255,255,255,.7)"/><rect x="9.5" y="4.5" width="1.6" height="2" rx=".8" fill="rgba(255,255,255,.7)"/><path d="M3 5.2 6.8 7.5M6.8 5.2 3 7.5" stroke="rgba(255,255,255,.55)" stroke-width=".8"/></svg><i></i></span></div>
+        <div class="s-hello">
+          <div class="hi">Olá, Amélia 👋<span>Bom estudo de hoje</span></div>
+          <span class="s-streak">🔥 7 dias</span>
+        </div>
+        <div class="s-label">Continuar</div>
+        <div class="s-card">
+          <div class="s-thumb" style="background:linear-gradient(135deg,#F97316,#E11D48)"></div>
+          <div class="s-info"><div class="t">Matemática Básica</div>
+            <div class="m">Aula 12 · Frações</div>
+            <div class="s-bar"><i style="width:68%"></i></div></div>
+        </div>
+        <div class="s-card">
+          <div class="s-thumb" style="background:linear-gradient(135deg,#7C3AED,#2563EB)"></div>
+          <div class="s-info"><div class="t">Inglês para o dia-a-dia</div>
+            <div class="m">Aula 8 · No mercado</div>
+            <div class="s-bar"><i style="width:42%"></i></div></div>
+        </div>
+        <div class="s-card">
+          <div class="s-thumb" style="background:linear-gradient(135deg,#059669,#2563EB)"></div>
+          <div class="s-info"><div class="t">Competências Digitais</div>
+            <div class="m">Aula 3 · Segurança online</div>
+            <div class="s-bar"><i style="width:18%"></i></div></div>
+        </div>
+        <div class="s-card" style="margin-bottom:70px">
+          <div class="s-thumb" style="background:linear-gradient(135deg,#D97706,#E11D48)"></div>
+          <div class="s-info"><div class="t">Teste final · Geometria</div>
+            <div class="m">Melhor tentativa · aprovado</div>
+            <div class="s-bar"><i style="width:87%"></i></div></div>
+        </div>
+        <div class="s-nav">
+          <span class="on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg></span>
+          <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6M10 19a2.2 2.2 0 0 0 4 0"/></svg></span><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>
+        </div>
+      </div>
+    </div></div></div>
+      <div class="float-chip" style="right:262px;top:150px"><span style="width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(249,115,22,0.20);color:#FDBA74;border:1px solid rgba(255,255,255,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg></span><span class="tx"><b>Certificado com QR</b><span>verificação pública</span></span></div>
+      <div class="float-chip" style="left:262px;top:450px"><span style="width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(124,58,237,0.24);color:#C4B5FD;border:1px solid rgba(255,255,255,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5C8 4.5 16 4.5 21.5 9.5M5.5 13c4-3.4 9-3.4 13 0M9 16.5c1.8-1.5 4.2-1.5 6 0M12 20h.01"/></svg></span><span class="tx"><b>Estuda sem internet</b><span>aulas no dispositivo</span></span></div>
+    </div>
+    <div class="feats">
+      <div class="feat glass"><span style="width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(249,115,22,0.16);color:#FDBA74;border:1px solid rgba(255,255,255,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg></span><span><b>Aulas em vídeo, texto e PDF</b><span class="d">Assiste, lê e descarrega — o progresso fica guardado.</span></span></div>
+      <div class="feat glass"><span style="width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(225,29,72,0.18);color:#FDA4AF;border:1px solid rgba(255,255,255,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span><span><b>Pontos, medalhas e sequência</b><span class="d">Mantém a motivação todos os dias.</span></span></div>
+      <div class="feat glass"><span style="width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(5,150,105,0.18);color:#6EE7B7;border:1px solid rgba(255,255,255,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 14.5h.01"/></svg></span><span><b>Paga com M-Pesa e e-Mola</b><span class="d">Métodos locais, confirmação rápida.</span></span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num">8</div><span class="l">IDIOMAS</span></div>
+      <div class="stat"><div class="stat-num">3</div><span class="l">TIPOS DE TESTE</span></div>
+      <div class="stat"><div class="stat-num">24/7</div><span class="l">NO TEU RITMO</span></div>
+      <div class="stat"><div class="stat-num">QR</div><span class="l">VERIFICAÇÃO</span></div>
+    </div>
+    <div class="cta-band">
+      <span class="btn">Criar conta grátis <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <div class="qr-zone">
+        <div class="qr-card"><img src="../assets/qr.png" width="116" height="116" alt="QR — carsailms.vercel.app"></div>
+        <div class="qr-tx"><b>Aponta a câmara</b><span>carsailms.vercel.app</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="hairline" style="margin-top:34px"></div>
+      <div class="foot"><span>Carsai LMS · Carsai Mozambique</span><span>App Android · Web · Windows · Linux</span></div>
+    </div>
+  </div>
+</div></body></html>
