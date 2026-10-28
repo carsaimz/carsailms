@@ -1,0 +1,328 @@
+'use client'
+// Carsai LMS — v2.143.0 (AX): CRACHÁS de membros (cartões de identificação).
+// PT: a área da instituição gera os crachás dos membros activos num diálogo
+//     imprimível (60×85 mm no papel — padrão de crachá vertical). O MODELO é
+//     escolhido pelo admin NA PLATAFORMA (site_settings.idcard_design) e lido
+//     das configurações já em memória — 4 modelos inspirados em cartões
+//     profissionais: «azul» (ondas + foto circular + grelha de dados),
+//     «teal» (cabeçalho com logótipo + faixas diagonais), «grafite» (foto no
+//     cabeçalho escuro + ondas laranja) e «noturno» (preto/laranja, com verso
+//     com validade e instruções). Impressão dedicada via classe print-idcards.
+// EN: member ID cards (badges) — printable dialog for an institution's active
+//     members; the platform-wide template is picked by the admin in settings.
+import { useMemo, useState } from 'react'
+import { Printer, IdCard, Loader2 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
+import { fmtDate } from '@/lib/client'
+import { useApp } from '@/store/app'
+import { idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { B64Image } from '@/components/lms/shared'
+
+export interface BadgeMember {
+  id: string
+  full_name: string
+  email: string
+  member_role: string
+  cohort?: string | null
+  avatar_base64?: string | null
+  joined_at?: string | null
+}
+
+export interface BadgeInstitution {
+  id: string
+  name: string
+  logo_base64?: string | null
+  website?: string | null
+  contact_email?: string | null
+}
+
+const W = 300
+const H = 426 // proporção 54×85 mm (crachá vertical) ×5.56
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '·'
+}
+
+/** Número de matrícula do crachá — derivado do id do membro (estável). */
+export function badgeNumber(id: string): string {
+  const hex = id.replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
+  return `MZ-${(hex.slice(0, 3) || '000')}-${(hex.slice(3, 7) || '0000')}`
+}
+
+/** Onda dupla decorativa (SVG) — topo ou base do cartão. */
+function Wave({ flip, a, b, className }: { flip?: boolean; a: string; b: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 300 74" preserveAspectRatio="none" className={className}
+      style={{ transform: flip ? 'scaleY(-1)' : undefined }} aria-hidden>
+      <path d="M0 34 C 45 10, 95 52, 150 34 C 205 16, 255 50, 300 30 L 300 0 L 0 0 Z" fill={a} />
+      <path d="M0 52 C 55 28, 105 66, 160 48 C 215 32, 260 62, 300 46 L 300 0 L 0 0 Z" fill={b} opacity="0.55" />
+    </svg>
+  )
+}
+
+interface CardCtx {
+  inst: BadgeInstitution
+  role: string
+  dateStr: string
+  validStr: string
+  no: string
+}
+
+function Photo({ m, size, ring }: { m: BadgeMember; size: number; ring?: string }) {
+  return (
+    <div className="rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-stone-200"
+      style={{ width: size, height: size, border: ring ? `3px solid ${ring}` : undefined }}>
+      {m.avatar_base64
+        ? <B64Image src={m.avatar_base64} alt={m.full_name} className="w-full h-full object-cover" seed={m.id} />
+        : <span className="font-bold text-stone-500" style={{ fontSize: size * 0.34 }}>{initialsOf(m.full_name)}</span>}
+    </div>
+  )
+}
+
+function InstLogo({ inst, dark }: { inst: BadgeInstitution; dark?: boolean }) {
+  if (inst.logo_base64) {
+    return <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/90 shrink-0"><B64Image src={inst.logo_base64} alt={inst.name} className="w-full h-full object-contain" seed={inst.id} /></div>
+  }
+  const ini = inst.name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('')
+  return <div className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-[11px] font-extrabold"
+    style={{ background: dark ? 'rgba(255,255,255,0.14)' : '#F1F5F9', color: dark ? '#fff' : '#334155' }}>{ini || 'C'}</div>
+}
+
+// ─── modelo «azul» — ondas azuis, foto circular central, dados em grelha ──
+function CardAzul({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E2E8F0' }}>
+      <div className="absolute top-0 left-0 right-0" style={{ height: 96 }}>
+        <Wave a="#2563EB" b="#60A5FA" className="absolute inset-0 w-full h-full" />
+        <div className="absolute top-2.5 left-0 right-0 flex justify-center">
+          <div className="w-9 h-2.5 rounded-full bg-white/40" />
+        </div>
+      </div>
+      <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center" style={{ top: 62 }}>
+        <Photo m={m} size={92} ring="#fff" />
+      </div>
+      <div className="absolute left-0 right-0 text-center px-4" style={{ top: 164 }}>
+        <p className="font-extrabold text-[15px] leading-tight text-slate-900 break-words line-clamp-2">{m.full_name}</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 mt-0.5">{c.role}</p>
+      </div>
+      <div className="absolute left-4 right-4 grid grid-cols-2 gap-x-3 gap-y-2 text-[10px]" style={{ top: 226 }}>
+        {[['N.º', c.no], ['Turma', m.cohort || '—'], ['Emitido', c.dateStr], ['Contacto', m.email]].map(([k, v]) => (
+          <div key={k} className="min-w-0">
+            <p className="text-slate-400 uppercase tracking-wide text-[8px] font-semibold">{k}</p>
+            <p className="text-slate-700 font-semibold truncate" dir="auto">{v}</p>
+          </div>
+        ))}
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between bg-blue-600">
+        <p className="text-white text-[10px] font-bold truncate flex-1">{c.inst.name}</p>
+        <p className="text-blue-100 text-[8.5px] truncate ml-2 max-w-36" dir="ltr">{c.inst.website || c.inst.contact_email || 'carsailms.vercel.app'}</p>
+      </div>
+    </div>
+  )
+}
+
+// ─── modelo «teal» — cabeçalho com logótipo + faixas diagonais no nome ──
+function CardTeal({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  const TEAL = '#0D9488', TEAL_D = '#0F766E'
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #CCFBF1' }}>
+      <div className="px-4 pt-4 pb-8 relative" style={{ background: TEAL, borderRadius: '0 0 46% 34% / 0 0 26% 20%' }}>
+        <div className="flex items-center gap-2">
+          <InstLogo inst={c.inst} />
+          <div className="min-w-0">
+            <p className="text-white text-[11px] font-bold truncate">{c.inst.name}</p>
+            <p className="text-teal-100 text-[8px] uppercase tracking-widest">{c.inst.website || 'crachá de membro'}</p>
+          </div>
+        </div>
+      </div>
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 78 }}>
+        <Photo m={m} size={90} ring="#fff" />
+      </div>
+      <div className="absolute left-0 right-0" style={{ top: 186 }}>
+        <div className="px-5 py-2 text-white font-extrabold text-[15px] leading-tight truncate" style={{ background: TEAL, transform: 'skewX(-12deg) translateX(-6px)' }}>
+          <span style={{ display: 'inline-block', transform: 'skewX(12deg)' }}>{m.full_name}</span>
+        </div>
+        <div className="px-5 py-1.5 text-teal-50 text-[10px] font-bold uppercase tracking-wider mt-1.5" style={{ background: TEAL_D, transform: 'skewX(-12deg) translateX(-6px)', width: '72%' }}>
+          <span style={{ display: 'inline-block', transform: 'skewX(12deg)' }}>{c.role}</span>
+        </div>
+      </div>
+      <div className="absolute left-5 right-4 text-[10px] space-y-1.5" style={{ top: 288 }}>
+        <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">N.º</span><span className="text-slate-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span></p>
+        <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Turma</span><span className="text-slate-700 font-semibold truncate max-w-40">{m.cohort || '—'}</span></p>
+        <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Emitido</span><span className="text-slate-700 font-semibold">{c.dateStr}</span></p>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between" style={{ background: '#F0FDFA', borderTop: '1.5px solid #99F6E4' }}>
+        <p className="text-[9px] font-bold truncate" style={{ color: TEAL_D }}>{c.inst.contact_email || c.inst.name}</p>
+        <p className="text-[8.5px] text-teal-700/70 shrink-0 ml-2" dir="ltr">Carsai LMS</p>
+      </div>
+    </div>
+  )
+}
+
+// ─── modelo «grafite» — foto no cabeçalho escuro + ondas laranja na base ──
+function CardGrafite({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  const ORG = '#F97316'
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E4E4E7' }}>
+      <div className="relative" style={{ height: 118, background: '#27272A' }}>
+        <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 20 }}>
+          <Photo m={m} size={86} ring={ORG} />
+        </div>
+        <div className="absolute top-3 left-3"><InstLogo inst={c.inst} dark /></div>
+        <div className="absolute top-3 right-3 text-right">
+          <p className="text-white/90 text-[10px] font-bold truncate max-w-32">{c.inst.name}</p>
+        </div>
+      </div>
+      <div className="text-center px-4" style={{ paddingTop: 12 }}>
+        <p className="font-extrabold text-[15px] text-zinc-900 leading-tight line-clamp-2">{m.full_name}</p>
+        <p className="text-[10.5px] font-bold mt-0.5" style={{ color: ORG }}>{c.role}</p>
+      </div>
+      <div className="px-5 text-[10px] space-y-1.5" style={{ marginTop: 14 }}>
+        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Matrícula</span><span className="text-zinc-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span></p>
+        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Turma</span><span className="text-zinc-700 font-semibold truncate max-w-40">{m.cohort || '—'}</span></p>
+        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Emitido</span><span className="text-zinc-700 font-semibold">{c.dateStr}</span></p>
+        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Validade</span><span className="text-zinc-700 font-semibold">{c.validStr}</span></p>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0" style={{ height: 64 }}>
+        <svg viewBox="0 0 300 64" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden>
+          <path d="M0 40 C 50 18, 100 52, 150 36 C 205 22, 255 48, 300 30 L 300 64 L 0 64 Z" fill={ORG} opacity="0.9" />
+          <path d="M0 54 C 60 34, 110 62, 170 48 C 220 38, 265 56, 300 44 L 300 64 L 0 64 Z" fill="#27272A" />
+        </svg>
+        <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-zinc-400 font-semibold" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+      </div>
+    </div>
+  )
+}
+
+// ─── modelo «noturno» — preto/laranja com ondas; VERSO com validade + notas ──
+function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => string }) {
+  const ORG = '#F97316'
+  return (
+    <div className="flex gap-3">
+      <div className="idcard-face relative overflow-hidden" style={{ width: W, height: H, borderRadius: 14, background: '#0C0A09', border: '1px solid #292524' }}>
+        <div className="absolute top-0 left-0 right-0" style={{ height: 80 }}>
+          <Wave a={ORG} b="#7C2D12" className="absolute inset-0 w-full h-full" />
+        </div>
+        <div className="absolute top-3.5 left-4"><InstLogo inst={c.inst} dark /></div>
+        <div className="absolute top-3.5 right-4 text-right">
+          <p className="text-white text-[10px] font-bold truncate max-w-32">{c.inst.name}</p>
+          <p className="text-orange-300/80 text-[7.5px] uppercase tracking-[0.2em]">membro</p>
+        </div>
+        <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center" style={{ top: 96 }}>
+          <Photo m={m} size={96} ring={ORG} />
+        </div>
+        <div className="absolute left-0 right-0 text-center px-4" style={{ top: 204 }}>
+          <p className="font-extrabold text-[16px] text-white leading-tight line-clamp-2">{m.full_name}</p>
+          <p className="text-[10.5px] font-bold mt-1" style={{ color: ORG }}>{c.role}</p>
+          {m.cohort && <p className="text-[9px] text-zinc-400 mt-0.5 truncate">{m.cohort}</p>}
+        </div>
+        <div className="absolute left-6 right-6 flex items-center justify-between text-[9.5px]" style={{ top: 286 }}>
+          <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">N.º</span>
+          <span className="text-zinc-200 font-bold font-mono" dir="ltr">{c.no}</span>
+        </div>
+        <div className="absolute left-6 right-6 flex items-center justify-between text-[9.5px]" style={{ top: 306 }}>
+          <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">Emitido</span>
+          <span className="text-zinc-200 font-semibold">{c.dateStr}</span>
+        </div>
+        <div className="absolute bottom-0 left-0 right-0" style={{ height: 52 }}>
+          <Wave flip a={ORG} b="#7C2D12" className="absolute inset-0 w-full h-full" />
+          <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-orange-200/90 font-semibold" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+        </div>
+      </div>
+      {/* verso */}
+      <div className="idcard-face relative overflow-hidden" style={{ width: W, height: H, borderRadius: 14, background: '#0C0A09', border: '1px solid #292524' }}>
+        <div className="px-4 py-3" style={{ background: ORG }}>
+          <p className="text-black text-[11px] font-extrabold uppercase tracking-widest">{c.inst.name}</p>
+        </div>
+        <div className="px-5 pt-4 space-y-3">
+          <p className="flex justify-between items-baseline text-[10.5px]">
+            <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">Validade</span>
+            <span className="text-orange-400 font-extrabold">{c.validStr}</span>
+          </p>
+          <p className="flex justify-between items-baseline text-[10.5px] border-b border-zinc-800 pb-2">
+            <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">N.º</span>
+            <span className="text-zinc-200 font-bold font-mono" dir="ltr">{c.no}</span>
+          </p>
+          <p className="text-zinc-300 text-[9px] leading-relaxed">1. {t('orgAcc.badgeBack1')}</p>
+          <p className="text-zinc-300 text-[9px] leading-relaxed">2. {t('orgAcc.badgeBack2')}</p>
+          <p className="text-zinc-300 text-[9px] leading-relaxed">3. {t('orgAcc.badgeBack3')}</p>
+        </div>
+        <div className="absolute bottom-4 left-5 right-5">
+          <div className="h-px bg-zinc-800 mb-2" />
+          <p className="text-zinc-500 text-[8px] text-center" dir="ltr">{c.inst.contact_email || 'Carsai LMS · carsailms.vercel.app'}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Diálogo dos crachás — grelha imprimível dos membros activos. */
+export function MemberIdCardsDialog({ open, onOpenChange, institution, members }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  institution: BadgeInstitution
+  members: BadgeMember[]
+}) {
+  const { t } = useI18n()
+  const settings = useApp((s) => s.settings)
+  const design: IdcardDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
+  const [printing, setPrinting] = useState(false)
+  const year = new Date().getFullYear()
+  const cards = useMemo(() => members.map((m) => ({
+    m,
+    ctx: {
+      inst: institution,
+      role: m.member_role === 'owner' ? t('ins.owner') : m.member_role === 'instructor' ? t('ins.roleInstructor') : t('orgAcc.roleStudent'),
+      dateStr: m.joined_at ? fmtDate(m.joined_at) : `${year}`,
+      validStr: `${String(m.joined_at ? new Date(m.joined_at).getFullYear() : year) + 1}`,
+      no: badgeNumber(m.id),
+    } as CardCtx,
+  })), [members, institution, t, fmtDate, year])
+
+  const print = () => {
+    setPrinting(true)
+    document.documentElement.classList.add('print-idcards')
+    window.setTimeout(() => {
+      window.print()
+      window.setTimeout(() => {
+        document.documentElement.classList.remove('print-idcards')
+        setPrinting(false)
+      }, 120)
+    }, 60)
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto" data-testid="org-badges-dialog">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            <IdCard className="w-5 h-5 text-orange-500" /> {t('orgAcc.badges')}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">{t('orgAcc.badgesSub')}</p>
+          <Button size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
+            {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
+          </Button>
+        </div>
+        {cards.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-8 text-center">{t('orgAcc.badgesEmpty')}</p>
+        ) : (
+          <div className="idcards-print flex flex-wrap gap-4 justify-center py-2">
+            {cards.map(({ m, ctx }) => (
+              <div key={m.id} className="idcard shadow-lg rounded-[14px]" data-testid={`org-badge-${m.id}`}>
+                {design === 'azul' && <CardAzul m={m} c={ctx} />}
+                {design === 'teal' && <CardTeal m={m} c={ctx} />}
+                {design === 'grafite' && <CardGrafite m={m} c={ctx} />}
+                {design === 'noturno' && <CardNoturno m={m} c={ctx} t={t} />}
+              </div>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

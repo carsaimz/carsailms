@@ -10,7 +10,7 @@
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildCertificatePdfUrl, certMotifFor } from '../src/lib/certificate-pdf.ts'
+import { buildCertificatePdfUrl, certMotifFor, certDesignOf, CERT_DESIGNS } from '../src/lib/certificate-pdf.ts'
 
 // node fetch não lê file:// — shim para os assets locais (logo/marca d'água/carimbo/fonte)
 const realFetch = globalThis.fetch
@@ -260,6 +260,63 @@ EOF`, { encoding: 'utf8' })
   check(lines.every((l) => l[8] === 'True'), 'pypdf: frase formal «Certificamos que» extraída em ambas')
 } catch (e) {
   console.log('⚠️ pypdf indisponível — validação estrutural apenas')
+}
+
+
+// ── v2.143 (AW): DESENHOS DO CERTIFICADO — molduras escolhíveis pelo admin ──
+check(certDesignOf('esmeralda') === 'esmeralda', 'v2.143: certDesignOf valida id válido')
+check(certDesignOf('xpto') === 'aurora' && certDesignOf(null) === 'aurora', 'v2.143: certDesignOf cai no «aurora» por omissão')
+check(CERT_DESIGNS.length === 5, 'v2.143: 5 desenhos no catálogo')
+const DESIGN_INPUT = {
+  kind: 'course', serial, issuedStr: '06/10/2026', student: 'João Macuácua',
+  course: 'Curso de Programação Web', verifyUrl: `https://carsailms.vercel.app/verify/${serial}`,
+  assetBase: ASSETS, lang: 'pt',
+}
+const contentOf = (u) => {
+  const pdf = Buffer.from(u.slice(u.indexOf(',') + 1), 'base64').toString('latin1')
+  const cts = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+  return cts.filter((s) => s.includes(' Tj')).pop() || ''
+}
+const contentsD = {}
+for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal']) {
+  const u = await buildCertificatePdfUrl({ ...DESIGN_INPUT, design: d })
+  const buf = Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')
+  writeFileSync(`/home/z/my-project/scripts/.test-cert-${d}.pdf`, buf)
+  contentsD[d] = contentOf(u)
+  check(contentsD[d].includes('(CERTIFICADO)'), `v2.143/${d}: corpo intacto (título + textos)`)
+  let off = 0
+  for (const seg of contentsD[d].match(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) c(?!m)/g) || []) {
+    const ns = seg.slice(0, -2).trim().split(/\s+/).map(Number)
+    for (let i = 0; i < 6; i += 2) if (ns[i] < -0.5 || ns[i] > 842.4 || ns[i + 1] < -0.5 || ns[i + 1] > 595.8) off++
+  }
+  for (const m of contentsD[d].matchAll(/(-?[\d.]+) (-?[\d.]+) m /g)) { const x = +m[1], yy = +m[2]; if (x < -0.5 || x > 842.4 || yy < -0.5 || yy > 595.8) off++ }
+  check(off === 0, `v2.143/${d}: moldura DENTRO da página (${off} pontos fora)`)
+}
+{ // esmeralda: faixas verdes + barra navy; SEM anel laranja arredondado
+  const c = contentsD['esmeralda']
+  check(c.includes('0.055 0.36 0.23 rg'), 'v2.143/esmeralda: faixa diagonal verde escura presente')
+  check(c.includes(`0.118 0.227 0.373 rg 0 ${(595.28 - 10).toFixed(2)}`), 'v2.143/esmeralda: BARRA azul-marinho na base')
+  check(!c.includes('0.918 0.345 0.047 RG 2.2 w'), 'v2.143/esmeralda: SEM anel laranja (moldura própria)')
+}
+{ // noite: papel escuro, sem marca d\'água/logotipo JPG, QR sobre prancha branca
+  const c = contentsD['noite']
+  check(c.includes('0.047 0.043 0.039 rg 0 0 841.89 595.28 re f'), 'v2.143/noite: PAPEL ESCURO preenchido')
+  check(!c.includes('/ImMark'), 'v2.143/noite: SEM marca d\u2019água jpg (papel escuro)')
+  check(!c.includes('/ImLogo'), 'v2.143/noite: SEM logotipo jpg (cabeçalho só com o nome)')
+  check(c.includes('1 1 1 rg'), 'v2.143/noite: PRANCHA BRANCA atrás do QR')
+  check(c.includes('0.725 0.11 0.11 rg'), 'v2.143/noite: fitas vermelhas da medalha')
+}
+{ // ondas: bandas azuis; sem logo jpg; só o mapa de África (MZ sai p/ a medalha)
+  const c = contentsD['ondas']
+  check((c.match(/0\.145 0\.388 0\.922 rg 0/g) || []).length === 2, 'v2.143/ondas: ondas azuis topo+base (×2)')
+  check(!c.includes('/ImLogo'), 'v2.143/ondas: SEM logotipo jpg (onda no topo)')
+  check((c.match(/0\.92 0\.945 0\.985 rg/g) || []).length === 1, 'v2.143/ondas: SÓ 1 mapa (África — MZ sai para a medalha de louros)')
+}
+{ // diagonal: blocos geométricos + emblema serrado; SEM selo redondo nem mapa de África
+  const c = contentsD['diagonal']
+  check(c.includes('0.118 0.157 0.353 rg'), 'v2.143/diagonal: bloco navy presente')
+  check(!c.includes('794.85 471.28 m'), 'v2.143/diagonal: SEM selo redondo (emblema serrado ocupa o lugar)')
+  check((c.match(/0\.93 0\.945 0\.985 rg/g) || []).length === 1, 'v2.143/diagonal: SÓ o mapa MZ (África sai — blocos na margem)')
 }
 
 console.log(fails === 0 ? '\n🎉 TODOS OS CHECKS PASSARAM' : `\n💥 ${fails} check(s) falharam`)

@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
-  Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X,
+  Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X, IdCard,
   Eye, Send, Search, Bot, Globe, Smartphone, Landmark, Upload, Coins, MessageCircle, PencilLine,
   MessageSquareQuote, Handshake, Heart, Quote, Download, Mail, Trophy, Medal, Sparkles, Flame,
   BarChart3, Database, TicketPercent, BrainCircuit, Loader2, PlugZap, Save, HelpCircle, PlayCircle, Route, ShoppingBag, Megaphone, FileBarChart2, UserPlus, Copy, GraduationCap, Crown, ShieldCheck, CheckCircle2,
@@ -39,6 +39,10 @@ import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
+// v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
+import { CERT_DESIGNS } from '@/lib/cert-designs'
+import { IDCARD_DESIGNS } from '@/lib/idcard-designs'
+import { CertDesignThumb, IdcardDesignThumb } from '@/components/lms/design-previews'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
 
 export const ADMIN_NAV = [
@@ -3099,6 +3103,48 @@ export function SettingsAdmin() {
                   <Input type="number" min={0} value={String(form.wd_min_verified ?? 2500)} onChange={(e) => upd('wd_min_verified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-verified" /></div>
                 <div><Label>{t('set.wdMinUnverified')}</Label>
                   <Input type="number" min={0} value={String(form.wd_min_unverified ?? 5000)} onChange={(e) => upd('wd_min_unverified', Number(e.target.value))} className="mt-1" dir="ltr" data-testid="set-wd-min-unverified" /></div>
+              </div>
+            </div>
+
+            {/* v2.143 (AW): DESENHO DO CERTIFICADO — o admin escolhe a moldura que
+                TODOS os certificados da plataforma usam (PDF navegador+servidor) */}
+            <div className="border-t pt-4 space-y-3" data-testid="cert-design-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.certDesignHint')}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                {CERT_DESIGNS.map((d) => {
+                  const active = String(form.certificate_design ?? '') === d
+                  return (
+                    <button key={d} type="button" onClick={() => upd('certificate_design', d)}
+                      className={`rounded-xl border p-2 text-left transition-all hover:border-orange-400/60 ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border bg-background'}`}
+                      data-testid={`cert-design-${d}`}>
+                      <div className="flex justify-center"><CertDesignThumb design={d} /></div>
+                      <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-orange-600' : ''}`}>{t(`set.cd_${d}`)}</p>
+                      {active && <p className="text-[9px] text-orange-500 font-medium">{t('c.active')}</p>}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* v2.143 (AX): MODELO DOS CRACHÁS de membros — o admin escolhe o
+                modelo que a área da instituição usa ao imprimir os cartões */}
+            <div className="border-t pt-4 space-y-3" data-testid="idcard-design-settings">
+              <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
+              <p className="text-xs text-muted-foreground">{t('set.idcardHint')}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {IDCARD_DESIGNS.map((d) => {
+                  const active = String(form.idcard_design ?? '') === d
+                  return (
+                    <button key={d} type="button" onClick={() => upd('idcard_design', d)}
+                      className={`rounded-xl border p-2 text-left transition-all hover:border-sky-400/60 ${active ? 'border-sky-500 ring-2 ring-sky-500/30 bg-sky-500/5' : 'border-border bg-background'}`}
+                      data-testid={`idcard-design-${d}`}>
+                      <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
+                      <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-sky-600' : ''}`}>{t(`set.id_${d}`)}</p>
+                      {active && <p className="text-[9px] text-sky-500 font-medium">{t('c.active')}</p>}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 

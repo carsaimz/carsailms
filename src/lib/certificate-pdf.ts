@@ -76,6 +76,10 @@ import { AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA } from './africa-map
 import { CERT_MOTIFS, type CertMotif } from './cert-motifs.ts'
 export { CERT_MOTIFS }
 export type { CertMotif }
+// v2.143 (AW): desenhos (molduras) — lista sem dependências + validador
+import { CERT_DESIGNS, certDesignOf, type CertDesign } from './cert-designs.ts'
+export { CERT_DESIGNS, certDesignOf }
+export type { CertDesign }
 
 export interface CertificatePdfInput {
   kind: 'course' | 'path'
@@ -101,6 +105,9 @@ export interface CertificatePdfInput {
   // v2.127: o papel limpo não desenha medalhões; o campo mantém-se (contrato
   // da API + editores) e o cartão HTML usa-o no seletor de motivos.
   motifOverride?: string | null
+  // v2.143 (AW): DESENHO da moldura escolhido pelo admin NA PLATAFORMA
+  // (site_settings.certificate_design) — inválido/omisso = «aurora».
+  design?: string | null
 }
 
 const W = 841.89 // A4 paisagem
@@ -201,6 +208,261 @@ function quarterDiscOps(ops: string[], cx: number, cyTop: number, r: number, a0:
   ops.push(`${color} rg ${n(cx)} ${n(cy)} m ${n(p0x)} ${n(p0y)} l ${n(p1x)} ${n(p1y)} ${n(p2x)} ${n(p2y)} ${n(p3x)} ${n(p3y)} c h f`)
 }
 
+// ── v2.143 (AW): PALETAS POR DESENHO — a moldura muda, o corpo é o mesmo.
+//    Cores em espaço PDF «r g b» (0–1). Campos: paper (fundo do papel, null =
+//    branco), ink (texto principal), softInk/faintInk (rótulos), accent
+//    (barra do curso/QR), accentSoft (contornos), boxFill/chipFill/pillFill
+//    (caixa, chips, subtítulo), pillInk, divider, sigLine/sigInk, sealA/sealB,
+//    headerInk («CARSAI LMS»), gradA→gradB (barra de gradiente), mapFill/
+//    mapStroke (silhuetas laterais), serialInk, watermark (marca d'água JPG
+//    só em papéis claros), qrPlate (prancha branca atrás do QR em papéis
+//    escuros), dark (cabeçalho sem logotipo JPG — o JPEG não tem alfa).
+interface DesignPalette {
+  paper: string | null
+  dark: boolean
+  ink: string
+  softInk: string
+  faintInk: string
+  serialInk: string
+  accent: string
+  accentSoft: string
+  boxFill: string
+  chipFill: string
+  pillFill: string
+  pillInk: string
+  divider: string
+  sigLine: string
+  sigInk: string
+  sealA: string
+  sealB: string
+  headerInk: string
+  gradA: [number, number, number]
+  gradB: [number, number, number]
+  mapFill: string
+  mapStroke: string
+  watermark: boolean
+  qrPlate: string | null
+  logo: boolean
+}
+
+const PALETTES: Record<CertDesign, DesignPalette> = {
+  aurora: {
+    paper: null, dark: false,
+    ink: DARK, softInk: '0.45 0.45 0.45', faintInk: '0.5 0.5 0.5', serialInk: '0 0 0',
+    accent: ORANGE, accentSoft: ORANGE_SOFT,
+    boxFill: ORANGE_WASH, chipFill: GOLD_SOFT, pillFill: ORANGE_WASH, pillInk: DARK,
+    divider: ORANGE_SOFT, sigLine: '0.35 0.35 0.35', sigInk: '0 0 0',
+    sealA: ORANGE_WASH, sealB: ORANGE, headerInk: DARK,
+    gradA: [0.918, 0.345, 0.047], gradB: [0.788, 0.588, 0.180],
+    mapFill: MAP_FILL, mapStroke: BG_ICON, watermark: true, qrPlate: null, logo: true,
+  },
+  esmeralda: {
+    paper: null, dark: false,
+    ink: '0.059 0.176 0.290', softInk: '0.35 0.42 0.47', faintInk: '0.45 0.50 0.55', serialInk: '0 0 0',
+    accent: '0.059 0.470 0.298', accentSoft: '0.42 0.78 0.58',
+    boxFill: '0.914 0.973 0.937', chipFill: '0.82 0.93 0.86', pillFill: '0.914 0.973 0.937', pillInk: '0.059 0.176 0.290',
+    divider: '0.42 0.78 0.58', sigLine: '0.40 0.44 0.47', sigInk: '0.059 0.176 0.290',
+    sealA: '0.914 0.973 0.937', sealB: '0.059 0.470 0.298', headerInk: '0.118 0.227 0.373',
+    gradA: [0.086, 0.420, 0.270], gradB: [0.420, 0.750, 0.550],
+    mapFill: '0.90 0.95 0.92', mapStroke: '0.55 0.75 0.63', watermark: true, qrPlate: null, logo: true,
+  },
+  noite: {
+    paper: '0.047 0.043 0.039', dark: true,
+    ink: '0.965 0.937 0.851', softInk: '0.71 0.67 0.57', faintInk: '0.56 0.53 0.46', serialInk: '0.85 0.83 0.78',
+    accent: GOLD, accentSoft: GOLD,
+    boxFill: '0.145 0.133 0.110', chipFill: '0.24 0.21 0.13', pillFill: '0.24 0.21 0.13', pillInk: GOLD_SOFT,
+    divider: '0.45 0.41 0.32', sigLine: '0.42 0.39 0.32', sigInk: '0.965 0.937 0.851',
+    sealA: '0.24 0.21 0.13', sealB: GOLD, headerInk: GOLD,
+    gradA: [0.788, 0.588, 0.180], gradB: [0.929, 0.851, 0.639],
+    mapFill: '0.17 0.155 0.125', mapStroke: '0.42 0.36 0.24', watermark: false, qrPlate: '1 1 1', logo: false,
+  },
+  ondas: {
+    paper: null, dark: false,
+    ink: '0.118 0.227 0.482', softInk: '0.38 0.45 0.55', faintInk: '0.48 0.53 0.60', serialInk: '0 0 0',
+    accent: '0.145 0.388 0.922', accentSoft: '0.55 0.72 0.98',
+    boxFill: '0.925 0.949 0.988', chipFill: '0.859 0.906 0.980', pillFill: '0.925 0.949 0.988', pillInk: '0.118 0.227 0.482',
+    divider: '0.55 0.72 0.98', sigLine: '0.42 0.47 0.55', sigInk: '0.118 0.227 0.482',
+    sealA: '0.925 0.949 0.988', sealB: '0.145 0.388 0.922', headerInk: '0.145 0.388 0.922',
+    gradA: [0.145, 0.388, 0.922], gradB: [0.420, 0.620, 0.950],
+    mapFill: '0.92 0.945 0.985', mapStroke: '0.60 0.72 0.90', watermark: true, qrPlate: null, logo: false,
+  },
+  diagonal: {
+    paper: null, dark: false,
+    ink: '0.118 0.157 0.353', softInk: '0.40 0.44 0.50', faintInk: '0.50 0.53 0.58', serialInk: '0 0 0',
+    accent: '0.114 0.306 0.710', accentSoft: '0.68 0.76 0.92',
+    boxFill: '0.933 0.949 0.988', chipFill: '0.859 0.890 0.960', pillFill: '0.114 0.306 0.710', pillInk: '1 1 1',
+    divider: '0.68 0.76 0.92', sigLine: '0.42 0.46 0.53', sigInk: '0.118 0.157 0.353',
+    sealA: '0.95 0.96 0.99', sealB: '0.114 0.306 0.710', headerInk: '0.118 0.157 0.353',
+    gradA: [0.118, 0.157, 0.353], gradB: [0.145, 0.388, 0.922],
+    mapFill: '0.93 0.945 0.985', mapStroke: '0.62 0.70 0.88', watermark: true, qrPlate: null, logo: true,
+  },
+}
+
+/** Círculo PREENCHIDO (v2.143) — 4 arcos Bézier, coordenadas TOPO. */
+function circleFill(ops: string[], cxTop: number, cyTop: number, r: number, color: string) {
+  const cy = H - cyTop
+  const k = KAPPA * r
+  const n = (v: number) => v.toFixed(2)
+  ops.push(`${color} rg ` +
+    `${n(cxTop)} ${n(cy - r)} m ` +
+    `${n(cxTop + k)} ${n(cy - r)} ${n(cxTop + r)} ${n(cy - k)} ${n(cxTop + r)} ${n(cy)} c ` +
+    `${n(cxTop + r)} ${n(cy + k)} ${n(cxTop + k)} ${n(cy + r)} ${n(cxTop)} ${n(cy + r)} c ` +
+    `${n(cxTop - k)} ${n(cy + r)} ${n(cxTop - r)} ${n(cy + k)} ${n(cxTop - r)} ${n(cy)} c ` +
+    `${n(cxTop - r)} ${n(cy - k)} ${n(cxTop - k)} ${n(cy - r)} ${n(cxTop)} ${n(cy - r)} c h f`)
+}
+
+/** Círculo CONTORNADO (v2.143) — coordenadas TOPO. */
+function circleStroke(ops: string[], cxTop: number, cyTop: number, r: number, color: string, w: number) {
+  const cy = H - cyTop
+  const k = KAPPA * r
+  const n = (v: number) => v.toFixed(2)
+  ops.push(`${color} RG ${w} w ` +
+    `${n(cxTop)} ${n(cy - r)} m ` +
+    `${n(cxTop + k)} ${n(cy - r)} ${n(cxTop + r)} ${n(cy - k)} ${n(cxTop + r)} ${n(cy)} c ` +
+    `${n(cxTop + r)} ${n(cy + k)} ${n(cxTop + k)} ${n(cy + r)} ${n(cxTop)} ${n(cy + r)} c ` +
+    `${n(cxTop - k)} ${n(cy + r)} ${n(cxTop - r)} ${n(cy + k)} ${n(cxTop - r)} ${n(cy)} c ` +
+    `${n(cxTop - r)} ${n(cy - k)} ${n(cxTop - k)} ${n(cy - r)} ${n(cxTop)} ${n(cy - r)} c h S`)
+}
+
+/** Polígono PREENCHIDO (v2.143) — pontos em coordenadas TOPO. */
+function polyFill(ops: string[], pts: Array<[number, number]>, color: string) {
+  const p = pts.map(([xt, yt], i) => `${xt.toFixed(2)} ${(H - yt).toFixed(2)} ${i === 0 ? 'm' : 'l'}`).join(' ')
+  ops.push(`${color} rg ${p} h f`)
+}
+
+// ── v2.143 (AW): MOLDURAS POR DESENHO — cada função desenha APENAS a arte
+//    da moldura (cantos, bandas, ondas, emblemas); a paleta do corpo é
+//    aplicada no corpo. Todas as coordenadas ficam dentro da página. ──
+
+/** «esmeralda» — faixas diagonais verdes nos cantos sup-esq/inf-dir + barra
+ *  azul-marinho na base (inspirado em modelos com linhas geométricas
+ *  degradê). d = offset do canto; cada faixa tem 11 pt com 11 pt de vão. */
+function frameEsmeralda(ops: string[]) {
+  const NAVY = '0.118 0.227 0.373'
+  const greens = ['0.055 0.36 0.23', '0.09 0.45 0.28', '0.13 0.55 0.34', '0.22 0.65 0.42', '0.35 0.74 0.52', '0.55 0.84 0.66', '0.75 0.92 0.80']
+  for (let i = 0; i < greens.length; i++) {
+    const d1 = 18 + i * 22
+    const d2 = d1 + 11
+    polyFill(ops, [[d1, 0], [d2, 0], [0, d2], [0, d1]], greens[i])
+    polyFill(ops, [[W - d1, H], [W - d2, H], [W, H - d2], [W, H - d1]], greens[i])
+  }
+  // barra azul-marinho na base (10 pt, largura toda)
+  ops.push(`${NAVY} rg 0 ${(H - 10).toFixed(2)} ${W.toFixed(2)} 10 re f`)
+}
+
+/** «noite» — papel escuro (preenchido à parte), ondas douradas duplas no topo
+ *  e na base, fileiras de pontos dourados e medalha com fitas vermelhas no
+ *  canto superior direito. */
+function frameNoite(ops: string[]) {
+  const wave = (yBase: number, amp: number, color: string, w: number) => {
+    // onda de 3 lombadas a atravessar a largura (coordenadas TOPO)
+    const p = [
+      `0 ${(H - (yBase + Math.sin(0) * amp)).toFixed(2)} m`,
+      `140 ${(H - (yBase - amp * 0.9)).toFixed(2)} 280 ${(H - (yBase + amp * 1.1)).toFixed(2)} 421 ${(H - yBase).toFixed(2)} c`,
+      `560 ${(H - (yBase - amp * 1.0)).toFixed(2)} 706 ${(H - (yBase + amp * 0.9)).toFixed(2)} ${(W).toFixed(2)} ${(H - yBase).toFixed(2)} c`,
+    ].join(' ')
+    ops.push(`${color} RG ${w} w 1 J ${p} S`)
+  }
+  wave(46, 15, GOLD, 1.6)
+  wave(64, 11, GOLD_SOFT, 0.7)
+  wave(H - 46, -15, GOLD, 1.6)
+  wave(H - 64, -11, GOLD_SOFT, 0.7)
+  // fileiras de pontos dourados (topo/base, alternando dois tons)
+  for (let x = 12; x < W - 8; x += 16) {
+    const tone = ((x / 16) | 0) % 2 === 0 ? GOLD : '0.55 0.42 0.16'
+    circleFill(ops, x, 14, 1.1, tone)
+    circleFill(ops, x, H - 14, 1.1, tone)
+  }
+  // medalha com fitas vermelhas (canto superior direito)
+  const mx = W - 70, my = 64
+  polyFill(ops, [[mx - 10, my + 2], [mx - 2, my - 14], [mx + 2, my - 10], [mx - 6, my + 6]], '0.725 0.11 0.11')
+  polyFill(ops, [[mx + 10, my + 2], [mx + 2, my - 14], [mx - 2, my - 10], [mx + 6, my + 6]], '0.55 0.08 0.08')
+  circleFill(ops, mx, my, 17, GOLD)
+  circleStroke(ops, mx, my, 12.5, '0.047 0.043 0.039', 1.4)
+  starOps(ops, mx, H - my, 5, '0.047 0.043 0.039')
+}
+
+/** «ondas» — bandas de ondas azuis no topo e na base + medalha de louros à
+ *  esquerda (onda clara atrás, onda principal à frente). */
+function frameOndas(ops: string[]) {
+  const BLUE = '0.145 0.388 0.922'
+  const BLUE_SOFT = '0.55 0.72 0.98'
+  // — ondas: faixa entre a curva e a MARGEM (topo: y=H; base: y=0) —
+  const waveFill = (yTop: number, c1y: number, c2y: number, color: string, top: boolean) => {
+    const yb = H - yTop
+    const ey = top ? H : 0
+    const p = [
+      `0 ${ey.toFixed(2)} m`,
+      `0 ${yb.toFixed(2)} l`,
+      `140 ${(H - c1y).toFixed(2)} 300 ${(H - c2y).toFixed(2)} 421 ${yb.toFixed(2)} c`,
+      `560 ${(H - c1y).toFixed(2)} 706 ${(H - c2y).toFixed(2)} ${(W).toFixed(2)} ${yb.toFixed(2)} c`,
+      `${W.toFixed(2)} ${ey.toFixed(2)} l h f`,
+    ].join(' ')
+    ops.push(`${color} rg ${p}`)
+  }
+  // topo: clara (mais funda) atrás + principal à frente — ONDAS RASAS para
+  // não invadir o cabeçalho nem as assinaturas (o papel tem 595 pt de altura)
+  waveFill(52, 66, 34, BLUE_SOFT, true)
+  waveFill(40, 52, 24, BLUE, true)
+  // base: espelhada (crista a 40/52 pt da margem — as assinaturas ficam a 53)
+  waveFill(H - 52, H - 66, H - 34, BLUE_SOFT, false)
+  waveFill(H - 40, H - 52, H - 24, BLUE, false)
+  // medalha de louros à esquerda (meio da margem)
+  const lx = 54, ly = 298
+  circleFill(ops, lx, ly, 15, GOLD)
+  circleFill(ops, lx, ly, 11, '0.97 0.95 0.90')
+  starOps(ops, lx, H - ly, 4.5, GOLD)
+  for (const [dx, dy] of [[-8, -7], [-11, 0], [-8, 7], [8, -7], [11, 0], [8, 7]] as const) {
+    circleFill(ops, lx + dx, ly + dy, 1.8, GOLD)
+  }
+}
+
+/** «diagonal» — blocos geométricos diagonais no canto superior direito + eco
+ *  no canto inferior esquerdo + emblema serrado com coroa (substitui o selo).
+ *  O mapa de África é dispensado NESTE desenho (colidia com os blocos). */
+function frameDiagonal(ops: string[]) {
+  const NAVY = '0.118 0.157 0.353'
+  const GRAY = '0.62 0.66 0.72'
+  const BLUE = '0.145 0.388 0.922'
+  const LIGHT = '0.78 0.85 0.95'
+  const CUT = 200
+  polyFill(ops, [[W - 64, 0], [W, 0], [W, CUT], [W - 90, CUT]], NAVY)
+  polyFill(ops, [[W - 84, 0], [W - 64, 0], [W - 90, CUT], [W - 110, CUT]], GRAY)
+  polyFill(ops, [[W - 100, 0], [W - 84, 0], [W - 110, CUT], [W - 126, CUT]], BLUE)
+  polyFill(ops, [[W - 112, 0], [W - 100, 0], [W - 126, CUT], [W - 138, CUT]], LIGHT)
+  // eco no canto inferior esquerdo
+  polyFill(ops, [[0, H], [0, H - 46], [54, H]], LIGHT)
+  polyFill(ops, [[0, H - 30], [0, H - 62], [34, H - 30]], BLUE)
+  // emblema serrado com coroa (canto inferior direito — descolado da linha de
+  // assinatura, que termina em x = W−75)
+  const cx = W - 44, cy = H - 44
+  const teeth = 16, r1 = 19, r2 = 15.5
+  const pts: Array<[number, number]> = []
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i * Math.PI) / teeth
+    const r = i % 2 === 0 ? r1 : r2
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+  }
+  polyFill(ops, pts, BLUE)
+  circleFill(ops, cx, cy, 13, '0.95 0.96 0.99')
+  // coroa: base + 3 pontas
+  polyFill(ops, [[cx - 6, cy + 4], [cx + 6, cy + 4], [cx + 6, cy + 1], [cx - 6, cy + 1]], BLUE)
+  polyFill(ops, [[cx - 6, cy + 1], [cx - 6, cy - 5.5], [cx - 2.2, cy + 1]], BLUE)
+  polyFill(ops, [[cx - 2.2, cy + 1], [cx, cy - 7.5], [cx + 2.2, cy + 1]], BLUE)
+  polyFill(ops, [[cx + 2.2, cy + 1], [cx + 6, cy - 5.5], [cx + 6, cy + 1]], BLUE)
+  circleFill(ops, cx - 4.5, cy + 7, 1.1, BLUE)
+  circleFill(ops, cx, cy + 7.6, 1.1, BLUE)
+  circleFill(ops, cx + 4.5, cy + 7, 1.1, BLUE)
+}
+
+function drawFrame(ops: string[], design: CertDesign) {
+  if (design === 'esmeralda') frameEsmeralda(ops)
+  else if (design === 'noite') frameNoite(ops)
+  else if (design === 'ondas') frameOndas(ops)
+  else if (design === 'diagonal') frameDiagonal(ops)
+  // «aurora» = o papel actual (desenhado no corpo, quartos-de-disco + anéis)
+}
+
 /** Estrela de 5 pontas PREENCHIDA centrada em (cx, cyPdf) — PDF pos-fixo. */
 function starOps(ops: string[], cx: number, cyPdf: number, r: number, gray: string) {
   const pts: string[] = []
@@ -221,13 +483,15 @@ function starOps(ops: string[], cx: number, cyPdf: number, r: number, gray: stri
 //    Identidade sem ocupar o centro (que voltou a ser da marca d'água). ──
 /** Helper genérico: desenha UMA silhueta de lado — anéis num espaço SW×SH
  *  (y para baixo) escalados para caber na caixa, preenchidos + contorno
- *  claro + estrela dourada opcional no ponto de identidade. */
+ *  claro + estrela dourada opcional no ponto de identidade. v2.143: cores
+ *  POR DESENHO (a paleta do «noite» é mais escura). */
 function mapSideOps(
   ops: string[],
   rings: readonly (readonly [number, number])[][],
   spaceW: number, spaceH: number,
   star: readonly [number, number] | null,
   cx: number, cyTop: number, w: number, h: number,
+  fill: string = MAP_FILL, stroke: string = BG_ICON,
 ) {
   const s = Math.min(w / spaceW, h / spaceH)
   const x0 = cx - (spaceW * s) / 2
@@ -239,8 +503,8 @@ function mapSideOps(
   const path = rings.map((ring) =>
     ring.map(([nx, ny], j) => `${j === 0 ? `${PX(nx).toFixed(2)} ${PY(ny)} m` : `${PX(nx).toFixed(2)} ${PY(ny)} l`}`).join(' ') + ' h',
   ).join(' ')
-  ops.push(`${MAP_FILL} rg ${path} f`)
-  ops.push(`${BG_ICON} RG 1.1 w 1 J 1 j ${path} S`)
+  ops.push(`${fill} rg ${path} f`)
+  ops.push(`${stroke} RG 1.1 w 1 J 1 j ${path} S`)
   // estrela dourada no ponto de identidade (Maputo / Moçambique em África)
   if (star) starOps(ops, PX(star[0]), H - (y0 + star[1] * s), Math.max(4.5, 9 * s), GOLD)
 }
@@ -249,6 +513,9 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const y = (top: number) => (H - top).toFixed(2)
   const base = input.assetBase || ''
   const L = CERT_LABELS[toDocLang(input.lang)]
+  // v2.143 (AW): DESENHO escolhido pelo admin na plataforma → paleta do papel
+  const design = certDesignOf(input.design)
+  const P = PALETTES[design]
   const ops: string[] = []
   const text = (x: number, top: number, size: number, font: 'F1' | 'F2' | 'F3' | 'F5', s: string, gray?: string) => {
     const c = gray ?? '0 0 0'
@@ -282,71 +549,75 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   const stampMz = rStampMz.status === 'fulfilled' ? rStampMz.value : null
   const stampLms = rStampLms.status === 'fulfilled' ? rStampLms.value : null
 
-  // ── MOLDURA MODERNA (v2.131 — «certificado mais moderno»): ANEL laranja
-  //    arredondado + filete dourado interior, SEM guilhoché tracejado, SEM
-  //    cantos gravados — minimalismo limpo. Quartos-de-discos MUITO claros nos
-  //    dois cantos superiores dão o acento geométrico contemporâneo; o resto
-  //    do papel fica branco para o nome do estudante brilhar. ──
-  quarterDiscOps(ops, 16, 16, 112, -Math.PI / 2, 0, ORANGE_WASH)                    // canto sup-esq
-  quarterDiscOps(ops, W - 16, 16, 112, Math.PI, Math.PI * 1.5, GOLD_SOFT)           // canto sup-dir
-  rrOps(ops, 16, 16, W - 32, H - 32, 18, { stroke: ORANGE, strokeW: 2.2 })
-  rrOps(ops, 26, 26, W - 52, H - 52, 12, { stroke: GOLD, strokeW: 0.7 })
+  // ── MOLDURA (v2.143 — POR DESENHO): «aurora» mantém o papel actual (anel
+  //    laranja arredondado + filete dourado + quartos-de-disco); os restantes
+  //    desenhos trazem a sua própria arte (diagonais verdes, noite dourada,
+  //    ondas azuis, blocos diagonais). Papel escuro (noite) preenche primeiro. ──
+  if (P.paper) ops.push(`${P.paper} rg 0 0 ${W.toFixed(2)} ${H.toFixed(2)} re f`)
+  if (design === 'aurora') {
+    quarterDiscOps(ops, 16, 16, 112, -Math.PI / 2, 0, ORANGE_WASH)                    // canto sup-esq
+    quarterDiscOps(ops, W - 16, 16, 112, Math.PI, Math.PI * 1.5, GOLD_SOFT)           // canto sup-dir
+    rrOps(ops, 16, 16, W - 32, H - 32, 18, { stroke: P.accent, strokeW: 2.2 })
+    rrOps(ops, 26, 26, W - 52, H - 52, 12, { stroke: GOLD, strokeW: 0.7 })
+  } else {
+    drawFrame(ops, design)
+  }
 
-  // ── marca d'água (FUNDO — logo P&B, de VOLTA ao centro; Regra: «tirou logo
-  //    no fundo») — o jpg já nasce claro, desenhado sem máscara ──
-  if (markImg) {
+  // ── marca d'água (FUNDO — logo P&B; REGRA: «tirou logo no fundo») — só em
+  //    papéis CLAROS (o jpg nasce para papel branco; no «noite» sai). ──
+  if (markImg && P.watermark) {
     const mh = 300
     const mw = (mh * markImg.w) / markImg.h
     ops.push(drawImageOp('ImMark', (W - mw) / 2, (H - mh) / 2 + 20, mw, mh, y))
   }
 
-  // ── v2.127/2.128: MAPAS DE LADO — Moçambique na margem ESQUERDA (regra:
-  //    «o mapa poderia estar de lado») e ÁFRICA na DIREITA (regra: «já que um
-  //    lado tem mapa de Moçambique, outro lado coloque o de África»), ambos
-  //    muito claros, centrados no mesmo eixo; estrela dourada de identidade ──
-  mapSideOps(ops, [MOZ_POLYGON], 614.2, 1000, MAPUTO_NORM, 118, 253, 126, 206)
-  mapSideOps(ops, AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA, W - 118, 253, 126, 132)
+  // ── v2.127/2.128: MAPAS DE LADO — Moçambique na margem ESQUERDA e ÁFRICA na
+  //    DIREITA, muito claros, cores por desenho. Excepções: no «diagonal» o
+  //    mapa de África sai (os blocos geométricos ocupam essa margem); no
+  //    «ondas» o mapa de Moçambique sai (a medalha de louros fica no lugar). ──
+  if (design !== 'ondas') mapSideOps(ops, [MOZ_POLYGON], 614.2, 1000, MAPUTO_NORM, 118, 253, 126, 206, P.mapFill, P.mapStroke)
+  if (design !== 'diagonal') mapSideOps(ops, AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA, W - 118, 253, 126, 132, P.mapFill, P.mapStroke)
 
-  // ── cabeçalho: LOGO em cima, NOME da plataforma ABAIXO (pedido do produto) ──
-  if (logoImg) {
+  // ── cabeçalho: LOGO em cima (só onde a moldura não invade — noite/ondas
+  //    usam cabeçalho só com o nome) + NOME da plataforma ABAIXO ──
+  if (logoImg && P.logo) {
     const lh = 46
     const lw = (lh * logoImg.w) / logoImg.h
     ops.push(drawImageOp('ImLogo', W / 2 - lw / 2, 42, lw, lh, y))
   }
-  centerSpaced(W / 2, 106, 15, 'F2', 'CARSAI LMS', 3, DARK)
-  // v2.131: BARRA DE GRADIENTE laranja→dourado (30 segmentos de 5pt — gradiente
-  //     linear simulado sem dependências; substitui a régua flat 56×2.4)
+  centerSpaced(W / 2, 106, 15, 'F2', 'CARSAI LMS', 3, P.headerInk)
+  // v2.131: BARRA DE GRADIENTE (30 segmentos de 5pt — cores POR DESENHO)
   {
     const SEG = 30, GW = 150, GH = 3, gx0 = W / 2 - GW / 2, gTop = 111.5
     const lerp = (a: number, b: number, i: number) => (a + (b - a) * (i / (SEG - 1))).toFixed(3)
     for (let i = 0; i < SEG; i++) {
-      ops.push(`${lerp(0.918, 0.788, i)} ${lerp(0.345, 0.588, i)} ${lerp(0.047, 0.180, i)} rg ${(gx0 + (i * GW) / SEG).toFixed(2)} ${(H - gTop - GH).toFixed(2)} ${(GW / SEG).toFixed(2)} ${GH} re f`)
+      ops.push(`${lerp(P.gradA[0], P.gradB[0], i)} ${lerp(P.gradA[1], P.gradB[1], i)} ${lerp(P.gradA[2], P.gradB[2], i)} rg ${(gx0 + (i * GW) / SEG).toFixed(2)} ${(H - gTop - GH).toFixed(2)} ${(GW / SEG).toFixed(2)} ${GH} re f`)
     }
   }
 
   // ── títulos + FRASE CONTÍNUA (v2.102) — v2.131: subtítulo numa PILL ──
-  centerSpaced(W / 2, 142, 27, 'F2', L.title, 5, DARK)
+  centerSpaced(W / 2, 142, 27, 'F2', L.title, 5, P.ink)
   {
     const sub = input.kind === 'path' ? L.subtitlePath : L.subtitleCourse
     const subW = helvWidth(wa(sub), 10.5, false)
-    rrOps(ops, W / 2 - subW / 2 - 20, 150, subW + 40, 24, 12, { fill: ORANGE_WASH })
-    center(W / 2, 163, 10.5, 'F1', sub, DARK)
+    rrOps(ops, W / 2 - subW / 2 - 20, 150, subW + 40, 24, 12, { fill: P.pillFill })
+    center(W / 2, 163, 10.5, 'F1', sub, P.pillInk)
   }
   // «Certificamos que» abre a frase (v2.104: formal)…
-  center(W / 2, 191, 9.5, 'F1', L.certifiesThat, '0.45 0.45 0.45')
+  center(W / 2, 191, 9.5, 'F1', L.certifiesThat, P.softInk)
   // nome do estudante (grande; trunca para caber numa linha) — o HERÓI do papel
   const student = input.student || '—'
-  center(W / 2, 223, 27, 'F2', student.length > 44 ? `${student.slice(0, 43)}…` : student, DARK)
+  center(W / 2, 223, 27, 'F2', student.length > 44 ? `${student.slice(0, 43)}…` : student, P.ink)
   // …e o conector liga o nome à caixa do curso («concluiu com aproveitamento…»)
-  center(W / 2, 252, 10.5, 'F1', input.kind === 'path' ? L.completedPath : L.completedCourse, '0.45 0.45 0.45')
+  center(W / 2, 252, 10.5, 'F1', input.kind === 'path' ? L.completedPath : L.completedCourse, P.softInk)
 
   // curso/trilha numa CAIXA ARREDONDADA com barra lateral laranja (v2.102;
   // v2.131: cantos em Bézier — moderno)
   const course = input.course || '—'
   const courseTxt = course.length > 72 ? `${course.slice(0, 71)}…` : course
-  rrOps(ops, W / 2 - 270, 266, 540, 34, 10, { fill: ORANGE_WASH })
-  ops.push(`${ORANGE} rg ${(W / 2 - 267).toFixed(2)} ${(H - 269 - 28).toFixed(2)} 4.5 28 re f`)
-  center(W / 2, 288, 13.5, 'F2', courseTxt, DARK)
+  rrOps(ops, W / 2 - 270, 266, 540, 34, 10, { fill: P.boxFill })
+  ops.push(`${P.accent} rg ${(W / 2 - 267).toFixed(2)} ${(H - 269 - 28).toFixed(2)} 4.5 28 re f`)
+  center(W / 2, 288, 13.5, 'F2', courseTxt, P.ink)
   // v2.131: carga horária + nota final em CHIPS arredondados dourados (opt-in
   // do formador); separador decimal segue o idioma do documento (en = ponto)
   const dec = toDocLang(input.lang) === 'en' ? '.' : ','
@@ -359,39 +630,41 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     const total = widths.reduce((a, b) => a + b, 0) + CH_GAP * (chips.length - 1)
     let cx0 = W / 2 - total / 2
     chips.forEach((c, i) => {
-      rrOps(ops, cx0, CH_TOP, widths[i], CH_H, CH_H / 2, { fill: GOLD_SOFT })
-      center(cx0 + widths[i] / 2, CH_TOP + 13, 9, 'F2', c, DARK)
+      rrOps(ops, cx0, CH_TOP, widths[i], CH_H, CH_H / 2, { fill: P.chipFill })
+      center(cx0 + widths[i] / 2, CH_TOP + 13, 9, 'F2', c, P.ink)
       cx0 += widths[i] + CH_GAP
     })
   }
   // v2.104: FÓRMULA DE ENCERRAMENTO formal («E, para constar aos devidos fins…»)
-  center(W / 2, 350, 8.5, 'F1', L.closing, '0.5 0.5 0.5')
+  center(W / 2, 350, 8.5, 'F1', L.closing, P.faintInk)
 
   // ── banda do meio: data+serial | QR (o SELO foi para o canto superior direito) ──
-  text(88, 366, 8, 'F1', L.issuedOn, '0.45 0.45 0.45')
-  text(88, 382, 13, 'F2', input.issuedStr || '-', DARK)
-  text(88, 406, 8, 'F1', L.serial, '0.45 0.45 0.45')
-  text(88, 421, 9, 'F3', input.serial || '')
+  text(88, 366, 8, 'F1', L.issuedOn, P.softInk)
+  text(88, 382, 13, 'F2', input.issuedStr || '-', P.ink)
+  text(88, 406, 8, 'F1', L.serial, P.softInk)
+  text(88, 421, 9, 'F3', input.serial || '', P.serialInk)
 
   const QR_PT = 70
   const qrX = 340 // QR mais à esquerda — a secção de assinaturas ocupa a direita
   const qrTop = 356
   {
     const m = await qrMatrix(input.verifyUrl)
-    // v2.131: contorno suave ARREDONDADO em volta do QR (lê melhor, moderno)
-    rrOps(ops, qrX - 10, qrTop - 10, QR_PT + 20, QR_PT + 20, 10, { stroke: ORANGE_SOFT, strokeW: 0.8 })
+    // v2.143: NO «NOITE» (papel escuro) o QR leva PRANCHA BRANCA atrás — os
+    // módulos pretos só leem sobre claro; nos claros mantém-se só o contorno.
+    if (P.qrPlate) rrOps(ops, qrX - 10, qrTop - 10, QR_PT + 20, QR_PT + 20, 10, { fill: P.qrPlate })
+    rrOps(ops, qrX - 10, qrTop - 10, QR_PT + 20, QR_PT + 20, 10, { stroke: P.accentSoft, strokeW: 0.8 })
     ops.push(qrOps(m, qrX, qrTop, QR_PT, y))
   }
-  center(qrX + QR_PT / 2, 441, 7.5, 'F1', L.qrHint, '0.45 0.45 0.45')
+  center(qrX + QR_PT / 2, 441, 7.5, 'F1', L.qrHint, P.softInk)
 
-  // SELO de autenticidade — MINÚSCULO no canto SUPERIOR DIREITO (v2.103, regra:
-  // «tirar selo ou colocar no canto superior direito (minúsculo)»)
-  ops.push(sealOps(W - 64, H - 124, 16, ORANGE_WASH, ORANGE))
+  // SELO de autenticidade — MINÚsculo no canto SUPERIOR DIREITO (v2.103; no
+  // «diagonal» o emblema serrado com coroa da moldura ocupa esse papel)
+  if (design !== 'diagonal') ops.push(sealOps(W - 64, H - 124, 16, P.sealA, P.sealB))
 
   // ── SECÇÃO DE ASSINATURAS (v2.103): fixa POR BAIXO, única, separada por
   //    divisor — nada aqui além das assinaturas. Ordem do produto:
   //    Formador > Carsai Mozambique > Carsai LMS ──
-  ops.push(`${ORANGE_SOFT} RG 0.8 w 88 ${y(470)} m ${(W - 88).toFixed(2)} ${y(470)} l S`)
+  ops.push(`${P.divider} RG 0.8 w 88 ${y(470)} m ${(W - 88).toFixed(2)} ${y(470)} l S`)
   const col1 = 150
   const col2 = W / 2
   const col3 = W - 150
@@ -402,10 +675,10 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // a fonte manuscrita SÓ existe quando o TTF foi embutido (fallback: bold)
   const FS: 'F5' | 'F2' = ttf ? 'F5' : 'F2'
   const sig = (cx: number, name: string, caption: string) => {
-    if (name) center(cx, nameTop, 17, FS, name)
-    else center(cx, nameTop, 10, 'F1', L.sigEmpty, '0.6 0.6 0.6')
-    ops.push(`0.35 0.35 0.35 RG 0.7 w ${(cx - lineW / 2).toFixed(2)} ${y(lineTop)} m ${(cx + lineW / 2).toFixed(2)} ${y(lineTop)} l S`)
-    center(cx, capTop, 8.5, 'F1', caption, '0.45 0.45 0.45')
+    if (name) center(cx, nameTop, 17, FS, name, P.sigInk)
+    else center(cx, nameTop, 10, 'F1', L.sigEmpty, P.softInk)
+    ops.push(`${P.sigLine} RG 0.7 w ${(cx - lineW / 2).toFixed(2)} ${y(lineTop)} m ${(cx + lineW / 2).toFixed(2)} ${y(lineTop)} l S`)
+    center(cx, capTop, 8.5, 'F1', caption, P.softInk)
   }
   sig(col1, input.instructor || '', L.instructor)
   sig(col2, CEO_FALLBACK, `${L.dgRole} · Carsai Mozambique`)

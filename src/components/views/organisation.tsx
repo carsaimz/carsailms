@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Building2, LayoutDashboard, Users, BookOpen, ListVideo, ScrollText, Megaphone,
   Wallet, Settings, BadgeCheck, Check, X, Search, Loader2, GraduationCap, Percent, Send, Pencil,
-  Trophy, RefreshCw,
+  Trophy, RefreshCw, IdCard,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -23,7 +23,9 @@ import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { Empty, Loading, B64Image, VerifiedBadge } from '@/components/lms/shared'
 import type { Institution, InstitutionMember, EarningEntry } from '@/lib/types'
+import type { BadgeInstitution } from '@/components/lms/id-cards'
 import { askConfirm } from '@/components/lms/confirm'
+import { MemberIdCardsDialog } from '@/components/lms/id-cards'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface OrgOverview {
@@ -200,7 +202,7 @@ export function OrganisationMembers() {
       <MembersList institutionId={institution.id} onRemove={isOwner ? (id) => void setMember(id, 'left') : undefined} />
 
       {/* v2.51 — B-1: sub-contas de ESTUDANTE por turma (dono/admin) */}
-      {isOwner && <OrgStudentAccounts institutionId={institution.id} />}
+      {isOwner && <OrgStudentAccounts institutionId={institution.id} institution={institution} />}
     </div>
   )
 }
@@ -266,9 +268,11 @@ function CohortChallenge({ institutionId }: { institutionId: string }) {
   )
 }
 
-function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
+function OrgStudentAccounts({ institutionId, institution }: { institutionId: string; institution: BadgeInstitution }) {
   const { t } = useI18n()
   const [rows, setRows] = useState<OrgAccountRow[] | null>(null)
+  // v2.143 (AX): CRACHÁS — diálogo imprimível com os cartões dos membros activos
+  const [badges, setBadges] = useState(false)
   const [cohortFilter, setCohortFilter] = useState('all')
   const [q, setQ] = useState('')
   const [dialog, setDialog] = useState(false)
@@ -325,9 +329,14 @@ function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
             <h3 className="font-semibold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-violet-500" /> {t('orgAcc.title')} ({students.length})</h3>
             <p className="text-sm text-muted-foreground mt-0.5">{t('orgAcc.sub')}</p>
           </div>
-          <Button size="sm" onClick={() => { setDialog(true); setLastResults(null) }} data-testid="org-acc-new">
-            <GraduationCap className="w-4 h-4 mr-1.5" /> {t('orgAcc.new')}
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setBadges(true)} disabled={students.length === 0} data-testid="org-badges-open">
+              <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
+            </Button>
+            <Button size="sm" onClick={() => { setDialog(true); setLastResults(null) }} data-testid="org-acc-new">
+              <GraduationCap className="w-4 h-4 mr-1.5" /> {t('orgAcc.new')}
+            </Button>
+          </div>
         </div>
 
         {students.length > 0 && (
@@ -435,6 +444,13 @@ function OrgStudentAccounts({ institutionId }: { institutionId: string }) {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* v2.143 (AX): crachás dos membros activos — modelo escolhido pelo admin */}
+        <MemberIdCardsDialog open={badges} onOpenChange={setBadges} institution={institution}
+          members={(rows || []).filter((r) => r.status === 'active').map((r) => ({
+            id: r.id, full_name: r.full_name, email: r.email, member_role: r.member_role,
+            cohort: r.cohort, avatar_base64: r.avatar_base64, joined_at: r.joined_at,
+          }))} />
       </CardContent>
     </Card>
   )

@@ -20,8 +20,21 @@ import { NextRequest, NextResponse } from 'next/server'
 import { guard } from '@/lib/rate-limit'
 import { fetchVerifyCertificate } from '@/lib/verify-cert'
 import { buildCertificatePdfUrl } from '@/lib/certificate-pdf'
+// v2.143 (AW): o DESENHO da moldura é escolhido pelo admin NA PLATAFORMA
+// (site_settings.certificate_design) — lido aqui directamente da BD.
+import { db } from '@/lib/server-db'
+import { certDesignOf } from '@/lib/cert-designs'
 
 export const dynamic = 'force-dynamic'
+
+/** Desenho activo da plataforma (best-effort — falha = omissão «aurora»). */
+async function platformCertDesign(): Promise<string | null> {
+  try {
+    const r = await db().from('site_settings').select('value').eq('key', 'certificate_design').maybeSingle()
+    const v = (r.data as unknown as { value?: unknown } | null)?.value
+    return v == null ? null : String(v)
+  } catch { return null }
+}
 
 export async function GET(req: NextRequest) {
   const limited = guard(req, 'cert-pdf', 20, 60_000)
@@ -53,6 +66,7 @@ export async function GET(req: NextRequest) {
       verifyUrl: `${origin}/verify/${encodeURIComponent(cert.serial)}`,
       assetBase: origin,
       lang,
+      design: certDesignOf(await platformCertDesign()),
     })
     const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64')
     const safe = serial.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60) || 'certificado'

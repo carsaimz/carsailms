@@ -48,9 +48,15 @@ export function certificatePdfFilename(serial: string): string {
 }
 
 /** Gera o PDF do certificado a partir dos dados (URL de verificação = só QR).
- *  v2.101: `lang` escolhe o idioma dos RÓTULOS (regra: baixar pede idioma). */
+ *  v2.101: `lang` escolhe o idioma dos RÓTULOS (regra: baixar pede idioma).
+ *  v2.143 (AW): o DESENHO da moldura vem das configurações da plataforma
+ *  (site_settings.certificate_design, já em memória no store) — o admin escolhe
+ *  e TODOS os certificados gerados no navegador passam a usá-lo. */
 export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string, assetBase = '', lang: DocLang | string = 'pt'): Promise<string> {
   const { buildCertificatePdfUrl } = await import('./certificate-pdf')
+  const { certDesignOf } = await import('./cert-designs')
+  const { useApp } = await import('@/store/app')
+  const design = certDesignOf(String(useApp.getState().settings?.certificate_design ?? ''))
   return buildCertificatePdfUrl({
     kind: cert.kind,
     serial: cert.serial,
@@ -67,6 +73,7 @@ export async function buildCertPdfFromData(cert: CertDataForPdf, origin: string,
     verifyUrl: `${origin}/verify/${encodeURIComponent(cert.serial)}`,
     assetBase,
     lang,
+    design,
   })
 }
 

@@ -52,7 +52,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills",
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "scripts/**",
     "desktop/**", // app Electron (Windows) — CommonJS fora do build Next
     "www/**",     // bundle da app Cordova (gerado pelo export)
     ".app-build-tmp/**", // ficheiros movidos durante o build de export (v2.27)

@@ -307,6 +307,15 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
   html.print-cert .cert-print, html.print-cert .cert-print * { visibility: visible !important; }
   html.print-cert .cert-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
   html.print-cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* v2.143 (AX): crachás de membros — só a grelha .idcards-print sai no papel;
+     cada cartão imprime no tamanho real de crachá (54×85 mm) com cores exactas */
+  html.print-idcards * { visibility: hidden !important; }
+  html.print-idcards .idcards-print, html.print-idcards .idcards-print * { visibility: visible !important; }
+  html.print-idcards .idcards-print { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+  html.print-idcards .idcard { width: 54mm !important; break-inside: avoid; page-break-inside: avoid; margin: 3mm !important; display: inline-block !important; box-shadow: none !important; }
+  html.print-idcards .idcard .idcard-face { width: 54mm !important; height: 85mm !important; }
+  html.print-idcards .idcard .idcard-face * { line-height: 1.25; }
+  html.print-idcards { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* ─── v2.100: identidade dos DOCUMENTOS (regra: «nome e logo em todo documento») ── */

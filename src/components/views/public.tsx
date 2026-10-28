@@ -77,6 +77,13 @@ export function HomePage() {
   // integradas (Personalizar aparência) + SignatureFont, via DOM directo
   // (sem re-render) e interval limpo no unmount.
   const highlightRef = useRef<HTMLSpanElement>(null)
+  // v2.143 (AV): espaço FIXO para as frases rotativas — o herói nunca mais muda
+  // de altura quando a frase se apaga ou vem uma frase curta. Um «medidor»
+  // invisível (mesma largura/tamanho/entrelinha do h1) mede TODAS as frases
+  // com a FONTE ACTIVA (as fontes dançam a ⅓ s e cada uma embrulha diferente)
+  // e fixa o min-height do h1 na altura máxima — cabe sempre, muda nunca.
+  const heroTitleRef = useRef<HTMLHeadingElement>(null)
+  const heroSizerRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
@@ -146,8 +153,27 @@ export function HomePage() {
     let font = 0
     let timer = 0
     let flips = 0
+    // v2.143 (AV): mede TODAS as frases no medidor (mesma caixa do h1) e fixa
+    // o min-height na maior — só corre quando a FONTE muda ou no resize
+    // (breakpoint text-4xl→text-6xl), nunca durante a escrita.
+    const measure = () => {
+      const sz = heroSizerRef.current
+      const box = heroTitleRef.current
+      if (!sz || !box) return
+      let max = 0
+      for (const w of words) {
+        sz.textContent = w
+        max = Math.max(max, sz.offsetHeight)
+      }
+      if (max > 0) box.style.minHeight = `${max}px`
+    }
+    const onResize = () => measure()
+    window.addEventListener('resize', onResize, { passive: true })
     const setFont = (i: number) => {
-      el.style.fontFamily = `'${fonts[i]}', ui-sans-serif, system-ui, sans-serif`
+      const ff = `'${fonts[i]}', ui-sans-serif, system-ui, sans-serif`
+      el.style.fontFamily = ff
+      if (heroSizerRef.current) heroSizerRef.current.style.fontFamily = ff
+      measure()
     }
     const hold = () => {
       // pausa com a frase completa — as fontes dançam a cada ⅓ s
@@ -181,7 +207,7 @@ export function HomePage() {
     setFont(0)
     pos = words[0].length
     timer = window.setTimeout(hold, 1800)
-    return () => { clearTimeout(timer); clearInterval(flips) }
+    return () => { clearTimeout(timer); clearInterval(flips); window.removeEventListener('resize', onResize) }
   }, [t])
 
   const featured = (courses || []).filter((c) => c.is_featured).slice(0, 3)
@@ -287,12 +313,16 @@ export function HomePage() {
             <Reveal dir="left" delay={110}>
               {/* v2.112: a FRASE INTEIRA roda (era só as últimas 3 palavras —
                   «Learn skills that online» não fazia sentido) */}
-              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
+              {/* v2.143 (AV): h1 relativo + medidor invisível — o min-height fixo
+                  reserva o espaço da MAIOR frase (× fonte activa); frases curtas
+                  e a fase de apagar nunca mais encolhem o herói. */}
+              <h1 ref={heroTitleRef} className="relative text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
                 <span ref={highlightRef} data-testid="hero-highlight" className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
                   {t('h.title')}
                   {/* v2.110: cursor de máquina de escrever (escrever/apagar) */}
                   <span aria-hidden className="carsai-caret" data-testid="hero-caret" style={{ background: 'linear-gradient(90deg,#fb923c,#fb7185)' }} />
                 </span>
+                <span ref={heroSizerRef} aria-hidden className="absolute inset-x-0 top-0 invisible pointer-events-none select-none" />
               </h1>
             </Reveal>
             <Reveal dir="right" delay={230}>
