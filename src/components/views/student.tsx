@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil, WifiOff, Flag, Repeat,
+  Target, Pencil, WifiOff, Flag, Repeat, ScrollText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -30,7 +30,11 @@ import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd,
 import { apiUrl, authHeaders, isAndroidApp } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
+// v2.144 (AZ): histórico escolar em PDF — descarga autenticada
+import { downloadTranscriptPdf } from '@/lib/transcript-download'
 import { B64Image, RichContent, RichIsolated, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+// v2.144 (AY): carteirinha digital do membro no painel do estudante
+import { MemberCardTeaser } from '@/components/lms/my-card'
 import { AdSlot } from '@/components/lms/ad-slot'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import { MentionText } from '@/components/views/social'
@@ -276,6 +280,9 @@ export function StudentDashboard() {
         <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
         {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
       </div>
+
+      {/* v2.144 (AY): carteirinha digital do membro */}
+      <MemberCardTeaser />
 
       {/* v2.26: favoritos (wishlist) */}
       {favs.length > 0 && (
@@ -2375,6 +2382,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
 }
 
 // ─── Certificados ────────────────────────────────────────────
+
 export function CertificatesPage() {
   const { t } = useI18n()
   const { profile, navigate } = useApp()
@@ -2382,6 +2390,8 @@ export function CertificatesPage() {
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
   // v2.100: baixar PDF directo por cartão (evita duplos cliques)
   const [pdfBusySerial, setPdfBusySerial] = useState<string | null>(null)
+  // v2.144 (AZ): histórico escolar — busy do download
+  const [trBusy, setTrBusy] = useState(false)
   // v2.101: pedir o IDIOMA do documento antes de gerar o PDF
   const dlg = useDocLang()
 
@@ -2415,7 +2425,26 @@ export function CertificatesPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="student-certificates">
-      <h1 className="text-2xl font-bold">{t('st.myCertificates')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('st.myCertificates')}</h1>
+        {/* v2.144 (AZ): histórico escolar — TODAS as inscrições com notas e certificados */}
+        <Button size="sm" variant="outline" data-testid="transcript-dl"
+          disabled={trBusy}
+          onClick={async () => {
+            const lang = await dlg.ask()
+            if (!lang) return
+            setTrBusy(true)
+            try {
+              await downloadTranscriptPdf(lang)
+              toast.success(t('st.transcriptOk'))
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : t('c.error'))
+            } finally { setTrBusy(false) }
+          }}>
+          {trBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <ScrollText className="w-4 h-4 mr-1.5" />}
+          {t('st.transcript')}
+        </Button>
+      </div>
       {certs.length === 0 ? <Empty icon={Award} title={t('st.noCerts')} /> : (
         <div className="grid sm:grid-cols-2 gap-4">
           {certs.map((c) => (

@@ -16,6 +16,8 @@ import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
+// v2.144: implementação do número de membro (partilhada com o servidor)
+import { badgeNumber } from '@/lib/idbadge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { B64Image } from '@/components/lms/shared'
@@ -46,11 +48,10 @@ function initialsOf(name: string): string {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '·'
 }
 
-/** Número de matrícula do crachá — derivado do id do membro (estável). */
-export function badgeNumber(id: string): string {
-  const hex = id.replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
-  return `MZ-${(hex.slice(0, 3) || '000')}-${(hex.slice(3, 7) || '0000')}`
-}
+/** Número de matrícula do crachá — derivado do id do membro (estável).
+ *  v2.144: a implementação vive em src/lib/idbadge.ts (o servidor também a
+ *  usa no histórico escolar); aqui fica a RE-EXPORTAÇÃO por compatibilidade. */
+export { badgeNumber } from '@/lib/idbadge'
 
 /** Onda dupla decorativa (SVG) — topo ou base do cartão. */
 function Wave({ flip, a, b, className }: { flip?: boolean; a: string; b: string; className?: string }) {
@@ -63,12 +64,26 @@ function Wave({ flip, a, b, className }: { flip?: boolean; a: string; b: string;
   )
 }
 
-interface CardCtx {
+export interface CardCtx {
   inst: BadgeInstitution
   role: string
   dateStr: string
   validStr: string
   no: string
+}
+
+/** v2.144 (AY): dispatcher público do cartão — a carteirinha digital do
+ *  membro (my-card.tsx) e a pré-visualização «em grande» das configurações
+ *  (design-previews) reutilizam os MESMOS modelos sem duplicar a arte. */
+export function IdcardCard({ design, m, c, t }: { design: IdcardDesign; m: BadgeMember; c: CardCtx; t: (k: string) => string }) {
+  return (
+    <>
+      {design === 'azul' && <CardAzul m={m} c={c} />}
+      {design === 'teal' && <CardTeal m={m} c={c} />}
+      {design === 'grafite' && <CardGrafite m={m} c={c} />}
+      {design === 'noturno' && <CardNoturno m={m} c={c} t={t} />}
+    </>
+  )
 }
 
 function Photo({ m, size, ring }: { m: BadgeMember; size: number; ring?: string }) {
@@ -314,10 +329,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members }
           <div className="idcards-print flex flex-wrap gap-4 justify-center py-2">
             {cards.map(({ m, ctx }) => (
               <div key={m.id} className="idcard shadow-lg rounded-[14px]" data-testid={`org-badge-${m.id}`}>
-                {design === 'azul' && <CardAzul m={m} c={ctx} />}
-                {design === 'teal' && <CardTeal m={m} c={ctx} />}
-                {design === 'grafite' && <CardGrafite m={m} c={ctx} />}
-                {design === 'noturno' && <CardNoturno m={m} c={ctx} t={t} />}
+                <IdcardCard design={design} m={m} c={ctx} t={t} />
               </div>
             ))}
           </div>

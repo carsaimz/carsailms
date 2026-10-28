@@ -263,6 +263,8 @@ export interface ProfileLite {
   // v2.39: @username público (perfis /u/<username>, menções, amizades)
   username?: string | null
   vip_until?: string | null
+  // v2.144 (AY): entrada do membro — usada na carteirinha digital («membro desde»)
+  created_at?: string | null
 }
 
 /** Resposta da API de autenticação (inclui o 2.º passo MFA da v2.24) */

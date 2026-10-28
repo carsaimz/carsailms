@@ -226,3 +226,96 @@ export const INVOICE_LABELS: Record<DocLang, InvoiceLabels> = {
     processedBy: 'Imechakatwa na Carsai LMS',
   },
 }
+
+// ── HISTÓRICO ESCOLAR (v2.144) ────────────────────────────────────────────
+// Documento do próprio membro (rota autenticada) — lista cursos, estado,
+// nota final e certificados emitidos. Mesmos 6 idiomas latinos dos outros
+// documentos (ar/zh caem para pt — ver toDocLang).
+export interface TranscriptLabels {
+  title: string
+  docNo: string
+  issuedOn: string
+  student: string
+  email: string
+  memberSince: string
+  memberNo: string
+  colCourse: string
+  colStatus: string
+  colGrade: string
+  colCert: string
+  colIssued: string
+  completed: string
+  inProgress: string
+  summary: string
+  completedN: string
+  inProgressN: string
+  certsN: string
+  noCourses: string
+  contOf: string
+  docNote: string
+  qrHint: string
+  page: string
+}
+
+export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
+  pt: {
+    title: 'HISTORICO ESCOLAR', docNo: 'Documento n.º', issuedOn: 'Emitido em',
+    student: 'Nome', email: 'Email', memberSince: 'Membro desde', memberNo: 'N.º de membro',
+    colCourse: 'CURSO', colStatus: 'ESTADO', colGrade: 'NOTA', colCert: 'CERTIFICADO', colIssued: 'EMITIDO',
+    completed: 'Concluido', inProgress: 'Em curso',
+    summary: 'RESUMO', completedN: 'Cursos concluidos', inProgressN: 'Em curso', certsN: 'Certificados emitidos',
+    noCourses: 'Sem inscricoes registadas ate a data.',
+    contOf: 'continuacao', docNote: 'Documento gerado automaticamente pela plataforma Carsai LMS. A autenticidade das notas pode ser confirmada pelos seriais dos certificados em /verify.',
+    qrHint: 'Perfil publico', page: 'Pagina',
+  },
+  en: {
+    title: 'ACADEMIC TRANSCRIPT', docNo: 'Document no.', issuedOn: 'Issued on',
+    student: 'Name', email: 'Email', memberSince: 'Member since', memberNo: 'Member no.',
+    colCourse: 'COURSE', colStatus: 'STATUS', colGrade: 'GRADE', colCert: 'CERTIFICATE', colIssued: 'ISSUED',
+    completed: 'Completed', inProgress: 'In progress',
+    summary: 'SUMMARY', completedN: 'Completed courses', inProgressN: 'In progress', certsN: 'Certificates issued',
+    noCourses: 'No enrolments recorded to date.',
+    contOf: 'continued', docNote: 'Document generated automatically by the Carsai LMS platform. Grades can be confirmed through the certificate serials at /verify.',
+    qrHint: 'Public profile', page: 'Page',
+  },
+  es: {
+    title: 'HISTORIAL ACADEMICO', docNo: 'Documento n.º', issuedOn: 'Emitido el',
+    student: 'Nombre', email: 'Email', memberSince: 'Miembro desde', memberNo: 'N.º de miembro',
+    colCourse: 'CURSO', colStatus: 'ESTADO', colGrade: 'NOTA', colCert: 'CERTIFICADO', colIssued: 'EMITIDO',
+    completed: 'Completado', inProgress: 'En curso',
+    summary: 'RESUMEN', completedN: 'Cursos completados', inProgressN: 'En curso', certsN: 'Certificados emitidos',
+    noCourses: 'Sin inscripciones registradas hasta la fecha.',
+    contOf: 'continuación', docNote: 'Documento generado automáticamente por la plataforma Carsai LMS. Las notas pueden confirmarse mediante los seriales de los certificados en /verify.',
+    qrHint: 'Perfil público', page: 'Página',
+  },
+  fr: {
+    title: 'RELEVE ACADEMIQUE', docNo: 'Document n°', issuedOn: 'Émis le',
+    student: 'Nom', email: 'Email', memberSince: 'Membre depuis', memberNo: 'N° de membre',
+    colCourse: 'COURS', colStatus: 'STATUT', colGrade: 'NOTE', colCert: 'CERTIFICAT', colIssued: 'ÉMIS',
+    completed: 'Terminé', inProgress: 'En cours',
+    summary: 'RÉSUMÉ', completedN: 'Cours terminés', inProgressN: 'En cours', certsN: 'Certificats émis',
+    noCourses: 'Aucune inscription enregistrée à ce jour.',
+    contOf: 'suite', docNote: 'Document généré automatiquement par la plateforme Carsai LMS. Les notes peuvent être confirmées via les numéros de série des certificats sur /verify.',
+    qrHint: 'Profil public', page: 'Page',
+  },
+  de: {
+    title: 'LEISTUNGSNACHWEIS', docNo: 'Dokument Nr.', issuedOn: 'Ausgestellt am',
+    student: 'Name', email: 'E-Mail', memberSince: 'Mitglied seit', memberNo: 'Mitgl.-Nr.',
+    colCourse: 'KURS', colStatus: 'STATUS', colGrade: 'NOTE', colCert: 'ZERTIFIKAT', colIssued: 'ERTEILT',
+    completed: 'Abgeschlossen', inProgress: 'Laufend',
+    summary: 'ÜBERSICHT', completedN: 'Abgeschlossene Kurse', inProgressN: 'Laufend', certsN: 'Ausgestellte Zertifikate',
+    noCourses: 'Keine Einschreibungen erfasst.',
+    contOf: 'Fortsetzung', docNote: 'Automatisch von der Plattform Carsai LMS erstellt. Noten können über die Zertifikatsserien auf /verify bestätigt werden.',
+    qrHint: 'Öffentliches Profil', page: 'Seite',
+  },
+  sw: {
+    title: 'REKODI YA MASOMO', docNo: 'Namba ya hati', issuedOn: 'Imetolewa',
+    student: 'Jina', email: 'Barua pepe', memberSince: 'Mwanachama tangu', memberNo: 'Namba ya mwanachama',
+    colCourse: 'KOZI', colStatus: 'HALI', colGrade: 'ALAMA', colCert: 'CHETI', colIssued: 'IMEOLEWA',
+    completed: 'Imekamilika', inProgress: 'Inaendelea',
+    summary: 'MUHTASARI', completedN: 'Kozi zilizokamilika', inProgressN: 'Inaendelea', certsN: 'Vyeti vilivyotolewa',
+    noCourses: 'Hakuna usajili uliorekodiwa hadi sasa.',
+    contOf: 'endelezo', docNote: 'Hati imezalishwa kiotomatiki na jukwaa la Carsai LMS. Alama zinaweza kuthibitishwa kupitia namba za cheti kwenye /verify.',
+    qrHint: 'Wasifu wa umma', page: 'Ukurasa',
+  },
+}

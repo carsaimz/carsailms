@@ -40,9 +40,11 @@ import { askConfirm } from '@/components/lms/confirm'
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
 // v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
-import { CERT_DESIGNS } from '@/lib/cert-designs'
-import { IDCARD_DESIGNS } from '@/lib/idcard-designs'
+import { CERT_DESIGNS, type CertDesign } from '@/lib/cert-designs'
+import { IDCARD_DESIGNS, type IdcardDesign } from '@/lib/idcard-designs'
 import { CertDesignThumb, IdcardDesignThumb } from '@/components/lms/design-previews'
+// v2.144 (BA): pré-visualização «em grande» dos desenhos
+import { CertDesignPreviewDialog, IdcardDesignPreviewDialog } from '@/components/lms/design-preview-dialog'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
 
 export const ADMIN_NAV = [
@@ -2733,6 +2735,9 @@ export function SettingsAdmin() {
   // v2.15: diagnóstico do chatbot (cadeia de provedores)
   const [ctBusy, setCtBusy] = useState(false)
   const [ctResult, setCtResult] = useState<import('@/lib/client').ChatTestResult | null>(null)
+  // v2.144 (BA): pré-visualização «em grande» dos desenhos de certificado/crachá
+  const [certPreview, setCertPreview] = useState<CertDesign | null>(null)
+  const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
 
   const runChatTest = async () => {
     setCtBusy(true)
@@ -3115,13 +3120,20 @@ export function SettingsAdmin() {
                 {CERT_DESIGNS.map((d) => {
                   const active = String(form.certificate_design ?? '') === d
                   return (
-                    <button key={d} type="button" onClick={() => upd('certificate_design', d)}
-                      className={`rounded-xl border p-2 text-left transition-all hover:border-orange-400/60 ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border bg-background'}`}
-                      data-testid={`cert-design-${d}`}>
-                      <div className="flex justify-center"><CertDesignThumb design={d} /></div>
-                      <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-orange-600' : ''}`}>{t(`set.cd_${d}`)}</p>
-                      {active && <p className="text-[9px] text-orange-500 font-medium">{t('c.active')}</p>}
-                    </button>
+                    <div key={d} className={`rounded-xl border p-2 text-left transition-all ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border bg-background'}`} data-testid={`cert-design-${d}`}>
+                      <button type="button" className="w-full" onClick={() => upd('certificate_design', d)}>
+                        <div className="flex justify-center"><CertDesignThumb design={d} /></div>
+                        <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-orange-600' : ''}`}>{t(`set.cd_${d}`)}</p>
+                        {active && <p className="text-[9px] text-orange-500 font-medium">{t('c.active')}</p>}
+                      </button>
+                      {/* v2.144 (BA): ver EM TAMANHO REAL antes de escolher */}
+                      <button type="button" aria-label={t('set.preview')}
+                        className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-orange-600"
+                        onClick={() => setCertPreview(d)} data-testid={`cert-design-preview-${d}`}>
+                        <Eye className="w-3 h-3" /> {t('set.preview')}
+                      </button>
+                      <CertDesignPreviewDialog design={certPreview} open={certPreview === d} onOpenChange={(o) => { if (!o) setCertPreview(null) }} />
+                    </div>
                   )
                 })}
               </div>
@@ -3136,13 +3148,20 @@ export function SettingsAdmin() {
                 {IDCARD_DESIGNS.map((d) => {
                   const active = String(form.idcard_design ?? '') === d
                   return (
-                    <button key={d} type="button" onClick={() => upd('idcard_design', d)}
-                      className={`rounded-xl border p-2 text-left transition-all hover:border-sky-400/60 ${active ? 'border-sky-500 ring-2 ring-sky-500/30 bg-sky-500/5' : 'border-border bg-background'}`}
-                      data-testid={`idcard-design-${d}`}>
-                      <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
-                      <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-sky-600' : ''}`}>{t(`set.id_${d}`)}</p>
-                      {active && <p className="text-[9px] text-sky-500 font-medium">{t('c.active')}</p>}
-                    </button>
+                    <div key={d} className={`rounded-xl border p-2 text-left transition-all ${active ? 'border-sky-500 ring-2 ring-sky-500/30 bg-sky-500/5' : 'border-border bg-background'}`} data-testid={`idcard-design-${d}`}>
+                      <button type="button" className="w-full" onClick={() => upd('idcard_design', d)}>
+                        <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
+                        <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-sky-600' : ''}`}>{t(`set.id_${d}`)}</p>
+                        {active && <p className="text-[9px] text-sky-500 font-medium">{t('c.active')}</p>}
+                      </button>
+                      {/* v2.144 (BA): ver EM TAMANHO REAL antes de escolher */}
+                      <button type="button" aria-label={t('set.preview')}
+                        className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-sky-600"
+                        onClick={() => setIdPreview(d)} data-testid={`idcard-design-preview-${d}`}>
+                        <Eye className="w-3 h-3" /> {t('set.preview')}
+                      </button>
+                      <IdcardDesignPreviewDialog design={idPreview} open={idPreview === d} onOpenChange={(o) => { if (!o) setIdPreview(null) }} />
+                    </div>
                   )
                 })}
               </div>

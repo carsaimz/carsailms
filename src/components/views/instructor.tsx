@@ -26,6 +26,8 @@ import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, rawFileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+// v2.144 (AY): carteirinha digital do membro — o formador também tem a sua
+import { MemberCardTeaser } from '@/components/lms/my-card'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AdSlot } from '@/components/lms/ad-slot'
 import { JitsiDialog, jitsiRoomFor } from '@/components/lms/jitsi'
@@ -532,6 +534,9 @@ export function InstructorDashboard() {
         <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
         <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
       </div>
+
+      {/* v2.144 (AY): carteirinha digital do membro */}
+      <MemberCardTeaser testid="instructor-my-card" />
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="py-0"><CardContent className="p-6">
