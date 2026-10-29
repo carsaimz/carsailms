@@ -49,6 +49,8 @@ import { CertMotifPreview } from '@/components/lms/cert-preview'
 // v2.145 (BE): diálogo dos crachás de membros (página de membros do admin)
 // v2.147 (BJ): + helpers partilhados — descarga POR UTILIZADOR na tabela
 import { MemberIdCardsDialog, memberCardCtx, downloadBadgePdfOne, type BadgeMember, type BadgeInstitution } from '@/components/lms/id-cards'
+// v2.149 (BO): logótipo da MARCA nos crachás (upload do admin → /logo.png)
+import { useBrandLogo } from '@/components/lms/brand-logo'
 
 // v2.145 (BB): itens AGRUPADOS por categoria — com ~48 páginas, a sidebar do
 // admin passa a ter secções: Principal, Utilizadores, Cursos & conteúdos,
@@ -372,6 +374,8 @@ export function UsersAdmin() {
   // prévia «em grande» de cada modelo
   const [idDesignBusy, setIdDesignBusy] = useState(false)
   const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
+  // v2.149 (BO): logótipo da MARCA para os crachás — upload do admin → /logo.png
+  const brandLogo = useBrandLogo()
   const activeIdDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
 
   // v2.148 (BK): gravar o modelo de crachá escolhido (na hora, como os
@@ -475,10 +479,11 @@ export function UsersAdmin() {
   const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
 
   // v2.147 (BJ): crachá de UM membro, directamente da linha da gestão
+  // v2.149 (BO): a marca leva o logótipo REAL (upload do admin → /logo.png)
   const platformInst = (): BadgeInstitution => ({
     id: 'platform',
     name: String(settings.site_name || 'Carsai LMS'),
-    logo_base64: (settings.logo_base64 as string) || null,
+    logo_base64: brandLogo,
     website: 'carsailms.vercel.app',
     contact_email: String(settings.contact_email || ''),
   })
@@ -504,26 +509,29 @@ export function UsersAdmin() {
     <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-users">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('ad.manageUsers')} ({users.length})</h1>
-        <div className="flex items-center gap-2">
+        {/* v2.149 (BN): botões EMPILHADOS — um abaixo do outro, nunca em linha;
+            a pesquisa fica na coluna própria abaixo */}
+        <div className="flex flex-col items-stretch sm:items-end gap-2">
           {/* v2.145 (BE): crachás de membros — escolher modelo + PDF/imprimir */}
-          <Button variant="outline" size="sm" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open">
             <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
           </Button>
-          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
-          <div className="relative w-44 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
         </div>
       </div>
+      <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
       {/* v2.148 (BK): MODELO DOS CRACHÁS — escolha directa NA PÁGINA DE GESTÃO
           de utilizadores (saíu das Configurações), com miniaturas e «Ver em
           grande»; grava na plataforma na hora */}
       <Card className="py-0" data-testid="admin-idcard-designs"><CardContent className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* v2.149 (BN): o botão fica ABAIXO do título, nunca ao lado */}
+        <div className="space-y-2">
           <div>
             <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
             <p className="text-xs text-muted-foreground mt-0.5">{t('set.idcardHint')}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open-strip">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open-strip">
             <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
           </Button>
         </div>
@@ -551,7 +559,7 @@ export function UsersAdmin() {
       </CardContent></Card>
       {/* v2.145 (BE): diálogo dos crachás com a marca da PLATAFORMA — persist grava o modelo escolhido */}
       <MemberIdCardsDialog open={badges} onOpenChange={setBadges} persist
-        institution={{ id: 'platform', name: String(settings.site_name || 'Carsai LMS'), logo_base64: (settings.logo_base64 as string) || null, website: 'carsailms.vercel.app', contact_email: String(settings.contact_email || '') }}
+        institution={{ id: 'platform', name: String(settings.site_name || 'Carsai LMS'), logo_base64: brandLogo, website: 'carsailms.vercel.app', contact_email: String(settings.contact_email || '') }}
         members={users.map((u) => ({
           id: u.id, full_name: u.full_name || u.email, email: u.email || '',
           member_role: u.role || 'student', cohort: null,

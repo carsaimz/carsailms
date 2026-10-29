@@ -24,7 +24,7 @@ import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
-import { idcardDesignOf, IDCARD_DESIGNS, badgeRoleKey, badgeRoleTone, type IdcardDesign } from '@/lib/idcard-designs'
+import { idcardDesignOf, IDCARD_DESIGNS, badgeRoleKey, badgeRoleTone, badgeRowsFor, badgeRowCell, type IdcardDesign } from '@/lib/idcard-designs'
 // v2.144: implementação do número de membro (partilhada com o servidor)
 import { badgeNumber } from '@/lib/idbadge'
 import { Button } from '@/components/ui/button'
@@ -92,7 +92,23 @@ export function memberCardCtx(m: BadgeMember, inst: BadgeInstitution, t: (k: str
 
 /** Rótulos traduzidos do PDF (o chamador só passa t()). */
 export function badgePdfLabels(t: (k: string) => string) {
-  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }
+  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), since: t('orgAcc.bSince'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }
+}
+
+/** v2.149 (BM): LINHAS DE DADOS POR CARGO — a «Turma» só existe no crachá do
+ *  ESTUDANTE; formadores, direcção e equipa do projecto mostram «Membro
+ *  desde» no lugar. `max` corta ao número de linhas do modelo; o PDF usa
+ *  badgeRowsFor() directamente com os MESMOS rótulos (prévia = descarga). */
+export function roleRows(m: BadgeMember, c: CardCtx, t: (k: string) => string, max?: number): [string, string][] {
+  const labels = badgePdfLabels(t)
+  const data = { no: c.no, cohort: m.cohort || '', email: m.email || '', dateStr: c.dateStr, validStr: c.validStr }
+  const rows = badgeRowsFor(badgeRoleKey(m.member_role), data).map((k) => badgeRowCell(k, data, labels))
+  return max && rows.length > max ? rows.slice(0, max) : rows
+}
+
+/** O membro TEM turma — só ESTUDANTES de instituições com cohorts (v2.149). */
+export function memberHasCohort(m: BadgeMember): boolean {
+  return badgeRoleKey(m.member_role) === 'student' && !!m.cohort
 }
 
 /** DESCARREGAR UM crachá (PDF A4 com 1 cartão) — usado pelo botão de cada
@@ -200,8 +216,8 @@ function InstLogo({ inst, dark }: { inst: BadgeInstitution; dark?: boolean }) {
 
 // ─── modelo «azul» — ondas azuis, foto circular central, dados em grelha ──
 function CardAzul({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => string }) {
-  // v2.148 (BL): a linha «Turma» só existe quando o membro TEM turma
-  const rows: [string, string][] = ([[t('orgAcc.bNo'), c.no], [t('orgAcc.cohort'), m.cohort || ''], [t('orgAcc.bIssued'), c.dateStr], [t('orgAcc.bContact'), m.email]] as [string, string][]).filter(([, v]) => v)
+  // v2.149 (BM): linhas POR CARGO — turma só do estudante; grelha 2×2 completa
+  const rows = roleRows(m, c, t, 4)
   return (
     <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E2E8F0' }}>
       <div className="absolute top-0 left-0 right-0" style={{ height: 96 }}>
@@ -262,9 +278,9 @@ function CardTeal({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => s
         </div>
       </div>
       <div className="absolute left-5 right-4 text-[10px] space-y-1.5" style={{ top: 288 }}>
-        <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bNo')}</span><span className="text-slate-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span></p>
-        {m.cohort ? <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.cohort')}</span><span className="text-slate-700 font-semibold truncate max-w-40">{m.cohort}</span></p> : null}
-        <p className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bIssued')}</span><span className="text-slate-700 font-semibold">{c.dateStr}</span></p>
+        {roleRows(m, c, t, 3).map(([k, v]) => (
+          <p key={k} className="flex justify-between gap-2"><span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{k}</span><span className={`text-slate-700 font-semibold truncate max-w-40 ${v === c.no ? 'font-mono text-[9.5px] font-bold' : ''}`} dir="auto">{v}</span></p>
+        ))}
       </div>
       <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between" style={{ background: '#F0FDFA', borderTop: '1.5px solid #99F6E4' }}>
         <p className="text-[9px] font-bold truncate" style={{ color: TEAL_D }}>{c.inst.contact_email || c.inst.name}</p>
@@ -293,10 +309,9 @@ function CardGrafite({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
         <span className="mt-1"><RolePill m={m} c={c} /></span>
       </div>
       <div className="px-5 text-[10px] space-y-1.5" style={{ marginTop: 14 }}>
-        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bEnrol')}</span><span className="text-zinc-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span></p>
-        {m.cohort ? <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.cohort')}</span><span className="text-zinc-700 font-semibold truncate max-w-40">{m.cohort}</span></p> : null}
-        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bIssued')}</span><span className="text-zinc-700 font-semibold">{c.dateStr}</span></p>
-        <p className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bValid')}</span><span className="text-zinc-700 font-semibold">{c.validStr}</span></p>
+        {roleRows(m, c, t, 4).map(([k, v]) => (
+          <p key={k} className="flex justify-between gap-2 border-b border-zinc-100 pb-1"><span className="text-zinc-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{k}</span><span className={`text-zinc-700 font-semibold truncate max-w-40 ${v === c.no ? 'font-mono text-[9.5px] font-bold' : ''}`} dir="auto">{v}</span></p>
+        ))}
       </div>
       <div className="absolute bottom-0 left-0 right-0" style={{ height: 64 }}>
         <svg viewBox="0 0 300 64" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden>
@@ -329,16 +344,24 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
         <div className="absolute left-0 right-0 text-center px-4 flex flex-col items-center" style={{ top: 204 }}>
           <p className="font-extrabold text-[16px] text-white leading-tight line-clamp-2">{m.full_name}</p>
           <span className="mt-1.5"><RolePill m={m} c={c} /></span>
-          {m.cohort && <p className="text-[9px] text-zinc-400 mt-0.5 truncate">{m.cohort}</p>}
+          {memberHasCohort(m) && <p className="text-[9px] text-zinc-400 mt-0.5 truncate">{m.cohort}</p>}
         </div>
-        <div className="absolute left-6 right-6 flex items-center justify-between text-[9.5px]" style={{ top: 286 }}>
-          <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{t('orgAcc.bNo')}</span>
-          <span className="text-zinc-200 font-bold font-mono" dir="ltr">{c.no}</span>
-        </div>
-        <div className="absolute left-6 right-6 flex items-center justify-between text-[9.5px]" style={{ top: 306 }}>
-          <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{t('orgAcc.bIssued')}</span>
-          <span className="text-zinc-200 font-semibold">{c.dateStr}</span>
-        </div>
+        {(() => {
+          // v2.149 (BM): N.º + (Emitido do estudante / Membro desde dos demais)
+          const noLbl = t('orgAcc.bNo')
+          const rows = roleRows(m, c, t)
+          const lines: [string, string][] = []
+          const noRow = rows.find(([k]) => k === noLbl)
+          const dateRow = rows.find(([k]) => k === t('orgAcc.bIssued') || k === t('orgAcc.bSince')) || rows[1]
+          if (noRow) lines.push(noRow)
+          if (dateRow && dateRow !== noRow) lines.push(dateRow)
+          return lines.map(([k, v], i) => (
+            <div key={k} className="absolute left-6 right-6 flex items-center justify-between text-[9.5px]" style={{ top: 286 + i * 20 }}>
+              <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{k}</span>
+              <span className={`text-zinc-200 ${v === c.no ? 'font-bold font-mono' : 'font-semibold'}`} dir={v === c.no ? 'ltr' : 'auto'}>{v}</span>
+            </div>
+          ))
+        })()}
         <div className="absolute bottom-0 left-0 right-0" style={{ height: 52 }}>
           <Wave flip a={ORG} b="#7C2D12" className="absolute inset-0 w-full h-full" />
           <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-orange-200/90 font-semibold" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
@@ -375,7 +398,7 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
 // ─── azul-petróleo, leitura rápida ──
 function CardCoral({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => string }) {
   const CORAL = '#FB7185', PETROL = '#0F4C5C'
-  const rows: [string, string][] = ([[t('orgAcc.bNo'), c.no], [t('orgAcc.cohort'), m.cohort || ''], [t('orgAcc.bIssued'), c.dateStr], [t('orgAcc.bValid'), c.validStr]] as [string, string][]).filter(([, v]) => v)
+  const rows = roleRows(m, c, t, 4)
   return (
     <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: `1px solid ${CORAL}55` }}>
       <div className="relative px-4 pt-4 pb-8" style={{ background: PETROL }}>
@@ -411,22 +434,15 @@ function CardVinho({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => 
         <span className="mt-1"><RolePill m={m} c={c} /></span>
       </div>
       <div className="absolute left-5 right-5 text-[10px] space-y-1.5" style={{ top: 252 }}>
-        <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
-          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>{t('orgAcc.bNo')}</span>
-          <span className="font-bold font-mono text-[9.5px] text-slate-700" dir="ltr">{c.no}</span>
-        </p>
-        {m.cohort ? <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
-          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>{t('orgAcc.cohort')}</span>
-          <span className="font-semibold truncate max-w-40 text-slate-700">{m.cohort}</span>
-        </p> : null}
-        <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
-          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>{t('orgAcc.bIssued')}</span>
-          <span className="font-semibold text-slate-700">{c.dateStr}</span>
-        </p>
-        <p className="flex justify-between gap-2">
-          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>{t('orgAcc.bValid')}</span>
-          <span className="font-semibold text-slate-700">{c.validStr}</span>
-        </p>
+        {(() => {
+          const rows = roleRows(m, c, t, 4)
+          return rows.map(([k, v], ri) => (
+            <p key={k} className="flex justify-between gap-2" style={ri < rows.length - 1 ? { borderBottom: '1px dotted #D6B2B2', paddingBottom: 4 } : undefined}>
+              <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>{k}</span>
+              <span className={`font-semibold truncate max-w-40 text-slate-700 ${v === c.no ? 'font-mono text-[9.5px] font-bold' : ''}`} dir="auto">{v}</span>
+            </p>
+          ))
+        })()}
       </div>
       <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between bg-white" style={{ borderTop: `2px solid ${WINE}` }}>
         <p className="text-[9px] font-bold truncate" style={{ color: WINE }}>{c.inst.contact_email || c.inst.name}</p>
@@ -456,22 +472,15 @@ function CardQuartz({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =>
         <span className="mt-1.5 inline-block"><RolePill m={m} c={c} /></span>
       </div>
       <div className="absolute text-[10px]" style={{ top: 208, left: 26, right: 22 }}>
-        <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5">
-          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bNo')}</span>
-          <span className="text-slate-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span>
-        </p>
-        {m.cohort ? <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5 mt-1.5">
-          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.cohort')}</span>
-          <span className="text-slate-700 font-semibold truncate max-w-40">{m.cohort}</span>
-        </p> : null}
-        <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5 mt-1.5">
-          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bIssued')}</span>
-          <span className="text-slate-700 font-semibold">{c.dateStr}</span>
-        </p>
-        <p className="flex justify-between gap-2 mt-1.5">
-          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{t('orgAcc.bContact')}</span>
-          <span className="text-slate-700 font-semibold truncate max-w-40" dir="ltr">{m.email}</span>
-        </p>
+        {(() => {
+          const rows = roleRows(m, c, t, 4)
+          return rows.map(([k, v], ri) => (
+            <p key={k} className={`flex justify-between gap-2 ${ri < rows.length - 1 ? 'border-b border-slate-100 pb-1.5 mt-1.5' : 'mt-1.5'}`}>
+              <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">{k}</span>
+              <span className={`text-slate-700 font-semibold truncate max-w-40 ${v === c.no ? 'font-mono text-[9.5px] font-bold' : ''}`} dir="auto">{v}</span>
+            </p>
+          ))
+        })()}
       </div>
       <div className="absolute left-6 right-4 text-center" style={{ bottom: 12 }}>
         <p className="text-[8.5px] font-semibold text-zinc-400 truncate" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
@@ -594,16 +603,15 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
             })}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* v2.149 (BN): botões EMPILHADOS (um abaixo do outro, nunca em linha) */}
+        <div className="space-y-2">
           <p className="text-xs text-muted-foreground">{t('orgAcc.badgesSub')}</p>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => void downloadPdf()} disabled={cards.length === 0 || pdfBusy} data-testid="org-badges-pdf">
-              {pdfBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPdf')}
-            </Button>
-            <Button size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
-              {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
-            </Button>
-          </div>
+          <Button className="w-full" size="sm" variant="outline" onClick={() => void downloadPdf()} disabled={cards.length === 0 || pdfBusy} data-testid="org-badges-pdf">
+            {pdfBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPdf')}
+          </Button>
+          <Button className="w-full" size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
+            {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
+          </Button>
         </div>
         {cards.length === 0 ? (
           <p className="text-sm text-muted-foreground py-8 text-center">{t('orgAcc.badgesEmpty')}</p>

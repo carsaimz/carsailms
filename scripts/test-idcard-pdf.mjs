@@ -1,10 +1,11 @@
 // Teste do gerador de PDF dos CRACHÁS (v2.145.0 BE) — importa o TS
 // directamente (node 24 type-stripping). Valida: A4 RETRATO, grelha 3×3 com
-// paginação (9 por página → /Count correcto), os 4 MODELOS produzem PDF
-// válido (azul/teal/grafite/noturno), NOME + MATRÍCULA (MZ-…)+ INICIAIS
-// presentes, foto JPEG REAL embutida (/DCTDecode) e imagem no /XObject,
-// NENHUM y fora da página (invariante anti-transbordo) e rótulos traduzidos
-// passados pelo chamador.
+// paginação (9 por página → /Count correcto), os 7 MODELOS produzem PDF
+// válido (azul/teal/grafite/noturno/coral/vinho/quartz), NOME + MATRÍCULA
+// (MZ-…)+ INICIAIS presentes, foto JPEG REAL embutida (/DCTDecode) e imagem
+// no /XObject, NENHUM y fora da página (invariante anti-transbordo), rótulos
+// traduzidos passados pelo chamador e — v2.149 (BM) — LINHAS POR CARGO:
+// «Turma» só no crachá do ESTUDANTE; formador/equipa mostram «Membro desde».
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -27,7 +28,7 @@ const streamsOf = (buf) => [...buf.toString('latin1').matchAll(/stream\n([\s\S]*
 const logoBytes = readFileSync(fileURLToPath(new URL('../public/brand/logo-print.jpg', import.meta.url)))
 const logoB64 = `data:image/jpeg;base64,${logoBytes.toString('base64')}`
 
-const L = { no: 'N.º', cohort: 'Turma', issued: 'Emitido', contact: 'Contacto', valid: 'Validade', enrol: 'Matrícula', member: 'Membro' }
+const L = { no: 'N.º', cohort: 'Turma', issued: 'Emitido', since: 'Membro desde', contact: 'Contacto', valid: 'Validade', enrol: 'Matrícula', member: 'Membro' }
 
 const mkMembers = (count, withPhoto) => Array.from({ length: count }, (_, i) => ({
   name: `Membro Teste ${i + 1} ${'Mussumando Cabral'.slice(0, (i % 4) + 6)}`,
@@ -136,6 +137,46 @@ async function main() {
     generatedStr: '29/10/2026',
   })
   check(decode(urlTealRole).toString('latin1').includes('0.486 0.227 0.929 rg'), 'teal: faixa do cargo com tom da função (violeta)')
+
+  // ── v2.149 (BM): INFORMAÇÃO POR CARGO — «Turma» só pertence ao ESTUDANTE;
+  // formador/direcção/equipa mostram «Membro desde» + contacto + validade ──
+  // formador COM cohort (impossível na prática, mas o gerador tem de ignorar):
+  const urlInstr = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst' },
+    members: [{ ...mkMembers(1)[0], name: 'Formador Com Turma', role: 'Formador', roleKey: 'instructor', cohort: 'Turma B 2026' }],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  const si = decode(urlInstr).toString('latin1')
+  check(!si.includes('(TURMA)'), 'BM: formador nunca mostra «TURMA» (mesmo com cohort)')
+  check(si.includes('(MEMBRO DESDE)'), 'BM: formador mostra «MEMBRO DESDE»')
+  check(si.includes('(CONTACTO)') && si.includes('(VALIDADE)'), 'BM: formador mostra contacto + validade')
+  check(!si.includes('(EMITIDO)'), 'BM: formador não mostra «EMITIDO»')
+  // estudante SEM cohort: «Emitido» no lugar da turma, sem «Membro desde»
+  const urlStuNoCohort = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst' },
+    members: [{ ...mkMembers(1)[0], role: 'Estudante', roleKey: 'student', cohort: '' }],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  const ss = decode(urlStuNoCohort).toString('latin1')
+  check(ss.includes('(EMITIDO)'), 'BM: estudante sem turma mostra «EMITIDO»')
+  check(!ss.includes('(MEMBRO DESDE)'), 'BM: estudante nunca mostra «MEMBRO DESDE»')
+  check(ss.includes('(CONTACTO)'), 'BM: estudante mostra contacto')
+  // os 7 modelos respeitam a regra (grafite/noturno/coral/vinho/quartz rápidos)
+  for (const design of ['grafite', 'quartz']) {
+    const u = await buildIdcardsPdfUrl({
+      design,
+      institution: { name: 'Inst' },
+      members: [{ ...mkMembers(1)[0], role: 'Formador', roleKey: 'instructor', cohort: '' }],
+      labels: L,
+      generatedStr: '29/10/2026',
+    })
+    const sd = decode(u).toString('latin1')
+    check(sd.includes('(MEMBRO DESDE)') && !sd.includes('(TURMA)'), `BM: ${design} — formador com «MEMBRO DESDE», sem «TURMA»`)
+  }
 
   console.log(`\n${n - fails}/${n} checks OK`)
   if (fails) process.exit(1)

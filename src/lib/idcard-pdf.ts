@@ -16,7 +16,10 @@ import type { IdcardDesign } from './idcard-designs.ts'
 // v2.148 (BL): tom da FUNÇÃO — a pílula do cargo distingue estudante (azul),
 // formador (teal), direcção (âmbar) e equipa do projecto (violeta) com as
 // MESMAS cores que os componentes HTML (a prévia é o que se imprime)
-import { BADGE_ROLE_TONES, type BadgeRoleKey } from './idcard-designs.ts'
+// v2.149 (BM): LINHAS POR CARGO — badgeRowsFor/badgeRowCell partilhados com
+// os componentes HTML: a «Turma» só existe no crachá do estudante; os demais
+// cargos mostram «Membro desde» — a prévia e a descarga têm o MESMO conteúdo
+import { BADGE_ROLE_TONES, badgeRowsFor, badgeRowCell, type BadgeRoleKey } from './idcard-designs.ts'
 
 // ── geometria da folha ───────────────────────────────────────────────────
 const A4W = 595.28
@@ -82,7 +85,7 @@ export interface BadgePdfInput {
   }
   members: BadgePdfMember[]
   /** rótulos traduzidos (o chamador passa t() — iguais aos do diálogo) */
-  labels: { no: string; cohort: string; issued: string; contact: string; valid: string; enrol: string; member: string }
+  labels: { no: string; cohort: string; issued: string; since: string; contact: string; valid: string; enrol: string; member: string }
   generatedStr: string
 }
 
@@ -260,6 +263,11 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         const ic: [number, number, number] = ph ? C.white : (D === 'grafite' || D === 'noturno' ? blend(C.orange, C.night, 0.72) : C.slate400)
         tx(px, py, sizePx, 'F2', m.initials, ic, true)
       }
+      // v2.149 (BM): linhas de dados POR CARGO — a MESMA função dos componentes
+      // HTML (badgeRowsFor): turma só do estudante; «Membro desde» nos demais.
+      const data = { no: m.no, cohort: m.cohort || '', email: m.email || '', dateStr: m.dateStr, validStr: m.validStr }
+      const allRows: [string, string][] = badgeRowsFor(m.roleKey || 'student', data).map((k) => badgeRowCell(k, data, input.labels))
+      const rowsN = (n: number) => (allRows.length > n ? allRows.slice(0, n) : allRows)
       // v2.148 (BL): PÍLULA DA FUNÇÃO — rectângulo cheio com o tom da função e
       // texto branco, centrado em cxPx (o HTML desenha o mesmo elemento com
       // border-radius; no PDF a caixa é o equivalente tipográfico do crachá)
@@ -304,13 +312,12 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         if (!ph) initialsAt(150, 102, 32)
         tx(150, 164, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.slate900, true)
         rolePill(150, 184)
-        // grelha 2×2 (top 226) — «Turma» só quando o membro TEM turma (v2.148)
-        const gLabels: [string, string][] = ([[input.labels.no, m.no], [input.labels.cohort, m.cohort || ''], [input.labels.issued, m.dateStr], [input.labels.contact, m.email]] as [string, string][]).filter(([, v]) => v)
-        gLabels.forEach(([k, v], gi) => {
+        // grelha 2×2 (top 226) — linhas POR CARGO (v2.149): turma só do estudante
+        rowsN(4).forEach(([k, v], gi) => {
           const gx = gi % 2 === 0 ? 16 : 154
           const gy = 226 + Math.floor(gi / 2) * 40
           tx(gx, gy, 8, 'F2', k.toUpperCase(), C.slate400)
-          tx(gx, gy + 12, 10, gi === 0 ? 'F3' : 'F2', fit(v, 130 * SX, 10 * SX, gi !== 0), C.slate700, gi !== 0)
+          tx(gx, gy + 12, 10, v === m.no ? 'F3' : 'F2', fit(v, 130 * SX, 10 * SX, v !== m.no), C.slate700, v !== m.no)
         })
         // rodapé azul (bottom ~38px)
         rectPx(0, 388, 300, 38, C.blue600)
@@ -338,12 +345,11 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // v2.148: faixa do cargo com o TOM DA FUNÇÃO
         polyPx(x0, y0, [[-8, 228], [210, 228], [202, 254], [-16, 254]], toneOf())
         tx(14, 239, 10, 'F2', fit(m.role.toUpperCase(), 200 * SX, 10 * SX), C.white)
-        // dados (N.º, Turma, Emitido) — rótulo à esquerda, valor à direita
-        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
-        rows.forEach(([k, v, mono], ri) => {
+        // dados POR CARGO (v2.149) — rótulo à esquerda, valor à direita
+        rowsN(3).forEach(([k, v], ri) => {
           const ry = 288 + ri * 24
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400)
-          tRight(280, ry + 1, mono ? 9.5 : 10, fit(v, 200 * SX, (mono ? 9.5 : 10) * SX), C.slate700, mono ? 'F3' : 'F2')
+          tRight(280, ry + 1, v === m.no ? 9.5 : 10, fit(v, 200 * SX, (v === m.no ? 9.5 : 10) * SX), C.slate700, v === m.no ? 'F3' : 'F2')
         })
         // rodapé claro
         rectPx(0, 384, 300, 42, C.tealBg)
@@ -364,12 +370,11 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // corpo
         tx(150, 132, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.zinc900, true)
         rolePill(150, 150)
-        // linhas de dados com separadores
-        const rows: [string, string, boolean][] = ([[input.labels.enrol, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
-        rows.forEach(([k, v, mono], ri) => {
+        // linhas de dados com separadores — POR CARGO (v2.149)
+        rowsN(4).forEach(([k, v], ri) => {
           const ry = 180 + ri * 26
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.zinc400)
-          if (mono) tRight(280, ry + 1, 9.5, v, C.slate700, 'F3')
+          if (v === m.no) tRight(280, ry + 1, 9.5, v, C.slate700, 'F3')
           else tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2')
           ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`)
         })
@@ -391,12 +396,18 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         if (!ph) initialsAt(150, 138, 34)
         tx(150, 204, 16, 'F2', fit(m.name, 280 * SX, 16 * SX, true), C.white, true)
         rolePill(150, 224)
-        if (m.cohort) tx(150, 248, 9, 'F1', fit(m.cohort, 280 * SX, 9 * SX), C.zinc400)
-        // linhas N.º / Emitido
-        tx(24, 286, 8, 'F2', input.labels.no.toUpperCase(), C.zinc400)
-        tRight(276, 287, 9.5, m.no, blend(C.night, C.white, 0.85), 'F3')
-        tx(24, 306, 8, 'F2', input.labels.issued.toUpperCase(), C.zinc400)
-        tRight(276, 307, 9.5, m.dateStr, blend(C.night, C.white, 0.85), 'F2')
+        if (allRows.some(([k]) => k === input.labels.cohort)) tx(150, 248, 9, 'F1', fit(m.cohort, 280 * SX, 9 * SX), C.zinc400)
+        // linhas N.º + (Emitido do estudante / Membro desde dos demais) — v2.149
+        const ntNo = allRows.find(([k]) => k === input.labels.no)
+        const ntDate = allRows.find(([k]) => k === input.labels.issued || k === input.labels.since) || allRows[1]
+        const ntLines: [string, string][] = []
+        if (ntNo) ntLines.push(ntNo)
+        if (ntDate && ntDate !== ntNo) ntLines.push(ntDate)
+        ntLines.forEach(([k, v], li) => {
+          const ly = 286 + li * 20
+          tx(24, ly, 8, 'F2', k.toUpperCase(), C.zinc400)
+          tRight(276, ly + 1, v === m.no ? 9.5 : 9.5, v, v === m.no ? blend(C.night, C.white, 0.85) : blend(C.night, C.white, 0.85), v === m.no ? 'F3' : 'F2')
+        })
         // ondas base (52px) invertidas
         wave(0, 426 - 52, 300, 52, C.orange, blend(C.orange, C.orangeDark, 0.55), true)
         tx(150, 426 - 12, 8.5, 'F2', fit(siteShort, 260 * SX, 8.5 * SX), blend(C.orange, C.white, 0.7))
@@ -414,7 +425,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         if (!ph) initialsAt(150, 102, 32)
         tx(20, 170, 15, 'F2', fit(m.name, 260 * SX, 15 * SX, true), C.slate900, true)
         rolePill(0, 188, 20)
-        const rows: [string, string][] = ([[input.labels.no, m.no], [input.labels.cohort, m.cohort || ''], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]] as [string, string][]).filter(([, v]) => v)
+        const rows = rowsN(4)
         rows.forEach(([k, v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
         rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
       }
@@ -436,12 +447,12 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         if (!ph) initialsAt(150, 134, 32)
         tx(150, 192, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.slate900, true)
         rolePill(150, 210)
-        // linhas de dados com separador pontilhado (a tracejado — [ ] 2 dash)
-        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
-        rows.forEach(([k, v, mono], ri) => {
+        // linhas de dados com separador pontilhado (a tracejado — [ ] 2 dash) — POR CARGO (v2.149)
+        const rows = rowsN(4)
+        rows.forEach(([k, v], ri) => {
           const ry = 252 + ri * 26
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.wineFaint)
-          if (mono) tRight(280, ry + 1, 9.5, v, C.slate700, 'F3')
+          if (v === m.no) tRight(280, ry + 1, 9.5, v, C.slate700, 'F3')
           else tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2')
           if (ri < rows.length - 1) ops.push(`${rgb(C.wineSoft)} RG 0.7 w [1.6 2.2] 0 d ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S [] 0 d`)
         })
@@ -468,12 +479,12 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         rectPx(24, 116, 32, 3, C.orange)
         tx(24, 134, 16, 'F2', fit(m.name, 252 * SX, 16 * SX, true), C.zinc900, true)
         rolePill(0, 152, 24)
-        // linhas de dados com separadores (N.º mono, Turma, Emitido, Contacto)
-        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.contact, m.email, false]] as [string, string, boolean][]).filter(([, v]) => v)
-        rows.forEach(([k, v, mono], ri) => {
+        // linhas de dados com separadores — POR CARGO (v2.149)
+        const rows = rowsN(4)
+        rows.forEach(([k, v], ri) => {
           const ry = 208 + ri * 26
           tx(24, ry, 8, 'F2', k.toUpperCase(), C.slate400)
-          if (mono) tRight(276, ry + 1, 9.5, v, C.slate700, 'F3')
+          if (v === m.no) tRight(276, ry + 1, 9.5, v, C.slate700, 'F3')
           else tRight(276, ry + 1, 10, fit(v, 180 * SX, 10 * SX), C.slate700, 'F2')
           if (ri < rows.length - 1) ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 24 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 276 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`)
         })

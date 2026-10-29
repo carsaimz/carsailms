@@ -18,6 +18,7 @@ import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { idcardDesignOf } from '@/lib/idcard-designs'
 import { badgeNumber, IdcardCard, downloadBadgePdfOne, memberRoleLabel, type BadgeInstitution, type BadgeMember, type CardCtx } from '@/components/lms/id-cards'
+import { useBrandLogo } from '@/components/lms/brand-logo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -28,6 +29,8 @@ function useMyCardCtx() {
   const { t } = useI18n()
   const profile = useApp((s) => s.profile)
   const settings = useApp((s) => s.settings)
+  // v2.149 (BO): a carteirinha mostra o LOGÓTIPO real (upload do admin → /logo.png)
+  const brandLogo = useBrandLogo()
   return useMemo(() => {
     if (!profile) return null
     const m: BadgeMember = {
@@ -42,10 +45,11 @@ function useMyCardCtx() {
     const since = new Date(profile.created_at || `${year}-01-01`).getFullYear()
     // v2.147: a instituição do cartão carrega a marca REAL da plataforma
     // (nome + logo) em vez da constante fixa — o PDF sai com o mesmo logo
+    // v2.149: o logo agora é o da MARCA (upload → /logo.png), não só o upload
     const inst: BadgeInstitution = {
       id: 'platform',
       name: String(settings?.site_name || 'Carsai LMS'),
-      logo_base64: (settings?.logo_base64 as string) || null,
+      logo_base64: brandLogo,
       website: 'carsailms.vercel.app',
       contact_email: String(settings?.contact_email || ''),
     }
@@ -58,7 +62,7 @@ function useMyCardCtx() {
       no: badgeNumber(profile.id),
     }
     return { m, c, inst, handle: profile.username || profile.id }
-  }, [profile, settings, t])
+  }, [profile, settings, t, brandLogo])
 }
 
 /** Diálogo com a carteirinha em grande + QR do perfil público. */
@@ -140,15 +144,16 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
               </div>
             </div>
           )}
-          <div className="flex flex-wrap gap-2 justify-center">
-            <Button size="sm" variant="outline" onClick={share} data-testid="my-card-share">
+          {/* v2.149 (BN): botões EMPILHADOS — um abaixo do outro, nunca em linha */}
+          <div className="flex flex-col gap-2 w-full">
+            <Button size="sm" variant="outline" className="w-full" onClick={share} data-testid="my-card-share">
               <Share2 className="w-4 h-4 mr-1.5" /> {t('mc.share')} <Copy className="w-3 h-3 ml-1 opacity-50" />
             </Button>
             {/* v2.147 (BJ): descarga do crachá em PDF real */}
-            <Button size="sm" variant="outline" onClick={() => void download()} disabled={dlBusy} data-testid="my-card-download">
+            <Button size="sm" variant="outline" className="w-full" onClick={() => void download()} disabled={dlBusy} data-testid="my-card-download">
               {dlBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgeDownload')}
             </Button>
-            <Button size="sm" variant="outline" onClick={print} disabled={printing} data-testid="my-card-print">
+            <Button size="sm" variant="outline" className="w-full" onClick={print} disabled={printing} data-testid="my-card-print">
               {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('mc.print')}
             </Button>
           </div>
