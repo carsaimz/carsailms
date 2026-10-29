@@ -46,6 +46,18 @@ export function CertDesignThumb({ design }: { design: CertDesign }) {
           <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-blue-100" />
         </div>
       )
+    case 'maputo':
+      return (
+        <div className={base} style={{ width: 128, height: 90, border: '1px solid #FBC4B4' }} aria-hidden>
+          <div className="absolute inset-y-0 left-0 w-2" style={{ background: '#D13C3C' }} />
+          <div className="absolute bottom-0 left-0 right-0 h-2.5" style={{ background: '#173B4A' }} />
+          <div className="absolute top-0 right-0 w-12 h-12" style={{ background: '#173B4A', clipPath: 'polygon(40% 0,100% 0,100% 100%)' }} />
+          <div className="absolute top-3 left-5 w-5 h-5 rotate-45" style={{ background: '#FA8D6B' }}><div className="absolute inset-1.5 bg-[#173B4A]" /></div>
+          <div className="absolute top-6 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#173B4A' }}>CERTIFICADO</div>
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-16 h-1 rounded-full" style={{ background: '#F5DDD2' }} />
+          <div className="absolute bottom-3 right-3 w-5 h-5 rounded-full border-2" style={{ borderColor: '#D13C3C' }} />
+        </div>
+      )
     case 'diagonal':
       return (
         <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>

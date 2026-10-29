@@ -286,6 +286,16 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     gradA: [0.145, 0.388, 0.922], gradB: [0.420, 0.620, 0.950],
     mapFill: '0.92 0.945 0.985', mapStroke: '0.60 0.72 0.90', watermark: true, qrPlate: null, logo: false,
   },
+  maputo: {
+    paper: null, dark: false,
+    ink: '0.090 0.173 0.220', softInk: '0.31 0.40 0.43', faintInk: '0.44 0.50 0.52', serialInk: '0.05 0.12 0.15',
+    accent: '0.82 0.235 0.235', accentSoft: '0.98 0.55 0.42',
+    boxFill: '0.992 0.944 0.920', chipFill: '0.98 0.84 0.75', pillFill: '0.93 0.96 0.95', pillInk: '0.090 0.173 0.220',
+    divider: '0.85 0.55 0.42', sigLine: '0.35 0.42 0.43', sigInk: '0.090 0.173 0.220',
+    sealA: '0.98 0.84 0.75', sealB: '0.82 0.235 0.235', headerInk: '0.090 0.173 0.220',
+    gradA: [0.82, 0.235, 0.235], gradB: [0.98, 0.55, 0.42],
+    mapFill: '0.96 0.88 0.83', mapStroke: '0.86 0.55 0.42', watermark: true, qrPlate: null, logo: true,
+  },
   diagonal: {
     paper: null, dark: false,
     ink: '0.118 0.157 0.353', softInk: '0.40 0.44 0.50', faintInk: '0.50 0.53 0.58', serialInk: '0 0 0',
@@ -455,11 +465,31 @@ function frameDiagonal(ops: string[]) {
   circleFill(ops, cx + 4.5, cy + 7, 1.1, BLUE)
 }
 
+/** «maputo» — moldura editorial premium inspirada em terracota, petróleo e
+ * geometrias capulana; mantém muito espaço branco para o nome ser o herói. */
+function frameMaputo(ops: string[]) {
+  const PETROL = '0.090 0.173 0.220', TERRACOTA = '0.82 0.235 0.235', CORAL = '0.98 0.55 0.42', SAND = '0.96 0.88 0.83'
+  ops.push(`${PETROL} rg 0 ${(H - 11).toFixed(2)} ${W.toFixed(2)} 11 re f`)
+  ops.push(`${TERRACOTA} rg 0 0 11 ${H.toFixed(2)} re f`)
+  ops.push(`${CORAL} rg 11 0 3 ${H.toFixed(2)} re f`)
+  polyFill(ops, [[W - 112, 0], [W, 0], [W, 112], [W - 42, 72]], PETROL)
+  polyFill(ops, [[W - 82, 0], [W - 56, 0], [W - 26, 62], [W - 48, 76]], CORAL)
+  polyFill(ops, [[0, H], [0, H - 78], [48, H]], SAND)
+  polyFill(ops, [[0, H - 28], [0, H - 58], [30, H - 28]], TERRACOTA)
+  // losangos discretos no canto superior esquerdo, assinatura geométrica
+  for (const [cx, cy, r, c] of [[36, 38, 12, CORAL], [36, 38, 6, PETROL], [61, 61, 8, SAND]] as const) {
+    polyFill(ops, [[cx, cy-r], [cx+r, cy], [cx, cy+r], [cx-r, cy]], c)
+  }
+  // linha interior fina, sem competir com o conteúdo
+  ops.push(`${CORAL} RG 0.8 w 24 ${(H - 24).toFixed(2)} m ${(W - 24).toFixed(2)} ${(H - 24).toFixed(2)} l ${(W - 24).toFixed(2)} 24 S`)
+}
+
 function drawFrame(ops: string[], design: CertDesign) {
   if (design === 'esmeralda') frameEsmeralda(ops)
   else if (design === 'noite') frameNoite(ops)
   else if (design === 'ondas') frameOndas(ops)
   else if (design === 'diagonal') frameDiagonal(ops)
+  else if (design === 'maputo') frameMaputo(ops)
   // «aurora» = o papel actual (desenhado no corpo, quartos-de-disco + anéis)
 }
 
