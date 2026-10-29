@@ -13,7 +13,7 @@
 //     no admin a escolha GRAVA na plataforma; na instituição fica local.
 // EN: member ID cards (badges) — printable dialog with in-dialog template
 //     picker and real PDF sheet download (A4, 3×3 grid).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Printer, IdCard, Loader2, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { B64Image } from '@/components/lms/shared'
 import { IdcardDesignThumb } from '@/components/lms/design-previews'
+import { transparentLogoDataUrl } from '@/lib/logo-alpha'
 
 export interface BadgeMember {
   id: string
@@ -58,6 +59,56 @@ function initialsOf(name: string): string {
  *  v2.144: a implementação vive em src/lib/idbadge.ts (o servidor também a
  *  usa no histórico escolar); aqui fica a RE-EXPORTAÇÃO por compatibilidade. */
 export { badgeNumber } from '@/lib/idbadge'
+
+// ── v2.147 (BJ): CRACHÁ AO ALCANCE — helpers partilhados por TODAS as
+//    entradas de descarga (diálogo da instituição, linha dos Utilizadores do
+//    admin, linha dos membros da instituição e a carteirinha do próprio). ──
+
+/** Função traduzida do membro no cartão — v2.147 corrige o admin (era
+ *  «Estudante» por omissão no crachá de administradores). */
+export function memberRoleLabel(role: string | null | undefined, t: (k: string) => string): string {
+  if (role === 'owner') return t('ins.owner')
+  if (role === 'admin') return t('r.admin')
+  if (role === 'instructor') return t('ins.roleInstructor')
+  return t('orgAcc.roleStudent')
+}
+
+/** Contexto do cartão de um membro (data/validade/número/função). */
+export function memberCardCtx(m: BadgeMember, inst: BadgeInstitution, t: (k: string) => string): CardCtx {
+  const year = new Date().getFullYear()
+  return {
+    inst,
+    role: memberRoleLabel(m.member_role, t),
+    dateStr: m.joined_at ? fmtDate(m.joined_at) : `${year}`,
+    validStr: `${String(m.joined_at ? new Date(m.joined_at).getFullYear() : year) + 1}`,
+    no: badgeNumber(m.id),
+  }
+}
+
+/** Rótulos traduzidos do PDF (o chamador só passa t()). */
+export function badgePdfLabels(t: (k: string) => string) {
+  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }
+}
+
+/** DESCARREGAR UM crachá (PDF A4 com 1 cartão) — usado pelo botão de cada
+ *  cartão do diálogo, pela linha de cada utilizador (admin) e da lista de
+ *  membros (instituição) e pela carteirinha do próprio membro. */
+export async function downloadBadgePdfOne(opts: { m: BadgeMember; c: CardCtx; institution: BadgeInstitution; design: IdcardDesign; t: (k: string) => string }): Promise<void> {
+  const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
+  const { downloadAttachment } = await import('@/lib/download-file')
+  const { logoAlphaImage } = await import('@/lib/logo-alpha')
+  const photo = await memberPhotoJpeg(opts.m.avatar_base64).catch(() => null)
+  const logoA = await logoAlphaImage(opts.institution.logo_base64 || null).catch(() => null)
+  const logo = logoA ? null : await memberPhotoJpeg(opts.institution.logo_base64 || null).catch(() => null)
+  const url = await buildIdcardsPdfUrl({
+    design: opts.design,
+    institution: { name: opts.institution.name, email: opts.institution.contact_email || undefined, website: opts.institution.website || undefined, logoJpeg: logo, logoAlpha: logoA },
+    members: [{ name: opts.m.full_name, role: opts.c.role, no: opts.c.no, cohort: opts.m.cohort || '', email: opts.m.email || '', dateStr: opts.c.dateStr, validStr: opts.c.validStr, photoJpeg: photo, initials: initialsOf(opts.m.full_name) }],
+    labels: badgePdfLabels(opts.t),
+    generatedStr: fmtDate(new Date().toISOString()),
+  })
+  await downloadAttachment(`cracha-${opts.m.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
+}
 
 /** Onda dupla decorativa (SVG) — topo ou base do cartão. */
 function Wave({ flip, a, b, className }: { flip?: boolean; a: string; b: string; className?: string }) {
@@ -108,7 +159,20 @@ function Photo({ m, size, ring }: { m: BadgeMember; size: number; ring?: string 
 }
 
 function InstLogo({ inst, dark }: { inst: BadgeInstitution; dark?: boolean }) {
+  // v2.147: o logótipo ganha tratamento DE TRANSPARÊNCIA (pixels brancos →
+  // alfa) — a caixa «bg-white/90» do fundo desaparece: em cabeçalhos de cor
+  // (teal, grafite, noturno, vinho…) o logo assenta SEM rectângulo branco.
+  const [logoSrc, setLogoSrc] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    transparentLogoDataUrl(inst.logo_base64 || null).then((u) => { if (alive) setLogoSrc(u) })
+    return () => { alive = false }
+  }, [inst.logo_base64])
+  if (logoSrc) {
+    return <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0"><img src={logoSrc} alt={inst.name} className="w-full h-full object-contain" /></div>
+  }
   if (inst.logo_base64) {
+    // socorro (processamento indisponível): mantém a caixa clara para o JPG
     return <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/90 shrink-0"><B64Image src={inst.logo_base64} alt={inst.name} className="w-full h-full object-contain" seed={inst.id} /></div>
   }
   const ini = inst.name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('')
@@ -408,17 +472,10 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
   const active: IdcardDesign = design ?? idcardDesignOf(String(settings?.idcard_design ?? ''))
   const [printing, setPrinting] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
-  const year = new Date().getFullYear()
   const cards = useMemo(() => members.map((m) => ({
     m,
-    ctx: {
-      inst: institution,
-      role: m.member_role === 'owner' ? t('ins.owner') : m.member_role === 'instructor' ? t('ins.roleInstructor') : t('orgAcc.roleStudent'),
-      dateStr: m.joined_at ? fmtDate(m.joined_at) : `${year}`,
-      validStr: `${String(m.joined_at ? new Date(m.joined_at).getFullYear() : year) + 1}`,
-      no: badgeNumber(m.id),
-    } as CardCtx,
-  })), [members, institution, t, fmtDate, year])
+    ctx: memberCardCtx(m, institution, t),
+  })), [members, institution, t])
 
   // v2.145 (BE): escolher o modelo — admin grava na plataforma (na hora)
   const pickDesign = async (d: IdcardDesign) => {
@@ -432,16 +489,20 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
   }
 
   // v2.145 (BE): PDF REAL — A4 com grelha 3×3 dos cartões no modelo escolhido
+  // v2.147: o logótipo entra COM transparência (logoAlphaImage — o JPEG
+  // achatado desenhava caixa branca sobre cabeçalhos de cor)
   const downloadPdf = async () => {
     setPdfBusy(true)
     try {
       const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
       const { downloadAttachment } = await import('@/lib/download-file')
+      const { logoAlphaImage } = await import('@/lib/logo-alpha')
       const photos = await Promise.all(members.map((m) => memberPhotoJpeg(m.avatar_base64).catch(() => null)))
-      const logo = await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
+      const logoA = await logoAlphaImage(institution.logo_base64 || null).catch(() => null)
+      const logo = logoA ? null : await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
       const url = await buildIdcardsPdfUrl({
         design: active,
-        institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo },
+        institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo, logoAlpha: logoA },
         members: members.map((m, i) => ({
           name: m.full_name,
           role: cards[i].ctx.role,
@@ -453,7 +514,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
           photoJpeg: photos[i],
           initials: initialsOf(m.full_name),
         })),
-        labels: { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') },
+        labels: badgePdfLabels(t),
         generatedStr: fmtDate(new Date().toISOString()),
       })
       const where = await downloadAttachment(`crachas-${(institution.name || 'membros').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
@@ -461,16 +522,12 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
     } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
   }
 
-  // v2.146 (contribuição própria): descarga de UM crachá (PDF A4 com 1 cartão)
+  // v2.146: descarga de UM crachá — v2.147 delega no helper partilhado
+  // (o mesmo que a linha de cada utilizador/membro e a carteirinha usam)
   const downloadOne = async (m: BadgeMember, ctx: CardCtx) => {
     setPdfBusy(true)
     try {
-      const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
-      const { downloadAttachment } = await import('@/lib/download-file')
-      const photo = await memberPhotoJpeg(m.avatar_base64).catch(() => null)
-      const logo = await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
-      const url = await buildIdcardsPdfUrl({ design: active, institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo }, members: [{ name: m.full_name, role: ctx.role, no: ctx.no, cohort: m.cohort || '', email: m.email || '', dateStr: ctx.dateStr, validStr: ctx.validStr, photoJpeg: photo, initials: initialsOf(m.full_name) }], labels: { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }, generatedStr: fmtDate(new Date().toISOString()) })
-      await downloadAttachment(`cracha-${m.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
+      await downloadBadgePdfOne({ m, c: ctx, institution, design: active, t })
       toast.success(t('orgAcc.badgeDownloadOk'))
     } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
   }

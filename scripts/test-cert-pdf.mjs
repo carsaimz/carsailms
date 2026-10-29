@@ -65,7 +65,7 @@ check(/cm \/ImMark Do Q/.test(pdf1), 'v2.127: marca d\'água desenhada no fundo 
 check(pdf1.includes('/ImLogo'), 'logo do cabeçalho presente (ImLogo)')
 check((pdf1.match(/\/ImStampMz \d+ 0 R/g) || []).length === 1, 'v2.127: carimbo OFICIAL CarsaiMz no XObject (ImStampMz)')
 check((pdf1.match(/\/ImStampLms \d+ 0 R/g) || []).length === 1, 'v2.127: carimbo OFICIAL Carsai LMS no XObject (ImStampLms)')
-check((pdf1.match(/\/SMask \d+ 0 R/g) || []).length === 2, 'v2.127: carimbos com transparência REAL (/SMask ×2)')
+check((pdf1.match(/\/SMask \d+ 0 R/g) || []).length === 3, 'v2.147: transparência REAL no papel (logo PNG + carimbos, /SMask ×3)')
 check(!pdf1.includes('/ExtGState'), 'v2.127: sem ExtGState (fim da tinta vectorial — os PNG trazem o próprio alfa)')
 check(!pdf1.includes('/ImBand'), 'banda larga antiga EXTINTA (ImBand removido na v2.101)')
 check(!pdf1.includes('carsailms.vercel.app/verify'), 'NENHUM URL de autenticação no papel (só o QR)')
@@ -299,18 +299,18 @@ for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'maputo', 'classico'
   check(c.includes(`0.118 0.227 0.373 rg 0 ${(595.28 - 10).toFixed(2)}`), 'v2.143/esmeralda: BARRA azul-marinho na base')
   check(!c.includes('0.918 0.345 0.047 RG 2.2 w'), 'v2.143/esmeralda: SEM anel laranja (moldura própria)')
 }
-{ // noite: papel escuro, sem marca d\'água/logotipo JPG, QR sobre prancha branca
+{ // noite: papel escuro, sem marca d'água, LOGÓTIPO BRANCO (v2.147), QR sobre prancha branca
   const c = contentsD['noite']
   check(c.includes('0.047 0.043 0.039 rg 0 0 841.89 595.28 re f'), 'v2.143/noite: PAPEL ESCURO preenchido')
   check(!c.includes('/ImMark'), 'v2.143/noite: SEM marca d\u2019água jpg (papel escuro)')
-  check(!c.includes('/ImLogo'), 'v2.143/noite: SEM logotipo jpg (cabeçalho só com o nome)')
+  check(c.includes('cm /ImLogo Do Q'), 'v2.147/noite: LOGÓTIPO BRANCO desenhado (PNG transparente, antes saía)')
   check(c.includes('1 1 1 rg'), 'v2.143/noite: PRANCHA BRANCA atrás do QR')
   check(c.includes('0.725 0.11 0.11 rg'), 'v2.143/noite: fitas vermelhas da medalha')
 }
-{ // ondas: bandas azuis; sem logo jpg; só o mapa de África (MZ sai p/ a medalha)
+{ // ondas: bandas azuis; logótipo PNG de volta (v2.147); só o mapa de África (MZ sai p/ a medalha)
   const c = contentsD['ondas']
   check((c.match(/0\.145 0\.388 0\.922 rg 0/g) || []).length === 2, 'v2.143/ondas: ondas azuis topo+base (×2)')
-  check(!c.includes('/ImLogo'), 'v2.143/ondas: SEM logotipo jpg (onda no topo)')
+  check(c.includes('cm /ImLogo Do Q'), 'v2.147/ondas: logótipo PNG transparente regressa ao cabeçalho')
   check((c.match(/0\.92 0\.945 0\.985 rg/g) || []).length === 1, 'v2.143/ondas: SÓ 1 mapa (África — MZ sai para a medalha de louros)')
 }
 { // diagonal: blocos geométricos + emblema serrado; SEM selo redondo nem mapa de África
@@ -326,6 +326,16 @@ for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'maputo', 'classico'
   check(c.includes('0.98 0.55 0.42 rg'), 'v2.146/maputo: filete coral à esquerda')
   check(certDesignOf('xpto') === 'maputo' && certDesignOf(null) === 'maputo', 'v2.146/maputo: omissão do catálogo (maputo)')
   check((c.match(/0\.96 0\.88 0\.83 rg/g) || []).length >= 2, 'v2.146/maputo: mapas com tinta própria areia')
+  // v2.147 (BH): a linha interior coral FECHOU — o traço antigo (só topo+direita)
+  // «acabava a meio» no canto inferior direito (reclamação do produto)
+  check(c.includes('0.98 0.55 0.42 RG 0.8 w 24 571.28 m 817.89 571.28 l 817.89 24 l 24 24 l 24 571.28 S'),
+    'v2.147/maputo: linha interior coral FECHADA nas 4 margens (antes acabava a meio)')
+}
+{ // v2.147 (BH): QR compacto no canto inferior ESQUERDO, sem esmagar a fórmula de encerramento
+  // o QR desenha-se por rectângulos «re f» — com 52 pt continuam muitos
+  check((content.match(/re f/g) || []).length > 60, 'v2.147/aurora: QR vectorial presente')
+  // legenda do QR alinhada à margem (baseline y-top 441 → PDF 154.28)
+  check(content.includes('154.28 Tm'), 'v2.147/aurora: legenda do QR na nova posição (baixo-esq.)')
 }
 { // v2.146/classico: dupla moldura navy+dourada, losangos nos cantos; corpo intacto, DOIS mapas
   const c = contentsD['classico']

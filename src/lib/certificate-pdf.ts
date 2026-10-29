@@ -216,7 +216,9 @@ function quarterDiscOps(ops: string[], cx: number, cyTop: number, r: number, a0:
 //    headerInk («CARSAI LMS»), gradA→gradB (barra de gradiente), mapFill/
 //    mapStroke (silhuetas laterais), serialInk, watermark (marca d'água JPG
 //    só em papéis claros), qrPlate (prancha branca atrás do QR em papéis
-//    escuros), dark (cabeçalho sem logotipo JPG — o JPEG não tem alfa).
+//    escuros), logo (logótipo no cabeçalho) + logoWhite (variante BRANCA —
+//    v2.147: o logótipo é PNG TRANSPARENTE (/logo.png e /brand/logo-white.png);
+//    papéis escuros usam a variante branca em vez de omitir).
 interface DesignPalette {
   paper: string | null
   dark: boolean
@@ -243,6 +245,7 @@ interface DesignPalette {
   watermark: boolean
   qrPlate: string | null
   logo: boolean
+  logoWhite: boolean
 }
 
 const PALETTES: Record<CertDesign, DesignPalette> = {
@@ -254,7 +257,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: ORANGE_SOFT, sigLine: '0.35 0.35 0.35', sigInk: '0 0 0',
     sealA: ORANGE_WASH, sealB: ORANGE, headerInk: DARK,
     gradA: [0.918, 0.345, 0.047], gradB: [0.788, 0.588, 0.180],
-    mapFill: MAP_FILL, mapStroke: BG_ICON, watermark: true, qrPlate: null, logo: true,
+    mapFill: MAP_FILL, mapStroke: BG_ICON, watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   esmeralda: {
     paper: null, dark: false,
@@ -264,7 +267,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.42 0.78 0.58', sigLine: '0.40 0.44 0.47', sigInk: '0.059 0.176 0.290',
     sealA: '0.914 0.973 0.937', sealB: '0.059 0.470 0.298', headerInk: '0.118 0.227 0.373',
     gradA: [0.086, 0.420, 0.270], gradB: [0.420, 0.750, 0.550],
-    mapFill: '0.90 0.95 0.92', mapStroke: '0.55 0.75 0.63', watermark: true, qrPlate: null, logo: true,
+    mapFill: '0.90 0.95 0.92', mapStroke: '0.55 0.75 0.63', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   noite: {
     paper: '0.047 0.043 0.039', dark: true,
@@ -274,7 +277,9 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.45 0.41 0.32', sigLine: '0.42 0.39 0.32', sigInk: '0.965 0.937 0.851',
     sealA: '0.24 0.21 0.13', sealB: GOLD, headerInk: GOLD,
     gradA: [0.788, 0.588, 0.180], gradB: [0.929, 0.851, 0.639],
-    mapFill: '0.17 0.155 0.125', mapStroke: '0.42 0.36 0.24', watermark: false, qrPlate: '1 1 1', logo: false,
+    // v2.147: logótipo BRANCO transparente no papel escuro (antes saía — o JPG
+    // nascia para papel branco e ficava numa caixa branca)
+    mapFill: '0.17 0.155 0.125', mapStroke: '0.42 0.36 0.24', watermark: false, qrPlate: '1 1 1', logo: true, logoWhite: true,
   },
   ondas: {
     paper: null, dark: false,
@@ -284,7 +289,8 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.55 0.72 0.98', sigLine: '0.42 0.47 0.55', sigInk: '0.118 0.227 0.482',
     sealA: '0.925 0.949 0.988', sealB: '0.145 0.388 0.922', headerInk: '0.145 0.388 0.922',
     gradA: [0.145, 0.388, 0.922], gradB: [0.420, 0.620, 0.950],
-    mapFill: '0.92 0.945 0.985', mapStroke: '0.60 0.72 0.90', watermark: true, qrPlate: null, logo: false,
+    // v2.147: a onda superior já não empurra o logótipo — PNG transparente regressa
+    mapFill: '0.92 0.945 0.985', mapStroke: '0.60 0.72 0.90', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   // v2.146 (contribuição própria): «maputo» — editorial terracota/petróleo com
   // assinatura moçambicana; mantém muito espaço branco para o nome ser o herói.
@@ -296,7 +302,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.85 0.55 0.42', sigLine: '0.35 0.42 0.43', sigInk: '0.090 0.173 0.220',
     sealA: '0.98 0.84 0.75', sealB: '0.82 0.235 0.235', headerInk: '0.090 0.173 0.220',
     gradA: [0.82, 0.235, 0.235], gradB: [0.98, 0.55, 0.42],
-    mapFill: '0.96 0.88 0.83', mapStroke: '0.86 0.55 0.42', watermark: true, qrPlate: null, logo: true,
+    mapFill: '0.96 0.88 0.83', mapStroke: '0.86 0.55 0.42', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   diagonal: {
     paper: null, dark: false,
@@ -306,7 +312,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.68 0.76 0.92', sigLine: '0.42 0.46 0.53', sigInk: '0.118 0.157 0.353',
     sealA: '0.95 0.96 0.99', sealB: '0.114 0.306 0.710', headerInk: '0.118 0.157 0.353',
     gradA: [0.118, 0.157, 0.353], gradB: [0.145, 0.388, 0.922],
-    mapFill: '0.93 0.945 0.985', mapStroke: '0.62 0.70 0.88', watermark: true, qrPlate: null, logo: true,
+    mapFill: '0.93 0.945 0.985', mapStroke: '0.62 0.70 0.88', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   // v2.146 (BF): «classico» — diploma formal de sempre; tinta azul-marinho,
   // acentos dourados, papel branco com marca d'água e logotipo (dupla moldura
@@ -319,7 +325,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.788 0.588 0.180', sigLine: '0.42 0.44 0.50', sigInk: '0.078 0.125 0.290',
     sealA: '0.965 0.957 0.930', sealB: '0.078 0.125 0.290', headerInk: '0.078 0.125 0.290',
     gradA: [0.078, 0.125, 0.290], gradB: [0.788, 0.588, 0.180],
-    mapFill: '0.945 0.940 0.920', mapStroke: '0.62 0.60 0.52', watermark: true, qrPlate: null, logo: true,
+    mapFill: '0.945 0.940 0.920', mapStroke: '0.62 0.60 0.52', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
   // v2.146 (BF): «capulana» — identidade moçambicana; tinta castanha escura,
   // acentos terracota, papel branco com marca d'água e logotipo (bandas de
@@ -332,7 +338,7 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     divider: '0.88 0.62 0.42', sigLine: '0.45 0.36 0.30', sigInk: '0.23 0.12 0.06',
     sealA: '0.992 0.957 0.906', sealB: '0.722 0.310 0.157', headerInk: '0.290 0.157 0.098',
     gradA: [0.722, 0.310, 0.157], gradB: [0.788, 0.588, 0.180],
-    mapFill: '0.97 0.93 0.88', mapStroke: '0.72 0.52 0.40', watermark: true, qrPlate: null, logo: true,
+    mapFill: '0.97 0.93 0.88', mapStroke: '0.72 0.52 0.40', watermark: true, qrPlate: null, logo: true, logoWhite: false,
   },
 }
 
@@ -471,8 +477,9 @@ function frameMaputo(ops: string[]) {
   for (const [cx, cy, r, c] of [[36, 38, 12, CORAL], [36, 38, 6, PETROL], [61, 61, 8, SAND]] as const) {
     polyFill(ops, [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], c)
   }
-  // linha interior fina, sem competir com o conteúdo
-  ops.push(`${CORAL} RG 0.8 w 24 ${(H - 24).toFixed(2)} m ${(W - 24).toFixed(2)} ${(H - 24).toFixed(2)} l ${(W - 24).toFixed(2)} 24 S`)
+  // v2.147: linha interior fina FECHADA (o traço antigo só tinha topo+direita
+  // e «acabava a meio» no canto inferior direito — fecho completo nas 4 margens)
+  ops.push(`${CORAL} RG 0.8 w 24 ${(H - 24).toFixed(2)} m ${(W - 24).toFixed(2)} ${(H - 24).toFixed(2)} l ${(W - 24).toFixed(2)} 24 l 24 24 l 24 ${(H - 24).toFixed(2)} S`)
 }
 
 /** «classico» (v2.146) — diploma formal de sempre: dupla moldura (contorno
@@ -649,14 +656,20 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // v2.127: CARIMBOS OFICIAIS de volta (PNG oficiais, v2.103) + MARCA D'ÁGUA
   // P&B do logo de volta ao centro. No servidor os PNG são decodificados em
   // JS puro (loadPngWithAlpha) — o sharp nunca entrou no bundle serverless.
-  const [rLogo, rMark, rTtf, rStampMz, rStampLms] = await Promise.allSettled([
-    loadJpeg('/brand/logo-print.jpg', base),
+  // v2.147: o LOGO do cabeçalho é PNG TRANSPARENTE (/logo.png; variante
+  // /brand/logo-white.png nos papéis escuros) — o JPG de impressão fica só
+  // como socorro se o PNG falhar. O fundo branco do JPG era visível em
+  // papéis de cor e obrigava a omitir o logótipo no «noite».
+  const [rLogoColor, rLogoWhite, rMark, rTtf, rStampMz, rStampLms] = await Promise.allSettled([
+    loadStampImage('/logo.png', base),
+    loadStampImage('/brand/logo-white.png', base),
     loadJpeg('/brand/logo-watermark.jpg', base),
     loadSignatureTtf(base),
     loadStampImage('/brand/stamp-carsaimz.png', base, 0.75),
     loadStampImage('/brand/stamp-lms.png', base, 0.75),
   ])
-  const logoImg = rLogo.status === 'fulfilled' ? rLogo.value : null
+  const logoColorImg = rLogoColor.status === 'fulfilled' ? rLogoColor.value : null
+  const logoWhiteImg = rLogoWhite.status === 'fulfilled' ? rLogoWhite.value : null
   const markImg = rMark.status === 'fulfilled' ? rMark.value : null
   const ttf = rTtf.status === 'fulfilled' ? rTtf.value : null
   const stampMz = rStampMz.status === 'fulfilled' ? rStampMz.value : null
@@ -691,9 +704,10 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   if (design !== 'ondas') mapSideOps(ops, [MOZ_POLYGON], 614.2, 1000, MAPUTO_NORM, 118, 253, 126, 206, P.mapFill, P.mapStroke)
   if (design !== 'diagonal') mapSideOps(ops, AFRICA_POLYGONS, AFRICA_W, AFRICA_H, MOZ_IN_AFRICA, W - 118, 253, 126, 132, P.mapFill, P.mapStroke)
 
-  // ── cabeçalho: LOGO em cima (só onde a moldura não invade — noite/ondas
-  //    usam cabeçalho só com o nome) + NOME da plataforma ABAIXO ──
-  if (logoImg && P.logo) {
+  // ── cabeçalho: LOGO TRANSPARENTE em cima (variante BRANCA nos papéis
+  //    escuros — v2.147; antes o «noite»/«ondas» ficavam sem logótipo) ──
+  const logoImg = P.logo ? ((P.logoWhite ? logoWhiteImg : logoColorImg) ?? logoColorImg ?? logoWhiteImg) : null
+  if (logoImg) {
     const lh = 46
     const lw = (lh * logoImg.w) / logoImg.h
     ops.push(drawImageOp('ImLogo', W / 2 - lw / 2, 42, lw, lh, y))
@@ -751,24 +765,28 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // v2.104: FÓRMULA DE ENCERRAMENTO formal («E, para constar aos devidos fins…»)
   center(W / 2, 350, 8.5, 'F1', L.closing, P.faintInk)
 
-  // ── banda do meio: data+serial | QR (o SELO foi para o canto superior direito) ──
-  text(88, 366, 8, 'F1', L.issuedOn, P.softInk)
-  text(88, 382, 13, 'F2', input.issuedStr || '-', P.ink)
-  text(88, 406, 8, 'F1', L.serial, P.softInk)
-  text(88, 421, 9, 'F3', input.serial || '', P.serialInk)
+  // ── banda do meio: QR à ESQUERDA (pequeno — v2.147: 52 pt, sem esmagar a
+  //    fórmula de encerramento) | data+serial ao lado | assinaturas à direita ──
+  const colInfo = 170
+  text(colInfo, 366, 8, 'F1', L.issuedOn, P.softInk)
+  text(colInfo, 382, 13, 'F2', input.issuedStr || '-', P.ink)
+  text(colInfo, 406, 8, 'F1', L.serial, P.softInk)
+  text(colInfo, 421, 9, 'F3', input.serial || '', P.serialInk)
 
-  const QR_PT = 70
-  const qrX = 340 // QR mais à esquerda — a secção de assinaturas ocupa a direita
-  const qrTop = 356
+  const QR_PT = 52
+  const qrX = 88
+  const qrTop = 372
   {
     const m = await qrMatrix(input.verifyUrl)
     // v2.143: NO «NOITE» (papel escuro) o QR leva PRANCHA BRANCA atrás — os
     // módulos pretos só leem sobre claro; nos claros mantém-se só o contorno.
-    if (P.qrPlate) rrOps(ops, qrX - 10, qrTop - 10, QR_PT + 20, QR_PT + 20, 10, { fill: P.qrPlate })
-    rrOps(ops, qrX - 10, qrTop - 10, QR_PT + 20, QR_PT + 20, 10, { stroke: P.accentSoft, strokeW: 0.8 })
+    if (P.qrPlate) rrOps(ops, qrX - 8, qrTop - 8, QR_PT + 16, QR_PT + 16, 8, { fill: P.qrPlate })
+    rrOps(ops, qrX - 8, qrTop - 8, QR_PT + 16, QR_PT + 16, 8, { stroke: P.accentSoft, strokeW: 0.8 })
     ops.push(qrOps(m, qrX, qrTop, QR_PT, y))
   }
-  center(qrX + QR_PT / 2, 441, 7.5, 'F1', L.qrHint, P.softInk)
+  // v2.147: legenda do QR ALINHADA à margem (centrada no QR de 52 pt saía
+  // da página — a frase é mais larga que o prato do código)
+  text(qrX - 8, qrTop + QR_PT + 17, 7.5, 'F1', L.qrHint, P.softInk)
 
   // SELO de autenticidade — MINÚsculo no canto SUPERIOR DIREITO (v2.103; no
   // «diagonal» o emblema serrado com coroa da moldura ocupa esse papel)
@@ -818,7 +836,11 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   // ── montagem ──
   const builder = new PdfBuilder()
   const xobj: string[] = []
-  if (logoImg) xobj.push(`/ImLogo ${addJpegObject(builder, logoImg)} 0 R`)
+  // v2.147: o logótipo é PNG com alfa (SMask) — ou JPEG socorro se o PNG falhar
+  if (logoImg) {
+    const op = 'alpha' in logoImg ? addAlphaImageObject(builder, logoImg) : addJpegObject(builder, logoImg)
+    xobj.push(`/ImLogo ${op} 0 R`)
+  }
   if (markImg) xobj.push(`/ImMark ${addJpegObject(builder, markImg)} 0 R`)
   if (stampMz) xobj.push(`/ImStampMz ${addAlphaImageObject(builder, stampMz)} 0 R`)
   if (stampLms) xobj.push(`/ImStampLms ${addAlphaImageObject(builder, stampLms)} 0 R`)

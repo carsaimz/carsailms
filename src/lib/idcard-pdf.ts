@@ -10,7 +10,7 @@
 //     navegador (no servidor/testes cai para INICIAIS — nunca falha).
 // EN: badge sheet PDF — A4 portrait, 3×3 grid of 54×85 mm cards mirroring the
 //     four HTML templates, waves via bezier sampling, pre-blended colours.
-import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, addJpegObject, drawImageOp, jpegDims, circlePath } from './pdf-core.ts'
+import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, addJpegObject, addAlphaImageObject, drawImageOp, jpegDims, circlePath, type AlphaImage } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
 import type { IdcardDesign } from './idcard-designs.ts'
 
@@ -68,7 +68,12 @@ export interface BadgePdfMember {
 
 export interface BadgePdfInput {
   design: IdcardDesign
-  institution: { name: string; email?: string; website?: string; logoJpeg?: Uint8Array | null }
+  institution: {
+    name: string; email?: string; website?: string
+    logoJpeg?: Uint8Array | null
+    /** v2.147: logótipo COM transparência (SMask) — ganha ao logoJpeg */
+    logoAlpha?: AlphaImage | null
+  }
   members: BadgePdfMember[]
   /** rótulos traduzidos (o chamador passa t() — iguais aos do diálogo) */
   labels: { no: string; cohort: string; issued: string; contact: string; valid: string; enrol: string; member: string }
@@ -137,7 +142,15 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
   const builder = new PdfBuilder()
   let logoRef: number | null = null
   let logoDim = { w: 1, h: 1 }
-  if (input.institution.logoJpeg && input.institution.logoJpeg.length) {
+  // v2.147: PNG com alfa (fundo branco removido) tem prioridade — o JPEG
+  // achatado desenhava uma caixa branca sobre cabeçalhos coloridos
+  if (input.institution.logoAlpha && input.institution.logoAlpha.w && input.institution.logoAlpha.h) {
+    try {
+      logoDim = { w: input.institution.logoAlpha.w, h: input.institution.logoAlpha.h }
+      logoRef = addAlphaImageObject(builder, input.institution.logoAlpha)
+    } catch { logoRef = null }
+  }
+  if (!logoRef && input.institution.logoJpeg && input.institution.logoJpeg.length) {
     try {
       const dims = jpegDims(input.institution.logoJpeg)
       if (dims.w && dims.h) {

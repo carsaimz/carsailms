@@ -12,27 +12,22 @@
 //     institution badges (admin-picked), QR to the public profile, share and
 //     single-card print.
 import { useEffect, useMemo, useState } from 'react'
-import { IdCard, Loader2, Printer, QrCode, Share2, Copy } from 'lucide-react'
+import { IdCard, Loader2, Printer, QrCode, Share2, Copy, Download } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { idcardDesignOf } from '@/lib/idcard-designs'
-import { badgeNumber, IdcardCard, type BadgeMember, type BadgeInstitution, type CardCtx } from '@/components/lms/id-cards'
+import { badgeNumber, IdcardCard, downloadBadgePdfOne, type BadgeInstitution, type BadgeMember, type CardCtx } from '@/components/lms/id-cards'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 
-const PLATFORM: BadgeInstitution = {
-  id: 'platform',
-  name: 'Carsai LMS',
-  website: 'carsailms.vercel.app',
-}
-
 /** Cartão do PRÓPRIO utilizador — dados derivados do perfil em memória. */
 function useMyCardCtx() {
   const { t } = useI18n()
   const profile = useApp((s) => s.profile)
+  const settings = useApp((s) => s.settings)
   return useMemo(() => {
     if (!profile) return null
     const m: BadgeMember = {
@@ -45,15 +40,24 @@ function useMyCardCtx() {
     }
     const year = new Date().getFullYear()
     const since = new Date(profile.created_at || `${year}-01-01`).getFullYear()
+    // v2.147: a instituição do cartão carrega a marca REAL da plataforma
+    // (nome + logo) em vez da constante fixa — o PDF sai com o mesmo logo
+    const inst: BadgeInstitution = {
+      id: 'platform',
+      name: String(settings?.site_name || 'Carsai LMS'),
+      logo_base64: (settings?.logo_base64 as string) || null,
+      website: 'carsailms.vercel.app',
+      contact_email: String(settings?.contact_email || ''),
+    }
     const c: CardCtx = {
-      inst: PLATFORM,
+      inst,
       role: profile.role === 'admin' ? t('r.admin') : profile.role === 'instructor' ? t('ins.roleInstructor') : t('r.student'),
       dateStr: profile.created_at ? fmtDate(profile.created_at) : `${year}`,
       validStr: `${since + 1}`,
       no: badgeNumber(profile.id),
     }
-    return { m, c, handle: profile.username || profile.id }
-  }, [profile, t])
+    return { m, c, inst, handle: profile.username || profile.id }
+  }, [profile, settings, t])
 }
 
 /** Diálogo com a carteirinha em grande + QR do perfil público. */
@@ -63,6 +67,7 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
   const design = idcardDesignOf(String(useApp((s) => s.settings?.idcard_design ?? '')))
   const [qr, setQr] = useState<string | null>(null)
   const [printing, setPrinting] = useState(false)
+  const [dlBusy, setDlBusy] = useState(false)
 
   useEffect(() => {
     if (!open || !card) return
@@ -100,6 +105,17 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
     }, 60)
   }
 
+  // v2.147 (BJ): o PRÓPRIO membro descarrega a carteirinha em PDF (A4, 1 cartão,
+  // modelo escolhido na plataforma) — o botão fica no «perfil de cada um»
+  const download = async () => {
+    if (!card) return
+    setDlBusy(true)
+    try {
+      await downloadBadgePdfOne({ m: card.m, c: card.c, institution: card.inst, design, t })
+      toast.success(t('orgAcc.badgeDownloadOk'))
+    } catch { toast.error(t('c.error')) } finally { setDlBusy(false) }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md" data-testid="my-card-dialog">
@@ -126,6 +142,10 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
           <div className="flex flex-wrap gap-2 justify-center">
             <Button size="sm" variant="outline" onClick={share} data-testid="my-card-share">
               <Share2 className="w-4 h-4 mr-1.5" /> {t('mc.share')} <Copy className="w-3 h-3 ml-1 opacity-50" />
+            </Button>
+            {/* v2.147 (BJ): descarga do crachá em PDF real */}
+            <Button size="sm" variant="outline" onClick={() => void download()} disabled={dlBusy} data-testid="my-card-download">
+              {dlBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgeDownload')}
             </Button>
             <Button size="sm" variant="outline" onClick={print} disabled={printing} data-testid="my-card-print">
               {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('mc.print')}

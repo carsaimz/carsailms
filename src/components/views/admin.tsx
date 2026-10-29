@@ -41,13 +41,14 @@ import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
 // v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
 import { CERT_DESIGNS, certDesignOf, type CertDesign } from '@/lib/cert-designs'
-import { IDCARD_DESIGNS, type IdcardDesign } from '@/lib/idcard-designs'
+import { IDCARD_DESIGNS, idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
 import { CertDesignThumb, IdcardDesignThumb } from '@/components/lms/design-previews'
 // v2.144 (BA): pré-visualização «em grande» dos desenhos
 import { CertDesignPreviewDialog, IdcardDesignPreviewDialog } from '@/components/lms/design-preview-dialog'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
 // v2.145 (BE): diálogo dos crachás de membros (página de membros do admin)
-import { MemberIdCardsDialog } from '@/components/lms/id-cards'
+// v2.147 (BJ): + helpers partilhados — descarga POR UTILIZADOR na tabela
+import { MemberIdCardsDialog, memberCardCtx, downloadBadgePdfOne, type BadgeMember, type BadgeInstitution } from '@/components/lms/id-cards'
 
 // v2.145 (BB): itens AGRUPADOS por categoria — com ~48 páginas, a sidebar do
 // admin passa a ter secções: Principal, Utilizadores, Cursos & conteúdos,
@@ -362,6 +363,10 @@ export function UsersAdmin() {
   // v2.145 (BE): crachás de membros NA PÁGINA DE MEMBROS do admin — escolher
   // o modelo e descarregar/imprimir os cartões de identificação
   const [badges, setBadges] = useState(false)
+  // v2.147 (BJ): descarga de crachá POR LINHA — cada utilizador É um membro da
+  // plataforma; o botão descarrega o cartão dele (modelo escolhido na
+  // plataforma) sem abrir o diálogo
+  const [badgeBusy, setBadgeBusy] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -452,6 +457,24 @@ export function UsersAdmin() {
   if (!users) return <Loading />
   const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
 
+  // v2.147 (BJ): crachá de UM membro, directamente da linha da gestão
+  const platformInst = (): BadgeInstitution => ({
+    id: 'platform',
+    name: String(settings.site_name || 'Carsai LMS'),
+    logo_base64: (settings.logo_base64 as string) || null,
+    website: 'carsailms.vercel.app',
+    contact_email: String(settings.contact_email || ''),
+  })
+  const downloadBadge = async (u: Profile) => {
+    const inst = platformInst()
+    const m: BadgeMember = { id: u.id, full_name: u.full_name || u.email, email: u.email || '', member_role: u.role || 'student', cohort: null, avatar_base64: u.avatar_base64 || null, joined_at: u.created_at || null }
+    setBadgeBusy(u.id)
+    try {
+      await downloadBadgePdfOne({ m, c: memberCardCtx(m, inst, t), institution: inst, design: idcardDesignOf(String(settings?.idcard_design ?? '')), t })
+      toast.success(t('orgAcc.badgeDownloadOk'))
+    } catch { toast.error(t('c.error')) } finally { setBadgeBusy(null) }
+  }
+
   const exportCsv = () => {
     downloadCSV(`carsai-utilizadores-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(users as unknown as Record<string, unknown>[], [
       { key: 'full_name', label: t('c.name') }, { key: 'email', label: t('c.email') },
@@ -519,6 +542,11 @@ export function UsersAdmin() {
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-500" onClick={() => setVip({ user: u, days: '30' })} aria-label={t('ad.vipGrant')} title={t('ad.vipGrant')} data-testid={`vip-open-${u.id}`}><Crown className="w-4 h-4" /></Button>
                     {/* v2.43: mudar palavra-passe (e-mail de reset pode não chegar) */}
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-sky-600" onClick={() => setPwd({ user: u, password: '' })} aria-label={t('ad.pwdChange')} title={t('ad.pwdChange')} data-testid={`pwd-open-${u.id}`}><KeyRound className="w-4 h-4" /></Button>
+                    {/* v2.147 (BJ): crachá DO MEMBRO na própria linha (todos os
+                        utilizadores são membros da plataforma) */}
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-500" onClick={() => void downloadBadge(u)} disabled={badgeBusy === u.id} aria-label={t('orgAcc.badgeDownload')} title={t('orgAcc.badgeDownload')} data-testid={`badge-dl-${u.id}`}>
+                      {badgeBusy === u.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <IdCard className="w-4 h-4" />}
+                    </Button>
                     <Button size="sm" variant="outline" onClick={() => toggleStatus(u)}>
                       {u.status === 'active' ? t('ad.suspend') : t('ad.activate')}
                     </Button>

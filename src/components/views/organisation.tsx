@@ -25,7 +25,11 @@ import { Empty, Loading, B64Image, VerifiedBadge } from '@/components/lms/shared
 import type { Institution, InstitutionMember, EarningEntry } from '@/lib/types'
 import type { BadgeInstitution } from '@/components/lms/id-cards'
 import { askConfirm } from '@/components/lms/confirm'
-import { MemberIdCardsDialog } from '@/components/lms/id-cards'
+// v2.147 (BJ): + descarga de crachá por MEMBRO na própria linha (membros
+// activos — a associação utilizador↔membro vem da própria lista de contas)
+import { MemberIdCardsDialog, downloadBadgePdfOne, memberCardCtx, type BadgeMember } from '@/components/lms/id-cards'
+import { useApp } from '@/store/app'
+import { idcardDesignOf } from '@/lib/idcard-designs'
 
 // ─── tipos locais ────────────────────────────────────────────────
 interface OrgOverview {
@@ -282,6 +286,17 @@ function OrgStudentAccounts({ institutionId, institution }: { institutionId: str
   const [busy, setBusy] = useState(false)
   const [lastResults, setLastResults] = useState<OrgAccountResult[] | null>(null)
   const [copied, setCopied] = useState('')
+  // v2.147 (BJ): descarga do crachá DE UM membro activo na própria linha
+  const settings = useApp((s) => s.settings)
+  const [badgeRow, setBadgeRow] = useState<string | null>(null)
+  const downloadRow = async (m: OrgAccountRow) => {
+    const member: BadgeMember = { id: m.id, full_name: m.full_name, email: m.email, member_role: m.member_role, cohort: m.cohort, avatar_base64: m.avatar_base64, joined_at: m.joined_at }
+    setBadgeRow(m.id)
+    try {
+      await downloadBadgePdfOne({ m: member, c: memberCardCtx(member, institution, t), institution, design: idcardDesignOf(String(settings?.idcard_design ?? '')), t })
+      toast.success(t('orgAcc.badgeDownloadOk'))
+    } catch { toast.error(t('c.error')) } finally { setBadgeRow(null) }
+  }
 
   const load = useCallback(() => {
     api.view<{ data: OrgAccountRow[] }>('org_accounts', { institution_id: institutionId })
@@ -380,6 +395,13 @@ function OrgStudentAccounts({ institutionId, institution }: { institutionId: str
                           : <Badge variant="outline" className="text-amber-700 border-amber-500/30 bg-amber-500/10">{t('orgAcc.suspended')}</Badge>}
                       </td>
                       <td className="px-3 py-2 text-right whitespace-nowrap">
+                        {/* v2.147 (BJ): crachá do membro activo, sem abrir o diálogo */}
+                        {m.status === 'active' && (
+                          <Button size="sm" variant="ghost" className="h-7 text-xs text-orange-600" disabled={badgeRow === m.id}
+                            onClick={() => void downloadRow(m)} aria-label={t('orgAcc.badgeDownload')} title={t('orgAcc.badgeDownload')} data-testid={`org-row-badge-${m.id}`}>
+                            {badgeRow === m.id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <IdCard className="w-3 h-3 mr-1" />}{t('orgAcc.badgeDownload')}
+                          </Button>
+                        )}
                         <Button size="sm" variant="ghost" className="h-7 text-xs" title={m.status === 'active' ? t('orgAcc.suspend') : t('orgAcc.activate')}
                           onClick={() => void act({ action: 'set_status', id: m.id, status: m.status === 'active' ? 'pending' : 'active' })}>
                           {m.status === 'active' ? t('orgAcc.suspend') : t('orgAcc.activate')}

@@ -1,121 +1,218 @@
 'use client'
-// Carsai LMS — v2.143.0 (AW/AX): MINIATURAS dos desenhos de certificado e dos
-// modelos de crachá — réplicas HTML simplificadas (só a arte da moldura/cartão)
-// para o admin VER o que escolhe nas Configurações. Sem dependências além do
-// React; cada miniatura é decorativa (aria-hidden) e puramente CSS/SVG.
+// Carsai LMS — v2.147.0 (BH): MINIATURAS dos desenhos de certificado e dos
+// modelos de crachá.
+// PT: v2.147 — as miniaturas dos CERTIFICATOS passaram a SVG com as
+//     COORDENADAS EXACTAS do PDF (src/lib/certificate-pdf.ts, viewBox A4
+//     paisagem 841.89×595.28): a prévia do selector é agora o MESMO desenho
+//     que sai no PDF descarregado — o admin deixa de ser surpreendido por
+//     molduras «que acabam a meio» ou blocos diferentes. Cada miniatura é
+//     decorativa (aria-hidden) e puramente vectorial.
+// EN: certificate thumbnails are now SVG with the EXACT PDF coordinates —
+//     the picker preview is the same art that comes out of the download.
+import type { ReactNode } from 'react'
 import { CertDesign } from '@/lib/cert-designs'
 import { IdcardDesign } from '@/lib/idcard-designs'
 
-/** Miniatura do DESENHO do certificado (proporção A4 paisagem ≈ 4:2.8). */
+// Paleta do PDF (certificate-pdf.ts) em hex — MESMAS cores dos operadores «rg»
+const C = {
+  orange: '#EA580C', orangeSoft: '#F1A45F', orangeWash: '#FDF4E7', dark: '#431407',
+  gold: '#C9962E', goldSoft: '#EDD9A3',
+  navyEsmeralda: '#1E3A5F',
+  noitePaper: '#0C0B0A', noiteDot: '#8C6B29', ribbon: '#B91C1C', ribbonDark: '#8C1414',
+  blue: '#2563EB', blueSoft: '#8CB8FA',
+  navyDiag: '#1E285A', grayDiag: '#9EA8B8', lightDiag: '#C7D9F2',
+  petrol: '#172C38', terracota: '#D13C3C', coral: '#FA8C6B', sand: '#F5E0D4',
+  classNavy: '#14204A',
+  cream: '#FCF2E5', terra: '#B84F28', brown: '#4A2819',
+  medalInner: '#F7F2E6',
+}
+const W = 841.89
+const H = 595.28
+
+/** Molde comum: viewBox EXACTO do PDF (A4 paisagem) — as coordenadas das
+ *  molduras são copiadas 1:1 das funções frame* do certificate-pdf.ts. */
+function CertSvg({ children, bg }: { children: ReactNode; bg?: string }) {
+  return (
+    <div className="relative overflow-hidden rounded-md bg-white" style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} width={128} height={90} preserveAspectRatio="none" style={{ display: 'block', background: bg }}>
+        {children}
+      </svg>
+    </div>
+  )
+}
+
+/** Estrela de 5 pontas (igual a starOps: ponta para cima, r2=0.42r). */
+function Star({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
+  const pts: string[] = []
+  for (let i = 0; i <= 5; i++) {
+    const a = Math.PI / 2 + (i * 2 * Math.PI) / 5
+    pts.push(`${cx + r * Math.cos(a)},${cy - r * Math.sin(a)}`)
+    const a2 = a + Math.PI / 5
+    const r2 = r * 0.42
+    pts.push(`${cx + r2 * Math.cos(a2)},${cy - r2 * Math.sin(a2)}`)
+  }
+  return <polygon points={pts.join(' ')} fill={fill} />
+}
+
+function Poly({ pts, fill }: { pts: Array<[number, number]>; fill: string }) {
+  return <polygon points={pts.map(([x, y]) => `${x},${y}`).join(' ')} fill={fill} />
+}
+
 export function CertDesignThumb({ design }: { design: CertDesign }) {
-  const base = 'relative overflow-hidden rounded-md bg-white'
   switch (design) {
-    case 'esmeralda':
+    case 'esmeralda': {
+      const greens = ['#0E5C3B', '#177347', '#218C57', '#38A66B', '#59BD85', '#8CD6A8', '#BFEBCC']
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
-          <div className="absolute -top-2 -left-2 w-14 h-14 rotate-45" style={{ background: 'linear-gradient(135deg,#166534 0%,#22C55E 55%,transparent 55.5%)' }} />
-          <div className="absolute -bottom-2 -right-2 w-14 h-14 -rotate-45" style={{ background: 'linear-gradient(315deg,#166534 0%,#4ADE80 55%,transparent 55.5%)' }} />
-          <div className="absolute bottom-0 left-0 right-0 h-2.5" style={{ background: '#1E3A5F' }} />
-          <div className="absolute top-4 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#13485E' }}>CERTIFICADO</div>
-          <div className="absolute top-9 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-emerald-100" />
-        </div>
+        <CertSvg>
+          {greens.map((g, i) => {
+            const d1 = 18 + i * 22, d2 = d1 + 11
+            return (
+              <g key={i}>
+                <Poly pts={[[d1, 0], [d2, 0], [0, d2], [0, d1]]} fill={g} />
+                <Poly pts={[[W - d1, H], [W - d2, H], [W, H - d2], [W, H - d1]]} fill={g} />
+              </g>
+            )
+          })}
+          <rect x="0" y={H - 10} width={W} height="10" fill={C.navyEsmeralda} />
+        </CertSvg>
       )
-    case 'noite':
+    }
+    case 'noite': {
+      const dots: ReactNode[] = []
+      for (let x = 12; x < W - 8; x += 16) {
+        const tone = ((x / 16) | 0) % 2 === 0 ? C.gold : C.noiteDot
+        dots.push(<circle key={`t${x}`} cx={x} cy="14" r="1.1" fill={tone} />)
+        dots.push(<circle key={`b${x}`} cx={x} cy={H - 14} r="1.1" fill={tone} />)
+      }
+      const mx = W - 70, my = 64
       return (
-        <div className={base} style={{ width: 128, height: 90, background: '#0C0B0A' }} aria-hidden>
-          <svg viewBox="0 0 128 90" className="absolute inset-0 w-full h-full">
-            <path d="M0 12 C 30 4, 60 20, 90 10 C 108 5, 120 14, 128 11" fill="none" stroke="#C9962E" strokeWidth="1.2" />
-            <path d="M0 78 C 30 86, 60 70, 90 80 C 108 85, 120 76, 128 79" fill="none" stroke="#C9962E" strokeWidth="1.2" />
-          </svg>
-          <div className="absolute top-2 right-2 w-4 h-4 rounded-full border border-amber-400/70 flex items-center justify-center" style={{ background: '#C9962E' }}>
-            <span className="text-[5px]" style={{ color: '#0C0B0A' }}>★</span>
-          </div>
-          <div className="absolute top-6 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#EDD9A3' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-amber-900/70" />
-        </div>
+        <CertSvg bg={C.noitePaper}>
+          {/* ondas douradas duplas (topo/base) — mesmas curvas do PDF */}
+          <path d={`M0 46 C140 32.5 280 62.5 421 46 C560 31 706 59.5 ${W} 46`} fill="none" stroke={C.gold} strokeWidth="1.6" />
+          <path d={`M0 64 C140 54.1 280 76.1 421 64 C560 53 706 73.9 ${W} 64`} fill="none" stroke={C.goldSoft} strokeWidth="0.7" />
+          <path d={`M0 549.28 C140 562.78 280 532.78 421 549.28 C560 564.28 706 535.78 ${W} 549.28`} fill="none" stroke={C.gold} strokeWidth="1.6" />
+          <path d={`M0 531.28 C140 540.18 280 522.38 421 531.28 C560 540.28 706 522.38 ${W} 531.28`} fill="none" stroke={C.goldSoft} strokeWidth="0.7" />
+          {dots}
+          {/* medalha com fitas vermelhas (canto superior direito) */}
+          <Poly pts={[[mx - 10, my + 2], [mx - 2, my - 14], [mx + 2, my - 10], [mx - 6, my + 6]]} fill={C.ribbon} />
+          <Poly pts={[[mx + 10, my + 2], [mx + 2, my - 14], [mx - 2, my - 10], [mx + 6, my + 6]]} fill={C.ribbonDark} />
+          <circle cx={mx} cy={my} r="17" fill={C.gold} />
+          <circle cx={mx} cy={my} r="12.5" fill="none" stroke={C.noitePaper} strokeWidth="1.4" />
+          <Star cx={mx} cy={my} r={5} fill={C.noitePaper} />
+        </CertSvg>
       )
+    }
     case 'ondas':
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #DBEAFE' }} aria-hidden>
-          <svg viewBox="0 0 128 90" className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
-            <path d="M0 10 C 20 2, 44 16, 64 9 C 88 2, 108 14, 128 7 L 128 0 L 0 0 Z" fill="#2563EB" />
-            <path d="M0 80 C 20 88, 44 74, 64 81 C 88 88, 108 76, 128 83 L 128 90 L 0 90 Z" fill="#2563EB" />
-          </svg>
-          <div className="absolute top-4 left-3 w-3.5 h-3.5 rounded-full border-2 border-amber-400 bg-amber-50" />
-          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#1E3A7B' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-blue-100" />
-        </div>
+        <CertSvg>
+          <path d={`M0 0 L0 52 C140 66 300 34 421 52 C560 66 706 34 ${W} 52 L${W} 0 Z`} fill={C.blueSoft} />
+          <path d={`M0 0 L0 40 C140 52 300 24 421 40 C560 52 706 24 ${W} 40 L${W} 0 Z`} fill={C.blue} />
+          <path d={`M0 ${H} L0 ${H - 52} C140 ${H - 66} 300 ${H - 34} 421 ${H - 52} C560 ${H - 66} 706 ${H - 34} ${W} ${H - 52} L${W} ${H} Z`} fill={C.blueSoft} />
+          <path d={`M0 ${H} L0 ${H - 40} C140 ${H - 52} 300 ${H - 24} 421 ${H - 40} C560 ${H - 52} 706 ${H - 24} ${W} ${H - 40} L${W} ${H} Z`} fill={C.blue} />
+          {/* medalha de louros à esquerda */}
+          <circle cx="54" cy="298" r="15" fill={C.gold} />
+          <circle cx="54" cy="298" r="11" fill={C.medalInner} />
+          <Star cx={54} cy={298} r={4.5} fill={C.gold} />
+          {([[-8, -7], [-11, 0], [-8, 7], [8, -7], [11, 0], [8, 7]] as const).map(([dx, dy], i) => (
+            <circle key={i} cx={54 + dx} cy={298 + dy} r="1.8" fill={C.gold} />
+          ))}
+        </CertSvg>
       )
-    case 'diagonal':
+    case 'diagonal': {
+      const CUT = 200
+      const cx = W - 44, cy = H - 44
+      const teeth: string[] = []
+      for (let i = 0; i < 32; i++) {
+        const a = (i * Math.PI) / 16
+        const r = i % 2 === 0 ? 19 : 15.5
+        teeth.push(`${cx + r * Math.cos(a)},${cy - r * Math.sin(a)}`)
+      }
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
-          <div className="absolute top-0 right-0 h-full w-5" style={{ background: '#1E285A' }} />
-          <div className="absolute top-0 h-full w-2.5" style={{ right: 20, background: '#9AA3B2' }} />
-          <div className="absolute top-0 h-full w-2" style={{ right: 27, background: '#2563EB' }} />
-          <div className="absolute top-0 right-9 h-10 w-2" style={{ background: '#C7D5EF', transform: 'skewX(-18deg)' }} />
-          <div className="absolute bottom-2 right-2 w-4 h-4 rounded-full" style={{ background: '#1D4EB5' }} />
-          <div className="absolute top-5 left-0 right-6 text-center text-[6px] font-bold tracking-widest" style={{ color: '#1E285A' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1.5 rounded-full" style={{ background: '#1D4EB5' }} />
-        </div>
+        <CertSvg>
+          <Poly pts={[[W - 64, 0], [W, 0], [W, CUT], [W - 90, CUT]]} fill={C.navyDiag} />
+          <Poly pts={[[W - 84, 0], [W - 64, 0], [W - 90, CUT], [W - 110, CUT]]} fill={C.grayDiag} />
+          <Poly pts={[[W - 100, 0], [W - 84, 0], [W - 110, CUT], [W - 126, CUT]]} fill={C.blue} />
+          <Poly pts={[[W - 112, 0], [W - 100, 0], [W - 126, CUT], [W - 138, CUT]]} fill={C.lightDiag} />
+          <Poly pts={[[0, H], [0, H - 46], [54, H]]} fill={C.lightDiag} />
+          <Poly pts={[[0, H - 30], [0, H - 62], [34, H - 30]]} fill={C.blue} />
+          <polygon points={teeth.join(' ')} fill={C.blue} />
+          <circle cx={cx} cy={cy} r="13" fill="#F2F4FB" />
+          {/* coroa: base + 3 pontas */}
+          <rect x={cx - 6} y={cy - 4} width="12" height="3" fill={C.navyDiag} />
+          <Poly pts={[[cx - 6, cy + 1], [cx - 6, cy - 5.5], [cx - 2.2, cy + 1]]} fill={C.navyDiag} />
+          <Poly pts={[[cx - 2.2, cy + 1], [cx, cy - 7.5], [cx + 2.2, cy + 1]]} fill={C.navyDiag} />
+          <Poly pts={[[cx + 2.2, cy + 1], [cx + 6, cy - 5.5], [cx + 6, cy + 1]]} fill={C.navyDiag} />
+        </CertSvg>
       )
+    }
     case 'maputo':
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #FBC4B4' }} aria-hidden>
-          <div className="absolute inset-y-0 left-0 w-2" style={{ background: '#D13C3C' }} />
-          <div className="absolute bottom-0 left-0 right-0 h-2.5" style={{ background: '#173B4A' }} />
-          <div className="absolute top-0 right-0 w-12 h-12" style={{ background: '#173B4A', clipPath: 'polygon(40% 0,100% 0,100% 100%)' }} />
-          <div className="absolute top-3 left-5 w-5 h-5 rotate-45" style={{ background: '#FA8D6B' }}><div className="absolute inset-1.5 bg-[#173B4A]" /></div>
-          <div className="absolute top-6 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#173B4A' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-16 h-1 rounded-full" style={{ background: '#F5DDD2' }} />
-          <div className="absolute bottom-3 right-3 w-5 h-5 rounded-full border-2" style={{ borderColor: '#D13C3C' }} />
-        </div>
+        <CertSvg>
+          <rect x="0" y={H - 11} width={W} height="11" fill={C.petrol} />
+          <rect x="0" y="0" width="11" height={H} fill={C.terracota} />
+          <rect x="11" y="0" width="3" height={H} fill={C.coral} />
+          <Poly pts={[[W - 112, 0], [W, 0], [W, 112], [W - 42, 72]]} fill={C.petrol} />
+          <Poly pts={[[W - 82, 0], [W - 56, 0], [W - 26, 62], [W - 48, 76]]} fill={C.coral} />
+          <Poly pts={[[0, H], [0, H - 78], [48, H]]} fill={C.sand} />
+          <Poly pts={[[0, H - 28], [0, H - 58], [30, H - 28]]} fill={C.terracota} />
+          {/* losangos do canto superior esquerdo */}
+          <Poly pts={[[36, 26], [48, 38], [36, 50], [24, 38]]} fill={C.coral} />
+          <Poly pts={[[36, 32], [42, 38], [36, 44], [30, 38]]} fill={C.petrol} />
+          <Poly pts={[[61, 53], [69, 61], [61, 69], [53, 61]]} fill={C.sand} />
+          {/* v2.147: linha interior FECHADA (igual ao PDF) */}
+          <rect x="24" y="24" width={W - 48} height={H - 48} fill="none" stroke={C.coral} strokeWidth="0.8" />
+        </CertSvg>
       )
-    case 'classico':
-      return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
-          <div className="absolute inset-1.5" style={{ border: '1.5px solid #14203F' }} />
-          <div className="absolute inset-3" style={{ border: '0.5px solid #C9962E' }} />
-          {/* losangos nos 4 cantos + a meio das margens */}
-          <div className="absolute w-2 h-2 rotate-45" style={{ top: 4, left: 4, background: '#14203F' }} />
-          <div className="absolute w-2 h-2 rotate-45" style={{ top: 4, right: 4, background: '#14203F' }} />
-          <div className="absolute w-2 h-2 rotate-45" style={{ bottom: 4, left: 4, background: '#14203F' }} />
-          <div className="absolute w-2 h-2 rotate-45" style={{ bottom: 4, right: 4, background: '#14203F' }} />
-          <div className="absolute w-1.5 h-1.5 rotate-45" style={{ top: -2, left: '50%', marginLeft: -3, background: '#C9962E' }} />
-          <div className="absolute w-1.5 h-1.5 rotate-45" style={{ bottom: -2, left: '50%', marginLeft: -3, background: '#C9962E' }} />
-          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#14203F' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full" style={{ background: '#C9962E' }} />
-        </div>
+    case 'classico': {
+      const diamond = (cx: number, cy: number, r1: number, r2: number) => (
+        <g key={`${cx}-${cy}`}>
+          <Poly pts={[[cx, cy - r1], [cx + r1, cy], [cx, cy + r1], [cx - r1, cy]]} fill={C.classNavy} />
+          <Poly pts={[[cx, cy - r2], [cx + r2, cy], [cx, cy + r2], [cx - r2, cy]]} fill={C.gold} />
+        </g>
       )
-    case 'capulana':
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1px solid #EAD9C4' }} aria-hidden>
-          <svg viewBox="0 0 128 90" className="absolute inset-0 w-full h-full" preserveAspectRatio="none" aria-hidden>
-            <rect x="0" y="0" width="128" height="11" fill="#FCE9D4" />
-            <rect x="0" y="79" width="128" height="11" fill="#FCE9D4" />
-            {Array.from({ length: 11 }, (_, i) => (
-              <g key={i}>
-                <polygon points={`${i * 12},0 ${i * 12 + 12},0 ${i * 12 + 6},7`} fill={i % 2 ? '#4A2819' : '#B84F28'} />
-                <polygon points={`${i * 12},11 ${i * 12 + 12},11 ${i * 12 + 6},4`} fill={i % 2 ? '#B84F28' : '#4A2819'} />
-                <polygon points={`${i * 12},90 ${i * 12 + 12},90 ${i * 12 + 6},83`} fill={i % 2 ? '#4A2819' : '#B84F28'} />
-                <polygon points={`${i * 12},79 ${i * 12 + 12},79 ${i * 12 + 6},86`} fill={i % 2 ? '#B84F28' : '#4A2819'} />
-              </g>
-            ))}
-            <line x1="0" y1="14" x2="128" y2="14" stroke="#C9962E" strokeWidth="1" />
-            <line x1="0" y1="76" x2="128" y2="76" stroke="#C9962E" strokeWidth="1" />
-          </svg>
-          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#4A2819' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full" style={{ background: '#B84F28' }} />
-        </div>
+        <CertSvg>
+          <rect x="20" y="20" width={W - 40} height={H - 40} rx="4" fill="none" stroke={C.classNavy} strokeWidth="2.4" />
+          <rect x="30" y="30" width={W - 60} height={H - 60} rx="2" fill="none" stroke={C.gold} strokeWidth="0.8" />
+          {diamond(20, 20, 9, 5.5)}
+          {diamond(W - 20, 20, 9, 5.5)}
+          {diamond(20, H - 20, 9, 5.5)}
+          {diamond(W - 20, H - 20, 9, 5.5)}
+          {[[W / 2, 20], [W / 2, H - 20], [20, H / 2], [W - 20, H / 2]].map(([cx, cy]) => (
+            <Poly key={`${cx}-${cy}`} pts={[[cx, cy - 6], [cx + 6, cy], [cx, cy + 6], [cx - 6, cy]]} fill={C.gold} />
+          ))}
+        </CertSvg>
       )
-    default: // aurora
+    }
+    case 'capulana': {
+      const BH = 42, tw = 28
+      const tris: ReactNode[] = []
+      for (let x = 0, i = 0; x < W; x += tw, i++) {
+        const cA = i % 2 === 0 ? C.terra : C.brown
+        const cB = i % 2 === 0 ? C.brown : C.terra
+        tris.push(<Poly key={`a${i}`} pts={[[x, 0], [x + tw, 0], [x + tw / 2, 20]]} fill={cA} />)
+        tris.push(<Poly key={`b${i}`} pts={[[x, BH], [x + tw, BH], [x + tw / 2, BH - 20]]} fill={cB} />)
+        tris.push(<Poly key={`c${i}`} pts={[[x, H], [x + tw, H], [x + tw / 2, H - 20]]} fill={cA} />)
+        tris.push(<Poly key={`d${i}`} pts={[[x, H - BH], [x + tw, H - BH], [x + tw / 2, H - BH + 20]]} fill={cB} />)
+      }
       return (
-        <div className={base} style={{ width: 128, height: 90, border: '1.5px solid #EA580C', borderRadius: 8 }} aria-hidden>
-          <div className="absolute inset-1 rounded-md" style={{ border: '0.5px solid #C9962E' }} />
-          <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full" style={{ background: '#FDF4E7' }} />
-          <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full" style={{ background: '#EDD9A3' }} />
-          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#431407' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-orange-100" />
-        </div>
+        <CertSvg>
+          <rect x="0" y={H - BH} width={W} height={BH} fill={C.cream} />
+          <rect x="0" y="0" width={W} height={BH} fill={C.cream} />
+          {tris}
+          <line x1="0" y1={BH + 5} x2={W} y2={BH + 5} stroke={C.gold} strokeWidth="1.2" />
+          <line x1="0" y1={H - BH - 5} x2={W} y2={H - BH - 5} stroke={C.gold} strokeWidth="1.2" />
+        </CertSvg>
+      )
+    }
+    default: // aurora — anel laranja + filete dourado + quartos-de-disco
+      return (
+        <CertSvg>
+          <path d="M16 16 L16 -96 A112 112 0 0 1 128 16 Z" fill={C.orangeWash} />
+          <path d={`M${W - 16} 16 L${W - 128} 16 A112 112 0 0 1 ${W - 16} -96 Z`} fill={C.goldSoft} />
+          <rect x="16" y="16" width={W - 32} height={H - 32} rx="18" fill="none" stroke={C.orange} strokeWidth="2.2" />
+          <rect x="26" y="26" width={W - 52} height={H - 52} rx="12" fill="none" stroke={C.gold} strokeWidth="0.7" />
+        </CertSvg>
       )
   }
 }
