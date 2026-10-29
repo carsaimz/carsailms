@@ -58,7 +58,6 @@ export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
     // cargo específico (set.previewCargo) — é o que os crachás reais fazem
     role: roleKey === 'admin' ? t('set.previewCargo') : t(roleLabel),
     dateStr: `01/09/${year}`,
-    validStr: `${year + 1}`,
     no: 'MZ-000-0001',
   }
   return (

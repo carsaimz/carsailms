@@ -1,15 +1,25 @@
 // Carsai LMS — v2.145.0 (BE): PDF dos CRACHÁS de membros — descarregamento real.
 // PT: o diálogo dos crachás imprimia (window.print) mas não DESCARREGAVA.
 //     Este gerador produz um PDF A4 RETRATO com os cartões 54×85 mm em grelha
-//     3×3 (9 por página), nos MESMOS 4 modelos do diálogo HTML («azul»,
-//     «teal», «grafite», «noturno») — as posições são COPIADAS dos componentes
-//     (px→pt pela proporção do cartão), com as ondas desenhadas por amostragem
-//     das mesmas curvas de Bézier e transparências PRÉ-MISTURADAS (sem
-//     ExtGState). Núcleo artesanal sem dependências (pdf-core).
-//     Foto: avatar JPEG embutido directamente; PNG passa por canvas no
-//     navegador (no servidor/testes cai para INICIAIS — nunca falha).
-// EN: badge sheet PDF — A4 portrait, 3×3 grid of 54×85 mm cards mirroring the
-//     four HTML templates, waves via bezier sampling, pre-blended colours.
+//     3×3 (9 por página), nos MESMOS modelos do diálogo HTML — as posições são
+//     COPIADAS dos componentes (px→pt pela proporção do cartão), com as ondas
+//     desenhadas por amostragem das mesmas curvas de Bézier e transparências
+//     PRÉ-MISTURADAS (sem ExtGState). Núcleo artesanal sem dependências
+//     (pdf-core). Foto: avatar JPEG embutido directamente; PNG passa por
+//     canvas no navegador (no servidor/testes cai para INICIAIS — nunca
+//     falha).
+// v2.151.0 (BR): DOIS LAYOUTS — «sheet» (folha A4 3×3 para recortar, a
+//     grelha de sempre) e «card» (UM crachá numa PÁGINA DO TAMANHO DO
+//     CARTÃO, 54×85 mm — sem cabeçalho de folha, sem data, sem «Página 1/1»:
+//     só o crachá, pedido literal do produto: «tamanho reduzido, sem data
+//     ou algo do tipo, só crachá» — antes o cartão único ficava no cantinho
+//     de uma folha A4 vazia). O logótipo passou a OBJECT-CONTAIN (como no
+//     HTML) e ganhou presença garantida nos 7 modelos (azul e quartz
+//     desenhavam-no só no HTML).
+// EN: badge PDF — A4 portrait 3×3 grid; v2.151 adds a «card» layout: ONE
+//     badge on a 54×85 mm page (no sheet header, no date, no page number —
+//     just the badge); logos switch to object-contain and every template now
+//     draws one (HTML and PDF alike).
 import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, addJpegObject, addAlphaImageObject, drawImageOp, jpegDims, circlePath, type AlphaImage } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
 import type { IdcardDesign } from './idcard-designs.ts'
@@ -69,7 +79,6 @@ export interface BadgePdfMember {
   cohort: string
   email: string
   dateStr: string
-  validStr: string
   /** JPEG pronto (bytes) — null desenha iniciais */
   photoJpeg?: Uint8Array | null
   initials: string
@@ -85,8 +94,12 @@ export interface BadgePdfInput {
   }
   members: BadgePdfMember[]
   /** rótulos traduzidos (o chamador passa t() — iguais aos do diálogo) */
-  labels: { no: string; cohort: string; issued: string; since: string; contact: string; valid: string; enrol: string; member: string }
-  generatedStr: string
+  labels: { no: string; cohort: string; issued: string; since: string; contact: string; member: string }
+  /** v2.151 (BR): «sheet» = folha A4 3×3 (por omissão); «card» = UM crachá
+   *  numa página 54×85 mm — sem cabeçalho, data ou número de página */
+  layout?: 'sheet' | 'card'
+  /** data da geração — só usada no layout «sheet» (o «card» é só o crachá) */
+  generatedStr?: string
 }
 
 /** Trunca com «...» para caber na largura (Helvetica; bold ≈ 1.08×). */
@@ -144,7 +157,14 @@ export async function memberPhotoJpeg(b64: string | null | undefined): Promise<U
 export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> {
   const D = input.design
   const members = input.members || []
-  const pages = Math.max(1, Math.ceil(members.length / PER_PAGE))
+  // v2.151 (BR): layout «card» — a página É o cartão (54×85 mm), um por PDF
+  const cardMode = input.layout === 'card'
+  const PW = cardMode ? CW : A4W
+  const PH = cardMode ? CH : A4H
+  const MXc = cardMode ? 0 : MX
+  const MYc = cardMode ? 0 : MY
+  const perPage = cardMode ? 1 : PER_PAGE
+  const pages = Math.max(1, Math.ceil(members.length / perPage))
   const siteShort = (input.institution.website || 'Carsai LMS').replace(/^https?:\/\//, '')
 
   // ── assets partilhados — a ORDEM de add fixa as refs ──
@@ -185,7 +205,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
 
   for (let p = 0; p < pages; p++) {
     const ops: string[] = []
-    const yOf = (top: number) => (A4H - top).toFixed(2)
+    const yOf = (top: number) => (PH - top).toFixed(2)
     const text = (x: number, top: number, size: number, font: 'F1' | 'F2' | 'F3', s: string, c: [number, number, number]) => {
       ops.push(`BT /${font} ${size} Tf ${rgb(c)} rg 1 0 0 1 ${x.toFixed(2)} ${yOf(top)} Tm (${wa(s)}) Tj ET`)
     }
@@ -203,14 +223,18 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
     const fillCirclePt = (cx: number, cyTop: number, r: number, c: [number, number, number]) => {
       ops.push(`q ${rgb(c)} rg 1 0 0 1 ${cx.toFixed(2)} ${yOf(cyTop)} cm ${circlePath(0, 0, r)} f Q`)
     }
-    const photoCover = (ph: { ref: number; w: number; h: number } | null, x: number, top: number, w: number, h: number) => {
-      if (!ph) return
-      const scale = Math.max(w / ph.w, h / ph.h)
-      const dw = ph.w * scale, dh = ph.h * scale
+    // v2.151 (BR): LOGÓTIPO em OBJECT-CONTAIN (como o object-contain do HTML
+    // InstLogo) — o cover antigo cortava logótipos largos; desenha centrado
+    // na caixa e devolve false quando não há logótipo (o chamador desenha a
+    // caixa de iniciais, igual aos outros modelos).
+    const logoContain = (x: number, top: number, w: number, h: number): boolean => {
+      if (!logoRef) return false
+      const scale = Math.min(w / logoDim.w, h / logoDim.h)
+      const dw = logoDim.w * scale, dh = logoDim.h * scale
       ops.push('q')
-      ops.push(`${x.toFixed(2)} ${yOf(top + h)} ${w.toFixed(2)} ${h.toFixed(2)} re W n`)
-      ops.push(drawImageOp(`Im${ph.ref}`, x - (dw - w) / 2, top - (dh - h) / 2, dw, dh, yOf))
+      ops.push(drawImageOp(`Im${logoRef}`, x + (w - dw) / 2, top + (h - dh) / 2, dw, dh, yOf))
       ops.push('Q')
+      return true
     }
     const photoCircle = (ph: { ref: number; w: number; h: number } | null, cx: number, cyTop: number, r: number) => {
       if (!ph) return
@@ -222,21 +246,23 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       ops.push('Q')
     }
 
-    // ── cabeçalho/rodapé da folha ──
-    text(MX, 16, 8, 'F2', fit(`${input.institution.name} — ${input.labels.member}`, 240, 8, true), [0.45, 0.45, 0.5])
-    text(A4W - MX - helvWidth(wa(input.generatedStr), 8), 16, 8, 'F1', input.generatedStr, [0.45, 0.45, 0.5])
-    const pg = `Página ${p + 1}/${pages}`
-    text((A4W - helvWidth(wa(pg), 8)) / 2, A4H - 16, 8, 'F1', pg, [0.45, 0.45, 0.5])
+    // ── cabeçalho/rodapé da folha (SÓ no layout «sheet»; o «card» é só o crachá) ──
+    if (!cardMode) {
+      text(MX, 16, 8, 'F2', fit(`${input.institution.name} — ${input.labels.member}`, 240, 8, true), [0.45, 0.45, 0.5])
+      if (input.generatedStr) text(A4W - MX - helvWidth(wa(input.generatedStr), 8), 16, 8, 'F1', input.generatedStr, [0.45, 0.45, 0.5])
+      const pg = `Página ${p + 1}/${pages}`
+      text((A4W - helvWidth(wa(pg), 8)) / 2, A4H - 16, 8, 'F1', pg, [0.45, 0.45, 0.5])
+    }
 
     // ── cartões ──
-    const slice = members.slice(p * PER_PAGE, (p + 1) * PER_PAGE)
+    const slice = members.slice(p * perPage, (p + 1) * perPage)
     for (let i = 0; i < slice.length; i++) {
       const m = slice[i]
-      const ph = photos[p * PER_PAGE + i]
+      const ph = photos[p * perPage + i]
       const col = i % COLS
       const row = Math.floor(i / COLS)
-      const x0 = MX + col * (CW + GAP_X)
-      const y0 = MY + row * (CH + GAP_Y)
+      const x0 = MXc + col * (CW + GAP_X)
+      const y0 = MYc + row * (CH + GAP_Y)
       // coordenadas locais em PX do desenho HTML (300×426)
       const P = (px: number, py: number): [number, number] => [x0 + px * SX, y0 + py * SY]
       const tx = (px: number, py: number, sizePx: number, font: 'F1' | 'F2' | 'F3', s: string, c: [number, number, number], bold = false) => {
@@ -265,7 +291,12 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       }
       // v2.149 (BM): linhas de dados POR CARGO — a MESMA função dos componentes
       // HTML (badgeRowsFor): turma só do estudante; «Membro desde» nos demais.
-      const data = { no: m.no, cohort: m.cohort || '', email: m.email || '', dateStr: m.dateStr, validStr: m.validStr }
+      const data = { no: m.no, cohort: m.cohort || '', email: m.email || '', dateStr: m.dateStr }
+      // v2.151 (BR): logótipo na caixa (px,py,tamanho) — object-contain; sem
+      // logótipo desenha a caixa de iniciais (mesmo padrão de todos os modelos)
+      const logoAt = (px: number, py: number, sizePx: number): boolean =>
+        logoContain(x0 + px * SX, y0 + py * SY, sizePx * SX, sizePx * SY)
+      const instIni = input.institution.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'C'
       const allRows: [string, string][] = badgeRowsFor(m.roleKey || 'student', data).map((k) => badgeRowCell(k, data, input.labels))
       const rowsN = (n: number) => (allRows.length > n ? allRows.slice(0, n) : allRows)
       // v2.148 (BL): PÍLULA DA FUNÇÃO — rectângulo cheio com o tom da função e
@@ -305,7 +336,9 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       if (D === 'azul') {
         // ondas do cabeçalho (96px): a #2563EB, b #60A5FA @0.55 pré-misturado
         wave(0, 0, 300, 96, C.blue600, blend(C.blue600, C.blue400, 0.55))
-        circlePx(150, 10, 10, blend(C.blue600, C.white, 0.35)) // pílula decorativa
+        // v2.151 (BR): LOGÓTIPO centrado no topo (troca a pílula decorativa —
+        // «garante que cada modelo tem logo»); prévia == descarga
+        if (!logoAt(134, 10, 32)) { rectPx(134, 10, 32, 32, blend(C.blue600, C.white, 0.35)); tx(150, 18, 13, 'F2', instIni, C.white, true) }
         // foto circular central (top 62, size 92, anel branco 3px)
         circlePx(150, 108, 49, C.white)
         photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 46 * SX)
@@ -330,9 +363,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         const edge = [...cubic(0, 74, 90, 58, 200, 92, 300, 62), ...cubic(300, 62, 300, 62, 300, 62, 300, 0).slice(1)]
         const path = edge.map(([xx, yy], k) => { const [ax, at] = P(xx, yy); return `${ax.toFixed(2)} ${parseFloat(yOf(at)).toFixed(2)} ${k === 0 ? 'm' : 'l'}` }).join(' ')
         ops.push(`${rgb(C.teal)} rg ${path} ${(x0 + 300 * SX).toFixed(2)} ${parseFloat(yOf(y0)).toFixed(2)} l ${(x0).toFixed(2)} ${parseFloat(yOf(y0)).toFixed(2)} l h f`)
-        // logótipo quadrado
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SX)
-        else { rectPx(16, 16, 32, 32, blend(C.teal, C.white, 0.85)); tx(32, 24, 13, 'F2', input.institution.name.slice(0, 2).toUpperCase(), C.tealD, true) }
+        // logótipo quadrado (v2.151: object-contain)
+        if (!logoAt(16, 16, 32)) { rectPx(16, 16, 32, 32, blend(C.teal, C.white, 0.85)); tx(32, 24, 13, 'F2', instIni, C.tealD, true) }
         tx(56, 20, 11, 'F2', fit(input.institution.name, 220 * SX, 11 * SX, true), C.white, true)
         tx(56, 36, 8, 'F1', fit(siteShort.toUpperCase(), 220 * SX, 8 * SX), blend(C.teal, C.white, 0.8))
         // foto circular (top 78, size 90, anel branco)
@@ -364,8 +396,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         circlePx(150, 63, 46, C.orange)
         photoCircle(ph, x0 + 150 * SX, y0 + 63 * SY, 43 * SX)
         if (!ph) initialsAt(150, 57, 32)
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 12 * SX, y0 + 12 * SY, 32 * SX, 32 * SX)
-        else { rectPx(12, 12, 32, 32, blend(C.zinc800, C.white, 0.16)); tx(28, 20, 13, 'F2', input.institution.name.slice(0, 2).toUpperCase(), C.white, true) }
+        if (!logoAt(12, 12, 32)) { rectPx(12, 12, 32, 32, blend(C.zinc800, C.white, 0.16)); tx(28, 20, 13, 'F2', instIni, C.white, true) }
         tRight(288, 14, 10, fit(input.institution.name, 128 * SX, 10 * SX, true), blend(C.zinc800, C.white, 0.9), 'F2')
         // corpo
         tx(150, 132, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.zinc900, true)
@@ -386,8 +417,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       if (D === 'noturno') {
         // ondas topo (80px) laranja + faixa
         wave(0, 0, 300, 80, C.orange, blend(C.orange, C.orangeDark, 0.55))
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 14 * SY, 32 * SX, 32 * SX)
-        else { rectPx(16, 14, 32, 32, blend(C.night, C.white, 0.14)); tx(32, 22, 13, 'F2', input.institution.name.slice(0, 2).toUpperCase(), C.white, true) }
+        if (!logoAt(16, 14, 32)) { rectPx(16, 14, 32, 32, blend(C.night, C.white, 0.14)); tx(32, 22, 13, 'F2', instIni, C.white, true) }
         tRight(284, 14, 10, fit(input.institution.name, 128 * SX, 10 * SX, true), C.white, 'F2')
         tRight(284, 30, 7.5, input.labels.member.toUpperCase(), blend(C.orange, C.white, 0.55))
         // foto circular (top 96, size 96, anel laranja)
@@ -417,8 +447,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // v2.146 (contribuição própria): editorial coral + azul-petróleo
         const PETROL = hex('#0F4C5C'), CORAL = hex('#FB7185'), PALE = hex('#FFF1F2')
         rectPx(0, 0, 300, 82, PETROL)
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SY)
-        else { rectPx(16, 16, 32, 32, CORAL); tx(32, 24, 13, 'F2', 'C', C.white, true) }
+        if (!logoAt(16, 16, 32)) { rectPx(16, 16, 32, 32, CORAL); tx(32, 24, 13, 'F2', instIni, C.white, true) }
         tx(56, 18, 11, 'F2', fit(input.institution.name, 210 * SX, 11 * SX, true), C.white, true)
         tx(56, 34, 8, 'F1', 'MEMBER IDENTITY', blend(PETROL, C.white, 0.8))
         circlePx(150, 108, 46, CORAL); photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 43 * SX)
@@ -435,8 +464,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // logótipo + filete dourado, foto circular ao centro com anel dourado,
         // linhas de dados com separador pontilhado e rodapé com filete vinho.
         rectPx(0, 0, 300, 76, C.wine)
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SX)
-        else { rectPx(16, 16, 32, 32, blend(C.wine, C.white, 0.16)); tx(32, 24, 13, 'F2', input.institution.name.slice(0, 2).toUpperCase(), C.white, true) }
+        if (!logoAt(16, 16, 32)) { rectPx(16, 16, 32, 32, blend(C.wine, C.white, 0.16)); tx(32, 24, 13, 'F2', instIni, C.white, true) }
         tx(56, 20, 11, 'F2', fit(input.institution.name, 220 * SX, 11 * SX, true), C.white, true)
         tx(56, 36, 8, 'F1', fit(siteShort.toUpperCase(), 220 * SX, 8 * SX), blend(C.wine, C.white, 0.72))
         // filete dourado sob a faixa (3px)
@@ -472,9 +500,11 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         circlePx(244, 55, 36, C.slate200)
         photoCircle(ph, x0 + 244 * SX, y0 + 55 * SY, 33 * SX)
         if (!ph) initialsAt(244, 49, 24)
-        // instituição no topo-esquerda (ao lado da barra)
-        tx(24, 22, 12, 'F2', fit(input.institution.name, 178 * SX, 12 * SX, true), C.slate900, true)
-        tx(24, 40, 8, 'F1', fit(siteShort, 178 * SX, 8 * SX), C.slate400)
+        // instituição no topo-esquerda — v2.151 (BR): LOGÓTIPO ao lado do nome
+        // (o quartz era um dos modelos sem logo; agora espelha o HTML)
+        if (!logoAt(24, 18, 30)) { rectPx(24, 18, 30, 30, C.slate200); tx(39, 25, 12, 'F2', instIni, C.slate700, true) }
+        tx(62, 22, 12, 'F2', fit(input.institution.name, 140 * SX, 12 * SX, true), C.slate900, true)
+        tx(62, 40, 8, 'F1', fit(siteShort, 140 * SX, 8 * SX), C.slate400)
         // régua laranja + nome + cargo
         rectPx(24, 116, 32, 3, C.orange)
         tx(24, 134, 16, 'F2', fit(m.name, 252 * SX, 16 * SX, true), C.zinc900, true)
@@ -501,7 +531,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       ...photos.filter(Boolean).map((q) => `/Im${q!.ref} ${q!.ref} 0 R`),
     ].filter(Boolean).join(' ')
     const pageRef = builder.add(
-      `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 ${A4W.toFixed(2)} ${A4H.toFixed(2)}] ` +
+      `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] ` +
       `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >> ${xobjs ? `/XObject << ${xobjs} >>` : ''} >> ` +
       `/Contents ${contentRef} 0 R >>`,
     )

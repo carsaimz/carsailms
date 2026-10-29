@@ -60,26 +60,32 @@ export function badgeRoleTone(role: string | null | undefined, dark = false): st
 // ── v2.149.0 (BM): INFORMAÇÃO POR CARGO ──────────────────────────────────
 // PT: o crachá não muda só de COR — muda de CONTEÚDO. A «Turma» é um conceito
 //     do ESTUDANTE (só faz sentido em instituições com cohorts); formadores,
-//     direcção e equipa do projecto mostram «Membro desde» + contacto +
-//     validade no lugar. A função vive AQUI (sem dependências) para os
-//     componentes HTML (id-cards.tsx) e o gerador PDF (idcard-pdf.ts)
-//     partilharem EXACTAMENTE as mesmas linhas — a prévia é o que se imprime.
+//     direcção e equipa do projecto mostram «Membro desde» + contacto.
+// v2.151.0 (BR): a VALIDADE saiu do crachá — o produto pediu «melhor sem
+//     validade» e o valor antigo estava incompreensível («20261», ano+1
+//     concatenado como texto). O crachá é vitalício enquanto a conta existir:
+//     sem datas de validade, sem ambiguïdade. A função vive AQUI (sem
+//     dependências) para os componentes HTML (id-cards.tsx) e o gerador PDF
+//     (idcard-pdf.ts) partilharem EXACTAMENTE as mesmas linhas — a prévia é
+//     o que se imprime.
 // EN: role-driven info rows — the cohort line belongs to STUDENTS only;
-//     instructors/direction/project team show «member since» + contact +
-//     validity instead; shared by HTML and PDF so preview == download.
-export type BadgeRowKey = 'no' | 'cohort' | 'issued' | 'since' | 'contact' | 'valid'
+//     instructors/direction/project team show «member since» + contact;
+//     v2.151 drops the VALIDITY row entirely (lifetime while the account
+//     exists — the old value was unreadable); shared by HTML and PDF so
+//     preview == download.
+export type BadgeRowKey = 'no' | 'cohort' | 'issued' | 'since' | 'contact'
 
 /** Dados brutos do cartão (o chamador deriva do membro — HTML e PDF iguais). */
-export interface BadgeRowData { no: string; cohort: string; email: string; dateStr: string; validStr: string }
+export interface BadgeRowData { no: string; cohort: string; email: string; dateStr: string }
 
 /** Linhas do crachá POR CARGO, por ordem — valores vazios saem fora:
- *  · estudante  — N.º, Turma (se tiver), Emitido, Contacto, Validade
- *  · formador   — N.º, Membro desde, Contacto, Validade
- *  · direcção / equipa do projecto — N.º, Membro desde, Contacto, Validade */
+ *  · estudante  — N.º, Turma (se tiver), Emitido, Contacto
+ *  · formador   — N.º, Membro desde, Contacto
+ *  · direcção / equipa do projecto — N.º, Membro desde, Contacto */
 export function badgeRowsFor(roleKey: BadgeRoleKey, d: BadgeRowData): BadgeRowKey[] {
   const rows: BadgeRowKey[] = roleKey === 'student'
-    ? ['no', 'cohort', 'issued', 'contact', 'valid']
-    : ['no', 'since', 'contact', 'valid']
+    ? ['no', 'cohort', 'issued', 'contact']
+    : ['no', 'since', 'contact']
   return rows.filter((k) => k !== 'cohort' || !!d.cohort)
 }
 
@@ -92,9 +98,8 @@ export function badgeRowCell(k: BadgeRowKey, d: BadgeRowData, labels: BadgeLabel
     case 'issued': return [labels.issued, d.dateStr]
     case 'since': return [labels.since, d.dateStr]
     case 'contact': return [labels.contact, d.email]
-    case 'valid': return [labels.valid, d.validStr]
   }
 }
 
 /** Rótulos traduzidos do crachá (o chamador passa t() — iguais HTML e PDF). */
-export interface BadgeLabels { no: string; cohort: string; issued: string; since: string; contact: string; valid: string; enrol: string; member: string }
+export interface BadgeLabels { no: string; cohort: string; issued: string; since: string; contact: string; member: string }

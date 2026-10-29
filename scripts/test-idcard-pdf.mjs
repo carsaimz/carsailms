@@ -1,11 +1,13 @@
-// Teste do gerador de PDF dos CRACHÁS (v2.145.0 BE) — importa o TS
-// directamente (node 24 type-stripping). Valida: A4 RETRATO, grelha 3×3 com
-// paginação (9 por página → /Count correcto), os 7 MODELOS produzem PDF
+// Teste do gerador de PDF dos CRACHÁS (v2.145.0 BE; v2.151.0 BR) — importa o
+// TS directamente (node 24 type-stripping). Valida: A4 RETRATO, grelha 3×3
+// com paginação (9 por página → /Count correcto), os 7 MODELOS produzem PDF
 // válido (azul/teal/grafite/noturno/coral/vinho/quartz), NOME + MATRÍCULA
 // (MZ-…)+ INICIAIS presentes, foto JPEG REAL embutida (/DCTDecode) e imagem
 // no /XObject, NENHUM y fora da página (invariante anti-transbordo), rótulos
 // traduzidos passados pelo chamador e — v2.149 (BM) — LINHAS POR CARGO:
-// «Turma» só no crachá do ESTUDANTE; formador/equipa mostram «Membro desde».
+// «Turma» só no crachá do ESTUDANTE. v2.151 (BR): layout «card» (página do
+// tamanho do cartão, sem cabeçalho/data/página), VALIDADE REMOVIDA de todos
+// os crachás e LOGÓTIPO desenhado nos 7 modelos (azul e quartz incluídos).
 import { writeFileSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +23,9 @@ function check(ok, label) {
 
 const A4W = 595.28
 const A4H = 841.89
+// v2.151 (BR): página do layout «card» = o cartão 54×85 mm
+const CW = +(54 * 2.8346457).toFixed(2)
+const CH = +(85 * 2.8346457).toFixed(2)
 const decode = (u) => Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')
 const streamsOf = (buf) => [...buf.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
 
@@ -28,7 +33,7 @@ const streamsOf = (buf) => [...buf.toString('latin1').matchAll(/stream\n([\s\S]*
 const logoBytes = readFileSync(fileURLToPath(new URL('../public/brand/logo-print.jpg', import.meta.url)))
 const logoB64 = `data:image/jpeg;base64,${logoBytes.toString('base64')}`
 
-const L = { no: 'N.º', cohort: 'Turma', issued: 'Emitido', since: 'Membro desde', contact: 'Contacto', valid: 'Validade', enrol: 'Matrícula', member: 'Membro' }
+const L = { no: 'N.º', cohort: 'Turma', issued: 'Emitido', since: 'Membro desde', contact: 'Contacto', member: 'Membro' }
 
 const mkMembers = (count, withPhoto) => Array.from({ length: count }, (_, i) => ({
   name: `Membro Teste ${i + 1} ${'Mussumando Cabral'.slice(0, (i % 4) + 6)}`,
@@ -37,7 +42,6 @@ const mkMembers = (count, withPhoto) => Array.from({ length: count }, (_, i) => 
   cohort: i % 2 ? 'Turma A 2026' : '',
   email: `membro${i + 1}@teste.mz`,
   dateStr: '29/10/2026',
-  validStr: '2027',
   photoJpeg: withPhoto && i === 0 ? null : null, // preenchido abaixo
   initials: 'MT',
 }))
@@ -67,6 +71,8 @@ async function main() {
     check(s.includes('Membro Teste 1'), `${design}: nome do membro presente`)
     check(s.includes('/DCTDecode'), `${design}: foto JPEG embutida (/DCTDecode)`)
     check(s.includes('/XObject'), `${design}: XObject registado`)
+    // v2.151 (BR): VALIDADE REMOVIDA — nenhum modelo desenha o rótulo
+    check(!s.includes('(VALIDADE)'), `${design}: sem linha «VALIDADE» (v2.151)`)
     // invariante anti-transbordo: nenhum Tm com y fora da página
     let inside = true
     for (const st of streamsOf(buf)) {
@@ -151,7 +157,8 @@ async function main() {
   const si = decode(urlInstr).toString('latin1')
   check(!si.includes('(TURMA)'), 'BM: formador nunca mostra «TURMA» (mesmo com cohort)')
   check(si.includes('(MEMBRO DESDE)'), 'BM: formador mostra «MEMBRO DESDE»')
-  check(si.includes('(CONTACTO)') && si.includes('(VALIDADE)'), 'BM: formador mostra contacto + validade')
+  check(si.includes('(CONTACTO)'), 'BM: formador mostra contacto')
+  check(!si.includes('(VALIDADE)'), 'BR: formador NÃO mostra «VALIDADE» (removida)')
   check(!si.includes('(EMITIDO)'), 'BM: formador não mostra «EMITIDO»')
   // estudante SEM cohort: «Emitido» no lugar da turma, sem «Membro desde»
   const urlStuNoCohort = await buildIdcardsPdfUrl({
@@ -195,6 +202,49 @@ async function main() {
   check(sc.includes('COORDENADORA'), 'BP: cargo específico do membro da equipa na pílula')
   check(sc.includes('EQUIPA DO PROJECTO'), 'BP: sem cargo → rótulo genérico «Equipa do projecto» mantém-se')
   check(sc.includes('0.486 0.227 0.929 rg'), 'BP: tom violeta da função mantém-se com cargo específico')
+
+  // ── v2.151.0 (BR): LAYOUT «CARD» — UM crachá numa página DO TAMANHO DO
+  // CARTÃO (54×85 mm), sem cabeçalho de folha, sem data, sem «Página 1/1» ──
+  const urlCard = await buildIdcardsPdfUrl({
+    design: 'azul',
+    layout: 'card',
+    institution: { name: 'Instituição Card', email: 'geral@exemplo.mz', website: 'exemplo.mz', logoJpeg: photo },
+    members: [{ ...mkMembers(1)[0], role: 'Estudante', roleKey: 'student', cohort: 'Turma A 2026' }],
+    labels: L,
+  })
+  const sCard = decode(urlCard).toString('latin1')
+  check(sCard.includes(`[0 0 ${CW.toFixed(2)} ${CH.toFixed(2)}]`), `BR: MediaBox = cartão 54×85 mm (${CW.toFixed(2)}×${CH.toFixed(2)})`)
+  check(!sCard.includes('Página 1/1'), 'BR: sem «Página 1/1» no layout card')
+  check(!sCard.includes('Membro — Inst'), 'BR: sem cabeçalho de folha no layout card')
+  check(!sCard.includes('(29/10/2026) — Inst') && !sCard.includes('generatedStr'), 'BR: sem data de geração no layout card')
+  check(sCard.includes('MZ-'), 'BR: card mantém matrícula MZ-…')
+  // os 7 modelos produzem PDF de cartão válido
+  for (const design of ['teal', 'grafite', 'noturno', 'coral', 'vinho', 'quartz']) {
+    const u = await buildIdcardsPdfUrl({
+      design,
+      layout: 'card',
+      institution: { name: 'Inst Card', website: 'exemplo.mz', logoJpeg: photo },
+      members: mkMembers(1),
+      labels: L,
+    })
+    const sd = decode(u).toString('latin1')
+    check(sd.startsWith('%PDF-1.4') && sd.includes(`[0 0 ${CW.toFixed(2)} ${CH.toFixed(2)}]`), `BR: ${design} — card 54×85 mm válido`)
+  }
+
+  // ── v2.151.0 (BR): LOGÓTIPO EM TODOS os modelos — azul e quartz desenhavam
+  // só no HTML; com foto=null e logo presente, o ÚNICO «Do» do conteúdo é o
+  // logótipo (o XObject existia antes, mas nunca era desenhado nestes dois) ──
+  for (const design of ['azul', 'quartz']) {
+    const u = await buildIdcardsPdfUrl({
+      design,
+      institution: { name: 'Inst Logo', website: 'exemplo.mz', logoJpeg: photo },
+      members: [{ ...mkMembers(1)[0], photoJpeg: null }],
+      labels: L,
+    })
+    const sl = decode(u).toString('latin1')
+    const drawOps = [...sl.matchAll(/\s\/Im\d+ Do/g)].length
+    check(drawOps >= 1, `BR: ${design} — logótipo DESENHADO no PDF (operador Do presente)`)
+  }
 
   console.log(`\n${n - fails}/${n} checks OK`)
   if (fails) process.exit(1)

@@ -2,12 +2,12 @@
 // Carsai LMS — v2.144.0 (AY): CARTEIRINHA DIGITAL DO MEMBRO.
 // PT: qualquer membro (estudante ou formador) vê a PRÓPRIA carteirinha no
 //     painel — o cartão usa o MODELO escolhido pelo admin na plataforma
-//     (site_settings.idcard_design, os mesmos 4 modelos dos crachás da
-//     instituição), com foto/iniciais, nome, função, número de matrícula,
-//     emissão e VALIDADE. O QR leva ao perfil público (/u/<username>) —
-//     qualquer pessoa que o escaneia vê quem o portador diz ser.
-//     Acções: PARTILHAR (Web Share → área de transferência) e IMPRIMIR
-//     (o cartão sozinho em 54×85 mm, via classe print-idcards do AX).
+//     (site_settings.idcard_design), com foto/iniciais, nome, função,
+//     número de matrícula e data de emissão. O QR leva ao perfil público
+//     (/u/<username>) — qualquer pessoa que o escaneia vê quem o portador
+//     diz ser. Acções: PARTILHAR (Web Share → área de transferência),
+//     DESCARREGAR (PDF do tamanho do cartão — v2.151) e IMPRIMIR (o cartão
+//     sozinho em 54×85 mm, via classe print-idcards do AX).
 // EN: personal digital member card on the dashboards — same templates as the
 //     institution badges (admin-picked), QR to the public profile, share and
 //     single-card print.
@@ -42,10 +42,7 @@ function useMyCardCtx() {
       joined_at: profile.created_at ?? null,
     }
     const year = new Date().getFullYear()
-    const since = new Date(profile.created_at || `${year}-01-01`).getFullYear()
-    // v2.147: a instituição do cartão carrega a marca REAL da plataforma
-    // (nome + logo) em vez da constante fixa — o PDF sai com o mesmo logo
-    // v2.149: o logo agora é o da MARCA (upload → /logo.png), não só o upload
+    // v2.151 (BR): sem «validade» — o crachá é vitalício enquanto a conta existir
     const inst: BadgeInstitution = {
       id: 'platform',
       name: String(settings?.site_name || 'Carsai LMS'),
@@ -58,7 +55,6 @@ function useMyCardCtx() {
       // v2.148: o mesmo rótulo dos crachás («Equipa do projecto» para admin)
       role: memberRoleLabel(profile.role, t),
       dateStr: profile.created_at ? fmtDate(profile.created_at) : `${year}`,
-      validStr: `${since + 1}`,
       no: badgeNumber(profile.id),
     }
     return { m, c, inst, handle: profile.username || profile.id }

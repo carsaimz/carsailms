@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.151.0 — 2026-10-30 (Lote BR)
+- [x] **The single-badge download IS the badge** — new `layout: 'card'` in the badge PDF generator: the page is the card itself (54×85 mm) with no sheet header, no generation date and no page number — «just the badge»; the A4 3×3 grid remains for the printable Team sheet
+- [x] **A logo on every template** — azul (was a decorative pill), coral (was a hardcoded «C» box) and quartz (was text-only) now draw the brand logo in HTML and PDF; badge logos switched to object-contain (no more cropping of wide logos)
+- [x] **Unnamed templates named** — `set.id_coral` and `set.cd_maputo` (the DEFAULT certificate design!) added ×8 languages; both pickers show localised names for every design
+- [x] **Badge validity removed** — the row printed «20261» (string+number concat bug); per the product's choice the badge is lifetime while the account exists; noturno's back shows the issue/member-since date instead
+
 ### v2.148.0 — 2026-10-29 (Lote BK–BL)
 - [x] **Templates left Settings for the management pages** — the certificate-design and badge-template pickers were removed from Admin → Settings → Overview (they sat between payment methods and fees, the product's exact complaint) and now live only on the management pages: certificate designs on the Certificates page (strip gained a per-design «View full size» preview), badge templates as a visible strip on the Users page with real thumbnails, full-size previews and on-the-spot persistence (`site_settings.idcard_design`)
 - [x] **Badges differ by role** — a role pill with its own tone in all 7 templates, shared by HTML and PDF: student blue #2563EB, instructor/manager teal #0D9488, institution owner amber #B45309, project team (admin) violet #7C3AED; teal tints its skewed role band; admins say «Project team» on badges and member cards (new `orgAcc.roleTeam` ×8); the full-size preview gained role switcher buttons
@@ -872,6 +878,8 @@
 - [x] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
 ### 🧭 Future queue (unscheduled — no date commitment)
+- Badge card download with the noturno BACK (2 pages: front + back) for templates that have one
+- A4 badge sheet: pick WHICH members go on the sheet (checkbox selection) before printing/downloading
 - AI auto-captions for direct videos — needs a transcription provider
 - iOS app (Cordova) — once an Apple Developer account exists
 

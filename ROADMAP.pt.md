@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.151.0 — 2026-10-30 (Lote BR)
+- [x] **A descarga de UM crachá É o crachá** — novo `layout: 'card'` no gerador PDF: a página é o próprio cartão (54×85 mm) sem cabeçalho de folha, sem data de geração e sem número de página — «só o crachá»; a grelha A4 3×3 mantém-se na folha imprimível da Equipa
+- [x] **Um logótipo em todos os modelos** — azul (era uma pílula decorativa), coral (era uma caixa «C» cravada) e quartz (era só texto) desenham agora o logótipo da marca no HTML e no PDF; logótipos passaram a object-contain (fim do corte em logótipos largos)
+- [x] **Modelos sem nome voltaram a ter nome** — `set.id_coral` e `set.cd_maputo` (o desenho POR OMISSÃO dos certificados!) adicionadas ×8 idiomas; os dois selectores mostram nomes traduzidos para todos os desenhos
+- [x] **Validade removida dos crachás** — a linha imprimia «20261» (bug de concatenação string+número); por escolha do produto o crachá é vitalício enquanto a conta existir; o verso do noturno mostra a data de emissão/«membro desde» no lugar
+
 ### v2.129.0 — 2026-10-20
 - [x] **ROADMAP a zero** — revisão completa das pendências: itens entregues marcados como feitos com evidência (Linux AppImage/deb; «Reportar»/denúncias de anúncios), moderação IA do Q&A e importação de sílabas com IA creditadas à v2.90.0, checklist operacional da era v2.51–2.62 encerrada (deploy automático em produção, schema reparado, builds android/desktop via hub) e ideias dependentes de terceiros movidas para «Fila futura» sem caixas abertas
 - [x] **Dependências actualizadas na faixa semver** — react/react-dom 19.3.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-collapsible 1.2.1, @hookform/resolvers 5.9.2, @reactuses/core 6.6.0, @tanstack/react-query 5.104.5, dompurify 3.4.17, framer-motion 14.4.0, nodemailer 10.1.7, unpdf 1.9.1, zod 4.6.7 e eslint 10.13.0 — os majors conhecidos continuam ignorados com motivo registado (Capacitor 8, lucide-react 1.x, recharts 3, react-day-picker 10, react-resizable-panels 4, TypeScript 7; ver dependabot.yml)

@@ -2,12 +2,18 @@
 // Carsai LMS — v2.143.0 (AX): CRACHÁS de membros (cartões de identificação).
 // PT: a área da instituição gera os crachás dos membros activos num diálogo
 //     imprimível (60×85 mm no papel — padrão de crachá vertical). O MODELO é
-//     escolhido na PÁGINA DE GESTÃO (admin: Utilizadores; instituição: diálogo)
-//     e lido das configurações já em memória — 7 modelos inspirados em cartões
-//     profissionais. Impressão dedicada via classe print-idcards.
+//     escolhido na PÁGINA DE GESTÃO (Equipa) e lido das configurações já em
+//     memória — 7 modelos inspirados em cartões profissionais. Impressão
+//     dedicada via classe print-idcards.
 // v2.145 (BE): ESCOLHA DO MODELO no próprio diálogo (miniaturas) +
 //     DESCARREGAMENTO em PDF REAL (A4, grelha 3×3, src/lib/idcard-pdf.ts) —
 //     no admin a escolha GRAVA na plataforma; na instituição fica local.
+// v2.151.0 (BR): a descarga de UM crachá passa ao layout «card» — o PDF tem
+//     O TAMANHO DO CARTÃO (54×85 mm) e contém SÓ o crachá (sem cabeçalho de
+//     folha, sem data, sem «Página 1/1»). A VALIDADE saiu dos crachás (o
+//     valor era incompreensível — «20261»); o verso do noturno mostra a data
+//     de emissão/«membro desde» no lugar. TODOS os modelos desenham o
+//     logótipo (azul, coral e quartz não desenhavam).
 // v2.148.0 (BL): IDENTIDADE POR FUNÇÃO — o crachá DIFERE conforme a função:
 //     pílula do cargo com tom próprio (estudante azul, formador teal,
 //     direcção âmbar, equipa do projecto violeta) — as MESMAS cores no PDF;
@@ -83,33 +89,34 @@ export function memberRoleLabel(role: string | null | undefined, t: (k: string) 
   return t('orgAcc.roleStudent')
 }
 
-/** Contexto do cartão de um membro (data/validade/número/função).
+/** Contexto do cartão de um membro (data/número/função).
  *  v2.150 (BP): o membro do projecto com CARGO específico (role_title) vê o
  *  cargo real na pílula — «Coordenador Pedagógico» — em vez do rótulo
- *  genérico «Equipa do projecto»; sem cargo, tudo fica como estava. */
+ *  genérico «Equipa do projecto»; sem cargo, tudo fica como estava.
+ *  v2.151 (BR): sem «validade» — o crachá é vitalício enquanto a conta existir. */
 export function memberCardCtx(m: BadgeMember, inst: BadgeInstitution, t: (k: string) => string): CardCtx {
   const year = new Date().getFullYear()
   return {
     inst,
     role: (m.cargo && m.cargo.trim()) || memberRoleLabel(m.member_role, t),
     dateStr: m.joined_at ? fmtDate(m.joined_at) : `${year}`,
-    validStr: `${String(m.joined_at ? new Date(m.joined_at).getFullYear() : year) + 1}`,
     no: badgeNumber(m.id),
   }
 }
 
 /** Rótulos traduzidos do PDF (o chamador só passa t()). */
 export function badgePdfLabels(t: (k: string) => string) {
-  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), since: t('orgAcc.bSince'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }
+  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), since: t('orgAcc.bSince'), contact: t('orgAcc.bContact'), member: t('orgAcc.bMember') }
 }
 
 /** v2.149 (BM): LINHAS DE DADOS POR CARGO — a «Turma» só existe no crachá do
  *  ESTUDANTE; formadores, direcção e equipa do projecto mostram «Membro
- *  desde» no lugar. `max` corta ao número de linhas do modelo; o PDF usa
+ *  desde». v2.151 (BR): a VALIDADE saiu — crachá vitalício enquanto a conta
+ *  existir. `max` corta ao número de linhas do modelo; o PDF usa
  *  badgeRowsFor() directamente com os MESMOS rótulos (prévia = descarga). */
 export function roleRows(m: BadgeMember, c: CardCtx, t: (k: string) => string, max?: number): [string, string][] {
   const labels = badgePdfLabels(t)
-  const data = { no: c.no, cohort: m.cohort || '', email: m.email || '', dateStr: c.dateStr, validStr: c.validStr }
+  const data = { no: c.no, cohort: m.cohort || '', email: m.email || '', dateStr: c.dateStr }
   const rows = badgeRowsFor(badgeRoleKey(m.member_role), data).map((k) => badgeRowCell(k, data, labels))
   return max && rows.length > max ? rows.slice(0, max) : rows
 }
@@ -119,9 +126,11 @@ export function memberHasCohort(m: BadgeMember): boolean {
   return badgeRoleKey(m.member_role) === 'student' && !!m.cohort
 }
 
-/** DESCARREGAR UM crachá (PDF A4 com 1 cartão) — usado pelo botão de cada
- *  cartão do diálogo, pela linha de cada utilizador (admin) e da lista de
- *  membros (instituição) e pela carteirinha do próprio membro. */
+/** DESCARREGAR UM crachá — v2.151 (BR): PDF do TAMANHO DO CARTÃO (54×85 mm)
+ *  com SÓ o crachá dentro (layout «card»: sem cabeçalho de folha, sem data,
+ *  sem «Página 1/1» — antes o cartão ficava no cantinho de uma folha A4).
+ *  Usado pelo botão de cada cartão do diálogo, pela linha de cada utilizador
+ *  (admin), da lista de membros (instituição) e pela carteirinha do próprio. */
 export async function downloadBadgePdfOne(opts: { m: BadgeMember; c: CardCtx; institution: BadgeInstitution; design: IdcardDesign; t: (k: string) => string }): Promise<void> {
   const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
   const { downloadAttachment } = await import('@/lib/download-file')
@@ -131,10 +140,10 @@ export async function downloadBadgePdfOne(opts: { m: BadgeMember; c: CardCtx; in
   const logo = logoA ? null : await memberPhotoJpeg(opts.institution.logo_base64 || null).catch(() => null)
   const url = await buildIdcardsPdfUrl({
     design: opts.design,
+    layout: 'card',
     institution: { name: opts.institution.name, email: opts.institution.contact_email || undefined, website: opts.institution.website || undefined, logoJpeg: logo, logoAlpha: logoA },
-    members: [{ name: opts.m.full_name, role: opts.c.role, roleKey: badgeRoleKey(opts.m.member_role), no: opts.c.no, cohort: opts.m.cohort || '', email: opts.m.email || '', dateStr: opts.c.dateStr, validStr: opts.c.validStr, photoJpeg: photo, initials: initialsOf(opts.m.full_name) }],
+    members: [{ name: opts.m.full_name, role: opts.c.role, roleKey: badgeRoleKey(opts.m.member_role), no: opts.c.no, cohort: opts.m.cohort || '', email: opts.m.email || '', dateStr: opts.c.dateStr, photoJpeg: photo, initials: initialsOf(opts.m.full_name) }],
     labels: badgePdfLabels(opts.t),
-    generatedStr: fmtDate(new Date().toISOString()),
   })
   await downloadAttachment(`cracha-${opts.m.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
 }
@@ -166,7 +175,6 @@ export interface CardCtx {
   inst: BadgeInstitution
   role: string
   dateStr: string
-  validStr: string
   no: string
 }
 
@@ -230,8 +238,10 @@ function CardAzul({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => s
     <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E2E8F0' }}>
       <div className="absolute top-0 left-0 right-0" style={{ height: 96 }}>
         <Wave a="#2563EB" b="#60A5FA" className="absolute inset-0 w-full h-full" />
+        {/* v2.151 (BR): LOGÓTIPO da instituição no topo (troca a pílula
+            decorativa — todos os modelos mostram o logo, prévia == descarga) */}
         <div className="absolute top-2.5 left-0 right-0 flex justify-center">
-          <div className="w-9 h-2.5 rounded-full bg-white/40" />
+          <InstLogo inst={c.inst} />
         </div>
       </div>
       <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center" style={{ top: 62 }}>
@@ -381,9 +391,11 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
           <p className="text-black text-[11px] font-extrabold uppercase tracking-widest">{c.inst.name}</p>
         </div>
         <div className="px-5 pt-4 space-y-3">
+          {/* v2.151 (BR): a VALIDADE saiu do crachá — o verso mostra a data de
+              emissão (estudante) ou «membro desde» (restantes cargos) */}
           <p className="flex justify-between items-baseline text-[10.5px]">
-            <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{t('orgAcc.bValid')}</span>
-            <span className="text-orange-400 font-extrabold">{c.validStr}</span>
+            <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{badgeRoleKey(m.member_role) === 'student' ? t('orgAcc.bIssued') : t('orgAcc.bSince')}</span>
+            <span className="text-orange-400 font-extrabold">{c.dateStr}</span>
           </p>
           <p className="flex justify-between items-baseline text-[10.5px] border-b border-zinc-800 pb-2">
             <span className="text-zinc-500 font-semibold uppercase text-[8px] tracking-wide">{t('orgAcc.bNo')}</span>
@@ -410,7 +422,7 @@ function CardCoral({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => 
   return (
     <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: `1px solid ${CORAL}55` }}>
       <div className="relative px-4 pt-4 pb-8" style={{ background: PETROL }}>
-        <div className="flex items-start justify-between gap-2"><div><p className="text-white text-[11px] font-extrabold tracking-wide truncate">{c.inst.name}</p><p className="text-cyan-100/70 text-[8px] uppercase tracking-[0.18em]">member identity</p></div><div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-black" style={{ background: CORAL }}>C</div></div>
+        <div className="flex items-start justify-between gap-2"><div><p className="text-white text-[11px] font-extrabold tracking-wide truncate">{c.inst.name}</p><p className="text-cyan-100/70 text-[8px] uppercase tracking-[0.18em]">member identity</p></div>{/* v2.151 (BR): LOGÓTIPO real no lugar da caixa «C» fixa */}<InstLogo inst={c.inst} dark /></div>
       </div>
       <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 64 }}><Photo m={m} size={88} ring={CORAL} /></div>
       <div className="absolute top-[168px] left-5 right-5"><p className="font-extrabold text-[15px] leading-tight text-slate-900 line-clamp-2">{m.full_name}</p><span className="mt-1 inline-block"><RolePill m={m} c={c} /></span></div>
@@ -470,9 +482,14 @@ function CardQuartz({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =>
       <div className="absolute text-right" style={{ top: 22, right: 18 }}>
         <Photo m={m} size={66} ring="#E2E8F0" />
       </div>
-      <div className="absolute" style={{ top: 22, left: 26, width: 178 }}>
-        <p className="font-extrabold text-[12px] leading-tight text-slate-900 break-words line-clamp-2">{c.inst.name}</p>
-        <p className="text-[8px] font-semibold text-slate-400 truncate mt-0.5" dir="ltr">{c.inst.website || 'carsailms.vercel.app'}</p>
+      <div className="absolute flex items-start gap-2" style={{ top: 20, left: 26, width: 186 }}>
+        {/* v2.151 (BR): LOGÓTIPO ao lado do nome (o quartz era um dos modelos
+            sem logo — agora todos mostram, igual ao PDF) */}
+        <InstLogo inst={c.inst} />
+        <div className="min-w-0 flex-1">
+          <p className="font-extrabold text-[12px] leading-tight text-slate-900 break-words line-clamp-2">{c.inst.name}</p>
+          <p className="text-[8px] font-semibold text-slate-400 truncate mt-0.5" dir="ltr">{c.inst.website || 'carsailms.vercel.app'}</p>
+        </div>
       </div>
       <div className="absolute" style={{ top: 116, left: 26, right: 22 }}>
         <div className="w-8 h-1 rounded-full" style={{ background: '#F97316' }} />
@@ -552,7 +569,6 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
           cohort: m.cohort || '',
           email: m.email || '',
           dateStr: cards[i].ctx.dateStr,
-          validStr: cards[i].ctx.validStr,
           photoJpeg: photos[i],
           initials: initialsOf(m.full_name),
         })),
