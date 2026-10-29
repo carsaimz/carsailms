@@ -705,6 +705,21 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         break
       }
 
+      // v2.150 (BP): EQUIPA DO PROJECTO — conta ASSOCIADA ao membro (como os
+      // parceiros): e-mail «fazes parte da equipa» no idioma da conta, com o
+      // CARGO específico (role_title); dispara no insert e quando a associação
+      // MUDA no update (conta diferente ou saída→entrada)
+      case 'team_members:insert':
+      case 'team_members:update': {
+        const tmUid = String(row.user_id || '')
+        if (!tmUid) break
+        if (op === 'update' && String(prev?.user_id || '') === tmUid) break // associação inalterada
+        const c = await getContactOfUser(client, tmUid)
+        if (!c) break
+        await sendMb(cfg!, site, base, c, 'team_now', { subject: escapeHtml(String(row.role_title || '—')) }, 'about')
+        break
+      }
+
       // trilha — inscrição confirmada
       case 'learning_path_enrollments:insert': {
         const c = await getContactOfUser(client, String(row.user_id || ''))
@@ -1390,6 +1405,22 @@ async function internalNotifications(table: string, op: string, row: Record<stri
           ? 'A tua identidade foi verificada — ganhas o selo verificado e saques com limite reduzido.'
           : `A verificação foi recusada${row.review_note ? `: ${String(row.review_note).slice(0, 100)}` : '. Podes voltar a submeter.'}`,
         link: 'instructor/dashboard', type: ok ? 'success' : 'info',
+      })
+      return
+    }
+
+    // ── EQUIPA DO PROJECTO: conta ASSOCIADA ao membro (v2.150 BP) — sino ──
+    // dispara no insert com conta e no update que MUDA a associação; o
+    // e-mail equivalente vive no notifyDataEvent (team_members:*)
+    if (table === 'team_members' && (op === 'insert' || op === 'update')) {
+      const tmUid = String(row.user_id || '')
+      if (!tmUid) return
+      const prevUid = String((extra?.prev as Record<string, unknown> | null | undefined)?.user_id || '')
+      if (op === 'update' && prevUid === tmUid) return
+      await ins({
+        user_id: tmUid, title: 'Fazes parte da equipa do projecto 🎉',
+        message: `Foste associado à equipa${row.role_title ? ` com o cargo «${String(row.role_title).slice(0, 60)}»` : ''} — o teu nome já aparece na página Sobre da plataforma.`,
+        link: 'about', type: 'success',
       })
       return
     }

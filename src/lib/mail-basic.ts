@@ -25,6 +25,7 @@ export type MbKey =
   | 'role_now'                 // cargo da conta alterado ({role})
   | 'status_suspended' | 'status_active' // conta suspensa / reactivada
   | 'course_done'              // curso concluído ({subject} = curso)
+  | 'team_now'                 // listado na EQUIPA do projecto ({subject} = cargo)
 
 export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
   pt: {
@@ -47,6 +48,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Conta suspensa — {site}', t: 'Conta suspensa', b: 'A tua conta foi suspensa pela administração. Se achas que é um erro, contacta o suporte para recuperar o acesso.', c: 'Contactar o suporte →' },
     status_active: { s: 'Conta reactivada — {site}', t: 'Conta reactivada ✓', b: 'A tua conta voltou a estar activa. Bem-vindo de volta — continua exactamente onde ficaste.', c: 'Entrar na plataforma →' },
     course_done: { s: 'Curso concluído — {site}', t: 'Parabéns, curso concluído! 🎉', b: 'Concluíste todas as aulas de «{subject}». Emite o teu certificado com código único de verificação.', c: 'Emitir certificado →' },
+    team_now: { s: 'Listado na equipa do projecto — {site}', t: 'Fazes parte da equipa do projecto', b: 'Foste associado à equipa do projecto com o cargo «{subject}» — o teu nome já aparece na página Sobre da plataforma e o teu crachá de membro já está disponível.', c: 'Ver a página Sobre →' },
   },
   en: {
     qa_answered: { s: 'Question answered — {site}', t: 'Your question was answered', b: 'The instructor replied to your question "{subject}". Open the lesson to read the full answer.', c: 'See the answer →' },
@@ -68,6 +70,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Account suspended — {site}', t: 'Account suspended', b: 'Your account was suspended by the administration. If you believe this is a mistake, contact support to regain access.', c: 'Contact support →' },
     status_active: { s: 'Account reactivated — {site}', t: 'Account reactivated ✓', b: 'Your account is active again. Welcome back — continue right where you left off.', c: 'Sign in →' },
     course_done: { s: 'Course completed — {site}', t: 'Congratulations, course completed! 🎉', b: 'You finished every lesson of "{subject}". Issue your certificate with its unique verification code.', c: 'Issue certificate →' },
+    team_now: { s: 'Listed on the project team — {site}', t: 'You are part of the project team', b: 'You were linked to the project team with the role "{subject}" — your name now appears on the platform\'s About page and your member badge is available.', c: 'View the About page →' },
   },
   es: {
     qa_answered: { s: 'Duda respondida — {site}', t: 'Tu duda fue respondida', b: 'El formador respondió a tu pregunta «{subject}». Abre la lección para ver la respuesta completa.', c: 'Ver la respuesta →' },
@@ -89,6 +92,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Cuenta suspendida — {site}', t: 'Cuenta suspendida', b: 'Tu cuenta fue suspendida por la administración. Si crees que es un error, contacta al soporte para recuperar el acceso.', c: 'Contactar soporte →' },
     status_active: { s: 'Cuenta reactivada — {site}', t: 'Cuenta reactivada ✓', b: 'Tu cuenta vuelve a estar activa. Bienvenido de nuevo — continúa justo donde lo dejaste.', c: 'Entrar →' },
     course_done: { s: 'Curso completado — {site}', t: '¡Felicidades, curso completado! 🎉', b: 'Terminaste todas las lecciones de «{subject}». Emite tu certificado con código único de verificación.', c: 'Emitir certificado →' },
+    team_now: { s: 'Listado en el equipo del proyecto — {site}', t: 'Formas parte del equipo del proyecto', b: 'Fuiste asociado al equipo del proyecto con el cargo «{subject}» — tu nombre ya aparece en la página Acerca de la plataforma y tu carné de miembro ya está disponible.', c: 'Ver la página Acerca de →' },
   },
   fr: {
     qa_answered: { s: 'Question répondue — {site}', t: 'Votre question a reçu une réponse', b: 'Le formateur a répondu à votre question « {subject} ». Ouvrez la leçon pour lire la réponse complète.', c: 'Voir la réponse →' },
@@ -110,6 +114,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Compte suspendu — {site}', t: 'Compte suspendu', b: 'Votre compte a été suspendu par l’administration. Si vous pensez que c’est une erreur, contactez le support.', c: 'Contacter le support →' },
     status_active: { s: 'Compte réactivé — {site}', t: 'Compte réactivé ✓', b: 'Votre compte est de nouveau actif. Bon retour — reprenez exactement où vous en étiez.', c: 'Se connecter →' },
     course_done: { s: 'Cours terminé — {site}', t: 'Félicitations, cours terminé ! 🎉', b: 'Vous avez terminé toutes les leçons de « {subject} ». Émettez votre certificat avec son code de vérification unique.', c: 'Émettre le certificat →' },
+    team_now: { s: 'Listé dans l\'équipe du projet — {site}', t: 'Vous faites partie de l\'équipe du projet', b: 'Vous avez été associé à l\'équipe du projet avec la fonction « {subject} » — votre nom apparaît déjà sur la page À propos de la plateforme et votre carte de membre est disponible.', c: 'Voir la page À propos →' },
   },
   de: {
     qa_answered: { s: 'Frage beantwortet — {site}', t: 'Deine Frage wurde beantwortet', b: 'Der Trainer hat deine Frage „{subject}“ beantwortet. Öffne die Lektion für die vollständige Antwort.', c: 'Antwort ansehen →' },
@@ -131,6 +136,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Konto gesperrt — {site}', t: 'Konto gesperrt', b: 'Dein Konto wurde von der Verwaltung gesperrt. Wenn du glaubst, dass es ein Fehler ist, kontaktiere den Support.', c: 'Support kontaktieren →' },
     status_active: { s: 'Konto reaktiviert — {site}', t: 'Konto reaktiviert ✓', b: 'Dein Konto ist wieder aktiv. Willkommen zurück — mache genau dort weiter, wo du aufgehört hast.', c: 'Anmelden →' },
     course_done: { s: 'Kurs abgeschlossen — {site}', t: 'Glückwunsch, Kurs abgeschlossen! 🎉', b: 'Du hast alle Lektionen von „{subject}“ abgeschlossen. Stelle dein Zertifikat mit eindeutigem Prüfcode aus.', c: 'Zertifikat ausstellen →' },
+    team_now: { s: 'Im Projektteam gelistet — {site}', t: 'Du gehörst zum Projektteam', b: 'Du wurdest mit der Funktion „{subject}“ dem Projektteam zugeordnet — dein Name erscheint bereits auf der Über-uns-Seite der Plattform und dein Mitgliedsausweis ist verfügbar.', c: 'Zur Über-uns-Seite →' },
   },
   ar: {
     qa_answered: { s: 'تم الرد على سؤالك — {site}', t: 'تم الرد على سؤالك', b: 'أجاب المدرّب عن سؤالك «{subject}». افتح الدرس لقراءة الإجابة كاملة.', c: 'عرض الإجابة ←' },
@@ -152,6 +158,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'تم تعليق الحساب — {site}', t: 'تم تعليق الحساب', b: 'تم تعليق حسابك من قبل الإدارة. إذا كنت تعتقد أن هذا خطأ، تواصل مع الدعم لاستعادة الوصول.', c: 'التواصل مع الدعم ←' },
     status_active: { s: 'تمت إعادة تنشيط الحساب — {site}', t: 'أعيد تنشيط الحساب ✓', b: 'حسابك نشط من جديد. مرحباً بعودتك — تابع من حيث توقفت تماماً.', c: 'تسجيل الدخول ←' },
     course_done: { s: 'اكتملت الدورة — {site}', t: 'تهانينا، اكتملت الدورة! 🎉', b: 'أكملت جميع دروس «{subject}». أصدر شهادتك برمز تحقق فريد.', c: 'إصدار الشهادة ←' },
+    team_now: { s: 'ضمن فريق المشروع — {site}', t: 'أنت جزء من فريق المشروع', b: 'تم ربطك بفريق المشروع بالوظيفة «{subject}» — اسمك يظهر الآن في صفحة «من نحن» على المنصة وبطاقة عضويتك متاحة.', c: 'عرض صفحة «من نحن» ←' },
   },
   sw: {
     qa_answered: { s: 'Swali limejibiwa — {site}', t: 'Swali lako limeshuliwa', b: 'Mwalimu amejibu swali lako «{subject}». Fungua somo usome jibu kamili.', c: 'Ona jibu →' },
@@ -173,6 +180,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: 'Akaunti imesimamishwa — {site}', t: 'Akaunti imesimamishwa', b: 'Akaunti yako imesimamishwa na utawala. Ukiwa na imani kuwa hili ni makosa, wasiliana na usaidizi.', c: 'Wasiliana na usaidizi →' },
     status_active: { s: 'Akaunti imerejeshwa — {site}', t: 'Akaunti imerejeshwa ✓', b: 'Akaunti yako iko hai tena. Karibu tena — endelea pale ulipoacha.', c: 'Ingia →' },
     course_done: { s: 'Kozi imekamilika — {site}', t: 'Hongera, kozi imekamilika! 🎉', b: 'Umekamilisha somo zote za «{subject}». To cheti chako chenye msimbo wa kipekee wa uthibitisho.', c: 'Toa cheti →' },
+    team_now: { s: 'Umeorodheshwa kwenye timu ya mradi — {site}', t: 'Wewe ni sehemu ya timu ya mradi', b: 'Umeunganishwa na timu ya mradi kwa wadhifa wa «{subject}» — jina lako linaonekana tayari kwenye ukurasa wa Kuhusu wa jukwaa na kadi yako ya uwanachama ipo.', c: 'Ona ukurasa wa Kuhusu →' },
   },
   zh: {
     qa_answered: { s: '问题已回复 — {site}', t: '您的问题已得到回复', b: '讲师已回复您的提问「{subject}」。打开课程查看完整回答。', c: '查看回答 →' },
@@ -194,6 +202,7 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_suspended: { s: '账户已被停用 — {site}', t: '账户已被停用', b: '您的账户已被管理员停用。如果您认为这是误判，请联系客服恢复访问。', c: '联系客服 →' },
     status_active: { s: '账户已恢复 — {site}', t: '账户已恢复 ✓', b: '您的账户已重新激活。欢迎回来 — 从上次中断的地方继续。', c: '登录 →' },
     course_done: { s: '课程已完成 — {site}', t: '恭喜，课程完成！🎉', b: '您已完成「{subject}」的全部课程。现在可申领带有唯一验证码的证书。', c: '申领证书 →' },
+    team_now: { s: '已列入项目团队 — {site}', t: '您已成为项目团队的一员', b: '您已以「{subject}」职位加入项目团队 — 您的名字现已显示在平台的“关于”页面上，您的成员证章也已可用。', c: '查看“关于”页面 →' },
   },
 }
 

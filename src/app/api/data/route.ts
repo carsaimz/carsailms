@@ -121,7 +121,8 @@ const ALLOWED: Record<string, string[]> = {
   // (ab_weight/winner_variant — o vencedor só o requisito/admin declaram)
   ads: ['id', 'name', 'placement', 'kind', 'format', 'content', 'link_url', 'is_active', 'priority', 'starts_at', 'ends_at', 'impressions', 'clicks', 'impressions_goal', 'created_by', 'status', 'variants', 'target_langs', 'target_countries', 'target_device', 'target_categories', 'frequency_cap', 'ab_weight', 'winner_variant', 'close_after'],
   // v2.68 (W-2): equipa do projecto — leitura pública, escrita só admin
-  team_members: ['id', 'name', 'role_title', 'bio', 'photo_base64', 'email', 'website', 'linkedin', 'github', 'x_url', 'instagram', 'sort_order', 'is_active'],
+  // v2.150 (BP): user_id — conta associada ao membro (como partners.user_id)
+  team_members: ['id', 'name', 'role_title', 'bio', 'photo_base64', 'email', 'website', 'linkedin', 'github', 'x_url', 'instagram', 'user_id', 'sort_order', 'is_active'],
   // v2.38: logotipos de colaboradores (herói) e patrocinadores (rodapé)
   brand_logos: ['id', 'kind', 'name', 'logo_base64', 'link_url', 'sort_order', 'is_active'],
   // v2.91: fórum da comunidade — tópicos e respostas (moderação: pinned/

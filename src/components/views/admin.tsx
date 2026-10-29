@@ -362,32 +362,18 @@ export function UsersAdmin() {
   const [vip, setVip] = useState<null | { user: Profile; days: string }>(null)
   // v2.43: admin redefine a palavra-passe de qualquer utilizador (S-5)
   const [pwd, setPwd] = useState<null | { user: Profile; password: string }>(null)
-  // v2.145 (BE): crachás de membros NA PÁGINA DE MEMBROS do admin — escolher
-  // o modelo e descarregar/imprimir os cartões de identificação
-  const [badges, setBadges] = useState(false)
   // v2.147 (BJ): descarga de crachá POR LINHA — cada utilizador É um membro da
   // plataforma; o botão descarrega o cartão dele (modelo escolhido na
   // plataforma) sem abrir o diálogo
+  // v2.150 (BP): a FAIXA DO MODELO e o DIÁLOGO dos crachás passaram para a
+  // PÁGINA DA EQUIPA (gestão de membros) — aqui fica só a descarga por conta,
+  // que segue o CARGO DA CONTA (estudante, formador, admin)
   const [badgeBusy, setBadgeBusy] = useState<string | null>(null)
-  // v2.148 (BK): FAIXA DO MODELO DE CRACHÁ visível nesta página de gestão
-  // (era um bloco nas Configurações, perdido entre os métodos de pagamento) +
-  // prévia «em grande» de cada modelo
-  const [idDesignBusy, setIdDesignBusy] = useState(false)
-  const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
+  // v2.150 (BP): filtro pelo CARGO DA CONTA — a página de Utilizadores segue
+  // as contas (estudante, formador, admin), não os membros do projecto
+  const [roleF, setRoleF] = useState<'all' | 'student' | 'instructor' | 'admin'>('all')
   // v2.149 (BO): logótipo da MARCA para os crachás — upload do admin → /logo.png
   const brandLogo = useBrandLogo()
-  const activeIdDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
-
-  // v2.148 (BK): gravar o modelo de crachá escolhido (na hora, como os
-  // certificados fazem na sua página de gestão)
-  const pickIdcardDesign = async (d: IdcardDesign) => {
-    setIdDesignBusy(true)
-    try {
-      await api.data({ op: 'upsert', table: 'site_settings', payload: { key: 'idcard_design', value: d } })
-      useApp.setState((st) => ({ settings: { ...st.settings, idcard_design: d } }))
-      toast.success(`${t('set.id_' + d)} — ${t('set.inUse')}`)
-    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setIdDesignBusy(false) }
-  }
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -476,7 +462,12 @@ export function UsersAdmin() {
   }
 
   if (!users) return <Loading />
-  const filtered = users.filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
+  // v2.150 (BP): filtro por CARGO DA CONTA (todos / estudantes / formadores /
+  // admins) — a gestão de MEMBROS do projecto vive na página da Equipa
+  const filtered = users
+    .filter((u) => (roleF === 'all' ? true : (u.role || 'student') === roleF))
+    .filter((u) => (q ? u.full_name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()) : true))
+  const roleCount = (r: string) => users.filter((u) => (u.role || 'student') === r).length
 
   // v2.147 (BJ): crachá de UM membro, directamente da linha da gestão
   // v2.149 (BO): a marca leva o logótipo REAL (upload do admin → /logo.png)
@@ -510,61 +501,34 @@ export function UsersAdmin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('ad.manageUsers')} ({users.length})</h1>
         {/* v2.149 (BN): botões EMPILHADOS — um abaixo do outro, nunca em linha;
-            a pesquisa fica na coluna própria abaixo */}
+            v2.150 (BP): o «Crachás» passou para a página da Equipa (membros) —
+            aqui fica a descarga POR CONTA na tabela + Exportar CSV */}
         <div className="flex flex-col items-stretch sm:items-end gap-2">
-          {/* v2.145 (BE): crachás de membros — escolher modelo + PDF/imprimir */}
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open">
-            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
-          </Button>
           <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
         </div>
       </div>
       <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
-      {/* v2.148 (BK): MODELO DOS CRACHÁS — escolha directa NA PÁGINA DE GESTÃO
-          de utilizadores (saíu das Configurações), com miniaturas e «Ver em
-          grande»; grava na plataforma na hora */}
-      <Card className="py-0" data-testid="admin-idcard-designs"><CardContent className="p-4">
-        {/* v2.149 (BN): o botão fica ABAIXO do título, nunca ao lado */}
-        <div className="space-y-2">
-          <div>
-            <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{t('set.idcardHint')}</p>
-          </div>
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open-strip">
-            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
-          </Button>
-        </div>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-3">
-          {IDCARD_DESIGNS.map((d) => {
-            const active = d === activeIdDesign
-            return (
-              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`admin-idcard-design-${d}`}
-                style={active ? { borderColor: '#0EA5E9', boxShadow: '0 0 0 2px rgba(14,165,233,0.3)', background: 'rgba(14,165,233,0.05)' } : undefined}>
-                <button type="button" disabled={idDesignBusy} onClick={() => void pickIdcardDesign(d)} className="w-full">
-                  <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
-                  <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-sky-600' : 'text-muted-foreground'}`}>{t(`set.id_${d}`)}</p>
-                  {active && <p className="text-[9px] text-sky-500 font-medium">{t('set.inUse')}</p>}
-                </button>
-                <button type="button" aria-label={t('set.preview')} title={t('set.preview')}
-                  className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-sky-600"
-                  onClick={() => setIdPreview(d)} data-testid={`admin-idcard-design-preview-${d}`}>
-                  <Eye className="w-3.5 h-3.5" />
-                </button>
-                <IdcardDesignPreviewDialog design={idPreview} open={idPreview === d} onOpenChange={(o) => { if (!o) setIdPreview(null) }} />
-              </div>
-            )
-          })}
-        </div>
-      </CardContent></Card>
-      {/* v2.145 (BE): diálogo dos crachás com a marca da PLATAFORMA — persist grava o modelo escolhido */}
-      <MemberIdCardsDialog open={badges} onOpenChange={setBadges} persist
-        institution={{ id: 'platform', name: String(settings.site_name || 'Carsai LMS'), logo_base64: brandLogo, website: 'carsailms.vercel.app', contact_email: String(settings.contact_email || '') }}
-        members={users.map((u) => ({
-          id: u.id, full_name: u.full_name || u.email, email: u.email || '',
-          member_role: u.role || 'student', cohort: null,
-          avatar_base64: u.avatar_base64 || null, joined_at: u.created_at || null,
-        }))} />
+      {/* v2.150 (BP): CARGO DA CONTA — chips de filtro (todos/estudantes/
+          formadores/admins) com contagem; a coluna Cargo da tabela continua a
+          deixar mudar o cargo de cada conta directamente */}
+      <div className="flex flex-wrap gap-1.5" data-testid="users-role-filter">
+        {([
+          ['all', t('c.all'), users.length],
+          ['student', t('r.student'), roleCount('student')],
+          ['instructor', t('r.instructor'), roleCount('instructor')],
+          ['admin', t('r.admin'), roleCount('admin')],
+        ] as const).map(([key, label, n]) => (
+          <button key={key} type="button" onClick={() => setRoleF(key)}
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold border transition-all ${roleF === key ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+            data-testid={`users-role-${key}`}>
+            {label} ({n})
+          </button>
+        ))}
+      </div>
+      {/* v2.150 (BP): a faixa do MODELO e o DIÁLOGO dos crachás vivem na
+          PÁGINA DA EQUIPA (gestão de membros, só membros activos); esta página
+          segue as CONTAS — pesquisa, filtro por cargo e acções por linha */}
       <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
         <table className="w-full text-sm" data-testid="users-table">
           <thead><tr className="border-b bg-muted/50 text-left">
@@ -4550,27 +4514,60 @@ export function TestimonialsAdmin() {
 
 // ─── v2.68 (W-2): Equipa do projecto (cargos, bio e redes sociais) ────────
 // CRUD completo; a secção pública vive na página Sobre (public.tsx).
+// v2.150.0 (BP): a Equipa passa a ser A PÁGINA DOS MEMBROS do projecto —
+//   · CARGO específico por membro (role_title) e o crachá mostra-o na pílula;
+//   · CONTA ASSOCIADA ao membro (team_members.user_id, como os parceiros) —
+//     o crachá usa o e-mail da conta quando o membro não tem;
+//   · CRACHÁS dos MEMBROS vivem AQUI (faixa de modelos + diálogo + descarga
+//     por membro, saíram da página de Utilizadores — que segue o CARGO DA
+//     CONTA: estudante, formador, admin). Botões sempre EMPILHADOS.
 interface TeamMemberRow {
   id: string; name: string; role_title: string; bio: string
   photo_base64?: string | null; email: string; website: string
   linkedin: string; github: string; x_url: string; instagram: string
+  user_id?: string | null
   sort_order: number; is_active: boolean; created_at?: string
 }
 
-const EMPTY_MEMBER = { name: '', role_title: '', bio: '', photo_base64: '' as string | '', email: '', website: '', linkedin: '', github: '', x_url: '', instagram: '', sort_order: 0, is_active: true }
+const EMPTY_MEMBER = { name: '', role_title: '', bio: '', photo_base64: '' as string | '', email: '', website: '', linkedin: '', github: '', x_url: '', instagram: '', user_id: '' as string | null, sort_order: 0, is_active: true }
 
 export function TeamAdmin() {
   const { t } = useI18n()
+  const { settings } = useApp()
+  const brandLogo = useBrandLogo()
   const [items, setItems] = useState<TeamMemberRow[] | null>(null)
+  const [usersLite, setUsersLite] = useState<{ id: string; full_name: string; email: string; role: string }[]>([])
   const [edit, setEdit] = useState<typeof EMPTY_MEMBER & { id?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [dlg, setDlg] = useState(false)
+  // v2.150 (BP): crachás dos MEMBROS — diálogo + descarga por membro + faixa
+  // do modelo (movidos da página de Utilizadores, que fica só com contas)
+  const [badges, setBadges] = useState(false)
+  const [badgeBusy, setBadgeBusy] = useState<string | null>(null)
+  const [idDesignBusy, setIdDesignBusy] = useState(false)
+  const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
+  const activeIdDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
 
   const load = useCallback(() => {
     api.data<TeamMemberRow[]>({ op: 'select', table: 'team_members', order: { col: 'sort_order', ascending: true }, limit: 100 })
       .then((r) => setItems(r.data || [])).catch(() => setItems([]))
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    api.view<{ id: string; full_name: string; email: string; role: string }[]>('users_lite')
+      .then((r) => setUsersLite(r.data || [])).catch(() => setUsersLite([]))
+  }, [])
+
+  // v2.148 (BK): gravar o modelo de crachá escolhido (na hora — a escolha fica
+  // na PÁGINA DE GESTÃO dos membros, agora a Equipa)
+  const pickIdcardDesign = async (d: IdcardDesign) => {
+    setIdDesignBusy(true)
+    try {
+      await api.data({ op: 'upsert', table: 'site_settings', payload: { key: 'idcard_design', value: d } })
+      useApp.setState((st) => ({ settings: { ...st.settings, idcard_design: d } }))
+      toast.success(`${t('set.id_' + d)} — ${t('set.inUse')}`)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setIdDesignBusy(false) }
+  }
 
   const save = async () => {
     if (!edit || !edit.name.trim()) return toast.error(t('c.error'))
@@ -4582,6 +4579,7 @@ export function TeamAdmin() {
         email: edit.email.trim(), website: edit.website.trim(),
         linkedin: edit.linkedin.trim(), github: edit.github.trim(),
         x_url: edit.x_url.trim(), instagram: edit.instagram.trim(),
+        user_id: edit.user_id || null,
         sort_order: Math.max(0, Math.round(Number(edit.sort_order) || 0)), is_active: edit.is_active,
       }
       if (edit.id) await api.data({ op: 'update', table: 'team_members', filters: [{ op: 'eq', col: 'id', val: edit.id }], payload })
@@ -4597,45 +4595,134 @@ export function TeamAdmin() {
 
   if (!items) return <Loading />
   const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || '?'
+  const activeMembers = items.filter((m) => m.is_active)
+  const accountEmailOf = (uid: string | null | undefined) => usersLite.find((u) => u.id === uid)?.email || ''
+  // v2.150 (BO/BJ): marca da PLATAFORMA (nome + logótipo real do upload) —
+  // a mesma que os crachás da página de Utilizadores sempre usaram
+  const platformInst = (): BadgeInstitution => ({
+    id: 'platform',
+    name: String(settings.site_name || 'Carsai LMS'),
+    logo_base64: brandLogo,
+    website: 'carsailms.vercel.app',
+    contact_email: String(settings.contact_email || ''),
+  })
+  // v2.150 (BP): membro da equipa → dados do crachá. Função «admin» (violeta,
+  // «Equipa do projecto») + CARGO específico (role_title) na pílula; e-mail do
+  // membro, com recurso ao da conta associada; «Membro desde» = adesão à equipa.
+  const teamToBadgeMember = (m: TeamMemberRow): BadgeMember => ({
+    id: m.id, full_name: m.name, email: m.email || accountEmailOf(m.user_id),
+    member_role: 'admin', cargo: m.role_title || null, cohort: null,
+    avatar_base64: m.photo_base64 || null, joined_at: m.created_at || null,
+  })
+  const downloadBadge = async (m: TeamMemberRow) => {
+    const inst = platformInst()
+    const bm = teamToBadgeMember(m)
+    setBadgeBusy(m.id)
+    try {
+      await downloadBadgePdfOne({ m: bm, c: memberCardCtx(bm, inst, t), institution: inst, design: idcardDesignOf(String(settings?.idcard_design ?? '')), t })
+      toast.success(t('orgAcc.badgeDownloadOk'))
+    } catch { toast.error(t('c.error')) } finally { setBadgeBusy(null) }
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-team">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{t('team.adminTitle')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('team.adminSub')}</p>
         </div>
-        <Button onClick={() => { setEdit({ ...EMPTY_MEMBER }); setDlg(true) }} data-testid="team-new">
-          <Plus className="w-4 h-4 mr-1.5" /> {t('team.new')}
-        </Button>
+        {/* v2.150 (BN): botões EMPILHADOS — um abaixo do outro, nunca em linha */}
+        <div className="flex flex-col items-stretch sm:items-end gap-2">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={activeMembers.length === 0} data-testid="team-badges-open">
+            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
+          </Button>
+          <Button size="sm" className="w-full sm:w-auto" onClick={() => { setEdit({ ...EMPTY_MEMBER }); setDlg(true) }} data-testid="team-new">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('team.new')}
+          </Button>
+        </div>
       </div>
+      {/* v2.150 (BP): MODELO DOS CRACHÁS — escolha directa NA PÁGINA DA EQUIPA
+          (movido da página de Utilizadores, que fica só com CONTAS por cargo);
+          grava na plataforma na hora + prévia «em grande» por modelo */}
+      <Card className="py-0" data-testid="team-idcard-designs"><CardContent className="p-4">
+        <div className="space-y-2">
+          <div>
+            <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('set.idcardHint')}</p>
+          </div>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setBadges(true)} disabled={activeMembers.length === 0} data-testid="team-badges-open-strip">
+            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
+          </Button>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-3">
+          {IDCARD_DESIGNS.map((d) => {
+            const active = d === activeIdDesign
+            return (
+              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`team-idcard-design-${d}`}
+                style={active ? { borderColor: '#0EA5E9', boxShadow: '0 0 0 2px rgba(14,165,233,0.3)', background: 'rgba(14,165,233,0.05)' } : undefined}>
+                <button type="button" disabled={idDesignBusy} onClick={() => void pickIdcardDesign(d)} className="w-full">
+                  <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
+                  <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-sky-600' : 'text-muted-foreground'}`}>{t(`set.id_${d}`)}</p>
+                  {active && <p className="text-[9px] text-sky-500 font-medium">{t('set.inUse')}</p>}
+                </button>
+                <button type="button" aria-label={t('set.preview')} title={t('set.preview')}
+                  className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-sky-600"
+                  onClick={() => setIdPreview(d)} data-testid={`team-idcard-design-preview-${d}`}>
+                  <Eye className="w-3.5 h-3.5" />
+                </button>
+                <IdcardDesignPreviewDialog design={idPreview} open={idPreview === d} onOpenChange={(o) => { if (!o) setIdPreview(null) }} />
+              </div>
+            )
+          })}
+        </div>
+      </CardContent></Card>
       {items.length === 0 ? <Empty icon={Users} title={t('team.empty')} /> : (
         <div className="space-y-3">
-          {items.map((m) => (
-            <Card key={m.id} className="py-0"><CardContent className="p-4 flex items-start gap-3">
-              {m.photo_base64
-                ? <img src={m.photo_base64} alt={m.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
-                : <span className="w-12 h-12 rounded-full bg-orange-500/15 text-orange-600 font-bold text-sm flex items-center justify-center shrink-0">{initials(m.name)}</span>}
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-sm">{m.name} {!m.is_active && <Badge variant="secondary" className="ml-1 text-[10px]">{t('s.inactive')}</Badge>}</p>
-                <p className="text-xs text-orange-600 font-medium">{m.role_title || '—'}</p>
-                {m.bio && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{m.bio}</p>}
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
-                  {m.email && <span>{m.email}</span>}
-                  {m.website && <span className="truncate max-w-40">{m.website}</span>}
-                  {m.linkedin && <span>LinkedIn</span>}
-                  {m.github && <span>GitHub</span>}
-                  {m.x_url && <span>X</span>}
-                  {m.instagram && <span>Instagram</span>}
+          {items.map((m) => {
+            const acct = usersLite.find((u) => u.id === m.user_id)
+            return (
+              <Card key={m.id} className="py-0"><CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  {m.photo_base64
+                    ? <img src={m.photo_base64} alt={m.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
+                    : <span className="w-12 h-12 rounded-full bg-orange-500/15 text-orange-600 font-bold text-sm flex items-center justify-center shrink-0">{initials(m.name)}</span>}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-sm">{m.name} {!m.is_active && <Badge variant="secondary" className="ml-1 text-[10px]">{t('s.inactive')}</Badge>}</p>
+                    <p className="text-xs text-orange-600 font-medium">{m.role_title || '—'}</p>
+                    {m.bio && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{m.bio}</p>}
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] text-muted-foreground">
+                      {m.email && <span>{m.email}</span>}
+                      {acct && <span className="truncate max-w-48">↔ {acct.full_name || acct.email}</span>}
+                      {m.website && <span className="truncate max-w-40">{m.website}</span>}
+                      {m.linkedin && <span>LinkedIn</span>}
+                      {m.github && <span>GitHub</span>}
+                      {m.x_url && <span>X</span>}
+                      {m.instagram && <span>Instagram</span>}
+                    </div>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button size="icon" variant="ghost" onClick={() => { setEdit({ id: m.id, name: m.name, role_title: m.role_title, bio: m.bio, photo_base64: m.photo_base64 || '', email: m.email, website: m.website, linkedin: m.linkedin, github: m.github, x_url: m.x_url, instagram: m.instagram, user_id: m.user_id || null, sort_order: m.sort_order, is_active: m.is_active }); setDlg(true) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
+                    <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(m)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                  </div>
                 </div>
-              </div>
-              <div className="flex gap-1 shrink-0">
-                <Button size="icon" variant="ghost" onClick={() => { setEdit({ id: m.id, name: m.name, role_title: m.role_title, bio: m.bio, photo_base64: m.photo_base64 || '', email: m.email, website: m.website, linkedin: m.linkedin, github: m.github, x_url: m.x_url, instagram: m.instagram, sort_order: m.sort_order, is_active: m.is_active }); setDlg(true) }} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
-                <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(m)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
-              </div>
-            </CardContent></Card>
-          ))}
+                {/* v2.150 (BP): crachá DO MEMBRO na própria ficha — botão de
+                    largura total ABAIXO do conteúdo (empilhado, nunca em linha) */}
+                <Button variant="outline" size="sm" className="w-full mt-3" disabled={!m.is_active || badgeBusy === m.id}
+                  onClick={() => void downloadBadge(m)} data-testid={`team-badge-dl-${m.id}`}>
+                  {badgeBusy === m.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <IdCard className="w-4 h-4 mr-1.5" />}
+                  {t('orgAcc.badgeDownload')} · {m.name.split(' ')[0]}
+                </Button>
+              </CardContent></Card>
+            )
+          })}
         </div>
       )}
+      {/* v2.150 (BP): diálogo dos crachás com a marca da PLATAFORMA — só os
+          MEMBROS ACTIVOS da equipa (a página de Utilizadores segue contas);
+          persist grava o modelo escolhido na plataforma */}
+      <MemberIdCardsDialog open={badges} onOpenChange={setBadges} persist
+        institution={platformInst()}
+        members={activeMembers.map(teamToBadgeMember)} />
       <Dialog open={dlg} onOpenChange={setDlg}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{edit?.id ? t('team.edit') : t('team.new')}</DialogTitle></DialogHeader>
@@ -4648,6 +4735,22 @@ export function TeamAdmin() {
               <div>
                 <Label>{t('team.roleTitle')}</Label>
                 <Input value={edit.role_title} onChange={(e) => setEdit({ ...edit, role_title: e.target.value })} className="mt-1.5" placeholder={t('team.rolePh')} data-testid="team-role" />
+              </div>
+              {/* v2.150 (BP): CONTA ASSOCIADA ao membro (como os parceiros) —
+                  o crachá usa o e-mail da conta quando o membro não tem e a
+                  página Sobre liga ao perfil público da conta */}
+              <div>
+                <Label>{t('pt.linkedUser')}</Label>
+                <Select value={edit.user_id || '__none__'} onValueChange={(v) => setEdit({ ...edit, user_id: v === '__none__' ? null : v })}>
+                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    <SelectItem value="__none__">{t('pt.noLinkedUser')}</SelectItem>
+                    {(usersLite || []).map((u) => (
+                      <SelectItem key={u.id} value={u.id}>{u.full_name} ({u.email}) · {u.role}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground mt-1">{t('team.accountHint')}</p>
               </div>
               <div>
                 <Label>{t('team.bio')}</Label>

@@ -3635,6 +3635,9 @@ $v268$;
 -- Cargo, bio e redes sociais de cada membro; leitura pública (linhas activas
 -- pela política abaixo — a ordenação is_active/sort_order é feita no cliente),
 -- escrita só admin. Redes em colunas próprias (URL completo ou @handle).
+-- v2.150 (BP): user_id — CONTA ASSOCIADA ao membro (como os parceiros): o
+-- crachá do membro da equipa usa o e-mail da conta quando o membro não tem
+-- e a página Sobre liga ao perfil público /u/<username>.
 create table if not exists team_members (
   id uuid primary key default uuid_generate_v4(),
   name text not null default '',
@@ -3647,6 +3650,7 @@ create table if not exists team_members (
   github text not null default '',
   x_url text not null default '',
   instagram text not null default '',
+  user_id uuid,
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -3793,3 +3797,11 @@ alter table courses add column if not exists drip_days integer not null default 
 do $$ begin
   alter table courses add constraint courses_drip_days_check check (drip_days between 0 and 365);
 exception when duplicate_object then null; end $$;
+
+-- ─── v2.150.0 (lote BP): CONTA ASSOCIADA AO MEMBRO DA EQUIPA ───────────────
+-- team_members.user_id — a conta (perfil) ligada ao membro do projecto, como
+-- os parceiros já fazem (partners.user_id). O crachá do membro usa o e-mail
+-- da conta quando o membro não tem, a associação avisa a conta (sino + e-mail)
+-- e a página Sobre liga ao perfil público /u/<username>. Sem FK deliberada
+-- (perfis podem ser removidos sem partir a equipa — o parcee fica null).
+alter table team_members add column if not exists user_id uuid;

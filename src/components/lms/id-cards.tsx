@@ -41,6 +41,11 @@ export interface BadgeMember {
   cohort?: string | null
   avatar_base64?: string | null
   joined_at?: string | null
+  // v2.150 (BP): CARGO ESPECÍFICO do membro do projecto (team_members.role_title)
+  // — quando existe, a pílula do crachá mostra o cargo real (ex. «Coordenador
+  // Pedagógico») em vez do rótulo genérico da função («Equipa do projecto»);
+  // o TOM violeta mantém-se (a função continua identificada pela cor).
+  cargo?: string | null
 }
 
 export interface BadgeInstitution {
@@ -78,12 +83,15 @@ export function memberRoleLabel(role: string | null | undefined, t: (k: string) 
   return t('orgAcc.roleStudent')
 }
 
-/** Contexto do cartão de um membro (data/validade/número/função). */
+/** Contexto do cartão de um membro (data/validade/número/função).
+ *  v2.150 (BP): o membro do projecto com CARGO específico (role_title) vê o
+ *  cargo real na pílula — «Coordenador Pedagógico» — em vez do rótulo
+ *  genérico «Equipa do projecto»; sem cargo, tudo fica como estava. */
 export function memberCardCtx(m: BadgeMember, inst: BadgeInstitution, t: (k: string) => string): CardCtx {
   const year = new Date().getFullYear()
   return {
     inst,
-    role: memberRoleLabel(m.member_role, t),
+    role: (m.cargo && m.cargo.trim()) || memberRoleLabel(m.member_role, t),
     dateStr: m.joined_at ? fmtDate(m.joined_at) : `${year}`,
     validStr: `${String(m.joined_at ? new Date(m.joined_at).getFullYear() : year) + 1}`,
     no: badgeNumber(m.id),

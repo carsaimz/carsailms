@@ -178,6 +178,24 @@ async function main() {
     check(sd.includes('(MEMBRO DESDE)') && !sd.includes('(TURMA)'), `BM: ${design} — formador com «MEMBRO DESDE», sem «TURMA»`)
   }
 
+  // ── v2.150 (BP): CARGO ESPECÍFICO do membro do projecto na pílula ──
+  // o crachá da EQUIPA mostra o cargo real (team_members.role_title) em vez
+  // do rótulo genérico; o tom violeta da função mantém-se
+  const urlCargo = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst' },
+    members: [
+      { ...mkMembers(1)[0], name: 'Equipa Com Cargo', role: 'Coordenadora Pedagógica', roleKey: 'admin', cohort: '' },
+      { ...mkMembers(1)[0], name: 'Equipa Sem Cargo', role: 'Equipa do projecto', roleKey: 'admin', cohort: '' },
+    ],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  const sc = decode(urlCargo).toString('latin1')
+  check(sc.includes('COORDENADORA'), 'BP: cargo específico do membro da equipa na pílula')
+  check(sc.includes('EQUIPA DO PROJECTO'), 'BP: sem cargo → rótulo genérico «Equipa do projecto» mantém-se')
+  check(sc.includes('0.486 0.227 0.929 rg'), 'BP: tom violeta da função mantém-se com cargo específico')
+
   console.log(`\n${n - fails}/${n} checks OK`)
   if (fails) process.exit(1)
 }

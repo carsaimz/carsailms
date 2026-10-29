@@ -7,7 +7,7 @@ import {
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
-  Code2, Palette, Briefcase, Monitor, Terminal,
+  Code2, Palette, Briefcase, Monitor, Terminal, UserRound,
 } from 'lucide-react'
 // v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do produto)
 import { Reveal, FloatIcon } from '@/components/lms/reveal'
@@ -1333,20 +1333,36 @@ export function PostDetailPage({ id }: { id: string }) {
 // Sobre / Contacto / Termos / Privacidade / Virar formador
 // ─────────────────────────────────────────────────────────────
 // ─── v2.68 (W-2): Equipa do projecto (secção pública na página Sobre) ──
+// v2.150 (BP): a conta ASSOCIADA ao membro liga ao perfil público — o cartão
+// ganha o atalho /u/<username> junto das redes sociais
 interface TeamMember {
   id: string; name: string; role_title: string; bio: string
   photo_base64?: string | null; email: string; website: string
   linkedin: string; github: string; x_url: string; instagram: string
+  user_id?: string | null
   sort_order: number; is_active: boolean
 }
 
 export function TeamSection() {
   const { t } = useI18n()
+  const { navigate } = useApp()
   const [team, setTeam] = useState<TeamMember[] | null>(null)
+  const [usernames, setUsernames] = useState<Record<string, string>>({})
   useEffect(() => {
     api.data<TeamMember[]>({ op: 'select', table: 'team_members', order: { col: 'sort_order', ascending: true }, limit: 50 })
       .then((r) => setTeam((r.data || []).filter((x) => x.is_active))).catch(() => setTeam([]))
   }, [])
+  // v2.150 (BP): usernames das contas associadas (perfis públicos) — best-effort
+  useEffect(() => {
+    const ids = (team || []).map((m) => String(m.user_id || '')).filter(Boolean)
+    if (!ids.length) return
+    api.data<{ id: string; username?: string | null }[]>({ op: 'select', table: 'profiles', filters: [{ op: 'in', col: 'id', val: ids }] })
+      .then((r) => {
+        const map: Record<string, string> = {}
+        for (const p of r.data || []) { if (p.username) map[p.id] = p.username }
+        setUsernames(map)
+      }).catch(() => undefined)
+  }, [team])
   if (team === null) {
     return <div className="mt-12 flex justify-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
   }
@@ -1378,6 +1394,14 @@ export function TeamSection() {
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5 mt-3">
+              {/* v2.150 (BP): perfil público da conta associada — abre /u/<username> */}
+              {m.user_id && usernames[String(m.user_id)] && (
+                <button type="button" onClick={() => navigate(`/u/${usernames[String(m.user_id)]}`)}
+                  aria-label={`${t('mc.qrTitle')} · ${m.name}`} title={`${t('mc.qrTitle')} · ${m.name}`}
+                  className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:bg-orange-500/15 hover:text-orange-600 transition-colors">
+                  <UserRound className="w-3.5 h-3.5" />
+                </button>
+              )}
               {social(m).map(({ href, Icon: I, label }, i) => (
                 <a key={i} href={href} target="_blank" rel="noreferrer" aria-label={`${label} · ${m.name}`} title={label}
                   className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:bg-orange-500/15 hover:text-orange-600 transition-colors">

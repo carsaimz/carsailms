@@ -24,6 +24,8 @@ const SAMPLE_INST: BadgeInstitution = { id: 'preview', name: 'Carsai LMS', websi
 // cor (estudante azul, formador teal, equipa do projecto violeta).
 // v2.149 (BM): a AMOSTRA também mostra a diferença de CONTEÚDO — o estudante
 // tem turma (linha «Turma»), os demais cargos têm «Membro desde» no lugar
+// v2.150 (BP): a equipa do projecto mostra um CARGO ESPECÍFICO de amostra
+// («Coordenadora Pedagógica») — como os crachás reais da Equipa passam a fazer
 const SAMPLE_MEMBER_BASE: BadgeMember = {
   id: 'preview000preview', full_name: 'Ana Paula Macuácua', email: 'ana@exemplo.co.mz',
   member_role: 'student', cohort: '',
@@ -52,7 +54,9 @@ export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
   const roleLabel = PREVIEW_ROLES.find((r) => r.roleKey === roleKey)?.key || 'r.student'
   const ctx: CardCtx = {
     inst,
-    role: t(roleLabel),
+    // v2.150 (BP): com a função «Equipa do projecto» a amostra mostra o
+    // cargo específico (set.previewCargo) — é o que os crachás reais fazem
+    role: roleKey === 'admin' ? t('set.previewCargo') : t(roleLabel),
     dateStr: `01/09/${year}`,
     validStr: `${year + 1}`,
     no: 'MZ-000-0001',
