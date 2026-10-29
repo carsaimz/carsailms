@@ -88,6 +88,7 @@ export function IdcardCard({ design, m, c, t }: { design: IdcardDesign; m: Badge
       {design === 'teal' && <CardTeal m={m} c={c} />}
       {design === 'grafite' && <CardGrafite m={m} c={c} />}
       {design === 'noturno' && <CardNoturno m={m} c={c} t={t} />}
+      {design === 'coral' && <CardCoral m={m} c={c} />}
     </>
   )
 }
@@ -280,6 +281,22 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
   )
 }
 
+// ─── modelo «coral» — editorial, coral + azul-petróleo, leitura rápida ──
+function CardCoral({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  const CORAL = '#FB7185', PETROL = '#0F4C5C'
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: `1px solid ${CORAL}55` }}>
+      <div className="relative px-4 pt-4 pb-8" style={{ background: PETROL }}>
+        <div className="flex items-start justify-between gap-2"><div><p className="text-white text-[11px] font-extrabold tracking-wide truncate">{c.inst.name}</p><p className="text-cyan-100/70 text-[8px] uppercase tracking-[0.18em]">member identity</p></div><div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-black" style={{ background: CORAL }}>C</div></div>
+      </div>
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 64 }}><Photo m={m} size={88} ring={CORAL} /></div>
+      <div className="absolute top-[172px] left-5 right-5"><p className="font-extrabold text-[15px] leading-tight text-slate-900 line-clamp-2">{m.full_name}</p><p className="text-[10.5px] font-bold uppercase tracking-wider mt-1" style={{ color: PETROL }}>{c.role}</p></div>
+      <div className="absolute top-[240px] left-5 right-5 space-y-2 text-[10px]">{[['N.º', c.no], ['Turma', m.cohort || '—'], ['Emitido', c.dateStr], ['Validade', c.validStr]].map(([k,v]) => <p key={k} className="flex justify-between gap-2 border-b border-slate-100 pb-1"><span className="text-slate-400 uppercase text-[8px] font-semibold tracking-wide">{k}</span><span className="text-slate-700 font-semibold truncate max-w-40" dir="auto">{v}</span></p>)}</div>
+      <div className="absolute bottom-0 left-0 right-0 h-9 px-4 flex items-center justify-between" style={{ background: CORAL }}><span className="text-white text-[9px] font-bold truncate">{c.inst.name}</span><span className="text-rose-100 text-[8px]" dir="ltr">Carsai LMS</span></div>
+    </div>
+  )
+}
+
 /** Diálogo dos crachás — grelha imprimível dos membros activos.
  *  v2.145 (BE): seletor de modelo + DESCARREGAR PDF; `persist` grava a
  *  escolha na plataforma (contexto admin) — por omissão é só local. */
@@ -349,6 +366,19 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
     } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
   }
 
+  const downloadOne = async (m: BadgeMember, ctx: CardCtx) => {
+    setPdfBusy(true)
+    try {
+      const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
+      const { downloadAttachment } = await import('@/lib/download-file')
+      const photo = await memberPhotoJpeg(m.avatar_base64).catch(() => null)
+      const logo = await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
+      const url = await buildIdcardsPdfUrl({ design: active, institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo }, members: [{ name: m.full_name, role: ctx.role, no: ctx.no, cohort: m.cohort || '', email: m.email || '', dateStr: ctx.dateStr, validStr: ctx.validStr, photoJpeg: photo, initials: initialsOf(m.full_name) }], labels: { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') }, generatedStr: fmtDate(new Date().toISOString()) })
+      await downloadAttachment(`cracha-${m.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
+      toast.success(t('orgAcc.badgeDownloadOk'))
+    } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
+  }
+
   const print = () => {
     setPrinting(true)
     document.documentElement.classList.add('print-idcards')
@@ -372,7 +402,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
         {/* v2.145 (BE): seletor de modelo — miniaturas reais; admin grava na plataforma */}
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-muted-foreground">{t('orgAcc.badgesPick')}{persist ? ` — ${t('orgAcc.badgesPickHint')}` : ''}</p>
-          <div className="grid grid-cols-4 gap-2" data-testid="org-badges-designs">
+          <div className="grid grid-cols-5 gap-2" data-testid="org-badges-designs">
             {IDCARD_DESIGNS.map((d) => {
               const isActive = d === active
               return (
@@ -402,8 +432,9 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
         ) : (
           <div className="idcards-print flex flex-wrap gap-4 justify-center py-2">
             {cards.map(({ m, ctx }) => (
-              <div key={m.id} className="idcard shadow-lg rounded-[14px]" data-testid={`org-badge-${m.id}`}>
-                <IdcardCard design={active} m={m} c={ctx} t={t} />
+              <div key={m.id} className="flex flex-col items-center gap-1.5" data-testid={`org-badge-${m.id}`}>
+                <div className="idcard shadow-lg rounded-[14px]"><IdcardCard design={active} m={m} c={ctx} t={t} /></div>
+                <Button size="sm" variant="ghost" className="text-xs" onClick={() => void downloadOne(m, ctx)} disabled={pdfBusy} data-testid={`org-badge-download-${m.id}`}><Download className="w-3.5 h-3.5 mr-1" />{t('orgAcc.badgeDownload')}</Button>
               </div>
             ))}
           </div>

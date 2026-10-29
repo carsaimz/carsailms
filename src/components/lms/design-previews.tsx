@@ -109,6 +109,19 @@ export function IdcardDesignThumb({ design }: { design: IdcardDesign }) {
           <div className="absolute top-[56px] left-0 right-0"><div className="mx-auto w-6 h-1 rounded bg-orange-900/70" /></div>
         </div>
       )
+    case 'coral':
+      return (
+        <div className={base} style={{ width: 64, height: 92, border: '1px solid #FED7AA' }} aria-hidden>
+          <div className="absolute top-0 left-0 right-0 h-8" style={{ background: '#0F4C5C' }} />
+          <div className="absolute top-2 left-2 w-5 h-5 rounded-md" style={{ background: '#FB7185' }} />
+          <div className="absolute top-2 right-2 w-6 h-1 rounded bg-white/70" />
+          <div className="absolute top-2 right-2 mt-2 w-4 h-1 rounded bg-white/40" />
+          <div className="absolute top-11 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-orange-50 border-2" style={{ borderColor: '#FB7185' }} />
+          <div className="absolute top-[55px] left-0 right-0 text-center"><div className="mx-auto w-10 h-1 rounded" style={{ background: '#0F4C5C' }} /></div>
+          <div className="absolute top-[63px] left-0 right-0 text-center"><div className="mx-auto w-6 h-1 rounded" style={{ background: '#FB7185' }} /></div>
+          <div className="absolute bottom-0 left-0 right-0 h-3.5" style={{ background: '#FB7185' }} />
+        </div>
+      )
     default: // azul
       return (
         <div className={base} style={{ width: 64, height: 92, border: '1px solid #E2E8F0' }} aria-hidden>

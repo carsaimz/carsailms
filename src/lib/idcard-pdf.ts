@@ -256,8 +256,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       }
 
       // base do cartão
-      rectPx(0, 0, 300, 426, D === 'noturno' ? C.night : D === 'grafite' ? C.white : C.white)
-      strokeRect(x0, y0, CW, CH, D === 'azul' ? C.slate200 : D === 'teal' ? C.tealBg : D === 'grafite' ? C.zinc400 : hex('#292524'), 1)
+      rectPx(0, 0, 300, 426, D === 'noturno' ? C.night : D === 'grafite' || D === 'coral' ? C.white : C.white)
+      strokeRect(x0, y0, CW, CH, D === 'azul' ? C.slate200 : D === 'teal' ? C.tealBg : D === 'grafite' ? C.zinc400 : D === 'coral' ? hex('#FED7AA') : hex('#292524'), 1)
 
       if (D === 'azul') {
         // ondas do cabeçalho (96px): a #2563EB, b #60A5FA @0.55 pré-misturado
@@ -340,6 +340,22 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // ondas laranja na base (64px): ORG@0.9 pré-misturado sobre branco + faixa escura
         wave(0, 426 - 64, 300, 64, blend(C.white, C.orange, 0.9), C.zinc800, true)
         tx(150, 426 - 16, 8.5, 'F2', fit(siteShort, 260 * SX, 8.5 * SX), C.zinc400)
+      }
+
+      if (D === 'coral') {
+        const PETROL = hex('#0F4C5C'), CORAL = hex('#FB7185'), PALE = hex('#FFF1F2')
+        rectPx(0, 0, 300, 82, PETROL)
+        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SY)
+        else { rectPx(16, 16, 32, 32, CORAL); tx(32, 24, 13, 'F2', 'C', C.white, true) }
+        tx(56, 18, 11, 'F2', fit(input.institution.name, 210 * SX, 11 * SX, true), C.white, true)
+        tx(56, 34, 8, 'F1', 'MEMBER IDENTITY', blend(PETROL, C.white, 0.8))
+        circlePx(150, 108, 46, CORAL); photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 43 * SX);
+        if (!ph) initialsAt(150, 102, 32)
+        tx(20, 170, 15, 'F2', fit(m.name, 260 * SX, 15 * SX, true), C.slate900, true)
+        tx(20, 192, 10.5, 'F2', fit(m.role.toUpperCase(), 260 * SX, 10.5 * SX), PETROL)
+        const rows: [string, string][] = [[input.labels.no, m.no], [input.labels.cohort, m.cohort || '—'], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]]
+        rows.forEach(([k,v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
+        rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
       }
 
       if (D === 'noturno') {
