@@ -17,6 +17,11 @@
 
 ## ✅ Completed
 
+### v2.152.0 — 2026-10-30 (Lote BS–BT)
+- [x] **The noturno BACK ships in the badge PDF** — in card layout the noturno download now comes with 2 pages per member (front + back), mirroring the HTML back face: orange header band, «Issued»/«Member since» + date, member number, the three numbered usage notes (manual wrapping via `wrapTxt`) and the contact footer; the A4 sheet stays front-only and the other templates keep 1 page
+- [x] **Pick WHO goes on the badge sheet** — the badge dialog gains member selection for the A4 sheet and print: a checkbox per card, a live «N / M · selected» counter and stacked «Select all» / «Clear» buttons; all selected by default, the sheet PDF and the print job carry ONLY the picked members (unselected cards fade and `print-hide` keeps them off the paper; the checkbox itself never prints)
+- [x] **Footer waves removed** — the public footer's decorative top waves (page-colour cut-out + animated orange layer) are gone per the product's request; the footer starts flat and the orphaned `carsai-wave-x` keyframes left the CSS
+
 ### v2.151.0 — 2026-10-30 (Lote BR)
 - [x] **The single-badge download IS the badge** — new `layout: 'card'` in the badge PDF generator: the page is the card itself (54×85 mm) with no sheet header, no generation date and no page number — «just the badge»; the A4 3×3 grid remains for the printable Team sheet
 - [x] **A logo on every template** — azul (was a decorative pill), coral (was a hardcoded «C» box) and quartz (was text-only) now draw the brand logo in HTML and PDF; badge logos switched to object-contain (no more cropping of wide logos)
@@ -878,8 +883,6 @@
 - [x] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
 ### 🧭 Future queue (unscheduled — no date commitment)
-- Badge card download with the noturno BACK (2 pages: front + back) for templates that have one
-- A4 badge sheet: pick WHICH members go on the sheet (checkbox selection) before printing/downloading
 - AI auto-captions for direct videos — needs a transcription provider
 - iOS app (Cordova) — once an Apple Developer account exists
 

@@ -14,6 +14,10 @@
 //     valor era incompreensível — «20261»); o verso do noturno mostra a data
 //     de emissão/«membro desde» no lugar. TODOS os modelos desenham o
 //     logótipo (azul, coral e quartz não desenhavam).
+// v2.152.0 (BS+BT): o VERSO do noturno entra na descarga card (PDF de 2
+//     páginas, frente+verso — o HTML já o desenhava) e a folha A4 do diálogo
+//     ganha SELECÇÃO DE MEMBROS (quadrados de escolha por cartão, todos/nenhum,
+//     contagem) — o PDF e a impressão respeitam a escolha.
 // v2.148.0 (BL): IDENTIDADE POR FUNÇÃO — o crachá DIFERE conforme a função:
 //     pílula do cargo com tom próprio (estudante azul, formador teal,
 //     direcção âmbar, equipa do projecto violeta) — as MESMAS cores no PDF;
@@ -24,7 +28,7 @@
 //     pills (blue/teal/amber/violet), translated labels and cohort only when
 //     the member actually has one.
 import { useEffect, useMemo, useState } from 'react'
-import { Printer, IdCard, Loader2, Download } from 'lucide-react'
+import { Printer, IdCard, Loader2, Download, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
@@ -106,7 +110,8 @@ export function memberCardCtx(m: BadgeMember, inst: BadgeInstitution, t: (k: str
 
 /** Rótulos traduzidos do PDF (o chamador só passa t()). */
 export function badgePdfLabels(t: (k: string) => string) {
-  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), since: t('orgAcc.bSince'), contact: t('orgAcc.bContact'), member: t('orgAcc.bMember') }
+  // v2.152 (BS): + notas do VERSO do noturno (entram na descarga card)
+  return { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), since: t('orgAcc.bSince'), contact: t('orgAcc.bContact'), member: t('orgAcc.bMember'), back1: t('orgAcc.badgeBack1'), back2: t('orgAcc.badgeBack2'), back3: t('orgAcc.badgeBack3') }
 }
 
 /** v2.149 (BM): LINHAS DE DADOS POR CARGO — a «Turma» só existe no crachá do
@@ -534,6 +539,20 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
     m,
     ctx: memberCardCtx(m, institution, t),
   })), [members, institution, t])
+  // v2.152 (BT): SELECÇÃO DE MEMBROS para a folha A4 — por omissão TODOS;
+  // a descarga da folha e a impressão levam SÓ os escolhidos (a descarga
+  // individual de cada cartão continua sempre disponível)
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    if (open) setSel(new Set(members.map((m) => m.id)))
+  }, [open, members])
+  const toggleSel = (id: string) => setSel((prev) => {
+    const nx = new Set(prev)
+    if (nx.has(id)) nx.delete(id)
+    else nx.add(id)
+    return nx
+  })
+  const selectedCards = cards.filter(({ m }) => sel.has(m.id))
 
   // v2.145 (BE): escolher o modelo — admin grava na plataforma (na hora)
   const pickDesign = async (d: IdcardDesign) => {
@@ -549,26 +568,27 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
   // v2.145 (BE): PDF REAL — A4 com grelha 3×3 dos cartões no modelo escolhido
   // v2.147: o logótipo entra COM transparência (logoAlphaImage — o JPEG
   // achatado desenhava caixa branca sobre cabeçalhos de cor)
+  // v2.152 (BT): leva SÓ os membros SELECCIONADOS (por omissão são todos)
   const downloadPdf = async () => {
     setPdfBusy(true)
     try {
       const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
       const { downloadAttachment } = await import('@/lib/download-file')
       const { logoAlphaImage } = await import('@/lib/logo-alpha')
-      const photos = await Promise.all(members.map((m) => memberPhotoJpeg(m.avatar_base64).catch(() => null)))
+      const photos = await Promise.all(selectedCards.map(({ m }) => memberPhotoJpeg(m.avatar_base64).catch(() => null)))
       const logoA = await logoAlphaImage(institution.logo_base64 || null).catch(() => null)
       const logo = logoA ? null : await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
       const url = await buildIdcardsPdfUrl({
         design: active,
         institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo, logoAlpha: logoA },
-        members: members.map((m, i) => ({
+        members: selectedCards.map(({ m, ctx }, i) => ({
           name: m.full_name,
-          role: cards[i].ctx.role,
+          role: ctx.role,
           roleKey: badgeRoleKey(m.member_role),
-          no: cards[i].ctx.no,
+          no: ctx.no,
           cohort: m.cohort || '',
           email: m.email || '',
-          dateStr: cards[i].ctx.dateStr,
+          dateStr: ctx.dateStr,
           photoJpeg: photos[i],
           initials: initialsOf(m.full_name),
         })),
@@ -627,13 +647,27 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
             })}
           </div>
         </div>
+        {/* v2.152 (BT): SELECÇÃO — a folha A4 e a impressão levam só os escolhidos;
+            botões EMPILHADOS (regra: botão abaixo do botão) */}
+        <div className="space-y-1.5" data-testid="org-badges-selection">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-muted-foreground">{t('orgAcc.badgesPick2')}</p>
+            <p className="text-xs tabular-nums text-muted-foreground shrink-0">{selectedCards.length} / {cards.length} · {t('orgAcc.badgesSelected')}</p>
+          </div>
+          <Button className="w-full" size="sm" variant="outline" onClick={() => setSel(new Set(members.map((m) => m.id)))} disabled={selectedCards.length === cards.length} data-testid="org-badges-sel-all">
+            {t('orgAcc.badgesSelAll')}
+          </Button>
+          <Button className="w-full" size="sm" variant="ghost" onClick={() => setSel(new Set())} disabled={selectedCards.length === 0} data-testid="org-badges-sel-none">
+            {t('orgAcc.badgesSelNone')}
+          </Button>
+        </div>
         {/* v2.149 (BN): botões EMPILHADOS (um abaixo do outro, nunca em linha) */}
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">{t('orgAcc.badgesSub')}</p>
-          <Button className="w-full" size="sm" variant="outline" onClick={() => void downloadPdf()} disabled={cards.length === 0 || pdfBusy} data-testid="org-badges-pdf">
+          <Button className="w-full" size="sm" variant="outline" onClick={() => void downloadPdf()} disabled={selectedCards.length === 0 || pdfBusy} data-testid="org-badges-pdf">
             {pdfBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPdf')}
           </Button>
-          <Button className="w-full" size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
+          <Button className="w-full" size="sm" onClick={print} disabled={selectedCards.length === 0 || printing} data-testid="org-badges-print">
             {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
           </Button>
         </div>
@@ -642,8 +676,18 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
         ) : (
           <div className="idcards-print flex flex-wrap gap-4 justify-center py-2">
             {cards.map(({ m, ctx }) => (
-              <div key={m.id} className="flex flex-col items-center gap-1.5" data-testid={`org-badge-${m.id}`}>
-                <div className="idcard shadow-lg rounded-[14px]"><IdcardCard design={active} m={m} c={ctx} t={t} /></div>
+              <div key={m.id} className={`flex flex-col items-center gap-1.5 ${sel.has(m.id) ? '' : 'print-hide opacity-40'}`} data-testid={`org-badge-${m.id}`}>
+                <div className="idcard shadow-lg rounded-[14px] relative">
+                  {/* v2.152 (BT): quadrado de escolha — entra/sai da folha A4;
+                      some na impressão (CSS .badge-select) */}
+                  <button type="button" onClick={() => toggleSel(m.id)} aria-pressed={sel.has(m.id)}
+                    aria-label={`${t('orgAcc.badgesPick2')} — ${m.full_name}`}
+                    className={`badge-select absolute top-1.5 left-1.5 z-10 w-6 h-6 rounded-md border flex items-center justify-center transition-colors ${sel.has(m.id) ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white/90 border-stone-300 text-transparent hover:text-stone-400'}`}
+                    data-testid={`org-badge-select-${m.id}`}>
+                    <Check className="w-4 h-4" />
+                  </button>
+                  <IdcardCard design={active} m={m} c={ctx} t={t} />
+                </div>
                 <Button size="sm" variant="ghost" className="text-xs" onClick={() => void downloadOne(m, ctx)} disabled={pdfBusy} data-testid={`org-badge-download-${m.id}`}><Download className="w-3.5 h-3.5 mr-1" />{t('orgAcc.badgeDownload')}</Button>
               </div>
             ))}

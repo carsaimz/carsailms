@@ -231,6 +231,51 @@ async function main() {
     check(sd.startsWith('%PDF-1.4') && sd.includes(`[0 0 ${CW.toFixed(2)} ${CH.toFixed(2)}]`), `BR: ${design} — card 54×85 mm válido`)
   }
 
+  // ── v2.152.0 (BS): VERSO DO NOTURNO na descarga card — o PDF sai com 2
+  // páginas (frente + verso), como o HTML já desenha; a folha A4 continua
+  // só-frente; os outros modelos continuam 1 página por membro ──
+  const LB = { ...L, back1: 'Cartao pessoal e intransmissivel', back2: 'Perda ou roubo comunicar a administracao', back3: 'Devolver no fim do curso' }
+  const urlBack = await buildIdcardsPdfUrl({
+    design: 'noturno',
+    layout: 'card',
+    institution: { name: 'Inst Verso', email: 'geral@exemplo.mz', website: 'exemplo.mz', logoJpeg: photo },
+    members: [{ ...mkMembers(1)[0], role: 'Estudante', roleKey: 'student', cohort: '' }],
+    labels: LB,
+  })
+  const sb = decode(urlBack).toString('latin1')
+  check(sb.includes('/Count 2'), 'BS: noturno card → 2 páginas (frente + verso)')
+  check([...sb.matchAll(new RegExp(`\\[0 0 ${CW.toFixed(2)} ${CH.toFixed(2)}\\]`, 'g'))].length === 2, 'BS: as 2 páginas têm o MediaBox do cartão')
+  check(sb.includes('(1. Cartao pessoal'), 'BS: nota 1 do verso presente')
+  check(sb.includes('(2. Perda ou roubo'), 'BS: nota 2 do verso presente')
+  check(sb.includes('(3. Devolver no fim'), 'BS: nota 3 do verso presente')
+  check(sb.includes('(EMITIDO)'), 'BS: verso mostra «EMITIDO» (estudante)')
+  check(!sb.includes('(VALIDADE)'), 'BS: verso sem «VALIDADE» (v2.151)')
+  check(sb.includes('(GERAL@EXEMPLO.MZ)') === false && sb.includes('geral@exemplo.mz'), 'BS: contacto no rodapé do verso')
+  // sem notas passadas → o verso não quebra (rótulos opcionais)
+  const urlBackNoNotes = await buildIdcardsPdfUrl({
+    design: 'noturno', layout: 'card', institution: { name: 'Inst' }, members: mkMembers(1), labels: L,
+  })
+  check(decode(urlBackNoNotes).toString('latin1').includes('/Count 2'), 'BS: verso existe mesmo sem notas (opcionais)')
+  // os outros modelos continuam 1 página por membro
+  const urlAzulCard = await buildIdcardsPdfUrl({ design: 'azul', layout: 'card', institution: { name: 'Inst' }, members: mkMembers(1), labels: LB })
+  check(decode(urlAzulCard).toString('latin1').includes('/Count 1'), 'BS: azul card continua 1 página (sem verso)')
+  // folha A4 do noturno continua só-frente
+  const urlSheetNt = await buildIdcardsPdfUrl({ design: 'noturno', institution: { name: 'Inst' }, members: mkMembers(5), labels: LB, generatedStr: '29/10/2026' })
+  check(decode(urlSheetNt).toString('latin1').includes('/Count 1'), 'BS: folha A4 do noturno continua só-frente (5 membros → /Count 1)')
+  // 2 membros noturno card → 4 páginas (frente+verso cada)
+  const urlBack2 = await buildIdcardsPdfUrl({ design: 'noturno', layout: 'card', institution: { name: 'Inst' }, members: mkMembers(2), labels: LB })
+  check(decode(urlBack2).toString('latin1').includes('/Count 4'), 'BS: 2 membros noturno card → 4 páginas (frente+verso ×2)')
+  // invariante anti-transbordo no verso: nenhum texto fora do cartão
+  let insideBack = true
+  for (const st of streamsOf(decode(urlBack))) {
+    for (const mt of st.matchAll(/1 0 0 1 ([\d.-]+) ([\d.-]+) Tm/g)) {
+      const y = parseFloat(mt[2])
+      if (y < -1 || y > CH + 1) insideBack = false
+    }
+  }
+  check(insideBack, 'BS: verso — nenhum texto fora da página do cartão')
+  writeFileSync('/tmp/badge-noturno-back.pdf', decode(urlBack))
+
   // ── v2.151.0 (BR): LOGÓTIPO EM TODOS os modelos — azul e quartz desenhavam
   // só no HTML; com foto=null e logo presente, o ÚNICO «Do» do conteúdo é o
   // logótipo (o XObject existia antes, mas nunca era desenhado nestes dois) ──

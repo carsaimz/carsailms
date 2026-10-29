@@ -313,6 +313,10 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
   html.print-idcards .idcards-print, html.print-idcards .idcards-print * { visibility: visible !important; }
   html.print-idcards .idcards-print { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
   html.print-idcards .idcard { width: 54mm !important; break-inside: avoid; page-break-inside: avoid; margin: 3mm !important; display: inline-block !important; box-shadow: none !important; }
+  /* v2.152 (BT): o quadrado de escolha NUNCA sai no papel; cartões fora da
+     selecção (print-hide) também não — a folha leva só os escolhidos */
+  html.print-idcards .idcards-print .badge-select { display: none !important; }
+  html.print-idcards .idcards-print .print-hide { display: none !important; }
   html.print-idcards .idcard .idcard-face { width: 54mm !important; height: 85mm !important; }
   html.print-idcards .idcard .idcard-face * { line-height: 1.25; }
   html.print-idcards { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1074,14 +1078,9 @@ html, body {
 
 /* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
 
-/* ─── v2.111: MANUTENÇÃO + fundo flutuante + onda do rodapé (regra: «floating
-   no fundo + wave no footer e mais») — só transform/opacity (GPU), SEM corte
-   por prefers-reduced-motion (v2.111: animações SEMPRE, decisão do produto) ─── */
-@keyframes carsai-wave-x {
-  from { transform: translateX(0); }
-  to { transform: translateX(-25%); }
-}
-.carsai-wave-x { animation: carsai-wave-x 18s linear infinite; will-change: transform; }
+/* ─── v2.111: MANUTENÇÃO + fundo flutuante (regra: «floating no fundo») —
+   só transform/opacity (GPU) — v2.152: a onda do rodapé saiu (pedido do
+   produto: «tire pequenas ondulações no footer»), o rodapé começou plano ─── */
 
 @keyframes carsai-rise {
   0% { transform: translateY(0) scale(1); opacity: 0; }

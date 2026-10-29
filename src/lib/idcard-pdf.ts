@@ -19,7 +19,8 @@
 // EN: badge PDF — A4 portrait 3×3 grid; v2.151 adds a «card» layout: ONE
 //     badge on a 54×85 mm page (no sheet header, no date, no page number —
 //     just the badge); logos switch to object-contain and every template now
-//     draws one (HTML and PDF alike).
+//     draws one (HTML and PDF alike); v2.152 ships the noturno BACK on card
+//     downloads (2 pages: front + back).
 import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, addJpegObject, addAlphaImageObject, drawImageOp, jpegDims, circlePath, type AlphaImage } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
 import type { IdcardDesign } from './idcard-designs.ts'
@@ -67,6 +68,8 @@ const C = {
   // v2.146 (BG): paleta dos modelos «vinho» e «quartz»
   wine: hex('#7F1D1D'), wineSoft: hex('#E7C9C9'), wineFaint: hex('#B98F8F'),
   gold: hex('#C9962E'), goldSoft: hex('#EDD9A3'),
+  // v2.152 (BS): tons do VERSO do noturno (zinc do Tailwind)
+  zinc700: hex('#3F3F46'), zinc500: hex('#71717A'), zinc300: hex('#D4D4D8'),
 }
 
 export interface BadgePdfMember {
@@ -94,7 +97,9 @@ export interface BadgePdfInput {
   }
   members: BadgePdfMember[]
   /** rótulos traduzidos (o chamador passa t() — iguais aos do diálogo) */
-  labels: { no: string; cohort: string; issued: string; since: string; contact: string; member: string }
+  labels: { no: string; cohort: string; issued: string; since: string; contact: string; member: string;
+    /** v2.152 (BS): notas do VERSO do noturno (o verso entra na descarga card) */
+    back1?: string; back2?: string; back3?: string }
   /** v2.151 (BR): «sheet» = folha A4 3×3 (por omissão); «card» = UM crachá
    *  numa página 54×85 mm — sem cabeçalho, data ou número de página */
   layout?: 'sheet' | 'card'
@@ -110,6 +115,21 @@ function fit(s: string, maxW: number, size: number, bold = false): string {
   let out = t
   while (out.length > 1 && w(`${out}...`) > maxW) out = out.slice(0, -1)
   return `${out}...`
+}
+
+/** v2.152 (BS): quebra texto em linhas que cabem na largura — as notas do
+ *  verso do noturno quebram sozinhas no HTML; no PDF a quebra é manual. */
+function wrapTxt(s: string, maxW: number, size: number): string[] {
+  const words = wa(s).split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let cur = ''
+  for (const w of words) {
+    const test = cur ? `${cur} ${w}` : w
+    if (!cur || helvWidth(test, size) <= maxW) cur = test
+    else { lines.push(cur); cur = w }
+  }
+  if (cur) lines.push(cur)
+  return lines.length ? lines : ['']
 }
 
 /** Amostragem de curva cúbica de Bézier (as ondas do HTML). */
@@ -159,12 +179,18 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
   const members = input.members || []
   // v2.151 (BR): layout «card» — a página É o cartão (54×85 mm), um por PDF
   const cardMode = input.layout === 'card'
+  // v2.152 (BS): VERSO do noturno — em layout «card» o PDF sai com 2 páginas
+  // por membro (frente + verso), como o HTML já desenha; a folha A4 continua
+  // só-frente (grelha para recortar)
+  const backMode = cardMode && D === 'noturno'
   const PW = cardMode ? CW : A4W
   const PH = cardMode ? CH : A4H
   const MXc = cardMode ? 0 : MX
   const MYc = cardMode ? 0 : MY
   const perPage = cardMode ? 1 : PER_PAGE
-  const pages = Math.max(1, Math.ceil(members.length / perPage))
+  const pages = cardMode
+    ? (backMode ? Math.max(1, members.length * 2) : Math.max(1, members.length))
+    : Math.max(1, Math.ceil(members.length / perPage))
   const siteShort = (input.institution.website || 'Carsai LMS').replace(/^https?:\/\//, '')
 
   // ── assets partilhados — a ORDEM de add fixa as refs ──
@@ -255,10 +281,14 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
     }
 
     // ── cartões ──
-    const slice = members.slice(p * perPage, (p + 1) * perPage)
+    // v2.152 (BS): com verso, as páginas vão em PARES (0=frente, 1=verso) do
+    // MESMO membro — o índice do membro é ⌊p/2⌋; sem verso, p * perPage
+    const isBack = backMode && p % 2 === 1
+    const mi0 = backMode ? Math.floor(p / 2) : p * perPage
+    const slice = members.slice(mi0, mi0 + perPage)
     for (let i = 0; i < slice.length; i++) {
       const m = slice[i]
-      const ph = photos[p * perPage + i]
+      const ph = photos[mi0 + i]
       const col = i % COLS
       const row = Math.floor(i / COLS)
       const x0 = MXc + col * (CW + GAP_X)
@@ -329,6 +359,31 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         ops.push(`${rgb(bBlended)} rg ${pathB}`)
       }
 
+      // ── v2.152 (BS): VERSO do noturno — página 2 da descarga do cartão;
+      // espelha o verso do HTML (banda laranja, Emitido/Membro desde, N.º,
+      // notas de uso, contacto) — SEM «validade» (saiu na v2.151) ──
+      if (isBack) {
+        rectPx(0, 0, 300, 426, C.night)
+        rectPx(0, 0, 300, 42, C.orange)
+        tx(16, 14, 11, 'F2', fit(input.institution.name.toUpperCase(), 264 * SX, 11 * SX, true), C.night, true)
+        const bkDate = allRows.find(([k]) => k === input.labels.issued || k === input.labels.since) || allRows[1]
+        if (bkDate) {
+          tx(20, 64, 8, 'F2', bkDate[0].toUpperCase(), C.zinc500)
+          tRight(280, 61, 10.5, bkDate[1], C.orange, 'F2')
+        }
+        tx(20, 90, 8, 'F2', input.labels.no.toUpperCase(), C.zinc500)
+        tRight(280, 87, 10.5, m.no, blend(C.night, C.white, 0.89), 'F3')
+        ops.push(`${rgb(C.zinc700)} RG 0.8 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + 110 * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + 110 * SY)).toFixed(2)} l S`)
+        const notes = [input.labels.back1, input.labels.back2, input.labels.back3].filter(Boolean) as string[]
+        let ny = 130
+        notes.forEach((s, ni) => {
+          const lines = wrapTxt(`${ni + 1}. ${s}`, 258 * SX, 8.5 * SX)
+          lines.forEach((ln, li) => tx(20, ny + li * 12.5, 8.5, 'F1', ln, C.zinc300))
+          ny += lines.length * 12.5 + 11
+        })
+        ops.push(`${rgb(C.zinc700)} RG 0.8 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + 386 * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + 386 * SY)).toFixed(2)} l S`)
+        tx(150, 398, 8, 'F1', fit(input.institution.email || siteShort, 240 * SX, 8 * SX), C.zinc500)
+      } else {
       // base do cartão
       rectPx(0, 0, 300, 426, D === 'noturno' ? C.night : C.white)
       strokeRect(x0, y0, CW, CH, D === 'azul' ? C.slate200 : D === 'teal' ? C.tealBg : D === 'grafite' ? C.zinc400 : D === 'coral' ? hex('#FED7AA') : D === 'vinho' ? C.wineSoft : D === 'quartz' ? C.slate200 : hex('#292524'), 1)
@@ -521,6 +576,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // rodapé — site centrado (tx com px=150 centra via pxAlign)
         tx(150, 426 - 16, 8.5, 'F1', fit(siteShort, 240 * SX, 8.5 * SX), C.zinc400)
       }
+      } // fim: else da frente (isBack desenha só o verso)
     }
 
     // ── página: conteúdo + objecto ──

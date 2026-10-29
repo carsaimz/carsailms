@@ -12,6 +12,11 @@
 
 ## ✅ Concluído / Completed
 
+### v2.152.0 — 2026-10-30 (Lote BS–BT)
+- [x] **O VERSO do noturno entra no PDF do crachá** — em layout card a descarga do noturno sai com 2 páginas por membro (frente + verso), espelhando o verso do HTML: banda laranja, «Emitido»/«Membro desde» + data, N.º, as três notas de uso numeradas (quebra manual via `wrapTxt`) e contacto no rodapé; a folha A4 continua só-frente e os outros modelos mantêm 1 página
+- [x] **Escolher QUEM vai para a folha de crachás** — o diálogo dos crachás ganha selecção de membros para a folha A4 e a impressão: um quadrado por cartão, contador ao vivo «N / M · selecionados» e botões empilhados «Selecionar todos» / «Limpar»; todos por omissão, e a folha/impressão levam SÓ os escolhidos (os fora da selecção esmaecem e a regra `print-hide` mantém-nos fora do papel; o quadrado nunca sai na impressão)
+- [x] **Ondas do rodapé removidas** — as ondas decorativas do topo do rodapé público (recorte da cor da página + camada laranja animada) saíram a pedido do produto; o rodapé começa liso e os keyframes órfãos `carsai-wave-x` saíram do CSS
+
 ### v2.151.0 — 2026-10-30 (Lote BR)
 - [x] **A descarga de UM crachá É o crachá** — novo `layout: 'card'` no gerador PDF: a página é o próprio cartão (54×85 mm) sem cabeçalho de folha, sem data de geração e sem número de página — «só o crachá»; a grelha A4 3×3 mantém-se na folha imprimível da Equipa
 - [x] **Um logótipo em todos os modelos** — azul (era uma pílula decorativa), coral (era uma caixa «C» cravada) e quartz (era só texto) desenham agora o logótipo da marca no HTML e no PDF; logótipos passaram a object-contain (fim do corte em logótipos largos)

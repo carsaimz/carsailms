@@ -261,7 +261,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.151.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.152.0</p>
       </div>
     </div>
   )
@@ -392,16 +392,6 @@ export function Footer() {
   const extProps = onSite ? {} : { target: '_blank', rel: 'noreferrer' as const }
   return (
     <footer className="relative mt-auto bg-stone-950 text-stone-300">
-      {/* v2.111: ONDA no topo do rodapé (regra: «wave no footer») — recorte do fundo
-          da página + camada laranja a ondular devagar (só transform, GPU) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-10 md:h-14 overflow-hidden" aria-hidden>
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 56" preserveAspectRatio="none">
-          <path fill="var(--background)" d="M0,0h1440v14c-180,26-360,34-540,24S540,10,360,20,90,44,0,28Z" />
-        </svg>
-        <svg className="carsai-wave-x absolute -bottom-1 left-0 h-8 md:h-10 w-[200%] text-orange-500/10" viewBox="0 0 2880 40" preserveAspectRatio="none" fill="currentColor">
-          <path d="M0,24 q60,-16 120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 V40 H0 Z" />
-        </svg>
-      </div>
       <div className="relative max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
@@ -471,7 +461,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.151.0</span>
+              <span>Carsai LMS v2.152.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}
