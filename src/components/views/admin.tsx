@@ -367,6 +367,23 @@ export function UsersAdmin() {
   // plataforma; o botão descarrega o cartão dele (modelo escolhido na
   // plataforma) sem abrir o diálogo
   const [badgeBusy, setBadgeBusy] = useState<string | null>(null)
+  // v2.148 (BK): FAIXA DO MODELO DE CRACHÁ visível nesta página de gestão
+  // (era um bloco nas Configurações, perdido entre os métodos de pagamento) +
+  // prévia «em grande» de cada modelo
+  const [idDesignBusy, setIdDesignBusy] = useState(false)
+  const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
+  const activeIdDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
+
+  // v2.148 (BK): gravar o modelo de crachá escolhido (na hora, como os
+  // certificados fazem na sua página de gestão)
+  const pickIdcardDesign = async (d: IdcardDesign) => {
+    setIdDesignBusy(true)
+    try {
+      await api.data({ op: 'upsert', table: 'site_settings', payload: { key: 'idcard_design', value: d } })
+      useApp.setState((st) => ({ settings: { ...st.settings, idcard_design: d } }))
+      toast.success(`${t('set.id_' + d)} — ${t('set.inUse')}`)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setIdDesignBusy(false) }
+  }
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -497,6 +514,41 @@ export function UsersAdmin() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
         </div>
       </div>
+      {/* v2.148 (BK): MODELO DOS CRACHÁS — escolha directa NA PÁGINA DE GESTÃO
+          de utilizadores (saíu das Configurações), com miniaturas e «Ver em
+          grande»; grava na plataforma na hora */}
+      <Card className="py-0" data-testid="admin-idcard-designs"><CardContent className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('set.idcardHint')}</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open-strip">
+            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
+          </Button>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 mt-3">
+          {IDCARD_DESIGNS.map((d) => {
+            const active = d === activeIdDesign
+            return (
+              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`admin-idcard-design-${d}`}
+                style={active ? { borderColor: '#0EA5E9', boxShadow: '0 0 0 2px rgba(14,165,233,0.3)', background: 'rgba(14,165,233,0.05)' } : undefined}>
+                <button type="button" disabled={idDesignBusy} onClick={() => void pickIdcardDesign(d)} className="w-full">
+                  <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
+                  <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-sky-600' : 'text-muted-foreground'}`}>{t(`set.id_${d}`)}</p>
+                  {active && <p className="text-[9px] text-sky-500 font-medium">{t('set.inUse')}</p>}
+                </button>
+                <button type="button" aria-label={t('set.preview')} title={t('set.preview')}
+                  className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-sky-600"
+                  onClick={() => setIdPreview(d)} data-testid={`admin-idcard-design-preview-${d}`}>
+                  <Eye className="w-3.5 h-3.5" />
+                </button>
+                <IdcardDesignPreviewDialog design={idPreview} open={idPreview === d} onOpenChange={(o) => { if (!o) setIdPreview(null) }} />
+              </div>
+            )
+          })}
+        </div>
+      </CardContent></Card>
       {/* v2.145 (BE): diálogo dos crachás com a marca da PLATAFORMA — persist grava o modelo escolhido */}
       <MemberIdCardsDialog open={badges} onOpenChange={setBadges} persist
         institution={{ id: 'platform', name: String(settings.site_name || 'Carsai LMS'), logo_base64: (settings.logo_base64 as string) || null, website: 'carsailms.vercel.app', contact_email: String(settings.contact_email || '') }}
@@ -1578,6 +1630,9 @@ export function CertificatesAdmin() {
   const [busy, setBusy] = useState<string | null>(null)
   // v2.145 (BE): escolher o MODELO do certificado AQUI (para lá de Configurações)
   const [designBusy, setDesignBusy] = useState(false)
+  // v2.148 (BK): prévia «em grande» de cada desenho — mudou das Configurações
+  // para esta página de gestão
+  const [certPreview, setCertPreview] = useState<CertDesign | null>(null)
   const activeDesign = certDesignOf(String(settings?.certificate_design ?? ''))
 
   const loadCerts = useCallback(() => {
@@ -1643,13 +1698,22 @@ export function CertificatesAdmin() {
           {CERT_DESIGNS.map((d) => {
             const active = d === activeDesign
             return (
-              <button key={d} type="button" disabled={designBusy} onClick={() => void pickDesign(d)}
-                className={`rounded-xl border p-2 text-center transition-all ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border hover:bg-secondary'}`}
-                data-testid={`admin-cert-design-${d}`}>
-                <div className="flex justify-center"><CertDesignThumb design={d} /></div>
-                <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-orange-600' : 'text-muted-foreground'}`}>{t(`set.cd_${d}`)}</p>
-                {active && <p className="text-[9px] text-orange-500 font-medium">{t('set.inUse')}</p>}
-              </button>
+              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`admin-cert-design-${d}`}
+                style={active ? { borderColor: '#F97316', boxShadow: '0 0 0 2px rgba(249,115,22,0.3)', background: 'rgba(249,115,22,0.05)' } : undefined}>
+                <button type="button" disabled={designBusy} onClick={() => void pickDesign(d)}
+                  className="w-full rounded-xl">
+                  <div className="flex justify-center"><CertDesignThumb design={d} /></div>
+                  <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-orange-600' : 'text-muted-foreground'}`}>{t(`set.cd_${d}`)}</p>
+                  {active && <p className="text-[9px] text-orange-500 font-medium">{t('set.inUse')}</p>}
+                </button>
+                {/* v2.148 (BK): ver EM TAMANHO REAL antes de escolher (a prévia acompanhou o selector) */}
+                <button type="button" aria-label={t('set.preview')} title={t('set.preview')}
+                  className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-orange-600"
+                  onClick={() => setCertPreview(d)} data-testid={`admin-cert-design-preview-${d}`}>
+                  <Eye className="w-3.5 h-3.5" />
+                </button>
+                <CertDesignPreviewDialog design={certPreview} open={certPreview === d} onOpenChange={(o) => { if (!o) setCertPreview(null) }} />
+              </div>
             )
           })}
         </div>
@@ -2883,9 +2947,9 @@ export function SettingsAdmin() {
   // v2.15: diagnóstico do chatbot (cadeia de provedores)
   const [ctBusy, setCtBusy] = useState(false)
   const [ctResult, setCtResult] = useState<import('@/lib/client').ChatTestResult | null>(null)
-  // v2.144 (BA): pré-visualização «em grande» dos desenhos de certificado/crachá
-  const [certPreview, setCertPreview] = useState<CertDesign | null>(null)
-  const [idPreview, setIdPreview] = useState<IdcardDesign | null>(null)
+  // v2.148 (BK): os desenhos de certificado/crachá SAÍRAM das configurações —
+  // vivem nas páginas de gestão (Certificados e Utilizadores); a prévia
+  // «em grande» acompanhou-os (estados locais de cada página)
 
   const runChatTest = async () => {
     setCtBusy(true)
@@ -3259,61 +3323,9 @@ export function SettingsAdmin() {
               </div>
             </div>
 
-            {/* v2.143 (AW): DESENHO DO CERTIFICADO — o admin escolhe a moldura que
-                TODOS os certificados da plataforma usam (PDF navegador+servidor) */}
-            <div className="border-t pt-4 space-y-3" data-testid="cert-design-settings">
-              <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
-              <p className="text-xs text-muted-foreground">{t('set.certDesignHint')}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2.5">
-                {CERT_DESIGNS.map((d) => {
-                  const active = String(form.certificate_design ?? '') === d
-                  return (
-                    <div key={d} className={`rounded-xl border p-2 text-left transition-all ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border bg-background'}`} data-testid={`cert-design-${d}`}>
-                      <button type="button" className="w-full" onClick={() => upd('certificate_design', d)}>
-                        <div className="flex justify-center"><CertDesignThumb design={d} /></div>
-                        <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-orange-600' : ''}`}>{t(`set.cd_${d}`)}</p>
-                        {active && <p className="text-[9px] text-orange-500 font-medium">{t('c.active')}</p>}
-                      </button>
-                      {/* v2.144 (BA): ver EM TAMANHO REAL antes de escolher */}
-                      <button type="button" aria-label={t('set.preview')}
-                        className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-orange-600"
-                        onClick={() => setCertPreview(d)} data-testid={`cert-design-preview-${d}`}>
-                        <Eye className="w-3 h-3" /> {t('set.preview')}
-                      </button>
-                      <CertDesignPreviewDialog design={certPreview} open={certPreview === d} onOpenChange={(o) => { if (!o) setCertPreview(null) }} />
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* v2.143 (AX): MODELO DOS CRACHÁS de membros — o admin escolhe o
-                modelo que a área da instituição usa ao imprimir os cartões */}
-            <div className="border-t pt-4 space-y-3" data-testid="idcard-design-settings">
-              <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
-              <p className="text-xs text-muted-foreground">{t('set.idcardHint')}</p>
-              <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
-                {IDCARD_DESIGNS.map((d) => {
-                  const active = String(form.idcard_design ?? '') === d
-                  return (
-                    <div key={d} className={`rounded-xl border p-2 text-left transition-all ${active ? 'border-sky-500 ring-2 ring-sky-500/30 bg-sky-500/5' : 'border-border bg-background'}`} data-testid={`idcard-design-${d}`}>
-                      <button type="button" className="w-full" onClick={() => upd('idcard_design', d)}>
-                        <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
-                        <p className={`text-[11px] font-semibold mt-1.5 ${active ? 'text-sky-600' : ''}`}>{t(`set.id_${d}`)}</p>
-                        {active && <p className="text-[9px] text-sky-500 font-medium">{t('c.active')}</p>}
-                      </button>
-                      {/* v2.144 (BA): ver EM TAMANHO REAL antes de escolher */}
-                      <button type="button" aria-label={t('set.preview')}
-                        className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-sky-600"
-                        onClick={() => setIdPreview(d)} data-testid={`idcard-design-preview-${d}`}>
-                        <Eye className="w-3 h-3" /> {t('set.preview')}
-                      </button>
-                      <IdcardDesignPreviewDialog design={idPreview} open={idPreview === d} onOpenChange={(o) => { if (!o) setIdPreview(null) }} />
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
+            {/* v2.148 (BK): DESENHO DO CERTIFICADO mudou de sítio — vive NA
+                PÁGINA DE CERTIFICADOS (gestão), junto de quem emite e descarrega;
+                o mesmo para os crachás na gestão de utilizadores */}
 
             {/* v2.97: o bloco de push (VAPID/FCM/conta de serviço) moveu-se para a ABA FIREBASE — era invisível aqui no meio da Visão geral (relato do produto) */}
 

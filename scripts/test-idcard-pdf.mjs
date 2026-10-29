@@ -99,6 +99,44 @@ async function main() {
   const sn = decode(urlNoPhoto).toString('latin1')
   check(sn.includes('MT') && !sn.includes('/DCTDecode'), 'sem fotos → só iniciais (zero /DCTDecode)')
 
+  // ── v2.148 (BL): IDENTIDADE POR FUNÇÃO + «TURMA» SÓ QUANDO EXISTE ──
+  // pílula da função: estudante azul #2563EB; equipa do projecto violeta #7C3AED
+  const urlRoles = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst' },
+    members: [
+      { ...mkMembers(1)[0], role: 'Estudante', roleKey: 'student', cohort: '' },
+      { ...mkMembers(1)[0], name: 'Formador Teste', role: 'Formador', roleKey: 'instructor', cohort: '' },
+      { ...mkMembers(1)[0], name: 'Equipa Teste', role: 'Equipa do projecto', roleKey: 'admin', cohort: '' },
+    ],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  const sr = decode(urlRoles).toString('latin1')
+  check(sr.includes('0.145 0.388 0.922 rg'), 'pílula da função: tom AZUL do estudante (0.145 0.388 0.922)')
+  check(sr.includes('0.486 0.227 0.929 rg'), 'pílula da função: tom VIOLETA da equipa do projecto')
+  check(sr.includes('0.051 0.580 0.533 rg'), 'pílula da função: tom TEAL do formador')
+  // «Turma» só quando o membro TEM cohort — todos sem cohort acima:
+  check(!sr.includes('(TURMA)'), 'sem cohort → o rótulo «TURMA» não é desenhado')
+  // com cohort a linha volta a existir
+  const urlCohort = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst' },
+    members: [{ ...mkMembers(1)[0], role: 'Estudante', roleKey: 'student', cohort: 'Turma A 2026' }],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  check(decode(urlCohort).toString('latin1').includes('(TURMA)'), 'com cohort → rótulo «TURMA» presente')
+  // teal: a faixa do cargo usa o tom da função (violeta p/ admin)
+  const urlTealRole = await buildIdcardsPdfUrl({
+    design: 'teal',
+    institution: { name: 'Inst' },
+    members: [{ ...mkMembers(1)[0], role: 'Equipa do projecto', roleKey: 'admin', cohort: '' }],
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  check(decode(urlTealRole).toString('latin1').includes('0.486 0.227 0.929 rg'), 'teal: faixa do cargo com tom da função (violeta)')
+
   console.log(`\n${n - fails}/${n} checks OK`)
   if (fails) process.exit(1)
 }

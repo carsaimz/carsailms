@@ -13,6 +13,10 @@
 import { PdfBuilder, bytesToDataUrl, wa, latin1Bytes, addJpegObject, addAlphaImageObject, drawImageOp, jpegDims, circlePath, type AlphaImage } from './pdf-core.ts'
 import { helvWidth } from './helvetica-metrics.ts'
 import type { IdcardDesign } from './idcard-designs.ts'
+// v2.148 (BL): tom da FUNÇÃO — a pílula do cargo distingue estudante (azul),
+// formador (teal), direcção (âmbar) e equipa do projecto (violeta) com as
+// MESMAS cores que os componentes HTML (a prévia é o que se imprime)
+import { BADGE_ROLE_TONES, type BadgeRoleKey } from './idcard-designs.ts'
 
 // ── geometria da folha ───────────────────────────────────────────────────
 const A4W = 595.28
@@ -56,6 +60,8 @@ export interface BadgePdfMember {
   name: string
   /** cargo JÁ traduzido (o chamador passa o t() do idioma activo) */
   role: string
+  /** v2.148: chave da função — escolhe o tom da pílula do cargo */
+  roleKey?: BadgeRoleKey
   no: string
   cohort: string
   email: string
@@ -254,6 +260,18 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         const ic: [number, number, number] = ph ? C.white : (D === 'grafite' || D === 'noturno' ? blend(C.orange, C.night, 0.72) : C.slate400)
         tx(px, py, sizePx, 'F2', m.initials, ic, true)
       }
+      // v2.148 (BL): PÍLULA DA FUNÇÃO — rectângulo cheio com o tom da função e
+      // texto branco, centrado em cxPx (o HTML desenha o mesmo elemento com
+      // border-radius; no PDF a caixa é o equivalente tipográfico do crachá)
+      const toneOf = (dark = false) => hex(BADGE_ROLE_TONES[m.roleKey || 'student'][dark ? 'onDark' : 'onLight'])
+      const rolePill = (cxPx: number, topPx: number, leftPx?: number) => {
+        const size = 8.5 * SX
+        const label = wa(m.role.toUpperCase())
+        const wpt = helvWidth(label, size) * 1.08 + 14 * SX
+        const px0 = leftPx !== undefined ? x0 + leftPx * SX : x0 + cxPx * SX - wpt / 2
+        rect(px0, y0 + topPx * SY, wpt, 15 * SY, toneOf())
+        text(px0 + 7 * SX, y0 + (topPx + 10.6) * SY, size, 'F2', m.role.toUpperCase(), C.white)
+      }
       // onda do HTML (Wave a/b) — âncora topo; flip = ancorada à base
       const wave = (px0: number, py0: number, wPx: number, hPx: number, a: [number, number, number], bBlended: [number, number, number], flip = false) => {
         const fy = (yy: number) => (flip ? hPx - yy : yy)
@@ -285,9 +303,9 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 46 * SX)
         if (!ph) initialsAt(150, 102, 32)
         tx(150, 164, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.slate900, true)
-        tx(150, 186, 11, 'F2', fit(m.role.toUpperCase(), 280 * SX, 11 * SX), C.blue600)
-        // grelha 2×2 (top 226)
-        const gLabels: [string, string][] = [[input.labels.no, m.no], [input.labels.cohort, m.cohort || '—'], [input.labels.issued, m.dateStr], [input.labels.contact, m.email]]
+        rolePill(150, 184)
+        // grelha 2×2 (top 226) — «Turma» só quando o membro TEM turma (v2.148)
+        const gLabels: [string, string][] = ([[input.labels.no, m.no], [input.labels.cohort, m.cohort || ''], [input.labels.issued, m.dateStr], [input.labels.contact, m.email]] as [string, string][]).filter(([, v]) => v)
         gLabels.forEach(([k, v], gi) => {
           const gx = gi % 2 === 0 ? 16 : 154
           const gy = 226 + Math.floor(gi / 2) * 40
@@ -317,10 +335,11 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // faixa do nome (skewX −12°)
         polyPx(x0, y0, [[-8, 186], [300, 186], [292, 222], [-16, 222]], C.teal)
         tx(14, 200, 15, 'F2', fit(m.name, 270 * SX, 15 * SX, true), C.white, true)
-        polyPx(x0, y0, [[-8, 228], [210, 228], [202, 254], [-16, 254]], C.tealD)
-        tx(14, 239, 10, 'F2', fit(m.role.toUpperCase(), 200 * SX, 10 * SX), blend(C.tealD, C.white, 0.9))
+        // v2.148: faixa do cargo com o TOM DA FUNÇÃO
+        polyPx(x0, y0, [[-8, 228], [210, 228], [202, 254], [-16, 254]], toneOf())
+        tx(14, 239, 10, 'F2', fit(m.role.toUpperCase(), 200 * SX, 10 * SX), C.white)
         // dados (N.º, Turma, Emitido) — rótulo à esquerda, valor à direita
-        const rows: [string, string, boolean][] = [[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false]]
+        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
         rows.forEach(([k, v, mono], ri) => {
           const ry = 288 + ri * 24
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400)
@@ -344,9 +363,9 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         tRight(288, 14, 10, fit(input.institution.name, 128 * SX, 10 * SX, true), blend(C.zinc800, C.white, 0.9), 'F2')
         // corpo
         tx(150, 132, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.zinc900, true)
-        tx(150, 154, 10.5, 'F2', fit(m.role.toUpperCase(), 280 * SX, 10.5 * SX), C.orange)
+        rolePill(150, 150)
         // linhas de dados com separadores
-        const rows: [string, string, boolean][] = [[input.labels.enrol, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]]
+        const rows: [string, string, boolean][] = ([[input.labels.enrol, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
         rows.forEach(([k, v, mono], ri) => {
           const ry = 180 + ri * 26
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.zinc400)
@@ -371,8 +390,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         photoCircle(ph, x0 + 150 * SX, y0 + 144 * SY, 48 * SX)
         if (!ph) initialsAt(150, 138, 34)
         tx(150, 204, 16, 'F2', fit(m.name, 280 * SX, 16 * SX, true), C.white, true)
-        tx(150, 228, 10.5, 'F2', fit(m.role.toUpperCase(), 280 * SX, 10.5 * SX), C.orange)
-        if (m.cohort) tx(150, 246, 9, 'F1', fit(m.cohort, 280 * SX, 9 * SX), C.zinc400)
+        rolePill(150, 224)
+        if (m.cohort) tx(150, 248, 9, 'F1', fit(m.cohort, 280 * SX, 9 * SX), C.zinc400)
         // linhas N.º / Emitido
         tx(24, 286, 8, 'F2', input.labels.no.toUpperCase(), C.zinc400)
         tRight(276, 287, 9.5, m.no, blend(C.night, C.white, 0.85), 'F3')
@@ -394,8 +413,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         circlePx(150, 108, 46, CORAL); photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 43 * SX)
         if (!ph) initialsAt(150, 102, 32)
         tx(20, 170, 15, 'F2', fit(m.name, 260 * SX, 15 * SX, true), C.slate900, true)
-        tx(20, 192, 10.5, 'F2', fit(m.role.toUpperCase(), 260 * SX, 10.5 * SX), PETROL)
-        const rows: [string, string][] = [[input.labels.no, m.no], [input.labels.cohort, m.cohort || '—'], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]]
+        rolePill(0, 188, 20)
+        const rows: [string, string][] = ([[input.labels.no, m.no], [input.labels.cohort, m.cohort || ''], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]] as [string, string][]).filter(([, v]) => v)
         rows.forEach(([k, v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
         rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
       }
@@ -416,9 +435,9 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         photoCircle(ph, x0 + 150 * SX, y0 + 140 * SY, 44 * SX)
         if (!ph) initialsAt(150, 134, 32)
         tx(150, 192, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.slate900, true)
-        tx(150, 214, 10.5, 'F2', fit(m.role.toUpperCase(), 280 * SX, 10.5 * SX), C.wine)
+        rolePill(150, 210)
         // linhas de dados com separador pontilhado (a tracejado — [ ] 2 dash)
-        const rows: [string, string, boolean][] = [[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]]
+        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]] as [string, string, boolean][]).filter(([, v]) => v)
         rows.forEach(([k, v, mono], ri) => {
           const ry = 252 + ri * 26
           tx(20, ry, 8, 'F2', k.toUpperCase(), C.wineFaint)
@@ -448,9 +467,9 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // régua laranja + nome + cargo
         rectPx(24, 116, 32, 3, C.orange)
         tx(24, 134, 16, 'F2', fit(m.name, 252 * SX, 16 * SX, true), C.zinc900, true)
-        tx(24, 160, 10, 'F2', fit(m.role.toUpperCase(), 252 * SX, 10 * SX), C.orange)
+        rolePill(0, 152, 24)
         // linhas de dados com separadores (N.º mono, Turma, Emitido, Contacto)
-        const rows: [string, string, boolean][] = [[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false], [input.labels.contact, m.email, false]]
+        const rows: [string, string, boolean][] = ([[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '', false], [input.labels.issued, m.dateStr, false], [input.labels.contact, m.email, false]] as [string, string, boolean][]).filter(([, v]) => v)
         rows.forEach(([k, v, mono], ri) => {
           const ry = 208 + ri * 26
           tx(24, ry, 8, 'F2', k.toUpperCase(), C.slate400)

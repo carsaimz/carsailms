@@ -17,7 +17,7 @@ import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
 import { idcardDesignOf } from '@/lib/idcard-designs'
-import { badgeNumber, IdcardCard, downloadBadgePdfOne, type BadgeInstitution, type BadgeMember, type CardCtx } from '@/components/lms/id-cards'
+import { badgeNumber, IdcardCard, downloadBadgePdfOne, memberRoleLabel, type BadgeInstitution, type BadgeMember, type CardCtx } from '@/components/lms/id-cards'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -51,7 +51,8 @@ function useMyCardCtx() {
     }
     const c: CardCtx = {
       inst,
-      role: profile.role === 'admin' ? t('r.admin') : profile.role === 'instructor' ? t('ins.roleInstructor') : t('r.student'),
+      // v2.148: o mesmo rótulo dos crachás («Equipa do projecto» para admin)
+      role: memberRoleLabel(profile.role, t),
       dateStr: profile.created_at ? fmtDate(profile.created_at) : `${year}`,
       validStr: `${since + 1}`,
       no: badgeNumber(profile.id),

@@ -26,3 +26,33 @@ export const DEFAULT_IDCARD_DESIGN: IdcardDesign = 'azul'
 export function idcardDesignOf(v: string | null | undefined): IdcardDesign {
   return (IDCARD_DESIGNS as readonly string[]).includes(String(v || '')) ? (v as IdcardDesign) : DEFAULT_IDCARD_DESIGN
 }
+
+// ── v2.148.0 (BL): IDENTIDADE POR FUNÇÃO ─────────────────────────────────
+// PT: o crachá DIFERE conforme a função do membro — estudante (azul),
+//     formador (teal), proprietário de instituição (âmbar) e equipa do
+//     projecto (violeta). Os tons vivem AQUI (módulo sem dependências) para
+//     os componentes HTML (id-cards.tsx) e o gerador PDF (idcard-pdf.ts)
+//     partilharem EXACTAMENTE as mesmas cores — a prévia é o que se imprime.
+// EN: role identity — the badge differs by member role; the tones live here
+//     so HTML components and the PDF generator share the exact colours.
+export type BadgeRoleKey = 'student' | 'instructor' | 'owner' | 'admin'
+
+/** Chave de função a partir do valor bruto (member_role / profiles.role). */
+export function badgeRoleKey(role: string | null | undefined): BadgeRoleKey {
+  const r = String(role || '')
+  if (r === 'admin' || r === 'owner') return r
+  if (r === 'instructor' || r === 'manager') return 'instructor'
+  return 'student'
+}
+
+export const BADGE_ROLE_TONES: Record<BadgeRoleKey, { onLight: string; onDark: string }> = {
+  student: { onLight: '#2563EB', onDark: '#93C5FD' },      // azul
+  instructor: { onLight: '#0D9488', onDark: '#5EEAD4' },   // teal
+  owner: { onLight: '#B45309', onDark: '#FCD34D' },        // âmbar (direcção)
+  admin: { onLight: '#7C3AED', onDark: '#C4B5FD' },        // violeta (equipa do projecto)
+}
+
+/** Tom da função — `dark` = texto sobre fundo escuro (noturno, cabeçalhos). */
+export function badgeRoleTone(role: string | null | undefined, dark = false): string {
+  return BADGE_ROLE_TONES[badgeRoleKey(role)][dark ? 'onDark' : 'onLight']
+}

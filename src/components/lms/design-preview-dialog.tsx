@@ -19,10 +19,18 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const SAMPLE_INST: BadgeInstitution = { id: 'preview', name: 'Carsai LMS', website: 'carsailms.vercel.app' }
-const SAMPLE_MEMBER: BadgeMember = {
+// v2.148 (BL): amostra SEM turma (a linha «Turma» só existe para membros de
+// instituição com cohort) e COM troca de função — a pílula do cargo muda de
+// cor (estudante azul, formador teal, equipa do projecto violeta)
+const SAMPLE_MEMBER_BASE: BadgeMember = {
   id: 'preview000preview', full_name: 'Ana Paula Macuácua', email: 'ana@exemplo.co.mz',
-  member_role: 'student', cohort: 'Turma A 2026',
+  member_role: 'student', cohort: '',
 }
+const PREVIEW_ROLES: { key: string; roleKey: string }[] = [
+  { key: 'r.student', roleKey: 'student' },
+  { key: 'ins.roleInstructor', roleKey: 'instructor' },
+  { key: 'orgAcc.roleTeam', roleKey: 'admin' },
+]
 
 /** Pré-visualização de um DESENHO de crachá (membro de amostra). */
 export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
@@ -32,10 +40,13 @@ export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
 }) {
   const { t } = useI18n()
   const d = idcardDesignOf(design || undefined)
+  const [roleKey, setRoleKey] = useState('student')
   const year = new Date().getFullYear()
+  const m: BadgeMember = { ...SAMPLE_MEMBER_BASE, member_role: roleKey }
+  const roleLabel = PREVIEW_ROLES.find((r) => r.roleKey === roleKey)?.key || 'r.student'
   const ctx: CardCtx = {
     inst: SAMPLE_INST,
-    role: t('r.student'),
+    role: t(roleLabel),
     dateStr: `01/09/${year}`,
     validStr: `${year + 1}`,
     no: 'MZ-000-0001',
@@ -46,9 +57,19 @@ export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
         <DialogHeader>
           <DialogTitle>{t('set.preview')} · {t(`set.id_${d}`)}</DialogTitle>
         </DialogHeader>
+        {/* v2.148 (BL): trocar a função mostra a DIFERENÇA de cor do cargo */}
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {PREVIEW_ROLES.map((r) => (
+            <button key={r.roleKey} type="button" onClick={() => setRoleKey(r.roleKey)}
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold border transition-all ${roleKey === r.roleKey ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+              data-testid={`idcard-preview-role-${r.roleKey}`}>
+              {t(r.key)}
+            </button>
+          ))}
+        </div>
         <div className="flex justify-center py-2">
           <div className="idcard shadow-xl rounded-[14px] scale-90 origin-top" data-testid="idcard-preview-face">
-            <IdcardCard design={d} m={SAMPLE_MEMBER} c={ctx} t={t} />
+            <IdcardCard design={d} m={m} c={ctx} t={t} />
           </div>
         </div>
         <p className="text-xs text-muted-foreground text-center">{t('set.previewIdHint')}</p>
