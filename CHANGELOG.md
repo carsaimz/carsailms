@@ -1,10 +1,42 @@
+# Changelog — Carsai LMS
+
+All notable changes to this project are documented here. The Portuguese mirror lives in [`CHANGELOG.pt.md`](CHANGELOG.pt.md).
+
+## Format (since v2.153.0)
+
+- **Commits** follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary` — types in use: **feat** (new feature), **fix** (bug fix), **refactor**, **perf**, **docs**, **test**, **build**, **ci**, **chore**; `scope` is usually the version, e.g. `feat(v2.153.0): category descriptions + error pages`. Breaking changes append `!` before the colon.
+- **Changelog entries** use the [Keep a Changelog](https://keepachangelog.com) categories: **Added** / **Changed** / **Removed** / **Fixed**, plus the project-specific **Quality** (tests, QA, tooling).
+- Entries before v2.153.0 keep their original narrative format (one bullet per work item) and were not rewritten retroactively.
+
+## [Unreleased]
+
+## [v2.153.0] — 2026-10-30
+
+### Lote BU–BW: category descriptions · essentials from public LMS projects · professional history
+
+#### Added
+- **BU — Category descriptions, writable at last.** The category management form only took a NAME while the list below read `c.description` — a field nobody could ever fill. The form gains an optional description textarea (max 500 chars) that now ships in the insert/update payload, and the public course catalog shows the ACTIVE category's description as a caption line under the filters whenever a category is picked.
+- **BV — Global error pages, the Next.js official way.** The app had NO root `not-found.tsx`, `error.tsx` or `global-error.tsx` — dead links fell into the raw platform fallback and a render crash showed the hosting provider's error page. Now a branded **404** carries stacked «Back home» / «Browse courses» buttons, an **error boundary** offers «Try again» (`reset()`), shows the digest for support and logs the error, and a minimal bilingual **global-error** renders its own `html`/`body` when the root layout itself fails. All three read the visitor's language from `carsai_lang` across the 8 languages without the I18nProvider (`global-error` stays bilingual PT/EN static — it loads when everything else has failed).
+- **BV — Password strength meter on signup** (zxcvbn-inspired, dependency-free — `src/lib/pwd-strength.ts`, ported from the ideas of Dropbox's MIT-licensed estimator). While typing in the register tab a 4-segment colour bar + translated label («Very weak» → «Strong») + up to two improvement hints (length ≥8/≥12, upper/lower mix, digit, symbol, common passwords, sequences, repeats) guide the choice; the common-password list includes real leak tops plus Mozambique-specific guesses. Login stays untouched.
+- **BV — Users import by CSV** (the Moodle «Upload users» essential, adapted). The admin Users page gains **«Import CSV» stacked under «Export CSV»**: download the template (`full_name;email;role;cohort`), pick a file or paste the CSV, and import. The new admin-only `/api/admin-import-users` creates each account (auth user + profile, role validated, default `student`) with a temporary password e-mailed to the person, marks existing accounts «Already existed» (never duplicates), reports per-row status (created / existed / failed) with a summary, honours quoted CSV fields with `;` or `,` separators, is rate-limited and caps at 200 rows.
+- **BW — Professional history: conventional commits + Keep a Changelog.** Commits follow `type(scope): summary` (feat / fix / refactor / perf / docs / test / build / ci / chore, scope usually the version); both changelogs open with the format note and entries now use **Added / Changed / Removed / Fixed / Quality** categories (v2.152 reformatted as the showcase — older entries keep their narrative format). The new **CONTRIBUTING.md** documents both conventions bilingually, plus the standing project rules (i18n ×8, stacked buttons, validation suite).
+
+#### Quality
+- i18n audit **0 missing** (33 new keys ×8 languages); tsc 0; eslint 0 errors (1 pre-existing warning); `test-cert-pdf` / `test-idcard-pdf` (112) / `test-invoice-pdf` / `test-transcript-pdf` (27) all green; build OK (404 page prerendered).
+
 ## [v2.152.0] — 2026-10-30
 
 ### Lote BS–BT: the noturno BACK ships in the PDF · pick WHO goes on the badge sheet · a flat footer
+
+#### Added
 - **BS — The noturno badge download now carries its BACK side.** The HTML noturno template always rendered a second face (usage notes, issue/member-since date, member number, contact), but the PDF download produced the FRONT only. In `layout: 'card'` the noturno PDF now comes with **2 pages per member (front + back)**, faithfully mirroring the HTML back: orange header band with the institution name, «Issued»/«Member since» row with the date in orange, the member number in mono, the three numbered usage notes (wrapped manually — `wrapTxt` — since the HTML wraps automatically), and the contact footer above the divider. The A4 3×3 sheet stays front-only (it exists for cutting); other templates keep 1 page per member. No «validity» anywhere (removed in v2.151).
 - **BT — Pick WHO goes on the badge sheet.** The badge dialog's A4 sheet and print took every active member, no questions asked. The dialog now has **member selection**: a checkbox in the corner of every card, a «Who goes on the sheet» block with a live «N / M · selected» counter, and stacked full-width «Select all» / «Clear» buttons (always stacked, per the standing rule). Everything is selected by default; the sheet PDF and the print job carry ONLY the picked members (unselected cards fade to 40% opacity and a `print-hide` rule keeps them out of the paper — the checkbox itself never prints); the per-card single download stays available regardless.
-- **Footer waves removed.** The public footer's decorative top waves — the page-colour cut-out plus the slow animated orange layer (`carsai-wave-x`, 18s loop) — are gone per the product's request («tire pequenas ondulações no footer»): the footer now starts as a clean flat dark surface, and the orphaned keyframes left the CSS.
-- **Quality** — `test-idcard-pdf` extended to **112 checks** (new: noturno card = exactly 2 pages both with the card-size MediaBox, all three usage notes present, «EMITIDO» on the back, no «VALIDADE», contact in the footer, back exists even without notes (optional labels), azul card still 1 page, noturno A4 sheet still front-only, 2 members = 4 pages, no text outside the card on the back); cert/invoice PDF suites green; tsc 0; eslint clean (1 pre-existing warning); i18n 0 missing (4 new keys ×8); build OK. Visual QA: the noturno front+back card rendered to PNG and inspected — the back mirrors the HTML layout with nothing overlapping.
+
+#### Removed
+- **Footer waves.** The public footer's decorative top waves — the page-colour cut-out plus the slow animated orange layer (`carsai-wave-x`, 18s loop) — are gone per the product's request («tire pequenas ondulações no footer»): the footer now starts as a clean flat dark surface, and the orphaned keyframes left the CSS.
+
+#### Quality
+- `test-idcard-pdf` extended to **112 checks** (new: noturno card = exactly 2 pages both with the card-size MediaBox, all three usage notes present, «EMITIDO» on the back, no «VALIDADE», contact in the footer, back exists even without notes (optional labels), azul card still 1 page, noturno A4 sheet still front-only, 2 members = 4 pages, no text outside the card on the back); cert/invoice PDF suites green; tsc 0; eslint clean (1 pre-existing warning); i18n 0 missing (4 new keys ×8); build OK. Visual QA: the noturno front+back card rendered to PNG and inspected — the back mirrors the HTML layout with nothing overlapping.
 
 ## [v2.151.0] — 2026-10-30
 

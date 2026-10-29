@@ -375,6 +375,8 @@ export function UsersAdmin() {
   // v2.149 (BO): logótipo da MARCA para os crachás — upload do admin → /logo.png
   const brandLogo = useBrandLogo()
   const [busy, setBusy] = useState(false)
+  // v2.153 (BV): IMPORTAÇÃO DE UTILIZADORES POR CSV (padrão Moodle «Upload users»)
+  const [imp, setImp] = useState<null | { csv: string; running: boolean; results: { email: string; name: string; role: string; cohort: string | null; status: 'created' | 'exists' | 'failed'; detail?: string; temp_password?: string }[] | null; summary: { created: number; exists: number; failed: number } | null }>(null)
 
   const load = useCallback(() => {
     api.view<(Profile & { enrollments?: number; courses?: number })[]>('users_admin').then((r) => setUsers(r.data)).catch(() => setUsers([]))
@@ -496,6 +498,38 @@ export function UsersAdmin() {
     ]))
   }
 
+  // v2.153 (BV): IMPORTAÇÃO CSV — modelo para preencher, leitura de ficheiro
+  // e chamada ao /api/admin-import-users (uma conta por linha, e-mail com a
+  // palavra-passe temporária; linhas repetidas ficam marcadas «já existe»)
+  const impTemplate = () => {
+    downloadCSV(`carsai-modelo-utilizadores.csv`, toCSV([
+      { full_name: 'Ana Macuácua', email: 'ana@exemplo.co.mz', role: 'student', cohort: 'Turma A' },
+      { full_name: 'João Sitoe', email: 'joao@exemplo.co.mz', role: 'instructor', cohort: '' },
+    ], [
+      { key: 'full_name', label: 'full_name' }, { key: 'email', label: 'email' },
+      { key: 'role', label: 'role' }, { key: 'cohort', label: 'cohort' },
+    ]))
+  }
+  const impReadFile = async (file: File) => {
+    const txt = await file.text()
+    setImp({ csv: txt.slice(0, 400_000), running: false, results: null, summary: null })
+  }
+  const impRun = async () => {
+    if (!imp?.csv?.trim()) { toast.error(t('ad.impNoFile')); return }
+    setImp({ ...imp, running: true, results: null, summary: null })
+    try {
+      const res = await fetch(apiUrl('/api/admin-import-users'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify({ csv: imp.csv }) })
+      const j = await res.json()
+      if (!res.ok || !j.ok) throw new Error(j.error || t('c.error'))
+      setImp({ ...imp, running: false, results: j.results || [], summary: j.summary || null })
+      toast.success(`${j.summary?.created ?? 0} · ${t('ad.impCreated')}`)
+      load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('c.error'))
+      setImp((s) => (s ? { ...s, running: false } : s))
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-users">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -505,6 +539,8 @@ export function UsersAdmin() {
             aqui fica a descarga POR CONTA na tabela + Exportar CSV */}
         <div className="flex flex-col items-stretch sm:items-end gap-2">
           <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
+          {/* v2.153 (BV): importação em massa — EMPILHADA abaixo de Exportar */}
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setImp({ csv: '', running: false, results: null, summary: null })} data-testid="users-import-open"><Upload className="w-4 h-4 mr-1.5" />{t('ad.impTitle')}</Button>
         </div>
       </div>
       <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -616,6 +652,55 @@ export function UsersAdmin() {
               <div><Label>{t('c.bio')}</Label>
                 <Textarea rows={3} value={edit.bio} onChange={(e) => setEdit({ ...edit, bio: e.target.value })} className="mt-1.5" /></div>
               <Button className="w-full" onClick={saveEdit} disabled={busy} data-testid="user-edit-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.153 (BV): IMPORTAÇÃO CSV DE UTILIZADORES — modelo + ficheiro/colar +
+          resultado linha a linha (criada / já existe / falhou) */}
+      <Dialog open={!!imp} onOpenChange={(o) => !o && setImp(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Upload className="w-4 h-4 text-orange-500" /> {t('ad.impTitle')}</DialogTitle></DialogHeader>
+          {imp && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">{t('ad.impSub')}</p>
+              {/* botões EMPILHADOS (regra permanente) */}
+              <div className="flex flex-col gap-2">
+                <Button variant="outline" className="w-full" onClick={impTemplate}><Download className="w-4 h-4 mr-1.5" />{t('ad.impTemplate')}</Button>
+                <label className="w-full">
+                  <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void impReadFile(f); e.currentTarget.value = '' }} data-testid="imp-file" />
+                  <span className="inline-flex items-center justify-center gap-1.5 w-full h-9 px-4 rounded-md border border-input bg-background text-sm font-medium hover:bg-secondary cursor-pointer">
+                    <Upload className="w-4 h-4" /> {t('ad.impPick')}
+                  </span>
+                </label>
+              </div>
+              <div>
+                <Label>{t('ad.impPaste')}</Label>
+                <Textarea rows={4} value={imp.csv} onChange={(e) => setImp({ ...imp, csv: e.target.value, results: null, summary: null })} className="mt-1.5 font-mono text-xs" placeholder="full_name;email;role;cohort" data-testid="imp-csv" />
+              </div>
+              <Button className="w-full" onClick={impRun} disabled={imp.running || !imp.csv.trim()} data-testid="imp-run">
+                {imp.running ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('ad.impRunning')}</> : <><Upload className="w-4 h-4 mr-2" />{t('ad.impRun')}</>}
+              </Button>
+              {imp.summary ? (
+                <div className="flex flex-wrap gap-2 text-xs" data-testid="imp-summary">
+                  <Badge className="bg-emerald-600">{t('ad.impCreated')}: {imp.summary.created}</Badge>
+                  <Badge variant="outline">{t('ad.impExists')}: {imp.summary.exists}</Badge>
+                  <Badge variant="destructive">{t('ad.impFailed')}: {imp.summary.failed}</Badge>
+                </div>
+              ) : null}
+              {imp.results && imp.results.length > 0 ? (
+                <div className="max-h-56 overflow-y-auto rounded-lg border border-border divide-y divide-border" data-testid="imp-results">
+                  {imp.results.map((r, i) => (
+                    <div key={`${r.email}-${i}`} className="px-3 py-2 text-xs flex items-start justify-between gap-2">
+                      <div className="min-w-0"><p className="font-medium truncate">{r.name}</p><p className="text-muted-foreground truncate">{r.email}{r.detail ? ` — ${r.detail}` : ''}</p></div>
+                      <Badge variant={r.status === 'created' ? 'default' : r.status === 'exists' ? 'outline' : 'destructive'} className={`shrink-0 ${r.status === 'created' ? 'bg-emerald-600' : ''}`}>
+                        {r.status === 'created' ? t('ad.impCreated') : r.status === 'exists' ? t('ad.impExists') : t('ad.impFailed')}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
           )}
         </DialogContent>
@@ -1300,14 +1385,18 @@ export function CategoriesAdmin() {
   }, [])
   useEffect(() => { load() }, [load])
 
+  // v2.153 (BU): a descrição da categoria é EDITÁVEL — o formulário ganha um
+  // campo próprio e o payload passa a levá-la (antes só existia na listagem,
+  // nunca se podia escrever — pedido literal: «deve dar para adicionar
+  // descrição da categoria»)
   const save = async () => {
     if (!form.name) return
-    const payload = { name: form.name, slug: (form.name as string).toLowerCase().replace(/[^a-z0-9]+/g, '-'), icon: form.icon || 'BookOpen', status: 1 }
+    const payload = { name: form.name, slug: (form.name as string).toLowerCase().replace(/[^a-z0-9]+/g, '-'), description: (form.description || '').trim().slice(0, 500) || null, icon: form.icon || 'BookOpen', status: 1 }
     try {
       if (editing) await api.data({ op: 'update', table: 'categories', filters: [{ op: 'eq', col: 'id', val: editing }], payload })
       else await api.data({ op: 'insert', table: 'categories', payload })
       toast.success(t('c.saved'))
-      setForm({ name: '', icon: 'BookOpen' }); setEditing(null); load()
+      setForm({ name: '', description: '', icon: 'BookOpen' }); setEditing(null); load()
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const del = async (c: Category) => {
@@ -1320,9 +1409,15 @@ export function CategoriesAdmin() {
   return (
     <div className="max-w-3xl mx-auto space-y-5" data-testid="admin-categories">
       <h1 className="text-2xl font-bold">{t('n.categories')}</h1>
-      <Card className="py-0"><CardContent className="p-4 flex gap-2">
-        <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('ad.catName')} data-testid="category-name" />
-        <Button onClick={save}>{editing ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}</Button>
+      {/* v2.153 (BU): nome + descrição no formulário (textarea abaixo do nome;
+          botão de guardar permanece na linha do nome) */}
+      <Card className="py-0"><CardContent className="p-4 space-y-2.5">
+        <div className="flex gap-2">
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('ad.catName')} data-testid="category-name" />
+          <Button onClick={save}>{editing ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}</Button>
+        </div>
+        <Textarea value={form.description || ''} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={t('ad.catDesc')} rows={2} maxLength={500} data-testid="category-description" />
+        <p className="text-[11px] text-muted-foreground">{t('ad.catDescHint')}</p>
       </CardContent></Card>
       <div className="grid sm:grid-cols-2 gap-3">
         {cats.map((c) => (

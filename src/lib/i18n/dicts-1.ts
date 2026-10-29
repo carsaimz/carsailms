@@ -1508,6 +1508,14 @@ export const PT: Dict = {
   'ad.recentPayments': 'Pagamentos recentes', 'ad.approve': 'Aprovar', 'ad.manageUsers': 'Gerir utilizadores', 'ad.changeRole': 'Alterar perfil',
   'ad.suspend': 'Suspender', 'ad.activate': 'Activar', 'ad.manageCourses': 'Gerir cursos',
   'ad.newCategory': 'Nova categoria', 'ad.catName': 'Nome da categoria', 'ad.manageCoupons': 'Gerir cupons',
+  // v2.153 (BU): descrição da categoria — escrita na gestão e mostrada como legenda no catálogo
+  'ad.catDesc': 'Descrição da categoria (opcional)', 'ad.catDescHint': 'Aparece no catálogo, como legenda, quando esta categoria está escolhida.',
+  // v2.153 (BV): páginas de erro globais (404 + frontier de renderização)
+  "err.404Title": 'Página não encontrada', 'err.404Body': 'O endereço que abriste não existe ou mudou de sítio. Verifica o link ou volta ao início para continuares a aprender.', 'err.goHome': 'Voltar ao início', 'err.browseCourses': 'Ver cursos', 'err.errorTitle': 'Algo correu mal', 'err.errorBody': 'Ocorreu um erro inesperado ao abrir esta página. Tenta de novo — se continuar, volta ao início.', 'err.tryAgain': 'Tentar de novo',
+  // v2.153 (BV): medidor de força da palavra-passe (zxcvbn-inspirado)
+  'au.pwd0': 'Muito fraca', 'au.pwd1': 'Fraca', 'au.pwd2': 'Razoável', 'au.pwd3': 'Boa', 'au.pwd4': 'Forte', 'au.pwdHint_common': 'evita senhas muito usadas', 'au.pwdHint_sequence': 'evita sequências (abc, 123, qwerty)', 'au.pwdHint_repeat': 'evita repetições', 'au.pwdHint_length8': 'usa pelo menos 8 caracteres', 'au.pwdHint_length12': '12+ caracteres são ainda mais seguros', 'au.pwdHint_case': 'mistura maiúsculas e minúsculas', 'au.pwdHint_digit': 'acrescenta um número', 'au.pwdHint_symbol': 'acrescenta um símbolo',
+  // v2.153 (BV): importação de utilizadores por CSV (padrão Moodle)
+  'ad.impTitle': 'Importar CSV', 'ad.impSub': 'Descarrega o modelo, preenche (uma conta por linha: full_name;email;role;cohort) e importa — cada conta nova recebe um e-mail com palavra-passe temporária. Máx. 200 linhas.', 'ad.impTemplate': 'Descarregar modelo CSV', 'ad.impPick': 'Escolher ficheiro CSV', 'ad.impPaste': 'Ou cola o CSV aqui', 'ad.impRun': 'Importar', 'ad.impRunning': 'A importar…', 'ad.impCreated': 'Criadas', 'ad.impExists': 'Já existiam', 'ad.impFailed': 'Falharam', 'ad.impNoFile': 'Escolhe um ficheiro ou cola o CSV',
   'ad.couponCode': 'Código', 'ad.discount': 'Desconto (%)', 'ad.couponType': 'Tipo de cupom', 'ad.couponTypeGeneral': 'Geral (todos os cursos)', 'ad.couponTypeCourse': 'Curso específico', 'ad.couponPickCourse': 'Escolher o curso', 'ad.maxUses': 'Usos máximos', 'ad.validUntil': 'Válido até',
   'ad.newCoupon': 'Novo cupom', 'ad.broadcast': 'Enviar notificação', 'ad.notifTitle': 'Título',
   'ad.notifMsg': 'Mensagem', 'ad.sendToAll': 'Enviar para todos', 'ad.sendToUser': 'Enviar para utilizador específico',
@@ -3941,6 +3949,14 @@ export const EN: Dict = {
   'ad.recentPayments': 'Recent payments', 'ad.approve': 'Approve', 'ad.manageUsers': 'Manage users', 'ad.changeRole': 'Change role',
   'ad.suspend': 'Suspend', 'ad.activate': 'Activate', 'ad.manageCourses': 'Manage courses',
   'ad.newCategory': 'New category', 'ad.catName': 'Category name', 'ad.manageCoupons': 'Manage coupons',
+  // v2.153 (BU): category description — editable in management, shown as a catalog caption
+  'ad.catDesc': 'Category description (optional)', 'ad.catDescHint': 'Shows in the catalog, as a caption, whenever this category is selected.',
+  // v2.153 (BV): global error pages (404 + render boundary)
+  "err.404Title": 'Page not found', 'err.404Body': "The address you opened doesn't exist or has moved. Check the link or head back home to keep learning.", 'err.goHome': 'Back home', 'err.browseCourses': 'Browse courses', 'err.errorTitle': 'Something went wrong', 'err.errorBody': 'An unexpected error occurred while opening this page. Try again — if it persists, go back home.', 'err.tryAgain': 'Try again',
+  // v2.153 (BV): password strength meter (zxcvbn-inspired)
+  'au.pwd0': 'Very weak', 'au.pwd1': 'Weak', 'au.pwd2': 'Fair', 'au.pwd3': 'Good', 'au.pwd4': 'Strong', 'au.pwdHint_common': 'avoid overused passwords', 'au.pwdHint_sequence': 'avoid sequences (abc, 123, qwerty)', 'au.pwdHint_repeat': 'avoid repeats', 'au.pwdHint_length8': 'use at least 8 characters', 'au.pwdHint_length12': '12+ characters are even safer', 'au.pwdHint_case': 'mix upper and lower case', 'au.pwdHint_digit': 'add a number', 'au.pwdHint_symbol': 'add a symbol',
+  // v2.153 (BV): users CSV import (Moodle pattern)
+  'ad.impTitle': 'Import CSV', 'ad.impSub': 'Download the template, fill it in (one account per line: full_name;email;role;cohort) and import — every new account receives an e-mail with a temporary password. Max 200 rows.', 'ad.impTemplate': 'Download CSV template', 'ad.impPick': 'Choose CSV file', 'ad.impPaste': 'Or paste the CSV here', 'ad.impRun': 'Import', 'ad.impRunning': 'Importing…', 'ad.impCreated': 'Created', 'ad.impExists': 'Already existed', 'ad.impFailed': 'Failed', 'ad.impNoFile': 'Choose a file or paste the CSV',
   'ad.couponCode': 'Code', 'ad.discount': 'Discount (%)', 'ad.couponType': 'Coupon type', 'ad.couponTypeGeneral': 'General (all courses)', 'ad.couponTypeCourse': 'Specific course', 'ad.couponPickCourse': 'Pick the course', 'ad.maxUses': 'Max uses', 'ad.validUntil': 'Valid until',
   'ad.newCoupon': 'New coupon', 'ad.broadcast': 'Send notification', 'ad.notifTitle': 'Title',
   'ad.notifMsg': 'Message', 'ad.sendToAll': 'Send to everyone', 'ad.sendToUser': 'Send to specific user',
@@ -6363,6 +6379,14 @@ export const ES: Dict = {
   'ad.recentPayments': 'Pagos recientes', 'ad.approve': 'Aprobar', 'ad.manageUsers': 'Gestionar usuarios', 'ad.changeRole': 'Cambiar rol',
   'ad.suspend': 'Suspender', 'ad.activate': 'Activar', 'ad.manageCourses': 'Gestionar cursos',
   'ad.newCategory': 'Nueva categoría', 'ad.catName': 'Nombre de la categoría', 'ad.manageCoupons': 'Gestionar cupones',
+  // v2.153 (BU): descripción de la categoría — editable en gestión, mostrada como leyenda en el catálogo
+  'ad.catDesc': 'Descripción de la categoría (opcional)', 'ad.catDescHint': 'Aparece en el catálogo, como leyenda, cuando esta categoría está elegida.',
+  // v2.153 (BV): páginas de error globales (404 + frontera de renderizado)
+  "err.404Title": 'Página no encontrada', 'err.404Body': 'La dirección que abriste no existe o cambió de sitio. Comprueba el enlace o vuelve al inicio para seguir aprendiendo.', 'err.goHome': 'Volver al inicio', 'err.browseCourses': 'Ver cursos', 'err.errorTitle': 'Algo salió mal', 'err.errorBody': 'Ocurrió un error inesperado al abrir esta página. Inténtalo de nuevo — si continúa, vuelve al inicio.', 'err.tryAgain': 'Intentar de nuevo',
+  // v2.153 (BV): medidor de fuerza de la contraseña (inspirado en zxcvbn)
+  'au.pwd0': 'Muy débil', 'au.pwd1': 'Débil', 'au.pwd2': 'Aceptable', 'au.pwd3': 'Buena', 'au.pwd4': 'Fuerte', 'au.pwdHint_common': 'evita contraseñas muy usadas', 'au.pwdHint_sequence': 'evita secuencias (abc, 123, qwerty)', 'au.pwdHint_repeat': 'evita repeticiones', 'au.pwdHint_length8': 'usa al menos 8 caracteres', 'au.pwdHint_length12': '12+ caracteres son aún más seguros', 'au.pwdHint_case': 'mezcla mayúsculas y minúsculas', 'au.pwdHint_digit': 'añade un número', 'au.pwdHint_symbol': 'añade un símbolo',
+  // v2.153 (BV): importación de usuarios por CSV (patrón Moodle)
+  'ad.impTitle': 'Importar CSV', 'ad.impSub': 'Descarga la plantilla, complétala (una cuenta por línea: full_name;email;role;cohort) e importa — cada cuenta nueva recibe un correo con contraseña temporal. Máx. 200 líneas.', 'ad.impTemplate': 'Descargar plantilla CSV', 'ad.impPick': 'Elegir archivo CSV', 'ad.impPaste': 'O pega el CSV aquí', 'ad.impRun': 'Importar', 'ad.impRunning': 'Importando…', 'ad.impCreated': 'Creadas', 'ad.impExists': 'Ya existían', 'ad.impFailed': 'Fallaron', 'ad.impNoFile': 'Elige un archivo o pega el CSV',
   'ad.couponCode': 'Código', 'ad.discount': 'Descuento (%)', 'ad.couponType': 'Tipo de cupón', 'ad.couponTypeGeneral': 'General (todos los cursos)', 'ad.couponTypeCourse': 'Curso específico', 'ad.couponPickCourse': 'Elegir el curso', 'ad.maxUses': 'Usos máximos', 'ad.validUntil': 'Válido hasta',
   'ad.newCoupon': 'Nuevo cupón', 'ad.broadcast': 'Enviar notificación', 'ad.notifTitle': 'Título',
   'ad.notifMsg': 'Mensaje', 'ad.sendToAll': 'Enviar a todos', 'ad.sendToUser': 'Enviar a un usuario específico',

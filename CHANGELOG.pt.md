@@ -1,10 +1,42 @@
+# Registo de alterações — Carsai LMS
+
+Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive em [`CHANGELOG.md`](CHANGELOG.md).
+
+## Formato (desde a v2.153.0)
+
+- **Commits** seguem [Conventional Commits](https://www.conventionalcommits.org): `tipo(escopo): resumo` — tipos em uso: **feat** (funcionalidade nova), **fix** (correcção de bug), **refactor**, **perf**, **docs**, **test**, **build**, **ci**, **chore**; o `escopo` costuma ser a versão, ex.: `feat(v2.153.0): descrições de categorias + páginas de erro`. Mudanças incompatíveis acrescentam `!` antes dos dois pontos.
+- **Entradas deste registo** usam as categorias do [Keep a Changelog](https://keepachangelog.com): **Added** (adicionado) / **Changed** (alterado) / **Removed** (removido) / **Fixed** (corrigido), mais a secção própria do projecto **Quality** (testes, QA, ferramentas).
+- Entradas anteriores à v2.153.0 mantêm o formato narrativo original (um ponto por trabalho) e não foram reescritas retroactivamente.
+
+## [Unreleased]
+
+## [v2.153.0] — 2026-10-30
+
+### Lote BU–BW: descrições de categoria · essenciais de projectos LMS públicos · histórico profissional
+
+#### Added
+- **BU — Descrições de categoria, finalmente escrevíveis.** O formulário de gestão de categorias só tinha o NOME enquanto a listagem lia `c.description` — um campo que ninguém conseguia preencher. O formulário ganha uma descrição opcional (máx. 500 caracteres) que passa no payload de insert/update, e o catálogo público de cursos mostra a descrição da categoria ACTIVA como legenda sob os filtros sempre que uma categoria é escolhida.
+- **BV — Páginas de erro globais, à maneira oficial do Next.js.** A app NÃO tinha `not-found.tsx`, `error.tsx` nem `global-error.tsx` na raiz — links mortos caíam na fallback crua da plataforma e um crash de renderização mostrava a página de erro do provedor de hospedagem. Agora um **404** com a marca traz os botões empilhados «Voltar ao início» / «Ver cursos», uma **barreira de erro** oferece «Tentar de novo» (`reset()`), mostra o digest para o suporte e registra o erro, e um **global-error** mínimo bilingue desenha o próprio `html`/`body` quando o root layout falha. As três leem o idioma do visitante de `carsai_lang` nas 8 línguas sem o I18nProvider (o `global-error` fica estático bilingue PT/EN — carrega quando tudo o resto falhou).
+- **BV — Medidor de força da palavra-passe no registo** (zxcvbn-inspirado, sem dependências — `src/lib/pwd-strength.ts`, portado das ideias do estimador MIT do Dropbox). Ao escrever no separador de registo, uma barra de 4 segmentos com cor + rótulo traduzido («Muito fraca» → «Forte») + até duas pistas de melhoria (comprimento ≥8/≥12, mistura maiúsculas/minúsculas, número, símbolo, senhas comuns, sequências, repetições) orientam a escolha; a lista de senhas comuns inclui tops reais de fugas de dados e palpites específicos de Moçambique. O login fica intocado.
+- **BV — Importação de utilizadores por CSV** (o essencial «Upload users» do Moodle, adaptado). A página de Utilizadores do admin ganha **«Importar CSV» EMPILHADO abaixo de «Exportar CSV»**: descarrega o modelo (`full_name;email;role;cohort`), escolhe o ficheiro ou cola o CSV, e importa. A nova rota `/api/admin-import-users` (só admins) cria cada conta (utilizador de auth + perfil, cargo validado, omissão `student`) com palavra-passe temporária enviada por e-mail, marca contas existentes como «Já existiam» (nunca duplica), reporta o estado linha a linha (criadas / já existiam / falharam) com resumo, respeita campos entre aspas com separadores `;` ou `,`, tem limite de frequência e máximo de 200 linhas.
+- **BW — Histórico profissional: conventional commits + Keep a Changelog.** Os commits seguem `tipo(escopo): resumo` (feat / fix / refactor / perf / docs / test / build / ci / chore, o escopo costuma ser a versão); os dois changelogs abrem com a nota de formato e as entradas usam as categorias **Added / Changed / Removed / Fixed / Quality** (a v2.152 reformatada como vitrine — entradas anteriores mantêm o formato narrativo). O novo **CONTRIBUTING.md** documenta as duas convenções bilinguamente, mais as regras de sempre do projecto (i18n ×8, botões empilhados, suíte de validação).
+
+#### Quality
+- Auditoria i18n **0 em falta** (33 chaves novas ×8 idiomas); tsc 0; eslint 0 erros (1 aviso pré-existente); `test-cert-pdf` / `test-idcard-pdf` (112) / `test-invoice-pdf` / `test-transcript-pdf` (27) todos verdes; build OK (página 404 pré-renderizada).
+
 ## [v2.152.0] — 2026-10-30
 
 ### Lote BS–BT: o VERSO do noturno entra no PDF · escolhe-se QUEM vai para a folha · rodapé liso
+
+#### Added
 - **BS — A descarga do crachá noturno leva agora o VERSO.** O modelo HTML noturno sempre desenhou uma segunda face (notas de uso, data de emissão/«membro desde», número de membro, contacto), mas o PDF saía só com a FRENTE. Em `layout: 'card'` o PDF do noturno passa a ter **2 páginas por membro (frente + verso)**, espelhando fielmente o verso do HTML: banda laranja com o nome da instituição, linha «Emitido»/«Membro desde» com a data a laranja, o N.º em monoespaçada, as três notas de uso numeradas (quebra manual — `wrapTxt` — já que o HTML quebra sozinho) e o contacto no rodapé acima do filete. A folha A4 3×3 continua só-frente (existe para recortar); os outros modelos mantêm 1 página por membro. Nenhuma «validade» em lado nenhum (saiu na v2.151).
 - **BT — Escolhe-se QUEM vai para a folha de crachás.** A folha A4 e a impressão do diálogo dos crachás levavam TODOS os membros activos, sem perguntar. O diálogo ganhou **selecção de membros**: um quadrado de escolha no canto de cada cartão, um bloco «Quem vai para a folha» com contador ao vivo «N / M · selecionados», e botões de largura total EMPILHADOS «Selecionar todos» / «Limpar» (empilhados, como sempre). Por omissão todos vão seleccionados; o PDF da folha e a impressão levam SÓ os escolhidos (os cartões fora da selecção esmaecem para 40% e a regra `print-hide` mantém-nos fora do papel — o quadrado de escolha nunca sai na impressão); a descarga individual de cada cartão continua sempre disponível.
-- **Ondas do rodapé removidas.** As ondas decorativas do topo do rodapé público — o recorte da cor da página mais a camada laranja animada (`carsai-wave-x`, ciclo de 18 s) — saíram a pedido do produto («tire pequenas ondulações no footer»): o rodapé começa agora numa superfície escura lisa e os keyframes órfãos saíram do CSS.
-- **Qualidade** — `test-idcard-pdf` estendido para **112 verificações** (novas: noturno card = exactamente 2 páginas ambas com o MediaBox do cartão, as três notas presentes, «EMITIDO» no verso, sem «VALIDADE», contacto no rodapé, o verso existe mesmo sem notas (rótulos opcionais), o azul continua 1 página, a folha A4 do noturno continua só-frente, 2 membros = 4 páginas, nenhum texto fora do cartão no verso); suites de certificados/facturas verdes; tsc 0; eslint limpo (1 aviso pré-existente); i18n 0 em falta (4 chaves novas ×8); build OK. QA visual: o cartão noturno frente+verso renderizado em PNG e inspectcionado — o verso espelha o HTML sem nada sobreposto.
+
+#### Removed
+- **Ondas do rodapé.** As ondas decorativas do topo do rodapé público — o recorte da cor da página mais a camada laranja animada (`carsai-wave-x`, ciclo de 18 s) — saíram a pedido do produto («tire pequenas ondulações no footer»): o rodapé começa agora numa superfície escura lisa e os keyframes órfãos saíram do CSS.
+
+#### Quality
+- `test-idcard-pdf` estendido para **112 verificações** (novas: noturno card = exactamente 2 páginas ambas com o MediaBox do cartão, as três notas presentes, «EMITIDO» no verso, sem «VALIDADE», contacto no rodapé, o verso existe mesmo sem notas (rótulos opcionais), o azul continua 1 página, a folha A4 do noturno continua só-frente, 2 membros = 4 páginas, nenhum texto fora do cartão no verso); suites de certificados/facturas verdes; tsc 0; eslint limpo (1 aviso pré-existente); i18n 0 em falta (4 chaves novas ×8); build OK. QA visual: o cartão noturno frente+verso renderizado em PNG e inspectcionado — o verso espelha o HTML sem nada sobreposto.
 
 ## [v2.151.0] — 2026-10-30
 

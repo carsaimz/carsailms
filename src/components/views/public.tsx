@@ -36,6 +36,7 @@ import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAva
 import { AdSlot } from '@/components/lms/ad-slot'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
+import { pwdStrength } from '@/lib/pwd-strength' // v2.153 (BV): medidor de força da palavra-passe (zxcvbn-inspirado)
 
 type CourseFull = Course & {
   instructor_name?: string; category_name?: string; total_students?: number
@@ -632,6 +633,9 @@ export function CoursesPage() {
     )
   // v2.66 (U-3): nome da categoria activa — segmentação de anúncios por categoria
   const activeCatName = activeCat === 'all' ? '' : (cats.find((k) => k.id === activeCat)?.name || '')
+  // v2.153 (BU): descrição da categoria activa — escrita pelo admin na gestão de
+  // categorias, aparece como legenda do catálogo quando o filtro está activo
+  const activeCatDesc = activeCat === 'all' ? '' : ((cats.find((k) => k.id === activeCat) as Category | undefined)?.description || '')
 
   const shown = filtered.slice(0, visible * 9)
   return (
@@ -675,6 +679,11 @@ export function CoursesPage() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* v2.153 (BU): descrição da categoria escolhida, como legenda do catálogo */}
+      {activeCatDesc ? (
+        <p className="mt-3 text-sm text-muted-foreground bg-secondary/60 border border-border rounded-xl px-4 py-2.5" data-testid="catalog-cat-desc">{activeCatDesc}</p>
+      ) : null}
 
       <p className="text-sm text-muted-foreground mt-4">{filtered.length} {t('co.results')}</p>
 
@@ -2036,6 +2045,22 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                     <Label>{t('c.password')}</Label>
                     <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5"
                       onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="auth-password" />
+                    {/* v2.153 (BV): medidor de força (zxcvbn-inspirado, src/lib/pwd-strength.ts) —
+                        só no REGISTO, com 4 segmentos, rótulo traduzido e pistas */}
+                    {tab === 'register' && form.password ? (() => {
+                      const v = pwdStrength(form.password)
+                      const tone = ['bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-500'][v.score]
+                      const lbl = [t('au.pwd0'), t('au.pwd1'), t('au.pwd2'), t('au.pwd3'), t('au.pwd4')][v.score]
+                      const hint = v.hints[0] ? t(`au.pwdHint_${v.hints[0]}`) : ''
+                      return (
+                        <div className="mt-2" data-testid="pwd-meter">
+                          <div className="flex gap-1" aria-hidden="true">
+                            {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < Math.max(v.score, 1) ? tone : 'bg-border'}`} />)}
+                          </div>
+                          <p className="mt-1 text-[11px] text-muted-foreground"><span className={`font-semibold ${v.score <= 1 ? 'text-rose-600' : v.score === 2 ? 'text-amber-600' : 'text-emerald-600'}`}>{lbl}</span>{hint ? ` · ${hint}` : ''}</p>
+                        </div>
+                      )
+                    })() : null}
                   </div>
                   {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
                   <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">

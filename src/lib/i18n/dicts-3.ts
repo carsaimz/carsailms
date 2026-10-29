@@ -1499,6 +1499,14 @@ export const SW: Dict = {
   'ad.recentPayments': 'Malipo ya hivi karibuni', 'ad.approve': 'Idhinisha', 'ad.manageUsers': 'Dhibiti watumiaji', 'ad.changeRole': 'Badilisha wadhifa',
   'ad.suspend': 'Simamisha', 'ad.activate': 'Anzisha', 'ad.manageCourses': 'Dhibiti kozi',
   'ad.newCategory': 'Kundi jipya', 'ad.catName': 'Jina la kundi', 'ad.manageCoupons': 'Dhibiti kuponi',
+  // v2.153 (BU): maelezo ya kundi — yanaweza kuandikwa usimamizi, huonekana kama maelezo kwenye katalogi
+  'ad.catDesc': 'Maelezo ya kundi (hiari)', 'ad.catDescHint': 'Huonekana kwenye katalogi kama maelezo wakati kundi hili limechaguliwa.',
+  // v2.153 (BV): kurasa za makosa za jumla (404 + mpaka wa kutafsiri)
+  "err.404Title": 'Ukurasa haupatikani', 'err.404Body': 'Anwani uliyofungua haipo au imehamishwa. Angalia kiungo au rudi mwanzo kuendelea kujifunza.', 'err.goHome': 'Rudi mwanzo', 'err.browseCourses': 'Ona kozi', 'err.errorTitle': 'Kuna kilichokwenda mrama', 'err.errorBody': 'Hitilafu isiyotarajiwa imetokea wakati wa kufungua ukurasa huu. Jaribu tena — ikiwa itaendelea, rudi mwanzo.', 'err.tryAgain': 'Jaribu tena',
+  // v2.153 (BV): kipimo cha nguvu za nywila (kimehamishwa kutoka zxcvbn)
+  'au.pwd0': 'Dhaifu sana', 'au.pwd1': 'Dhaifu', 'au.pwd2': 'Wastani', 'au.pwd3': 'Nzuri', 'au.pwd4': 'Imara', 'au.pwdHint_common': 'epuka nywila zinazotumika sana', 'au.pwdHint_sequence': 'epuka mfululizo (abc, 123, qwerty)', 'au.pwdHint_repeat': 'epuka kurudia', 'au.pwdHint_length8': 'tumia herufi 8 au zaidi', 'au.pwdHint_length12': 'herufi 12+ ni salama zaidi', 'au.pwdHint_case': 'changanya herufi kubwa na ndogo', 'au.pwdHint_digit': 'ongeza namba', 'au.pwdHint_symbol': 'ongeza alama',
+  // v2.153 (BV): kuagiza watumiaji kwa CSV (mtindo wa Moodle)
+  'ad.impTitle': 'Ingiza CSV', 'ad.impSub': 'Pakua kiolezo, kijaze (akaunti moja kwa mstari: full_name;email;role;cohort) kisha ingiza — kila akaunti mpya hupata barua pepe yenye nywila ya muda. Mistari 200 kwa juu.', 'ad.impTemplate': 'Pakua kiolezo cha CSV', 'ad.impPick': 'Chagua faili la CSV', 'ad.impPaste': 'Au weka CSV hapa', 'ad.impRun': 'Ingiza', 'ad.impRunning': 'Inaingiza…', 'ad.impCreated': 'Zilizoundwa', 'ad.impExists': 'Zilikuwepo tayari', 'ad.impFailed': 'Zilizoshindikana', 'ad.impNoFile': 'Chagua faili au weka CSV',
   'ad.couponCode': 'Msimbo', 'ad.discount': 'Punguzo (%)', 'ad.couponType': 'Aina ya kuponí', 'ad.couponTypeGeneral': 'Wa jumla (kozi zote)', 'ad.couponTypeCourse': 'Kozi mahususi', 'ad.couponPickCourse': 'Chagua kozi', 'ad.maxUses': 'Matumizi ya juu', 'ad.validUntil': 'Halali hadi',
   'ad.newCoupon': 'Kuponi mpya', 'ad.broadcast': 'Tuma arifa', 'ad.notifTitle': 'Kichwa',
   'ad.notifMsg': 'Ujumbe', 'ad.sendToAll': 'Tuma kwa wote', 'ad.sendToUser': 'Tuma kwa mtumiaji mahususi',
@@ -3982,6 +3990,14 @@ export const ZH: Dict = {
   'ad.recentPayments': '最新付款', 'ad.approve': '批准', 'ad.manageUsers': '管理用户', 'ad.changeRole': '更改角色',
   'ad.suspend': '停用', 'ad.activate': '启用', 'ad.manageCourses': '管理课程',
   'ad.newCategory': '新分类', 'ad.catName': '分类名称', 'ad.manageCoupons': '管理优惠券',
+  // v2.153 (BU): 分类描述 — 可在管理页编辑，选择该分类时作为说明显示在目录中
+  'ad.catDesc': '分类描述（可选）', 'ad.catDescHint': '选择该分类时将作为说明显示在目录中。',
+  // v2.153 (BV): 全局错误页（404 + 渲染边界）
+  "err.404Title": '页面未找到', 'err.404Body': '你打开的地址不存在或已移动。请检查链接，或返回首页继续学习。', 'err.goHome': '返回首页', 'err.browseCourses': '浏览课程', 'err.errorTitle': '出了点问题', 'err.errorBody': '打开此页面时发生意外错误。请重试——如果仍然出错，请返回首页。', 'err.tryAgain': '重试',
+  // v2.153 (BV): 密码强度指示器（受 zxcvbn 启发）
+  'au.pwd0': '非常弱', 'au.pwd1': '弱', 'au.pwd2': '一般', 'au.pwd3': '良好', 'au.pwd4': '强', 'au.pwdHint_common': '避免使用常见密码', 'au.pwdHint_sequence': '避免连续序列（abc、123、qwerty）', 'au.pwdHint_repeat': '避免重复字符', 'au.pwdHint_length8': '至少使用 8 个字符', 'au.pwdHint_length12': '12 个以上字符更安全', 'au.pwdHint_case': '混合大小写字母', 'au.pwdHint_digit': '加入数字', 'au.pwdHint_symbol': '加入符号',
+  // v2.153 (BV): 通过 CSV 导入用户（Moodle 模式）
+  'ad.impTitle': '导入 CSV', 'ad.impSub': '下载模板并填写（每行一个账号：full_name;email;role;cohort），然后导入——每个新账号都会收到含临时密码的邮件。最多 200 行。', 'ad.impTemplate': '下载 CSV 模板', 'ad.impPick': '选择 CSV 文件', 'ad.impPaste': '或将 CSV 粘贴到这里', 'ad.impRun': '导入', 'ad.impRunning': '导入中…', 'ad.impCreated': '已创建', 'ad.impExists': '已存在', 'ad.impFailed': '失败', 'ad.impNoFile': '请选择文件或粘贴 CSV',
   'ad.couponCode': '代码', 'ad.discount': '折扣（%）', 'ad.couponType': '优惠券类型', 'ad.couponTypeGeneral': '通用（所有课程）', 'ad.couponTypeCourse': '指定课程', 'ad.couponPickCourse': '选择课程', 'ad.maxUses': '最大使用次数', 'ad.validUntil': '有效期至',
   'ad.newCoupon': '新优惠券', 'ad.broadcast': '发送通知', 'ad.notifTitle': '标题',
   'ad.notifMsg': '内容', 'ad.sendToAll': '发送给所有人', 'ad.sendToUser': '发送给特定用户',
