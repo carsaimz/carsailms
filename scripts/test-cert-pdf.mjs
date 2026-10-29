@@ -50,6 +50,7 @@ const url1 = await buildCertificatePdfUrl({
   signatoryRole: null,
   verifyUrl: `https://carsailms.vercel.app/verify/${encodeURIComponent(serial)}`,
   assetBase: ASSETS,
+  design: 'aurora', // v2.146: o omissão passou a «maputo» — os checks históricos do papel aurora pedem o desenho EXPLÍCITO
 })
 check(url1.startsWith('data:application/pdf;base64,'), 'URL de PDF válido')
 const buf1 = Buffer.from(url1.slice(url1.indexOf(',') + 1), 'base64')
@@ -265,8 +266,8 @@ EOF`, { encoding: 'utf8' })
 
 // ── v2.143 (AW): DESENHOS DO CERTIFICADO — molduras escolhíveis pelo admin ──
 check(certDesignOf('esmeralda') === 'esmeralda', 'v2.143: certDesignOf valida id válido')
-check(certDesignOf('xpto') === 'aurora' && certDesignOf(null) === 'aurora', 'v2.143: certDesignOf cai no «aurora» por omissão')
-check(CERT_DESIGNS.length === 7, 'v2.146: 7 desenhos no catálogo (5 + classico + capulana)')
+check(certDesignOf('xpto') === 'maputo' && certDesignOf(null) === 'maputo' && certDesignOf('aurora') === 'aurora', 'v2.146: certDesignOf cai no «maputo» por omissão (maputo é a nova omissão)')
+check(CERT_DESIGNS.length === 8, 'v2.146: 8 desenhos no catálogo (5 + maputo + classico + capulana)')
 const DESIGN_INPUT = {
   kind: 'course', serial, issuedStr: '06/10/2026', student: 'João Macuácua',
   course: 'Curso de Programação Web', verifyUrl: `https://carsailms.vercel.app/verify/${serial}`,
@@ -278,7 +279,7 @@ const contentOf = (u) => {
   return cts.filter((s) => s.includes(' Tj')).pop() || ''
 }
 const contentsD = {}
-for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'classico', 'capulana']) {
+for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'maputo', 'classico', 'capulana']) {
   const u = await buildCertificatePdfUrl({ ...DESIGN_INPUT, design: d })
   const buf = Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')
   writeFileSync(`/home/z/my-project/scripts/.test-cert-${d}.pdf`, buf)
@@ -317,6 +318,14 @@ for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'classico', 'capulan
   check(c.includes('0.118 0.157 0.353 rg'), 'v2.143/diagonal: bloco navy presente')
   check(!c.includes('794.85 471.28 m'), 'v2.143/diagonal: SEM selo redondo (emblema serrado ocupa o lugar)')
   check((c.match(/0\.93 0\.945 0\.985 rg/g) || []).length === 1, 'v2.143/diagonal: SÓ o mapa MZ (África sai — blocos na margem)')
+}
+{ // v2.146/maputo: editorial terracota/petróleo (contribuição própria); omissão do catálogo
+  const c = contentsD['maputo']
+  check(c.includes('0.82 0.235 0.235 rg'), 'v2.146/maputo: faixa terracota à esquerda')
+  check(c.includes('0.090 0.173 0.220 rg'), 'v2.146/maputo: barra petróleo na base + bloco no canto')
+  check(c.includes('0.98 0.55 0.42 rg'), 'v2.146/maputo: filete coral à esquerda')
+  check(certDesignOf('xpto') === 'maputo' && certDesignOf(null) === 'maputo', 'v2.146/maputo: omissão do catálogo (maputo)')
+  check((c.match(/0\.96 0\.88 0\.83 rg/g) || []).length >= 2, 'v2.146/maputo: mapas com tinta própria areia')
 }
 { // v2.146/classico: dupla moldura navy+dourada, losangos nos cantos; corpo intacto, DOIS mapas
   const c = contentsD['classico']

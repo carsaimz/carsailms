@@ -49,7 +49,7 @@ async function main() {
   const members = mkMembers(5)
   members[0].photoJpeg = photo
 
-  for (const design of ['azul', 'teal', 'grafite', 'noturno', 'vinho', 'quartz']) {
+  for (const design of ['azul', 'teal', 'grafite', 'noturno', 'coral', 'vinho', 'quartz']) {
     const url = await buildIdcardsPdfUrl({
       design,
       institution: { name: 'Instituição Exemplo de Moçambique', email: 'geral@exemplo.mz', website: 'exemplo.mz', logoJpeg: photo },
