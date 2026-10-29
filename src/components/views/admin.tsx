@@ -1611,7 +1611,7 @@ export function CertificatesAdmin() {
       <Card className="py-0" data-testid="admin-cert-designs"><CardContent className="p-4">
         <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{t('set.certDesignHint')}</p>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mt-3">
           {CERT_DESIGNS.map((d) => {
             const active = d === activeDesign
             return (
@@ -3236,7 +3236,7 @@ export function SettingsAdmin() {
             <div className="border-t pt-4 space-y-3" data-testid="cert-design-settings">
               <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
               <p className="text-xs text-muted-foreground">{t('set.certDesignHint')}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
                 {CERT_DESIGNS.map((d) => {
                   const active = String(form.certificate_design ?? '') === d
                   return (
@@ -3264,7 +3264,7 @@ export function SettingsAdmin() {
             <div className="border-t pt-4 space-y-3" data-testid="idcard-design-settings">
               <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
               <p className="text-xs text-muted-foreground">{t('set.idcardHint')}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
                 {IDCARD_DESIGNS.map((d) => {
                   const active = String(form.idcard_design ?? '') === d
                   return (

@@ -47,6 +47,9 @@ const C = {
   slate900: hex('#0F172A'), slate700: hex('#334155'), slate400: hex('#94A3B8'), slate200: hex('#E2E8F0'),
   orange: hex('#F97316'), orangeDark: hex('#7C2D12'),
   night: hex('#0C0A09'), white: hex('#FFFFFF') as [number, number, number],
+  // v2.146 (BG): paleta dos modelos «vinho» e «quartz»
+  wine: hex('#7F1D1D'), wineSoft: hex('#E7C9C9'), wineFaint: hex('#B98F8F'),
+  gold: hex('#C9962E'), goldSoft: hex('#EDD9A3'),
 }
 
 export interface BadgePdfMember {
@@ -220,7 +223,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         const w = helvWidth(wa(s), size) * (bold ? 1.08 : 1)
         text(pxAlign(px, ax, w), at, size, font, s, c)
       }
-      const pxAlign = (px: number, ax: number, w: number) => (px === 150 ? ax - w / 2 : ax) // 150 = centro
+      // v2.146: 244 = centro da foto do «quartz» — ambos os eixos centram
+      const pxAlign = (px: number, ax: number, w: number) => (px === 150 || px === 244 ? ax - w / 2 : ax) // 150 = centro do cartão; 244 = centro da foto quartz
       const tRight = (pxRight: number, py: number, sizePx: number, s: string, c: [number, number, number], font: 'F1' | 'F2' | 'F3' = 'F1') => {
         const size = sizePx * SX
         const w = helvWidth(wa(s), size)
@@ -256,8 +260,8 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
       }
 
       // base do cartão
-      rectPx(0, 0, 300, 426, D === 'noturno' ? C.night : D === 'grafite' || D === 'coral' ? C.white : C.white)
-      strokeRect(x0, y0, CW, CH, D === 'azul' ? C.slate200 : D === 'teal' ? C.tealBg : D === 'grafite' ? C.zinc400 : D === 'coral' ? hex('#FED7AA') : hex('#292524'), 1)
+      rectPx(0, 0, 300, 426, D === 'noturno' ? C.night : C.white)
+      strokeRect(x0, y0, CW, CH, D === 'azul' ? C.slate200 : D === 'teal' ? C.tealBg : D === 'grafite' ? C.zinc400 : D === 'coral' ? hex('#FED7AA') : D === 'vinho' ? C.wineSoft : D === 'quartz' ? C.slate200 : hex('#292524'), 1)
 
       if (D === 'azul') {
         // ondas do cabeçalho (96px): a #2563EB, b #60A5FA @0.55 pré-misturado
@@ -342,22 +346,6 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         tx(150, 426 - 16, 8.5, 'F2', fit(siteShort, 260 * SX, 8.5 * SX), C.zinc400)
       }
 
-      if (D === 'coral') {
-        const PETROL = hex('#0F4C5C'), CORAL = hex('#FB7185'), PALE = hex('#FFF1F2')
-        rectPx(0, 0, 300, 82, PETROL)
-        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SY)
-        else { rectPx(16, 16, 32, 32, CORAL); tx(32, 24, 13, 'F2', 'C', C.white, true) }
-        tx(56, 18, 11, 'F2', fit(input.institution.name, 210 * SX, 11 * SX, true), C.white, true)
-        tx(56, 34, 8, 'F1', 'MEMBER IDENTITY', blend(PETROL, C.white, 0.8))
-        circlePx(150, 108, 46, CORAL); photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 43 * SX);
-        if (!ph) initialsAt(150, 102, 32)
-        tx(20, 170, 15, 'F2', fit(m.name, 260 * SX, 15 * SX, true), C.slate900, true)
-        tx(20, 192, 10.5, 'F2', fit(m.role.toUpperCase(), 260 * SX, 10.5 * SX), PETROL)
-        const rows: [string, string][] = [[input.labels.no, m.no], [input.labels.cohort, m.cohort || '—'], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]]
-        rows.forEach(([k,v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
-        rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
-      }
-
       if (D === 'noturno') {
         // ondas topo (80px) laranja + faixa
         wave(0, 0, 300, 80, C.orange, blend(C.orange, C.orangeDark, 0.55))
@@ -380,6 +368,85 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // ondas base (52px) invertidas
         wave(0, 426 - 52, 300, 52, C.orange, blend(C.orange, C.orangeDark, 0.55), true)
         tx(150, 426 - 12, 8.5, 'F2', fit(siteShort, 260 * SX, 8.5 * SX), blend(C.orange, C.white, 0.7))
+      }
+
+      if (D === 'coral') {
+        // v2.146 (contribuição própria): editorial coral + azul-petróleo
+        const PETROL = hex('#0F4C5C'), CORAL = hex('#FB7185'), PALE = hex('#FFF1F2')
+        rectPx(0, 0, 300, 82, PETROL)
+        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SY)
+        else { rectPx(16, 16, 32, 32, CORAL); tx(32, 24, 13, 'F2', 'C', C.white, true) }
+        tx(56, 18, 11, 'F2', fit(input.institution.name, 210 * SX, 11 * SX, true), C.white, true)
+        tx(56, 34, 8, 'F1', 'MEMBER IDENTITY', blend(PETROL, C.white, 0.8))
+        circlePx(150, 108, 46, CORAL); photoCircle(ph, x0 + 150 * SX, y0 + 108 * SY, 43 * SX)
+        if (!ph) initialsAt(150, 102, 32)
+        tx(20, 170, 15, 'F2', fit(m.name, 260 * SX, 15 * SX, true), C.slate900, true)
+        tx(20, 192, 10.5, 'F2', fit(m.role.toUpperCase(), 260 * SX, 10.5 * SX), PETROL)
+        const rows: [string, string][] = [[input.labels.no, m.no], [input.labels.cohort, m.cohort || '—'], [input.labels.issued, m.dateStr], [input.labels.valid, m.validStr]]
+        rows.forEach(([k, v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
+        rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
+      }
+
+      if (D === 'vinho') {
+        // v2.146 (BG): clássico institucional — cabeçalho vinho (76px) com
+        // logótipo + filete dourado, foto circular ao centro com anel dourado,
+        // linhas de dados com separador pontilhado e rodapé com filete vinho.
+        rectPx(0, 0, 300, 76, C.wine)
+        if (logoRef) photoCover({ ref: logoRef, w: logoDim.w, h: logoDim.h }, x0 + 16 * SX, y0 + 16 * SY, 32 * SX, 32 * SX)
+        else { rectPx(16, 16, 32, 32, blend(C.wine, C.white, 0.16)); tx(32, 24, 13, 'F2', input.institution.name.slice(0, 2).toUpperCase(), C.white, true) }
+        tx(56, 20, 11, 'F2', fit(input.institution.name, 220 * SX, 11 * SX, true), C.white, true)
+        tx(56, 36, 8, 'F1', fit(siteShort.toUpperCase(), 220 * SX, 8 * SX), blend(C.wine, C.white, 0.72))
+        // filete dourado sob a faixa (3px)
+        rectPx(0, 76, 300, 3, C.gold)
+        // foto circular central (top 96, size 88, anel dourado 3px)
+        circlePx(150, 140, 47, C.gold)
+        photoCircle(ph, x0 + 150 * SX, y0 + 140 * SY, 44 * SX)
+        if (!ph) initialsAt(150, 134, 32)
+        tx(150, 192, 15, 'F2', fit(m.name, 280 * SX, 15 * SX, true), C.slate900, true)
+        tx(150, 214, 10.5, 'F2', fit(m.role.toUpperCase(), 280 * SX, 10.5 * SX), C.wine)
+        // linhas de dados com separador pontilhado (a tracejado — [ ] 2 dash)
+        const rows: [string, string, boolean][] = [[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false], [input.labels.valid, m.validStr, false]]
+        rows.forEach(([k, v, mono], ri) => {
+          const ry = 252 + ri * 26
+          tx(20, ry, 8, 'F2', k.toUpperCase(), C.wineFaint)
+          if (mono) tRight(280, ry + 1, 9.5, v, C.slate700, 'F3')
+          else tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2')
+          if (ri < rows.length - 1) ops.push(`${rgb(C.wineSoft)} RG 0.7 w [1.6 2.2] 0 d ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S [] 0 d`)
+        })
+        // rodapé claro com filete vinho (2px)
+        ops.push(`${rgb(C.wine)} RG 1.6 w ${(x0).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} m ${(x0 + CW).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} l S`)
+        tx(16, 398, 9, 'F2', fit(input.institution.email || input.institution.name, 200 * SX, 9 * SX, true), C.wine, true)
+        tRight(284, 399, 8.5, 'Carsai LMS', C.zinc400)
+      }
+
+      if (D === 'quartz') {
+        // v2.146 (BG): moderno minimalista — barra lateral escura (12px) com
+        // ponta laranja na base, foto no canto superior direito, tipografia à
+        // esquerda com régua laranja sobre o nome.
+        rectPx(0, 0, 12, 426, C.slate900)
+        rectPx(0, 426 - 44, 12, 44, C.orange)
+        // foto circular no canto (top 22, size 66, anel claro)
+        circlePx(244, 55, 36, C.slate200)
+        photoCircle(ph, x0 + 244 * SX, y0 + 55 * SY, 33 * SX)
+        if (!ph) initialsAt(244, 49, 24)
+        // instituição no topo-esquerda (ao lado da barra)
+        tx(24, 22, 12, 'F2', fit(input.institution.name, 178 * SX, 12 * SX, true), C.slate900, true)
+        tx(24, 40, 8, 'F1', fit(siteShort, 178 * SX, 8 * SX), C.slate400)
+        // régua laranja + nome + cargo
+        rectPx(24, 116, 32, 3, C.orange)
+        tx(24, 134, 16, 'F2', fit(m.name, 252 * SX, 16 * SX, true), C.zinc900, true)
+        tx(24, 160, 10, 'F2', fit(m.role.toUpperCase(), 252 * SX, 10 * SX), C.orange)
+        // linhas de dados com separadores (N.º mono, Turma, Emitido, Contacto)
+        const rows: [string, string, boolean][] = [[input.labels.no, m.no, true], [input.labels.cohort, m.cohort || '—', false], [input.labels.issued, m.dateStr, false], [input.labels.contact, m.email, false]]
+        rows.forEach(([k, v, mono], ri) => {
+          const ry = 208 + ri * 26
+          tx(24, ry, 8, 'F2', k.toUpperCase(), C.slate400)
+          if (mono) tRight(276, ry + 1, 9.5, v, C.slate700, 'F3')
+          else tRight(276, ry + 1, 10, fit(v, 180 * SX, 10 * SX), C.slate700, 'F2')
+          if (ri < rows.length - 1) ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 24 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 276 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`)
+        })
+        // rodapé — site centrado (tx com px=150 centra via pxAlign)
+        tx(150, 426 - 16, 8.5, 'F1', fit(siteShort, 240 * SX, 8.5 * SX), C.zinc400)
       }
     }
 

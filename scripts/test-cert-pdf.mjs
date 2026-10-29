@@ -266,7 +266,7 @@ EOF`, { encoding: 'utf8' })
 // ── v2.143 (AW): DESENHOS DO CERTIFICADO — molduras escolhíveis pelo admin ──
 check(certDesignOf('esmeralda') === 'esmeralda', 'v2.143: certDesignOf valida id válido')
 check(certDesignOf('xpto') === 'aurora' && certDesignOf(null) === 'aurora', 'v2.143: certDesignOf cai no «aurora» por omissão')
-check(CERT_DESIGNS.length === 5, 'v2.143: 5 desenhos no catálogo')
+check(CERT_DESIGNS.length === 7, 'v2.146: 7 desenhos no catálogo (5 + classico + capulana)')
 const DESIGN_INPUT = {
   kind: 'course', serial, issuedStr: '06/10/2026', student: 'João Macuácua',
   course: 'Curso de Programação Web', verifyUrl: `https://carsailms.vercel.app/verify/${serial}`,
@@ -278,7 +278,7 @@ const contentOf = (u) => {
   return cts.filter((s) => s.includes(' Tj')).pop() || ''
 }
 const contentsD = {}
-for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal']) {
+for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal', 'classico', 'capulana']) {
   const u = await buildCertificatePdfUrl({ ...DESIGN_INPUT, design: d })
   const buf = Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')
   writeFileSync(`/home/z/my-project/scripts/.test-cert-${d}.pdf`, buf)
@@ -317,6 +317,22 @@ for (const d of ['esmeralda', 'noite', 'ondas', 'diagonal']) {
   check(c.includes('0.118 0.157 0.353 rg'), 'v2.143/diagonal: bloco navy presente')
   check(!c.includes('794.85 471.28 m'), 'v2.143/diagonal: SEM selo redondo (emblema serrado ocupa o lugar)')
   check((c.match(/0\.93 0\.945 0\.985 rg/g) || []).length === 1, 'v2.143/diagonal: SÓ o mapa MZ (África sai — blocos na margem)')
+}
+{ // v2.146/classico: dupla moldura navy+dourada, losangos nos cantos; corpo intacto, DOIS mapas
+  const c = contentsD['classico']
+  check(c.includes('0.078 0.125 0.290 RG 2.4 w'), 'v2.146/classico: contorno navy 2.4 pt')
+  check(c.includes('0.788 0.588 0.180 RG 0.8 w'), 'v2.146/classico: filete dourado 0.8 pt')
+  check(c.includes('0.078 0.125 0.290 rg'), 'v2.146/classico: losangos navy nos cantos')
+  check(!c.includes('0.918 0.345 0.047 RG 2.2 w'), 'v2.146/classico: SEM anel laranja (moldura própria)')
+  check((c.match(/0\.945 0\.940 0\.920 rg/g) || []).length === 2, 'v2.146/classico: DOIS mapas com tinta própria')
+}
+{ // v2.146/capulana: bandas de triângulos topo+base + filete dourado; DOIS mapas
+  const c = contentsD['capulana']
+  check(c.includes('0.722 0.310 0.157 rg'), 'v2.146/capulana: triângulos terracota')
+  check(c.includes('0.290 0.157 0.098 rg'), 'v2.146/capulana: triângulos castanhos')
+  check(c.includes('0.988 0.949 0.898 rg 0 0 841.89 42 re f'), 'v2.146/capulana: banda creme da base (42 pt)')
+  check(c.includes('0.788 0.588 0.180 RG 1.2 w'), 'v2.146/capulana: filete dourado das bandas')
+  check((c.match(/0\.97 0\.93 0\.88 rg/g) || []).length === 2, 'v2.146/capulana: DOIS mapas com tinta própria')
 }
 
 console.log(fails === 0 ? '\n🎉 TODOS OS CHECKS PASSARAM' : `\n💥 ${fails} check(s) falharam`)

@@ -8,12 +8,17 @@
 //       teal     — cabeçalho teal com logótipo, nome em faixa diagonal
 //       grafite  — cabeçalho grafite com foto, ondas laranja na base
 //       noturno  — preto com acentos laranja e fitas de onda (verso incluído)
-//       coral    — coral/azul-petróleo com composição editorial e QR-ready
+//       coral    — coral/azul-petróleo com composição editorial
+// v2.146.0 (BG): dois modelos novos da «coleção clássica»:
+//       vinho    — clássico institucional: faixa vinho com logótipo + filete
+//                  dourado, foto circular ao centro com anel dourado
+//       quartz   — moderno minimalista: barra lateral escura, foto no canto,
+//                  tipografia à esquerda com acentos laranja
 // EN: member ID-card (badge) templates in a tiny dependency-free module; the
 //     admin picks one platform-wide in site_settings.idcard_design.
-export type IdcardDesign = 'azul' | 'teal' | 'grafite' | 'noturno' | 'coral'
+export type IdcardDesign = 'azul' | 'teal' | 'grafite' | 'noturno' | 'coral' | 'vinho' | 'quartz'
 
-export const IDCARD_DESIGNS: readonly IdcardDesign[] = ['azul', 'teal', 'grafite', 'noturno', 'coral'] as const
+export const IDCARD_DESIGNS: readonly IdcardDesign[] = ['azul', 'teal', 'grafite', 'noturno', 'coral', 'vinho', 'quartz'] as const
 
 export const DEFAULT_IDCARD_DESIGN: IdcardDesign = 'azul'
 

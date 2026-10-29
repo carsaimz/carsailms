@@ -286,6 +286,8 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     gradA: [0.145, 0.388, 0.922], gradB: [0.420, 0.620, 0.950],
     mapFill: '0.92 0.945 0.985', mapStroke: '0.60 0.72 0.90', watermark: true, qrPlate: null, logo: false,
   },
+  // v2.146 (contribuição própria): «maputo» — editorial terracota/petróleo com
+  // assinatura moçambicana; mantém muito espaço branco para o nome ser o herói.
   maputo: {
     paper: null, dark: false,
     ink: '0.090 0.173 0.220', softInk: '0.31 0.40 0.43', faintInk: '0.44 0.50 0.52', serialInk: '0.05 0.12 0.15',
@@ -305,6 +307,32 @@ const PALETTES: Record<CertDesign, DesignPalette> = {
     sealA: '0.95 0.96 0.99', sealB: '0.114 0.306 0.710', headerInk: '0.118 0.157 0.353',
     gradA: [0.118, 0.157, 0.353], gradB: [0.145, 0.388, 0.922],
     mapFill: '0.93 0.945 0.985', mapStroke: '0.62 0.70 0.88', watermark: true, qrPlate: null, logo: true,
+  },
+  // v2.146 (BF): «classico» — diploma formal de sempre; tinta azul-marinho,
+  // acentos dourados, papel branco com marca d'água e logotipo (dupla moldura
+  // desenhada em frameClassico).
+  classico: {
+    paper: null, dark: false,
+    ink: '0.078 0.125 0.290', softInk: '0.36 0.40 0.47', faintInk: '0.47 0.50 0.55', serialInk: '0 0 0',
+    accent: '0.078 0.125 0.290', accentSoft: '0.788 0.588 0.180',
+    boxFill: '0.965 0.957 0.930', chipFill: '0.929 0.851 0.639', pillFill: '0.965 0.957 0.930', pillInk: '0.078 0.125 0.290',
+    divider: '0.788 0.588 0.180', sigLine: '0.42 0.44 0.50', sigInk: '0.078 0.125 0.290',
+    sealA: '0.965 0.957 0.930', sealB: '0.078 0.125 0.290', headerInk: '0.078 0.125 0.290',
+    gradA: [0.078, 0.125, 0.290], gradB: [0.788, 0.588, 0.180],
+    mapFill: '0.945 0.940 0.920', mapStroke: '0.62 0.60 0.52', watermark: true, qrPlate: null, logo: true,
+  },
+  // v2.146 (BF): «capulana» — identidade moçambicana; tinta castanha escura,
+  // acentos terracota, papel branco com marca d'água e logotipo (bandas de
+  // triângulos em frameCapulana).
+  capulana: {
+    paper: null, dark: false,
+    ink: '0.23 0.12 0.06', softInk: '0.42 0.30 0.22', faintInk: '0.50 0.38 0.30', serialInk: '0 0 0',
+    accent: '0.722 0.310 0.157', accentSoft: '0.88 0.62 0.42',
+    boxFill: '0.992 0.957 0.906', chipFill: '0.957 0.878 0.760', pillFill: '0.992 0.957 0.906', pillInk: '0.23 0.12 0.06',
+    divider: '0.88 0.62 0.42', sigLine: '0.45 0.36 0.30', sigInk: '0.23 0.12 0.06',
+    sealA: '0.992 0.957 0.906', sealB: '0.722 0.310 0.157', headerInk: '0.290 0.157 0.098',
+    gradA: [0.722, 0.310, 0.157], gradB: [0.788, 0.588, 0.180],
+    mapFill: '0.97 0.93 0.88', mapStroke: '0.72 0.52 0.40', watermark: true, qrPlate: null, logo: true,
   },
 }
 
@@ -427,6 +455,78 @@ function frameOndas(ops: string[]) {
   }
 }
 
+/** «maputo» (v2.146, contribuição própria) — moldura editorial premium
+ *  inspirada em terracota, petróleo e geometrias capulana; mantém muito
+ *  espaço branco para o nome ser o herói. */
+function frameMaputo(ops: string[]) {
+  const PETROL = '0.090 0.173 0.220', TERRACOTA = '0.82 0.235 0.235', CORAL = '0.98 0.55 0.42', SAND = '0.96 0.88 0.83'
+  ops.push(`${PETROL} rg 0 ${(H - 11).toFixed(2)} ${W.toFixed(2)} 11 re f`)
+  ops.push(`${TERRACOTA} rg 0 0 11 ${H.toFixed(2)} re f`)
+  ops.push(`${CORAL} rg 11 0 3 ${H.toFixed(2)} re f`)
+  polyFill(ops, [[W - 112, 0], [W, 0], [W, 112], [W - 42, 72]], PETROL)
+  polyFill(ops, [[W - 82, 0], [W - 56, 0], [W - 26, 62], [W - 48, 76]], CORAL)
+  polyFill(ops, [[0, H], [0, H - 78], [48, H]], SAND)
+  polyFill(ops, [[0, H - 28], [0, H - 58], [30, H - 28]], TERRACOTA)
+  // losangos discretos no canto superior esquerdo, assinatura geométrica
+  for (const [cx, cy, r, c] of [[36, 38, 12, CORAL], [36, 38, 6, PETROL], [61, 61, 8, SAND]] as const) {
+    polyFill(ops, [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], c)
+  }
+  // linha interior fina, sem competir com o conteúdo
+  ops.push(`${CORAL} RG 0.8 w 24 ${(H - 24).toFixed(2)} m ${(W - 24).toFixed(2)} ${(H - 24).toFixed(2)} l ${(W - 24).toFixed(2)} 24 S`)
+}
+
+/** «classico» (v2.146) — diploma formal de sempre: dupla moldura (contorno
+ *  azul-marinho 2.4 pt + filete dourado 0.8 pt), losangos NAVY/dourados nos
+ *  QUATRO CANTOS da moldura exterior e losangos dourados a meio das margens
+ *  (topo/base/esquerda/direita) — a gramática visual dos diplomas clássicos. */
+function frameClassico(ops: string[]) {
+  const NAVY = '0.078 0.125 0.290'
+  const GOLD = '0.788 0.588 0.180'
+  rrOps(ops, 20, 20, W - 40, H - 40, 4, { stroke: NAVY, strokeW: 2.4 })
+  rrOps(ops, 30, 30, W - 60, H - 60, 2, { stroke: GOLD, strokeW: 0.8 })
+  // losango PREENCHIDO duplo (navy sob dourado) — sem contorno, sem alfa
+  const diamond = (cx: number, cyTop: number, r1: number, r2: number) => {
+    polyFill(ops, [[cx, cyTop - r1], [cx + r1, cyTop], [cx, cyTop + r1], [cx - r1, cyTop]], NAVY)
+    polyFill(ops, [[cx, cyTop - r2], [cx + r2, cyTop], [cx, cyTop + r2], [cx - r2, cyTop]], GOLD)
+  }
+  diamond(20, 20, 9, 5.5)
+  diamond(W - 20, 20, 9, 5.5)
+  diamond(20, H - 20, 9, 5.5)
+  diamond(W - 20, H - 20, 9, 5.5)
+  // losangos dourados a meio das margens (fecho do desenho)
+  const mid = (cx: number, cyTop: number) => polyFill(ops, [[cx, cyTop - 6], [cx + 6, cyTop], [cx, cyTop + 6], [cx - 6, cyTop]], GOLD)
+  mid(W / 2, 20)
+  mid(W / 2, H - 20)
+  mid(20, H / 2)
+  mid(W - 20, H / 2)
+}
+
+/** «capulana» (v2.146) — bandas de triângulos (tecido capulana) no topo e na
+ *  base em tons terra (terracota/castanho alternados sobre creme) + filete
+ *  dourado na margem interna de cada banda. Todos os pontos dentro da página. */
+function frameCapulana(ops: string[]) {
+  const CREAM = '0.988 0.949 0.898'
+  const TERRA = '0.722 0.310 0.157'
+  const BROWN = '0.290 0.157 0.098'
+  const GOLD = '0.788 0.588 0.180'
+  const BH = 42
+  ops.push(`${CREAM} rg 0 ${(H - BH).toFixed(2)} ${W.toFixed(2)} ${BH} re f`)
+  ops.push(`${CREAM} rg 0 0 ${W.toFixed(2)} ${BH} re f`)
+  const tw = 28
+  for (let x = 0, i = 0; x < W; x += tw, i++) {
+    const cA = i % 2 === 0 ? TERRA : BROWN
+    const cB = i % 2 === 0 ? BROWN : TERRA
+    // topo: triângulo apontado para baixo (fila 1) + para cima (fila 2)
+    polyFill(ops, [[x, 0], [x + tw, 0], [x + tw / 2, 20]], cA)
+    polyFill(ops, [[x, BH], [x + tw, BH], [x + tw / 2, BH - 20]], cB)
+    // base: espelhado
+    polyFill(ops, [[x, H], [x + tw, H], [x + tw / 2, H - 20]], cA)
+    polyFill(ops, [[x, H - BH], [x + tw, H - BH], [x + tw / 2, H - BH + 20]], cB)
+  }
+  ops.push(`${GOLD} RG 1.2 w 0 ${(BH + 5).toFixed(2)} m ${W.toFixed(2)} ${(BH + 5).toFixed(2)} l S`)
+  ops.push(`${GOLD} RG 1.2 w 0 ${(H - BH - 5).toFixed(2)} m ${W.toFixed(2)} ${(H - BH - 5).toFixed(2)} l S`)
+}
+
 /** «diagonal» — blocos geométricos diagonais no canto superior direito + eco
  *  no canto inferior esquerdo + emblema serrado com coroa (substitui o selo).
  *  O mapa de África é dispensado NESTE desenho (colidia com os blocos). */
@@ -465,31 +565,14 @@ function frameDiagonal(ops: string[]) {
   circleFill(ops, cx + 4.5, cy + 7, 1.1, BLUE)
 }
 
-/** «maputo» — moldura editorial premium inspirada em terracota, petróleo e
- * geometrias capulana; mantém muito espaço branco para o nome ser o herói. */
-function frameMaputo(ops: string[]) {
-  const PETROL = '0.090 0.173 0.220', TERRACOTA = '0.82 0.235 0.235', CORAL = '0.98 0.55 0.42', SAND = '0.96 0.88 0.83'
-  ops.push(`${PETROL} rg 0 ${(H - 11).toFixed(2)} ${W.toFixed(2)} 11 re f`)
-  ops.push(`${TERRACOTA} rg 0 0 11 ${H.toFixed(2)} re f`)
-  ops.push(`${CORAL} rg 11 0 3 ${H.toFixed(2)} re f`)
-  polyFill(ops, [[W - 112, 0], [W, 0], [W, 112], [W - 42, 72]], PETROL)
-  polyFill(ops, [[W - 82, 0], [W - 56, 0], [W - 26, 62], [W - 48, 76]], CORAL)
-  polyFill(ops, [[0, H], [0, H - 78], [48, H]], SAND)
-  polyFill(ops, [[0, H - 28], [0, H - 58], [30, H - 28]], TERRACOTA)
-  // losangos discretos no canto superior esquerdo, assinatura geométrica
-  for (const [cx, cy, r, c] of [[36, 38, 12, CORAL], [36, 38, 6, PETROL], [61, 61, 8, SAND]] as const) {
-    polyFill(ops, [[cx, cy-r], [cx+r, cy], [cx, cy+r], [cx-r, cy]], c)
-  }
-  // linha interior fina, sem competir com o conteúdo
-  ops.push(`${CORAL} RG 0.8 w 24 ${(H - 24).toFixed(2)} m ${(W - 24).toFixed(2)} ${(H - 24).toFixed(2)} l ${(W - 24).toFixed(2)} 24 S`)
-}
-
 function drawFrame(ops: string[], design: CertDesign) {
   if (design === 'esmeralda') frameEsmeralda(ops)
   else if (design === 'noite') frameNoite(ops)
   else if (design === 'ondas') frameOndas(ops)
   else if (design === 'diagonal') frameDiagonal(ops)
   else if (design === 'maputo') frameMaputo(ops)
+  else if (design === 'classico') frameClassico(ops)
+  else if (design === 'capulana') frameCapulana(ops)
   // «aurora» = o papel actual (desenhado no corpo, quartos-de-disco + anéis)
 }
 

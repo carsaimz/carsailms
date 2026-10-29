@@ -9,11 +9,16 @@
 //       ondas      — bandas de ondas azuis no topo e na base + medalha de louros
 //       diagonal   — blocos geométricos diagonais à direita + emblema dentado
 //       maputo     — editorial terracota/petróleo com assinatura moçambicana
+// v2.146.0 (BF): dois desenhos novos pedidos pela «coleção clássica»:
+//       classico   — diploma formal de sempre: dupla moldura azul-marinho +
+//                    filete dourado, losangos nos cantos e a meio das margens
+//       capulana   — identidade moçambicana: bandas de triângulos (capulana)
+//                    em tons terra no topo e na base + filete dourado
 // EN: certificate frame designs in a tiny dependency-free module; the admin
 //     picks one platform-wide in site_settings.certificate_design.
-export type CertDesign = 'aurora' | 'esmeralda' | 'noite' | 'ondas' | 'diagonal' | 'maputo'
+export type CertDesign = 'aurora' | 'esmeralda' | 'noite' | 'ondas' | 'diagonal' | 'maputo' | 'classico' | 'capulana'
 
-export const CERT_DESIGNS: readonly CertDesign[] = ['aurora', 'esmeralda', 'noite', 'ondas', 'diagonal', 'maputo'] as const
+export const CERT_DESIGNS: readonly CertDesign[] = ['aurora', 'esmeralda', 'noite', 'ondas', 'diagonal', 'maputo', 'classico', 'capulana'] as const
 
 export const DEFAULT_CERT_DESIGN: CertDesign = 'maputo'
 

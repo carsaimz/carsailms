@@ -46,6 +46,18 @@ export function CertDesignThumb({ design }: { design: CertDesign }) {
           <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full bg-blue-100" />
         </div>
       )
+    case 'diagonal':
+      return (
+        <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
+          <div className="absolute top-0 right-0 h-full w-5" style={{ background: '#1E285A' }} />
+          <div className="absolute top-0 h-full w-2.5" style={{ right: 20, background: '#9AA3B2' }} />
+          <div className="absolute top-0 h-full w-2" style={{ right: 27, background: '#2563EB' }} />
+          <div className="absolute top-0 right-9 h-10 w-2" style={{ background: '#C7D5EF', transform: 'skewX(-18deg)' }} />
+          <div className="absolute bottom-2 right-2 w-4 h-4 rounded-full" style={{ background: '#1D4EB5' }} />
+          <div className="absolute top-5 left-0 right-6 text-center text-[6px] font-bold tracking-widest" style={{ color: '#1E285A' }}>CERTIFICADO</div>
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1.5 rounded-full" style={{ background: '#1D4EB5' }} />
+        </div>
+      )
     case 'maputo':
       return (
         <div className={base} style={{ width: 128, height: 90, border: '1px solid #FBC4B4' }} aria-hidden>
@@ -58,16 +70,41 @@ export function CertDesignThumb({ design }: { design: CertDesign }) {
           <div className="absolute bottom-3 right-3 w-5 h-5 rounded-full border-2" style={{ borderColor: '#D13C3C' }} />
         </div>
       )
-    case 'diagonal':
+    case 'classico':
       return (
         <div className={base} style={{ width: 128, height: 90, border: '1px solid #E2E8F0' }} aria-hidden>
-          <div className="absolute top-0 right-0 h-full w-5" style={{ background: '#1E285A' }} />
-          <div className="absolute top-0 h-full w-2.5" style={{ right: 20, background: '#9AA3B2' }} />
-          <div className="absolute top-0 h-full w-2" style={{ right: 27, background: '#2563EB' }} />
-          <div className="absolute top-0 right-9 h-10 w-2" style={{ background: '#C7D5EF', transform: 'skewX(-18deg)' }} />
-          <div className="absolute bottom-2 right-2 w-4 h-4 rounded-full" style={{ background: '#1D4EB5' }} />
-          <div className="absolute top-5 left-0 right-6 text-center text-[6px] font-bold tracking-widest" style={{ color: '#1E285A' }}>CERTIFICADO</div>
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1.5 rounded-full" style={{ background: '#1D4EB5' }} />
+          <div className="absolute inset-1.5" style={{ border: '1.5px solid #14203F' }} />
+          <div className="absolute inset-3" style={{ border: '0.5px solid #C9962E' }} />
+          {/* losangos nos 4 cantos + a meio das margens */}
+          <div className="absolute w-2 h-2 rotate-45" style={{ top: 4, left: 4, background: '#14203F' }} />
+          <div className="absolute w-2 h-2 rotate-45" style={{ top: 4, right: 4, background: '#14203F' }} />
+          <div className="absolute w-2 h-2 rotate-45" style={{ bottom: 4, left: 4, background: '#14203F' }} />
+          <div className="absolute w-2 h-2 rotate-45" style={{ bottom: 4, right: 4, background: '#14203F' }} />
+          <div className="absolute w-1.5 h-1.5 rotate-45" style={{ top: -2, left: '50%', marginLeft: -3, background: '#C9962E' }} />
+          <div className="absolute w-1.5 h-1.5 rotate-45" style={{ bottom: -2, left: '50%', marginLeft: -3, background: '#C9962E' }} />
+          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#14203F' }}>CERTIFICADO</div>
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full" style={{ background: '#C9962E' }} />
+        </div>
+      )
+    case 'capulana':
+      return (
+        <div className={base} style={{ width: 128, height: 90, border: '1px solid #EAD9C4' }} aria-hidden>
+          <svg viewBox="0 0 128 90" className="absolute inset-0 w-full h-full" preserveAspectRatio="none" aria-hidden>
+            <rect x="0" y="0" width="128" height="11" fill="#FCE9D4" />
+            <rect x="0" y="79" width="128" height="11" fill="#FCE9D4" />
+            {Array.from({ length: 11 }, (_, i) => (
+              <g key={i}>
+                <polygon points={`${i * 12},0 ${i * 12 + 12},0 ${i * 12 + 6},7`} fill={i % 2 ? '#4A2819' : '#B84F28'} />
+                <polygon points={`${i * 12},11 ${i * 12 + 12},11 ${i * 12 + 6},4`} fill={i % 2 ? '#B84F28' : '#4A2819'} />
+                <polygon points={`${i * 12},90 ${i * 12 + 12},90 ${i * 12 + 6},83`} fill={i % 2 ? '#4A2819' : '#B84F28'} />
+                <polygon points={`${i * 12},79 ${i * 12 + 12},79 ${i * 12 + 6},86`} fill={i % 2 ? '#B84F28' : '#4A2819'} />
+              </g>
+            ))}
+            <line x1="0" y1="14" x2="128" y2="14" stroke="#C9962E" strokeWidth="1" />
+            <line x1="0" y1="76" x2="128" y2="76" stroke="#C9962E" strokeWidth="1" />
+          </svg>
+          <div className="absolute top-5 left-0 right-0 text-center text-[6px] font-bold tracking-widest" style={{ color: '#4A2819' }}>CERTIFICADO</div>
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 w-14 h-1 rounded-full" style={{ background: '#B84F28' }} />
         </div>
       )
     default: // aurora
@@ -132,6 +169,34 @@ export function IdcardDesignThumb({ design }: { design: IdcardDesign }) {
           <div className="absolute top-[55px] left-0 right-0 text-center"><div className="mx-auto w-10 h-1 rounded" style={{ background: '#0F4C5C' }} /></div>
           <div className="absolute top-[63px] left-0 right-0 text-center"><div className="mx-auto w-6 h-1 rounded" style={{ background: '#FB7185' }} /></div>
           <div className="absolute bottom-0 left-0 right-0 h-3.5" style={{ background: '#FB7185' }} />
+        </div>
+      )
+    case 'vinho':
+      return (
+        <div className={base} style={{ width: 64, height: 92, border: '1px solid #E7C9C9' }} aria-hidden>
+          <div className="absolute top-0 left-0 right-0 h-6" style={{ background: '#7F1D1D' }} />
+          <div className="absolute left-0 right-0 h-[2px]" style={{ top: 24, background: '#C9962E' }} />
+          <div className="absolute top-8 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-stone-100 border-2" style={{ borderColor: '#C9962E' }} />
+          <div className="absolute top-[48px] left-0 right-0"><div className="mx-auto w-10 h-1 rounded bg-slate-300" /></div>
+          <div className="absolute top-[55px] left-0 right-0"><div className="mx-auto w-7 h-1 rounded" style={{ background: '#7F1D1D' }} /></div>
+          <div className="absolute top-[63px] left-2 right-2 h-px" style={{ background: '#E7C9C9' }} />
+          <div className="absolute top-[70px] left-2 right-2 h-px" style={{ background: '#E7C9C9' }} />
+          <div className="absolute bottom-0 left-0 right-0 h-3 bg-white" style={{ borderTop: '1.5px solid #7F1D1D' }} />
+        </div>
+      )
+    case 'quartz':
+      return (
+        <div className={base} style={{ width: 64, height: 92, border: '1px solid #E2E8F0' }} aria-hidden>
+          <div className="absolute left-0 top-0 bottom-0 w-1.5" style={{ background: '#0F172A' }} />
+          <div className="absolute left-0 bottom-0 w-1.5 h-5" style={{ background: '#F97316' }} />
+          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-slate-100 border-2 border-slate-200" />
+          <div className="absolute top-3 left-3 w-8 h-1.5 rounded bg-slate-800" />
+          <div className="absolute top-[18px] left-3 w-5 h-1 rounded bg-slate-300" />
+          <div className="absolute top-[30px] left-3 w-4 h-0.5 rounded bg-orange-500" />
+          <div className="absolute top-[36px] left-3 w-9 h-1.5 rounded bg-zinc-300" />
+          <div className="absolute top-[46px] left-3 right-3 h-px bg-slate-100" />
+          <div className="absolute top-[54px] left-3 right-3 h-px bg-slate-100" />
+          <div className="absolute top-[62px] left-3 right-3 h-px bg-slate-100" />
         </div>
       )
     default: // azul

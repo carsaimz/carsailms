@@ -80,7 +80,8 @@ export interface CardCtx {
 
 /** v2.144 (AY): dispatcher público do cartão — a carteirinha digital do
  *  membro (my-card.tsx) e a pré-visualização «em grande» das configurações
- *  (design-previews) reutilizam os MESMOS modelos sem duplicar a arte. */
+ *  (design-previews) reutilizam os MESMOS modelos sem duplicar a arte.
+ *  v2.146 (BG): + «vinho» (clássico institucional) e «quartz» (minimalista). */
 export function IdcardCard({ design, m, c, t }: { design: IdcardDesign; m: BadgeMember; c: CardCtx; t: (k: string) => string }) {
   return (
     <>
@@ -89,6 +90,8 @@ export function IdcardCard({ design, m, c, t }: { design: IdcardDesign; m: Badge
       {design === 'grafite' && <CardGrafite m={m} c={c} />}
       {design === 'noturno' && <CardNoturno m={m} c={c} t={t} />}
       {design === 'coral' && <CardCoral m={m} c={c} />}
+      {design === 'vinho' && <CardVinho m={m} c={c} />}
+      {design === 'quartz' && <CardQuartz m={m} c={c} />}
     </>
   )
 }
@@ -281,7 +284,8 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
   )
 }
 
-// ─── modelo «coral» — editorial, coral + azul-petróleo, leitura rápida ──
+// ─── modelo «coral» (v2.146, contribuição própria) — editorial coral +
+// ─── azul-petróleo, leitura rápida ──
 function CardCoral({ m, c }: { m: BadgeMember; c: CardCtx }) {
   const CORAL = '#FB7185', PETROL = '#0F4C5C'
   return (
@@ -291,8 +295,99 @@ function CardCoral({ m, c }: { m: BadgeMember; c: CardCtx }) {
       </div>
       <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 64 }}><Photo m={m} size={88} ring={CORAL} /></div>
       <div className="absolute top-[172px] left-5 right-5"><p className="font-extrabold text-[15px] leading-tight text-slate-900 line-clamp-2">{m.full_name}</p><p className="text-[10.5px] font-bold uppercase tracking-wider mt-1" style={{ color: PETROL }}>{c.role}</p></div>
-      <div className="absolute top-[240px] left-5 right-5 space-y-2 text-[10px]">{[['N.º', c.no], ['Turma', m.cohort || '—'], ['Emitido', c.dateStr], ['Validade', c.validStr]].map(([k,v]) => <p key={k} className="flex justify-between gap-2 border-b border-slate-100 pb-1"><span className="text-slate-400 uppercase text-[8px] font-semibold tracking-wide">{k}</span><span className="text-slate-700 font-semibold truncate max-w-40" dir="auto">{v}</span></p>)}</div>
+      <div className="absolute top-[240px] left-5 right-5 space-y-2 text-[10px]">{[['N.º', c.no], ['Turma', m.cohort || '—'], ['Emitido', c.dateStr], ['Validade', c.validStr]].map(([k, v]) => <p key={k} className="flex justify-between gap-2 border-b border-slate-100 pb-1"><span className="text-slate-400 uppercase text-[8px] font-semibold tracking-wide">{k}</span><span className="text-slate-700 font-semibold truncate max-w-40" dir="auto">{v}</span></p>)}</div>
       <div className="absolute bottom-0 left-0 right-0 h-9 px-4 flex items-center justify-between" style={{ background: CORAL }}><span className="text-white text-[9px] font-bold truncate">{c.inst.name}</span><span className="text-rose-100 text-[8px]" dir="ltr">Carsai LMS</span></div>
+    </div>
+  )
+}
+
+// ─── modelo «vinho» (v2.146 BG) — clássico institucional: faixa vinho com
+// ─── logótipo + filete dourado, foto circular ao centro com anel dourado ──
+function CardVinho({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  const WINE = '#7F1D1D', GOLD = '#C9962E'
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E7C9C9' }}>
+      <div className="absolute top-0 left-0 right-0 px-4 pt-4 pb-3 flex items-center gap-2" style={{ background: WINE }}>
+        <InstLogo inst={c.inst} dark />
+        <div className="min-w-0">
+          <p className="text-white text-[11px] font-bold truncate">{c.inst.name}</p>
+          <p className="text-[8px] uppercase tracking-widest truncate" style={{ color: '#E7C9C9' }}>{c.inst.website || 'crachá de membro'}</p>
+        </div>
+      </div>
+      <div className="absolute left-0 right-0" style={{ top: 76, height: 3, background: `linear-gradient(90deg, ${GOLD}, #EDD9A3, ${GOLD})` }} />
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 96 }}>
+        <Photo m={m} size={88} ring={GOLD} />
+      </div>
+      <div className="absolute left-0 right-0 text-center px-4" style={{ top: 192 }}>
+        <p className="font-extrabold text-[15px] leading-tight text-slate-900 break-words line-clamp-2">{m.full_name}</p>
+        <p className="text-[10.5px] font-bold uppercase tracking-wider mt-0.5" style={{ color: WINE }}>{c.role}</p>
+      </div>
+      <div className="absolute left-5 right-5 text-[10px] space-y-1.5" style={{ top: 252 }}>
+        <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
+          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>N.º</span>
+          <span className="font-bold font-mono text-[9.5px] text-slate-700" dir="ltr">{c.no}</span>
+        </p>
+        <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
+          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>Turma</span>
+          <span className="font-semibold truncate max-w-40 text-slate-700">{m.cohort || '—'}</span>
+        </p>
+        <p className="flex justify-between gap-2 border-b border-dotted" style={{ borderColor: '#D6B2B2', paddingBottom: 4 }}>
+          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>Emitido</span>
+          <span className="font-semibold text-slate-700">{c.dateStr}</span>
+        </p>
+        <p className="flex justify-between gap-2">
+          <span className="font-semibold uppercase text-[8px] tracking-wide pt-0.5" style={{ color: '#B98F8F' }}>Validade</span>
+          <span className="font-semibold text-slate-700">{c.validStr}</span>
+        </p>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between bg-white" style={{ borderTop: `2px solid ${WINE}` }}>
+        <p className="text-[9px] font-bold truncate" style={{ color: WINE }}>{c.inst.contact_email || c.inst.name}</p>
+        <p className="text-[8.5px] text-stone-400 shrink-0 ml-2" dir="ltr">Carsai LMS</p>
+      </div>
+    </div>
+  )
+}
+
+// ─── modelo «quartz» (v2.146 BG) — moderno minimalista: barra lateral escura
+// ─── com ponta laranja, foto no canto superior direito, tipografia à esquerda ──
+function CardQuartz({ m, c }: { m: BadgeMember; c: CardCtx }) {
+  return (
+    <div className="idcard-face relative bg-white overflow-hidden" style={{ width: W, height: H, borderRadius: 14, border: '1px solid #E2E8F0' }}>
+      <div className="absolute left-0 top-0 bottom-0" style={{ width: 12, background: '#0F172A' }} />
+      <div className="absolute left-0 bottom-0" style={{ width: 12, height: 44, background: '#F97316' }} />
+      <div className="absolute text-right" style={{ top: 22, right: 18 }}>
+        <Photo m={m} size={66} ring="#E2E8F0" />
+      </div>
+      <div className="absolute" style={{ top: 22, left: 26, width: 178 }}>
+        <p className="font-extrabold text-[12px] leading-tight text-slate-900 break-words line-clamp-2">{c.inst.name}</p>
+        <p className="text-[8px] font-semibold text-slate-400 truncate mt-0.5" dir="ltr">{c.inst.website || 'carsailms.vercel.app'}</p>
+      </div>
+      <div className="absolute" style={{ top: 116, left: 26, right: 22 }}>
+        <div className="w-8 h-1 rounded-full" style={{ background: '#F97316' }} />
+        <p className="font-extrabold text-[16px] leading-tight text-zinc-900 break-words line-clamp-2 mt-2">{m.full_name}</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider mt-1" style={{ color: '#F97316' }}>{c.role}</p>
+      </div>
+      <div className="absolute text-[10px]" style={{ top: 208, left: 26, right: 22 }}>
+        <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5">
+          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">N.º</span>
+          <span className="text-slate-700 font-bold font-mono text-[9.5px]" dir="ltr">{c.no}</span>
+        </p>
+        <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5 mt-1.5">
+          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Turma</span>
+          <span className="text-slate-700 font-semibold truncate max-w-40">{m.cohort || '—'}</span>
+        </p>
+        <p className="flex justify-between gap-2 border-b border-slate-100 pb-1.5 mt-1.5">
+          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Emitido</span>
+          <span className="text-slate-700 font-semibold">{c.dateStr}</span>
+        </p>
+        <p className="flex justify-between gap-2 mt-1.5">
+          <span className="text-slate-400 font-semibold uppercase text-[8px] tracking-wide pt-0.5">Contacto</span>
+          <span className="text-slate-700 font-semibold truncate max-w-40" dir="ltr">{m.email}</span>
+        </p>
+      </div>
+      <div className="absolute left-6 right-4 text-center" style={{ bottom: 12 }}>
+        <p className="text-[8.5px] font-semibold text-zinc-400 truncate" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+      </div>
     </div>
   )
 }
@@ -366,6 +461,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
     } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
   }
 
+  // v2.146 (contribuição própria): descarga de UM crachá (PDF A4 com 1 cartão)
   const downloadOne = async (m: BadgeMember, ctx: CardCtx) => {
     setPdfBusy(true)
     try {
@@ -402,7 +498,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
         {/* v2.145 (BE): seletor de modelo — miniaturas reais; admin grava na plataforma */}
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-muted-foreground">{t('orgAcc.badgesPick')}{persist ? ` — ${t('orgAcc.badgesPickHint')}` : ''}</p>
-          <div className="grid grid-cols-5 gap-2" data-testid="org-badges-designs">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2" data-testid="org-badges-designs">
             {IDCARD_DESIGNS.map((d) => {
               const isActive = d === active
               return (
