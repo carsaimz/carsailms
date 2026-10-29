@@ -77,28 +77,30 @@ import { FriendsPage, PublicProfilePage, GroupsPage } from '@/components/views/s
 import { ForumPage, ForumThreadPage } from '@/components/views/forum'
 import { WizardPage } from '@/components/views/wizard'
 
+// v2.145 (BB): itens AGRUPADOS por categoria — Principal, Formação, Comunidade,
+// Recompensas, Conta & sistema (cabeçalhos i18n navg.*)
 const STUDENT_NAV = [
-  { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard },
-  { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen },
-  { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList },
-  { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays },
-  { key: 'n.live', path: 'student/live', icon: Radio },
-  { key: 'n.paths', path: 'student/paths', icon: Route },
-  { key: 'n.shop', path: 'student/shop', icon: ShoppingBag },
-  { key: 'mt.nav', path: 'student/materials', icon: Package },
-  { key: 'n.payments', path: 'student/payments', icon: CreditCard },
-  { key: 'n.certificates', path: 'student/certificates', icon: Award },
-  { key: 'n.achievements', path: 'student/achievements', icon: Medal },
-  { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy },
-  { key: 'n.referrals', path: 'student/referrals', icon: Gift },
-  { key: 'n.messages', path: 'student/messages', icon: MessageSquare },
-  { key: 'n.friends', path: 'student/friends', icon: Users },
-  { key: 'n.groups', path: 'student/groups', icon: UsersRound },
-  { key: 'n.support', path: 'student/support', icon: LifeBuoy },
-  { key: 'off.title', path: 'student/offline', icon: WifiOff },
-  { key: 'n.profile', path: 'student/profile', icon: User },
+  { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard, group: 'navg.main' },
+  { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen, group: 'navg.learning' },
+  { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList, group: 'navg.learning' },
+  { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays, group: 'navg.learning' },
+  { key: 'n.live', path: 'student/live', icon: Radio, group: 'navg.learning' },
+  { key: 'n.paths', path: 'student/paths', icon: Route, group: 'navg.learning' },
+  { key: 'mt.nav', path: 'student/materials', icon: Package, group: 'navg.learning' },
+  { key: 'n.messages', path: 'student/messages', icon: MessageSquare, group: 'navg.community' },
+  { key: 'n.friends', path: 'student/friends', icon: Users, group: 'navg.community' },
+  { key: 'n.groups', path: 'student/groups', icon: UsersRound, group: 'navg.community' },
+  { key: 'n.shop', path: 'student/shop', icon: ShoppingBag, group: 'navg.rewards' },
+  { key: 'n.payments', path: 'student/payments', icon: CreditCard, group: 'navg.rewards' },
+  { key: 'n.certificates', path: 'student/certificates', icon: Award, group: 'navg.rewards' },
+  { key: 'n.achievements', path: 'student/achievements', icon: Medal, group: 'navg.rewards' },
+  { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy, group: 'navg.rewards' },
+  { key: 'n.referrals', path: 'student/referrals', icon: Gift, group: 'navg.rewards' },
+  { key: 'n.support', path: 'student/support', icon: LifeBuoy, group: 'navg.account' },
+  { key: 'off.title', path: 'student/offline', icon: WifiOff, group: 'navg.account' },
+  { key: 'n.profile', path: 'student/profile', icon: User, group: 'navg.account' },
   // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
-  { key: 'n.settings', path: 'student/settings', icon: Settings },
+  { key: 'n.settings', path: 'student/settings', icon: Settings, group: 'navg.account' },
 ]
 
 function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student'; children: React.ReactNode }) {

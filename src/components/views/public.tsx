@@ -1493,10 +1493,15 @@ export function ContactPage() {
     if (!form.subject || !form.message) return toast.error(t('c.error'))
     setBusy(true)
     try {
-      await api.data({
+      // v2.145 (BD): a MENSAGEM deixa de se perder — abre o ticket e acrescenta
+      // o corpo como primeira resposta (a equipa recebe tudo por e-mail);
+      // visitantes sem sessão passam a conseguir contactar (ticket anónimo)
+      const r = await api.data<{ id: string }>({
         op: 'insert', table: 'tickets',
         payload: { user_id: profile?.id || null, subject: `[Contacto] ${form.subject}`, category: 'Contacto', priority: 'medium', status: 'open' },
       })
+      const tid = r.data?.id
+      if (tid) await api.data({ op: 'insert', table: 'ticket_replies', payload: { ticket_id: tid, body: form.message } })
       toast.success(t('ct.sent'))
       setForm({ subject: '', message: '' })
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(false) }

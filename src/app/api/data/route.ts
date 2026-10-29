@@ -160,6 +160,68 @@ async function logActivity(userId: string | null, name: string, action: string, 
   } catch { /* ignore */ }
 }
 
+// ── v2.145 (BC): registos de actividade COMPLETOS ───────────────────────────
+// PT: toda a mutação importante executada pela rota genérica fica registada em
+//     activity_logs (CRUD de cursos, aulas, testes, inscrições, pagamentos,
+//     certificados, utilizadores, configurações, …). Tabelas de ALTA
+//     frequência (heartbeat de aula, mensagens, leituras de notificações,
+//     streaks, votos) ficam FORA — têm registos próprios noutros sítios e
+//     inundariam a auditoria. O detalhe mostra a identidade da linha (título/
+//     nome/serial) e, nas edições, os campos alterados.
+// EN: every important mutation through the generic route lands in
+//     activity_logs; high-frequency tables are excluded by design.
+const LOG_IDENTITY_COLS = ['title', 'name', 'full_name', 'subject', 'code', 'serial', 'question', 'slug', 'donor_name']
+/** Tabelas cujas mutações GENERICAS ficam registadas (as custom ops já registam as suas). */
+const LOG_TABLES = new Set([
+  'courses', 'lessons', 'quizzes', 'quiz_questions', 'assignments', 'enrollments',
+  'payments', 'certificates', 'path_certificates', 'profiles', 'categories',
+  'coupons', 'shop_items', 'shop_bundles', 'merit_rules', 'posts', 'comments',
+  'reviews', 'testimonials', 'partners', 'donations', 'partner_applications',
+  'badges', 'user_badges', 'ads', 'materials', 'material_purchases',
+  'learning_paths', 'learning_path_items', 'learning_path_enrollments',
+  'site_settings', 'team_members', 'kyc_submissions', 'institution_members',
+  'withdrawals', 'invoices', 'error_reports', 'tickets', 'ticket_replies', 'lesson_qa',
+])
+/** Identidade curta da linha para o detalhe (primeiro campo de identidade presente). */
+function logIdentity(row: Record<string, unknown> | null | undefined): string {
+  if (!row) return ''
+  for (const c of LOG_IDENTITY_COLS) {
+    const v = row[c]
+    if (v != null && String(v).trim()) return String(v).trim().slice(0, 80)
+  }
+  return row.id ? `#${String(row.id).slice(0, 8)}` : ''
+}
+const LOG_OP_LABEL: Record<string, string> = { insert: 'criado', update: 'actualizado', upsert: 'guardado', delete: 'eliminado' }
+
+/** Registo automático de mutação — chamar APÓS uma escrita bem sucedida. */
+function logMutation(
+  table: string, op: 'insert' | 'update' | 'upsert' | 'delete',
+  row: Record<string, unknown> | null, prev: Record<string, unknown> | null | undefined,
+  user: Profile | null, uid: string | null,
+) {
+  try {
+    if (!LOG_TABLES.has(table)) return
+    const label = LOG_OP_LABEL[op] || op
+    const ident = logIdentity(row || prev)
+    let details = ident ? `${ident}` : ''
+    if (op === 'update' || op === 'upsert') {
+      // transição de estado relevante (aprovações, publicações, suspensões…)
+      const st = row?.status ?? row?.state
+      const prevSt = prev?.status ?? prev?.state
+      if (st != null && String(st) !== String(prevSt ?? '')) {
+        details = `${details ? `${details} — ` : ''}${String(prevSt || '—')} → ${String(st)}`
+      } else if (prev && row) {
+        // campos alterados (máx. 6) — dá contexto sem guardar o conteúdo inteiro
+        const changed = Object.keys(row)
+          .filter((k) => k !== 'id' && k !== 'updated_at' && k in prev && JSON.stringify(row[k]) !== JSON.stringify(prev[k]))
+          .slice(0, 6)
+        if (changed.length) details = `${details ? `${details} — ` : ''}campos: ${changed.join(', ')}`
+      }
+    }
+    logActivity(uid, user?.full_name || '', `${table}.${label}`, details.slice(0, 240))
+  } catch { /* auditoria nunca bloqueia a operação */ }
+}
+
 async function isCourseOwner(user: Profile | null, courseId: unknown): Promise<boolean> {
   if (!user) return false
   const { data } = await db().from('courses').select('instructor_id').eq('id', String(courseId)).maybeSingle()
@@ -2089,7 +2151,16 @@ async function handleData(req: NextRequest) {
       break
     case 'tickets':
       if (body.op === 'select' && !isStaff) filters.push({ op: 'eq', col: 'user_id', val: uid })
-      if (body.op === 'insert') { if (!uid) return deny('Sessão necessária'); if (payload) payload.user_id = uid }
+      if (body.op === 'insert') {
+        // v2.145 (BD): formulário de contacto PÚBLICO — um visitante SEM sessão
+        // pode abrir um ticket da categoria «Contacto» (o corpo da mensagem
+        // chega à equipa via ticket_replies + e-mail); com sessão, o dono é o
+        // utilizador autenticado (comportamento anterior mantido)
+        if (!uid) {
+          if (String(payload?.category || '') !== 'Contacto') return deny('Sessão necessária')
+          if (payload) { payload.user_id = null; payload.status = 'open'; payload.priority = 'medium' }
+        } else if (payload) payload.user_id = uid
+      }
       if (body.op === 'update' && !isStaff) {
         // estudante pode fechar apenas o seu ticket
         filters.push({ op: 'eq', col: 'user_id', val: uid })
@@ -2104,8 +2175,15 @@ async function handleData(req: NextRequest) {
         filters.push({ op: 'in', col: 'ticket_id', val: ids.length ? ids : ['none'] })
       }
       if (body.op === 'insert') {
-        if (!uid) return deny('Sessão necessária')
-        if (payload) payload.is_admin = isAdmin
+        if (uid) { if (payload) payload.is_admin = isAdmin }
+        else {
+          // v2.145 (BD): corpo do formulário de contacto público — um visitante
+          // sem sessão só acrescenta a mensagem a um ticket ANÓNIMO (user_id
+          // nulo, categoria «Contacto») criado no mesmo envio
+          const { data: tkAnon } = await db().from('tickets').select('id').eq('id', String(payload?.ticket_id || '')).is('user_id', null).maybeSingle()
+          if (!tkAnon) return deny('Sessão necessária')
+          if (payload) { payload.user_id = null; payload.is_admin = false }
+        }
       }
       break
     case 'activity_logs':
@@ -2323,7 +2401,9 @@ async function handleData(req: NextRequest) {
       const res = await tolerantWrite(T, payload, async (p) => (await client.from(T).insert(p as Record<string, unknown>).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       // notificações automáticas (pagamentos, certificados, tickets, doações, …) — nunca falha
-      await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null)
+      await notifyDataEvent(T, 'insert', res.data as Record<string, unknown> | null, { uid })
+      // v2.145 (BC): registo de actividade automático (auditoria completa)
+      logMutation(T, 'insert', res.data as Record<string, unknown> | null, null, user, uid)
       // v2.39: menções @username em mensagens directas → notificações
       if (T === 'messages' && res.data) {
         const row = res.data as Record<string, unknown>
@@ -2358,7 +2438,9 @@ async function handleData(req: NextRequest) {
         : client.from(T).upsert(p as Record<string, unknown>)
       ).select().single()) as { error: { message: string } | null; data: unknown })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
-      await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow })
+      await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow, uid })
+      // v2.145 (BC): registo de actividade automático (auditoria completa)
+      logMutation(T, 'upsert', res.data as Record<string, unknown> | null, prevRow, user, uid)
       // v2.8: gamificação — lições concluídas via upsert (sala de aula)
       await awardForMutation(client, T, 'insert', payload, res.data as Record<string, unknown> | null, uid)
       // v2.43: recalcula o progresso da inscrição no servidor (antes o cliente
@@ -2389,7 +2471,9 @@ async function handleData(req: NextRequest) {
       })
       if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 })
       if (body.op === 'update') {
-        await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow })
+        await notifyDataEvent(T, 'update', res.data as Record<string, unknown> | null, { prev: prevRow, uid })
+        // v2.145 (BC): registo de actividade automático (auditoria completa)
+        logMutation(T, 'update', res.data as Record<string, unknown> | null, prevRow, user, uid)
         // v2.8: gamificação — conclusão de curso (is_completed)
         await awardForMutation(client, T, 'update', payload, res.data as Record<string, unknown> | null, uid)
         // v2.50 — S-1: resposta à dúvida → notifica o autor da pergunta
@@ -2397,6 +2481,11 @@ async function handleData(req: NextRequest) {
           const row = res.data as Record<string, unknown>
           void qaNotifyStudent(String(row.user_id || ''), String(row.course_id || ''), String(row.lesson_id || ''), user?.full_name || 'O formador').catch(() => {})
         }
+      } else {
+        // v2.145 (BC): auditoria dos DELETEs — a identidade vem dos filtros
+        // (prevRow só existe em alguns fluxos custom)
+        const delId = String(filters.find((f) => f.col === 'id')?.val || '')
+        logMutation(T, 'delete', delId ? { id: delId } : null, prevRow, user, uid)
       }
       return NextResponse.json({ data: res.data })
     }

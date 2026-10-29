@@ -886,14 +886,15 @@ export function OrganisationSettings() {
 }
 
 // ─── NAV da área ─────────────────────────────────────────────────
+// v2.145 (BB): itens AGRUPADOS por categoria
 export const ORGANISATION_NAV = [
-  { key: 'n.dashboard', path: 'organisation/dashboard', icon: LayoutDashboard },
-  { key: 'org.navMembers', path: 'organisation/members', icon: Users },
-  { key: 'org.navCourses', path: 'organisation/courses', icon: BookOpen },
-  { key: 'org.navLessons', path: 'organisation/lessons', icon: ListVideo },
-  { key: 'org.navAudits', path: 'organisation/audits', icon: ScrollText },
-  { key: 'org.navComm', path: 'organisation/communication', icon: Megaphone },
-  { key: 'org.navEarnings', path: 'organisation/earnings', icon: Wallet },
-  { key: 'org.navSettings', path: 'organisation/settings', icon: Settings },
-  { key: 'n.profile', path: 'organisation/profile', icon: BadgeCheck },
+  { key: 'n.dashboard', path: 'organisation/dashboard', icon: LayoutDashboard, group: 'navg.main' },
+  { key: 'org.navMembers', path: 'organisation/members', icon: Users, group: 'navg.members' },
+  { key: 'org.navCourses', path: 'organisation/courses', icon: BookOpen, group: 'navg.teaching' },
+  { key: 'org.navLessons', path: 'organisation/lessons', icon: ListVideo, group: 'navg.teaching' },
+  { key: 'org.navComm', path: 'organisation/communication', icon: Megaphone, group: 'navg.community' },
+  { key: 'org.navAudits', path: 'organisation/audits', icon: ScrollText, group: 'navg.system' },
+  { key: 'org.navEarnings', path: 'organisation/earnings', icon: Wallet, group: 'navg.finance' },
+  { key: 'org.navSettings', path: 'organisation/settings', icon: Settings, group: 'navg.account' },
+  { key: 'n.profile', path: 'organisation/profile', icon: BadgeCheck, group: 'navg.account' },
 ]

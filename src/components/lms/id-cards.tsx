@@ -8,19 +8,25 @@
 //     «teal» (cabeçalho com logótipo + faixas diagonais), «grafite» (foto no
 //     cabeçalho escuro + ondas laranja) e «noturno» (preto/laranja, com verso
 //     com validade e instruções). Impressão dedicada via classe print-idcards.
-// EN: member ID cards (badges) — printable dialog for an institution's active
-//     members; the platform-wide template is picked by the admin in settings.
+// v2.145 (BE): ESCOLHA DO MODELO no próprio diálogo (miniaturas) +
+//     DESCARREGAMENTO em PDF REAL (A4, grelha 3×3, src/lib/idcard-pdf.ts) —
+//     no admin a escolha GRAVA na plataforma; na instituição fica local.
+// EN: member ID cards (badges) — printable dialog with in-dialog template
+//     picker and real PDF sheet download (A4, 3×3 grid).
 import { useMemo, useState } from 'react'
-import { Printer, IdCard, Loader2 } from 'lucide-react'
+import { Printer, IdCard, Loader2, Download } from 'lucide-react'
+import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
 import { useApp } from '@/store/app'
-import { idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
+import { api } from '@/lib/client'
+import { idcardDesignOf, IDCARD_DESIGNS, type IdcardDesign } from '@/lib/idcard-designs'
 // v2.144: implementação do número de membro (partilhada com o servidor)
 import { badgeNumber } from '@/lib/idbadge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { B64Image } from '@/components/lms/shared'
+import { IdcardDesignThumb } from '@/components/lms/design-previews'
 
 export interface BadgeMember {
   id: string
@@ -274,17 +280,22 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
   )
 }
 
-/** Diálogo dos crachás — grelha imprimível dos membros activos. */
-export function MemberIdCardsDialog({ open, onOpenChange, institution, members }: {
+/** Diálogo dos crachás — grelha imprimível dos membros activos.
+ *  v2.145 (BE): seletor de modelo + DESCARREGAR PDF; `persist` grava a
+ *  escolha na plataforma (contexto admin) — por omissão é só local. */
+export function MemberIdCardsDialog({ open, onOpenChange, institution, members, persist }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   institution: BadgeInstitution
   members: BadgeMember[]
+  persist?: boolean
 }) {
   const { t } = useI18n()
   const settings = useApp((s) => s.settings)
-  const design: IdcardDesign = idcardDesignOf(String(settings?.idcard_design ?? ''))
+  const [design, setDesign] = useState<IdcardDesign | null>(null)
+  const active: IdcardDesign = design ?? idcardDesignOf(String(settings?.idcard_design ?? ''))
   const [printing, setPrinting] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const year = new Date().getFullYear()
   const cards = useMemo(() => members.map((m) => ({
     m,
@@ -296,6 +307,47 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members }
       no: badgeNumber(m.id),
     } as CardCtx,
   })), [members, institution, t, fmtDate, year])
+
+  // v2.145 (BE): escolher o modelo — admin grava na plataforma (na hora)
+  const pickDesign = async (d: IdcardDesign) => {
+    setDesign(d)
+    if (!persist) return
+    try {
+      await api.data({ op: 'upsert', table: 'site_settings', payload: { key: 'idcard_design', value: d } })
+      useApp.setState((st) => ({ settings: { ...st.settings, idcard_design: d } }))
+      toast.success(`${t('set.id_' + d)} — ${t('set.inUse')}`)
+    } catch { /* gravação falhou — a escolha fica para esta sessão */ }
+  }
+
+  // v2.145 (BE): PDF REAL — A4 com grelha 3×3 dos cartões no modelo escolhido
+  const downloadPdf = async () => {
+    setPdfBusy(true)
+    try {
+      const { buildIdcardsPdfUrl, memberPhotoJpeg } = await import('@/lib/idcard-pdf')
+      const { downloadAttachment } = await import('@/lib/download-file')
+      const photos = await Promise.all(members.map((m) => memberPhotoJpeg(m.avatar_base64).catch(() => null)))
+      const logo = await memberPhotoJpeg(institution.logo_base64 || null).catch(() => null)
+      const url = await buildIdcardsPdfUrl({
+        design: active,
+        institution: { name: institution.name, email: institution.contact_email || undefined, website: institution.website || undefined, logoJpeg: logo },
+        members: members.map((m, i) => ({
+          name: m.full_name,
+          role: cards[i].ctx.role,
+          no: cards[i].ctx.no,
+          cohort: m.cohort || '',
+          email: m.email || '',
+          dateStr: cards[i].ctx.dateStr,
+          validStr: cards[i].ctx.validStr,
+          photoJpeg: photos[i],
+          initials: initialsOf(m.full_name),
+        })),
+        labels: { no: t('orgAcc.bNo'), cohort: t('orgAcc.cohort'), issued: t('orgAcc.bIssued'), contact: t('orgAcc.bContact'), valid: t('orgAcc.bValid'), enrol: t('orgAcc.bEnrol'), member: t('orgAcc.bMember') },
+        generatedStr: fmtDate(new Date().toISOString()),
+      })
+      const where = await downloadAttachment(`crachas-${(institution.name || 'membros').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}.pdf`, url)
+      toast.success(where === 'device' ? t('orgAcc.badgesPdfDevice') : t('orgAcc.badgesPdfOk'))
+    } catch { toast.error(t('c.error')) } finally { setPdfBusy(false) }
+  }
 
   const print = () => {
     setPrinting(true)
@@ -317,11 +369,33 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members }
             <IdCard className="w-5 h-5 text-orange-500" /> {t('orgAcc.badges')}
           </DialogTitle>
         </DialogHeader>
+        {/* v2.145 (BE): seletor de modelo — miniaturas reais; admin grava na plataforma */}
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-muted-foreground">{t('orgAcc.badgesPick')}{persist ? ` — ${t('orgAcc.badgesPickHint')}` : ''}</p>
+          <div className="grid grid-cols-4 gap-2" data-testid="org-badges-designs">
+            {IDCARD_DESIGNS.map((d) => {
+              const isActive = d === active
+              return (
+                <button key={d} type="button" onClick={() => void pickDesign(d)}
+                  className={`rounded-xl border p-1.5 text-center transition-all ${isActive ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border hover:bg-secondary'}`}
+                  data-testid={`org-badges-design-${d}`}>
+                  <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
+                  <p className={`text-[10px] font-semibold mt-1 ${isActive ? 'text-orange-600' : 'text-muted-foreground'}`}>{t(`set.id_${d}`)}</p>
+                </button>
+              )
+            })}
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">{t('orgAcc.badgesSub')}</p>
-          <Button size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
-            {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => void downloadPdf()} disabled={cards.length === 0 || pdfBusy} data-testid="org-badges-pdf">
+              {pdfBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPdf')}
+            </Button>
+            <Button size="sm" onClick={print} disabled={cards.length === 0 || printing} data-testid="org-badges-print">
+              {printing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Printer className="w-4 h-4 mr-1.5" />} {t('orgAcc.badgesPrint')}
+            </Button>
+          </div>
         </div>
         {cards.length === 0 ? (
           <p className="text-sm text-muted-foreground py-8 text-center">{t('orgAcc.badgesEmpty')}</p>
@@ -329,7 +403,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members }
           <div className="idcards-print flex flex-wrap gap-4 justify-center py-2">
             {cards.map(({ m, ctx }) => (
               <div key={m.id} className="idcard shadow-lg rounded-[14px]" data-testid={`org-badge-${m.id}`}>
-                <IdcardCard design={design} m={m} c={ctx} t={t} />
+                <IdcardCard design={active} m={m} c={ctx} t={t} />
               </div>
             ))}
           </div>

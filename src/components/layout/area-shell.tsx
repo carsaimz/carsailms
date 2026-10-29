@@ -28,6 +28,10 @@ export interface AreaNavItem {
   key: string
   path: string
   icon: React.ComponentType<{ className?: string }>
+  // v2.145 (BB): categoria do item na sidebar — os itens agrupam-se por
+  // secção (Principal, Cursos, Comunidade, Financeiro, Conta, …). Itens sem
+  // grupo ficam na primeira secção, SEM cabeçalho (áreas pequenas).
+  group?: string
 }
 
 interface AreaTheme {
@@ -150,6 +154,17 @@ export function AreaShell({ area, items, children }: {
   // v2.34: perfil POR ÁREA — /student/profile, /instructor/profile, …
   const profilePath = `${area}/profile`
 
+  // v2.145 (BB): secções da sidebar — cada mudança de grupo abre uma categoria
+  // com cabeçalho; itens sem grupo partilham a primeira secção SEM cabeçalho
+  // (áreas pequenas ficam como eram). A ordem do array respeitada.
+  const sections: { group: string | null; items: AreaNavItem[] }[] = []
+  for (const it of items) {
+    const g = it.group || null
+    const last = sections[sections.length - 1]
+    if (last && (last.group || null) === g) last.items.push(it)
+    else sections.push({ group: g, items: [it] })
+  }
+
   const sidebar = (
     <>
       {/* identidade: marca + área */}
@@ -181,20 +196,29 @@ export function AreaShell({ area, items, children }: {
         </div>
       )}
 
-      {/* navegação da área */}
+      {/* navegação da área — v2.145 (BB): itens AGRUPADOS por categoria */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label={t(theme.titleKey)}>
-        {items.map((it) => {
-          const isActive = current === it.path
-          return (
-            <button key={it.path} onClick={() => go(it.path)} aria-current={isActive ? 'page' : undefined}
-              className={cn('relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
-                isActive ? theme.active : 'text-foreground/70 hover:bg-secondary')}>
-              {isActive && <span className={cn('absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full', theme.activeDot)} />}
-              <it.icon className="w-[18px] h-[18px] shrink-0" />
-              <span className="truncate">{t(it.key)}</span>
-            </button>
-          )
-        })}
+        {sections.map((sec, si) => (
+          <div key={sec.group || `sec-${si}`} className="space-y-1">
+            {sec.group && (
+              <p className="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 select-none">
+                {t(sec.group)}
+              </p>
+            )}
+            {sec.items.map((it) => {
+              const isActive = current === it.path
+              return (
+                <button key={it.path} onClick={() => go(it.path)} aria-current={isActive ? 'page' : undefined}
+                  className={cn('relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                    isActive ? theme.active : 'text-foreground/70 hover:bg-secondary')}>
+                  {isActive && <span className={cn('absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full', theme.activeDot)} />}
+                  <it.icon className="w-[18px] h-[18px] shrink-0" />
+                  <span className="truncate">{t(it.key)}</span>
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* rodapé da sidebar */}

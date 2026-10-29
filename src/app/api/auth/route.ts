@@ -187,6 +187,8 @@ export async function POST(req: NextRequest) {
       const regPayload = { u: uid, t: data.session.access_token, r: data.session.refresh_token, exp: Date.now() + 7 * 86400000 }
       await setSessionCookie(regPayload)
       void sendWelcomeEmail(email, name, lang) // e-mail de boas-vindas (silencioso se SMTP ausente)
+      // v2.145 (BC): criação de conta registada na auditoria (actividade completa)
+      try { await admin.from('activity_logs').insert({ user_id: uid, user_name: name, action: 'account.created', details: `Registo via e-mail (${lang})`, created_at: new Date().toISOString() } as never) } catch { /* auditoria nunca bloqueia */ }
       // v2.101: Discord NÃO recebe eventos individuais (regra: só notícias públicas)
       return NextResponse.json({ profile, ...(isAppRequest(req) ? { session: encodeSession(regPayload) } : {}) })
     }

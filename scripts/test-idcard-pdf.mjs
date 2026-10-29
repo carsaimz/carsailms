@@ -1,0 +1,106 @@
+// Teste do gerador de PDF dos CRACHÁS (v2.145.0 BE) — importa o TS
+// directamente (node 24 type-stripping). Valida: A4 RETRATO, grelha 3×3 com
+// paginação (9 por página → /Count correcto), os 4 MODELOS produzem PDF
+// válido (azul/teal/grafite/noturno), NOME + MATRÍCULA (MZ-…)+ INICIAIS
+// presentes, foto JPEG REAL embutida (/DCTDecode) e imagem no /XObject,
+// NENHUM y fora da página (invariante anti-transbordo) e rótulos traduzidos
+// passados pelo chamador.
+import { writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { buildIdcardsPdfUrl, memberPhotoJpeg } from '../src/lib/idcard-pdf.ts'
+import { badgeNumber } from '../src/lib/idbadge.ts'
+
+let fails = 0
+let n = 0
+function check(ok, label) {
+  n++
+  if (!ok) { fails++; console.error(`  ✗ ${label}`) } else console.log(`  ✓ ${label}`)
+}
+
+const A4W = 595.28
+const A4H = 841.89
+const decode = (u) => Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')
+const streamsOf = (buf) => [...buf.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1])
+
+// foto JPEG REAL do repo (o caminho do navegador converte PNG; JPEG vai directo)
+const logoBytes = readFileSync(fileURLToPath(new URL('../public/brand/logo-print.jpg', import.meta.url)))
+const logoB64 = `data:image/jpeg;base64,${logoBytes.toString('base64')}`
+
+const L = { no: 'N.º', cohort: 'Turma', issued: 'Emitido', contact: 'Contacto', valid: 'Validade', enrol: 'Matrícula', member: 'Membro' }
+
+const mkMembers = (count, withPhoto) => Array.from({ length: count }, (_, i) => ({
+  name: `Membro Teste ${i + 1} ${'Mussumando Cabral'.slice(0, (i % 4) + 6)}`,
+  role: 'Estudante',
+  no: badgeNumber(`abc${i}def-1234-${1000 + i}`),
+  cohort: i % 2 ? 'Turma A 2026' : '',
+  email: `membro${i + 1}@teste.mz`,
+  dateStr: '29/10/2026',
+  validStr: '2027',
+  photoJpeg: withPhoto && i === 0 ? null : null, // preenchido abaixo
+  initials: 'MT',
+}))
+
+async function main() {
+  const photo = await memberPhotoJpeg(logoB64)
+  check(!!photo && photo.length > 100, 'memberPhotoJpeg converte data-URL JPEG em bytes')
+  check(!(await memberPhotoJpeg(null)), 'memberPhotoJpeg(null) → null (iniciais)')
+
+  const members = mkMembers(5)
+  members[0].photoJpeg = photo
+
+  for (const design of ['azul', 'teal', 'grafite', 'noturno']) {
+    const url = await buildIdcardsPdfUrl({
+      design,
+      institution: { name: 'Instituição Exemplo de Moçambique', email: 'geral@exemplo.mz', website: 'exemplo.mz', logoJpeg: photo },
+      members,
+      labels: L,
+      generatedStr: '29/10/2026',
+    })
+    const buf = decode(url)
+    const s = buf.toString('latin1')
+    check(s.startsWith('%PDF-1.4'), `${design}: cabeçalho %PDF-1.4`)
+    check(s.includes('/Count 1'), `${design}: 1 página para 5 membros (/Count 1)`)
+    check(s.includes(`[${A4W.toFixed(2)} ${A4H.toFixed(2)}]`.replace('[0 0 ', '[0 0 ')) || s.includes('595.28 841.89'), `${design}: MediaBox A4 retrato`)
+    check(s.includes('MZ-'), `${design}: matrícula MZ-… presente`)
+    check(s.includes('Membro Teste 1'), `${design}: nome do membro presente`)
+    check(s.includes('/DCTDecode'), `${design}: foto JPEG embutida (/DCTDecode)`)
+    check(s.includes('/XObject'), `${design}: XObject registado`)
+    // invariante anti-transbordo: nenhum Tm com y fora da página
+    let inside = true
+    for (const st of streamsOf(buf)) {
+      for (const mt of st.matchAll(/1 0 0 1 ([\d.-]+) ([\d.-]+) Tm/g)) {
+        const y = parseFloat(mt[2])
+        if (y < -1 || y > A4H + 1) inside = false
+      }
+    }
+    check(inside, `${design}: nenhum texto fora da página`)
+    writeFileSync(`/tmp/badges-${design}.pdf`, buf)
+  }
+
+  // paginação: 12 membros → 2 páginas
+  const url12 = await buildIdcardsPdfUrl({
+    design: 'azul',
+    institution: { name: 'Inst', email: 'a@b.c', logoJpeg: null },
+    members: mkMembers(12),
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  check(decode(url12).toString('latin1').includes('/Count 2'), '12 membros → 2 páginas (/Count 2)')
+
+  // sem foto nenhuma → iniciais em todos os modelos
+  const urlNoPhoto = await buildIdcardsPdfUrl({
+    design: 'grafite',
+    institution: { name: 'Inst' },
+    members: mkMembers(2).map((m) => ({ ...m, photoJpeg: null })),
+    labels: L,
+    generatedStr: '29/10/2026',
+  })
+  const sn = decode(urlNoPhoto).toString('latin1')
+  check(sn.includes('MT') && !sn.includes('/DCTDecode'), 'sem fotos → só iniciais (zero /DCTDecode)')
+
+  console.log(`\n${n - fails}/${n} checks OK`)
+  if (fails) process.exit(1)
+}
+
+main().catch((e) => { console.error(e); process.exit(1) })

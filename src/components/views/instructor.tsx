@@ -439,29 +439,31 @@ interface BankQuestion {
   tags?: string | null
 }
 
+// v2.145 (BB): itens AGRUPADOS por categoria — Principal, Docência, Alunos,
+// Financeiro, Comunidade, Conta
 export const INSTRUCTOR_NAV = [
-  { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard },
-  { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen },
-  { key: 'n.lessons', path: 'instructor/lessons', icon: ListVideo },
-  { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck },
-  { key: 'n.reports', path: 'instructor/reports', icon: Table2 },
-  { key: 'n.live', path: 'instructor/live', icon: Radio },
-  { key: 'mt.nav', path: 'instructor/materials', icon: Package },
-  { key: 'ky.nav', path: 'instructor/verification', icon: BadgeCheck },
-  { key: 'ins.nav', path: 'instructor/institution', icon: Building2 },
-  { key: 'n.students', path: 'instructor/students', icon: Users },
-  { key: 'gb.title', path: 'instructor/gradebook', icon: ClipboardList },
-  { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus },
-  { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet },
-  { key: 'wd.nav', path: 'instructor/withdrawals', icon: Banknote },
-  { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
-  { key: 'n.achievements', path: 'instructor/achievements', icon: Medal },
-  { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare },
-  { key: 'n.groups', path: 'instructor/groups', icon: UsersRound },
-  { key: 'n.notifications', path: 'instructor/notifications', icon: Bell },
-  { key: 'n.profile', path: 'instructor/profile', icon: Users },
+  { key: 'n.dashboard', path: 'instructor/dashboard', icon: LayoutDashboard, group: 'navg.main' },
+  { key: 'n.coursesMgmt', path: 'instructor/courses', icon: BookOpen, group: 'navg.teaching' },
+  { key: 'n.lessons', path: 'instructor/lessons', icon: ListVideo, group: 'navg.teaching' },
+  { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck, group: 'navg.teaching' },
+  { key: 'n.reports', path: 'instructor/reports', icon: Table2, group: 'navg.teaching' },
+  { key: 'n.live', path: 'instructor/live', icon: Radio, group: 'navg.teaching' },
+  { key: 'mt.nav', path: 'instructor/materials', icon: Package, group: 'navg.teaching' },
+  { key: 'n.students', path: 'instructor/students', icon: Users, group: 'navg.students' },
+  { key: 'gb.title', path: 'instructor/gradebook', icon: ClipboardList, group: 'navg.students' },
+  { key: 'be.title', path: 'instructor/bulk-enroll', icon: UserPlus, group: 'navg.students' },
+  { key: 'n.earnings', path: 'instructor/earnings', icon: Wallet, group: 'navg.finance' },
+  { key: 'wd.nav', path: 'instructor/withdrawals', icon: Banknote, group: 'navg.finance' },
+  { key: 'n.reviews', path: 'instructor/reviews', icon: Star, group: 'navg.community' },
+  { key: 'n.achievements', path: 'instructor/achievements', icon: Medal, group: 'navg.community' },
+  { key: 'n.messages', path: 'instructor/messages', icon: MessageSquare, group: 'navg.community' },
+  { key: 'n.groups', path: 'instructor/groups', icon: UsersRound, group: 'navg.community' },
+  { key: 'n.notifications', path: 'instructor/notifications', icon: Bell, group: 'navg.community' },
+  { key: 'ky.nav', path: 'instructor/verification', icon: BadgeCheck, group: 'navg.account' },
+  { key: 'ins.nav', path: 'instructor/institution', icon: Building2, group: 'navg.account' },
+  { key: 'n.profile', path: 'instructor/profile', icon: Users, group: 'navg.account' },
   // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
-  { key: 'n.settings', path: 'instructor/settings', icon: Settings },
+  { key: 'n.settings', path: 'instructor/settings', icon: Settings, group: 'navg.account' },
 ]
 
 type ICourse = Course & { category_name?: string; total_lessons?: number; total_students?: number; rating?: number }

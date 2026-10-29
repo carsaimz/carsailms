@@ -1,6 +1,6 @@
 // Carsai LMS — Área administrativa
 'use client'
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   LayoutDashboard, Users, BookOpen, Wallet, LifeBuoy, FileText, MessageSquare,
   Star, Tag, Award, Bell, ScrollText, Settings, Plus, Trash2, Pencil, Check, X, IdCard,
@@ -40,65 +40,68 @@ import { askConfirm } from '@/components/lms/confirm'
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
 // v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
-import { CERT_DESIGNS, type CertDesign } from '@/lib/cert-designs'
+import { CERT_DESIGNS, certDesignOf, type CertDesign } from '@/lib/cert-designs'
 import { IDCARD_DESIGNS, type IdcardDesign } from '@/lib/idcard-designs'
 import { CertDesignThumb, IdcardDesignThumb } from '@/components/lms/design-previews'
 // v2.144 (BA): pré-visualização «em grande» dos desenhos
 import { CertDesignPreviewDialog, IdcardDesignPreviewDialog } from '@/components/lms/design-preview-dialog'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
+// v2.145 (BE): diálogo dos crachás de membros (página de membros do admin)
+import { MemberIdCardsDialog } from '@/components/lms/id-cards'
 
+// v2.145 (BB): itens AGRUPADOS por categoria — com ~48 páginas, a sidebar do
+// admin passa a ter secções: Principal, Utilizadores, Cursos & conteúdos,
+// Comunidade, Certificados & gamificação, Financeiro, Parcerias & loja,
+// Suporte & comunicação, Sistema
 export const ADMIN_NAV = [
-  { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard },
-  { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3 },
-  { key: 'n.database', path: 'admin/database', icon: Database },
-  { key: 'n.users', path: 'admin/users', icon: Users },
+  { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard, group: 'navg.main' },
+  { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3, group: 'navg.main' },
+  { key: 'n.wizard', path: 'wizard', icon: Globe, group: 'navg.main' },
+  { key: 'n.users', path: 'admin/users', icon: Users, group: 'navg.users' },
   // v2.119: matrículas (tabela course_students) — o admin revoga matrículas e
   // todo o progresso do aluno (dúvidas, anotações, testes, certificado)
-  { key: 'n.students', path: 'instructor/students', icon: GraduationCap },
-  { key: 'n.instructorsMgmt', path: 'admin/instructors', icon: Briefcase },
-  { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus },
-  { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen },
-  { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle },
-  { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle },
-  { key: 'n.paths', path: 'admin/paths', icon: Route },
-  { key: 'n.shop', path: 'admin/shop', icon: ShoppingBag },
-  { key: 'n.ads', path: 'admin/ads', icon: Megaphone },
-  { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2 },
-  { key: 'n.categories', path: 'admin/categories', icon: Tag },
-  { key: 'n.payments', path: 'admin/payments', icon: Wallet },
-  { key: 'mt.navAdmin', path: 'admin/materials', icon: Package },
-  { key: 'cm.nav', path: 'admin/commissions', icon: Percent },
-  { key: 'wd.navAdmin', path: 'admin/withdrawals', icon: Banknote },
-  { key: 'ky.navAdmin', path: 'admin/verifications', icon: BadgeCheck },
-  { key: 'ins.navAdmin', path: 'admin/institutions', icon: Building2 },
-  { key: 'n.merit', path: 'admin/merit', icon: GraduationCap },
-  { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart },
-  { key: 'n.coupons', path: 'admin/coupons', icon: Coins },
-  { key: 'n.certificates', path: 'admin/certificates', icon: Award },
-  { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy },
-  { key: 'ad.achievements', path: 'admin/achievements', icon: Medal },
-  { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot },
-  { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit },
-  { key: 'n.reviews', path: 'instructor/reviews', icon: Star },
-  { key: 'qaMod.title', path: 'admin/qa', icon: MessageCircleQuestion },
-  { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote },
-  { key: 'n.partners', path: 'admin/partners', icon: Handshake },
-  { key: 'n.posts', path: 'admin/posts', icon: FileText },
-  { key: 'n.comments', path: 'admin/comments', icon: MessageCircle },
-  { key: 'n.notifications', path: 'admin/notifications', icon: Bell },
-  { key: 'n.tickets', path: 'admin/tickets', icon: LifeBuoy },
-  { key: 'em.title', path: 'admin/email', icon: Mail },
-  { key: 'n.messages', path: 'admin/messages', icon: MessageSquare },
-  { key: 'n.logs', path: 'admin/logs', icon: ScrollText },
-  { key: 'er.nav', path: 'admin/errors', icon: Bug },
-  // v2.98: a opção «Equipa» (team_members) usava a chave 'tm.title' do módulo de
-  // TESTEMUNHOS — o menu mostrava «Depoimentos» duas vezes (relato do produto).
-  // A página interna já usava team.adminTitle; o menu agora tem chave própria.
-  { key: 'ad.team', path: 'admin/team', icon: Users },
-  { key: 'col.title', path: 'admin/collaboration', icon: Images },
-  { key: 'n.settings', path: 'admin/settings', icon: Settings },
-  { key: 'n.profile', path: 'admin/profile', icon: User },
-  { key: 'n.wizard', path: 'wizard', icon: Globe },
+  { key: 'n.students', path: 'instructor/students', icon: GraduationCap, group: 'navg.users' },
+  { key: 'n.instructorsMgmt', path: 'admin/instructors', icon: Briefcase, group: 'navg.users' },
+  { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus, group: 'navg.users' },
+  { key: 'ad.team', path: 'admin/team', icon: Users, group: 'navg.users' },
+  { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen, group: 'navg.content' },
+  { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle, group: 'navg.content' },
+  { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle, group: 'navg.content' },
+  { key: 'n.paths', path: 'admin/paths', icon: Route, group: 'navg.content' },
+  { key: 'mt.navAdmin', path: 'admin/materials', icon: Package, group: 'navg.content' },
+  { key: 'n.categories', path: 'admin/categories', icon: Tag, group: 'navg.content' },
+  { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2, group: 'navg.content' },
+  { key: 'n.certificates', path: 'admin/certificates', icon: Award, group: 'navg.certification' },
+  { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy, group: 'navg.certification' },
+  { key: 'ad.achievements', path: 'admin/achievements', icon: Medal, group: 'navg.certification' },
+  { key: 'n.merit', path: 'admin/merit', icon: GraduationCap, group: 'navg.certification' },
+  { key: 'n.posts', path: 'admin/posts', icon: FileText, group: 'navg.community' },
+  { key: 'n.comments', path: 'admin/comments', icon: MessageCircle, group: 'navg.community' },
+  { key: 'n.reviews', path: 'instructor/reviews', icon: Star, group: 'navg.community' },
+  { key: 'qaMod.title', path: 'admin/qa', icon: MessageCircleQuestion, group: 'navg.community' },
+  { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote, group: 'navg.community' },
+  { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot, group: 'navg.community' },
+  { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit, group: 'navg.community' },
+  { key: 'n.payments', path: 'admin/payments', icon: Wallet, group: 'navg.finance' },
+  { key: 'cm.nav', path: 'admin/commissions', icon: Percent, group: 'navg.finance' },
+  { key: 'wd.navAdmin', path: 'admin/withdrawals', icon: Banknote, group: 'navg.finance' },
+  { key: 'n.coupons', path: 'admin/coupons', icon: Coins, group: 'navg.finance' },
+  { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart, group: 'navg.finance' },
+  { key: 'n.shop', path: 'admin/shop', icon: ShoppingBag, group: 'navg.partners' },
+  { key: 'n.ads', path: 'admin/ads', icon: Megaphone, group: 'navg.partners' },
+  { key: 'n.partners', path: 'admin/partners', icon: Handshake, group: 'navg.partners' },
+  { key: 'col.title', path: 'admin/collaboration', icon: Images, group: 'navg.partners' },
+  { key: 'n.tickets', path: 'admin/tickets', icon: LifeBuoy, group: 'navg.support' },
+  { key: 'em.title', path: 'admin/email', icon: Mail, group: 'navg.support' },
+  { key: 'n.messages', path: 'admin/messages', icon: MessageSquare, group: 'navg.support' },
+  { key: 'n.notifications', path: 'admin/notifications', icon: Bell, group: 'navg.support' },
+  { key: 'ky.navAdmin', path: 'admin/verifications', icon: BadgeCheck, group: 'navg.support' },
+  { key: 'ins.navAdmin', path: 'admin/institutions', icon: Building2, group: 'navg.support' },
+  { key: 'n.logs', path: 'admin/logs', icon: ScrollText, group: 'navg.system' },
+  { key: 'er.nav', path: 'admin/errors', icon: Bug, group: 'navg.system' },
+  { key: 'n.database', path: 'admin/database', icon: Database, group: 'navg.system' },
+  { key: 'n.settings', path: 'admin/settings', icon: Settings, group: 'navg.system' },
+  { key: 'n.profile', path: 'admin/profile', icon: User, group: 'navg.system' },
 ]
 
 // ─── Dashboard ───────────────────────────────────────────────
@@ -345,6 +348,7 @@ export function BulkEnrollPage() {
 // ─── Utilizadores ────────────────────────────────────────────
 export function UsersAdmin() {
   const { t } = useI18n()
+  const { settings } = useApp()
   const [users, setUsers] = useState<(Profile & { enrollments?: number; courses?: number })[] | null>(null)
   const [q, setQ] = useState('')
   // v2.16: edição completa do utilizador
@@ -355,6 +359,9 @@ export function UsersAdmin() {
   const [vip, setVip] = useState<null | { user: Profile; days: string }>(null)
   // v2.43: admin redefine a palavra-passe de qualquer utilizador (S-5)
   const [pwd, setPwd] = useState<null | { user: Profile; password: string }>(null)
+  // v2.145 (BE): crachás de membros NA PÁGINA DE MEMBROS do admin — escolher
+  // o modelo e descarregar/imprimir os cartões de identificação
+  const [badges, setBadges] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
@@ -458,11 +465,23 @@ export function UsersAdmin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('ad.manageUsers')} ({users.length})</h1>
         <div className="flex items-center gap-2">
+          {/* v2.145 (BE): crachás de membros — escolher modelo + PDF/imprimir */}
+          <Button variant="outline" size="sm" onClick={() => setBadges(true)} disabled={users.length === 0} data-testid="admin-badges-open">
+            <IdCard className="w-4 h-4 mr-1.5" /> {t('orgAcc.badges')}
+          </Button>
           <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>
           <div className="relative w-44 sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" /></div>
         </div>
       </div>
+      {/* v2.145 (BE): diálogo dos crachás com a marca da PLATAFORMA — persist grava o modelo escolhido */}
+      <MemberIdCardsDialog open={badges} onOpenChange={setBadges} persist
+        institution={{ id: 'platform', name: String(settings.site_name || 'Carsai LMS'), logo_base64: (settings.logo_base64 as string) || null, website: 'carsailms.vercel.app', contact_email: String(settings.contact_email || '') }}
+        members={users.map((u) => ({
+          id: u.id, full_name: u.full_name || u.email, email: u.email || '',
+          member_role: u.role || 'student', cohort: null,
+          avatar_base64: u.avatar_base64 || null, joined_at: u.created_at || null,
+        }))} />
       <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
         <table className="w-full text-sm" data-testid="users-table">
           <thead><tr className="border-b bg-muted/50 text-left">
@@ -1521,13 +1540,17 @@ type CertEligRow = {
 }
 
 export function CertificatesAdmin() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { settings } = useApp()
   const [certs, setCerts] = useState<(Certificate & { student_name?: string; course_title?: string })[] | null>(null)
   // v2.99: emissão MANUAL — o Regra: «mostrar estudantes elegíveis com curso
   // concluído, pago ou não, mas deve dar para emitir sem ser pago»
   const [tab, setTab] = useState<'issued' | 'eligible'>('issued')
   const [elig, setElig] = useState<CertEligRow[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // v2.145 (BE): escolher o MODELO do certificado AQUI (para lá de Configurações)
+  const [designBusy, setDesignBusy] = useState(false)
+  const activeDesign = certDesignOf(String(settings?.certificate_design ?? ''))
 
   const loadCerts = useCallback(() => {
     api.view<(Certificate & { student_name?: string; course_title?: string })[]>('certificates_admin').then((r) => setCerts(r.data)).catch(() => setCerts([]))
@@ -1549,6 +1572,23 @@ export function CertificatesAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(null) }
   }
 
+  // v2.145 (BE): gravar o modelo escolhido na plataforma (na hora)
+  const pickDesign = async (d: CertDesign) => {
+    setDesignBusy(true)
+    try {
+      await api.data({ op: 'upsert', table: 'site_settings', payload: { key: 'certificate_design', value: d } })
+      useApp.setState((st) => ({ settings: { ...st.settings, certificate_design: d } }))
+      toast.success(`${t('set.cd_' + d)} — ${t('set.inUse')}`)
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setDesignBusy(false) }
+  }
+
+  // v2.145 (BE): descarregar o PDF do certificado (mesma rota do aluno —
+  // attachment HTTPS; o DownloadListener nativo entrega ao DownloadManager)
+  const downloadCertPdf = (serial: string) => {
+    const url = apiUrl(`/api/certificates/pdf?serial=${encodeURIComponent(serial)}&kind=course&lang=${lang}`)
+    window.open(url, '_blank', 'noopener')
+  }
+
   if (!certs || !elig) return <Loading />
   const exportCsv = () => {
     downloadCSV(`carsai-certificados-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(certs as unknown as Record<string, unknown>[], [
@@ -1567,6 +1607,25 @@ export function CertificatesAdmin() {
         <h1 className="text-2xl font-bold">{t('n.certificates')} ({tab === 'issued' ? certs.length : elig.length})</h1>
         {tab === 'issued' && certs.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>}
       </div>
+      {/* v2.145 (BE): MODELO do certificado — escolha directa na página, com miniaturas */}
+      <Card className="py-0" data-testid="admin-cert-designs"><CardContent className="p-4">
+        <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{t('set.certDesignHint')}</p>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
+          {CERT_DESIGNS.map((d) => {
+            const active = d === activeDesign
+            return (
+              <button key={d} type="button" disabled={designBusy} onClick={() => void pickDesign(d)}
+                className={`rounded-xl border p-2 text-center transition-all ${active ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border hover:bg-secondary'}`}
+                data-testid={`admin-cert-design-${d}`}>
+                <div className="flex justify-center"><CertDesignThumb design={d} /></div>
+                <p className={`text-[10px] font-semibold mt-1 ${active ? 'text-orange-600' : 'text-muted-foreground'}`}>{t(`set.cd_${d}`)}</p>
+                {active && <p className="text-[9px] text-orange-500 font-medium">{t('set.inUse')}</p>}
+              </button>
+            )
+          })}
+        </div>
+      </CardContent></Card>
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'issued' | 'eligible')}>
         <TabsList className="grid w-full max-w-md grid-cols-2">
           <TabsTrigger value="issued">{t('cert.issuedTab')} ({certs.length})</TabsTrigger>
@@ -1581,6 +1640,7 @@ export function CertificatesAdmin() {
               <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
               <th className="px-4 py-3 font-medium">{t('st.certSerial')}</th>
               <th className="px-4 py-3 font-medium">{t('st.issuedAt')}</th>
+              <th className="px-4 py-3 font-medium text-right">{t('c.actions')}</th>
             </tr></thead>
             <tbody>
               {certs.map((c) => (
@@ -1589,6 +1649,12 @@ export function CertificatesAdmin() {
                   <td className="px-4 py-3">{c.course_title}</td>
                   <td className="px-4 py-3 font-mono text-xs">{c.serial}</td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{fmtDate(c.issued_at)}</td>
+                  <td className="px-4 py-3 text-right">
+                    {/* v2.145 (BE): descarregar o PDF do certificado */}
+                    <Button size="sm" variant="outline" onClick={() => downloadCertPdf(c.serial)} data-testid={`cert-pdf-${c.serial}`}>
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> PDF
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -2414,11 +2480,41 @@ export function LogsAdmin() {
   const [clearOpen, setClearOpen] = useState(false)
   const [clearBefore, setClearBefore] = useState('')
   const [busy, setBusy] = useState(false)
+  // v2.145 (BC): pesquisa livre + filtro por grupo de acção — a auditoria agora
+  // é COMPLETA (todos os CRUDs) e precisa de ferramentas para a percorrer
+  const [q, setQ] = useState('')
+  const [fam, setFam] = useState('') // família: courses., payments., … ('' = tudo)
 
   const load = useCallback(() => {
     api.view<ActivityLog[]>('logs_admin').then((r) => setLogs(r.data)).catch(() => setLogs([]))
   }, [])
   useEffect(() => { load() }, [load])
+
+  // v2.145 (BC): famílias de acção presentes nos registos (ex.: courses, payments…)
+  const families = useMemo(() => {
+    const set = new Set<string>()
+    for (const l of logs || []) {
+      const dot = l.action.indexOf('.')
+      set.add(dot > 0 ? l.action.slice(0, dot) : l.action)
+    }
+    return [...set].sort()
+  }, [logs])
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase()
+    return (logs || []).filter((l) => {
+      if (fam && !l.action.startsWith(`${fam}.`)) return false
+      if (!term) return true
+      return `${l.action} ${l.user_name || ''} ${l.details || ''}`.toLowerCase().includes(term)
+    })
+  }, [logs, q, fam])
+
+  const exportCsv = () => {
+    downloadCSV(`carsai-actividade-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(filtered as unknown as Record<string, unknown>[], [
+      { key: 'created_at', label: t('c.date') }, { key: 'user_name', label: t('ad.user') },
+      { key: 'action', label: t('ad.action') }, { key: 'details', label: t('ad.details') },
+    ]))
+  }
 
   const clearLogs = async () => {
     setBusy(true)
@@ -2434,10 +2530,34 @@ export function LogsAdmin() {
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="admin-logs">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-2xl font-bold">{t('ad.logs')}</h1>
-        <Button variant="outline" className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/30" onClick={() => setClearOpen(true)} data-testid="logs-clear">
-          <Trash2 className="w-4 h-4 mr-1.5" /> {t('ad.clearLogs')}
-        </Button>
+        <h1 className="text-2xl font-bold">{t('ad.logs')} <span className="text-base font-normal text-muted-foreground">({logs.length})</span></h1>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0} data-testid="logs-export">
+            <Download className="w-4 h-4 mr-1.5" /> {t('ad.exportCsv')}
+          </Button>
+          <Button variant="outline" className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/30" onClick={() => setClearOpen(true)} data-testid="logs-clear">
+            <Trash2 className="w-4 h-4 mr-1.5" /> {t('ad.clearLogs')}
+          </Button>
+        </div>
+      </div>
+      {/* v2.145 (BC): pesquisa + famílias de acção */}
+      <div className="space-y-2">
+        <Input value={q} onChange={(e) => { setQ(e.target.value); setVisible(50) }}
+          placeholder={t('ad.logsSearch')} className="max-w-md" data-testid="logs-search" />
+        {families.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button onClick={() => { setFam(''); setVisible(50) }}
+              className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${fam === '' ? 'bg-orange-500/10 text-orange-600 border-orange-500/30' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
+              {t('c.all')}
+            </button>
+            {families.map((f) => (
+              <button key={f} onClick={() => { setFam(f); setVisible(50) }}
+                className={`px-2.5 py-1 rounded-full text-xs border font-mono transition-colors ${fam === f ? 'bg-orange-500/10 text-orange-600 border-orange-500/30' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
+                {f}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
         <div className="overflow-x-auto">
@@ -2449,7 +2569,7 @@ export function LogsAdmin() {
             <th className="px-4 py-3 font-medium">{t('ad.details')}</th>
           </tr></thead>
           <tbody>
-            {logs.slice(0, visible).map((l) => (
+            {filtered.slice(0, visible).map((l) => (
               <tr key={l.id} className="border-b last:border-0">
                 <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtDateTime(l.created_at)}</td>
                 <td className="px-4 py-2.5">{l.user_name || '—'}</td>
@@ -2457,14 +2577,14 @@ export function LogsAdmin() {
                 <td className="px-4 py-2.5 text-xs text-muted-foreground">{l.details}</td>
               </tr>
             ))}
-            {logs.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">{t('c.noData')}</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">{t('c.noData')}</td></tr>}
           </tbody>
         </table>
         </div>
       </CardContent></Card>
-      {visible < logs.length && (
+      {visible < filtered.length && (
         <div className="text-center">
-          <Button variant="outline" onClick={() => setVisible((v) => v + 50)}>{t('co.loadMore')} ({logs.length - visible})</Button>
+          <Button variant="outline" onClick={() => setVisible((v) => v + 50)}>{t('co.loadMore')} ({filtered.length - visible})</Button>
         </div>
       )}
 

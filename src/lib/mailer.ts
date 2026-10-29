@@ -11,6 +11,10 @@ import { getAdminClient } from '@/lib/server-db'
 import { sendPushAll } from '@/lib/push-send'
 import { discordFromDataEvent } from '@/lib/discord'
 import { MAIL, mailFill, normalizeMailLang, type MailLang, type MailStrings } from '@/lib/mail-strings'
+// v2.145 (BD): textos dos e-mails complementares (×8 idiomas) — dúvidas,
+// verificação, instituições, materiais, anúncios, parcerias, trilhas,
+// distintivos, tickets resolvidos, mudanças de cargo/estado, conclusão
+import { mbOf, roleI18n, type MbKey } from '@/lib/mail-basic'
 
 export interface SmtpConfig {
   host: string; port: number; user: string; pass: string
@@ -159,6 +163,26 @@ const h2 = (s: string) => `<h2 style="margin:0 0 14px 0;font-size:18px;color:#b9
 const box = (s: string) => `<div style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:14px 16px;margin:0 0 16px 0;">${s}</div>`
 const btn = (href: string, label: string) => `<a href="${href}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px;">${escapeHtml(label)}</a>`
 
+/** v2.145 (BD): envio de UM e-mail de evento complementar (texto ×8 de
+ *  mail-basic.ts) — corrige name/idioma do destinatário e nunca lança. */
+async function sendMb(
+  cfg: SmtpConfig, site: string, base: string,
+  to: UserContact | { email: string; name?: string; lang?: MailLang },
+  key: MbKey, vars: Record<string, string>, path: string,
+): Promise<void> {
+  try {
+    const lang = normalizeMailLang((to as UserContact).lang)
+    const m = mbOf(lang, key)
+    const filled = (s: string) => mailFill(s, { ...vars, site })
+    const html = brandedEmail(filled(m.t), `
+      ${h2(filled(m.t))}
+      ${p(filled(m.b))}
+      ${btn(`${base}/${path.replace(/^\/+/, '')}`, m.c)}
+    `, cfg, site, lang)
+    await sendMail({ to: to.email, subject: filled(m.s), html })
+  } catch { /* e-mail complementar nunca lança */ }
+}
+
 /**
  * Notificações automáticas a partir de mutações na API genérica /api/data.
  * Chamada depois de INSERT/UPDATE bem-sucedido; nunca lança.
@@ -168,7 +192,7 @@ const btn = (href: string, label: string) => `<a href="${href}" style="display:i
  *   novos eventos: mensagens, comentários, avaliações, inscrições (formador),
  *   cursos publicados/pendentes, publicações, trabalhos, quizzes, levantamentos.
  */
-export async function notifyDataEvent(table: string, op: string, row: Record<string, unknown> | null, extra?: { prev?: Record<string, unknown> | null }): Promise<void> {
+export async function notifyDataEvent(table: string, op: string, row: Record<string, unknown> | null, extra?: { prev?: Record<string, unknown> | null; uid?: string | null }): Promise<void> {
   try {
     if (!row || (op !== 'insert' && op !== 'update')) return
     // v2.38: espelhar eventos no Discord — independente do SMTP (não bloqueia o e-mail)
@@ -183,6 +207,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     const pt = MAIL.pt
     const prev = extra?.prev as Record<string, unknown> | null | undefined
+    const uid = String(extra?.uid || '')
 
     switch (`${table}:${op}`) {
       case 'payments:update': {
@@ -586,6 +611,192 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
           ${p(`<a href="${base}/admin/ads" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
         `, cfg!, site)
         await sendMail({ to: cfg!.supportEmail, subject: '[Anúncios] Nova denúncia', html: htmlT4 })
+        break
+      }
+
+      // ── v2.145 (BD): cobertura COMPLETA dos avisos automáticos ──────────
+      // dúvida respondida → o estudante recebe a resposta no e-mail
+      case 'lesson_qa:update': {
+        if (!row.answer || prev?.answer) break
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        await sendMb(cfg!, site, base, c, 'qa_answered',
+          { subject: escapeHtml(String(row.question || '—')).slice(0, 120) },
+          `student/learn?course=${String(row.course_id || '')}&lesson=${String(row.lesson_id || '')}`)
+        break
+      }
+
+      // verificação de identidade (KYC) aprovada/recusada → formador
+      case 'kyc_submissions:update': {
+        const stK = String(row.status || '')
+        if (!['approved', 'rejected'].includes(stK) || stK === String(prev?.status || '')) break
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        await sendMb(cfg!, site, base, c, stK === 'approved' ? 'kyc_ok' : 'kyc_no', {}, 'instructor/verification')
+        break
+      }
+
+      // adesão à instituição aprovada/recusada → membro
+      case 'institution_members:update': {
+        const stI = String(row.status || '')
+        if (!['active', 'rejected'].includes(stI) || stI === String(prev?.status || '')) break
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        const instN = await client.from('institutions').select('name').eq('id', String(row.institution_id || '')).maybeSingle()
+        await sendMb(cfg!, site, base, c, stI === 'active' ? 'inst_ok' : 'inst_no',
+          { subject: escapeHtml(String((instN.data as Record<string, unknown> | null)?.name || '—')) },
+          stI === 'active' ? 'instructor/institution' : 'instructor/dashboard')
+        break
+      }
+
+      // material do vendedor aprovado/recusado
+      case 'materials:update': {
+        const stM = String(row.status || '')
+        if (!['approved', 'rejected'].includes(stM) || stM === String(prev?.status || '')) break
+        const c = await getContactOfUser(client, String(row.seller_id || ''))
+        if (!c) break
+        await sendMb(cfg!, site, base, c, stM === 'approved' ? 'material_ok' : 'material_no',
+          { subject: escapeHtml(String(row.title || '—')) }, 'instructor/materials')
+        break
+      }
+
+      // compra de material: cabeça ao vendedor aprovar; depois o comprador recebe
+      case 'material_purchases:insert': {
+        const { data: mt } = await client.from('materials').select('title, seller_id').eq('id', String(row.material_id || '')).maybeSingle()
+        const sellerId = String((mt as Record<string, unknown> | null)?.seller_id || '')
+        const buyerId = String(row.buyer_id || '')
+        if (!sellerId || sellerId === buyerId) break
+        const sc = await getContactOfUser(client, sellerId)
+        if (!sc) break
+        await sendMb(cfg!, site, base, sc, 'mat_sale',
+          { subject: escapeHtml(String((mt as Record<string, unknown> | null)?.title || '—')) }, 'instructor/materials')
+        break
+      }
+      case 'material_purchases:update': {
+        if (String(row.status || '') !== 'approved' || String(prev?.status || '') === 'approved') break
+        const c = await getContactOfUser(client, String(row.buyer_id || ''))
+        if (!c) break
+        const { data: mt2 } = await client.from('materials').select('title').eq('id', String(row.material_id || '')).maybeSingle()
+        await sendMb(cfg!, site, base, c, 'mat_ready',
+          { subject: escapeHtml(String((mt2 as Record<string, unknown> | null)?.title || '—')) }, 'student/materials')
+        break
+      }
+
+      // anúncio do parceiro aprovado/recusado
+      case 'ads:update': {
+        const stA = String(row.status || '')
+        if (!['approved', 'rejected'].includes(stA) || stA === String(prev?.status || '')) break
+        const c = await getContactOfUser(client, String(row.created_by || ''))
+        if (!c) break
+        await sendMb(cfg!, site, base, c, stA === 'approved' ? 'ad_ok' : 'ad_no',
+          { subject: escapeHtml(String(row.name || '—')) }, 'partner/ads')
+        break
+      }
+
+      // conta de parceiro activada
+      case 'partners:update': {
+        const stP = String(row.status || '')
+        if (!['approved', 'active'].includes(stP) || String(prev?.status || '') === stP) break
+        const puid = String(row.user_id || '')
+        if (!puid) break
+        const c = await getContactOfUser(client, puid)
+        if (!c) break
+        await sendMb(cfg!, site, base, c, 'partner_on', { subject: escapeHtml(String(row.name || '—')) }, 'partner/dashboard')
+        break
+      }
+
+      // trilha — inscrição confirmada
+      case 'learning_path_enrollments:insert': {
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        const { data: pt } = await client.from('learning_paths').select('title').eq('id', String(row.path_id || '')).maybeSingle()
+        await sendMb(cfg!, site, base, c, 'path_ok',
+          { subject: escapeHtml(String((pt as Record<string, unknown> | null)?.title || '—')) }, 'student/paths')
+        break
+      }
+
+      // distintivo desbloqueado (concessão manual ou automática)
+      case 'user_badges:insert': {
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        const { data: bg } = await client.from('badges').select('name').eq('id', String(row.badge_id || '')).maybeSingle()
+        await sendMb(cfg!, site, base, c, 'badge',
+          { subject: escapeHtml(String((bg as Record<string, unknown> | null)?.name || '—')) }, 'student/achievements')
+        break
+      }
+
+      // pedido de suporte RESOLVIDO/FECHADO → o autor fica a saber
+      case 'tickets:update': {
+        const stT = String(row.status || '')
+        if (!['resolved', 'closed'].includes(stT) || stT === String(prev?.status || '')) break
+        const c = await getContactOfUser(client, String(row.user_id || ''))
+        if (!c) break
+        await sendMb(cfg!, site, base, c, 'ticket_done',
+          { subject: escapeHtml(String(row.subject || '—')) }, 'student/support')
+        break
+      }
+
+      // resposta de UTILIZADOR ao ticket → a equipa de suporte recebe o conteúdo
+      // (o formulário de contacto público entra aqui — o corpo da mensagem
+      // passa a chegar à equipa, antes perdia-se)
+      case 'ticket_replies:insert': {
+        if (row.is_admin === true) break
+        const { data: tk2 } = await client.from('tickets').select('id, subject, user_id, category').eq('id', String(row.ticket_id || '')).maybeSingle()
+        const tk = tk2 as Record<string, unknown> | null
+        if (!tk) break
+        const author = row.user_id ? (await getContactOfUser(client, String(row.user_id)).catch(() => null))?.name : 'Visitante (formulário de contacto)'
+        const htmlR = brandedEmail('Nova resposta no suporte', `
+          ${h2('Um utilizador respondeu ao pedido')}
+          ${box(`<strong>Assunto:</strong> ${escapeHtml(String(tk.subject || '—'))}<br/><strong>Categoria:</strong> ${escapeHtml(String(tk.category || '—'))}<br/><strong>Autor:</strong> ${escapeHtml(author || '—')}<br/><br/>${escapeHtml(String(row.body || '')).slice(0, 600).replace(/\n/g, '<br/>')}`)}
+          ${p(`<a href="${base}/admin/tickets" style="color:#b91c1c;">Abrir no painel admin →</a>`)}
+        `, cfg!, site)
+        await sendMail({ to: cfg!.supportEmail, subject: `[Suporte] Resposta: ${String(tk.subject || site).slice(0, 60)}`, html: htmlR })
+        break
+      }
+
+      // conta CRIADA pelo admin → e-mail de boas-vindas (a auto-inscrição já tem o seu)
+      case 'profiles:insert': {
+        const emailNew = String(row.email || '').trim()
+        if (!emailNew) break
+        const prefs = (row.preferences && typeof row.preferences === 'object') ? row.preferences as Record<string, unknown> : {}
+        void sendWelcomeEmail(emailNew, String(row.full_name || ''), normalizeMailLang(prefs.language))
+        break
+      }
+
+      // conta do UTILIZADOR alterada pelo admin: cargo novo, suspensão, reactivação
+      case 'profiles:update': {
+        const target = String(row.id || '')
+        if (!target || target === uid) break // o actor nunca recebe o próprio aviso
+        const c = await getContactOfUser(client, target)
+        if (!c) break
+        const roleA = String(row.role || '')
+        const roleP = String(prev?.role || '')
+        const stA = String(row.status || '')
+        const stP = String(prev?.status || '')
+        if (roleA && roleP && roleA !== roleP) {
+          const roleLabel = roleI18n(c.lang, roleA)
+          await sendMb(cfg!, site, base, c, 'role_now', { role: escapeHtml(roleLabel) }, `${roleA === 'student' ? 'student' : roleA === 'instructor' ? 'instructor' : roleA === 'organisation' ? 'organisation' : roleA === 'partner' ? 'partner' : 'admin'}/dashboard`)
+          break
+        }
+        if (stA === 'suspended' && stP !== 'suspended') {
+          await sendMb(cfg!, site, base, c, 'status_suspended', {}, 'student/support')
+          break
+        }
+        if (stA === 'active' && stP === 'suspended') {
+          await sendMb(cfg!, site, base, c, 'status_active', {}, 'home')
+        }
+        break
+      }
+
+      // inscrição CONCLUÍDA (todas as aulas) — o certificado pode exigir taxa;
+      // o parabéns chega de qualquer forma
+      case 'enrollments:update': {
+        if (row.is_completed !== true || prev?.is_completed === true) break
+        const c = await getContactOfUser(client, String(row.student_id || row.user_id || ''))
+        if (!c) break
+        const course = await getCourseTitle(client, row.course_id)
+        if (!course) break
+        await sendMb(cfg!, site, base, c, 'course_done', { subject: escapeHtml(course) }, 'student/certificates')
         break
       }
     }
