@@ -236,6 +236,7 @@ function Router() {
   // v2.111: gate de MANUTENÇÃO — visitantes veem a página (com contagem);
   // o admin navega normalmente (barra discreta); /auth fica acessível (login só admin).
   const { route, settings, profile } = useApp()
+  const { t } = useI18n() // v2.157 (CS): skip-link traduzido
   const [p, q] = [route.path, route.params]
 
   const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/')
@@ -432,10 +433,22 @@ function Router() {
   // animação .carsai-page-in (fade + subir, só GPU) volta a tocar
   if (p === 'wizard' || p === 'reset-password') return <div key={p} className="carsai-page-in">{content}</div>
 
+  // v2.157 (CS): link «saltar para o conteúdo» — 1.º focável de TODAS as shells
+  const skipLink = (
+    <a
+      href="#carsai-main"
+      data-testid="skip-link"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:inline-flex focus:items-center focus:rounded-lg focus:bg-orange-600 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+    >
+      {t('c.skipContent')}
+    </a>
+  )
+
   // v2.11: áreas (student/instructor/admin/profile) têm shell próprio — sem header/rodapé públicos
   if (isArea) {
     return (
       <div className="min-h-screen flex flex-col">
+        {skipLink}
         {/* v2.156 (CJ): aviso global do admin — topo de todas as áreas */}
         <SiteBanner />
         {/* v2.47: [&>div]:w-full — páginas são flex-items deste wrapper; com mx-auto
@@ -444,7 +457,7 @@ function Router() {
             a PÁGINA INTEIRA alarga e quebra a responsividade (ex.: imagem da trilha
             no celular). w-full garante largura = container sempre. */}
         {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
-        <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
+        <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
         <GlobalShortcuts />
         {/* v2.111: barra do admin durante a manutenção */}
@@ -455,11 +468,12 @@ function Router() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {skipLink}
       {/* v2.156 (CJ): aviso global do admin — topo de todas as páginas públicas */}
       <SiteBanner />
       <Header />
       {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
-      <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
+      <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
       <Footer />
       {/* v2.111: voltar ao topo + barra do admin durante a manutenção */}
       <BackToTop />
