@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil, WifiOff, Flag, Repeat, ScrollText, Share2,
+  Target, Pencil, WifiOff, Flag, Repeat, ScrollText, Share2, Linkedin,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -2383,6 +2383,93 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
 
 // ─── Certificados ────────────────────────────────────────────
 
+// ─── v2.156 (CI): AS MINHAS NOTAS — boletim do estudante ──
+// O gradebook é do formador; o estudante não tinha UM sítio com os seus
+// resultados. Esta página lista o MELHOR resultado por teste (quiz_attempts
+// 'graded'), agrupado por curso, com tipo de teste, mínimo para passar,
+// n.º de tentativas e data do último envio. Route: student/grades.
+type MyGradeRow = {
+  quiz_id: string; quiz_title: string; kind: string; passing_score: number
+  course_id: string; course_title: string; best: number; tries: number; last_at: string
+}
+
+export function MyGradesPage() {
+  const { t } = useI18n()
+  const { navigate } = useApp()
+  const [rows, setRows] = useState<MyGradeRow[] | null>(null)
+
+  useEffect(() => {
+    api.view<MyGradeRow[]>('my_grades', {}).then((r) => setRows(r.data || [])).catch(() => setRows([]))
+  }, [])
+
+  const kindLabel = (k: string) => (k === 'final' ? t('qz.kindFinal') : k === 'periodic' ? t('qz.kindPeriodic') : t('qz.kindExercise'))
+  const kindTone = (k: string) => (k === 'final'
+    ? 'bg-violet-500/10 text-violet-600 border-violet-500/20'
+    : k === 'periodic'
+      ? 'bg-sky-500/10 text-sky-600 border-sky-500/20'
+      : 'bg-stone-500/10 text-stone-600 border-stone-500/20')
+
+  // agrupar por curso (a vista já ordena por curso → data desc)
+  const byCourse = useMemo(() => {
+    const m = new Map<string, MyGradeRow[]>()
+    for (const r of rows || []) {
+      const arr = m.get(r.course_title) || []
+      arr.push(r)
+      m.set(r.course_title, arr)
+    }
+    return Array.from(m.entries())
+  }, [rows])
+
+  if (!rows) return <Loading />
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-grades">
+      <div>
+        <h1 className="text-2xl font-bold">{t('gr.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('gr.sub')}</p>
+      </div>
+      {rows.length === 0 ? (
+        <Empty title={t('gr.empty')} />
+      ) : (
+        byCourse.map(([courseTitle, list]) => (
+          <div key={courseTitle} className="rounded-2xl border overflow-hidden">
+            <div className="bg-secondary/40 px-4 py-2.5 flex items-center justify-between gap-2">
+              <p className="font-semibold text-sm truncate">{courseTitle}</p>
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate('student/learn', { course: list[0].course_id })}>
+                {t('co.continueLearning')} <ArrowRight className="w-3 h-3 ml-1" />
+              </Button>
+            </div>
+            <div className="divide-y">
+              {list.map((r) => {
+                const pass = r.passing_score > 0 && r.best >= r.passing_score
+                return (
+                  <div key={r.quiz_id} className="flex flex-wrap items-center gap-2 px-4 py-3" data-testid="grade-row">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{r.quiz_title}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {r.tries > 1 ? t('gr.tries').replace('{n}', String(r.tries)) : t('gr.oneTry')} · {t('gr.last')}: {fmtDate(r.last_at)}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className={`text-[10px] shrink-0 ${kindTone(r.kind)}`}>{kindLabel(r.kind)}</Badge>
+                    <span className={`text-sm font-bold w-14 text-end ${pass ? 'text-emerald-600' : r.passing_score > 0 ? 'text-amber-600' : 'text-foreground'}`} data-testid="grade-best">
+                      {String(Math.round(r.best)).replace('.', ',')}%
+                    </span>
+                    {r.passing_score > 0 ? (
+                      <span className={`text-[10px] w-16 text-end shrink-0 ${pass ? 'text-emerald-600' : 'text-amber-600'}`}>
+                        {pass ? t('gr.passed') : t('gr.min').replace('{n}', String(r.passing_score))}
+                      </span>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
 export function CertificatesPage() {
   const { t } = useI18n()
   const { profile, navigate } = useApp()
@@ -2520,6 +2607,16 @@ export function CertificatesPage() {
                 <Button variant="outline" size="sm" className="w-full"
                   onClick={() => void shareCert(c)} data-testid="student-cert-share">
                   <Share2 className="w-4 h-4 mr-2" /> {t('st.shareCert')}
+                </Button>
+                {/* v2.156 (CG): adicionar ao LinkedIn — abre o formulário de certificação
+                    do perfil já preenchido (nome do curso + link público de verificação) */}
+                <Button variant="outline" size="sm" className="w-full"
+                  onClick={() => {
+                    const base = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://carsailms.vercel.app')
+                    const qs = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', certName: c.course_title || 'Carsai LMS', certUrl: `${base}/verify/${c.serial}`, orgName: 'Carsai LMS', issueYear: String(new Date(c.issued_at).getFullYear()), issueMonth: String(new Date(c.issued_at).getMonth() + 1) })
+                    window.open(`https://www.linkedin.com/profile/add?${qs.toString()}`, '_blank', 'noopener')
+                  }} data-testid="student-cert-linkedin">
+                  <Linkedin className="w-4 h-4 mr-2" /> {t('st.linkedinCert')}
                 </Button>
               </CardContent>
             </Card>
@@ -3365,13 +3462,23 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
   const [busy, setBusy] = useState(false)
   // v2.91: denúncia de dúvida — oculta com mod_source='user_report' (admin reverte)
   const [reportTarget, setReportTarget] = useState<QARow | null>(null)
+  // v2.156 (CF): pesquisa dentro das dúvidas da aula — filtra pergunta, resposta
+  // e autor sem recarregar (o painel já traz a lista completa da aula)
+  const [qaQuery, setQaQuery] = useState('')
 
   const load = useCallback((lid: string) => {
     if (!profile || !lid) return
     api.view<QARow[]>('lesson_qa_list', { lesson_id: lid }).then((r) => setRows(r.data || [])).catch(() => setRows([]))
   }, [profile])
 
-  useEffect(() => { setRows(null); setText(''); load(lessonId) }, [lessonId, load])
+  useEffect(() => { setRows(null); setText(''); setQaQuery(''); load(lessonId) }, [lessonId, load])
+
+  // v2.156 (CF): lista filtrada — pesquisa sem acentos (mesma técnica do FAQ),
+  // cobre pergunta, resposta e nome de quem perguntou
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const visibleRows = rows && qaQuery.trim()
+    ? rows.filter((r) => norm(`${r.question} ${r.answer || ''} ${r.user_name || ''}`).includes(norm(qaQuery.trim())))
+    : rows
 
   const ask = async () => {
     const q = text.trim()
@@ -3397,8 +3504,15 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.title')}</h3>
-          {rows && <Badge variant="secondary" className="text-[11px]" data-testid="qa-count">{rows.length}</Badge>}
+          {rows && <Badge variant="secondary" className="text-[11px]" data-testid="qa-count">{qaQuery.trim() && visibleRows ? `${visibleRows.length}/${rows.length}` : rows.length}</Badge>}
         </div>
+        {/* v2.156 (CF): pesquisa nas dúvidas da aula — só aparece quando há dúvidas */}
+        {rows && rows.length > 3 ? (
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
+            <Input value={qaQuery} onChange={(e) => setQaQuery(e.target.value)} placeholder={t('qa.search')} className="h-8 text-xs ps-8" data-testid="qa-search" />
+          </div>
+        ) : null}
         {profile ? (
           <div className="space-y-2">
             <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t('qa.placeholder')} className="min-h-[64px] text-sm" data-testid="qa-input" />
@@ -3412,7 +3526,8 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
         <div className="space-y-2.5 max-h-80 overflow-y-auto">
           {rows === null && <Loading />}
           {rows?.length === 0 && <p className="text-xs text-muted-foreground py-2" data-testid="qa-empty">{t('qa.empty')}</p>}
-          {rows?.map((r) => (
+          {rows && rows.length > 0 && visibleRows?.length === 0 && <p className="text-xs text-muted-foreground py-2" data-testid="qa-no-match">{t('qa.noMatch')}</p>}
+          {visibleRows?.map((r) => (
             <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
               <div className="flex items-start gap-2.5">
                 <ProfileLink userId={r.user_id} username={r.user_username}><UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'U'} className="w-7 h-7 text-xs" /></ProfileLink>

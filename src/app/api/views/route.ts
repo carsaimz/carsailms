@@ -476,6 +476,43 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.156 (CI): AS MINHAS NOTAS — melhor resultado do estudante por teste ──
+      // Uma linha por teste respondido (quiz_attempts 'graded'): melhor score, n.º de
+      // tentativas, último envio, tipo de teste e mínimo para passar — o boletim do
+      // ALUNO (o do formador é o gradebook). Sem tentativas → lista vazia honesta.
+      case 'my_grades': {
+        if (!uid) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [attempts, quizzes, courses] = await Promise.all([all('quiz_attempts'), all('quizzes'), all('courses')])
+        type Best = { score: number; at: string; tries: number }
+        const best = new Map<string, Best>()
+        for (const a of (attempts as unknown as Row[])) {
+          if (String(a.user_id || '') !== uid || String(a.status || '') !== 'graded') continue
+          const qid = String(a.quiz_id || '')
+          if (!qid) continue
+          const score = Number(a.score || 0)
+          const prev = best.get(qid)
+          if (!prev) best.set(qid, { score, at: String(a.created_at || ''), tries: 1 })
+          else { prev.tries += 1; if (score > prev.score) { prev.score = score; prev.at = String(a.created_at || '') } }
+        }
+        const data = Array.from(best.entries()).map(([quiz_id, v]) => {
+          const q = (quizzes as unknown as Row[]).find((x) => String(x.id) === quiz_id)
+          const c = q ? (courses as unknown as Row[]).find((k) => String(k.id) === String(q.course_id)) : null
+          return {
+            quiz_id,
+            quiz_title: String(q?.title || ''),
+            kind: String(q?.kind || 'exercise'),
+            passing_score: Number(q?.passing_score || 0),
+            course_id: String(q?.course_id || ''),
+            course_title: String(c?.title || ''),
+            best: v.score,
+            tries: v.tries,
+            last_at: v.at,
+          }
+        }).filter((r) => r.quiz_title)
+          .sort((a, b) => (a.course_title === b.course_title ? b.last_at.localeCompare(a.last_at) : a.course_title.localeCompare(b.course_title)))
+        return NextResponse.json({ data })
+      }
+
       // ─── v2.21: Trabalhos (assignments) ─────────────────────────
       // detalhe para o estudante: trabalho da aula + a minha entrega
       case 'assignment_for_lesson': {

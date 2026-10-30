@@ -3099,6 +3099,15 @@ export function SettingsAdmin() {
               <div><Label>{t('ad.tagline')}</Label><Input value={String(form.site_tagline || '')} onChange={(e) => upd('site_tagline', e.target.value)} className="mt-1.5" /></div>
             </div>
             <div><Label>{t('ad.siteDescription')}</Label><Textarea rows={2} value={String(form.site_description || '')} onChange={(e) => upd('site_description', e.target.value)} /></div>
+            {/* v2.156 (CJ): aviso global — mensagem em todas as páginas com prazo opcional */}
+            <div className="rounded-xl border bg-secondary/30 p-3 space-y-3" data-testid="banner-editor">
+              <div><Label>{t('ad.bannerMsg')}</Label>
+                <Input value={String(form.site_banner_msg || '')} onChange={(e) => upd('site_banner_msg', e.target.value)} className="mt-1.5" placeholder={t('ad.bannerMsgPh')} data-testid="banner-msg" />
+              </div>
+              <div className="sm:max-w-56"><Label>{t('ad.bannerUntil')}</Label>
+                <Input type="date" value={String(form.site_banner_until || '').slice(0, 10)} onChange={(e) => upd('site_banner_until', e.target.value)} className="mt-1.5" data-testid="banner-until" />
+              </div>
+            </div>
             <div className="grid sm:grid-cols-3 gap-4">
               <div><Label>{t('c.email')}</Label><Input value={String(form.contact_email || '')} onChange={(e) => upd('contact_email', e.target.value)} className="mt-1.5" /></div>
               <div><Label>{t('c.phone')}</Label><Input value={String(form.contact_phone || '')} onChange={(e) => upd('contact_phone', e.target.value)} className="mt-1.5" /></div>

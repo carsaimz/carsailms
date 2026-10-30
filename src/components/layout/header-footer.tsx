@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -375,6 +375,40 @@ export const SOCIALS: { key: string; label: string; Icon: React.ComponentType<{ 
   },
 ]
 
+// ─── v2.156 (CJ): AVISO GLOBAL ──────────────────────────────
+// O admin escreve a mensagem nas Configurações (site_banner_msg) com prazo
+// opcional (site_banner_until); a faixa aparece no TOPO de todas as páginas
+// (públicas e áreas). O fecho fica guardado POR MENSAGEM no localStorage —
+// uma mensagem nova volta a aparecer. SSR-safe: nada de faixa fantasma.
+export function SiteBanner() {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const [dismissed, setDismissed] = useState<string | null>(null) // null = a carregar
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try { setDismissed(localStorage.getItem('carsai:banner-dismissed') || '') } catch { setDismissed('') }
+    }, 0)
+    return () => window.clearTimeout(id)
+  }, [])
+  const msg = String(settings.site_banner_msg || '').trim()
+  const until = String(settings.site_banner_until || '').trim()
+  const expired = until ? new Date(until).getTime() < Date.now() : false
+  if (dismissed === null || !msg || expired || dismissed === msg) return null
+  return (
+    <div className="bg-primary text-primary-foreground text-sm relative z-40" data-testid="site-banner" role="status">
+      <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
+        <Megaphone className="w-4 h-4 shrink-0" aria-hidden />
+        <p className="flex-1 min-w-0 break-words">{msg}</p>
+        <button
+          onClick={() => { try { localStorage.setItem('carsai:banner-dismissed', msg) } catch { /* ignore */ }; setDismissed(msg) }}
+          className="p-1 rounded hover:bg-white/15 shrink-0" aria-label={t('c.close')} data-testid="site-banner-close">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function Footer() {
   const { t } = useI18n()
   const { navigate, settings } = useApp()
@@ -392,6 +426,16 @@ export function Footer() {
   const extProps = onSite ? {} : { target: '_blank', rel: 'noreferrer' as const }
   return (
     <footer className="relative mt-auto bg-stone-950 text-stone-300">
+      {/* v2.156 (CB): a FORMA ONDULADA do limite do rodapé volta — pedido esclarecido:
+          «tire pequenas ondulações» tirava só a camada de dentinhos animados, não a
+          curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
+          animação, sem dentes, sem camada laranja — o limite ondulado em ambas as
+          direcções, custo zero (SVG só com fill). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-10 md:h-14 overflow-hidden" aria-hidden>
+        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 56" preserveAspectRatio="none">
+          <path fill="var(--background)" d="M0,0h1440v14c-180,26-360,34-540,24S540,10,360,20,90,44,0,28Z" />
+        </svg>
+      </div>
       <div className="relative max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">

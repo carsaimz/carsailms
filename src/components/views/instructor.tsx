@@ -1613,6 +1613,52 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 
   const openBank = () => { setBankOpen(true); setBankSel(new Set()); loadBank() }
 
+  // v2.156 (CK): folha imprimível — janela dedicada com perguntas numeradas,
+  // opções A-D quando existem, espaço de resposta para resposta curta e a CHAVE
+  // de correcção numa secção própria no fim. state.questions é a fonte (o que
+  // se vê é o que sai no papel).
+  const printSheet = () => {
+    if (!state || !state.questions.length) return
+    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string))
+    const course = courses?.find((c) => c.id === state.course_id)?.title || ''
+    const kind = state.kind === 'final' ? t('qz.kindFinal') : state.kind === 'periodic' ? t('qz.kindPeriodic') : t('qz.kindExercise')
+    const body = state.questions.map((q, i) => {
+      const opts = (q.question_type === 'multiple_choice' && Array.isArray(q.options) && q.options.length)
+        ? `<ol type="A" class="opts">${q.options.map((o) => `<li>${esc(o?.text)}</li>`).join('')}</ol>`
+        : '<div class="answer-lines"><span></span><span></span><span></span></div>'
+      return `<section class="q"><p class="qt" dir="auto">${i + 1}. ${esc(q.question_text)} <span class="pts">(${Number(q.points || 10)} pt)</span></p>${opts}</section>`
+    }).join('')
+    const key = state.questions.map((q, i) => {
+      const isMc = q.question_type === 'multiple_choice' && Array.isArray(q.options) && q.options.length
+      const ans = isMc ? String(q.correct_answer || '').toUpperCase() : esc(q.correct_answer)
+      return `<li><b>${i + 1}.</b> ${ans || '—'}</li>`
+    }).join('')
+    const html = `<!doctype html><html lang="${document.documentElement.lang || 'pt'}"><head><meta charset="utf-8"><title>${esc(state.title)} — Carsai LMS</title><style>
+      * { box-sizing: border-box; } body { font: 13px/1.5 Georgia, 'Times New Roman', serif; color: #111; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+      header { border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: space-between; align-items: baseline; }
+      h1 { font-size: 19px; margin: 0; } .meta { color: #444; font-size: 12px; }
+      .fields { display: flex; gap: 18px; margin: 0 0 18px; font-size: 12px; color: #333; } .fields span { flex: 1; border-bottom: 1px solid #999; padding-bottom: 14px; }
+      .q { margin: 0 0 14px; break-inside: avoid; } .qt { margin: 0 0 6px; font-weight: bold; } .pts { font-weight: normal; color: #555; font-size: 11px; }
+      .opts { margin: 4px 0 0 22px; padding: 0; } .opts li { margin: 2px 0; }
+      .answer-lines { margin: 6px 0 0 22px; } .answer-lines span { display: block; border-bottom: 1px dotted #999; height: 18px; }
+      h2 { font-size: 15px; border-top: 1px solid #111; padding-top: 12px; margin: 24px 0 8px; break-before: page; }
+      ol.key { columns: 3; font-size: 12px; margin-left: 22px; }
+      @media print { body { margin: 10mm auto; } }
+    </style></head><body>
+      <header><h1 dir="auto">${esc(state.title)}</h1><div class="meta">${esc(course)} · ${kind} · ${t('in.passingScore')}: ${Number(state.passing_score || 0)}%${state.time_limit ? ` · ${t('in.timeLimit')}: ${Number(state.time_limit)} min` : ''}</div></header>
+      <div class="fields"><span>${t('qz.sheetName')}</span><span>${t('qz.sheetClass')}</span><span>${t('qz.sheetDate')}</span></div>
+      ${body}
+      <h2>${t('qz.sheetKey')}</h2>
+      <ol class="key">${key}</ol>
+      <script>window.onload = function () { window.print() }</script>
+    </body></html>`
+    const w = window.open('', '_blank', 'width=860,height=940')
+    if (!w) { return }
+    w.document.write(html)
+    w.document.close()
+  }
+
+
   // v2.12: gera perguntas com IA e acrescenta às existentes
   const openAI = () => { setAiTopic(state?.title || ''); setAiOpen(true) }
   const generateWithAI = async () => {
@@ -1817,6 +1863,13 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
             <Sparkles className="w-4 h-4 mr-2" /> {t('qb.aiGenerate')}
           </Button>
           <Button className="w-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+          {/* v2.156 (CK): FOLHA IMPRIMÍVEL do teste — perguntas com opções A-D e a
+              chave de correcção em secção própria no fim. Serve salas offline
+              (imprimir e responder no papel) e arquivo do formador; imprime o
+              estado ACTUAL do editor (nem precisa de gravar antes). */}
+          <Button variant="outline" className="w-full" onClick={printSheet} disabled={!state.questions.length} data-testid="quiz-print">
+            <Printer className="w-4 h-4 mr-2" /> {t('qz.printSheet')}
+          </Button>
         </div>
       </DialogContent>
 

@@ -83,6 +83,8 @@ export function LogoMarquee({ items, speedSec = 30, className = '', dark = false
     <div
       className={`relative overflow-hidden group ${className}`}
       data-testid={testid}
+      // v2.156 (CC): marca para o CSS — no mobile o loop pára e a fila vira rolável
+      data-marquee=""
       style={{ maskImage: 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)' }}
     >
       <div

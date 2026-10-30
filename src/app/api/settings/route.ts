@@ -94,6 +94,9 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   // (heartbeat em /api/auth grava preferences.last_seen_at). Padrão 7/14/30/60/90.
   inactivity_enabled: false,
   inactivity_thresholds: [7, 14, 30, 60, 90],
+  // v2.156 (CJ): AVISO GLOBAL — mensagem do admin em todas as páginas, com
+  // prazo opcional (ISO/dd-mm; vazio = sem prazo). Públicos por natureza.
+  site_banner_msg: '', site_banner_until: '',
 }
 
 async function isAdminUser() {

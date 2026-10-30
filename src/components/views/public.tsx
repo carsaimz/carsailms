@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation' // v2.114: navegação interna (CTA 
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
-  Target, Eye, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
+  Target, Eye, EyeOff, ArrowBigUpDash, Share2, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
   Code2, Palette, Briefcase, Monitor, Terminal, UserRound,
 } from 'lucide-react'
@@ -62,6 +62,10 @@ export function HomePage() {
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
   // v2.106: parallax do herói — secção referenciada para o efeito de scroll
   const heroRef = useRef<HTMLElement>(null)
+  // v2.156 (CD): cena 3D interactiva (three.js) — SÓ DESKTOP. O código do
+  // three.js nem entra no bundle do telemóvel (import dinâmico decidido por
+  // matchMedia); reduced-motion fica a cargo do componente (frame estático).
+  const [HeroScene, setHeroScene] = useState<React.ComponentType<{ className?: string }> | null>(null)
   // v2.114.0: CTA «baixar aplicativo» só no SITE (regra) — após o mount para
   // nunca divergir da hidratação (SSR assume site, app nativa/desktop oculta);
   // setState diferido (timeout 0) — react-hooks v7 proíbe setState síncrono
@@ -107,6 +111,10 @@ export function HomePage() {
     if (!sec) return
     const layers = Array.from(sec.querySelectorAll<HTMLElement>('[data-parallax]'))
     if (!layers.length) return
+    // v2.156 (CC): o parallax é animação pesada — SÓ DESKTOP (≥1024px).
+    // No telemóvel as camadas ficam estáticas (transform limpo) e o listener
+    // nem chega a existir; se o ecrã mudar de classe, liga/desliga ao vivo.
+    const mq = window.matchMedia('(min-width: 1024px)')
     let raf = 0
     const apply = () => {
       raf = 0
@@ -120,12 +128,32 @@ export function HomePage() {
       }
     }
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply) }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    apply()
+    const wire = () => {
+      if (mq.matches) { window.addEventListener('scroll', onScroll, { passive: true }); apply() }
+      else { for (const el of layers) el.style.transform = '' }
+    }
+    const onMq = () => { if (!mq.matches) window.removeEventListener('scroll', onScroll); wire() }
+    mq.addEventListener('change', onMq)
+    wire()
     return () => {
+      mq.removeEventListener('change', onMq)
       window.removeEventListener('scroll', onScroll)
       if (raf) cancelAnimationFrame(raf)
     }
+  }, [])
+
+  // v2.156 (CD): carrega a cena three.js quando o ecrã é de desktop (≥1024px);
+  // ligar/desligar ao vivo se a classe de ecrã mudar
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    let alive = true
+    const wire = () => {
+      if (!mq.matches) { if (alive) setHeroScene(null); return }
+      void import('@/components/lms/hero-scene').then((m) => { if (alive) setHeroScene(() => m.default) }).catch(() => { /* WebGL/carga falhou — herói segue sem cena */ })
+    }
+    mq.addEventListener('change', wire)
+    wire()
+    return () => { alive = false; mq.removeEventListener('change', wire) }
   }, [])
 
   // v2.112: rotação de FRASES COMPLETAS (regra: «as palavras que ficam
@@ -283,6 +311,9 @@ export function HomePage() {
               style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
           ))}
         </div>
+        {/* v2.156 (CD): enxame 3D interactivo (three.js) — fundo do herói no desktop;
+            pointer-events-none, o conteúdo por cima continua todo clicável */}
+        {HeroScene ? <HeroScene /> : null}
         {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
             100vh) e conteúdo CENTRADO na vertical (regra: «hero deve ser do
             tipo página inteira, cobrindo a tela inteira, em todos
@@ -802,6 +833,24 @@ export function CourseDetailPage({ id }: { id: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
+  // v2.156 (CH): partilhar o curso — Web Share API primeiro (WhatsApp logo ali nos
+  // telefones), fallback copia o link e abre o WhatsApp Web com a mensagem pronta
+  const shareCourse = async () => {
+    if (!course) return
+    const base = window.location.origin
+    const url = `${base}/c/${course.slug || course.id}`
+    const text = t('co.shareCourseText').replace('{course}', course.title || '').replace('{url}', url)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: course.title || 'Carsai LMS', text, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+        toast.success(t('st.shareCopied'))
+      }
+    } catch { /* cancelado pelo utilizador — silencioso */ }
+  }
+
   const goLearn = () => {
     if (!profile) return navigate('auth', { tab: 'login' })
     if (course.enrolled || isOwner) navigate('student/learn', { course: course.id })
@@ -985,6 +1034,13 @@ export function CourseDetailPage({ id }: { id: string }) {
                 data-testid={course.enrolled ? 'continue-course' : 'enroll-btn'}>
                 {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')}
                 <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+              {/* v2.156 (CH): partilhar o curso — WhatsApp primeiro (Web Share API),
+                  igual ao certificado: telemóvel abre a folha nativa, computador copia
+                  e abre o WhatsApp Web com a mensagem pronta */}
+              <Button variant="outline" className="w-full mt-2" onClick={() => void shareCourse()}
+                data-testid="course-share">
+                <Share2 className="w-4 h-4 mr-2" /> {t('co.shareCourse')}
               </Button>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
@@ -1799,6 +1855,9 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   const [refCode, setRefCode] = useState(String(useApp.getState().route.params.ref || '').trim().toUpperCase())
   const [refState, setRefState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle')
   const [refName, setRefName] = useState('')
+  // v2.156 (CE): mostrar/esconder a palavra-passe + aviso de Caps Lock activo
+  const [pwdShow, setPwdShow] = useState(false)
+  const [capsOn, setCapsOn] = useState(false)
   const loggedIn = sessionLoaded && !!profile
 
   // Reforço de sessão: se o carregamento inicial falhou (rede, arranque), tenta
@@ -2059,8 +2118,25 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                   </div>
                   <div>
                     <Label>{t('c.password')}</Label>
-                    <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5"
-                      onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="auth-password" />
+                    <div className="relative">
+                      <Input type={pwdShow ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5 pr-11"
+                        onKeyDown={(e) => { setCapsOn(e.getModifierState?.('CapsLock') || false); if (e.key === 'Enter') submit() }}
+                        onKeyUp={(e) => setCapsOn(e.getModifierState?.('CapsLock') || false)}
+                        onBlur={() => setCapsOn(false)}
+                        placeholder="••••••••" data-testid="auth-password" />
+                      {/* v2.156 (CE): mostrar/esconder palavra-passe — um clique, sem perder o valor */}
+                      <button type="button" onClick={() => setPwdShow(!pwdShow)}
+                        className="absolute end-2.5 bottom-[7px] p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                        aria-label={pwdShow ? t('au.pwdHide') : t('au.pwdShow')} tabIndex={-1} data-testid="pwd-toggle">
+                        {pwdShow ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {/* v2.156 (CE): aviso de Caps Lock activo — evita logins falhados por maiúsculas */}
+                    {capsOn ? (
+                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5" data-testid="caps-warning">
+                        <ArrowBigUpDash className="w-3.5 h-3.5" /> {t('au.capsLock')}
+                      </p>
+                    ) : null}
                     {/* v2.153 (BV): medidor de força (zxcvbn-inspirado, src/lib/pwd-strength.ts) —
                         só no REGISTO, com 4 segmentos, rótulo traduzido e pistas */}
                     {tab === 'register' && form.password ? (() => {

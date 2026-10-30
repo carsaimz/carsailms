@@ -1104,6 +1104,26 @@ html, body {
 }
 .carsai-breathe { animation: carsai-breathe 3.4s ease-in-out infinite; will-change: transform; }
 
+/* ═════════════════════════════════════════════════════════════
+   v2.156 (CC) — ANIMAÇÕES PESADAS SÓ NO DESKTOP (regra nova:
+   «pode limitar animações pesadas para apenas desktop»)
+   Os loops INFINITOS decorativos (bolhas a subir, flutuações, pulo,
+   giro lento, respiração) deixam de correr abaixo de 1024px — no
+   telemóvel ficam ESTÁTICOS (poupa bateria/GPU na app Android) e no
+   desktop continuam. Animações LEVES (entrada de página, reveal ao
+   rolar, micro-interações) correm em todo o lado, como sempre.
+   A marca deslizante (marquee) no mobile vira fila COM ROLAGEM —
+   nenhum logótipo se perde sem o loop.
+   ═════════════════════════════════════════════════════════════ */
+@media (max-width: 1023.98px) {
+  .carsai-rise, .carsai-float, .carsai-float-hop, .carsai-spin,
+  .carsai-breathe, .carsai-wiggle {
+    animation: none !important;
+  }
+  [data-marquee] { overflow-x: auto !important; mask-image: none !important; -webkit-mask-image: none !important; }
+  [data-marquee] > [style*="carsai-marquee"] { animation: none !important; }
+}
+
 /* ═══ v2.112.0: Herói em ECRÃ INTEIRO + aulas texto/HTML responsivas ═══════
    Requisito: «hero deve ser do tipo página inteira (cobrindo a tela
    inteira, em todos dispositivos)» — 100svh quando o navegador suporta

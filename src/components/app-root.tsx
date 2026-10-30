@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Header, Footer } from '@/components/layout/header-footer'
+import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { Loading, BackToTop } from '@/components/lms/shared'
 import { BootOverlay } from '@/components/boot-overlay'
@@ -17,7 +17,7 @@ import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
 import {
   LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
-  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings,
+  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings, Table2,
 } from 'lucide-react'
 import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
@@ -47,7 +47,7 @@ import { ReportsAdmin } from '@/components/views/reports'
 import {
   StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
   StudentMessages, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
-  CourseCertificatePrintPage,
+  CourseCertificatePrintPage, MyGradesPage,
 } from '@/components/views/student'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 // v2.82.0: página de Configurações nas áreas autenticadas (pedido do produto)
@@ -83,6 +83,7 @@ const STUDENT_NAV = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard, group: 'navg.main' },
   { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen, group: 'navg.learning' },
   { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList, group: 'navg.learning' },
+  { key: 'n.grades', path: 'student/grades', icon: Table2, group: 'navg.learning' },
   { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays, group: 'navg.learning' },
   { key: 'n.live', path: 'student/live', icon: Radio, group: 'navg.learning' },
   { key: 'n.paths', path: 'student/paths', icon: Route, group: 'navg.learning' },
@@ -303,6 +304,8 @@ function Router() {
       case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/checkout': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CheckoutPage courseId={q.course} /></AreaShell></RoleGuard>
       case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
+      // v2.156 (CI): as minhas notas — boletim do estudante
+      case 'student/grades': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyGradesPage /></AreaShell></RoleGuard>
       case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
       // v2.43: página dedicada de Conquistas (também disponível ao formador)
       case 'student/achievements': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><AchievementsPage /></AreaShell></RoleGuard>
@@ -433,6 +436,8 @@ function Router() {
   if (isArea) {
     return (
       <div className="min-h-screen flex flex-col">
+        {/* v2.156 (CJ): aviso global do admin — topo de todas as áreas */}
+        <SiteBanner />
         {/* v2.47: [&>div]:w-full — páginas são flex-items deste wrapper; com mx-auto
             as margens auto desligam o stretch e a largura vira fit-content — se o
             min-content de alguma linha (texto nowrap/truncate) ultrapassar o ecrã,
@@ -450,6 +455,8 @@ function Router() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {/* v2.156 (CJ): aviso global do admin — topo de todas as páginas públicas */}
+      <SiteBanner />
       <Header />
       {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
       <div key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
