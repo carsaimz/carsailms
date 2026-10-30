@@ -70,3 +70,13 @@ export function isWebsite(): boolean {
   if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)) return false
   return true
 }
+
+/** v2.158 (DD): corre `fn` quando o browser está OCIOSO — o arranque pinta
+ *  primeiro, o trabalho não-crítico (push nativo, cosméticos) vem depois.
+ *  requestIdleCallback quando existe; fallback setTimeout 1.5 s. */
+export function whenIdle(fn: () => void, timeoutMs = 3000): void {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+  if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(() => fn(), { timeout: timeoutMs })
+  else window.setTimeout(fn, 1500)
+}

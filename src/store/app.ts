@@ -3,7 +3,7 @@
 'use client'
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
-import { APP_BUNDLE } from '@/lib/app-shell'
+import { APP_BUNDLE, whenIdle } from '@/lib/app-shell'
 import { setFirebaseDbConfig, setFirebaseLocalConfig } from '@/lib/firebase'
 import { loadLocalAppConfig } from '@/lib/app-config'
 import { noteAdPageView } from '@/lib/ad-pacing'
@@ -161,7 +161,9 @@ export const useApp = create<AppState>((set, get) => ({
     const cached = readCache<ProfileLite | null>(BOOT_PROFILE_KEY, PROFILE_TTL)
     if (cached.hit) {
       set({ profile: cached.v, sessionLoaded: true })
-      if (cached.v && !get().cosmetics) void get().loadCosmetics()
+      // v2.158 (DD): cosméticos são decoração — carregam ocioso, nunca
+      // competem com o primeiro paint no telemóvel
+      if (cached.v && !get().cosmetics) whenIdle(() => void get().loadCosmetics())
     }
     try {
       const res = await api.me()
@@ -170,7 +172,7 @@ export const useApp = create<AppState>((set, get) => ({
       const same = JSON.stringify(get().profile) === JSON.stringify(res.profile ?? null)
       if (!same) set({ profile: res.profile })
       set({ sessionLoaded: true })
-      if (res.profile) void get().loadCosmetics()
+      if (res.profile) whenIdle(() => void get().loadCosmetics())
       else set({ cosmetics: null })
     } catch {
       // falha de rede (sem dados móveis): MANTÉM o perfil da cache — o
