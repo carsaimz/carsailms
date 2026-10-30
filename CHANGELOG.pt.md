@@ -9,6 +9,33 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.159.0] — 2026-10-31
+
+*Lote DK–DT: e-mails automáticos para mais 4 acções específicas · o FIM dos e-mails de notificação duplicados · o Discord cresce — anúncios públicos de trilhas e materiais da loja, `/lms trilhas` + `/lms materiais`, contador semanal de cursos*
+
+### Added
+
+- **email: DK — quem convida recebe o e-mail «convite aceite».** Quando alguém cria conta com um código de referência, o convidante ganhava +50 pontos e o sino — mas nenhum e-mail. Agora `notifyReferralBonus` (disparada da rota de registo logo depois do bónus) envia o e-mail brandido no idioma do convidante: quem entrou, os +50 pontos e o link para a página de referências. Silencioso sem SMTP; respeita a preferência «E-mail de notificações»; nunca bloqueia o registo.
+- **email: DL — o formador recebe a dúvida nova do aluno.** Uma nova linha em `lesson_qa` envia e-mail ao formador do curso (no idioma dele): quem perguntou, em que curso, com link directo para a aula. O sino existia desde a v2.50 (`qaNotifyInstructor`) — o e-mail era a metade que faltava. Perguntas do próprio formador saltam; o «resposta recebida» do estudante continua no seu caminho próprio.
+- **email: DM — o aluno recebe o trabalho avaliado com a nota.** Quando uma submissão é avaliada (estado ou nota presente, com guarda de transição para não reenviar em re-gravações), o aluno recebe um e-mail brandido com o título do trabalho, a NOTA e o link para a página de trabalhos — substituindo a cópia genérica do fan-out por um e-mail de marco.
+- **email: DN — o dono da instituição recebe o pedido de adesão.** Um insert pendente em `institution_members` (nunca linha própria ou de dono) envia e-mail ao dono da instituição: o nome do candidato, a instituição e o link para a gestão de membros. O sino existia; o e-mail agora acompanha-o.
+- **notifications: DQ — o Discord anuncia trilhas publicadas.** A família pública cresce (regra v2.101 mantida): uma linha de `learning_paths` a chegar a `published` (insert ou transição de update — re-publicações nunca repetem) publica um embed com a descrição, o número de cursos da trilha, o nível e a nota de ordem sequencial, com link para a área de trilhas. Interruptor «Trilhas publicadas» em Definições → Discord, traduzido ×8; LIGADO por omissão em instalações novas.
+- **notifications: DR — o Discord anuncia os materiais da loja.** Uma linha de `materials` a chegar a `approved` (mesma guarda de transição) publica a novidade da loja: título, descrição, preço (ou 🆓) e tipo, com link para a área de materiais. Interruptor «Materiais aprovados na loja» traduzido ×8; LIGADO por omissão em instalações novas.
+- **discord: DS — o digest semanal conta os cursos publicados na semana.** `collectPlatformWeeklyStats` ganha `weekCourses` (cursos publicados criados nos últimos 7 dias); o campo entra no embed do Discord E no e-mail semanal da equipa.
+- **discord: DT — `/lms trilhas` + `/lms materiais`.** Dois novos subcomandos públicos: as últimas 5 trilhas publicadas (nível, nota de ordem, descrição curta) e os últimos 5 materiais aprovados na loja (preço ou grátis); o embed de ajuda e o guia passo-a-passo do admin (passo 6) passam a listá-los, traduzido ×8. O endpoint de interacções apanha-os automaticamente (dispatch genérico).
+
+### Changed
+
+- **email: DP — os e-mails de notificação respeitam a preferência «E-mail de notificações».** A preferência que já tirava os utilizadores dos fan-outs desde a v2.136 (AE) passa a governar TAMBÉM os e-mails brandidos por evento: as 40 buscas de contacto dentro do `notifyDataEvent` passam por `getNotifContact`, que devolve null quando `preferences.email_off` está activo. Os transaccionais puros (recuperar palavra-passe, boas-vindas) não passam por ali e continuam sempre.
+
+### Fixed
+
+- **email: DO — o FIM dos e-mails de notificação duplicados.** Uma dúzia de eventos entregava DOIS e-mails à mesma pessoa: o brandido do `notifyDataEvent` E a cópia genérica do fan-out que o sino dispara (`emailOn` tratava essas tabelas como «descobertas»): inscrições (aluno E formador), certificados (ambos), mensagens (brandido com tecto + genérico sempre), saques, trabalhos avaliados, decisões de KYC, adesão/decisão de instituição, moderação de materiais, compras de materiais, anúncios de parceiro, activação de parceria, associação à equipa e inscrições em trilhas. As tabelas com e-mail brandido próprio ficam de fora do fan-out genérico (conjunto `NOTIF_BRANDED` no `emailOn`) — UM e-mail por evento; o sino e o push continuam exactamente como estavam.
+
+### Quality
+
+- **tests:** novo `scripts/test-mail-basic.mjs` — **1.193 verificações**: as 8 línguas têm exactamente as mesmas chaves, cada entrada tem assunto/título/corpo/cta não vazios, os placeholders são consistentes por evento entre línguas, os 4 eventos novos trazem as suas variáveis (`name`/`subject`/`grade`) e nenhuma chaveta partida sobrevive; auditoria i18n **0 em falta** (4 chaves novas ×8 + `dis.step6` reescrito ×8); tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); PDFs de certificados + facturas passam; build de produção OK.
+
 ## [v2.158.0] — 2026-10-30
 
 *Lote CZ–DJ: a app abre links https partilhados NA PÁGINA certa (Android App Links verificados) · a plataforma fica LEVE no telemóvel — o JS inicial desce 3,18 → 1,72 MB (−46%) com chunks preguiçosos por área e dicionários por idioma · modo leve · failsafe de arranque · cache de leitura*

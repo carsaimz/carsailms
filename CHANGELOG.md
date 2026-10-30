@@ -9,6 +9,33 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.159.0] — 2026-10-31
+
+*Lote DK–DT: automatic emails for 4 more specific actions · the END of duplicate notification emails · Discord grows — public announcements for learning paths and store materials, `/lms trilhas` + `/lms materiais`, weekly courses counter*
+
+### Added
+
+- **email: DK — the inviter receives the «invite accepted» email.** When someone signs up with a referral code, the inviter earned +50 points and got the in-app bell — but no email. Now `notifyReferralBonus` (called from the signup route right after the bonus) sends the branded email in the inviter's language: who joined, the +50 points and the link to the referrals page. Silent when SMTP is off; respects the «email off» preference; never blocks the signup.
+- **email: DL — the instructor receives the student's new question.** A new `lesson_qa` row emails the course instructor (in their language): who asked, in which course, with a direct link to the lesson. The bell existed since v2.50 (`qaNotifyInstructor`) — the email was the missing half. Self-questions skip; the student's «answer received» email keeps its own path.
+- **email: DM — the student receives the graded assignment with the result.** When a submission is graded (status or grade present, transition-guarded so re-saves don't re-send), the student gets a branded email with the work title, the grade and the link to their assignments page — replacing the generic fan-out copy with a real milestone email.
+- **email: DN — the institution owner receives the join request.** A pending `institution_members` insert (never a self-owned or owner-role row) emails the institution's owner: the candidate's name, the institution and the link to the members manager. The bell existed; the email now matches it.
+- **notifications: DQ — Discord announces published learning paths.** The public family grows (v2.101 rule kept): a `learning_paths` row reaching `published` (insert or update transition — re-publishes never repeat) posts an embed with the description, the number of courses in the path, the level and the sequential note, linking to the paths area. Toggle «Trilhas publicadas» in Settings → Discord, translated ×8; ON by default for new installs.
+- **notifications: DR — Discord announces store materials.** A `materials` row reaching `approved` (same transition guard) posts the store news: title, description, price (or 🆓) and type, linking to the materials area. Toggle «Materiais aprovados na loja» translated ×8; ON by default for new installs.
+- **discord: DS — the weekly digest counts courses published in the week.** `collectPlatformWeeklyStats` gains `weekCourses` (published courses created in the last 7 days); the field lands in the Discord digest embed AND in the team's weekly email.
+- **discord: DT — `/lms trilhas` + `/lms materiais`.** Two new public subcommands: the latest 5 published paths (level, sequential note, short description) and the latest 5 approved store materials (price or free); the help embed and the admin's step-by-step guide (step 6) list them, translated ×8. The interactions endpoint picks them up automatically (generic dispatch).
+
+### Changed
+
+- **email: DP — notification emails respect the «email off» preference.** The preference that kept users out of fan-out emails since v2.136 (AE) now ALSO governs the branded per-event emails: all 40 contact lookups inside `notifyDataEvent` go through `getNotifContact`, which returns null when `preferences.email_off` is set. Pure transactionals (password reset, welcome) don't pass there and always flow.
+
+### Fixed
+
+- **email: DO — the END of duplicate notification emails.** About a dozen events delivered TWO emails to the same person: the branded one from `notifyDataEvent` AND the generic fan-out copy triggered by the in-app bell (`emailOn` considered those tables «uncovered»): enrollments (student AND instructor), certificates (both), messages (throttled branded + always-generic bell), withdrawals, graded assignments, KYC decisions, institution join/decision, materials moderation, material purchases, partner ads, partnership activation, team linking and path enrollments. Tables that own a branded email are now excluded from the generic fan-out (`NOTIF_BRANDED` set in `emailOn`) — ONE email per event; the bell and the push keep flowing exactly as before.
+
+### Quality
+
+- **tests:** new `scripts/test-mail-basic.mjs` — **1,193 checks**: the 8 languages carry exactly the same keys, every entry has non-empty subject/title/body/cta, placeholders are consistent per event across languages, the 4 new events carry their variables (`name`/`subject`/`grade`), and no broken braces survive; i18n audit **0 missing** (4 new keys ×8 + `dis.step6` rewritten ×8); tsc 0; eslint clean on touched files (1 pre-existing warning); cert + invoice PDF suites pass; production build OK.
+
 ## [v2.158.0] — 2026-10-30
 
 *Lote CZ–DJ: the app opens shared https links on the RIGHT page (verified Android App Links) · the whole platform gets LIGHTER on mobile — initial JS drops 3.18 → 1.72 MB (−46%) with per-area lazy chunks and per-language dictionaries · lite mode toggle · boot failsafe · read-cache dedupe*
