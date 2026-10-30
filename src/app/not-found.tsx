@@ -7,7 +7,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { DICTS } from '@/lib/i18n/dicts'
+// v2.158 (DJ): dicts-client (LEVE) em vez do agregador ./dicts — o agregador
+// punha os 8 dicionários (~1,7 MB) no bundle inicial do catch-all.
+import { DICTS } from '@/lib/i18n/dicts-client'
 
 function pick(key: string, fallback: string): string {
   try {
@@ -20,7 +22,9 @@ function pick(key: string, fallback: string): string {
 /** Tradução pós-montagem (localStorage só existe no cliente). */
 function useErrText(key: string, fallback: string): string {
   const [txt, setTxt] = useState(fallback)
-  useEffect(() => { setTxt(pick(key, fallback)) }, [key, fallback])
+  useEffect(() => {
+    setTxt(pick(key, fallback))
+  }, [key, fallback])
   return txt
 }
 

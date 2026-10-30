@@ -4,11 +4,14 @@
 // AppRoot (sem I18nProvider), por isso lê o idioma de localStorage (carsai_lang)
 // sobre DICTS. O digest é o id que a Vercel mostra nos logs — mostrá-lo ajuda
 // o suporte a encontrar o erro exacto.
+// v2.158 (DJ): importa do dicts-client (LEVE — só pt eager + chunks por idioma)
+// e NÃO do agregador ./dicts: isso punha os 8 dicionários (~1,7 MB) no bundle
+// inicial de TODAS as páginas (o error boundary entra no grafo da raiz).
 'use client'
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { DICTS } from '@/lib/i18n/dicts'
+import { DICTS } from '@/lib/i18n/dicts-client'
 
 function pick(key: string, fallback: string): string {
   try {

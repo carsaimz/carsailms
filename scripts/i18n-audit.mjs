@@ -8,11 +8,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = join(ROOT, 'src')
 
 // 1. carregar dicionários (Node 24 faz strip de tipos em .ts)
-// dicts-2/3 importam './dicts-1' sem extensão → copiar p/ tmp com import resolvido
+// v2.158 (DJ): os dicionários vivem em módulos próprios (dict-*.ts) com shims
+// dicts-1/2/3 — copiar TODOS p/ tmp com importes resolvidos (extensão .ts)
 const TMP = join(ROOT, 'scripts', 'tmp-i18n')
 mkdirSync(TMP, { recursive: true })
-for (const n of ['dicts-1.ts', 'dicts-2.ts', 'dicts-3.ts']) {
+const DICT_FILES = ['dicts-1.ts', 'dicts-2.ts', 'dicts-3.ts', 'dict-pt.ts', 'dict-en.ts', 'dict-es.ts', 'dict-fr.ts', 'dict-de.ts', 'dict-ar.ts', 'dict-sw.ts', 'dict-zh.ts']
+for (const n of DICT_FILES) {
   let s = readFileSync(join(SRC, 'lib/i18n', n), 'utf8')
+  s = s.replace(/from '(\.\/dict-[a-z]+)'/g, `from '$1.ts'`)
   s = s.replace(`from './dicts-1'`, `from './dicts-1.ts'`)
   writeFileSync(join(TMP, n), s)
 }
