@@ -135,8 +135,9 @@ if (existsSync(splashSrc)) {
 // dono: «links que comecem com carsailms»). Injecta um intent-filter VIEW
 // idempotente dentro da activity principal — ex.: carsailms://course/<slug>
 // abre a app e a UI navega pela rota interna (src/lib/deep-links.ts). Também
-// aceite https://carsailms.vercel.app/… (sem autoVerify — o Android mostra o
-// chooser na 1.ª vez; a UI web continua a funcionar normalmente no browser).
+// aceite https://carsailms.vercel.app/… — v2.158 (DA): com autoVerify="true" +
+// assetlinks.json no site (fingerprint do certificado release), o Android VERIFICA
+// a associação e abre a app DIRECTAMENTE na página do link, sem chooser.
 const manifestPath = path.join(AND, 'app', 'src', 'main', 'AndroidManifest.xml')
 try {
   let manifest = readFileSync(manifestPath, 'utf8')
@@ -152,8 +153,12 @@ try {
       '                <category android:name="android.intent.category.BROWSABLE" />',
       '                <data android:scheme="carsailms" />',
       '            </intent-filter>',
-      '            <!-- https://carsailms.vercel.app/… também abre a app (chooser na 1.ª vez) -->',
-      '            <intent-filter android:autoVerify="false">',
+      '            <!-- v2.158 (DA): App Links VERIFICADOS — https://carsailms.vercel.app/… abre a',
+      '                 app DIRECTAMENTE (sem chooser): o Android confirma a associação via',
+      '                 /.well-known/assetlinks.json no site (fingerprint SHA-256 do certificado',
+      '                 de assinatura release — o keystore é estável nos segredos do hub). A UI',
+      '                 web continua a funcionar normalmente no browser. -->',
+      '            <intent-filter android:autoVerify="true">',
       '                <action android:name="android.intent.action.VIEW" />',
       '                <category android:name="android.intent.category.DEFAULT" />',
       '                <category android:name="android.intent.category.BROWSABLE" />',
