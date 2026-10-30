@@ -627,6 +627,9 @@ export function CoursesPage() {
   const { navigate, route } = useApp()
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
+  // v2.157 (CV): pesquisa/nível/ordem lembrados entre visitas (localStorage) —
+  // a categoria já vive no URL (?cat=) e fica partilhável; «Ver tudo» limpa tudo.
+  const COURSE_FS_KEY = 'carsai_courses_filters'
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('all')
   const [sort, setSort] = useState('newest')
@@ -635,7 +638,20 @@ export function CoursesPage() {
   useEffect(() => {
     api.view<CourseFull[]>('courses_public').then((r) => setCourses(r.data)).catch(() => setCourses([]))
     api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
+    // v2.157 (CV): restaura os filtros guardados
+    try {
+      const saved = JSON.parse(localStorage.getItem(COURSE_FS_KEY) || '{}') as { q?: string; level?: string; sort?: string }
+      if (saved.q) setQ(saved.q)
+      if (saved.level && ['all', 'beginner', 'intermediate', 'advanced'].includes(saved.level)) setLevel(saved.level)
+      if (saved.sort && ['newest', 'popular', 'rating'].includes(saved.sort)) setSort(saved.sort)
+    } catch { /* ignore */ }
   }, [])
+  const updF = (patch: { q?: string; level?: string; sort?: string }) => {
+    try {
+      const cur = JSON.parse(localStorage.getItem(COURSE_FS_KEY) || '{}') as Record<string, string>
+      localStorage.setItem(COURSE_FS_KEY, JSON.stringify({ ...cur, ...patch }))
+    } catch { /* ignore */ }
+  }
 
   // v2.37: categoria no URL (?cat=<slug>) — filtros partilháveis/indexáveis.
   // Derivado no render (sem effect): aceita slug OU id (compatibilidade); sem
@@ -684,7 +700,7 @@ export function CoursesPage() {
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); updF({ q: e.target.value }); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
         </div>
         <Select value={activeCat} onValueChange={(v) => pickCat(v)}>
           <SelectTrigger><SelectValue placeholder={t('co.category')} /></SelectTrigger>
@@ -693,7 +709,7 @@ export function CoursesPage() {
             {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={level} onValueChange={(v) => { setLevel(v); setVisible(1) }}>
+        <Select value={level} onValueChange={(v) => { setLevel(v); updF({ level: v }); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.level')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
@@ -702,7 +718,7 @@ export function CoursesPage() {
             <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={sort} onValueChange={(v) => { setSort(v); setVisible(1) }}>
+        <Select value={sort} onValueChange={(v) => { setSort(v); updF({ sort: v }); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="newest">{t('co.newest')}</SelectItem>
@@ -711,6 +727,26 @@ export function CoursesPage() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* v2.157 (CV): limpar filtros restaurados — aparece só quando algo está activo */}
+      {(q || level !== 'all' || sort !== 'newest' || activeCat !== 'all') && (
+        <div className="mt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="course-filters-clear"
+            onClick={() => {
+              setQ(''); updF({ q: '' })
+              setLevel('all'); updF({ level: 'all' })
+              setSort('newest'); updF({ sort: 'newest' })
+              setVisible(1)
+              if (activeCat !== 'all') pickCat('all')
+            }}
+          >
+            {t('co.clearFilters')}
+          </Button>
+        </div>
+      )}
 
       {/* v2.153 (BU): descrição da categoria escolhida, como legenda do catálogo */}
       {activeCatDesc ? (
@@ -1356,6 +1392,7 @@ function PostContentWithAds({ html, className }: { html?: string | null; classNa
   if (/<table/i.test(clean)) {
     return (
       <div
+        ref={rootRef}
         className={`rich-html prose prose-sm dark:prose-invert max-w-none ${className || ''}`}
         data-testid="post-content"
         dangerouslySetInnerHTML={{ __html: clean }}
@@ -1364,7 +1401,7 @@ function PostContentWithAds({ html, className }: { html?: string | null; classNa
   }
   const chunks = clean.split(/<\/p>/i)
   return (
-    <div className={className} data-testid="post-content">
+    <div ref={rootRef} className={className} data-testid="post-content">
       {chunks.map((chunk, i) => (
         <React.Fragment key={i}>
           <div
