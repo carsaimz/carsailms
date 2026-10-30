@@ -142,7 +142,9 @@ export function AreaShell({ area, items, children }: {
       } catch { /* ignore */ }
     }
     load()
-    const iv = setInterval(load, 30000)
+    // v2.158 (DE): sem tick quando a página/app está escondida — poupa bateria e
+    // dados no telemóvel; ao voltar ao foco o próximo intervalo refresca.
+    const iv = setInterval(() => { if (!document.hidden) void load() }, 30000)
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
