@@ -352,6 +352,25 @@ export default function DownloadAppPage() {
   const s = lang.s
   const rtl = lang.code === 'ar'
   const platforms: Platform[] = ['android', 'windows', 'linux']
+
+  // v2.157 (CX): navegação por setas nas tabs (padrão WAI-ARIA) — ←/→ (com RTL
+  // invertido), Home/End movem o foco E a selecção; a tecla já era clicável.
+  const onTablistKey = (e: React.KeyboardEvent) => {
+    const idx = platforms.indexOf(tab)
+    const rtlDir = lang.code === 'ar' ? -1 : 1
+    let next = -1
+    if (e.key === 'ArrowRight') next = (idx + rtlDir + platforms.length) % platforms.length
+    else if (e.key === 'ArrowLeft') next = (idx - rtlDir + platforms.length) % platforms.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = platforms.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    setTab(platforms[next])
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLButtonElement>(`[data-testid="dl-tab-${platforms[next]}"]`)
+      el?.focus()
+    })
+  }
   const okMsg = (p: Platform) => (p === 'android' ? s.okA : p === 'windows' ? s.okW : s.okL)
   const sizeOf = (m?: Meta) => (m?.size ? `${(m.size / 1048576).toFixed(1)} MB` : '')
   const versionOf = (p: Platform) => {
@@ -386,7 +405,7 @@ export default function DownloadAppPage() {
             como instalar) e o espaço das VERSÕES ANTERIORES (CO). Os botões
             continuam EMPILHADOS (regra permanente). */}
         <div className="text-start" dir={rtl ? 'rtl' : 'ltr'}>
-          <div role="tablist" aria-label={s.title} className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/70 dark:bg-white/5 backdrop-blur" data-testid="dl-tabs">
+          <div role="tablist" aria-label={s.title} onKeyDown={onTablistKey} className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/70 dark:bg-white/5 backdrop-blur" data-testid="dl-tabs">
             {platforms.map((p) => {
               const Icon = ICONS[p]
               const active = tab === p
@@ -396,6 +415,7 @@ export default function DownloadAppPage() {
                   key={p}
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setTab(p)}
                   data-testid={`dl-tab-${p}`}
                   className={`relative flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition-colors ${active ? 'bg-orange-600 text-white shadow-sm' : 'text-[#78350f]/80 dark:text-orange-200/70 hover:bg-orange-500/10'}`}
