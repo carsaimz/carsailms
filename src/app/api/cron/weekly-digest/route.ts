@@ -348,6 +348,7 @@ export async function POST(req: NextRequest) {
           <strong>Estudantes:</strong> ${f(s.students)}<br/>
           <strong>Inscrições (total):</strong> ${f(s.enrollments)} — <strong>nesta semana:</strong> ${f(s.weekEn)}<br/>
           <strong>Certificados (total):</strong> ${f(s.certs)} — <strong>nesta semana:</strong> ${f(s.weekCerts)}<br/>
+          <strong>Cursos publicados na semana:</strong> ${f(s.weekCourses)}<br/>
           <strong>Receita aprovada na semana:</strong> ${f(s.revenue)} MZN
         </div>
         <p style="margin:0 0 14px 0;"><strong>Top estudante:</strong> ${esc(s.topLine.replace(/\*\*/g, ''))}</p>
