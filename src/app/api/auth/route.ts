@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'crypto'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY, type SessionUser } from '@/lib/server-db'
 import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions, sessionFromRequest, isAppRequest } from '@/lib/session'
 import { guard, guardGlobal } from '@/lib/rate-limit'
-import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
+import { sendWelcomeEmail, sendPasswordResetEmail, notifyReferralBonus } from '@/lib/mailer'
 import { normalizeMailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
 
@@ -200,6 +200,8 @@ export async function POST(req: NextRequest) {
             link: '/student/referrals',
             type: 'referral',
           } as never)
+          // v2.159 (DK): o convidante recebe TAMBÉM o e-mail «convite aceite»
+          void notifyReferralBonus(referrer.id, name)
         } catch { /* gamificação nunca bloqueia o registo */ }
       }
       const { data: profile } = await db().from('profiles').select('*').eq('id', uid).maybeSingle()

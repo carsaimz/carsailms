@@ -26,6 +26,12 @@ export type MbKey =
   | 'status_suspended' | 'status_active' // conta suspensa / reactivada
   | 'course_done'              // curso concluído ({subject} = curso)
   | 'team_now'                 // listado na EQUIPA do projecto ({subject} = cargo)
+  // v2.159 (Lote DK–DN): acções específicas que faltavam — referência aceite,
+  // dúvida nova do aluno, trabalho avaliado e pedido de adesão à instituição
+  | 'ref_new'                  // convite aceite ({name} = novo aluno; +50 pontos)
+  | 'qa_new'                   // dúvida nova ({name} = aluno; {subject} = curso)
+  | 'as_graded'                // trabalho avaliado ({subject} = trabalho; {grade} = nota)
+  | 'inst_req'                 // pedido de adesão ({name} = candidato; {subject} = instituição)
 
 export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
   pt: {
@@ -49,6 +55,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Conta reactivada — {site}', t: 'Conta reactivada ✓', b: 'A tua conta voltou a estar activa. Bem-vindo de volta — continua exactamente onde ficaste.', c: 'Entrar na plataforma →' },
     course_done: { s: 'Curso concluído — {site}', t: 'Parabéns, curso concluído! 🎉', b: 'Concluíste todas as aulas de «{subject}». Emite o teu certificado com código único de verificação.', c: 'Emitir certificado →' },
     team_now: { s: 'Listado na equipa do projecto — {site}', t: 'Fazes parte da equipa do projecto', b: 'Foste associado à equipa do projecto com o cargo «{subject}» — o teu nome já aparece na página Sobre da plataforma e o teu crachá de membro já está disponível.', c: 'Ver a página Sobre →' },
+    ref_new: { s: 'Convite aceite — {site}', t: 'Convite aceite 🎁', b: '{name} criou a conta com o SEU código de convite — ganhou +50 pontos. Acompanhe os seus convidados e pontos na página de referências.', c: 'Ver as minhas referências →' },
+    qa_new: { s: 'Nova dúvida de um aluno — {site}', t: 'Nova dúvida numa aula', b: '{name} fez uma pergunta no curso «{subject}». Responde na aula para o estudante continuar a aprender.', c: 'Responder à dúvida →' },
+    as_graded: { s: 'Trabalho avaliado — {site}', t: 'O teu trabalho foi avaliado 📝', b: 'O trabalho «{subject}» foi avaliado — nota: {grade}. Abre a página de trabalhos para veres a ficha completa e o feedback do formador.', c: 'Ver o meu trabalho →' },
+    inst_req: { s: 'Novo pedido de adesão — {site}', t: 'Pedido de adesão à instituição', b: '{name} pediu para entrar na instituição «{subject}». Aprova ou recusa o pedido na gestão de membros.', c: 'Gerir membros →' },
   },
   en: {
     qa_answered: { s: 'Question answered — {site}', t: 'Your question was answered', b: 'The instructor replied to your question "{subject}". Open the lesson to read the full answer.', c: 'See the answer →' },
@@ -71,6 +81,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Account reactivated — {site}', t: 'Account reactivated ✓', b: 'Your account is active again. Welcome back — continue right where you left off.', c: 'Sign in →' },
     course_done: { s: 'Course completed — {site}', t: 'Congratulations, course completed! 🎉', b: 'You finished every lesson of "{subject}". Issue your certificate with its unique verification code.', c: 'Issue certificate →' },
     team_now: { s: 'Listed on the project team — {site}', t: 'You are part of the project team', b: 'You were linked to the project team with the role "{subject}" — your name now appears on the platform\'s About page and your member badge is available.', c: 'View the About page →' },
+    ref_new: { s: 'Invite accepted — {site}', t: 'Invite accepted 🎁', b: '{name} signed up with YOUR invite code — you earned +50 points. Track your invites and points on the referrals page.', c: 'Open my referrals →' },
+    qa_new: { s: 'New student question — {site}', t: 'New question in a lesson', b: '{name} asked a question in the course "{subject}". Answer in the lesson so the student can keep learning.', c: 'Answer the question →' },
+    as_graded: { s: 'Assignment graded — {site}', t: 'Your assignment was graded 📝', b: 'The assignment "{subject}" was graded — result: {grade}. Open the assignments page for the full sheet and your instructor\'s feedback.', c: 'View my assignment →' },
+    inst_req: { s: 'New membership request — {site}', t: 'Institution membership request', b: '{name} asked to join the institution "{subject}". Approve or decline the request in the members manager.', c: 'Manage members →' },
   },
   es: {
     qa_answered: { s: 'Duda respondida — {site}', t: 'Tu duda fue respondida', b: 'El formador respondió a tu pregunta «{subject}». Abre la lección para ver la respuesta completa.', c: 'Ver la respuesta →' },
@@ -93,6 +107,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Cuenta reactivada — {site}', t: 'Cuenta reactivada ✓', b: 'Tu cuenta vuelve a estar activa. Bienvenido de nuevo — continúa justo donde lo dejaste.', c: 'Entrar →' },
     course_done: { s: 'Curso completado — {site}', t: '¡Felicidades, curso completado! 🎉', b: 'Terminaste todas las lecciones de «{subject}». Emite tu certificado con código único de verificación.', c: 'Emitir certificado →' },
     team_now: { s: 'Listado en el equipo del proyecto — {site}', t: 'Formas parte del equipo del proyecto', b: 'Fuiste asociado al equipo del proyecto con el cargo «{subject}» — tu nombre ya aparece en la página Acerca de la plataforma y tu carné de miembro ya está disponible.', c: 'Ver la página Acerca de →' },
+    ref_new: { s: 'Invitación aceptada — {site}', t: 'Invitación aceptada 🎁', b: '{name} creó la cuenta con TU código de invitación — ganaste +50 puntos. Sigue tus invitados y puntos en la página de referencias.', c: 'Ver mis referencias →' },
+    qa_new: { s: 'Nueva duda de un estudiante — {site}', t: 'Nueva duda en una lección', b: '{name} hizo una pregunta en el curso «{subject}». Responde en la lección para que el estudiante siga aprendiendo.', c: 'Responder la duda →' },
+    as_graded: { s: 'Trabajo evaluado — {site}', t: 'Tu trabajo fue evaluado 📝', b: 'El trabajo «{subject}» fue evaluado — nota: {grade}. Abre la página de trabajos para ver la ficha completa y el comentario del formador.', c: 'Ver mi trabajo →' },
+    inst_req: { s: 'Nueva solicitud de adhesión — {site}', t: 'Solicitud de adhesión a la institución', b: '{name} pidió entrar en la institución «{subject}». Aprueba o rechaza la solicitud en la gestión de miembros.', c: 'Gestionar miembros →' },
   },
   fr: {
     qa_answered: { s: 'Question répondue — {site}', t: 'Votre question a reçu une réponse', b: 'Le formateur a répondu à votre question « {subject} ». Ouvrez la leçon pour lire la réponse complète.', c: 'Voir la réponse →' },
@@ -115,6 +133,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Compte réactivé — {site}', t: 'Compte réactivé ✓', b: 'Votre compte est de nouveau actif. Bon retour — reprenez exactement où vous en étiez.', c: 'Se connecter →' },
     course_done: { s: 'Cours terminé — {site}', t: 'Félicitations, cours terminé ! 🎉', b: 'Vous avez terminé toutes les leçons de « {subject} ». Émettez votre certificat avec son code de vérification unique.', c: 'Émettre le certificat →' },
     team_now: { s: 'Listé dans l\'équipe du projet — {site}', t: 'Vous faites partie de l\'équipe du projet', b: 'Vous avez été associé à l\'équipe du projet avec la fonction « {subject} » — votre nom apparaît déjà sur la page À propos de la plateforme et votre carte de membre est disponible.', c: 'Voir la page À propos →' },
+    ref_new: { s: 'Invitation acceptée — {site}', t: 'Invitation acceptée 🎁', b: '{name} a créé son compte avec VOTRE code d\'invitation — vous avez gagné +50 points. Suivez vos invités et vos points sur la page des parrainages.', c: 'Voir mes parrainages →' },
+    qa_new: { s: 'Nouvelle question d\'un étudiant — {site}', t: 'Nouvelle question dans une leçon', b: '{name} a posé une question dans le cours « {subject} ». Répondez dans la leçon pour que l\'étudiant continue d\'apprendre.', c: 'Répondre à la question →' },
+    as_graded: { s: 'Devoir évalué — {site}', t: 'Votre devoir a été évalué 📝', b: 'Le devoir « {subject} » a été évalué — note : {grade}. Ouvrez la page des devoirs pour voir la fiche complète et les commentaires du formateur.', c: 'Voir mon devoir →' },
+    inst_req: { s: 'Nouvelle demande d\'adhésion — {site}', t: 'Demande d\'adhésion à l\'institution', b: '{name} a demandé à rejoindre l\'institution « {subject} ». Approuvez ou refusez la demande dans la gestion des membres.', c: 'Gérer les membres →' },
   },
   de: {
     qa_answered: { s: 'Frage beantwortet — {site}', t: 'Deine Frage wurde beantwortet', b: 'Der Trainer hat deine Frage „{subject}“ beantwortet. Öffne die Lektion für die vollständige Antwort.', c: 'Antwort ansehen →' },
@@ -137,6 +159,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Konto reaktiviert — {site}', t: 'Konto reaktiviert ✓', b: 'Dein Konto ist wieder aktiv. Willkommen zurück — mache genau dort weiter, wo du aufgehört hast.', c: 'Anmelden →' },
     course_done: { s: 'Kurs abgeschlossen — {site}', t: 'Glückwunsch, Kurs abgeschlossen! 🎉', b: 'Du hast alle Lektionen von „{subject}“ abgeschlossen. Stelle dein Zertifikat mit eindeutigem Prüfcode aus.', c: 'Zertifikat ausstellen →' },
     team_now: { s: 'Im Projektteam gelistet — {site}', t: 'Du gehörst zum Projektteam', b: 'Du wurdest mit der Funktion „{subject}“ dem Projektteam zugeordnet — dein Name erscheint bereits auf der Über-uns-Seite der Plattform und dein Mitgliedsausweis ist verfügbar.', c: 'Zur Über-uns-Seite →' },
+    ref_new: { s: 'Einladung angenommen — {site}', t: 'Einladung angenommen 🎁', b: '{name} hat das Konto mit DEINEM Einladungscode erstellt — du hast +50 Punkte erhalten. Verfolge deine Eingeladenen und Punkte auf der Empfehlungsseite.', c: 'Meine Empfehlungen ansehen →' },
+    qa_new: { s: 'Neue Frage eines Studierenden — {site}', t: 'Neue Frage in einer Lektion', b: '{name} hat im Kurs „{subject}“ eine Frage gestellt. Antworte in der Lektion, damit der Studierende weiterlernen kann.', c: 'Frage beantworten →' },
+    as_graded: { s: 'Aufgabe bewertet — {site}', t: 'Deine Aufgabe wurde bewertet 📝', b: 'Die Aufgabe „{subject}“ wurde bewertet — Note: {grade}. Öffne die Aufgabenseite für das vollständige Blatt und das Feedback des Trainers.', c: 'Meine Aufgabe ansehen →' },
+    inst_req: { s: 'Neuer Beitrittsantrag — {site}', t: 'Beitrittsantrag zur Institution', b: '{name} möchte der Institution „{subject}“ beitreten. Genehmige oder lehne den Antrag in der Mitgliederverwaltung ab.', c: 'Mitglieder verwalten →' },
   },
   ar: {
     qa_answered: { s: 'تم الرد على سؤالك — {site}', t: 'تم الرد على سؤالك', b: 'أجاب المدرّب عن سؤالك «{subject}». افتح الدرس لقراءة الإجابة كاملة.', c: 'عرض الإجابة ←' },
@@ -159,6 +185,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'تمت إعادة تنشيط الحساب — {site}', t: 'أعيد تنشيط الحساب ✓', b: 'حسابك نشط من جديد. مرحباً بعودتك — تابع من حيث توقفت تماماً.', c: 'تسجيل الدخول ←' },
     course_done: { s: 'اكتملت الدورة — {site}', t: 'تهانينا، اكتملت الدورة! 🎉', b: 'أكملت جميع دروس «{subject}». أصدر شهادتك برمز تحقق فريد.', c: 'إصدار الشهادة ←' },
     team_now: { s: 'ضمن فريق المشروع — {site}', t: 'أنت جزء من فريق المشروع', b: 'تم ربطك بفريق المشروع بالوظيفة «{subject}» — اسمك يظهر الآن في صفحة «من نحن» على المنصة وبطاقة عضويتك متاحة.', c: 'عرض صفحة «من نحن» ←' },
+    ref_new: { s: 'تم قبول الدعوة — {site}', t: 'تم قبول الدعوة 🎁', b: 'أنشأ {name} الحساب برمز دعوتك — ربحت +50 نقطة. تابع مدعوينك ونقاطك في صفحة الإحالات.', c: 'عرض إحالاتي ←' },
+    qa_new: { s: 'سؤال جديد من طالب — {site}', t: 'سؤال جديد في درس', b: 'طرح {name} سؤالاً في دورة «{subject}». أجب في الدرس ليتمكن الطالب من مواصلة التعلم.', c: 'الرد على السؤال ←' },
+    as_graded: { s: 'تم تقييم الواجب — {site}', t: 'تم تقييم واجبك 📝', b: 'تم تقييم الواجب «{subject}» — الدرجة: {grade}. افتح صفحة الواجبات لعرض الورقة الكاملة وملاحظات المدرّب.', c: 'عرض واجبي ←' },
+    inst_req: { s: 'طلب انضمام جديد — {site}', t: 'طلب انضمام إلى المؤسسة', b: 'طلب {name} الانضمام إلى مؤسسة «{subject}». وافق على الطلب أو ارفضه من إدارة الأعضاء.', c: 'إدارة الأعضاء ←' },
   },
   sw: {
     qa_answered: { s: 'Swali limejibiwa — {site}', t: 'Swali lako limeshuliwa', b: 'Mwalimu amejibu swali lako «{subject}». Fungua somo usome jibu kamili.', c: 'Ona jibu →' },
@@ -181,6 +211,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: 'Akaunti imerejeshwa — {site}', t: 'Akaunti imerejeshwa ✓', b: 'Akaunti yako iko hai tena. Karibu tena — endelea pale ulipoacha.', c: 'Ingia →' },
     course_done: { s: 'Kozi imekamilika — {site}', t: 'Hongera, kozi imekamilika! 🎉', b: 'Umekamilisha somo zote za «{subject}». To cheti chako chenye msimbo wa kipekee wa uthibitisho.', c: 'Toa cheti →' },
     team_now: { s: 'Umeorodheshwa kwenye timu ya mradi — {site}', t: 'Wewe ni sehemu ya timu ya mradi', b: 'Umeunganishwa na timu ya mradi kwa wadhifa wa «{subject}» — jina lako linaonekana tayari kwenye ukurasa wa Kuhusu wa jukwaa na kadi yako ya uwanachama ipo.', c: 'Ona ukurasa wa Kuhusu →' },
+    ref_new: { s: 'Mwaliko umekubaliwa — {site}', t: 'Mwaliko umekubaliwa 🎁', b: '{name} alifungua akaunti kwa MSIMBO wako wa mwaliko — umepata pointi +50. Fuata walioalikwa na pointi zako kwenye ukurasa wa rufaa.', c: 'Ona rufaa zangu →' },
+    qa_new: { s: 'Swali jipya la mwanafunzi — {site}', t: 'Swali jipya kwenye somo', b: '{name} aliuliza swali kwenye kozi ya «{subject}». Jibu kwenye somo ili mwanafunzi aendelee kujifunza.', c: 'Jibu swali →' },
+    as_graded: { s: 'Kazi imepatiwa alama — {site}', t: 'Kazi yako imepatiwa alama 📝', b: 'Kazi ya «{subject}» imepatiwa alama — alama: {grade}. Fungua ukurasa wa kazi kuona jedwali kamili na maoni ya mwalimu.', c: 'Ona kazi yangu →' },
+    inst_req: { s: 'Ombi jipya la uanachama — {site}', t: 'Ombi la kujiunga na taasisi', b: '{name} aliomba kujiunga na taasisi ya «{subject}». Idhini au kataa ombi kwenye usimamizi wa wanachama.', c: 'Simamia wanachama →' },
   },
   zh: {
     qa_answered: { s: '问题已回复 — {site}', t: '您的问题已得到回复', b: '讲师已回复您的提问「{subject}」。打开课程查看完整回答。', c: '查看回答 →' },
@@ -203,6 +237,10 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     status_active: { s: '账户已恢复 — {site}', t: '账户已恢复 ✓', b: '您的账户已重新激活。欢迎回来 — 从上次中断的地方继续。', c: '登录 →' },
     course_done: { s: '课程已完成 — {site}', t: '恭喜，课程完成！🎉', b: '您已完成「{subject}」的全部课程。现在可申领带有唯一验证码的证书。', c: '申领证书 →' },
     team_now: { s: '已列入项目团队 — {site}', t: '您已成为项目团队的一员', b: '您已以「{subject}」职位加入项目团队 — 您的名字现已显示在平台的“关于”页面上，您的成员证章也已可用。', c: '查看“关于”页面 →' },
+    ref_new: { s: '邀请已被接受 — {site}', t: '邀请已被接受 🎁', b: '{name} 使用您的邀请码注册了账户 — 您获得了 +50 积分。请在推荐页面查看您的邀请与积分。', c: '查看我的推荐 →' },
+    qa_new: { s: '学生的新提问 — {site}', t: '课程中有新提问', b: '{name} 在课程「{subject}」中提出了问题。请在课程中回复，让学生继续学习。', c: '回复提问 →' },
+    as_graded: { s: '作业已评分 — {site}', t: '您的作业已评分 📝', b: '作业「{subject}」已评分 — 成绩：{grade}。打开作业页面查看完整评分表和讲师反馈。', c: '查看我的作业 →' },
+    inst_req: { s: '新的加入申请 — {site}', t: '机构加入申请', b: '{name} 申请加入机构「{subject}」。请在成员管理中批准或拒绝该申请。', c: '管理成员 →' },
   },
 }
 

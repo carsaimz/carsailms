@@ -143,6 +143,22 @@ async function getContactOfUser(client: { from: (t: string) => any }, userId: st
   return { email, name: String(row.full_name || ''), lang: normalizeMailLang(prefs.language), role: String(row.role || 'student') }
 }
 
+/** v2.159 (DP): contacto para e-mails de NOTIFICAÇÃO — quem desligou
+ *  «E-mail de notificações» (preferences.email_off) fica de fora; os
+ *  transaccionais puros (recuperar palavra-passe, boas-vindas) não passam
+ *  aqui e continuam sempre. (AE v2.136 aplicado também ao envio brandido.) */
+async function getNotifContact(client: { from: (t: string) => any }, userId: string): Promise<UserContact | null> {
+  try {
+    const c = await getContactOfUser(client, userId)
+    if (!c) return null
+    const { data } = await client.from('profiles').select('preferences').eq('id', userId).maybeSingle()
+    const prefs = ((data as Record<string, unknown> | null)?.preferences && typeof (data as Record<string, unknown>).preferences === 'object')
+      ? (data as Record<string, unknown>).preferences as Record<string, unknown> : {}
+    if (Boolean(prefs.email_off)) return null
+    return c
+  } catch { return null }
+}
+
 /** Idioma a partir do endereço de e-mail (procura o perfil; fallback pt). */
 async function getLangByEmail(client: { from: (t: string) => any }, email: string): Promise<MailLang> {
   try {
@@ -213,7 +229,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       case 'payments:update': {
         const status = String(row.status || '')
         if (status !== 'approved' && status !== 'rejected') return
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) return
         const course = await getCourseTitle(client, row.course_id)
         const m = MAIL[c.lang]
@@ -239,7 +255,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       }
 
       case 'certificates:insert': {
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) return
         const course = await getCourseTitle(client, row.course_id)
         const serial = String(row.serial || '')
@@ -256,7 +272,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
 
       case 'enrollments:insert': {
         if (String(row.status || 'active') === 'cancelled') return
-        const c = await getContactOfUser(client, String(row.student_id || row.user_id || ''))
+        const c = await getNotifContact(client, String(row.student_id || row.user_id || ''))
         if (!c) return
         const course = await getCourseTitle(client, row.course_id)
         if (!course) return
@@ -272,7 +288,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       }
 
       case 'tickets:insert': {
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         const subject = String(row.subject || '')
         if (c) {
           const m = MAIL[c.lang]
@@ -299,7 +315,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const { data: tk } = await client.from('tickets').select('user_id, subject').eq('id', String(row.ticket_id || '')).maybeSingle()
         if (!tk) return
         const t = tk as Record<string, unknown>
-        const c = await getContactOfUser(client, String(t.user_id || ''))
+        const c = await getNotifContact(client, String(t.user_id || ''))
         if (!c) return
         const m = MAIL[c.lang]
         const html = brandedEmail(m.tr_title, `
@@ -357,9 +373,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         if (!c) break
         const recipId = String(c.participant1) === senderId ? String(c.participant2 || '') : String(c.participant1 || '')
         if (!recipId || recipId === senderId) break
-        const rc = await getContactOfUser(client, recipId)
+        const rc = await getNotifContact(client, recipId)
         if (!rc) break
-        const sender = await getContactOfUser(client, senderId).catch(() => null)
+        const sender = await getNotifContact(client, senderId).catch(() => null)
         const bodyText = String(row.body || '').trim()
         const preview = (bodyText || `📎 ${String(row.attachment_name || 'anexo')}`).slice(0, 500)
         const area = rc.role === 'instructor' ? 'instructor' : rc.role === 'admin' ? 'admin' : 'student'
@@ -384,9 +400,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const authorId = String(post.author_id || '')
         const commenterId = String(row.user_id || '')
         if (!authorId || authorId === commenterId) break
-        const au = await getContactOfUser(client, authorId)
+        const au = await getNotifContact(client, authorId)
         if (!au) break
-        const commenter = await getContactOfUser(client, commenterId).catch(() => null)
+        const commenter = await getNotifContact(client, commenterId).catch(() => null)
         const m = MAIL[au.lang]
         const html = brandedEmail(mailFill(m.cm_title, { site }), `
           ${h2(m.cm_h2)}
@@ -405,9 +421,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const instrId = String(course.instructor_id || '')
         const reviewerId = String(row.user_id || '')
         if (!instrId || instrId === reviewerId) break
-        const iu = await getContactOfUser(client, instrId)
+        const iu = await getNotifContact(client, instrId)
         if (!iu) break
-        const reviewer = await getContactOfUser(client, reviewerId).catch(() => null)
+        const reviewer = await getNotifContact(client, reviewerId).catch(() => null)
         const stars = '⭐'.repeat(Math.min(5, Math.max(1, Number(row.rating) || 1)))
         const m = MAIL[iu.lang]
         const html = brandedEmail(mailFill(m.rv_title, { site }), `
@@ -428,9 +444,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const instrId2 = String(course2?.instructor_id || '')
         const studentId = String(row.student_id || row.user_id || '')
         if (!instrId2 || instrId2 === studentId) break
-        const iu2 = await getContactOfUser(client, instrId2)
+        const iu2 = await getNotifContact(client, instrId2)
         if (!iu2) break
-        const sName = (await getContactOfUser(client, studentId).catch(() => null))?.name || '—'
+        const sName = (await getNotifContact(client, studentId).catch(() => null))?.name || '—'
         const m2 = MAIL[iu2.lang]
         const html2 = brandedEmail(mailFill(m2.et_title, { site }), `
           ${h2(m2.et_h2)}
@@ -448,9 +464,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const instrId3 = String(course3?.instructor_id || '')
         const stuId = String(row.user_id || '')
         if (!instrId3 || instrId3 === stuId) break
-        const iu3 = await getContactOfUser(client, instrId3)
+        const iu3 = await getNotifContact(client, instrId3)
         if (!iu3) break
-        const sName3 = (await getContactOfUser(client, stuId).catch(() => null))?.name || '—'
+        const sName3 = (await getNotifContact(client, stuId).catch(() => null))?.name || '—'
         const m3 = MAIL[iu3.lang]
         const html3 = brandedEmail(mailFill(m3.ct_title, { site }), `
           ${h2(m3.ct_h2)}
@@ -467,7 +483,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const wasPublished = table === 'courses:update' && prev && String(prev.status || '') === 'published'
         const instrId4 = String(row.instructor_id || '')
         if (st === 'published' && !wasPublished && instrId4) {
-          const iu4 = await getContactOfUser(client, instrId4)
+          const iu4 = await getNotifContact(client, instrId4)
           if (iu4) {
             const m4 = MAIL[iu4.lang]
             const html4 = brandedEmail(mailFill(m4.pb_title, { site }), `
@@ -480,7 +496,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         }
         if (st === 'pending') {
           // submetido para aprovação — a equipa decide (PT)
-          const name4 = (await getContactOfUser(client, instrId4).catch(() => null))?.name || '—'
+          const name4 = (await getNotifContact(client, instrId4).catch(() => null))?.name || '—'
           const htmlT = brandedEmail('Novo curso para aprovação', `
             ${h2('Um formador submeteu um curso')}
             ${box(`<strong>Curso:</strong> ${escapeHtml(String(row.title || '—'))}<br/><strong>Formador:</strong> ${escapeHtml(name4)}`)}
@@ -499,7 +515,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         if (table === 'posts:insert') {
           // rascunho de PARCEIRO → a equipa publica (PT)
           if (stp === 'draft') {
-            const au5 = await getContactOfUser(client, authorId5)
+            const au5 = await getNotifContact(client, authorId5)
             if (au5?.role === 'partner') {
               const htmlT2 = brandedEmail('Nova publicação de parceiro para revisão', `
                 ${h2('Um parceiro submeteu um artigo')}
@@ -514,7 +530,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         // update: publicado AGORA → avisa o autor (se não foi ele próprio a publicar)
         const wasPub = prev && String(prev.status || '') === 'published'
         if (stp === 'published' && !wasPub) {
-          const au6 = await getContactOfUser(client, authorId5)
+          const au6 = await getNotifContact(client, authorId5)
           if (au6) {
             const m6 = MAIL[au6.lang]
             const html6 = brandedEmail(mailFill(m6.po_title, { site }), `
@@ -530,7 +546,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
 
       case 'withdrawals:insert': {
         // equipa fica a saber do pedido (a notificação interna do formador já existe na rota)
-        const nameW = (await getContactOfUser(client, String(row.user_id || '')).catch(() => null))?.name || '—'
+        const nameW = (await getNotifContact(client, String(row.user_id || '')).catch(() => null))?.name || '—'
         const htmlT3 = brandedEmail('Novo pedido de levantamento', `
           ${h2('Um formador pediu um saque')}
           ${box(`<strong>Formador:</strong> ${escapeHtml(nameW)}<br/><strong>Valor:</strong> ${fmtMoney(row.amount, row.currency)}<br/><strong>Método:</strong> ${escapeHtml(String(row.method_kind || '—'))}<br/><strong>Detalhes:</strong> ${escapeHtml(String(row.method_details || '—'))}`)}
@@ -544,7 +560,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const stw = String(row.status || '')
         const prevSt = prev ? String(prev.status || 'pending') : 'pending'
         if (!['approved', 'paid', 'rejected'].includes(stw) || stw === prevSt) break
-        const wu = await getContactOfUser(client, String(row.user_id || ''))
+        const wu = await getNotifContact(client, String(row.user_id || ''))
         if (!wu) break
         const mw = MAIL[wu.lang]
         const stLabel = stw === 'approved' ? mw.wd_st_approved : stw === 'paid' ? mw.wd_st_paid : mw.wd_st_rejected
@@ -566,9 +582,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const instrId5 = String((co5 as Record<string, unknown> | null)?.instructor_id || '')
         const stuId5 = String(row.user_id || '')
         if (!instrId5 || instrId5 === stuId5) break
-        const iu5 = await getContactOfUser(client, instrId5)
+        const iu5 = await getNotifContact(client, instrId5)
         if (!iu5) break
-        const sName5 = (await getContactOfUser(client, stuId5).catch(() => null))?.name || '—'
+        const sName5 = (await getNotifContact(client, stuId5).catch(() => null))?.name || '—'
         const m5 = MAIL[iu5.lang]
         const html5 = brandedEmail(mailFill(m5.as_title, { site }), `
           ${h2(m5.as_h2)}
@@ -588,9 +604,9 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const instrId6 = String((co6 as Record<string, unknown> | null)?.instructor_id || '')
         const stuId6 = String(row.user_id || '')
         if (!instrId6 || instrId6 === stuId6) break
-        const iu6 = await getContactOfUser(client, instrId6)
+        const iu6 = await getNotifContact(client, instrId6)
         if (!iu6) break
-        const sName6 = (await getContactOfUser(client, stuId6).catch(() => null))?.name || '—'
+        const sName6 = (await getNotifContact(client, stuId6).catch(() => null))?.name || '—'
         const m6q = MAIL[iu6.lang]
         const score = Math.round(Number(row.score) || 0)
         const html6q = brandedEmail(mailFill(m6q.qz_title, { site }), `
@@ -618,7 +634,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       // dúvida respondida → o estudante recebe a resposta no e-mail
       case 'lesson_qa:update': {
         if (!row.answer || prev?.answer) break
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         await sendMb(cfg!, site, base, c, 'qa_answered',
           { subject: escapeHtml(String(row.question || '—')).slice(0, 120) },
@@ -626,11 +642,29 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         break
       }
 
+      // v2.159 (DL): dúvida NOVA do aluno → o formador do curso recebe o aviso
+      // (o sino já existia via qaNotifyInstructor na rota de dados; o e-mail faltava)
+      case 'lesson_qa:insert': {
+        const courseIdQ = String(row.course_id || '')
+        const askerId = String(row.user_id || '')
+        if (!courseIdQ || !row.question) break
+        const { data: coQ } = await client.from('courses').select('instructor_id, title').eq('id', courseIdQ).maybeSingle()
+        const instrIdQ = String((coQ as Record<string, unknown> | null)?.instructor_id || '')
+        if (!instrIdQ || instrIdQ === askerId) break // o próprio formador não se avisa
+        const iuQ = await getNotifContact(client, instrIdQ)
+        if (!iuQ) break
+        const asker = (await getNotifContact(client, askerId).catch(() => null))?.name || 'Um estudante'
+        await sendMb(cfg!, site, base, iuQ, 'qa_new',
+          { name: escapeHtml(asker), subject: escapeHtml(String((coQ as Record<string, unknown>).title || '—')) },
+          `instructor/lessons?course=${courseIdQ}&lesson=${String(row.lesson_id || '')}`)
+        break
+      }
+
       // verificação de identidade (KYC) aprovada/recusada → formador
       case 'kyc_submissions:update': {
         const stK = String(row.status || '')
         if (!['approved', 'rejected'].includes(stK) || stK === String(prev?.status || '')) break
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         await sendMb(cfg!, site, base, c, stK === 'approved' ? 'kyc_ok' : 'kyc_no', {}, 'instructor/verification')
         break
@@ -640,7 +674,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       case 'institution_members:update': {
         const stI = String(row.status || '')
         if (!['active', 'rejected'].includes(stI) || stI === String(prev?.status || '')) break
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         const instN = await client.from('institutions').select('name').eq('id', String(row.institution_id || '')).maybeSingle()
         await sendMb(cfg!, site, base, c, stI === 'active' ? 'inst_ok' : 'inst_no',
@@ -649,11 +683,49 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         break
       }
 
+      // v2.159 (DN): pedido de adesão NOVO → o dono da instituição recebe o aviso
+      // (o sino já existia; o e-mail brandido substitui o genérico do fan-out)
+      case 'institution_members:insert': {
+        const reqRole = String(row.member_role || '')
+        const reqStatus = String(row.status || 'pending')
+        const reqUser = String(row.user_id || '')
+        if (reqRole === 'owner' || reqStatus !== 'pending' || !reqUser) break
+        const { data: instReq } = await client.from('institutions').select('name, owner_id').eq('id', String(row.institution_id || '')).maybeSingle()
+        const inst = instReq as Record<string, unknown> | null
+        const ownerId = String(inst?.owner_id || '')
+        if (!ownerId || ownerId === reqUser) break
+        const oc = await getNotifContact(client, ownerId)
+        if (!oc) break
+        const cand = (await getNotifContact(client, reqUser).catch(() => null))?.name || 'Um formador'
+        await sendMb(cfg!, site, base, oc, 'inst_req',
+          { name: escapeHtml(cand), subject: escapeHtml(String(inst?.name || '—')) },
+          'organisation/members')
+        break
+      }
+
+      // v2.159 (DM): trabalho AVALIADO → o aluno recebe a nota por e-mail
+      // (brandido com a nota e o link — substitui o genérico do fan-out)
+      case 'assignment_submissions:update': {
+        const graded = String(row.status || '') === 'graded' || row.grade != null
+        const wasGraded = String(prev?.status || '') === 'graded' || prev?.grade != null
+        if (!graded || wasGraded) break
+        const stuIdG = String(row.user_id || '')
+        if (!stuIdG) break
+        const cG = await getNotifContact(client, stuIdG)
+        if (!cG) break
+        const { data: agG } = await client.from('assignments').select('title').eq('id', String(row.assignment_id || '')).maybeSingle()
+        const grade = row.grade != null ? `${Number(row.grade)}` : String(row.status || '—')
+        await sendMb(cfg!, site, base, cG, 'as_graded',
+          { subject: escapeHtml(String((agG as Record<string, unknown> | null)?.title || 'O teu trabalho')), grade: escapeHtml(grade) },
+          'student/assignments')
+        break
+      }
+
       // material do vendedor aprovado/recusado
       case 'materials:update': {
         const stM = String(row.status || '')
         if (!['approved', 'rejected'].includes(stM) || stM === String(prev?.status || '')) break
-        const c = await getContactOfUser(client, String(row.seller_id || ''))
+        const c = await getNotifContact(client, String(row.seller_id || ''))
         if (!c) break
         await sendMb(cfg!, site, base, c, stM === 'approved' ? 'material_ok' : 'material_no',
           { subject: escapeHtml(String(row.title || '—')) }, 'instructor/materials')
@@ -666,7 +738,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const sellerId = String((mt as Record<string, unknown> | null)?.seller_id || '')
         const buyerId = String(row.buyer_id || '')
         if (!sellerId || sellerId === buyerId) break
-        const sc = await getContactOfUser(client, sellerId)
+        const sc = await getNotifContact(client, sellerId)
         if (!sc) break
         await sendMb(cfg!, site, base, sc, 'mat_sale',
           { subject: escapeHtml(String((mt as Record<string, unknown> | null)?.title || '—')) }, 'instructor/materials')
@@ -674,7 +746,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       }
       case 'material_purchases:update': {
         if (String(row.status || '') !== 'approved' || String(prev?.status || '') === 'approved') break
-        const c = await getContactOfUser(client, String(row.buyer_id || ''))
+        const c = await getNotifContact(client, String(row.buyer_id || ''))
         if (!c) break
         const { data: mt2 } = await client.from('materials').select('title').eq('id', String(row.material_id || '')).maybeSingle()
         await sendMb(cfg!, site, base, c, 'mat_ready',
@@ -686,7 +758,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       case 'ads:update': {
         const stA = String(row.status || '')
         if (!['approved', 'rejected'].includes(stA) || stA === String(prev?.status || '')) break
-        const c = await getContactOfUser(client, String(row.created_by || ''))
+        const c = await getNotifContact(client, String(row.created_by || ''))
         if (!c) break
         await sendMb(cfg!, site, base, c, stA === 'approved' ? 'ad_ok' : 'ad_no',
           { subject: escapeHtml(String(row.name || '—')) }, 'partner/ads')
@@ -699,7 +771,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         if (!['approved', 'active'].includes(stP) || String(prev?.status || '') === stP) break
         const puid = String(row.user_id || '')
         if (!puid) break
-        const c = await getContactOfUser(client, puid)
+        const c = await getNotifContact(client, puid)
         if (!c) break
         await sendMb(cfg!, site, base, c, 'partner_on', { subject: escapeHtml(String(row.name || '—')) }, 'partner/dashboard')
         break
@@ -714,7 +786,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const tmUid = String(row.user_id || '')
         if (!tmUid) break
         if (op === 'update' && String(prev?.user_id || '') === tmUid) break // associação inalterada
-        const c = await getContactOfUser(client, tmUid)
+        const c = await getNotifContact(client, tmUid)
         if (!c) break
         await sendMb(cfg!, site, base, c, 'team_now', { subject: escapeHtml(String(row.role_title || '—')) }, 'about')
         break
@@ -722,7 +794,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
 
       // trilha — inscrição confirmada
       case 'learning_path_enrollments:insert': {
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         const { data: pt } = await client.from('learning_paths').select('title').eq('id', String(row.path_id || '')).maybeSingle()
         await sendMb(cfg!, site, base, c, 'path_ok',
@@ -732,7 +804,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
 
       // distintivo desbloqueado (concessão manual ou automática)
       case 'user_badges:insert': {
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         const { data: bg } = await client.from('badges').select('name').eq('id', String(row.badge_id || '')).maybeSingle()
         await sendMb(cfg!, site, base, c, 'badge',
@@ -744,7 +816,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       case 'tickets:update': {
         const stT = String(row.status || '')
         if (!['resolved', 'closed'].includes(stT) || stT === String(prev?.status || '')) break
-        const c = await getContactOfUser(client, String(row.user_id || ''))
+        const c = await getNotifContact(client, String(row.user_id || ''))
         if (!c) break
         await sendMb(cfg!, site, base, c, 'ticket_done',
           { subject: escapeHtml(String(row.subject || '—')) }, 'student/support')
@@ -759,7 +831,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         const { data: tk2 } = await client.from('tickets').select('id, subject, user_id, category').eq('id', String(row.ticket_id || '')).maybeSingle()
         const tk = tk2 as Record<string, unknown> | null
         if (!tk) break
-        const author = row.user_id ? (await getContactOfUser(client, String(row.user_id)).catch(() => null))?.name : 'Visitante (formulário de contacto)'
+        const author = row.user_id ? (await getNotifContact(client, String(row.user_id)).catch(() => null))?.name : 'Visitante (formulário de contacto)'
         const htmlR = brandedEmail('Nova resposta no suporte', `
           ${h2('Um utilizador respondeu ao pedido')}
           ${box(`<strong>Assunto:</strong> ${escapeHtml(String(tk.subject || '—'))}<br/><strong>Categoria:</strong> ${escapeHtml(String(tk.category || '—'))}<br/><strong>Autor:</strong> ${escapeHtml(author || '—')}<br/><br/>${escapeHtml(String(row.body || '')).slice(0, 600).replace(/\n/g, '<br/>')}`)}
@@ -782,7 +854,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       case 'profiles:update': {
         const target = String(row.id || '')
         if (!target || target === uid) break // o actor nunca recebe o próprio aviso
-        const c = await getContactOfUser(client, target)
+        const c = await getNotifContact(client, target)
         if (!c) break
         const roleA = String(row.role || '')
         const roleP = String(prev?.role || '')
@@ -807,7 +879,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
       // o parabéns chega de qualquer forma
       case 'enrollments:update': {
         if (row.is_completed !== true || prev?.is_completed === true) break
-        const c = await getContactOfUser(client, String(row.student_id || row.user_id || ''))
+        const c = await getNotifContact(client, String(row.student_id || row.user_id || ''))
         if (!c) break
         const course = await getCourseTitle(client, row.course_id)
         if (!course) break
@@ -842,13 +914,25 @@ function emailThrottle(key: string, windowMs: number): boolean {
 // frequência (comentários, avaliações, quizzes, distintivos, submissões)
 // ficam só com in-app + push — evita caixas de entrada inundadas.
 const NOTIF_EMAIL_SKIP = new Set(['comments', 'reviews', 'quiz_attempts', 'user_badges'])
+// v2.159 (DO — FIM DOS E-MAILS DUPLICADOS): todas as tabelas que já têm e-mail
+// brandido próprio no notifyDataEvent passam a NÃO receber também o genérico
+// do fan-out — antes o mesmo evento chegava 2× à mesma pessoa (ex.: inscrição
+// confirmada = e-mail brandido + cópia genérica do sino). O sino e o push
+// continuam como estavam; só a cópia por e-mail é que passa a ser UMA.
+const NOTIF_BRANDED = new Set([
+  'enrollments', 'certificates', 'messages', 'withdrawals',
+  'assignment_submissions', 'lesson_qa', 'kyc_submissions',
+  'institution_members', 'materials', 'material_purchases',
+  'ads', 'partners', 'team_members', 'learning_path_enrollments',
+])
 const NOTIF_EMAIL_CAP = 60 // máx. e-mails por evento (fan-outs grandes chegam por push + in-app)
 const NOTIF_PUSH_CAP = 500 // máx. destinatários de push por evento (igual ao envio manual do admin)
 
 /** E-mail ligado/desligado por evento — alta frequência fica só com in-app + push;
- *  «trabalho avaliado» (milestone do aluno) continua a ter e-mail. */
+ *  «trabalho avaliado» (milestone do aluno) tem e-mail brandido próprio (v2.159).
+ *  v2.159 (DO): tabelas com e-mail brandido próprio ficam SEM o genérico. */
 function emailOn(tbl: string, o: string): boolean {
-  if (tbl === 'assignment_submissions') return o === 'update'
+  if (NOTIF_BRANDED.has(tbl)) return false
   return !NOTIF_EMAIL_SKIP.has(tbl)
 }
 
@@ -1428,6 +1512,23 @@ async function internalNotifications(table: string, op: string, row: Record<stri
 }
 
 /** E-mail de boas-vindas após registo (chamado do /api/auth). */
+/** v2.159 (DK): e-mail «convite aceite» — o convidante recebe +50 pontos
+ *  com o nome de quem entrou. Disparada da rota de registo depois do bónus;
+ *  silenciosa (nunca bloqueia nem lança). */
+export async function notifyReferralBonus(inviterId: string, studentName: string): Promise<void> {
+  try {
+    const cfg = await getSmtpConfig()
+    if (!cfg || !isSmtpConfigured(cfg)) return
+    const client = getAdminClient()
+    if (!client) return
+    const c = await getNotifContact(client, String(inviterId || ''))
+    if (!c) return
+    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+    await sendMb(cfg, site, base, c, 'ref_new', { name: escapeHtml(studentName || '—') }, 'student/referrals')
+  } catch { /* nunca bloqueia o registo */ }
+}
+
 export async function sendWelcomeEmail(email: string, name: string, lang: MailLang = 'pt'): Promise<void> {
   try {
     const cfg = await getSmtpConfig()
