@@ -3469,8 +3469,8 @@ export function SettingsAdmin() {
                   Mensagens privadas/de grupos e eventos individuais nunca são enviados. */}
               <p className="text-xs text-muted-foreground mt-1">{t('dis.pubOnly')}</p>
               <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                {(['courses', 'posts', 'announcements', 'digest'] as const).map((ev) => {
-                  const list = String(form.discord_events || 'courses,posts,announcements,digest').split(',').map((s) => s.trim()).filter(Boolean)
+                {(['courses', 'posts', 'announcements', 'digest', 'paths', 'materials'] as const).map((ev) => {
+                  const list = String(form.discord_events || 'courses,posts,announcements,digest,paths,materials').split(',').map((s) => s.trim()).filter(Boolean)
                   const on = list.includes(ev)
                   return (
                     <label key={ev} className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border px-3 py-2">

@@ -5,6 +5,8 @@
 //   announcements · digest. Mensagens privadas/de grupos, fórum e eventos
 //   individuais (pagamentos, inscrições, certificados por aluno, quiz…)
 //   NUNCA são enviados — o Discord é o canal PÚBLICO da comunidade.
+// v2.159 (DQ/DR): a família pública cresce — trilhas publicadas (paths) e
+//   materiais aprovados na loja (materials) também são notícias da comunidade.
 // v2.85: BOT INTEGRADO — os comandos /lms passam a responder DIRETAMENTE do site
 //   através do endpoint de interacções (/api/discord/interactions) com verificação
 //   de assinatura Ed25519. Sem servidor externo, sem correr scripts — o admin cola
@@ -33,7 +35,7 @@ export interface DiscordBotCfg {
   adminIds: string[]
 }
 
-const DEFAULT_EVENTS = ['courses', 'posts', 'announcements', 'digest']
+const DEFAULT_EVENTS = ['courses', 'posts', 'announcements', 'digest', 'paths', 'materials']
 
 export async function loadDiscordCfg(): Promise<DiscordCfg> {
   const out: DiscordCfg = { webhook: '', invite: '', events: DEFAULT_EVENTS, raw: {} }
@@ -166,6 +168,48 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
       })
       return
     }
+
+    // v2.159 (DQ): trilha publicada = notícia pública (só na TRANSIÇÃO para published)
+    if (table === 'learning_paths' && ev('paths') && String(row.status) === 'published') {
+      const prevP = extra?.prev as Record<string, unknown> | null | undefined
+      if (op === 'update' && prevP && String(prevP.status) === 'published') return
+      let nCourses = 0
+      try {
+        const { count } = await client.from('learning_path_items').select('id', { count: 'exact', head: true }).eq('path_id', String(row.id || ''))
+        nCourses = count || 0
+      } catch { /* contagem opcional */ }
+      const lvl = String(row.level || '').trim()
+      await discordSend(cfg, {
+        title: `🧭 Nova trilha publicada: ${String(row.title || '—')}`,
+        description: String(row.short_description || row.description || '').slice(0, 300) || undefined,
+        url: `${base}/student/paths`,
+        color: 0x8b5cf6,
+        fields: [
+          ...(nCourses ? [{ name: 'Cursos na trilha', value: String(nCourses), inline: true }] : []),
+          ...(lvl ? [{ name: 'Nível', value: lvl, inline: true }] : []),
+          ...(row.sequential ? [{ name: 'Ordem', value: 'Sequencial (um curso de cada vez)', inline: true }] : []),
+        ],
+      })
+      return
+    }
+
+    // v2.159 (DR): material aprovado entra na LOJA pública = notícia da comunidade
+    if (table === 'materials' && ev('materials') && String(row.status) === 'approved') {
+      const prevM = extra?.prev as Record<string, unknown> | null | undefined
+      if (op === 'update' && prevM && String(prevM.status) === 'approved') return
+      const price = Number(row.price) > 0 ? `${row.price} ${row.currency || 'MZN'}` : '🆓 Grátis'
+      await discordSend(cfg, {
+        title: `🛍️ Novo material na loja: ${String(row.title || '—')}`,
+        description: String(row.description || '').slice(0, 300) || undefined,
+        url: `${base}/student/materials`,
+        color: 0x0ea5e9,
+        fields: [
+          { name: 'Preço', value: price, inline: true },
+          { name: 'Tipo', value: String(row.material_type || '—'), inline: true },
+        ],
+      })
+      return
+    }
   } catch { /* silencioso — Discord nunca derruba fluxos */ }
 }
 
@@ -189,6 +233,7 @@ export async function discordAnnouncement(title: string, message: string, link?:
 export interface PlatformWeeklyStats {
   students: number; enrollments: number; certs: number
   weekEn: number; weekCerts: number; revenue: number; topLine: string
+  weekCourses: number // v2.159 (DS): cursos publicados na semana
 }
 
 export async function collectPlatformWeeklyStats(): Promise<PlatformWeeklyStats> {
@@ -207,12 +252,19 @@ export async function collectPlatformWeeklyStats(): Promise<PlatformWeeklyStats>
       return n || 0
     } catch { return 0 }
   }
-  const [students, enrollments, certs, weekEn, weekCerts] = await Promise.all([
+  const countWeekCourses = async () => {
+    try {
+      const { count: n } = await client.from('courses').select('id', { count: 'exact', head: true }).eq('status', 'published').gte('created_at', since)
+      return n || 0
+    } catch { return 0 }
+  }
+  const [students, enrollments, certs, weekEn, weekCerts, weekCourses] = await Promise.all([
     countStudents(),
     count('enrollments'),
     count('certificates'),
     count('enrollments', true),
     count('certificates', true),
+    countWeekCourses(),
   ])
   let revenue = 0
   try {
@@ -225,7 +277,7 @@ export async function collectPlatformWeeklyStats(): Promise<PlatformWeeklyStats>
     const top = (data || [])[0] as Record<string, unknown> | undefined
     if (top) topLine = `**${await profileName(client, top.user_id)}** — ${fmtInt(top.points)} pts`
   } catch { /* sem ranking */ }
-  return { students, enrollments, certs, weekEn, weekCerts, revenue, topLine }
+  return { students, enrollments, certs, weekEn, weekCerts, revenue, topLine, weekCourses }
 }
 
 /** v2.85: resumo semanal da plataforma no Discord (evento «digest» — chamado pelo cron). */
@@ -233,7 +285,7 @@ export async function discordPlatformDigest(weekKey: string): Promise<boolean> {
   try {
     const cfg = await loadDiscordCfg()
     if (!cfg.webhook || !cfg.events.includes('digest')) return false
-    const { students, enrollments, certs, weekEn, weekCerts, revenue, topLine } = await collectPlatformWeeklyStats()
+    const { students, enrollments, certs, weekEn, weekCerts, revenue, topLine, weekCourses } = await collectPlatformWeeklyStats()
     return await discordSend(cfg, {
       title: `📊 Resumo semanal da plataforma (${weekKey})`,
       color: 0xf97316,
@@ -244,6 +296,7 @@ export async function discordPlatformDigest(weekKey: string): Promise<boolean> {
         { name: 'Inscrições na semana', value: fmtInt(weekEn), inline: true },
         { name: 'Certificados na semana', value: fmtInt(weekCerts), inline: true },
         { name: 'Receita aprovada na semana', value: `${fmtInt(revenue)} MZN`, inline: true },
+        { name: 'Cursos publicados na semana', value: fmtInt(weekCourses), inline: true }, // v2.159 (DS)
         { name: '🥇 Top estudante', value: topLine, inline: false },
       ],
     })
@@ -290,6 +343,8 @@ export const LMS_COMMAND = {
     { type: 1, name: 'chat', description: 'Fala com o CarsaiBot (IA do site)', options: [{ type: 3, name: 'mensagem', description: 'A tua pergunta para a IA', required: true, max_length: 800 }] },
     { type: 1, name: 'stats', description: 'Estatísticas da plataforma' },
     { type: 1, name: 'cursos', description: 'Últimos cursos publicados', options: [{ type: 3, name: 'busca', description: 'Pesquisa por título ou formador', required: false, max_length: 60 }] },
+    { type: 1, name: 'trilhas', description: 'Trilhas de aprendizagem publicadas' }, // v2.159 (DT)
+    { type: 1, name: 'materiais', description: 'Novidades da loja de materiais' }, // v2.159 (DT)
     { type: 1, name: 'top', description: 'Ranking de estudantes' },
     { type: 1, name: 'verificar', description: 'Verifica um certificado', options: [{ type: 3, name: 'serial', description: 'Código do certificado (ex.: CARSP-2026-0001)', required: true, max_length: 40 }] },
     { type: 1, name: 'anuncio', description: 'Anúncio do staff (restrito a IDs autorizados)', options: [{ type: 3, name: 'mensagem', description: 'Texto do anúncio', required: true, max_length: 400 }] },
@@ -354,6 +409,8 @@ export async function runLmsCommand(
             '`/chat mensagem` — falar com o CarsaiBot (IA)',
             '`/lms stats` — estatísticas da plataforma',
             '`/lms cursos [busca]` — cursos publicados',
+            '`/lms trilhas` — trilhas de aprendizagem',
+            '`/lms materiais` — novidades da loja',
             '`/lms top` — ranking de estudantes',
             '`/lms verificar <serial>` — verificar certificado',
             '`/lms anuncio <mensagem>` — anúncio do staff (restrito)',
@@ -404,6 +461,35 @@ export async function runLmsCommand(
             const price = c.is_free ? '🆓 Grátis' : `**${c.discount_price ?? c.price} ${c.currency || 'MZN'}**`
             return `**[${c.title}](${base}/course/${encodeURIComponent(String(c.slug || c.id))})** — ${price}\n👤 ${names.get(String(c.instructor_id || '')) || '—'}`
           }).join('\n\n'),
+        }
+      }
+
+      case 'trilhas': {
+        // v2.159 (DT): trilhas publicadas — informação pública da comunidade
+        const { data: paths } = await client.from('learning_paths').select('title, slug, short_description, level, sequential').eq('status', 'published').order('created_at', { ascending: false }).limit(5)
+        const listP = (paths || []) as Record<string, unknown>[]
+        if (!listP.length) return ERR('Ainda não há trilhas publicadas.')
+        return {
+          title: '🧭 Trilhas de aprendizagem',
+          color: 0x8b5cf6,
+          description: listP.map((p2) => `**${p2.title}**${p2.level ? ` · ${p2.level}` : ''}${p2.sequential ? ' · sequencial' : ''}\n${String(p2.short_description || '').slice(0, 140)}`).join('\n\n'),
+          url: `${base}/student/paths`,
+        }
+      }
+
+      case 'materiais': {
+        // v2.159 (DT): novidades da loja — informação pública da comunidade
+        const { data: mats } = await client.from('materials').select('title, description, price, currency, material_type').eq('status', 'approved').order('created_at', { ascending: false }).limit(5)
+        const listM = (mats || []) as Record<string, unknown>[]
+        if (!listM.length) return ERR('A loja de materiais ainda não tem artigos aprovados.')
+        return {
+          title: '🛍️ Loja de materiais — novidades',
+          color: 0x0ea5e9,
+          description: listM.map((m2) => {
+            const price = Number(m2.price) > 0 ? `**${m2.price} ${m2.currency || 'MZN'}**` : '🆓 Grátis'
+            return `**${m2.title}** — ${price}\n${String(m2.description || '').slice(0, 140)}`
+          }).join('\n\n'),
+          url: `${base}/student/materials`,
         }
       }
 
