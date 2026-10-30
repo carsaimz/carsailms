@@ -2425,11 +2425,11 @@ export function MyGradesPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="student-grades">
       <div>
-        <h1 className="text-2xl font-bold">{t('gr.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('gr.sub')}</p>
+        <h1 className="text-2xl font-bold">{t('mg.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t('mg.sub')}</p>
       </div>
       {rows.length === 0 ? (
-        <Empty title={t('gr.empty')} />
+        <Empty title={t('mg.empty')} />
       ) : (
         byCourse.map(([courseTitle, list]) => (
           <div key={courseTitle} className="rounded-2xl border overflow-hidden">
@@ -2447,7 +2447,7 @@ export function MyGradesPage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{r.quiz_title}</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {r.tries > 1 ? t('gr.tries').replace('{n}', String(r.tries)) : t('gr.oneTry')} · {t('gr.last')}: {fmtDate(r.last_at)}
+                        {r.tries > 1 ? t('mg.tries').replace('{n}', String(r.tries)) : t('mg.oneTry')} · {t('mg.last')}: {fmtDate(r.last_at)}
                       </p>
                     </div>
                     <Badge variant="outline" className={`text-[10px] shrink-0 ${kindTone(r.kind)}`}>{kindLabel(r.kind)}</Badge>
@@ -2456,7 +2456,7 @@ export function MyGradesPage() {
                     </span>
                     {r.passing_score > 0 ? (
                       <span className={`text-[10px] w-16 text-end shrink-0 ${pass ? 'text-emerald-600' : 'text-amber-600'}`}>
-                        {pass ? t('gr.passed') : t('gr.min').replace('{n}', String(r.passing_score))}
+                        {pass ? t('mg.passed') : t('mg.min').replace('{n}', String(r.passing_score))}
                       </span>
                     ) : null}
                   </div>
