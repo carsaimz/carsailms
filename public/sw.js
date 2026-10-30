@@ -16,6 +16,7 @@
 
 const SHELL_CACHE = 'carsai-shell-v4'
 const STATIC_CACHE = 'carsai-static-v4'
+const FONT_CACHE = 'carsai-fonts-v1'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
@@ -32,7 +33,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     // limpa caches de versões antigas
     const names = await caches.keys()
-    await Promise.all(names.filter((n) => n !== SHELL_CACHE && n !== STATIC_CACHE).map((n) => caches.delete(n)))
+    await Promise.all(names.filter((n) => n !== SHELL_CACHE && n !== STATIC_CACHE && n !== FONT_CACHE).map((n) => caches.delete(n)))
     await self.clients.claim()
   })())
 })
@@ -93,6 +94,25 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
+  // v2.158 (DH): fontes do Google (CSS + woff2) — cache-first num cache próprio.
+  // No telemóvel eram re-descarregadas a cada visita fria (CSS bloqueante da
+  // home); com a cache do SW a 2.ª visita é INSTANTÂNEA e funciona offline.
+  const isFontHost = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'
+  if (isFontHost) {
+    event.respondWith((async () => {
+      const cache = await caches.open(FONT_CACHE)
+      const cached = await cache.match(req)
+      if (cached) return cached
+      try {
+        const res = await fetch(req)
+        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone())
+        return res
+      } catch {
+        return cached || Response.error()
+      }
+    })())
+    return
+  }
   if (url.origin !== self.location.origin) return
   // dados vivos: nunca cachear (APIs, uploads, health)
   if (url.pathname.startsWith('/api/')) return
