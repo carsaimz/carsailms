@@ -10,6 +10,12 @@
 //
 //   GET /api/app-download?kind=android            → ficheiro (attachment)
 //   kind: android | android_beta | windows | win_portable | linux | lin_deb
+// v2.156 (CO): VERSÕES ANTERIORES — `&tag=vX.Y.Z` descarrega a versão ESPECÍFICA:
+//   GET /api/app-download?kind=linux&tag=v2.153.0   → AppImage da 2.153.0
+//   A tag é validada (v?N.N.N) e o asset é resolvido DENTRO dessa release pelo
+//   mesmo classificador de nomes do workflow do hub (release.apk / beta.apk /
+//   Setup / Portable / AppImage / deb) — a meta na BD só se aplica à versão
+//   corrente, pelo que no modo tag ela é ignorada (o nome vem do próprio asset).
 //
 // v2.115.1 (regra: «precisamos tirar para que só use releases»): o caminho
 // legado (partes base64 em site_settings) foi REMOVIDO — sem meta completa
@@ -96,6 +102,28 @@ function disposition(filename: string): string {
   return `attachment; filename="${clean}"; filename*=UTF-8''${encodeURIComponent(clean)}`
 }
 
+// v2.156 (CO): classificador de assets por NOME (mesmos padrões do workflow do
+// hub e da /api/app-version) — usado no modo tag para achar o ficheiro do kind
+function assetKind(name: string): string | null {
+  if (/-release\.apk$/i.test(name)) return 'android'
+  if (/-beta\.apk$/i.test(name)) return 'android_beta'
+  if (/-release\.aab$/i.test(name)) return 'android_aab'
+  if (/-Setup-.*\.exe$/i.test(name)) return 'windows'
+  if (/-Portable-.*\.exe$/i.test(name)) return 'win_portable'
+  if (/\.AppImage$/i.test(name)) return 'linux'
+  if (/-amd64\.deb$/i.test(name)) return 'lin_deb'
+  return null
+}
+
+/** v2.156 (CO): resolve o asset do KIND dentro da release TAG (versões anteriores). */
+async function resolveTagAsset(tag: string, kind: string, token: string): Promise<GhAsset | null> {
+  const rel = await ghJson(`/repos/${REPO}/releases/tags/${encodeURIComponent(tag)}`, token)
+  if (!rel.ok || !rel.data || typeof rel.data !== 'object') return null
+  const assets = ((rel.data as { assets?: GhAsset[] }).assets || [])
+  const found = assets.find((a) => assetKind(a.name) === kind)
+  return found ? { id: found.id, name: found.name, size: found.size } : null
+}
+
 export async function GET(req: NextRequest) {
   // 10/min/IP — descargas são pesadas; guard barato antes de tocar na BD
   const limited = guard(req, 'app_download', 10, 60_000)
@@ -104,6 +132,11 @@ export async function GET(req: NextRequest) {
   const kind = req.nextUrl.searchParams.get('kind') || 'android'
   const cfg = KINDS[kind]
   if (!cfg) return Response.json({ error: 'kind inválido' }, { status: 400 })
+
+  // v2.156 (CO): modo VERSÃO ESPECÍFICA — `&tag=v2.153.0` ignora a meta corrente
+  // e resolve o asset DENTRO da release pedida (validação estrita da tag)
+  const tag = (req.nextUrl.searchParams.get('tag') || '').trim()
+  const tagMode = /^v\d+\.\d+\.\d+$/.test(tag)
 
   let meta: ReleaseMeta | null = null
   try {
@@ -116,10 +149,13 @@ export async function GET(req: NextRequest) {
   // v2.115.1: sem meta completa → tipo nunca publicado no fluxo novo (o legado
   // base64 foi purgado da BD e o caminho removido — SÓ GitHub Releases)
   if (!meta?.tag || !meta?.asset) {
-    return Response.json(
-      { error: 'nenhuma versão publicada para este tipo — aguarde a próxima publicação' },
-      { status: 404 },
-    )
+    if (!tagMode) {
+      return Response.json(
+        { error: 'nenhuma versão publicada para este tipo — aguarde a próxima publicação' },
+        { status: 404 },
+      )
+    }
+    meta = null // no modo tag a meta nem é precisa — o nome vem do asset
   }
 
   const client = db()
@@ -136,10 +172,15 @@ export async function GET(req: NextRequest) {
   }
   if (!token) return Response.json({ error: 'servidor sem token GitHub — publique uma versão para o registar' }, { status: 503 })
 
-  const asset = await resolveAsset(meta.tag, meta.asset, meta.asset_id, token)
+  // v2.156 (CO): no modo tag o asset vem da RELEASE PEDIDA (não da meta corrente)
+  const asset = tagMode
+    ? await resolveTagAsset(tag, kind, token)
+    : await resolveAsset(meta!.tag as string, meta!.asset as string, meta!.asset_id, token)
   if (!asset) {
     return Response.json(
-      { error: `asset ${meta.asset} não encontrado na release ${meta.tag} — aguarde a próxima publicação` },
+      { error: tagMode
+        ? `nenhum ficheiro deste tipo na versão ${tag} — escolhe outra versão`
+        : `asset ${meta!.asset} não encontrado na release ${meta!.tag} — aguarde a próxima publicação` },
       { status: 404 },
     )
   }
@@ -162,8 +203,9 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: `GitHub devolveu ${upstream.status}` }, { status: 502 })
   }
 
-  const filename = meta.filename || asset.name
-  const size = upstream.headers.get('content-length') || String(asset.size || meta.size || '')
+  // v2.156 (CO): no modo tag a meta pode não existir — o nome vem sempre do asset
+  const filename = (tagMode ? '' : meta?.filename) || asset.name
+  const size = upstream.headers.get('content-length') || String(asset.size || (tagMode ? 0 : meta?.size) || '')
   const headers: Record<string, string> = {
     'Content-Type': cfg.mime,
     'Content-Disposition': disposition(filename),

@@ -70,6 +70,8 @@ type Strings = {
   rec: string; betaNote: string; relNote: string
   home: string
   nov: string; novEmpty: string
+  // v2.156 (CN): TABS + VERSÕES ANTERIORES
+  how: string; prev: string; prevEmpty: string; latest: string
 }
 const L: Record<string, Strings> = {
   pt: {
@@ -85,6 +87,7 @@ const L: Record<string, Strings> = {
     home: 'Voltar ao início',
     foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
     nov: 'Novidades da versão', novEmpty: 'Sem novidades publicadas para esta versão.',
+    how: 'Como instalar', prev: 'Versões anteriores', prevEmpty: 'Ainda não há versões anteriores desta plataforma.', latest: 'mais recente',
   },
   en: {
     title: 'Carsai LMS apps', sub: 'Get the latest version, straight from the official platform',
@@ -99,6 +102,7 @@ const L: Record<string, Strings> = {
     home: 'Back to home',
     foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
     nov: "What's new in this version", novEmpty: 'No release notes published for this version yet.',
+    how: 'How to install', prev: 'Previous versions', prevEmpty: 'No previous versions of this platform yet.', latest: 'latest',
   },
   es: {
     title: 'Aplicaciones Carsai LMS', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
@@ -113,6 +117,7 @@ const L: Record<string, Strings> = {
     home: 'Volver al inicio',
     foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
     nov: 'Novedades de la versión', novEmpty: 'Aún no hay novedades publicadas para esta versión.',
+    how: 'Cómo instalar', prev: 'Versiones anteriores', prevEmpty: 'Todavía no hay versiones anteriores de esta plataforma.', latest: 'más reciente',
   },
   fr: {
     title: 'Applications Carsai LMS', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
@@ -127,6 +132,7 @@ const L: Record<string, Strings> = {
     home: 'Retour à l’accueil',
     foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
     nov: 'Nouveautés de cette version', novEmpty: 'Pas encore de notes publiées pour cette version.',
+    how: 'Comment installer', prev: 'Versions précédentes', prevEmpty: 'Pas encore de versions précédentes pour cette plateforme.', latest: 'plus récente',
   },
   de: {
     title: 'Carsai-LMS-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
@@ -141,6 +147,7 @@ const L: Record<string, Strings> = {
     home: 'Zurück zur Startseite',
     foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
     nov: 'Neu in dieser Version', novEmpty: 'Für diese Version gibt es noch keine Hinweise.',
+    how: 'Installation', prev: 'Frühere Versionen', prevEmpty: 'Noch keine früheren Versionen dieser Plattform.', latest: 'neueste',
   },
   sw: {
     title: 'Programu za Carsai LMS', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
@@ -155,6 +162,7 @@ const L: Record<string, Strings> = {
     home: 'Rudi ukurasa wa mwanzo',
     foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
     nov: 'Habari mpya za toleo', novEmpty: 'Hakuna taarifa mpya zilizochapishwa kwa toleo hili bado.',
+    how: 'Jinsi ya kusakinisha', prev: 'Matoleo ya zamani', prevEmpty: 'Hakuna matoleo ya zamani ya jukwaa hili bado.', latest: 'mpya zaidi',
   },
   ar: {
     title: 'تطبيقات كارساي LMS', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
@@ -169,6 +177,7 @@ const L: Record<string, Strings> = {
     home: 'العودة إلى الصفحة الرئيسية',
     foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
     nov: 'جديد هذا الإصدار', novEmpty: 'لا توجد ملاحظات منشورة لهذا الإصدار بعد.',
+    how: 'طريقة التثبيت', prev: 'الإصدارات السابقة', prevEmpty: 'لا توجد إصدارات سابقة لهذه المنصة بعد.', latest: 'الأحدث',
   },
   zh: {
     title: 'Carsai LMS 应用', sub: '从官方平台直接获取最新版本',
@@ -183,6 +192,7 @@ const L: Record<string, Strings> = {
     home: '返回首页',
     foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
     nov: '本版本更新内容', novEmpty: '此版本暂无发布说明。',
+    how: '安装方法', prev: '历史版本', prevEmpty: '该平台暂无历史版本。', latest: '最新',
   },
 }
 
@@ -271,23 +281,30 @@ export default function DownloadAppPage() {
   const [activeKind, setActiveKind] = useState<Kind | null>(null)
   const [error, setError] = useState('')
   const [platform, setPlatform] = useState<Platform>('android')
+  // v2.156 (CN): TABS — a tab activa é o sistema mostrado; arranca na plataforma
+  // detectada (o badge «recomendado» vive agora na tab)
+  const [tab, setTab] = useState<Platform>('android')
+  // v2.156 (CO): VERSÕES ANTERIORES — últimas releases do hub (tag/data/assets)
+  const [releases, setReleases] = useState<{ tag: string; version: string; date: string; assets: { kind: string; name: string; size: number }[] }[]>([])
   // v2.130: «novidades» — changelog das últimas versões, lido de /api/app-version
   const [log, setLog] = useState<{ version: string; date: string; title: string; body: string }[]>([])
 
-  const download = useCallback(async (kind: Kind) => {
+  // v2.156 (CO): o download aceita TAG — versões anteriores saem da release
+  // específica (/api/app-download?kind=…&tag=vX.Y.Z); sem tag é a corrente
+  const download = useCallback(async (kind: Kind, tag?: string) => {
     if (state === 'working') return
     setState('working')
     setActiveKind(kind)
     setError('')
     try {
       const m = metas[kind]
-      if (!m?.version) throw new Error('nenhuma versão publicada ainda')
+      if (!tag && !m?.version) throw new Error('nenhuma versão publicada ainda')
       // v2.115.1: SÓ GitHub Releases (regra: «precisamos tirar para que só use
       // releases») — o browser descarrega em NATIVO via /api/app-download
       // (streaming do servidor com o token da plataforma; sem JS a montar nada)
       const a = document.createElement('a')
-      a.href = `/api/app-download?kind=${kind}`
-      a.download = m.filename || `CarsaiLMS-v${m.version}`
+      a.href = tag ? `/api/app-download?kind=${kind}&tag=${encodeURIComponent(tag)}` : `/api/app-download?kind=${kind}`
+      a.download = tag ? `CarsaiLMS-${tag}` : (m?.filename || `CarsaiLMS-v${m?.version}`)
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -306,6 +323,8 @@ export default function DownloadAppPage() {
       if (!alive) return
       setLang(pickLang())
       setPlatform(detectPlatform())
+      // v2.156 (CN): a tab inicial é a plataforma do visitante
+      setTab(detectPlatform())
     }, 0)
     ;(async () => {
       try {
@@ -317,11 +336,13 @@ export default function DownloadAppPage() {
         if (!alive) return
         setMetas({ android: a ?? undefined, android_beta: b ?? undefined, windows: w ?? undefined, win_portable: wp ?? undefined, linux: l ?? undefined, lin_deb: deb ?? undefined })
         // v2.130: changelog (falha silenciosa — a secção fica vazia)
+        // v2.156 (CO): + releases (versões anteriores; falha silenciosa)
         try {
           const r = await fetch('/api/app-version', { headers: { Accept: 'application/json' } })
-          const j = (await r.json()) as { changelog?: { version: string; date: string; title: string; body: string }[] }
+          const j = (await r.json()) as { changelog?: { version: string; date: string; title: string; body: string }[]; releases?: { tag: string; version: string; date: string; assets: { kind: string; name: string; size: number }[] }[] }
           if (alive && Array.isArray(j.changelog)) setLog(j.changelog.slice(0, 3))
-        } catch { /* secção fica vazia */ }
+          if (alive && Array.isArray(j.releases)) setReleases(j.releases)
+        } catch { /* secções ficam vazias */ }
       } catch { /* cartões ficam «não disponível» */ }
     })()
     return () => { alive = false; clearTimeout(t) }
@@ -358,60 +379,147 @@ export default function DownloadAppPage() {
         <p className="text-sm text-[#78350f]/80 dark:text-orange-200/70">{s.sub}</p>
         <p className="text-xs text-[#78350f]/70 dark:text-orange-200/60">{s.pick}</p>
 
-        <div className="grid gap-4 md:grid-cols-3 text-start" dir={rtl ? 'rtl' : 'ltr'}>
-          {platforms.map((p, idx) => {
-            const Icon = ICONS[p]
-            const rec = platform === p
-            const ver = versionOf(p)
-            return (
-              <div
-                key={p}
-                data-testid={`dl-card-${p}`}
-                className={`carsai-pop relative rounded-2xl border bg-white/80 dark:bg-white/5 backdrop-blur p-5 flex flex-col items-center gap-3 shadow-sm ${rec ? 'border-orange-500/70 ring-1 ring-orange-500/40' : 'border-orange-200/60 dark:border-orange-900/40'}`}
-                style={{ animationDelay: `${idx * 120}ms` }}
-              >
-                {rec && (
-                  <span className="absolute -top-2.5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-orange-600 text-white text-[9px] font-bold uppercase tracking-wide px-2.5 py-0.5 whitespace-nowrap">
-                    {s.rec}
-                  </span>
-                )}
-                <span className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${BRAND[p].chip}`}>
-                  <Icon className={`h-7 w-7 ${BRAND[p].icon}`} />
-                </span>
-                <span className="font-bold text-[#431407] dark:text-orange-50">{NAMES[p][lang.code] || NAMES[p].pt}</span>
-                {ver ? (
-                  <span className="text-xs text-[#78350f]/80 dark:text-orange-200/70">v{ver}</span>
-                ) : (
-                  <span className="text-xs text-muted-foreground">{s.na}</span>
-                )}
-                <div className="w-full space-y-2 mt-1">
-                  {VARIANTS[p].map(({ kind, key }) => {
-                    const m = metas[kind]
-                    const isWorking = state === 'working' && activeKind === kind
-                    const isDone = state === 'done' && activeKind === kind
-                    const sz = sizeOf(m)
+        {/* v2.156 (CN): TABS por sistema — «ao invés de ter sistemas em secções,
+            vamos usar tabs, cada tab acionado vem com informações e sistema
+            específico». A tab activa abre o painel do sistema (versão, ficheiros,
+            como instalar) e o espaço das VERSÕES ANTERIORES (CO). Os botões
+            continuam EMPILHADOS (regra permanente). */}
+        <div className="text-start" dir={rtl ? 'rtl' : 'ltr'}>
+          <div role="tablist" aria-label={s.title} className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/70 dark:bg-white/5 backdrop-blur" data-testid="dl-tabs">
+            {platforms.map((p) => {
+              const Icon = ICONS[p]
+              const active = tab === p
+              const rec = platform === p
+              return (
+                <button
+                  key={p}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(p)}
+                  data-testid={`dl-tab-${p}`}
+                  className={`relative flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition-colors ${active ? 'bg-orange-600 text-white shadow-sm' : 'text-[#78350f]/80 dark:text-orange-200/70 hover:bg-orange-500/10'}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="truncate">{NAMES[p][lang.code] || NAMES[p].pt}</span>
+                  {rec && !active && <span className="absolute top-1 end-1 h-1.5 w-1.5 rounded-full bg-orange-500" aria-hidden />}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* painel da tab activa — key={tab} reinicia a animação de entrada */}
+          <div key={tab} role="tabpanel" data-testid={`dl-panel-${tab}`} className="carsai-pop mt-3 rounded-2xl border border-orange-200/60 dark:border-orange-900/40 bg-white/80 dark:bg-white/5 backdrop-blur p-5 shadow-sm">
+            {(() => {
+              const Icon = ICONS[tab]
+              const rec = platform === tab
+              const ver = versionOf(tab)
+              const hint = tab === 'android' ? s.okA : tab === 'windows' ? s.okW : s.okL
+              return (
+                <>
+                  <div className="flex items-center gap-3">
+                    <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${BRAND[tab].chip}`}>
+                      <Icon className={`h-7 w-7 ${BRAND[tab].icon}`} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#431407] dark:text-orange-50 leading-tight">{NAMES[tab][lang.code] || NAMES[tab].pt}</p>
+                      {ver ? (
+                        <p className="text-xs text-[#78350f]/80 dark:text-orange-200/70 mt-0.5" data-testid="dl-panel-version">
+                          v{ver} · {s.latest}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground mt-0.5">{s.na}</p>
+                      )}
+                    </div>
+                    {rec && (
+                      <span className="ms-auto shrink-0 rounded-full bg-orange-600 text-white text-[9px] font-bold uppercase tracking-wide px-2.5 py-1 whitespace-nowrap">
+                        {s.rec}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* ficheiros desta plataforma — EMPILHADOS, como sempre */}
+                  <div className="w-full space-y-2 mt-4">
+                    {VARIANTS[tab].map(({ kind, key }) => {
+                      const m = metas[kind]
+                      const isWorking = state === 'working' && activeKind === kind
+                      const isDone = state === 'done' && activeKind === kind
+                      const sz = sizeOf(m)
+                      return (
+                        <div key={kind} className="w-full">
+                          <button
+                            onClick={() => void download(kind)}
+                            disabled={state === 'working' || !m?.version}
+                            data-testid={`dl-btn-${kind}`}
+                            className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold px-3 py-2.5 text-sm transition-colors"
+                          >
+                            {isWorking ? s.prep : isDone ? s.again : m?.version ? s[key] : s.na}
+                          </button>
+                          {(m?.version || sz) && (
+                            <p className="text-[10px] text-center text-[#78350f]/60 dark:text-orange-200/50 mt-0.5" data-testid={`dl-sub-${kind}`}>
+                              {key === 'vBeta' ? s.betaNote : key === 'vRel' ? s.relNote : ''}{sz ? `${key === 'vBeta' || key === 'vRel' ? ' · ' : ''}${sz}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* informação específica do sistema: como instalar */}
+                  <div className="mt-4 rounded-xl bg-orange-500/5 border border-orange-200/50 dark:border-orange-900/30 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">{s.how}</p>
+                    <p className="text-xs text-[#78350f]/80 dark:text-orange-200/70 mt-1 leading-relaxed">{hint}</p>
+                  </div>
+
+                  {/* v2.156 (CO): VERSÕES ANTERIORES — últimas releases do hub com
+                      ficheiro desta plataforma; download sai da release específica
+                      (/api/app-download?kind=…&tag=vX.Y.Z). Máx. 5, botões empilhados. */}
+                  {(() => {
+                    const cur = versionOf(tab)
+                    const kinds = new Set<string>(VARIANTS[tab].map((v) => v.kind as string))
+                    const older = releases
+                      .filter((r) => r.version !== cur && r.assets.some((a) => kinds.has(a.kind)))
+                      .slice(0, 5)
+                    const fmtB = (n: number) => (n ? `${(n / 1048576).toFixed(1)} MB` : '')
                     return (
-                      <div key={kind} className="w-full">
-                        <button
-                          onClick={() => void download(kind)}
-                          disabled={state === 'working' || !m?.version}
-                          data-testid={`dl-btn-${kind}`}
-                          className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold px-3 py-2.5 text-sm transition-colors"
-                        >
-                          {isWorking ? s.prep : isDone ? s.again : m?.version ? s[key] : s.na}
-                        </button>
-                        {(m?.version || sz) && (
-                          <p className="text-[10px] text-center text-[#78350f]/60 dark:text-orange-200/50 mt-0.5" data-testid={`dl-sub-${kind}`}>
-                            {key === 'vBeta' ? s.betaNote : key === 'vRel' ? s.relNote : ''}{sz ? `${key === 'vBeta' || key === 'vRel' ? ' · ' : ''}${sz}` : ''}
-                          </p>
+                      <div className="mt-4" data-testid="dl-prev">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#78350f]/70 dark:text-orange-200/60">{s.prev}</p>
+                        {older.length === 0 ? (
+                          <p className="text-xs text-muted-foreground mt-1">{s.prevEmpty}</p>
+                        ) : (
+                          <div className="mt-2 space-y-2">
+                            {older.map((r) => (
+                              <div key={r.tag} className="rounded-xl border border-orange-200/50 dark:border-orange-900/30 p-3" data-testid={`dl-prev-${r.tag}`}>
+                                <p className="text-xs font-bold text-orange-700 dark:text-orange-300">
+                                  v{r.version}{r.date ? ` · ${r.date}` : ''}
+                                </p>
+                                <div className="w-full space-y-1.5 mt-2">
+                                  {VARIANTS[tab].flatMap(({ kind, key }) => {
+                                    const a = r.assets.find((x) => x.kind === kind)
+                                    if (!a) return []
+                                    return [(
+                                      <button
+                                        key={kind}
+                                        onClick={() => void download(kind, r.tag)}
+                                        disabled={state === 'working'}
+                                        data-testid={`dl-prev-btn-${r.tag}-${kind}`}
+                                        className="w-full rounded-lg border border-orange-300/70 dark:border-orange-800/60 bg-white/70 dark:bg-white/5 hover:bg-orange-500/10 px-3 py-1.5 text-xs font-bold text-[#431407] dark:text-orange-100 transition-colors disabled:opacity-50"
+                                      >
+                                        {state === 'working' && activeKind === kind ? s.prep : s[key]}{fmtB(a.size) ? ` · ${fmtB(a.size)}` : ''}
+                                      </button>
+                                    )]
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
                     )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+                  })()}
+                </>
+              )
+            })()}
+          </div>
         </div>
 
         {/* v2.130: novidades (changelog) das últimas versões — Regra: «updates devem

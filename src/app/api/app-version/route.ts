@@ -21,6 +21,85 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+// ─── v2.156 (CO): VERSÕES ANTERIORES ─────────────────────────────────────────
+// A página /download-app passa a ter TABS por sistema e, dentro de cada tab,
+// espaço para as versões anteriores. A fonte é o hub carsaimz/carsailms-app
+// (as releases públicas com os 6 tipos + .aab): esta rota devolve as últimas
+// releases com os ASSETS JÁ CLASSIFICADOS por kind — o cliente não precisa de
+// adivinhar nomes. Token: env GITHUB_TOKEN ou 'github_asset_token' na BD (o
+// mesmo par da /api/app-download). Cache de 5 min em módulo — o GitHub rate-
+// limita chamadas anónimas/partilhadas e esta rota é consultada pelo app E
+// pela página; falha → `releases: []` (a secção fica vazia, nada rebenta).
+const HUB_REPO = 'carsaimz/carsailms-app'
+export interface ReleaseAssetInfo { kind: string; name: string; size: number }
+export interface ReleaseInfo { tag: string; version: string; date: string; assets: ReleaseAssetInfo[] }
+
+/** Classifica um asset da release pelo NOME (padrões fixos do workflow do hub). */
+function assetKind(name: string): string | null {
+  if (/-release\.apk$/i.test(name)) return 'android'
+  if (/-beta\.apk$/i.test(name)) return 'android_beta'
+  if (/-release\.aab$/i.test(name)) return 'android_aab'
+  if (/-Setup-.*\.exe$/i.test(name)) return 'windows'
+  if (/-Portable-.*\.exe$/i.test(name)) return 'win_portable'
+  if (/\.AppImage$/i.test(name)) return 'linux'
+  if (/-amd64\.deb$/i.test(name)) return 'lin_deb'
+  return null
+}
+
+interface GhRelease {
+  tag_name?: string
+  published_at?: string
+  assets?: { name?: string; size?: number }[]
+}
+
+/** Token do servidor (env primeiro, como na /api/app-download; fallback BD). */
+async function hubToken(client: SupabaseClient): Promise<string> {
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN
+  try {
+    const { data } = await client.from('site_settings').select('value').eq('key', 'github_asset_token').maybeSingle()
+    return String((data?.value as unknown as string) || '')
+  } catch { return '' }
+}
+
+let relCache: { at: number; data: ReleaseInfo[] } | null = null
+const REL_TTL = 5 * 60_000
+
+async function listReleases(client: SupabaseClient, max = 8): Promise<ReleaseInfo[]> {
+  if (relCache && Date.now() - relCache.at < REL_TTL) return relCache.data
+  const token = await hubToken(client)
+  if (!token) return []
+  try {
+    const res = await fetch(`https://api.github.com/repos/${HUB_REPO}/releases?per_page=${max}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'CarsaiLMS-Versions',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!res.ok) return relCache?.data ?? []
+    const raw = (await res.json()) as GhRelease[] | null
+    const out: ReleaseInfo[] = (raw || [])
+      .filter((r) => /^v\d+\.\d+\.\d+$/.test(String(r.tag_name || '')))
+      .map((r) => {
+        const tag = String(r.tag_name)
+        const assets: ReleaseAssetInfo[] = []
+        for (const a of r.assets || []) {
+          const name = String(a.name || '')
+          const kind = assetKind(name)
+          if (kind) assets.push({ kind, name, size: Number(a.size || 0) })
+        }
+        return { tag, version: tag.replace(/^v/, ''), date: String(r.published_at || '').slice(0, 10), assets }
+      })
+    relCache = { at: Date.now(), data: out }
+    return out
+  } catch {
+    return relCache?.data ?? []
+  }
+}
+
 // v2.130: «novidades» — o CHANGELOG.md (PT, mesmas entradas dos dois ficheiros)
 // viaja no bundle serverless (outputFileTracingIncludes no next.config.ts) e é
 // devolvido como `changelog` (últimas 3 entradas) para /download-app e para o
@@ -120,6 +199,9 @@ export async function GET(req: Request) {
         linux_deb: shaped(lindeb),
         // v2.130: últimas entradas do CHANGELOG (novidades no app / página de download)
         changelog,
+        // v2.156 (CO): VERSÕES ANTERIORES — últimas releases do hub com assets
+        // classificados por kind; vazio se o GitHub/token falhar (secção some)
+        releases: await listReleases(client),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )
