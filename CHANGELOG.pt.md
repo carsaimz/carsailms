@@ -10,6 +10,17 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.155.0] — 2026-10-30
+
+### Lote CA: campo de código de referência no registo
+
+#### Added
+- **CA — Escrever o convite, não só clicar no link.** A criação de conta ganha um **campo opcional de «Código de referência»**. Até agora a referência só funcionava pelo link de quem convida (`/auth?tab=register&ref=CRS-XXXXXX`) — se um amigo ditasse o código ao telefone, no WhatsApp ou no papel, não havia onde o escrever. O campo fica abaixo da palavra-passe (empilhado, como sempre), aceita o código exactamente como é partilhado (`CRS-XXXXXX`, maiúsculas automáticas, caracteres alheios filtrados) e chega **pré-preenchido quando o visitante entra por um link de convite**. Enquanto se escreve, um debounce (600 ms) valida o código em tempo real: «A verificar o código…» → **«Convite aplicado: Ana»** a verde quando existe (o primeiro nome de quem convida vem do servidor) ou um âmbar calmo «Código não encontrado — confirme com quem o partilhou» quando não existe. As regras de bónus ficam intactas: quem partilhou o código recebe **+50 pontos** e o novo aluno começa com **+20** — exactamente como se o link tivesse sido clicado.
+- **Nova acção `check-ref` em `/api/auth`** que sustenta a validação ao vivo. Responde apenas se o código existe e o PRIMEIRO nome de quem convida (sem e-mail, sem detalhes de perfil). Anti-enumeração: os códigos `CRS-` têm ~10⁹ combinações e a acção é limitada a **12 pedidos/minuto/IP** por cima do tecto global de auth (30/5 min) — sondar códigos é impraticável. Código vazio ou ausente responde `{ valid: false }` sem tocar na base de dados; toda a resposta vive num try/catch para um schema antigo nunca partir a página de registo.
+
+#### Quality
+- Auditoria i18n **0 em falta** (4 chaves novas ×8 idiomas: `au.refField`, `au.refHint`, `au.refChecking`, `au.refBad`; o rótulo reutiliza o `c.optional` existente); tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); build de produção OK.
+
 ## [v2.154.0] — 2026-10-30
 
 ### Lote BX–BZ: alunos em risco · partilhar o certificado (WhatsApp primeiro) · CSV dos alunos

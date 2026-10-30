@@ -1794,7 +1794,11 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
 
   const redirectTarget = redirectParam || useApp.getState().route.params.redirect || ''
   // v2.14: código de convite (programa de referências) — /auth?tab=register&ref=CRS-XXXXXX
-  const refCode = useApp.getState().route.params.ref || ''
+  // v2.155 (CA): o registo ganhou CAMPO opcional — o código chega pré-preenchido
+  // pela URL do convite OU é escrito à mão; validação em tempo real (check-ref)
+  const [refCode, setRefCode] = useState(String(useApp.getState().route.params.ref || '').trim().toUpperCase())
+  const [refState, setRefState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle')
+  const [refName, setRefName] = useState('')
   const loggedIn = sessionLoaded && !!profile
 
   // Reforço de sessão: se o carregamento inicial falhou (rede, arranque), tenta
@@ -1874,11 +1878,28 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     if (sessionLoaded && profile) navigateToArea(profile.role, redirectTarget)
   }, [sessionLoaded, profile])
 
+  // v2.155 (CA): valida o código de referência em tempo real (debounce 600 ms)
+  // — confirma que o convite existe e mostra o primeiro nome de quem partilhou
+  useEffect(() => {
+    if (tab !== 'register') return
+    const code = refCode.trim().toUpperCase()
+    if (!code) { setRefState('idle'); setRefName(''); return }
+    setRefState('checking')
+    const id = window.setTimeout(async () => {
+      try {
+        const r = await api.auth('check-ref', { ref: code })
+        setRefState(r.valid ? 'ok' : 'bad')
+        setRefName(r.name || '')
+      } catch { setRefState('idle') }
+    }, 600)
+    return () => window.clearTimeout(id)
+  }, [refCode, tab])
+
   const submit = async () => {
     setError('')
     setBusy(true)
     try {
-      const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang, ...(tab === 'register' && refCode ? { ref: refCode } : {}) })
+      const res = await api.auth(tab === 'login' ? 'login' : 'register', { ...form, lang, ...(tab === 'register' && refCode.trim() ? { ref: refCode.trim().toUpperCase() } : {}) })
       // v2.24: conta com 2FA activo → pede o código TOTP antes de abrir a sessão
       if (res.mfa_required) { setMfaToken(res.mfa_token || ''); setMfaStep(true); return }
       // registo com confirmação de e-mail activa: mostra aviso em vez de sessão
@@ -2006,11 +2027,6 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
                     </div>
                   )}
-                  {tab === 'register' && refCode && (
-                    <p className="text-xs rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-2" data-testid="auth-ref">
-                      🎁 {t('au.refApplied')} <b>{refCode}</b>
-                    </p>
-                  )}
 {mfaStep ? (
                     <div className="space-y-3" data-testid="mfa-step">
                       <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
@@ -2062,6 +2078,28 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       )
                     })() : null}
                   </div>
+                  {/* v2.155 (CA): campo opcional de código de referência — chega
+                      preenchido pelo link de convite (?ref=CRS-XXXXXX) ou é escrito
+                      à mão; valida em tempo real e mostra quem convidou */}
+                  {tab === 'register' && (
+                    <div>
+                      <Label>{t('au.refField')} <span className="font-normal text-muted-foreground">({t('c.optional')})</span></Label>
+                      <Input dir="ltr" value={refCode} autoComplete="off"
+                        onChange={(e) => setRefCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12))}
+                        className="mt-1.5 font-mono" placeholder="CRS-XXXXXX" data-testid="register-ref" />
+                      {refState === 'checking' ? (
+                        <p className="mt-1 text-xs text-muted-foreground" data-testid="register-ref-checking">{t('au.refChecking')}</p>
+                      ) : refState === 'ok' ? (
+                        <p className="mt-1 text-xs rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-2" data-testid="register-ref-ok">
+                          🎁 {t('au.refApplied')}{refName ? ` ${refName}` : ''}
+                        </p>
+                      ) : refState === 'bad' ? (
+                        <p className="mt-1 text-xs rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 px-3 py-2" data-testid="register-ref-bad">{t('au.refBad')}</p>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">{t('au.refHint')}</p>
+                      )}
+                    </div>
+                  )}
                   {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
                   <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">
                     {busy ? t('c.loading') : tab === 'login' ? t('c.login') : t('c.register')}

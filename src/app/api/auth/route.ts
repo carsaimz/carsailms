@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
 import { verifySupabaseToken, getAnonClient, getAdminClient, db, SUPABASE_URL, SUPABASE_ANON_KEY, type SessionUser } from '@/lib/server-db'
 import { SESSION_COOKIE, MFA_COOKIE, encodeSession, decodeSession, sessionCookieOptions, sessionFromRequest, isAppRequest } from '@/lib/session'
-import { guardGlobal } from '@/lib/rate-limit'
+import { guard, guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mailer'
 import { normalizeMailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
@@ -98,6 +98,25 @@ export async function POST(req: NextRequest) {
   if (limited) return limited
   const body = await req.json().catch(() => ({}))
   const action = body.action as string
+
+  // v2.155 (CA): validação do código de referência do registo — o campo é
+  // opcional, mas confirma em tempo real se o convite existe. Sem enumeração:
+  // 12 pedidos/minuto/IP (além do tecto global de auth) e a resposta só
+  // devolve o PRIMEIRO nome de quem convidou quando o código é válido.
+  if (action === 'check-ref') {
+    const limitedRef = guard(req, 'check-ref', 12, 60_000)
+    if (limitedRef) return limitedRef
+    const refCodeIn = String(body.ref || '').trim().toUpperCase()
+    if (!refCodeIn) return NextResponse.json({ valid: false, name: '' })
+    try {
+      const admin0 = getAdminClient()
+      const { data } = admin0
+        ? await admin0.from('profiles').select('full_name').eq('referral_code', refCodeIn).maybeSingle()
+        : { data: null }
+      const fullName = ((data as { full_name?: string } | null)?.full_name || '').trim()
+      return NextResponse.json({ valid: !!fullName, name: fullName.split(/\s+/)[0] || '' })
+    } catch { return NextResponse.json({ valid: false, name: '' }) }
+  }
 
   if (action === 'login') {
     const { email, password } = body

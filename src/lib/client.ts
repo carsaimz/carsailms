@@ -92,7 +92,7 @@ export const api = {
   },
   view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/views', { view, params }),
-  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'mfa_recovery_generate' | 'change_password' | 'logout_everywhere' | 'admin_set_password', payload: Record<string, unknown>) => {
+  auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'mfa_recovery_generate' | 'change_password' | 'logout_everywhere' | 'admin_set_password' | 'check-ref', payload: Record<string, unknown>) => {
     // v2.138 (AI): logout_everywhere também limpa a sessão local da app
     if (APP_BUNDLE && (action === 'logout' || action === 'logout_everywhere')) setAppSession(null)
     return post<AuthResponse>('/api/auth', { action, ...payload })
@@ -288,6 +288,9 @@ export interface AuthResponse {
   recovery_used?: boolean
   // v2.27: sessão assinada devolvida à app nativa (Bearer)
   session?: string
+  // v2.155 (CA): validação do código de referência (check-ref)
+  valid?: boolean
+  name?: string
 }
 
 export function fmtMoney(n: number, currency = 'MZN') {

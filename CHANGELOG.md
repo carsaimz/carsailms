@@ -10,6 +10,17 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.155.0] — 2026-10-30
+
+### Lote CA: referral code field on signup
+
+#### Added
+- **CA — Type the invite in, not just click it.** Account creation gains an **optional «Referral code» field**. Until now a referral only worked through the inviter's link (`/auth?tab=register&ref=CRS-XXXXXX`) — if a friend dictated the code over the phone, on WhatsApp or on paper, there was nowhere to enter it. The field sits below the password (stacked layout, as always), accepts the code exactly as shared (`CRS-XXXXXX`, uppercased automatically, non-code characters filtered), and comes **pre-filled when the visitor arrives via an invite link**. While typing, a debounce (600 ms) validates the code in real time: «Checking the code…» → **«Invite applied: Ana»** in green when it exists (the inviter's first name comes back from the server) or a calm amber «Code not found — double-check with whoever shared it» when it doesn't. The bonus rules are unchanged: whoever shared the code earns **+50 points** and the new student starts with **+20** — exactly as if the link had been clicked.
+- **New `check-ref` action on `/api/auth`** backing the live validation. It answers only whether a code exists and the inviter's FIRST name (no e-mail, no profile details). Anti-enumeration: `CRS-` codes have ~10⁹ combinations and the action is rate-limited to **12 requests/minute/IP** on top of the global auth ceiling (30/5 min) — probing codes is impractical. An empty or missing code answers `{ valid: false }` without touching the database; the whole response is wrapped in try/catch so a legacy schema can never break the signup page.
+
+#### Quality
+- i18n audit **0 missing** (4 new keys ×8 languages: `au.refField`, `au.refHint`, `au.refChecking`, `au.refBad`; the label reuses the existing `c.optional`); tsc 0; eslint clean on touched files (1 pre-existing warning); production build OK.
+
 ## [v2.154.0] — 2026-10-30
 
 ### Lote BX–BZ: at-risk students panel · share the certificate (WhatsApp-first) · students CSV export
