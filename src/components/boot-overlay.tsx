@@ -18,28 +18,33 @@ export function BootOverlay() {
   const sessionLoaded = useApp((s) => s.sessionLoaded)
   const [slow, setSlow] = useState(false)
   const [gone, setGone] = useState(false)
+  // v2.158 (DF): rede/BD pendurada NUNCA mura o utilizador — aos 10 s o overlay
+  // sai de qualquer forma (a UI segue reactiva: quando a sessão chegar, pinta).
+  const [force, setForce] = useState(false)
 
   // rede lenta: mensagem «ainda a carregar» após 4 s (setState só no timer —
   // anti set-state-in-effect, padrão do projecto)
   useEffect(() => {
     if (sessionLoaded) return
     const iv = window.setTimeout(() => setSlow(true), 4000)
-    return () => window.clearTimeout(iv)
+    const fs = window.setTimeout(() => setForce(true), 10000)
+    return () => { window.clearTimeout(iv); window.clearTimeout(fs) }
   }, [sessionLoaded])
 
   // fade-out de 300 ms e desmontagem depois da transição
   useEffect(() => {
-    if (!sessionLoaded) return
+    if (!sessionLoaded && !force) return
     const to = window.setTimeout(() => setGone(true), 350)
     return () => window.clearTimeout(to)
-  }, [sessionLoaded])
+  }, [sessionLoaded, force])
 
   if (gone) return null
+  const leaving = sessionLoaded || force
   return (
     <div
       data-testid="boot-overlay"
-      aria-hidden={sessionLoaded || undefined}
-      className={`fixed inset-0 z-[9999999] flex flex-col items-center justify-center gap-5 bg-background transition-opacity duration-300 ${sessionLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+      aria-hidden={leaving || undefined}
+      className={`fixed inset-0 z-[9999999] flex flex-col items-center justify-center gap-5 bg-background transition-opacity duration-300 ${leaving ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
     >
       <img src="/logo.png" alt="Carsai LMS" className="w-24 h-24 object-contain select-none" draggable={false} />
       <div className="flex items-center gap-2.5 text-muted-foreground">
