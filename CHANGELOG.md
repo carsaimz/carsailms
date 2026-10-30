@@ -9,6 +9,35 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.158.0] — 2026-10-30
+
+*Lote CZ–DJ: the app opens shared https links on the RIGHT page (verified Android App Links) · the whole platform gets LIGHTER on mobile — initial JS drops 3.18 → 1.72 MB (−46%) with per-area lazy chunks and per-language dictionaries · lite mode toggle · boot failsafe · read-cache dedupe*
+
+### Added
+
+- **android: DA — verified Android App Links.** `/.well-known/assetlinks.json` is now served on the site with the SHA-256 fingerprint of the real release signing certificate (extracted from the published APK; the keystore lives in the hub's secrets, stable until 2053), and the https intent-filter flips to `android:autoVerify="true"` in the Capacitor patch — Android verifies the association and opens `https://carsailms.vercel.app/…` DIRECTLY in the app, no chooser. The custom `carsailms://` scheme keeps working unchanged.
+- **ui: DI — Lite mode.** A toggle in the appearance dialog («Modo leve») turns off heavy animations and effects platform-wide: the three.js hero scene unloads live, CSS transitions/animations collapse to instant, spinners keep spinning (progress must stay visible). The preference is applied by the theme-init script before first paint (no flash), stored on the device, and translated ×8 — made for phones on slow networks.
+
+### Changed
+
+- **i18n: DJ — dictionaries per language.** All 8 languages (~1.7 MB of translations) shipped in EVERY page's initial JavaScript. Now only PT (the fallback) is eager; the other 7 live in their own chunks and load on demand (saved language, `?lang=` or the profile preference), with the UI re-rendering when the chunk arrives — server pages (`/status?lang=de`, `/press`, `/t/[id]`) keep the full dictionaries for SSR. The root error/not-found boundaries read the live record (already registered in a normal session) and fall back to PT. **Initial JS: 3.18 → 1.72 MB (−46%)**, verified on the served HTML.
+- **performance: DB — lazy route chunks per area.** The app root imported EVERY view eagerly (~29k lines: admin 5.7k, student, instructor, organisation, partner, …), so a phone downloaded all of it before painting the landing. Public landing/auth and maintenance stay eager; every area becomes a `React.lazy` chunk behind a single `<Loading/>` Suspense fallback; the sidebar NAV constants moved to a light `views/nav-config.tsx` module (importing them from the view files re-pulled the whole area).
+- **performance: DC — the 11-family font stylesheet stops blocking first paint.** The Google Fonts CSS (11 families — the product's font picker) loaded as a blocking `<link rel=stylesheet>`; now it preloads and swaps via `media="print"` → `all` on load, with a `<noscript>` fallback.
+- **performance: DG — read cache dedupes identical view calls.** Mounting a page fired the SAME `api.view` 2–4× (stats widgets, lists, counters) — redundant trips on mobile data. Identical calls within 8 s now share one promise (in-flight or resolved); ANY mutation or auth change clears the cache, so nothing goes stale. Errors are never cached.
+- **performance: DE — 30 s pollers skip ticks while the page is hidden.** The header and area-shell notification pollers (and any future 30 s interval) check `document.hidden` before each tick — no battery or data wasted in the background; the next tick after returning to the app refreshes.
+- **performance: DD — non-critical boot work runs at idle.** Native push (FCM) registration and cosmetics loading move to `requestIdleCallback` (1.5 s fallback) — they no longer compete with the first paint on phones. Deep-link handlers stay early (feature correctness).
+- **performance: DH — Google Fonts served cache-first by the service worker.** The fonts CSS + woff2 files get their own SW cache (`carsai-fonts-v1`): the second visit is instant even on a cold page load, and text renders offline. Cleared with the other caches on activation.
+
+### Fixed
+
+- **deep links: CZ — shared https links now open the app on the RIGHT page.** The report: «Clicando link e abrindo no app, não vai diretamente naquela página». The parser only accepted the custom `carsailms://` schemes and REJECTED `https://carsailms.vercel.app/course/x?id=1`, so `appUrlOpen`/`getLaunchUrl` parsed to null and a link opened in the app landed on the home screen. The production origin is now on a closed allow-list and converts to the internal route (pathname + query, including the nested `?link=carsailms://…` fallback); any other origin is still rejected; cold-start navigation uses `replace` so the native back button lands home instead of replaying the link. 23 new parser checks cover the https forms and the old guards (`scripts/test-deep-links.mjs`).
+- **boot: DF — the startup overlay can never wall the app.** The full-screen boot overlay waited on `sessionLoaded` with no ceiling — a hung DB/network meant a covered page forever. A 10 s failsafe fades it out regardless; the UI stays reactive and paints the session when the answer finally arrives.
+
+### Quality
+
+- **i18n:** audit **0 missing** (4 new keys ×8: `th.lite`, `th.liteHint`); the audit script knows the per-language dictionary modules.
+- **tests:** `test-deep-links` 23/23 (https allow-list, nested fallback, evil origins, `..` escapes, legacy schemes); cert + invoice PDF suites pass; id-card PDF 112/112; tsc 0; eslint clean on touched files (1 pre-existing warning); production build OK — initial JS measured 3.18 → 1.72 MB on the served HTML, per-area chunks (admin 1.7 MB, student, instructor…) load on demand.
+
 ## [v2.157.0] — 2026-10-30
 
 *Lote CP–CY: the «Recommended» badge stops crushing the download header · blog reading time, relative dates, sharing, copy-code, JSON-LD · the catalogue remembers your filters · skip-to-content + lazy images · arrow-key download tabs*

@@ -9,6 +9,35 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.158.0] — 2026-10-30
+
+*Lote CZ–DJ: a app abre links https partilhados NA PÁGINA certa (Android App Links verificados) · a plataforma fica LEVE no telemóvel — o JS inicial desce 3,18 → 1,72 MB (−46%) com chunks preguiçosos por área e dicionários por idioma · modo leve · failsafe de arranque · cache de leitura*
+
+### Added
+
+- **android: DA — Android App Links VERIFICADOS.** O site passa a servir `/.well-known/assetlinks.json` com a impressão digital SHA-256 do certificado de assinatura release real (extraída do APK publicado; o keystore vive nos segredos do hub, estável até 2053) e o intent-filter https passa a `android:autoVerify="true"` no patch do Capacitor — o Android verifica a associação e abre `https://carsailms.vercel.app/…` DIRECTAMENTE na app, sem chooser. O esquema personalizado `carsailms://` continua igual.
+- **ui: DI — Modo leve.** Interruptor no diálogo de aparência («Modo leve») que desliga animações e efeitos pesados em toda a plataforma: a cena three.js do herói descarrega ao vivo, as transições/animações CSS ficam instantâneas e os spinners continuam a girar (o progresso tem de ser visível). A preferência é aplicada pelo theme-init antes do primeiro paint (sem flash), guardada no dispositivo e traduzida ×8 — pensado para telemóveis em redes lentas.
+
+### Changed
+
+- **i18n: DJ — dicionários por idioma.** Os 8 idiomas (~1,7 MB de traduções) entravam no JavaScript inicial de TODAS as páginas. Agora só o PT (fallback) é eager; os outros 7 vivem em chunks próprios e carregam a pedido (idioma guardado, `?lang=` ou preferência do perfil), com a UI a re-renderizar quando o chunk chega — as páginas do servidor (`/status?lang=de`, `/press`, `/t/[id]`) mantêm os dicionários completos para SSR. Os boundaries error/not-found da raiz leem o registo vivo (já registrado num pedido normal) e caem no PT. **JS inicial: 3,18 → 1,72 MB (−46%)**, medido no HTML servido.
+- **performance: DB — chunks preguiçosos por área.** A raiz da app importava TODAS as vistas eager (~29k linhas: admin 5,7k, student, instructor, organização, parceiro…), e o telemóvel descarregava tudo antes de pintar a aterragem. Aterragem/auth públicas e manutenção ficam eager; cada área vira um chunk `React.lazy` atrás de um único fallback `<Loading/>` em Suspense; as constantes das barras laterais (NAVs) mudaram para o módulo leve `views/nav-config.tsx` (importá-las dos ficheiros de vistas puxava a área inteira outra vez).
+- **performance: DC — a folha de fontes das 11 famílias deixa de bloquear o primeiro paint.** O CSS do Google Fonts (11 famílias — o escolhedor de fontes do produto) carregava como `<link rel=stylesheet>` bloqueante; agora faz preload e troca via `media="print"` → `all` ao chegar, com fallback `<noscript>`.
+- **performance: DG — cache de leitura deduplica pedidos idênticos.** Montar uma página disparava o MESMO `api.view` 2–4× (widgets de estatísticas, listas, contadores) — viagens redundantes em dados móveis. Pedidos idênticos dentro de 8 s partilham a mesma promessa (in-flight ou resolvida); QUALQUER mutação ou troca de sessão limpa a cache, nada fica velho. Erros nunca ficam em cache.
+- **performance: DE — os pollers de 30 s saltam os ticks com a página escondida.** Os pollers de notificações do header e das áreas (e qualquer intervalo de 30 s futuro) verificam `document.hidden` antes de cada tick — zero bateria/dados em fundo; o tick seguinte após voltar à app refresca.
+- **performance: DD — trabalho de arranque não-crítico corre ocioso.** O registo do push nativo (FCM) e o carregamento dos cosméticos passam para `requestIdleCallback` (fallback 1,5 s) — deixam de competir com o primeiro paint no telemóvel. Os handlers de deep links continuam cedo (correcção da funcionalidade).
+- **performance: DH — fontes do Google servidas cache-first pelo service worker.** O CSS das fontes + ficheiros woff2 ganham cache própria no SW (`carsai-fonts-v1`): a 2.ª visita é instantânea mesmo com carga fria da página e o texto funciona offline. Limpa com as outras caches na activação.
+
+### Fixed
+
+- **deep links: CZ — links https partilhados abrem a app NA PÁGINA certa.** O relato: «Clicando link e abrindo no app, não vai diretamente naquela página». O parser só aceitava os esquemas personalizados `carsailms://` e REJEITAVA `https://carsailms.vercel.app/course/x?id=1` — o `appUrlOpen`/`getLaunchUrl` devolvia null e o link aberto na app caía no início. A origem de produção entrou numa allow-list fechada e converte-se na rota interna (pathname + query, incluindo o fallback aninhado `?link=carsailms://…`); qualquer outra origem continua rejeitada; a navegação de arranque frio usa `replace`, para o botão voltar nativo cair no início em vez de reproduzir o link. 23 verificações novas cobrem as formas https e as guardas antigas (`scripts/test-deep-links.mjs`).
+- **boot: DF — o overlay de arranque nunca mais mura a app.** O overlay de ecrã inteiro esperava `sessionLoaded` sem tecto — BD/rede pendurada significava página tapada para sempre. Um failsafe de 10 s faz o fade-out de qualquer forma; a UI segue reactiva e pinta a sessão quando a resposta chegar.
+
+### Quality
+
+- **i18n:** auditoria **0 em falta** (4 chaves novas ×8: `th.lite`, `th.liteHint`); o script de auditoria conhece os módulos de dicionário por idioma.
+- **testes:** `test-deep-links` 23/23 (allow-list https, fallback aninhado, origens maliciosas, fugas `..`, esquemas antigos); testes PDF de certificados + facturas passam; PDF de crachás 112/112; tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); build de produção OK — JS inicial medido 3,18 → 1,72 MB no HTML servido, chunks por área (admin 1,7 MB, student, instructor…) carregam a pedido.
+
 ## [v2.157.0] — 2026-10-30
 
 *Lote CP–CY: o badge «Recomendado» deixa de esmagar o cabeçalho da página de download · blog com tempo de leitura, datas relativas, partilha, copiar código e JSON-LD · o catálogo lembra os filtros · saltar-para-o-conteúdo + imagens lazy · tabs de download com setas*
