@@ -67,7 +67,7 @@ type Strings = {
   vRel: string; vBeta: string; vInst: string; vPort: string; vApp: string; vDeb: string
   na: string; prep: string
   okA: string; okW: string; okL: string; again: string; err: string; foot: string
-  rec: string; betaNote: string; relNote: string
+  rec: string; recLong: string; betaNote: string; relNote: string
   home: string
   nov: string; novEmpty: string
   // v2.156 (CN): TABS + VERSÕES ANTERIORES
@@ -83,7 +83,8 @@ const L: Record<string, Strings> = {
     okW: 'Descarregado. Execute o ficheiro .exe para instalar — se o Windows avisar, clique «Mais informações» → «Executar mesmo assim».',
     okL: 'Descarregado. No AppImage: chmod +x ficheiro e execute-o. No .deb: sudo dpkg -i ficheiro.deb.',
     again: 'Descarregar de novo', err: 'Não foi possível descarregar',
-    rec: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
+    // v2.157 (CP): badge compacto — o rótulo comprimia o nome/versão letra a letra
+    rec: 'Recomendado', recLong: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
     home: 'Voltar ao início',
     foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
     nov: 'Novidades da versão', novEmpty: 'Sem novidades publicadas para esta versão.',
@@ -98,7 +99,7 @@ const L: Record<string, Strings> = {
     okW: 'Downloaded. Run the .exe to install — if Windows warns, click “More info” → “Run anyway”.',
     okL: 'Downloaded. AppImage: chmod +x file and run it. .deb: sudo dpkg -i file.deb.',
     again: 'Download again', err: 'Could not download',
-    rec: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
+    rec: 'Recommended', recLong: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
     home: 'Back to home',
     foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
     nov: "What's new in this version", novEmpty: 'No release notes published for this version yet.',
@@ -113,7 +114,7 @@ const L: Record<string, Strings> = {
     okW: 'Descargado. Ejecuta el .exe para instalar — si Windows avisa, pulsa «Más información» → «Ejecutar de todas formas».',
     okL: 'Descargado. AppImage: chmod +x archivo y ejecútalo. .deb: sudo dpkg -i archivo.deb.',
     again: 'Descargar de nuevo', err: 'No se pudo descargar',
-    rec: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
+    rec: 'Recomendado', recLong: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
     home: 'Volver al inicio',
     foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
     nov: 'Novedades de la versión', novEmpty: 'Aún no hay novedades publicadas para esta versión.',
@@ -128,7 +129,7 @@ const L: Record<string, Strings> = {
     okW: 'Téléchargé. Exécutez le .exe pour installer — si Windows avertit, cliquez « Plus d’infos » → « Exécuter quand même ».',
     okL: 'Téléchargé. AppImage : chmod +x fichier puis exécutez-le. .deb : sudo dpkg -i fichier.deb.',
     again: 'Télécharger à nouveau', err: 'Impossible de télécharger',
-    rec: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
+    rec: 'Recommandé', recLong: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
     home: 'Retour à l’accueil',
     foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
     nov: 'Nouveautés de cette version', novEmpty: 'Pas encore de notes publiées pour cette version.',
@@ -143,7 +144,7 @@ const L: Record<string, Strings> = {
     okW: 'Geladen. Führe die .exe aus, um zu installieren — wenn Windows warnt, klicke „Weitere Informationen“ → „Trotzdem ausführen“.',
     okL: 'Geladen. AppImage: chmod +x datei und ausführen. .deb: sudo dpkg -i datei.deb.',
     again: 'Erneut herunterladen', err: 'Download fehlgeschlagen',
-    rec: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
+    rec: 'Empfohlen', recLong: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
     home: 'Zurück zur Startseite',
     foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
     nov: 'Neu in dieser Version', novEmpty: 'Für diese Version gibt es noch keine Hinweise.',
@@ -158,7 +159,7 @@ const L: Record<string, Strings> = {
     okW: 'Imepakuliwa. Endesha faili ya .exe kusakinisha — ikiwa Windows inaonya, bofya «Taarifa zaidi» → «Endesha hata hivyo».',
     okL: 'Imepakuliwa. AppImage: chmod +x faili kisha iendeshe. .deb: sudo dpkg -i faili.deb.',
     again: 'Pakua tena', err: 'Imeshindikana kupakua',
-    rec: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
+    rec: 'Inapendekezwa', recLong: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
     home: 'Rudi ukurasa wa mwanzo',
     foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
     nov: 'Habari mpya za toleo', novEmpty: 'Hakuna taarifa mpya zilizochapishwa kwa toleo hili bado.',
@@ -173,7 +174,7 @@ const L: Record<string, Strings> = {
     okW: 'تم التنزيل. شغّل ملف ‎.exe للتثبيت — إذا حذّرك ويندوز، انقر «معلومات أكثر» ← «تشغيل على أي حال».',
     okL: 'تم التنزيل. AppImage: chmod +x الملف ثم شغّله. ‏.deb: sudo dpkg -i الملف.',
     again: 'تنزيل مرة أخرى', err: 'تعذّر التنزيل',
-    rec: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
+    rec: 'موصى به', recLong: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
     home: 'العودة إلى الصفحة الرئيسية',
     foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
     nov: 'جديد هذا الإصدار', novEmpty: 'لا توجد ملاحظات منشورة لهذا الإصدار بعد.',
@@ -188,7 +189,7 @@ const L: Record<string, Strings> = {
     okW: '已下载。运行 .exe 文件进行安装——如 Windows 提示，请点击“更多信息”→“仍要运行”。',
     okL: '已下载。AppImage：chmod +x 文件后运行。.deb：sudo dpkg -i 文件。',
     again: '再次下载', err: '下载失败',
-    rec: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
+    rec: '推荐', recLong: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
     home: '返回首页',
     foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
     nov: '本版本更新内容', novEmpty: '此版本暂无发布说明。',
@@ -416,11 +417,14 @@ export default function DownloadAppPage() {
               const hint = tab === 'android' ? s.okA : tab === 'windows' ? s.okW : s.okL
               return (
                 <>
-                  <div className="flex items-center gap-3">
+                  {/* v2.157 (CP): flex-wrap + min-width no bloco de texto — quando o
+                      badge «recomendado» não cabe, ele desce para a sua própria linha
+                      em vez de esmagar o nome/versão letra a letra (relatório de uso). */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${BRAND[tab].chip}`}>
                       <Icon className={`h-7 w-7 ${BRAND[tab].icon}`} />
                     </span>
-                    <div className="min-w-0">
+                    <div className="flex-1 min-w-[9rem]">
                       <p className="font-bold text-[#431407] dark:text-orange-50 leading-tight">{NAMES[tab][lang.code] || NAMES[tab].pt}</p>
                       {ver ? (
                         <p className="text-xs text-[#78350f]/80 dark:text-orange-200/70 mt-0.5" data-testid="dl-panel-version">
@@ -431,7 +435,7 @@ export default function DownloadAppPage() {
                       )}
                     </div>
                     {rec && (
-                      <span className="ms-auto shrink-0 rounded-full bg-orange-600 text-white text-[9px] font-bold uppercase tracking-wide px-2.5 py-1 whitespace-nowrap">
+                      <span title={s.recLong} data-testid="dl-rec-badge" className="ms-auto shrink-0 rounded-full bg-orange-600 text-white text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 whitespace-nowrap">
                         {s.rec}
                       </span>
                     )}
