@@ -1,6 +1,14 @@
 // Carsai LMS — Raiz da aplicação (router History API + layouts)
+// v2.158 (DB): CODE-SPLITTING por área — o app-root importava TODAS as vistas
+// (admin 5.7k linhas, student, instructor, organização, parceiro, …) num único
+// grafo eager: o telemóvel descarregava ~29k linhas de vistas antes de pintar
+// a página inicial («ser leve no mobile»). Agora só o público + manutenção
+// (aterragem e fallback de visitas) ficam no bundle inicial; cada área/página
+// vira um chunk React.lazy carregado quando a rota pede, com fallback <Loading/>.
+// As barras laterais (NAVs) mudaram para views/nav-config.tsx (dados puros —
+// importá-las daqui puxava o módulo inteiro outra vez).
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
@@ -10,99 +18,138 @@ import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
 import { useApp, initRouter, areaForRole, navigateToArea } from '@/store/app'
 import '@/lib/app-fetch' // v2.27: intercepta fetch da app nativa (API base + Bearer) — deve vir cedo
-import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.114: registo do token FCM nativo
+import { apiUrl, authHeaders, whenIdle } from '@/lib/app-shell' // v2.114: registo do token FCM nativo
 import { wasHeadInjection } from '@/lib/inject-head' // v2.137: OAuth recarrega quando já correm scripts de terceiros (VIP/admin nunca herdam anúncios)
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
 import {
-  LayoutDashboard, BookOpen, CreditCard, Award, MessageSquare, LifeBuoy, User, Trophy, Gift, Route, ShoppingBag, ClipboardList, Radio, Package, Medal,
-  Building2, Handshake, Users, UsersRound, CalendarDays, WifiOff, Settings, Table2,
-} from 'lucide-react'
-import {
   HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
   RankingPage, VerifyPage,
 } from '@/components/views/public'
-import { FaqPage } from '@/components/views/faq'
-// v2.72 (Z): leitura offline (aulas guardadas no dispositivo)
-import { OfflineReaderPage } from '@/components/views/offline'
-import { InvoicePage } from '@/components/views/invoice'
-import { ConfirmHost } from '@/components/lms/confirm'
-// v2.117: vigia de actualizações nas APPS (diálogo ao abrir + toast cada 30 min)
-import AppUpdateWatcher from '@/components/app-update-watcher'
-import { TestimonialsPage, PartnersPage, DonatePage } from '@/components/views/community'
-import { ToolsPage } from '@/components/views/tools'
-// v2.111: modo manutenção — página + barra do admin (regra)
 import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/maintenance'
 import { maintenanceActive } from '@/lib/maintenance'
-// v2.66: páginas de documentação (/docs) — hub + 9 guias por audiência
-import { DocsPage } from '@/components/views/docs'
-import { PathsPage, PathDetailPage, MyPathsPage, PathsAdmin, PathCertificatePrintPage } from '@/components/views/paths'
-import { ShopPage, ShopAdmin } from '@/components/views/shop'
-import { StudentMaterials, InstructorMaterials, MaterialsAdmin } from '@/components/views/materials'
-import { InstructorVerification, VerificationsAdmin, InstructorInstitution, InstitutionsAdmin, CommissionsAdmin, WithdrawalsAdmin } from '@/components/views/trust'
-import { AdsAdmin } from '@/components/views/marketing'
-import { ReportsAdmin } from '@/components/views/reports'
-import {
-  StudentDashboard, LearnPage, PaymentsPage, CheckoutPage, CertificatesPage,
-  StudentMessages, SupportPage, StudentNotifications, ReferralsPage, NotificationsPage, StudentAssignments, StudentLive, StudentCalendarPage,
-  CourseCertificatePrintPage, MyGradesPage,
-} from '@/components/views/student'
+import { STUDENT_NAV, INSTRUCTOR_NAV, ADMIN_NAV, ORGANISATION_NAV, PARTNER_NAV } from '@/components/views/nav-config'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
-// v2.82.0: página de Configurações nas áreas autenticadas (pedido do produto)
-import { SettingsPage } from '@/components/views/settings'
-import { AnalyticsPage, DatabaseAdmin } from '@/components/views/control'
-import { GamificationPage, AchievementsPage } from '@/components/views/gamification'
-import { KnowledgeAdmin } from '@/components/views/knowledge'
-import {
-  INSTRUCTOR_NAV, InstructorDashboard, InstructorCourses, CourseEditorPage, InstructorGradebook,
-  InstructorStudents, InstructorEarnings, InstructorReviews, InstructorLessons, InstructorAssessments, InstructorLive,
-  InstructorWithdrawals, InstructorReports, InstructorReportsPrint, InstructorMessages,
-} from '@/components/views/instructor'
-import {
-  ADMIN_NAV, AdminDashboard, UsersAdmin, CoursesAdmin, CategoriesAdmin, PaymentsAdmin,
-  CouponsAdmin, CertificatesAdmin, PostsAdmin, CommentsAdmin, NotificationsAdmin,
-  TicketsAdmin, LogsAdmin, ErrorsAdmin, SettingsAdmin, ProfilePage, TestimonialsAdmin, PartnersAdmin, DonationsAdmin, EmailAdmin, GamificationAdmin, ChatbotAdmin, LessonsAdmin, QuizzesAdmin, AdminMessages, BulkEnrollPage, MeritAdmin, BrandLogosAdmin, TeamAdmin,
-  InstructorsAdmin, AchievementsAdmin, QAModerationPage,
-} from '@/components/views/admin'
-// v2.34: áreas da instituição e do parceiro
-import {
-  ORGANISATION_NAV, OrganisationDashboard, OrganisationMembers, OrganisationCourses,
-  OrganisationLessons, OrganisationAudits, OrganisationCommunication, OrganisationEarnings, OrganisationSettings,
-} from '@/components/views/organisation'
-import { PARTNER_NAV, PartnerDashboard, PartnerAds, PartnerBlog, PartnerPlaybook } from '@/components/views/partner'
-import { FriendsPage, PublicProfilePage, GroupsPage } from '@/components/views/social'
-// v2.91: fórum da comunidade
-import { ForumPage, ForumThreadPage } from '@/components/views/forum'
-import { WizardPage } from '@/components/views/wizard'
+// v2.117: vigia de actualizações nas APPS (diálogo ao abrir + toast cada 30 min)
+import AppUpdateWatcher from '@/components/app-update-watcher'
+import { Building2, Handshake } from 'lucide-react'
+// v2.42: host dos modais de confirmação (substitui confirm()/prompt() nativos)
+import { ConfirmHost } from '@/components/lms/confirm'
 
-// v2.145 (BB): itens AGRUPADOS por categoria — Principal, Formação, Comunidade,
-// Recompensas, Conta & sistema (cabeçalhos i18n navg.*)
-const STUDENT_NAV = [
-  { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard, group: 'navg.main' },
-  { key: 'n.myCourses', path: 'student/dashboard', icon: BookOpen, group: 'navg.learning' },
-  { key: 'n.assignments', path: 'student/assignments', icon: ClipboardList, group: 'navg.learning' },
-  { key: 'n.grades', path: 'student/grades', icon: Table2, group: 'navg.learning' },
-  { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays, group: 'navg.learning' },
-  { key: 'n.live', path: 'student/live', icon: Radio, group: 'navg.learning' },
-  { key: 'n.paths', path: 'student/paths', icon: Route, group: 'navg.learning' },
-  { key: 'mt.nav', path: 'student/materials', icon: Package, group: 'navg.learning' },
-  { key: 'n.messages', path: 'student/messages', icon: MessageSquare, group: 'navg.community' },
-  { key: 'n.friends', path: 'student/friends', icon: Users, group: 'navg.community' },
-  { key: 'n.groups', path: 'student/groups', icon: UsersRound, group: 'navg.community' },
-  { key: 'n.shop', path: 'student/shop', icon: ShoppingBag, group: 'navg.rewards' },
-  { key: 'n.payments', path: 'student/payments', icon: CreditCard, group: 'navg.rewards' },
-  { key: 'n.certificates', path: 'student/certificates', icon: Award, group: 'navg.rewards' },
-  { key: 'n.achievements', path: 'student/achievements', icon: Medal, group: 'navg.rewards' },
-  { key: 'n.leaderboard', path: 'student/leaderboard', icon: Trophy, group: 'navg.rewards' },
-  { key: 'n.referrals', path: 'student/referrals', icon: Gift, group: 'navg.rewards' },
-  { key: 'n.support', path: 'student/support', icon: LifeBuoy, group: 'navg.account' },
-  { key: 'off.title', path: 'student/offline', icon: WifiOff, group: 'navg.account' },
-  { key: 'n.profile', path: 'student/profile', icon: User, group: 'navg.account' },
-  // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
-  { key: 'n.settings', path: 'student/settings', icon: Settings, group: 'navg.account' },
-]
+// ─── v2.158 (DB): vistas LAZY — cada módulo vira um chunk próprio ───────────
+const FaqPage = lazy(() => import('@/components/views/faq').then((m) => ({ default: m.FaqPage })))
+const OfflineReaderPage = lazy(() => import('@/components/views/offline').then((m) => ({ default: m.OfflineReaderPage })))
+const InvoicePage = lazy(() => import('@/components/views/invoice').then((m) => ({ default: m.InvoicePage })))
+const TestimonialsPage = lazy(() => import('@/components/views/community').then((m) => ({ default: m.TestimonialsPage })))
+const PartnersPage = lazy(() => import('@/components/views/community').then((m) => ({ default: m.PartnersPage })))
+const DonatePage = lazy(() => import('@/components/views/community').then((m) => ({ default: m.DonatePage })))
+const ToolsPage = lazy(() => import('@/components/views/tools').then((m) => ({ default: m.ToolsPage })))
+const DocsPage = lazy(() => import('@/components/views/docs').then((m) => ({ default: m.DocsPage })))
+const WizardPage = lazy(() => import('@/components/views/wizard').then((m) => ({ default: m.WizardPage })))
+const PathsPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathsPage })))
+const PathDetailPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathDetailPage })))
+const MyPathsPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.MyPathsPage })))
+const PathsAdmin = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathsAdmin })))
+const PathCertificatePrintPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathCertificatePrintPage })))
+const ShopPage = lazy(() => import('@/components/views/shop').then((m) => ({ default: m.ShopPage })))
+const ShopAdmin = lazy(() => import('@/components/views/shop').then((m) => ({ default: m.ShopAdmin })))
+const StudentMaterials = lazy(() => import('@/components/views/materials').then((m) => ({ default: m.StudentMaterials })))
+const InstructorMaterials = lazy(() => import('@/components/views/materials').then((m) => ({ default: m.InstructorMaterials })))
+const MaterialsAdmin = lazy(() => import('@/components/views/materials').then((m) => ({ default: m.MaterialsAdmin })))
+const InstructorVerification = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.InstructorVerification })))
+const VerificationsAdmin = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.VerificationsAdmin })))
+const InstructorInstitution = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.InstructorInstitution })))
+const InstitutionsAdmin = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.InstitutionsAdmin })))
+const CommissionsAdmin = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.CommissionsAdmin })))
+const WithdrawalsAdmin = lazy(() => import('@/components/views/trust').then((m) => ({ default: m.WithdrawalsAdmin })))
+const AdsAdmin = lazy(() => import('@/components/views/marketing').then((m) => ({ default: m.AdsAdmin })))
+const ReportsAdmin = lazy(() => import('@/components/views/reports').then((m) => ({ default: m.ReportsAdmin })))
+const StudentDashboard = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentDashboard })))
+const LearnPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.LearnPage })))
+const PaymentsPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.PaymentsPage })))
+const CheckoutPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.CheckoutPage })))
+const CertificatesPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.CertificatesPage })))
+const StudentMessages = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentMessages })))
+const SupportPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.SupportPage })))
+const StudentNotifications = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentNotifications })))
+const ReferralsPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.ReferralsPage })))
+const NotificationsPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.NotificationsPage })))
+const StudentAssignments = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentAssignments })))
+const StudentLive = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentLive })))
+const StudentCalendarPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.StudentCalendarPage })))
+const CourseCertificatePrintPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.CourseCertificatePrintPage })))
+const MyGradesPage = lazy(() => import('@/components/views/student').then((m) => ({ default: m.MyGradesPage })))
+const SettingsPage = lazy(() => import('@/components/views/settings').then((m) => ({ default: m.SettingsPage })))
+const AnalyticsPage = lazy(() => import('@/components/views/control').then((m) => ({ default: m.AnalyticsPage })))
+const DatabaseAdmin = lazy(() => import('@/components/views/control').then((m) => ({ default: m.DatabaseAdmin })))
+const GamificationPage = lazy(() => import('@/components/views/gamification').then((m) => ({ default: m.GamificationPage })))
+const AchievementsPage = lazy(() => import('@/components/views/gamification').then((m) => ({ default: m.AchievementsPage })))
+const KnowledgeAdmin = lazy(() => import('@/components/views/knowledge').then((m) => ({ default: m.KnowledgeAdmin })))
+const InstructorDashboard = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorDashboard })))
+const InstructorCourses = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorCourses })))
+const CourseEditorPage = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.CourseEditorPage })))
+const InstructorGradebook = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorGradebook })))
+const InstructorStudents = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorStudents })))
+const InstructorEarnings = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorEarnings })))
+const InstructorReviews = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorReviews })))
+const InstructorLessons = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorLessons })))
+const InstructorAssessments = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorAssessments })))
+const InstructorLive = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorLive })))
+const InstructorWithdrawals = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorWithdrawals })))
+const InstructorReports = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorReports })))
+const InstructorReportsPrint = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorReportsPrint })))
+const InstructorMessages = lazy(() => import('@/components/views/instructor').then((m) => ({ default: m.InstructorMessages })))
+const AdminDashboard = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.AdminDashboard })))
+const UsersAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.UsersAdmin })))
+const CoursesAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.CoursesAdmin })))
+const CategoriesAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.CategoriesAdmin })))
+const PaymentsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.PaymentsAdmin })))
+const CouponsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.CouponsAdmin })))
+const CertificatesAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.CertificatesAdmin })))
+const PostsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.PostsAdmin })))
+const CommentsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.CommentsAdmin })))
+const NotificationsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.NotificationsAdmin })))
+const TicketsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.TicketsAdmin })))
+const LogsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.LogsAdmin })))
+const ErrorsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.ErrorsAdmin })))
+const SettingsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.SettingsAdmin })))
+const ProfilePage = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.ProfilePage })))
+const TestimonialsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.TestimonialsAdmin })))
+const PartnersAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.PartnersAdmin })))
+const DonationsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.DonationsAdmin })))
+const EmailAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.EmailAdmin })))
+const GamificationAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.GamificationAdmin })))
+const ChatbotAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.ChatbotAdmin })))
+const LessonsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.LessonsAdmin })))
+const QuizzesAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.QuizzesAdmin })))
+const AdminMessages = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.AdminMessages })))
+const BulkEnrollPage = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.BulkEnrollPage })))
+const MeritAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.MeritAdmin })))
+const BrandLogosAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.BrandLogosAdmin })))
+const TeamAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.TeamAdmin })))
+const InstructorsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.InstructorsAdmin })))
+const AchievementsAdmin = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.AchievementsAdmin })))
+const QAModerationPage = lazy(() => import('@/components/views/admin').then((m) => ({ default: m.QAModerationPage })))
+const OrganisationDashboard = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationDashboard })))
+const OrganisationMembers = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationMembers })))
+const OrganisationCourses = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationCourses })))
+const OrganisationLessons = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationLessons })))
+const OrganisationAudits = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationAudits })))
+const OrganisationCommunication = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationCommunication })))
+const OrganisationEarnings = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationEarnings })))
+const OrganisationSettings = lazy(() => import('@/components/views/organisation').then((m) => ({ default: m.OrganisationSettings })))
+const PartnerDashboard = lazy(() => import('@/components/views/partner').then((m) => ({ default: m.PartnerDashboard })))
+const PartnerAds = lazy(() => import('@/components/views/partner').then((m) => ({ default: m.PartnerAds })))
+const PartnerBlog = lazy(() => import('@/components/views/partner').then((m) => ({ default: m.PartnerBlog })))
+const PartnerPlaybook = lazy(() => import('@/components/views/partner').then((m) => ({ default: m.PartnerPlaybook })))
+const FriendsPage = lazy(() => import('@/components/views/social').then((m) => ({ default: m.FriendsPage })))
+const PublicProfilePage = lazy(() => import('@/components/views/social').then((m) => ({ default: m.PublicProfilePage })))
+const GroupsPage = lazy(() => import('@/components/views/social').then((m) => ({ default: m.GroupsPage })))
+const ForumPage = lazy(() => import('@/components/views/forum').then((m) => ({ default: m.ForumPage })))
+const ForumThreadPage = lazy(() => import('@/components/views/forum').then((m) => ({ default: m.ForumThreadPage })))
+
 
 function RoleGuard({ role, children }: { role: 'admin' | 'instructor' | 'student'; children: React.ReactNode }) {
   const { profile, sessionLoaded, navigate, route } = useApp()
@@ -251,7 +298,15 @@ function Router() {
     try { return decodeURIComponent(raw) } catch { return raw }
   }
 
-  const content = (() => {
+  // v2.158 (DB): fallback ÚNICO do code-splitting — enquanto o chunk da rota
+  // chega, mostra o <Loading/> da plataforma (o mesmo spinner das páginas) em
+  // vez de ecrã em branco; as vistas públicas (aterragem/auth) e a manutenção
+  // seguem eager, nunca caem aqui.
+  const content = (
+    <Suspense fallback={
+      <div className="flex-1 flex items-center justify-center p-10"><Loading /></div>
+    }>
+      {(() => {
     // v2.37: detalhe por slug (dentro do closure para manter header/rodapé)
     if (p.startsWith('course/') && p.length > 'course/'.length) return <CourseDetailPage id={slugFor('course/')} />
     if (p.startsWith('post/') && p.length > 'post/'.length) return <PostDetailPage id={slugFor('post/')} />
@@ -420,7 +475,9 @@ function Router() {
       default:
         return <HomePage />
     }
-  })()
+      })()}
+    </Suspense>
+  )
 
   // v2.111: MODO MANUTENÇÃO — tudo bloqueado excepto /auth (login apenas admin)
   if (maintenanceActive(settings) && profile?.role !== 'admin' && p !== 'auth') {
@@ -652,7 +709,9 @@ function RouterWithErrorReporter() {
     // v2.114.0: push NATIVO (FCM) na app Android — o Google acorda o listener
     // mesmo com a app fechada (não precisa do banco nem da app aberta).
     // Sem google-services.json o register falha e a app segue como hoje.
-    void initNativePush()
+    // v2.158 (DD): corre OCIOSO — o arranque pinta primeiro (o registo FCM
+    // só precisa do token; não compete com o primeiro render no telemóvel).
+    whenIdle(() => void initNativePush())
     const dl = deepLinkFromLocation()
     if (dl) useApp.getState().navigate(dl, {}, { replace: true })
     return cleanup

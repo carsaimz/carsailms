@@ -56,56 +56,9 @@ import { useBrandLogo } from '@/components/lms/brand-logo'
 // admin passa a ter secções: Principal, Utilizadores, Cursos & conteúdos,
 // Comunidade, Certificados & gamificação, Financeiro, Parcerias & loja,
 // Suporte & comunicação, Sistema
-export const ADMIN_NAV = [
-  { key: 'n.dashboard', path: 'admin/dashboard', icon: LayoutDashboard, group: 'navg.main' },
-  { key: 'n.analytics', path: 'admin/analytics', icon: BarChart3, group: 'navg.main' },
-  { key: 'n.wizard', path: 'wizard', icon: Globe, group: 'navg.main' },
-  { key: 'n.users', path: 'admin/users', icon: Users, group: 'navg.users' },
-  // v2.119: matrículas (tabela course_students) — o admin revoga matrículas e
-  // todo o progresso do aluno (dúvidas, anotações, testes, certificado)
-  { key: 'n.students', path: 'instructor/students', icon: GraduationCap, group: 'navg.users' },
-  { key: 'n.instructorsMgmt', path: 'admin/instructors', icon: Briefcase, group: 'navg.users' },
-  { key: 'be.title', path: 'admin/bulk-enroll', icon: UserPlus, group: 'navg.users' },
-  { key: 'ad.team', path: 'admin/team', icon: Users, group: 'navg.users' },
-  { key: 'n.coursesMgmt', path: 'admin/courses', icon: BookOpen, group: 'navg.content' },
-  { key: 'n.lessons', path: 'admin/lessons', icon: PlayCircle, group: 'navg.content' },
-  { key: 'n.quizzes', path: 'admin/quizzes', icon: HelpCircle, group: 'navg.content' },
-  { key: 'n.paths', path: 'admin/paths', icon: Route, group: 'navg.content' },
-  { key: 'mt.navAdmin', path: 'admin/materials', icon: Package, group: 'navg.content' },
-  { key: 'n.categories', path: 'admin/categories', icon: Tag, group: 'navg.content' },
-  { key: 'n.reports', path: 'admin/reports', icon: FileBarChart2, group: 'navg.content' },
-  { key: 'n.certificates', path: 'admin/certificates', icon: Award, group: 'navg.certification' },
-  { key: 'ad.gamification', path: 'admin/gamification', icon: Trophy, group: 'navg.certification' },
-  { key: 'ad.achievements', path: 'admin/achievements', icon: Medal, group: 'navg.certification' },
-  { key: 'n.merit', path: 'admin/merit', icon: GraduationCap, group: 'navg.certification' },
-  { key: 'n.posts', path: 'admin/posts', icon: FileText, group: 'navg.community' },
-  { key: 'n.comments', path: 'admin/comments', icon: MessageCircle, group: 'navg.community' },
-  { key: 'n.reviews', path: 'instructor/reviews', icon: Star, group: 'navg.community' },
-  { key: 'qaMod.title', path: 'admin/qa', icon: MessageCircleQuestion, group: 'navg.community' },
-  { key: 'n.testimonials', path: 'admin/testimonials', icon: MessageSquareQuote, group: 'navg.community' },
-  { key: 'ad.chatbotLog', path: 'admin/chatbot', icon: Bot, group: 'navg.community' },
-  { key: 'n.knowledge', path: 'admin/knowledge', icon: BrainCircuit, group: 'navg.community' },
-  { key: 'n.payments', path: 'admin/payments', icon: Wallet, group: 'navg.finance' },
-  { key: 'cm.nav', path: 'admin/commissions', icon: Percent, group: 'navg.finance' },
-  { key: 'wd.navAdmin', path: 'admin/withdrawals', icon: Banknote, group: 'navg.finance' },
-  { key: 'n.coupons', path: 'admin/coupons', icon: Coins, group: 'navg.finance' },
-  { key: 'ad.donationsMgmt', path: 'admin/donations', icon: Heart, group: 'navg.finance' },
-  { key: 'n.shop', path: 'admin/shop', icon: ShoppingBag, group: 'navg.partners' },
-  { key: 'n.ads', path: 'admin/ads', icon: Megaphone, group: 'navg.partners' },
-  { key: 'n.partners', path: 'admin/partners', icon: Handshake, group: 'navg.partners' },
-  { key: 'col.title', path: 'admin/collaboration', icon: Images, group: 'navg.partners' },
-  { key: 'n.tickets', path: 'admin/tickets', icon: LifeBuoy, group: 'navg.support' },
-  { key: 'em.title', path: 'admin/email', icon: Mail, group: 'navg.support' },
-  { key: 'n.messages', path: 'admin/messages', icon: MessageSquare, group: 'navg.support' },
-  { key: 'n.notifications', path: 'admin/notifications', icon: Bell, group: 'navg.support' },
-  { key: 'ky.navAdmin', path: 'admin/verifications', icon: BadgeCheck, group: 'navg.support' },
-  { key: 'ins.navAdmin', path: 'admin/institutions', icon: Building2, group: 'navg.support' },
-  { key: 'n.logs', path: 'admin/logs', icon: ScrollText, group: 'navg.system' },
-  { key: 'er.nav', path: 'admin/errors', icon: Bug, group: 'navg.system' },
-  { key: 'n.database', path: 'admin/database', icon: Database, group: 'navg.system' },
-  { key: 'n.settings', path: 'admin/settings', icon: Settings, group: 'navg.system' },
-  { key: 'n.profile', path: 'admin/profile', icon: User, group: 'navg.system' },
-]
+// v2.158 (DB): ADMIN_NAV mudou para src/components/views/nav-config.tsx — o
+// app-root importa-a daí para NÃO puxar este módulo (5.7k linhas) para o bundle
+// inicial; com a constante fora, as vistas do admin viram um chunk lazy.
 
 // ─── Dashboard ───────────────────────────────────────────────
 export function AdminDashboard() {

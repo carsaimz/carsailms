@@ -1259,11 +1259,5 @@ export function PartnerPlaybook() {
 
 // ─── NAV da área ─────────────────────────────────────────────────
 // v2.145 (BB): itens AGRUPADOS por categoria
-export const PARTNER_NAV = [
-  { key: 'n.dashboard', path: 'partner/dashboard', icon: LayoutDashboard, group: 'navg.main' },
-  { key: 'pt.navAds', path: 'partner/ads', icon: Megaphone, group: 'navg.campaigns' },
-  { key: 'pt.navBlog', path: 'partner/blog', icon: Newspaper, group: 'navg.campaigns' },
-  { key: 'n.profile', path: 'partner/profile', icon: BadgeCheck, group: 'navg.account' },
-  // v2.82.0: página de configurações nas áreas autenticadas (pedido do produto)
-  { key: 'n.settings', path: 'partner/settings', icon: Settings, group: 'navg.account' },
-]
+// v2.158 (DB): PARTNER_NAV mudou para src/components/views/nav-config.tsx — o app-root
+// importa-a daí para NÃO puxar este módulo para o bundle inicial.
