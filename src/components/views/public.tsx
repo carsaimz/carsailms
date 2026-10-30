@@ -1,6 +1,7 @@
 // Carsai LMS — Páginas públicas
 'use client'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
+import { liteModeOn, LITE_EVENT } from '@/lib/lite-mode'
 import { useRouter } from 'next/navigation' // v2.114: navegação interna (CTA descargas)
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
@@ -145,16 +146,18 @@ export function HomePage() {
 
   // v2.156 (CD): carrega a cena three.js quando o ecrã é de desktop (≥1024px);
   // ligar/desligar ao vivo se a classe de ecrã mudar
+  // v2.158 (DI): o MODO LEVE também desliga a cena (ao vivo, sem recarregar)
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
     let alive = true
     const wire = () => {
-      if (!mq.matches) { if (alive) setHeroScene(null); return }
+      if (!mq.matches || liteModeOn()) { if (alive) setHeroScene(null); return }
       void import('@/components/lms/hero-scene').then((m) => { if (alive) setHeroScene(() => m.default) }).catch(() => { /* WebGL/carga falhou — herói segue sem cena */ })
     }
     mq.addEventListener('change', wire)
+    window.addEventListener(LITE_EVENT, wire)
     wire()
-    return () => { alive = false; mq.removeEventListener('change', wire) }
+    return () => { alive = false; mq.removeEventListener('change', wire); window.removeEventListener(LITE_EVENT, wire) }
   }, [])
 
   // v2.112: rotação de FRASES COMPLETAS (regra: «as palavras que ficam

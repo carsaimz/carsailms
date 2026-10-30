@@ -1216,3 +1216,18 @@ img, video, iframe, embed, object, canvas, svg { max-width: 100%; }
   [data-slot="alert-dialog-footer"] { flex-wrap: wrap; }
   .ad-slot { padding: 0.85rem; border-radius: 0.8rem; }
 }
+
+/* ─── v2.158 (DI): MODO LEVE — html.lite ──────────────────────────────────
+   Interruptor nas definições de aparência. Desliga transições/animações
+   (inclusive a cena three.js, gated no código) para o telemóvel ficar fluido
+   em redes lentas. Loaders (spinners) continuam a girar — progresso visível. */
+html.lite *, html.lite *::before, html.lite *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html.lite .animate-spin {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}

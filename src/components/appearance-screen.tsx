@@ -19,7 +19,7 @@
 // mesmo estado da loja/perfil (my_cosmetics → vip_until).
 'use client'
 import React, { useMemo, useRef, useState } from 'react'
-import { Sun, Moon, Monitor, Check, Palette, Search, Plus, Trash2, Type, Crown } from 'lucide-react'
+import { Sun, Moon, Monitor, Check, Palette, Search, Plus, Trash2, Type, Crown, Zap } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -32,6 +32,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { useLiteMode } from '@/lib/lite-mode'
 import { Button } from '@/components/ui/button'
 import { useTheme, ACCENTS, LOOKS, FONTS, isVipLook, isVipFont, type ThemeMode, type ThemeLook, type ThemeFont, type FontChoice, fontStackFor } from '@/components/theme-provider'
 import { listCustomFonts, addCustomFont, deleteCustomFont, isAllowedFontFile, type CustomFontMeta } from '@/lib/custom-fonts'
@@ -89,6 +91,8 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
   const [targetDialog, setTargetDialog] = useState<{ choice: FontChoice; isDefault: boolean } | null>(null)
   const [nameDialog, setNameDialog] = useState<{ file: File; name: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CustomFontMeta | null>(null)
+  // v2.158 (DI): modo leve — desliga animações/efeitos pesados no telemóvel
+  const [lite, setLite] = useLiteMode()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   // v2.81.0: VIP — estado do utilizador + diálogo de upsell para itens exclusivos
   const isVip = useVipState(open)
@@ -244,6 +248,18 @@ export function AppearanceScreen({ open, onOpenChange }: { open: boolean; onOpen
                   <Icon className="w-5 h-5" /> {label}
                 </button>
               ))}
+            </div>
+          </section>
+
+          {/* v2.158 (DI): MODO LEVE — telemóveis e redes lentas */}
+          <section className="space-y-2">
+            <SectionTitle>{t('th.lite')}</SectionTitle>
+            <div className="flex items-start justify-between gap-3 rounded-xl border p-3" data-testid="appearance-lite-row">
+              <div className="min-w-0 flex items-start gap-2.5">
+                <Zap className={`mt-0.5 h-4 w-4 shrink-0 ${lite ? 'text-primary' : 'text-muted-foreground/50'}`} aria-hidden />
+                <p className="text-[13px] leading-snug text-muted-foreground">{t('th.liteHint')}</p>
+              </div>
+              <Switch checked={lite} onCheckedChange={(v) => setLite(v)} aria-label={t('th.lite')} data-testid="appearance-lite-switch" />
             </div>
           </section>
 
