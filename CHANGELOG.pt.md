@@ -9,6 +9,32 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.157.0] — 2026-10-30
+
+*Lote CP–CY: o badge «Recomendado» deixa de esmagar o cabeçalho da página de download · blog com tempo de leitura, datas relativas, partilha, copiar código e JSON-LD · o catálogo lembra os filtros · saltar-para-o-conteúdo + imagens lazy · tabs de download com setas*
+
+### Added
+
+- **blog: CQ — tempo de leitura estimado.** Os cartões do blog e a página do post mostram o tempo de leitura estimado junto da contagem de comentários e da data («6 min de leitura»): palavras do texto rico ÷ 200, mínimo 1, etiquetas removidas antes de contar. Uma forma rápida de decidir «leio agora ou guardo» — honesto, calculado localmente, sem pedidos extra.
+- **blog: CW — datas relativas com etiquetas `<time>` reais.** «Há 3 d» substitui a data crua nos cartões, no cabeçalho do post e em todos os comentários (até 30 dias; depois disso volta a data absoluta). Ao pairar aparece a data completa; o atributo `dateTime` permanece legível para os motores de busca e leitores.
+- **blog: CR — partilhar o post, WhatsApp primeiro.** Um botão «Partilhar» EMPILHADO sob o título do post: nos telefones a Web Share API abre a folha nativa (o WhatsApp logo ali); no desktop copia o link E abre o WhatsApp Web com a mensagem traduzida pronta («Vale a pena ler: {title} na Carsai LMS! Vê aqui: {url}»). Os cancelamentos ficam silenciosos — o mesmo padrão da partilha do curso e do certificado.
+- **blog: CT — botão «Copiar código» nos blocos de código.** Posts que embutam blocos `<pre>` (conteúdo rico) ganham um pequeno botão de cópia no canto de cada bloco: um toque põe o código exacto na área de transferência (o próprio botão fica de fora da cópia), mostra «Copiado» e volta ao normal em silêncio. O posicionamento com `inset-inline-end` lógico mantém-no certo no árabe RTL também.
+- **cursos: CV — o catálogo lembra os seus filtros.** A pesquisa, o nível e a ordenação do catálogo de cursos ficam guardados localmente e são restaurados na próxima visita (a categoria já vivia no URL, `?cat=`, e continua partilhável). Um botão «Limpar filtros» aparece sempre que algo estiver activo — restaurado ou escolhido — para uma pesquisa lembrada nunca prender um visitante.
+- **seo: CY — JSON-LD Article em todos os posts.** A página do post injecta um bloco `schema.org/Article` no cabeçalho (título, autor, datas, URL canónico `/n<slug>`, editor) enquanto o post está aberto e remove-o ao sair da rota — os motores de busca recebem dados estruturados mesmo com a app a ser uma SPA.
+- **acessibilidade: CS — link «saltar para o conteúdo».** O primeiro elemento focável de TODAS as páginas (shells públicas e de área) é um link traduzido «Saltar para o conteúdo», invisível até receber foco de teclado, que salta directamente ao conteúdo principal (`#carsai-main`) — quem navega por teclado ou leitor de ecrã deixa de percorrer o cabeçalho inteiro em todas as páginas.
+
+### Changed
+
+- **desempenho: CU — imagens abaixo da dobra carregam lazy.** Os cartões de curso (`CourseThumb`) e do blog (`B64Image`) passam a renderizar com `loading="lazy"` + `decoding="async"`; tudo o que está acima da dobra (herói, primeiros cartões, capa do post) continua eager para não tocar no LCP. A marca deslizante e as imagens de anúncios já eram lazy.
+
+### Fixed
+
+- **actualizações: CP — o badge «Recomendado» já não quebra nome/versão letra a letra.** Na página de download, a pílula comprida «Recomendado para o seu sistema» tinha `shrink-0 nowrap` enquanto o bloco do nome/versão encolhia livremente — com o badge presente, o bloco colapsava para um carácter por linha (exactamente o relatório: «nome, versão e outras coisas dão wrap letra a letra»). O texto do badge ficou compacto («Recomendado», a frase completa fica como tooltip), a fila passa a quebrar linha (`flex-wrap`) e o bloco de texto tem largura mínima — o badge desce para a sua própria linha em vez de esmagar qualquer coisa, em toda a largura e em todos os idiomas.
+
+### Quality
+
+- **i18n:** auditoria **0 em falta** (10 chaves novas ×8 idiomas: `bl.minRead`, `bl.share`, `bl.shareText`, `bl.relNow`, `bl.relMin`, `bl.relH`, `bl.relD`, `c.skipContent`, `c.copyCode`, `co.clearFilters`; os textos inline da página de download ganham a etiqueta compacta do badge ×8 com a frase completa como tooltip); tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); testes PDF de certificados e facturas passam; build de produção OK.
+
 ## [v2.156.0] — 2026-10-30
 
 *Lote CB–CO: a forma ondulada do rodapé volta (só as ondulações morreram) · animações pesadas só no desktop · herói interactivo em three.js · a página de download passa a TABS com versões anteriores · um changelog totalmente por componentes*

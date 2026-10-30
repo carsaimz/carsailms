@@ -9,6 +9,32 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.157.0] — 2026-10-30
+
+*Lote CP–CY: the «Recommended» badge stops crushing the download header · blog reading time, relative dates, sharing, copy-code, JSON-LD · the catalogue remembers your filters · skip-to-content + lazy images · arrow-key download tabs*
+
+### Added
+
+- **blog: CQ — estimated reading time.** Blog cards and the post page show the estimated reading time next to the comments count and the date («6 min read»): words of the rich text ÷ 200, minimum 1, tags stripped before counting. A quick way to decide «do I read this now or save it?» — honest, computed locally, no extra requests.
+- **blog: CW — relative dates with real `<time>` tags.** «3 d ago» replaces the raw date on cards, the post header and every comment (up to 30 days; beyond that, the absolute date returns). Hovering shows the full date; the machine-readable `dateTime` attribute stays for search engines and readers.
+- **blog: CR — share the post, WhatsApp-first.** A stacked «Share» button under the post title: on phones the Web Share API opens the native sheet (WhatsApp right there); on desktop it copies the link AND opens WhatsApp Web with the localised message ready («Worth reading: {title} on Carsai LMS! See here: {url}»). Cancellations stay silent — same pattern as the course and certificate sharing.
+- **blog: CT — «Copy code» button on code blocks.** Posts that embed `<pre>` code blocks (rich content) gain a small copy button in the corner of each block: one tap puts the exact code on the clipboard (the button itself is excluded from the copy), flashes «Copied» and quietly returns. Logical `inset-inline-end` positioning keeps it correct in RTL Arabic too.
+- **courses: CV — the catalogue remembers your filters.** Search, level and sort on the course catalogue are stored locally and restored on the next visit (the category already lived in the URL, `?cat=`, and stays shareable). A «Clear filters» button appears whenever anything is active — restored or chosen — so a remembered search can never trap a visitor.
+- **seo: CY — JSON-LD Article on every post.** The post detail page injects a `schema.org/Article` block into the head (headline, author, dates, canonical `/n<slug>` URL, publisher) while the post is open and removes it when the route changes — search engines get structured data even though the app is a SPA.
+- **accessibility: CS — skip-to-content link.** The first focusable element of EVERY page (public and area shells) is a translated «Skip to content» link, invisible until keyboard focus, that jumps straight to the main content (`#carsai-main`) — keyboard and screen-reader users no longer tab through the whole header on every page.
+
+### Changed
+
+- **performance: CU — images below the fold load lazily.** Course cards (`CourseThumb`) and blog cards (`B64Image`) now render with `loading="lazy"` + `decoding="async"`; everything above the fold (hero, first cards, post cover) stays eager so the LCP is untouched. The brand-marquee and ad images already were lazy.
+
+### Fixed
+
+- **updates: CP — the «Recommended» badge no longer wraps the name/version letter by letter.** On the download page, the long «Recommended for your system» pill had `shrink-0 nowrap` while the name/version block could shrink freely — with the badge present, the block collapsed to one character per line (the exact report: «nome, versão e outras coisas dão wrap letra a letra»). The badge text is compact now («Recommended», full sentence kept as tooltip), the row wraps (`flex-wrap`), and the text block has a minimum width — the badge drops to its own line instead of crushing anything, on every width and language.
+
+### Quality
+
+- **i18n:** audit **0 missing** (10 new keys ×8 languages: `bl.minRead`, `bl.share`, `bl.shareText`, `bl.relNow`, `bl.relMin`, `bl.relH`, `bl.relD`, `c.skipContent`, `c.copyCode`, `co.clearFilters`; the download page's inline strings gain the compact badge label ×8 with the long sentence as tooltip); tsc 0; eslint clean on touched files (1 pre-existing warning); cert + invoice PDF tests pass; production build OK.
+
 ## [v2.156.0] — 2026-10-30
 
 *Lote CB–CO: the footer wave is back (only the ripples died) · heavy animations desktop-only · interactive three.js hero · the download page becomes TABS with previous versions · a fully component-based changelog*
