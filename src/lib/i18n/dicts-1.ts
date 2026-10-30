@@ -1430,6 +1430,9 @@ export const PT: Dict = {
   'bl.title': 'Blog do Carsai', 'bl.sub': 'Notícias, dicas e novidades', 'bl.readMore': 'Ler mais',
   'bl.comments': 'Comentários', 'bl.addComment': 'Adicionar comentário', 'bl.writeComment': 'Escreva o seu comentário...',
   'bl.postComment': 'Comentar', 'bl.loginToComment': 'Entre para comentar',
+  // v2.157 (CQ+CW+CR): tempo de leitura, partilhar, carimbos relativos
+  'bl.minRead': '{n} min de leitura', 'bl.share': 'Partilhar', 'bl.shareText': 'Vale a pena ler: «{title}» na Carsai LMS! Vê aqui: {url}',
+  'bl.relNow': 'agora mesmo', 'bl.relMin': 'há {n} min', 'bl.relH': 'há {n} h', 'bl.relD': 'há {n} d',
   // sobre / contacto
   'ab.title': 'Sobre a Carsai Mozambique',
   'ab.text': 'A Carsai Mozambique é uma empresa tecnológica moçambicana dedicada à formação digital e ao desenvolvimento de soluções tecnológicas. A nossa missão é capacitar moçambicanos com competências práticas para o mercado de trabalho digital, através de cursos acessíveis em qualquer dispositivo.',
@@ -3890,6 +3893,9 @@ export const EN: Dict = {
   'bl.title': 'Carsai Blog', 'bl.sub': 'News, tips and updates', 'bl.readMore': 'Read more',
   'bl.comments': 'Comments', 'bl.addComment': 'Add comment', 'bl.writeComment': 'Write your comment...',
   'bl.postComment': 'Comment', 'bl.loginToComment': 'Sign in to comment',
+  // v2.157 (CQ+CW+CR): reading time, share, relative stamps
+  'bl.minRead': '{n} min read', 'bl.share': 'Share', 'bl.shareText': 'Worth reading: “{title}” on Carsai LMS! See here: {url}',
+  'bl.relNow': 'just now', 'bl.relMin': '{n} min ago', 'bl.relH': '{n} h ago', 'bl.relD': '{n} d ago',
   'ab.title': 'About Carsai Mozambique',
   'ab.text': 'Carsai Mozambique is a Mozambican tech company dedicated to digital education and technology solutions. Our mission is to equip Mozambicans with practical skills for the digital job market through courses accessible on any device.',
   'au.forgotTitle': 'Reset your password', 'au.forgotSub': 'Enter your e-mail to receive a reset link.',
@@ -6347,6 +6353,9 @@ export const ES: Dict = {
   'bl.title': 'Blog de Carsai', 'bl.sub': 'Noticias, consejos y novedades', 'bl.readMore': 'Leer más',
   'bl.comments': 'Comentarios', 'bl.addComment': 'Añadir comentario', 'bl.writeComment': 'Escribe tu comentario...',
   'bl.postComment': 'Comentar', 'bl.loginToComment': 'Inicia sesión para comentar',
+  // v2.157 (CQ+CW+CR): tiempo de lectura, compartir, marcas relativas
+  'bl.minRead': '{n} min de lectura', 'bl.share': 'Compartir', 'bl.shareText': 'Merece la pena leer: «{title}» en Carsai LMS! Mira aquí: {url}',
+  'bl.relNow': 'ahora mismo', 'bl.relMin': 'hace {n} min', 'bl.relH': 'hace {n} h', 'bl.relD': 'hace {n} d',
   'ab.title': 'Acerca de Carsai Mozambique',
   'ab.text': 'Carsai Mozambique es una empresa tecnológica mozambiqueña dedicada a la formación digital y al desarrollo de soluciones tecnológicas. Nuestra misión es capacitar a mozambiqueños con habilidades prácticas para el mercado laboral digital, mediante cursos accesibles en cualquier dispositivo.',
   'ct.title': 'Contáctanos', 'ct.sub': 'Estamos listos para ayudarte', 'ct.subject': 'Asunto',

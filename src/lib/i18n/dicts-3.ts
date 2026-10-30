@@ -1426,6 +1426,9 @@ export const SW: Dict = {
   'bl.title': 'Blogu ya Carsai', 'bl.sub': 'Habari, vidokezo na taarifa mpya', 'bl.readMore': 'Soma zaidi',
   'bl.comments': 'Maoni', 'bl.addComment': 'Ongeza maoni', 'bl.writeComment': 'Andika maoni yako...',
   'bl.postComment': 'Toa maoni', 'bl.loginToComment': 'Ingia ili kutoa maoni',
+  // v2.157 (CQ+CW+CR): muda wa kusoma, kushiriki, alama za muda
+  'bl.minRead': 'dakika {n} za kusoma', 'bl.share': 'Shiriki', 'bl.shareText': 'Inastahili kusoma: «{title}» kwenye Carsai LMS! Angalia hapa: {url}',
+  'bl.relNow': 'sasa hivi', 'bl.relMin': 'dakika {n} zilizopita', 'bl.relH': 'saa {n} zilizopita', 'bl.relD': 'siku {n} zilizopita',
   'ab.title': 'Kuhusu Carsai Mozambique',
   'ab.text': 'Carsai Mozambique ni kampuni ya teknolojia ya Msumbiji inayojitolea kwa elimu ya kidijitali na maendeleo ya suluhisho za teknolojia. Dhamira yetu ni kuwapa Wamsumbiji ujuzi wa vitendo kwa soko la kazi la kidijitali, kupitia kozi zinazopatikana kwenye kifaa chochote.',
   'ct.title': 'Wasiliana nasi', 'ct.sub': 'Tuko tayari kukusaidia', 'ct.subject': 'Mada',
@@ -3931,6 +3934,9 @@ export const ZH: Dict = {
   'bl.title': 'Carsai 博客', 'bl.sub': '新闻、技巧和更新', 'bl.readMore': '阅读更多',
   'bl.comments': '评论', 'bl.addComment': '添加评论', 'bl.writeComment': '写下您的评论...',
   'bl.postComment': '发表评论', 'bl.loginToComment': '登录后评论',
+  // v2.157 (CQ+CW+CR)：阅读时长、分享、相对时间
+  'bl.minRead': '{n} 分钟阅读', 'bl.share': '分享', 'bl.shareText': '值得一读：「{title}」就在 Carsai LMS！点这里：{url}',
+  'bl.relNow': '刚刚', 'bl.relMin': '{n} 分钟前', 'bl.relH': '{n} 小时前', 'bl.relD': '{n} 天前',
   'ab.title': '关于 Carsai Mozambique',
   'ab.text': 'Carsai Mozambique是一家莫桑比克科技公司，致力于数字教育和技术解决方案开发。我们的使命是通过可在任何设备上访问的课程，为莫桑比克人提供数字就业市场的实用技能。',
   'au.forgotTitle': '重置密码', 'au.forgotSub': '输入您的邮箱以接收重置链接。',

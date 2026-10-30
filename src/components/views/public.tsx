@@ -37,6 +37,7 @@ import { AdSlot } from '@/components/lms/ad-slot'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import type { Course, Category, Review, Lesson, Post, Profile, Comment } from '@/lib/types'
 import { pwdStrength } from '@/lib/pwd-strength' // v2.153 (BV): medidor de força da palavra-passe (zxcvbn-inspirado)
+import { relParts, readMins } from '@/lib/time-utils' // v2.157 (CQ+CW): tempo de leitura + carimbos relativos
 
 type CourseFull = Course & {
   instructor_name?: string; category_name?: string; total_students?: number
@@ -1265,17 +1266,19 @@ export function BlogPage() {
             <React.Fragment key={p.id}>
               <Card className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
                 <div className="aspect-video overflow-hidden relative">
-                  {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre */}
-                  <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} className="w-full h-full object-cover" />
+                  {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre — v2.157 (CU): lazy */}
+                  <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} loading="lazy" className="w-full h-full object-cover" />
                   {(p as unknown as { category?: string | null }).category && (
                     <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
                   )}
                 </div>
                 <CardContent className="p-5">
-                  <p className="text-xs text-muted-foreground">{p.author_name} · {new Date(p.created_at).toLocaleDateString('pt-PT')}</p>
+                  {/* v2.157 (CW): data relativa — «há 3 d» em vez de data crua */}
+                  <p className="text-xs text-muted-foreground">{p.author_name} · <RelTime date={p.created_at} testid="blog-card-date" /></p>
                   <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
                   <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
-                  <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}</p>
+                  {/* v2.157 (CQ): tempo de leitura estimado junto dos comentários */}
+                  <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}{readMins(p.content) > 0 && <> · {t('bl.minRead').replace('{n}', String(readMins(p.content)))}</>}</p>
                 </CardContent>
               </Card>
               {(i + 1) % 4 === 0 && i + 1 < shown.length && (
@@ -1292,6 +1295,20 @@ export function BlogPage() {
 }
 
 /**
+ * v2.157 (CW): carimbo de tempo relativo — «há 3 d» até aos 30 dias, data
+ * absoluta depois (e em <time dateTime> para machines + title com a data cheia).
+ */
+function RelTime({ date, className, testid }: { date: string | number; className?: string; testid?: string }) {
+  const { t } = useI18n()
+  const iso = new Date(date).toISOString()
+  const abs = new Date(date).toLocaleDateString('pt-PT')
+  const p = relParts(date)
+  const key = p.unit === 'now' ? 'bl.relNow' : p.unit === 'min' ? 'bl.relMin' : p.unit === 'h' ? 'bl.relH' : 'bl.relD'
+  const label = p.unit === 'abs' ? abs : p.unit === 'now' ? t(key) : t(key).replace('{n}', String(p.n))
+  return <time dateTime={iso} title={abs} className={className} data-testid={testid}>{label}</time>
+}
+
+/**
  * v2.60: conteúdo do post com anúncios in-feed — sanitiza como o RichContent
  * (hardenRichHtml desde a v2.137), divide em blocos de parágrafos (</p>) e
  * insere um AdSlot após o 2.º e o 5.º bloco (apenas quando existe conteúdo
@@ -1299,6 +1316,37 @@ export function BlogPage() {
  * meio) — renderiza inteiro num único bloco com o mesmo confinamento.
  */
 function PostContentWithAds({ html, className }: { html?: string | null; className?: string }) {
+  // v2.157 (CT): botão «Copiar código» nos blocos <pre> do conteúdo rico —
+  // injetado client-side (o HTML vem sanitizado); o clone evita copiar o próprio botão.
+  const { t } = useI18n()
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const btns: HTMLButtonElement[] = []
+    root.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.carsai-copy-btn')) return
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'carsai-copy-btn'
+      b.textContent = t('c.copyCode')
+      b.setAttribute('aria-label', t('c.copyCode'))
+      b.style.cssText = 'position:absolute;inset-inline-end:.5rem;top:.5rem;font-size:11px;padding:.2rem .55rem;border-radius:.5rem;border:1px solid rgba(120,113,108,.45);background:rgba(255,255,255,.9);color:#44403c;cursor:pointer;font-weight:600;line-height:1.4'
+      b.addEventListener('click', async () => {
+        try {
+          const clone = pre.cloneNode(true) as HTMLElement
+          clone.querySelectorAll('.carsai-copy-btn').forEach((x) => x.remove())
+          await navigator.clipboard.writeText((clone.innerText || '').replace(/\n+$/, ''))
+          b.textContent = t('c.copied')
+          setTimeout(() => { b.textContent = t('c.copyCode') }, 1600)
+        } catch { /* clipboard indisponível — silencioso */ }
+      })
+      pre.style.position = pre.style.position || 'relative'
+      pre.appendChild(b)
+      btns.push(b)
+    })
+    return () => { btns.forEach((b) => b.remove()) }
+  }, [html, t])
   if (!html) return null
   // v2.137: hardenRichHtml (tabelas embrulhadas com profundidade segura);
   // conteúdo COM tabela deixa de ser cortado ao meio pela divisão de parágrafos
@@ -1353,11 +1401,60 @@ export function PostDetailPage({ id }: { id: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
+  // v2.157 (CR): partilhar o post — Web Share API primeiro (WhatsApp logo ali nos
+  // telefones), fallback copia o link E abre o WhatsApp Web com a mensagem pronta
+  const sharePost = async () => {
+    if (!post) return
+    const base = window.location.origin
+    const url = `${base}/n${encodeURIComponent(post.slug || post.id)}`
+    const text = t('bl.shareText').replace('{title}', post.title || '').replace('{url}', url)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: post.title || 'Carsai LMS', text, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+        toast.success(t('st.shareCopied'))
+      }
+    } catch { /* cancelado pelo utilizador — silencioso */ }
+  }
+
+  // v2.157 (CY): JSON-LD Article no <head> — os motores leem o schema mesmo em
+  // SPA (injetado quando o post carrega, removido ao sair da rota)
+  useEffect(() => {
+    if (!post) return
+    const el = document.createElement('script')
+    el.type = 'application/ld+json'
+    el.id = 'carsai-jsonld-post'
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: post.title,
+      datePublished: post.created_at,
+      dateModified: (post as unknown as { updated_at?: string }).updated_at || post.created_at,
+      author: { '@type': 'Person', name: post.author_name || 'Carsai LMS' },
+      publisher: { '@type': 'Organization', name: 'Carsai Mozambique' },
+      mainEntityOfPage: `${window.location.origin}/n${encodeURIComponent(post.slug || post.id)}`,
+    })
+    document.head.appendChild(el)
+    return () => { document.getElementById('carsai-jsonld-post')?.remove() }
+  }, [post])
+
   if (!post) return <Loading />
+  const mins = readMins(post.content)
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold carsai-mt">{post.title}</h1>
-      <p className="text-sm text-muted-foreground mt-2">{post.author_name} · {new Date(post.created_at).toLocaleDateString('pt-PT')}</p>
+      {/* v2.157 (CW+CQ): data relativa + tempo de leitura; (CR): partilhar EMPILHADO abaixo */}
+      <p className="text-sm text-muted-foreground mt-2" data-testid="post-meta">
+        {post.author_name} · <RelTime date={post.created_at} testid="post-date" />
+        {mins > 0 && <> · {t('bl.minRead').replace('{n}', String(mins))}</>}
+      </p>
+      <div className="mt-3">
+        <Button variant="outline" size="sm" onClick={() => void sharePost()} data-testid="post-share" className="gap-1.5">
+          <Share2 className="w-4 h-4" /> {t('bl.share')}
+        </Button>
+      </div>
       {/* v2.86.1: miniatura/capa do post na própria postagem (thumbnail_base64 || cover_base64) */}
       <div className="aspect-video rounded-2xl overflow-hidden mt-6">
         <B64Image src={post.thumbnail_base64 || post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
@@ -1375,7 +1472,7 @@ export function PostDetailPage({ id }: { id: string }) {
                 <UserAvatar src={c.user_avatar || undefined} name={c.user_name || 'A'} className="w-9 h-9 text-sm" />
               </ProfileLink>
               <div className="flex-1 bg-secondary/50 rounded-xl px-4 py-3">
-                <p className="text-sm font-medium"><ProfileLink userId={c.user_id} username={c.user_username}>{c.user_name}</ProfileLink></p>
+                <p className="text-sm font-medium"><ProfileLink userId={c.user_id} username={c.user_username}>{c.user_name}</ProfileLink> · <RelTime date={c.created_at} className="text-xs font-normal text-muted-foreground" /></p>
                 <p className="text-sm text-muted-foreground">{c.body}</p>
               </div>
             </div>

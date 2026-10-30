@@ -91,10 +91,13 @@ export function gradientFor(id: string) {
   return GRADIENTS[h % GRADIENTS.length]
 }
 
-/** Imagem base64 com fallback em gradiente */
-export function B64Image({ src, alt, className, seed = 'x' }: { src?: string | null; alt: string; className?: string; seed?: string }) {
+/** Imagem base64 com fallback em gradiente.
+ *  v2.157 (CU): `loading` opcional — as grelhas abaixo da dobra (blog, catálogo)
+ *  passam loading="lazy" + decoding="async" para não bloquear o LCP; tudo o que
+ *  está acima da dobra continua eager (sem prop). */
+export function B64Image({ src, alt, className, seed = 'x', loading }: { src?: string | null; alt: string; className?: string; seed?: string; loading?: 'lazy' | 'eager' }) {
   if (src) {
-    return <img src={src} alt={alt} className={className} />
+    return <img src={src} alt={alt} className={className} loading={loading} decoding="async" />
   }
   return (
     <div className={`${className} bg-gradient-to-br ${gradientFor(seed)} flex items-center justify-center`}>
@@ -109,7 +112,8 @@ export function B64Image({ src, alt, className, seed = 'x' }: { src?: string | n
  * (4:3, quadradas) perdiam o topo/base. Agora: imagem INTEIRA (object-contain)
  * sobre um fundo desfocado da própria imagem, mantendo o alinhamento da grelha.
  */
-export function CourseThumb({ src, alt, seed, className }: { src?: string | null; alt: string; seed: string; className?: string }) {
+// v2.157 (CU): `loading` opcional — grelhas abaixo da dobra carregam lazy
+export function CourseThumb({ src, alt, seed, className, loading }: { src?: string | null; alt: string; seed: string; className?: string; loading?: 'lazy' | 'eager' }) {
   if (!src) {
     return (
       <div className={`w-full h-full bg-gradient-to-br ${gradientFor(seed)} flex items-center justify-center`}>
@@ -120,9 +124,9 @@ export function CourseThumb({ src, alt, seed, className }: { src?: string | null
   return (
     <>
       {/* fundo: a mesma imagem desfocada preenche as barras */}
-      <img src={src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-45" />
+      <img src={src} alt="" aria-hidden loading={loading} decoding="async" className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-45" />
       {/* frente: imagem completa, sem cortes */}
-      <img src={src} alt={alt} className={cn('relative w-full h-full object-contain', className)} />
+      <img src={src} alt={alt} loading={loading} decoding="async" className={cn('relative w-full h-full object-contain', className)} />
     </>
   )
 }
@@ -140,9 +144,9 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
       className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0"
       onClick={() => onOpen(course.slug || course.id)}
     >
-      {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) */}
+      {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) — v2.157: lazy (grelha abaixo da dobra) */}
       <div className="relative aspect-[16/10] overflow-hidden">
-        <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} />
+        <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} loading="lazy" />
         <div className="absolute top-3 left-3 flex gap-2">
           {course.is_free && <Badge className="bg-emerald-600 text-white">{t('co.free')}</Badge>}
           {hasDiscount && <Badge className="bg-rose-600 text-white">-{Math.round((1 - course.discount_price! / course.price) * 100)}%</Badge>}

@@ -1426,6 +1426,9 @@ export const FR: Dict = {
   'bl.title': 'Blog Carsai', 'bl.sub': 'Actualités, conseils et nouveautés', 'bl.readMore': 'Lire la suite',
   'bl.comments': 'Commentaires', 'bl.addComment': 'Ajouter un commentaire', 'bl.writeComment': 'Écrivez votre commentaire...',
   'bl.postComment': 'Commenter', 'bl.loginToComment': 'Connectez-vous pour commenter',
+  // v2.157 (CQ+CW+CR): temps de lecture, partage, dates relatives
+  'bl.minRead': '{n} min de lecture', 'bl.share': 'Partager', 'bl.shareText': 'À lire : « {title} » sur Carsai LMS ! Voir ici : {url}',
+  'bl.relNow': 'à l’instant', 'bl.relMin': 'il y a {n} min', 'bl.relH': 'il y a {n} h', 'bl.relD': 'il y a {n} j',
   'ab.title': 'À propos de Carsai Mozambique',
   'ab.text': 'Carsai Mozambique est une entreprise technologique mozambicaine dédiée à la formation numérique et au développement de solutions technologiques. Notre mission est de doter les Mozambicains de compétences pratiques pour le marché du travail numérique, grâce à des cours accessibles sur tout appareil.',
   'ct.title': 'Contactez-nous', 'ct.sub': 'Nous sommes prêts à vous aider', 'ct.subject': 'Objet',
@@ -3931,6 +3934,9 @@ export const DE: Dict = {
   'bl.title': 'Carsai Blog', 'bl.sub': 'Neuigkeiten, Tipps und Updates', 'bl.readMore': 'Mehr lesen',
   'bl.comments': 'Kommentare', 'bl.addComment': 'Kommentar hinzufügen', 'bl.writeComment': 'Schreiben Sie Ihren Kommentar...',
   'bl.postComment': 'Kommentieren', 'bl.loginToComment': 'Melden Sie sich an, um zu kommentieren',
+  // v2.157 (CQ+CW+CR): Lesezeit, Teilen, relative Zeitangaben
+  'bl.minRead': '{n} Min. Lesezeit', 'bl.share': 'Teilen', 'bl.shareText': 'Lesenswert: „{title}“ auf Carsai LMS! Hier ansehen: {url}',
+  'bl.relNow': 'gerade eben', 'bl.relMin': 'vor {n} Min.', 'bl.relH': 'vor {n} Std.', 'bl.relD': 'vor {n} Tg.',
   'ab.title': 'Über Carsai Mozambique',
   'ab.text': 'Carsai Mozambique ist ein mosambikanisches Technologieunternehmen, das sich auf digitale Bildung und technologische Lösungen spezialisiert hat. Unsere Mission ist es, Mosambikaner mit praktischen Fähigkeiten für den digitalen Arbeitsmarkt auszustatten — durch Kurse, die auf jedem Gerät zugänglich sind.',
   'au.forgotTitle': 'Passwort zurücksetzen', 'au.forgotSub': 'Geben Sie Ihre E-Mail ein, um einen Reset-Link zu erhalten.',
@@ -6449,6 +6455,9 @@ export const AR: Dict = {
   'bl.title': 'مدونة كارسي', 'bl.sub': 'أخبار ونصائح وتحديثات', 'bl.readMore': 'اقرأ المزيد',
   'bl.comments': 'التعليقات', 'bl.addComment': 'إضافة تعليق', 'bl.writeComment': 'اكتب تعليقك...',
   'bl.postComment': 'تعليق', 'bl.loginToComment': 'سجّل الدخول للتعليق',
+  // v2.157 (CQ+CW+CR): وقت القراءة، المشاركة، الأوقات النسبية
+  'bl.minRead': '{n} دقيقة قراءة', 'bl.share': 'مشاركة', 'bl.shareText': 'يستحق القراءة: «{title}» على Carsai LMS! شاهد هنا: {url}',
+  'bl.relNow': 'الآن', 'bl.relMin': 'قبل {n} دقيقة', 'bl.relH': 'قبل {n} ساعة', 'bl.relD': 'قبل {n} يوم',
   'ab.title': 'عن Carsai Mozambique',
   'ab.text': 'Carsai Mozambique هي شركة تقنية موزمبيقية مكرّسة للتعليم الرقمي وتطوير الحلول التقنية. مهمتنا تزويد الموزمبيقيين بمهارات عملية لسوق العمل الرقمي من خلال دورات متاحة على أي جهاز.',
   'ct.title': 'اتصل بنا', 'ct.sub': 'نحن مستعدون للمساعدة', 'ct.subject': 'الموضوع',
