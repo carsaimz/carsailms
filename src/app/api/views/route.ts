@@ -1610,6 +1610,86 @@ async function handleViews(req: NextRequest) {
         return NextResponse.json({ data })
       }
 
+      // ─── v2.154 (BX): alunos em risco de abandono — só sinais reais ──────
+      // PT: matrículas ACTIVAS sem conclusão, cruzadas com lesson_progress:
+      //  · «nunca começou» — ≥14 dias desde a matrícula e 0 aulas concluídas
+      //  · «parou» — chegou a concluir aulas mas ≥21 dias desde a última
+      //  · «devagar» — ≥7 dias de matrícula, progresso <25% e nenhuma aula
+      // Nenhuma suposição: a «última actividade» é a última conclusão de aula
+      // (lesson_progress.completed_at) — sem heartbeat, sem palpite.
+      // EN: active non-completed enrollments crossed with lesson_progress;
+      // three risk classes (never started / stalled / slow), no guessing.
+      case 'instructor_at_risk': {
+        if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        const [courses, enrollments, progress, lessons, profiles] = await Promise.all([
+          all('courses'), all('enrollments'), all('lesson_progress'), all('lessons'), all('profiles'),
+        ])
+        let myCourses = courses as unknown as Course[]
+        if (!isAdmin) myCourses = myCourses.filter((c) => c.instructor_id === uid)
+        else if (params.instructor_id) myCourses = myCourses.filter((c) => c.instructor_id === String(params.instructor_id))
+        const courseIds = new Set(myCourses.map((c) => c.id))
+        const totalByCourse = new Map<string, number>()
+        for (const l of lessons as unknown as Row[]) {
+          const cid = String((l as { course_id?: string }).course_id || '')
+          if (courseIds.has(cid)) totalByCourse.set(cid, (totalByCourse.get(cid) || 0) + 1)
+        }
+        // aulas concluídas por (aluno, curso) + última conclusão
+        const done = new Map<string, number>()
+        const lastAt = new Map<string, string>()
+        for (const p of progress as unknown as Row[]) {
+          const cid = String((p as { course_id?: string }).course_id || '')
+          const u = String((p as { user_id?: string }).user_id || '')
+          if (!courseIds.has(cid) || !u) continue
+          const key = `${u}|${cid}`
+          if ((p as { is_completed?: boolean }).is_completed) {
+            done.set(key, (done.get(key) || 0) + 1)
+            const ca = String((p as { completed_at?: string | null }).completed_at || '')
+            if (ca && ca > (lastAt.get(key) || '')) lastAt.set(key, ca)
+          }
+        }
+        const DAY = 86_400_000
+        const now = Date.now()
+        type RiskRow = {
+          student_id: string; student_name: string; student_email: string
+          course_id: string; course_title: string; progress: number
+          completed_lessons: number; total_lessons: number
+          enrolled_at: string; last_activity: string | null
+          days_inactive: number; risk: 'never_started' | 'stalled' | 'slow'
+        }
+        const rows: RiskRow[] = []
+        for (const e of enrollments as unknown as Enrollment[]) {
+          if (!courseIds.has(e.course_id) || e.is_completed || e.status !== 'active') continue
+          const key = `${e.student_id}|${e.course_id}`
+          const completed = done.get(key) || 0
+          const last = lastAt.get(key) || null
+          const daysEnrolled = Math.floor((now - new Date(e.created_at).getTime()) / DAY)
+          const daysInactive = last ? Math.floor((now - new Date(last).getTime()) / DAY) : daysEnrolled
+          let risk: RiskRow['risk'] | null = null
+          if (daysEnrolled >= 14 && completed === 0) risk = 'never_started'
+          else if (last && daysInactive >= 21 && e.progress < 100) risk = 'stalled'
+          else if (daysEnrolled >= 7 && e.progress < 25 && completed === 0) risk = 'slow'
+          if (!risk) continue
+          const prof = (profiles as unknown as Row[]).find((p) => p.id === e.student_id)
+          rows.push({
+            student_id: e.student_id,
+            student_name: String(prof?.full_name || ''),
+            student_email: String(prof?.email || ''),
+            course_id: e.course_id,
+            course_title: String(myCourses.find((c) => c.id === e.course_id)?.title || ''),
+            progress: Number(e.progress || 0),
+            completed_lessons: completed,
+            total_lessons: totalByCourse.get(e.course_id) || 0,
+            enrolled_at: e.created_at,
+            last_activity: last,
+            days_inactive: daysInactive,
+            risk,
+          })
+        }
+        const sev = { never_started: 0, stalled: 1, slow: 2 }
+        rows.sort((a, b) => (sev[a.risk] - sev[b.risk]) || (b.days_inactive - a.days_inactive))
+        return NextResponse.json({ data: rows.slice(0, 50) })
+      }
+
       case 'quiz_attempts_full': {
         if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
         const [attempts, quizzes, profiles, lessons] = await Promise.all([all('quiz_attempts'), all('quizzes'), all('profiles'), all('lessons')])

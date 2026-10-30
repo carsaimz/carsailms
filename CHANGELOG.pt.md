@@ -10,6 +10,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.154.0] — 2026-10-30
+
+### Lote BX–BZ: alunos em risco · partilhar o certificado (WhatsApp primeiro) · CSV dos alunos
+
+#### Added
+- **BX — «Alunos que precisam de atenção» para o formador.** A página de Alunos do formador ganha um painel **acima da tabela** que realça alunos em risco real de abandono, calculado SÓ com sinais reais — sem palpite: **«Nunca começou»** = inscrito há ≥14 dias com 0 aulas concluídas; **«Parou»** = chegou a concluir aulas mas nenhuma nos últimos 21 dias; **«Devagar»** = inscrito há ≥7 dias com progresso abaixo de 25% e nenhuma aula concluída. A nova vista `instructor_at_risk` cruza matrículas activas com `lesson_progress` (a última conclusão É a última actividade — nada mais é assumido), ordena por gravidade e limita a 50. Cada linha mostra o aluno, o curso, aulas feitas/total, uma barra de progresso, o contador de dias sem actividade e uma etiqueta de risco com cor própria; o botão **«Mensagem»** abre uma conversa com o aluno no chat do formador (deep-link `instructor/messages?c=`) — o texto é sempre escrito pelo formador, nada parte automaticamente.
+- **BY — Partilhar o certificado, WhatsApp primeiro.** Cada cartão dos «Os meus certificados» ganha um botão **Partilhar** EMPILHADO (abaixo de «Descarregar certificado», como sempre). O WhatsApp é o canal n.º 1 em Moçambique e no PALOP, por isso: quando o aparelho oferece a **Web Share API** (todos os telefones modernos) abre a folha nativa com o texto e o link de verificação — o WhatsApp está logo ali; no computador o link é **copiado e o WhatsApp Web abre com a mensagem pronta** (`wa.me`). O texto partilhado está traduzido ×8 («Concluí «{course}» na Carsai LMS! Confirma aqui: {url}») e o link aponta à página pública de verificação `/verify/<serial>` — quem recebe consegue confirmar que o certificado é verdadeiro. Cancelamentos ficam silenciosos (igual à partilha da carteirinha).
+- **BZ — Exportação CSV dos alunos.** A página de Alunos do formador ganha um botão **«Exportar CSV»** abaixo do título (empilhado, como sempre) que exporta exactamente as linhas do ecrã — nome, e-mail, curso, progresso, estado, data de inscrição — com o mesmo formato BOM + `;` amigo do Excel usado em toda a plataforma.
+
+#### Quality
+- Auditoria i18n **0 em falta** (12 chaves novas ×8 idiomas); tsc 0; eslint limpo nos ficheiros tocados; build OK.
+
 ## [v2.153.0] — 2026-10-30
 
 ### Lote BU–BW: descrições de categoria · essenciais de projectos LMS públicos · histórico profissional

@@ -1465,6 +1465,8 @@ export const SW: Dict = {
   'st.retry': 'Jaribu tena', 'st.minRequired': 'Alama za chini', 'st.submitQuiz': 'Tuma jaribio',
   'st.requestCert': 'Omba cheti', 'st.certSerial': 'Nambari ya mfululizo', 'st.issuedAt': 'Imetolewa',
   'st.downloadCert': 'Pakua cheti', 'st.newTicket': 'Tikiti mpya', 'st.ticketSubject': 'Mada',
+  // v2.154 (BY): shiriki cheti — WhatsApp ni njia ya 1 kwenye nchi za PALOP
+  'st.shareCert': 'Shiriki', 'st.shareCertText': 'Nimekamilisha «{course}» kwenye Carsai LMS! Thibitisha hapa: {url}', 'st.shareCopied': 'Kiungo kimenakiliwa — WhatsApp imefunguliwa kushiriki.',
   'st.category': 'Kundi', 'st.priority': 'Kipaumbele', 'st.low': 'Chini', 'st.medium': 'Wastani', 'st.high': 'Juu',
   'st.myTickets': 'Tikiti zangu', 'st.reply': 'Jibu', 'st.noTickets': 'Hakuna tikiti wazi',
   'st.enrollFree': 'Usajili wa bure umethibitishwa!', 'st.enrollSent': 'Uthibitisho umetumwa! Subiri uthibitisho wa msimamizi.',
@@ -1487,6 +1489,8 @@ export const SW: Dict = {
   'in.videoUrl': 'URL ya video (YouTube/Vimeo)', 'in.textContent': 'Maudhui ya maandishi', 'in.pdfFile': 'Faili la PDF (hadi 10MB)',
   'in.attachQuiz': 'Jaribio limeunganishwa', 'in.sortOrder': 'Mpangilio', 'in.saveLesson': 'Hifadhi somo',
   'in.studentsTable': 'Wanafunzi waliojiandikisha', 'in.enrolledAt': 'Alijiandikisha', 'in.totalEarnings': 'Mapato yote',
+  // v2.154 (BX/BZ): wanafunzi hatarini + hamisha CSV
+  'in.atTitle': 'Wanafunzi wanaohitaji uangalizi', 'in.atDesc': 'Hawana shughuli za hivi karibuni au hawajaanza kamwe — ujumbe mmoja huwasaidia kurejea.', 'in.atNever': 'Hajanza kamwe', 'in.atStalled': 'Amesimama', 'in.atSlow': 'Polepole', 'in.atDays': 'siku {n} bila shughuli', 'in.atMessage': 'Ujumbe', 'in.exportCsv': 'Hamisha CSV', 'in.exportCsvOk': 'CSV imehamishwa (safu {n})',
   'in.recentEnroll': 'Usajili wa hivi karibuni', 'in.noCourses': 'Hujaunda kozi bado. Unda ya kwanza!',
   'in.submitted': 'Kozi imetumwa kwa uthibitisho wa msimamizi.', 'in.courseUpdated': 'Kozi imesasishwa — utawala na wanafunzi wamearifiwa.', 'in.totalStudents': 'Wanafunzi wote',
   'in.avgRating': 'Ukadiriaji wastani', 'in.quizBuilder': 'Kijenzi cha jaribio', 'in.quizTitle': 'Kichwa cha jaribio',
@@ -3956,6 +3960,8 @@ export const ZH: Dict = {
   'st.retry': '重试', 'st.minRequired': '最低分数', 'st.submitQuiz': '提交测验',
   'st.requestCert': '申请证书', 'st.certSerial': '序列号', 'st.issuedAt': '颁发日期',
   'st.downloadCert': '下载证书', 'st.newTicket': '新工单', 'st.ticketSubject': '主题',
+  // v2.154 (BY): 分享证书 — WhatsApp 是葡语国家的第一大聊天渠道
+  'st.shareCert': '分享', 'st.shareCertText': '我已在 Carsai LMS 完成《{course}》！在此验证：{url}', 'st.shareCopied': '链接已复制——已打开 WhatsApp 供您分享。',
   'st.category': '分类', 'st.priority': '优先级', 'st.low': '低', 'st.medium': '中', 'st.high': '高',
   'st.myTickets': '我的工单', 'st.reply': '回复', 'st.noTickets': '暂无未结工单',
   'st.enrollFree': '免费报名已确认！', 'st.enrollSent': '凭证已提交！请等待管理员确认。',
@@ -3978,6 +3984,8 @@ export const ZH: Dict = {
   'in.videoUrl': '视频链接（YouTube/Vimeo）', 'in.textContent': '文本内容', 'in.pdfFile': 'PDF 文件（最大 10MB）',
   'in.attachQuiz': '关联测验', 'in.sortOrder': '顺序', 'in.saveLesson': '保存课时',
   'in.studentsTable': '已报名学员', 'in.enrolledAt': '报名日期', 'in.totalEarnings': '总收益',
+  // v2.154 (BX/BZ): 需要关注的学员 + 导出 CSV
+  'in.atTitle': '需要关注的学员', 'in.atDesc': '近期无活动或从未开始——一条消息能帮他们回来。', 'in.atNever': '从未开始', 'in.atStalled': '中途停滞', 'in.atSlow': '进度缓慢', 'in.atDays': '{n} 天无活动', 'in.atMessage': '消息', 'in.exportCsv': '导出 CSV', 'in.exportCsvOk': '已导出 CSV（{n} 行）',
   'in.recentEnroll': '最新报名', 'in.noCourses': '您还没有创建课程。创建第一门吧！',
   'in.submitted': '课程已提交给管理员审批。', 'in.courseUpdated': '课程已更新 — 已通知管理员和学员。', 'in.totalStudents': '学员总数',
   'in.avgRating': '平均评分', 'in.quizBuilder': '测验构建器', 'in.quizTitle': '测验标题',

@@ -10,6 +10,18 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.154.0] — 2026-10-30
+
+### Lote BX–BZ: at-risk students panel · share the certificate (WhatsApp-first) · students CSV export
+
+#### Added
+- **BX — «Students needing attention» for instructors.** The instructor's Students page gains a panel **above the table** that surfaces students at real risk of dropping out, computed ONLY from real signals — no guessing: **«Never started»** = enrolled ≥14 days with 0 completed lessons; **«Stalled»** = had completed lessons but none in the last 21 days; **«Slow»** = enrolled ≥7 days with progress below 25% and no completed lessons. The new `instructor_at_risk` view crosses active enrollments with `lesson_progress` (the last completion IS the last activity — nothing else is assumed), sorts by severity and caps at 50. Each row shows the student, the course, lessons done/total, a progress bar, the days-inactive counter and a colour-coded risk chip; the **«Message»** button opens a conversation with the student in the instructor chat (deep-link `instructor/messages?c=`) — the text is always written by the instructor, nothing is ever sent automatically.
+- **BY — Share the certificate, WhatsApp-first.** Every card in «My certificates» gains a stacked **Share** button (below «Download certificate», per the standing rule). WhatsApp is the number-one channel in Mozambique and the PALOP, so: when the device offers the **Web Share API** (every modern phone) the native sheet opens with the text and the verification link — WhatsApp is right there; on the desktop the link is **copied and WhatsApp Web opens with the message ready** (`wa.me`). The shared text is localised ×8 («Concluí «{course}» na Carsai LMS! Confirma aqui: {url}») and the link points at the public verification page `/verify/<serial>` — anyone who receives it can confirm the certificate is real. Cancellations stay silent (same behaviour as the member card share).
+- **BZ — Students table CSV export.** The instructor Students page gains an **«Export CSV»** button below the title (stacked, as always) exporting the exact rows on screen — name, e-mail, course, progress, status, enrollment date — with the same BOM + `;` Excel-friendly format used across the platform.
+
+#### Quality
+- i18n audit **0 missing** (12 new keys ×8 languages); tsc 0; eslint clean on touched files; build OK.
+
 ## [v2.153.0] — 2026-10-30
 
 ### Lote BU–BW: category descriptions · essentials from public LMS projects · professional history

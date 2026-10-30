@@ -1465,6 +1465,8 @@ export const FR: Dict = {
   'st.retry': 'Réessayer', 'st.minRequired': 'Score minimum', 'st.submitQuiz': 'Soumettre le quiz',
   'st.requestCert': 'Demander le certificat', 'st.certSerial': 'Série', 'st.issuedAt': 'Délivré le',
   'st.downloadCert': 'Télécharger le certificat', 'st.newTicket': 'Nouveau ticket', 'st.ticketSubject': 'Objet',
+  // v2.154 (BY): partager le certificat — WhatsApp est le canal n° 1 dans les PALOP
+  'st.shareCert': 'Partager', 'st.shareCertText': 'J\'ai terminé « {course} » sur Carsai LMS ! Vérifiez ici : {url}', 'st.shareCopied': 'Lien copié — WhatsApp est ouvert pour partager.',
   'st.category': 'Catégorie', 'st.priority': 'Priorité', 'st.low': 'Basse', 'st.medium': 'Moyenne', 'st.high': 'Haute',
   'st.myTickets': 'Mes tickets', 'st.reply': 'Répondre', 'st.noTickets': 'Aucun ticket ouvert',
   'st.enrollFree': 'Inscription gratuite confirmée !', 'st.enrollSent': 'Preuve envoyée ! Attendez la confirmation de l\'administrateur.',
@@ -1487,6 +1489,8 @@ export const FR: Dict = {
   'in.videoUrl': 'URL de la vidéo (YouTube/Vimeo)', 'in.textContent': 'Contenu texte', 'in.pdfFile': 'Fichier PDF (max 10 Mo)',
   'in.attachQuiz': 'Quiz associé', 'in.sortOrder': 'Ordre', 'in.saveLesson': 'Enregistrer la leçon',
   'in.studentsTable': 'Élèves inscrits', 'in.enrolledAt': 'Inscrit le', 'in.totalEarnings': 'Revenus totaux',
+  // v2.154 (BX/BZ): élèves à risque + export CSV
+  'in.atTitle': 'Élèves à suivre de près', 'in.atDesc': 'Sans activité récente ou jamais commencé — un message aide à revenir.', 'in.atNever': 'N\'a jamais commencé', 'in.atStalled': 'En pause', 'in.atSlow': 'Lent', 'in.atDays': '{n} jours sans activité', 'in.atMessage': 'Message', 'in.exportCsv': 'Exporter CSV', 'in.exportCsvOk': 'CSV exporté ({n} lignes)',
   'in.recentEnroll': 'Inscriptions récentes', 'in.noCourses': "Vous n'avez pas encore créé de cours. Créez le premier !",
   'in.submitted': 'Cours soumis pour approbation de l\'administrateur.', 'in.courseUpdated': 'Cours mis à jour — l\'administration et les étudiants ont été prévenus.', 'in.totalStudents': "Total d'élèves",
   'in.avgRating': 'Note moyenne', 'in.quizBuilder': 'Créateur de quiz', 'in.quizTitle': 'Titre du quiz',
@@ -3956,6 +3960,8 @@ export const DE: Dict = {
   'st.retry': 'Wiederholen', 'st.minRequired': 'Mindestpunktzahl', 'st.submitQuiz': 'Quiz einreichen',
   'st.requestCert': 'Zertifikat anfordern', 'st.certSerial': 'Seriennummer', 'st.issuedAt': 'Ausgestellt am',
   'st.downloadCert': 'Zertifikat herunterladen', 'st.newTicket': 'Neues Ticket', 'st.ticketSubject': 'Betreff',
+  // v2.154 (BY): Zertifikat teilen — WhatsApp ist Kanal Nr. 1 im PALOP-Raum
+  'st.shareCert': 'Teilen', 'st.shareCertText': 'Ich habe „{course}“ bei Carsai LMS abgeschlossen! Hier bestätigen: {url}', 'st.shareCopied': 'Link kopiert — WhatsApp wurde zum Teilen geöffnet.',
   'st.category': 'Kategorie', 'st.priority': 'Priorität', 'st.low': 'Niedrig', 'st.medium': 'Mittel', 'st.high': 'Hoch',
   'st.myTickets': 'Meine Tickets', 'st.reply': 'Antworten', 'st.noTickets': 'Keine offenen Tickets',
   'st.enrollFree': 'Kostenlose Einschreibung bestätigt!', 'st.enrollSent': 'Nachweis gesendet! Warten Sie auf die Bestätigung des Administrators.',
@@ -3978,6 +3984,8 @@ export const DE: Dict = {
   'in.videoUrl': 'Video-URL (YouTube/Vimeo)', 'in.textContent': 'Textinhalt', 'in.pdfFile': 'PDF-Datei (max. 10 MB)',
   'in.attachQuiz': 'Zugeordnetes Quiz', 'in.sortOrder': 'Reihenfolge', 'in.saveLesson': 'Lektion speichern',
   'in.studentsTable': 'Eingeschriebene Studenten', 'in.enrolledAt': 'Eingeschrieben am', 'in.totalEarnings': 'Gesamteinnahmen',
+  // v2.154 (BX/BZ): gefährdete Studenten + CSV-Export
+  'in.atTitle': 'Studenten, die Aufmerksamkeit brauchen', 'in.atDesc': 'Keine aktuellen Aktivitäten oder nie angefangen — eine Nachricht hilft ihnen zurückzukommen.', 'in.atNever': 'Nie angefangen', 'in.atStalled': 'Stockt', 'in.atSlow': 'Langsam', 'in.atDays': '{n} Tage inaktiv', 'in.atMessage': 'Nachricht', 'in.exportCsv': 'CSV exportieren', 'in.exportCsvOk': 'CSV exportiert ({n} Zeilen)',
   'in.recentEnroll': 'Neue Einschreibungen', 'in.noCourses': 'Sie haben noch keine Kurse erstellt. Erstellen Sie Ihren ersten!',
   'in.submitted': 'Kurs zur Genehmigung an den Administrator gesendet.', 'in.courseUpdated': 'Kurs aktualisiert — Verwaltung und Studierende wurden benachrichtigt.', 'in.totalStudents': 'Gesamtstudenten',
   'in.avgRating': 'Durchschnittsbewertung', 'in.quizBuilder': 'Quiz-Ersteller', 'in.quizTitle': 'Quiz-Titel',
@@ -6447,6 +6455,8 @@ export const AR: Dict = {
   'st.retry': 'إعادة المحاولة', 'st.minRequired': 'الحد الأدنى', 'st.submitQuiz': 'إرسال الاختبار',
   'st.requestCert': 'طلب الشهادة', 'st.certSerial': 'الرقم التسلسلي', 'st.issuedAt': 'صادرة في',
   'st.downloadCert': 'تنزيل الشهادة', 'st.newTicket': 'تذكرة جديدة', 'st.ticketSubject': 'الموضوع',
+  // v2.154 (BY): مشاركة الشهادة — واتساب هو القناة الأولى في بلدان المجموعة
+  'st.shareCert': 'مشاركة', 'st.shareCertText': 'أكملت «{course}» على Carsai LMS! تحقق هنا: {url}', 'st.shareCopied': 'تم نسخ الرابط — فتح واتساب للمشاركة.',
   'st.category': 'الفئة', 'st.priority': 'الأولوية', 'st.low': 'منخفضة', 'st.medium': 'متوسطة', 'st.high': 'عالية',
   'st.myTickets': 'تذاكري', 'st.reply': 'رد', 'st.noTickets': 'لا توجد تذاكر مفتوحة',
   'st.enrollFree': 'تم تأكيد التسجيل المجاني!', 'st.enrollSent': 'تم إرسال الإثبات! انتظر تأكيد المدير.',
@@ -6469,6 +6479,8 @@ export const AR: Dict = {
   'in.videoUrl': 'رابط الفيديو (YouTube/Vimeo)', 'in.textContent': 'محتوى نصي', 'in.pdfFile': 'ملف PDF (بحد أقصى 10 ميجابايت)',
   'in.attachQuiz': 'اختبار مرتبط', 'in.sortOrder': 'الترتيب', 'in.saveLesson': 'حفظ الدرس',
   'in.studentsTable': 'الطلاب المسجلون', 'in.enrolledAt': 'تاريخ التسجيل', 'in.totalEarnings': 'إجمالي الأرباح',
+  // v2.154 (BX/BZ): الطلاب المعرضون للخطر + تصدير CSV
+  'in.atTitle': 'طلاب يحتاجون إلى متابعة', 'in.atDesc': 'بلا نشاط حديث أو لم يبدأوا أبداً — رسالة واحدة تساعدهم على العودة.', 'in.atNever': 'لم يبدأ أبداً', 'in.atStalled': 'توقف', 'in.atSlow': 'بطيء', 'in.atDays': '{n} يوماً بلا نشاط', 'in.atMessage': 'رسالة', 'in.exportCsv': 'تصدير CSV', 'in.exportCsvOk': 'تم تصدير CSV ({n} صفاً)',
   'in.recentEnroll': 'تسجيلات حديثة', 'in.noCourses': 'لم تنشئ دورات بعد. أنشئ أولى دوراتك!',
   'in.submitted': 'تم إرسال الدورة لموافقة المدير.', 'in.courseUpdated': 'تم تحديث الدورة — تم إبلاغ الإدارة والطلاب.', 'in.totalStudents': 'إجمالي الطلاب',
   'in.avgRating': 'متوسط التقييم', 'in.quizBuilder': 'منشئ الاختبارات', 'in.quizTitle': 'عنوان الاختبار',

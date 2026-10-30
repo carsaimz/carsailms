@@ -1928,12 +1928,52 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 // anotações incluídas — pedido do produto).
 export function InstructorStudents() {
   const { t } = useI18n()
+  const { navigate, profile } = useApp()
   const [data, setData] = useState<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // v2.154 (BX): alunos em risco — painel acima da tabela, com mensagem directa
+  type RiskRow = {
+    student_id: string; student_name: string; student_email: string
+    course_id: string; course_title: string; progress: number
+    completed_lessons: number; total_lessons: number
+    enrolled_at: string; last_activity: string | null
+    days_inactive: number; risk: 'never_started' | 'stalled' | 'slow'
+  }
+  const [risk, setRisk] = useState<RiskRow[] | null>(null)
+  const [nudging, setNudging] = useState<string | null>(null)
   const load = useCallback(() => {
     api.view<(Enrollment & { student_name?: string; student_email?: string; course_title?: string })[]>('course_students').then((r) => setData(r.data)).catch(() => setData([]))
+    api.view<RiskRow[]>('instructor_at_risk').then((r) => setRisk(r.data || [])).catch(() => setRisk([]))
   }, [])
   useEffect(() => { load() }, [load])
+  // v2.154 (BX): abrir uma conversa com o aluno (a mensagem escreve-a o formador —
+  // não enviamos texto nenhum sem consentimento) — deep-link instructor/messages?c=
+  const nudge = async (r: RiskRow) => {
+    if (!profile || nudging) return
+    setNudging(`${r.student_id}|${r.course_id}`)
+    try {
+      const res = await api.data<{ id: string }>({ op: 'insert', table: 'conversations', payload: { participant1: profile.id, participant2: r.student_id, updated_at: new Date().toISOString() } })
+      const id = res.data?.id
+      if (id) navigate('instructor/messages', { c: id })
+      else toast.error(t('c.error'))
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+    finally { setNudging(null) }
+  }
+  // v2.154 (BZ): exportação CSV da tabela (mesmo formato do ecrã)
+  const exportCsv = () => {
+    if (!data?.length) return
+    downloadCSV(`alunos-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(
+      data.map((e) => ({
+        name: e.student_name || '', email: e.student_email || '', course: e.course_title || '',
+        progress: `${e.progress}%`, status: e.is_completed ? '✓' : t('s.active'), enrolled: fmtDate(e.created_at),
+      })),
+      [
+        { key: 'name', label: t('c.name') }, { key: 'email', label: 'Email' }, { key: 'course', label: t('n.courses') },
+        { key: 'progress', label: t('st.myProgress') }, { key: 'status', label: t('c.status') }, { key: 'enrolled', label: t('in.enrolledAt') },
+      ],
+    ))
+    toast.success(t('in.exportCsvOk').replace('{n}', String(data.length)))
+  }
   // v2.119: revoga a matrícula (curso + aluno) — o servidor apaga em cascata
   // TODO o progresso (aulas, dúvidas, anotações, testes, trabalhos, certificado)
   const revoke = async (e: Enrollment & { student_name?: string; course_title?: string }) => {
@@ -1957,7 +1997,56 @@ export function InstructorStudents() {
   if (!data) return <Loading />
   return (
     <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-students">
-      <h1 className="text-2xl font-bold">{t('in.studentsTable')} ({data.length})</h1>
+      <div>
+        <h1 className="text-2xl font-bold">{t('in.studentsTable')} ({data.length})</h1>
+        {/* v2.154 (BZ): exportação CSV — botão ABAIXO do título (regra: empilhados) */}
+        <Button size="sm" variant="outline" className="mt-3" disabled={!data.length}
+          onClick={exportCsv} data-testid="students-csv">
+          <Download className="w-4 h-4 mr-1.5" /> {t('in.exportCsv')}
+        </Button>
+      </div>
+      {/* v2.154 (BX): ALUNOS EM RISCO — só sinais reais (nunca começou ≥14 dias /
+          parou ≥21 dias / devagar ≥7 dias com <25%); uma mensagem directa abre a
+          conversa — o texto fica sempre ao critério do formador */}
+      {risk && risk.length > 0 && (
+        <Card className="py-0 border-amber-500/40" data-testid="at-risk-panel">
+          <CardContent className="p-4 space-y-3">
+            <div>
+              <h2 className="font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                {t('in.atTitle')} ({risk.length})
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('in.atDesc')}</p>
+            </div>
+            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+              {risk.map((r) => {
+                const key = `${r.student_id}|${r.course_id}`
+                const label = r.risk === 'never_started' ? t('in.atNever') : r.risk === 'stalled' ? t('in.atStalled') : t('in.atSlow')
+                return (
+                  <div key={key} className="rounded-xl border bg-card p-3 flex flex-wrap items-center gap-3" data-testid={`at-risk-row-${r.risk}`}>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="text-sm font-medium truncate">{r.student_name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{r.course_title} · {r.completed_lessons}/{r.total_lessons} {t('co.lessonsCount')}</p>
+                    </div>
+                    <div className="w-28 shrink-0">
+                      <Progress value={r.progress} />
+                      <p className="text-[11px] text-muted-foreground mt-1">{r.progress}% · {t('in.atDays').replace('{n}', String(r.days_inactive))}</p>
+                    </div>
+                    <Badge variant="outline" className={r.risk === 'never_started' ? 'border-rose-500/50 text-rose-600 shrink-0' : r.risk === 'stalled' ? 'border-amber-500/50 text-amber-600 shrink-0' : 'border-sky-500/50 text-sky-600 shrink-0'}>
+                      {label}
+                    </Badge>
+                    <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={nudging === key}
+                      onClick={() => void nudge(r)} data-testid="at-risk-nudge">
+                      {nudging === key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+                      {t('in.atMessage')}
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
       {data.length === 0 ? <Empty icon={Users} title={t('c.noData')} /> : (
         <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
           <table className="w-full text-sm min-w-[640px]">

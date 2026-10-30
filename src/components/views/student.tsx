@@ -8,7 +8,7 @@ import {
   Users, Gift, Zap, Loader2, Captions, ClipboardList, Video, CalendarClock, Radio, Trash2, Crown,
   ShieldCheck, Landmark, Clock, Lock, LockOpen, Heart, RotateCcw, RotateCw, PictureInPicture2, Maximize,
   MessageCircleQuestion, Notebook, Search, CalendarDays, Table2, Lightbulb, ThumbsUp, ThumbsDown, Flame,
-  Target, Pencil, WifiOff, Flag, Repeat, ScrollText,
+  Target, Pencil, WifiOff, Flag, Repeat, ScrollText, Share2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -2395,6 +2395,24 @@ export function CertificatesPage() {
   // v2.101: pedir o IDIOMA do documento antes de gerar o PDF
   const dlg = useDocLang()
 
+  // v2.154 (BY): PARTILHAR o certificado — WhatsApp é o canal n.º 1 em
+  // Moçambique e no PALOP, por isso: Web Share nativo quando existe (o menu do
+  // telefone oferece WhatsApp); na Web, copia o link E abre o WhatsApp já com
+  // o texto pronto (wa.me). Cancelamentos ficam silenciosos (como na carteirinha).
+  const shareCert = async (c: Certificate & { course_title?: string }) => {
+    const url = `${window.location.origin}/verify/${encodeURIComponent(c.serial)}`
+    const text = t('st.shareCertText').replace('{course}', c.course_title || '').replace('{url}', url)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: 'Carsai LMS', text, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+        toast.success(t('st.shareCopied'))
+      }
+    } catch { /* cancelado pelo utilizador — silencioso */ }
+  }
+
   useEffect(() => {
     if (!profile) return
     api.view<(Certificate & { course_title?: string; final_grade?: number | null })[]>('my_certificates').then((r) => setCerts(r.data)).catch(() => setCerts([]))
@@ -2497,6 +2515,11 @@ export function CertificatesPage() {
                   }}
                   data-testid="student-cert-pdf">
                   <Download className="w-4 h-4 mr-2" /> {t('st.downloadCert')}
+                </Button>
+                {/* v2.154 (BY): partilhar — ABAIXO do descarregar (regra: empilhados) */}
+                <Button variant="outline" size="sm" className="w-full"
+                  onClick={() => void shareCert(c)} data-testid="student-cert-share">
+                  <Share2 className="w-4 h-4 mr-2" /> {t('st.shareCert')}
                 </Button>
               </CardContent>
             </Card>
