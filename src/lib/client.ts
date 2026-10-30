@@ -23,6 +23,12 @@ async function tolerantJson<T>(r: Response): Promise<T> {
   return json as T
 }
 
+// ─── v2.158 (DG): cache de leitura da api.view (ver comentário no api.view) ───
+const VIEW_TTL_MS = 8_000
+const viewCache = new Map<string, { ts: number; p: Promise<{ data: unknown }> }>()
+/** Qualquer mutação/troca de sessão invalida — simples e à prova de esquecimento. */
+function invalidateViewCache(): void { viewCache.clear() }
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(apiUrl(url), {
     method: 'POST',
@@ -31,6 +37,10 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   })
   const json = await tolerantJson<Record<string, unknown>>(r)
   captureSession(json)
+  // v2.158 (DG): mutações e trocas de sessão limpas a cache de leitura —
+  // /api/data (todas as escritas) e /api/auth (login/logout/oauth…). O próprio
+  // /api/views NÃO invalida (é o endpoint que a cache serve).
+  if (url !== '/api/views') invalidateViewCache()
   return json as T
 }
 
@@ -90,8 +100,22 @@ export const api = {
       post<{ ok: boolean; indexed: number; embeddings_used: boolean }>('/api/knowledge', { action: 'upload_file', file_name: fileName, mime, data_base64: dataBase64, title }),
     removeFile: (fileName: string) => post<{ ok: boolean }>('/api/knowledge', { action: 'delete_file', file_name: fileName }),
   },
-  view: <T = unknown>(view: string, params: Record<string, unknown> = {}) =>
-    post<{ data: T }>('/api/views', { view, params }),
+  // v2.158 (DG): cache de LEITURA — dedupe de pedidos idênticos em 8 s. Montar
+  // uma página no telemóvel disparava o MESMO view 2-4× (widgets de estatísticas,
+  // listas, contadores) = viagens redundantes à BD em dados móveis. Agora
+  // partilham a mesma promessa (in-flight ou resolvida); QUALQUER mutação
+  // (post para /api/data) ou login/logout limpa tudo — nada fica velho.
+  view: <T = unknown>(view: string, params: Record<string, unknown> = {}) => {
+    const key = JSON.stringify([view, params])
+    const hit = viewCache.get(key)
+    if (hit && Date.now() - hit.ts < VIEW_TTL_MS) return hit.p as Promise<{ data: T }>
+    const p = post<{ data: T }>('/api/views', { view, params }).catch((e) => {
+      viewCache.delete(key) // falha nunca fica em cache
+      throw e
+    })
+    viewCache.set(key, { ts: Date.now(), p })
+    return p
+  },
   auth: (action: 'login' | 'register' | 'logout' | 'forgot' | 'reset' | 'oauth' | 'mfa_status' | 'mfa_enroll' | 'mfa_verify' | 'mfa_login_verify' | 'mfa_cancel' | 'mfa_disable' | 'mfa_recovery_generate' | 'change_password' | 'logout_everywhere' | 'admin_set_password' | 'check-ref', payload: Record<string, unknown>) => {
     // v2.138 (AI): logout_everywhere também limpa a sessão local da app
     if (APP_BUNDLE && (action === 'logout' || action === 'logout_everywhere')) setAppSession(null)
