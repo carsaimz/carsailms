@@ -7,6 +7,7 @@ import NativeBridge from "@/components/native-bridge";
 import AnalyticsScripts from "@/components/analytics-scripts";
 import AdsNetworkScripts from "@/components/ads-network-scripts"; // v2.134: redes de monetização (nunca a premium/admin)
 import SwRegister from "@/components/sw-register"; // v2.51: offline shell + push em todas as páginas
+import { FontsLink } from "@/components/layout/fonts-link"; // v2.158 (DC): fontes não-bloqueantes
 import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { db } from "@/lib/server-db";
@@ -23,6 +24,7 @@ var a=localStorage.getItem('carsai_theme_accent');
 var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
 var e=document.documentElement;
 if(d){e.classList.add('dark');e.style.colorScheme='dark'}
+if(localStorage.getItem('carsai_lite_mode')==='1'){e.classList.add('lite')}
 if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}
 var l=localStorage.getItem('carsai_theme_look');
 if(l&&l!=='classic'){e.setAttribute('data-look',l)}
@@ -167,7 +169,9 @@ export default async function RootLayout({
         <Script id="carsai-ro-polyfill" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: roPolyfill }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={fontsHref} />
+        {/* v2.158 (DC): folha das 11 famílias NÃO bloqueia o primeiro paint no
+            telemóvel (preload + media=print → all quando chega; noscript fallback) */}
+        <FontsLink href={fontsHref} />
         <Script id="ld-org" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
         <Script id="ld-site" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSite) }} />
         {/* v2.136 (AD): feed RSS do blog descoberto pelos leitores/motores */}
