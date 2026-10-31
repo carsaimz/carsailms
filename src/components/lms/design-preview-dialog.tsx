@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
+import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): verifyUrl da pré-visualização nunca localhost
 import { certDesignOf, type CertDesign } from '@/lib/cert-designs'
 import { idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
 import { IdcardCard, type BadgeMember, type BadgeInstitution, type CardCtx } from '@/components/lms/id-cards'
@@ -108,7 +109,7 @@ export function CertDesignPreviewDialog({ design, open, onOpenChange }: {
     ;(async () => {
       try {
         const { buildCertificatePdfUrl } = await import('@/lib/certificate-pdf')
-        const origin = window.location.origin
+        // v2.160 (DU): siteOrigin — o QR da pré-visualização segue a produção
         const serial = 'CARSC-0000-0000'
         const u = await buildCertificatePdfUrl({
           kind: 'course',
@@ -116,7 +117,7 @@ export function CertDesignPreviewDialog({ design, open, onOpenChange }: {
           issuedStr: `01/09/${new Date().getFullYear()}`,
           student: profile?.full_name || 'Ana Paula Macuácua',
           course: t('set.previewCourse'),
-          verifyUrl: `${origin}/verify/${serial}`,
+          verifyUrl: `${siteOrigin()}/verify/${serial}`,
           lang,
           design: certDesignOf(design),
         })

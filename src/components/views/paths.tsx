@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
+import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): QR/links de verificação nunca localhost
 // v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
 // fora do bundle inicial do navegador (polyfill buffer incluído).
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
@@ -338,13 +339,13 @@ export function MyPathsPage() {
     const withSerial = (paths || []).filter((p) => p.path_cert_serial)
     if (!withSerial.length) return
     let alive = true
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
     ;(async () => {
       const QRCode = (await import('qrcode')).default
       const map: Record<string, string> = {}
       for (const p of withSerial) {
         try {
-          map[p.path_cert_serial!] = await QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(p.path_cert_serial!)}`, { margin: 1, width: 220 })
+          // v2.160 (DU): siteOrigin — o QR gerado na app apontava para localhost
+          map[p.path_cert_serial!] = await QRCode.toDataURL(`${siteOrigin()}/verify/${encodeURIComponent(p.path_cert_serial!)}`, { margin: 1, width: 220 })
         } catch { /* ignore */ }
       }
       if (alive) setQrMap(map)
@@ -765,8 +766,8 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     if (!cert) return
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    import('qrcode').then((m) => m.default.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
+    // v2.160 (DU): siteOrigin — o QR imprimível nunca pode codificar localhost
+    import('qrcode').then((m) => m.default.toDataURL(`${siteOrigin()}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 
@@ -777,11 +778,11 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
     let alive = true
     ;(async () => {
       try {
-        const origin = window.location.origin
+        // v2.160 (DU): siteOrigin — o QR da pré-visualização segue a produção
         const url = await buildCertPdfFromData({
           serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
           kind: 'path', category: cert.category ?? null, instructor: null, signatory: cert.signatory ?? null,
-        }, origin, '', docLang)
+        }, siteOrigin(), '', docLang)
         if (alive) setPdfUrl(url)
       } catch { /* sem preview — o cartão HTML continua */ }
     })()

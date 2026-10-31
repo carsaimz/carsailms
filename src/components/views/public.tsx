@@ -17,7 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
 import { LogoMarquee, LogoGrid, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'
-import { APP_BUNDLE, API_BASE, setAppSession, isWebsite } from '@/lib/app-shell' // v2.27: app nativa; v2.114: isWebsite (CTA só no site)
+import { APP_BUNDLE, API_BASE, setAppSession, isWebsite, siteOrigin } from '@/lib/app-shell' // v2.27: app nativa; v2.114: isWebsite (CTA só no site); v2.160: siteOrigin (links partilhados)
 import { wasHeadInjection } from '@/lib/inject-head' // v2.137: login recarrega quando já correm scripts de terceiros (VIP/admin nunca herdam anúncios)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -877,7 +877,9 @@ export function CourseDetailPage({ id }: { id: string }) {
   // telefones), fallback copia o link e abre o WhatsApp Web com a mensagem pronta
   const shareCourse = async () => {
     if (!course) return
-    const base = window.location.origin
+    // v2.160 (DU): siteOrigin — na app a origem é localhost, o link partilhado
+    // tinha de apontar para a produção (era «https://localhost/c/…»)
+    const base = siteOrigin()
     const url = `${base}/c/${course.slug || course.id}`
     const text = t('co.shareCourseText').replace('{course}', course.title || '').replace('{url}', url)
     try {
@@ -1445,8 +1447,11 @@ export function PostDetailPage({ id }: { id: string }) {
   // telefones), fallback copia o link E abre o WhatsApp Web com a mensagem pronta
   const sharePost = async () => {
     if (!post) return
-    const base = window.location.origin
-    const url = `${base}/n${encodeURIComponent(post.slug || post.id)}`
+    // v2.160 (DU): O RELATO — «se o link verdadeiro é /post/bem-vindo, o link
+    // partilhado fica /nbem-vindo e via app vira https://localhost/nbem-vindo».
+    // Duas falhas numa linha: o prefixo /n (rota antiga) e window.location.
+    // origin (localhost na app). Agora: /post/<slug> + siteOrigin().
+    const url = `${siteOrigin()}/post/${encodeURIComponent(post.slug || post.id)}`
     const text = t('bl.shareText').replace('{title}', post.title || '').replace('{url}', url)
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
@@ -1474,7 +1479,9 @@ export function PostDetailPage({ id }: { id: string }) {
       dateModified: (post as unknown as { updated_at?: string }).updated_at || post.created_at,
       author: { '@type': 'Person', name: post.author_name || 'Carsai LMS' },
       publisher: { '@type': 'Organization', name: 'Carsai Mozambique' },
-      mainEntityOfPage: `${window.location.origin}/n${encodeURIComponent(post.slug || post.id)}`,
+      // v2.160 (DU): /n<slug> era a rota antiga — o JSON-LD apontava para uma
+      // página que não existe; /post/<slug> + siteOrigin() como no share
+      mainEntityOfPage: `${siteOrigin()}/post/${encodeURIComponent(post.slug || post.id)}`,
     })
     document.head.appendChild(el)
     return () => { document.getElementById('carsai-jsonld-post')?.remove() }

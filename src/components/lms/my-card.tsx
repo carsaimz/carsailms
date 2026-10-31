@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { IdCard, Loader2, Printer, QrCode, Share2, Copy, Download } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { fmtDate } from '@/lib/client'
+import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): partilha/QR do perfil nunca localhost
 import { useApp } from '@/store/app'
 import { idcardDesignOf } from '@/lib/idcard-designs'
 import { badgeNumber, IdcardCard, downloadBadgePdfOne, memberRoleLabel, type BadgeInstitution, type BadgeMember, type CardCtx } from '@/components/lms/id-cards'
@@ -73,8 +74,8 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
   useEffect(() => {
     if (!open || !card) return
     let alive = true
-    const origin = window.location.origin
-    import('qrcode').then((m) => m.default.toDataURL(`${origin}/u/${encodeURIComponent(card.handle)}`, { margin: 1, width: 320 }))
+    // v2.160 (DU): siteOrigin — o QR da carteirinha na app apontava para localhost
+    import('qrcode').then((m) => m.default.toDataURL(`${siteOrigin()}/u/${encodeURIComponent(card.handle)}`, { margin: 1, width: 320 }))
       .then((u) => { if (alive) setQr(u) })
       .catch(() => { if (alive) setQr(null) })
     return () => { alive = false }
@@ -83,7 +84,8 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
   if (!card) return null
 
   const share = async () => {
-    const url = `${window.location.origin}/u/${encodeURIComponent(card.handle)}`
+    // v2.160 (DU): siteOrigin — na app o link partilhado era «https://localhost/u/…»
+    const url = `${siteOrigin()}/u/${encodeURIComponent(card.handle)}`
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({ title: 'Carsai LMS', text: t('mc.shareText').replace('{name}', card.m.full_name), url })

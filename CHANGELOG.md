@@ -9,6 +9,18 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.160.0] — 2026-10-31
+
+*Lote DU: shared links carry the real route and the real origin — `/post/<slug>` instead of the dead `/n<slug>`, and `siteOrigin()` instead of the WebView's localhost*
+
+### Fixed
+
+- **navigation: DU — the shared link is the REAL link.** The report: «se o link verdadeiro é /post/bem-vindo, o link partilhado fica /nbem-vindo e via app vira https://localhost/nbem-vindo». Two faults in one line. (1) The post share built `/n<slug>` — a stale route prefix that leads nowhere; the post's JSON-LD `mainEntityOfPage` pointed to the same dead address. Both now build `/post/<slug>`, the route that actually exists. (2) Every shared URL used `window.location.origin`, which inside the native WebView (Android Capacitor, Electron) is `localhost`, not production. The new `siteOrigin()` (in `app-shell.ts`) returns the production API base inside the app bundle, production on local dev, the current origin on the real site, and `NEXT_PUBLIC_SITE_URL` on the server — and every share/QR point now goes through it: post share + post JSON-LD, course share (`/c/<slug>`), certificate share, the QR inside «my certificates», the printable/print-page QRs and the PDF preview QRs (course and path), the web PDF generator (`cert-download`), the member card share + its QR (`/u/<handle>`), the certificate design preview, and the Discord interactions endpoint shown in admin settings. The OAuth web branch is untouched (the app has its own InAppBrowser flow).
+
+### Quality
+
+- **tests:** tsc 0; eslint clean on touched files (the single warning is the pre-existing OAuth `location.assign`, untouched); i18n untouched (no new strings); production build OK.
+
 ## [v2.159.0] — 2026-10-31
 
 *Lote DK–DT: automatic emails for 4 more specific actions · the END of duplicate notification emails · Discord grows — public announcements for learning paths and store materials, `/lms trilhas` + `/lms materiais`, weekly courses counter*

@@ -19,7 +19,7 @@
 'use client'
 
 import { api, fmtDate } from './client'
-import { apiUrl } from './app-shell'
+import { apiUrl, siteOrigin } from './app-shell'
 // v2.128.1: gerador carregado SOB DEMANDA — o import estático arrastava
 // pdf-core + qrcode (polyfill next/dist/compiled/buffer) para o bundle inicial
 // de quem só quer VER a lista de certificados.
@@ -126,7 +126,8 @@ export async function downloadCertPdfSmart(cert: CertDataForPdf, lang: DocLang |
     }
   }
   // web: geração local (data-URL) — como antes
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  // v2.160 (DU): siteOrigin — o QR do PDF gerado no site segue a produção
+  const origin = siteOrigin()
   const url = await buildCertPdfFromData(cert, origin, '', lang)
   await downloadAttachment(certificatePdfFilename(cert.serial), url)
   return { how: 'web', url }

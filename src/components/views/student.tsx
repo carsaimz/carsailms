@@ -27,7 +27,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
-import { apiUrl, authHeaders, isAndroidApp } from '@/lib/app-shell'
+import { apiUrl, authHeaders, isAndroidApp, siteOrigin } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
 import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline-pdf'
 // v2.144 (AZ): histórico escolar em PDF — descarga autenticada
@@ -2487,7 +2487,8 @@ export function CertificatesPage() {
   // telefone oferece WhatsApp); na Web, copia o link E abre o WhatsApp já com
   // o texto pronto (wa.me). Cancelamentos ficam silenciosos (como na carteirinha).
   const shareCert = async (c: Certificate & { course_title?: string }) => {
-    const url = `${window.location.origin}/verify/${encodeURIComponent(c.serial)}`
+    // v2.160 (DU): siteOrigin — na app era «https://localhost/verify/…»
+    const url = `${siteOrigin()}/verify/${encodeURIComponent(c.serial)}`
     const text = t('st.shareCertText').replace('{course}', c.course_title || '').replace('{url}', url)
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
@@ -2509,7 +2510,6 @@ export function CertificatesPage() {
   useEffect(() => {
     if (!certs?.length) return
     let alive = true
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
     ;(async () => {
       const QRCode = (await import('qrcode')).default
       const map: Record<string, string> = {}
@@ -2517,7 +2517,8 @@ export function CertificatesPage() {
         try {
           // v2.26: QR aponta para a página pública de verificação
           // v2.50 — S-5: deep-link limpo /verify/<serial> (funciona em qualquer leitor de QR)
-          map[c.serial] = await QRCode.toDataURL(`${origin}/verify/${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
+          // v2.160 (DU): siteOrigin — o QR gerado na app apontava para localhost
+          map[c.serial] = await QRCode.toDataURL(`${siteOrigin()}/verify/${encodeURIComponent(c.serial)}`, { margin: 1, width: 220 })
         } catch { /* ignore */ }
       }
       if (alive) setQrMap(map)
@@ -2612,8 +2613,8 @@ export function CertificatesPage() {
                     do perfil já preenchido (nome do curso + link público de verificação) */}
                 <Button variant="outline" size="sm" className="w-full"
                   onClick={() => {
-                    const base = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://carsailms.vercel.app')
-                    const qs = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', certName: c.course_title || 'Carsai LMS', certUrl: `${base}/verify/${c.serial}`, orgName: 'Carsai LMS', issueYear: String(new Date(c.issued_at).getFullYear()), issueMonth: String(new Date(c.issued_at).getMonth() + 1) })
+                    // v2.160 (DU): siteOrigin — o link de verificação no LinkedIn não pode ser localhost na app
+                    const qs = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', certName: c.course_title || 'Carsai LMS', certUrl: `${siteOrigin()}/verify/${c.serial}`, orgName: 'Carsai LMS', issueYear: String(new Date(c.issued_at).getFullYear()), issueMonth: String(new Date(c.issued_at).getMonth() + 1) })
                     window.open(`https://www.linkedin.com/profile/add?${qs.toString()}`, '_blank', 'noopener')
                   }} data-testid="student-cert-linkedin">
                   <Linkedin className="w-4 h-4 mr-2" /> {t('st.linkedinCert')}
@@ -2674,8 +2675,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
 
   useEffect(() => {
     if (!cert) return
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    import('qrcode').then((m) => m.default.toDataURL(`${origin}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
+    // v2.160 (DU): siteOrigin — o QR imprimível nunca pode codificar localhost
+    import('qrcode').then((m) => m.default.toDataURL(`${siteOrigin()}/verify/${encodeURIComponent(cert.serial)}`, { margin: 1, width: 320 }))
       .then((d) => setQr(d)).catch(() => { /* ignore */ })
   }, [cert])
 
@@ -2686,12 +2687,12 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
     let alive = true
     ;(async () => {
       try {
-        const origin = window.location.origin
+        // v2.160 (DU): siteOrigin — o QR da pré-visualização segue a produção
         const url = await buildCertPdfFromData({
           serial: cert.serial, issued_at: cert.issued_at, student: cert.student, course: cert.course,
           kind: 'course', category: cert.category ?? null, certificate_motif: cert.certificate_motif ?? null, workload: cert.workload ?? null, final_grade: cert.final_grade ?? null,
           instructor: cert.instructor ?? null, signatory: cert.signatory ?? null,
-        }, origin, '', docLang)
+        }, siteOrigin(), '', docLang)
         if (alive) setPdfUrl(url)
       } catch { /* sem preview — o cartão HTML continua */ }
     })()

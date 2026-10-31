@@ -9,6 +9,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.160.0] — 2026-10-31
+
+*Lote DU: os links partilhados levam a rota e a origem reais — `/post/<slug>` em vez do `/n<slug>` morto, e `siteOrigin()` em vez do localhost da WebView*
+
+### Fixed
+
+- **navegação: DU — o link partilhado é o link VERDADEIRO.** O relato: «se o link verdadeiro é /post/bem-vindo, o link partilhado fica /nbem-vindo e via app vira https://localhost/nbem-vindo». Duas falhas numa linha só. (1) A partilha de posts construía `/n<slug>` — um prefixo de rota antiga que não leva a lado nenhum; o `mainEntityOfPage` do JSON-LD do post apontava para o mesmo endereço morto. Ambos constroem agora `/post/<slug>`, a rota que realmente existe. (2) Todos os URLs partilhados usavam `window.location.origin`, que dentro da WebView nativa (Android Capacitor, Electron) é `localhost`, não a produção. O novo `siteOrigin()` (no `app-shell.ts`) devolve a base da API de produção dentro do bundle da app, produção em dev local, a origem actual no site real e `NEXT_PUBLIC_SITE_URL` no servidor — e todos os pontos de partilha/QR passam por ele: partilha de post + JSON-LD do post, partilha de curso (`/c/<slug>`), partilha de certificado, o QR dos «meus certificados», os QR das páginas imprimíveis e das pré-visualizações de PDF (curso e trilha), o gerador web de PDFs (`cert-download`), a partilha da carteirinha + o seu QR (`/u/<handle>`), a pré-visualização de desenhos de certificado e o endpoint de interacções do Discord mostrado nas definições de admin. O ramo OAuth da web fica intocado (a app tem o seu fluxo próprio de InAppBrowser).
+
+### Quality
+
+- **testes:** tsc 0; eslint limpo nos ficheiros tocados (o único aviso é o `location.assign` do OAuth pré-existente, intocado); i18n intocado (nenhuma cadeia nova); build de produção OK.
+
 ## [v2.159.0] — 2026-10-31
 
 *Lote DK–DT: e-mails automáticos para mais 4 acções específicas · o FIM dos e-mails de notificação duplicados · o Discord cresce — anúncios públicos de trilhas e materiais da loja, `/lms trilhas` + `/lms materiais`, contador semanal de cursos*

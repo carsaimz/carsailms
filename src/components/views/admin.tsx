@@ -28,7 +28,7 @@ import { useI18n } from '@/lib/i18n'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
-import { apiUrl, authHeaders } from '@/lib/app-shell' // v2.55: pré-visualização do digest
+import { apiUrl, authHeaders, siteOrigin } from '@/lib/app-shell' // v2.55: pré-visualização do digest; v2.160: siteOrigin
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, BADGE_ICONS, BadgeIcon, BADGE_SHAPES, badgeShapeStyle, type AvatarFrame } from '@/components/lms/shared'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
@@ -2995,7 +2995,9 @@ export function SettingsAdmin() {
   // v2.135: pontos da página onde <ExternalAdSlot placement="…"/> está montado
   const EXTERNAL_PLACEMENTS = ['home_top', 'home_bottom', 'courses_top', 'course_top', 'lesson_bottom', 'forum_top'] as const
   // v2.85: URL do endpoint de interacções do Discord (mostrado na secção do bot)
-  const siteUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
+  // v2.160 (DU): siteOrigin — na app a origem é localhost; o endpoint mostrado
+  // tem de ser o de produção (é esse que o bot consome)
+  const siteUrl = siteOrigin()
   // v2.35: push Web (VAPID) — gerar par de chaves sem terminal
   const [pushBusy, setPushBusy] = useState(false)
   const [pushStatus, setPushStatus] = useState('')

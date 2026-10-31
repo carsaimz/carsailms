@@ -71,7 +71,26 @@ export function isWebsite(): boolean {
   return true
 }
 
-/** v2.158 (DD): corre `fn` quando o browser está OCIOSO — o arranque pinta
+/** v2.160 (DU): origem PÚBLICA do site — para TODOS os links partilhados
+ *  (posts, cursos, certificados, carteirinha, QR codes). Relato: na app o link
+ *  partilhado ficava «https://localhost/...» porque window.location.origin na
+ *  WebView (Capacitor/Electron) NÃO é a origem de produção. Regras:
+ *  — app nativa (APP_BUNDLE): API_BASE (produção por omissão);
+ *  — dev local (localhost/127.0.0.1): produção — partilhar um link de dev não
+ *    serve a ninguém fora da máquina;
+ *  — site real: a origem actual (mantém preview deployments a funcionar).
+ *  O SSR devolve NEXT_PUBLIC_SITE_URL || produção, como o mailer/discord. */
+export function siteOrigin(): string {
+  if (APP_BUNDLE) return process.env.NEXT_PUBLIC_API_BASE || 'https://carsailms.vercel.app'
+  const fallback = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+  if (typeof window === 'undefined') return fallback
+  const o = window.location.origin
+  if (!/^https?:\/\//i.test(o)) return fallback // file:// (Electron velho) etc.
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o)) return fallback
+  return o
+}
+
+/** v2.160 (DU): corre `fn` quando o browser está OCIOSO — o arranque pinta
  *  primeiro, o trabalho não-crítico (push nativo, cosméticos) vem depois.
  *  requestIdleCallback quando existe; fallback setTimeout 1.5 s. */
 export function whenIdle(fn: () => void, timeoutMs = 3000): void {
