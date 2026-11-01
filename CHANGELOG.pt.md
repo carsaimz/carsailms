@@ -9,6 +9,32 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.161.0] — 2026-11-02
+
+*Lote DV–DZ: aulas ao vivo independentes · push sempre activo · notificações importantes (e-mail + Discord) · passe de design/responsividade · resgate de links antigos*
+
+### Added
+
+- **email: DY — agendar aula ao vivo passa a enviar e-mail a todos os inscritos.** O e-mail brandido sai no idioma de cada aluno (curso, título da aula, data e hora, chamada para a página Ao vivo) quando o formador cria uma aula live com data futura ou muda a data — re-gravações com a mesma data nunca re-enviam. Respeita o «E-mail de notificações», fica silencioso sem SMTP, tecto de 300 destinatários por live.
+- **discord: DY — a comunidade também fica a saber das aulas ao vivo.** Uma live agendada num curso publicado publica «Aula ao vivo agendada» com o curso, a data (UTC) e o link; novo interruptor «Lives agendadas» em Definições → Discord (LIGADO por omissão em instalações novas). Mesma guarda de transição do e-mail: só datas novas anunciam.
+- **email: DY — os certificados de TRILHA ganharam o seu e-mail brandido.** Os de curso avisam o estudante desde o início; o de trilha (com taxa, emitido na página da trilha) passa a enviar o mesmo tipo de e-mail com o título da trilha e o código de verificação.
+- **ui: DX — alvos tácteis de 44px em ecrãs de toque.** Em dispositivos `pointer: coarse` (telefones/tablets) botões, campos, selectores e textareas ganham a altura mínima padrão de alvo táctil; o desktop fica pixel-idêntico. Interruptores ganham uma área de acerto invisível maior.
+- **ui: DX — o catálogo de cursos entra com animação.** Os cartões do catálogo usam agora o mesmo reveal com IntersectionObserver e stagger pequeno da home; o lote do «carregar mais» anima ao chegar.
+
+### Changed
+
+- **android: DW — as notificações push ficam SEMPRE ACTIVAS.** Regra do dono: o push não precisa de permissão do utilizador — é habilitado por omissão e não pode ser desligado. O fan-out no servidor (`sendPushAll`) deixa de ler a preferência `push_off`: todos os dispositivos registados recebem push (eventos multicanal, digests semanais, lembretes do calendário, envios do admin, anúncios de versão). A linha das Definições virou um selo fixo «Sempre activas» (a preferência de e-mail mantém o interruptor) e o cartão de push do perfil subscreve o dispositivo automaticamente — sem botões de activar/desactivar; se o navegador bloquear notificações, diz-o com honestidade. O aviso único de permissão do navegador (só na web) é do sistema, não da plataforma.
+- **classroom: DV — as aulas ao vivo saem da lista de aulas.** O currículo, a progressão sequencial, anterior/próxima, o drip, o progresso por módulo e os portões de testes contam SÓ aulas normais; as lives passam a ser acessadas de forma independente. O lateral ganha um atalho «Ao vivo» empilhado com o nº de lives agendadas, que leva à página Ao vivo (contagem decrescente, Google Calendar, sala Jitsi). A live continua a abrir directamente quando navegada da página Ao vivo — a guarda de desbloqueio deixa de a expulsar para a primeira aula aberta.
+
+### Fixed
+
+- **api/backend: DV — os 100% de progresso eram inatingíveis em cursos com aulas ao vivo.** O recálculo de progresso no servidor contava lives no total enquanto o classroom (certo) nunca exige concluí-las; agora o total exclui `lesson_type = 'live'`, e o portão do teste final, os e-mails de conclusão e o pedido de certificado funcionam como esperado.
+- **navegação: DZ — os links antigos `/n<slug>` são resgatados.** Links partilhados entre a v2.157 e a v2.160 traziam o prefixo morto `/n<slug>` e caíam no 404; a página de não-encontrado passa a redireccionar essa forma exacta para o post certo (`/nbem-vindo` → `/post/bem-vindo`). Todos os links já espalhados no mundo começam a funcionar.
+
+### Quality
+
+- **testes:** `test-mail-basic` cresceu para **1.289 verificações** (os 2 eventos novos ×8 idiomas: paridade de chaves, campos não vazios, consistência de placeholders); auditoria i18n 0 em falta (5 chaves novas ×8); tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); deep-links 23/23; suites de PDF de cert + factura + crachás verdes; build de produção OK.
+
 ## [v2.160.0] — 2026-10-31
 
 *Lote DU: os links partilhados levam a rota e a origem reais — `/post/<slug>` em vez do `/n<slug>` morto, e `siteOrigin()` em vez do localhost da WebView*

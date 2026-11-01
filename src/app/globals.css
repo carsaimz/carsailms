@@ -1231,3 +1231,19 @@ html.lite .animate-spin {
   animation-duration: 1s !important;
   animation-iteration-count: infinite !important;
 }
+
+/* ─── v2.161 (DW): ALVOS DE TOQUE ≥ 44px em ecrãs de toque ─────────────────
+   Directiva do dono («melhore design, responsividade e botões»). No telemóvel
+   (Android/iOS, pointer: coarse) botões, campos e selectores passam a ter
+   altura mínima de 2.75rem (44px — guideline Android/iOS de alvo táctil);
+   no desktop NADA muda (o rato não precisa). Switches só ganham área de
+   acerto via um pseudo-elemento transparente maior. Sem risco de layout:
+   só define ALTURA MÍNIMA, nunca largura nem posição. */
+@media (pointer: coarse) {
+  [data-slot="button"] { min-height: 2.75rem; }
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="textarea"] { min-height: 2.75rem; }
+  [data-slot="switch"] { position: relative; }
+  [data-slot="switch"]::after { content: ""; position: absolute; inset: -10px; }
+}

@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { Badge } from '@/components/ui/badge' // v2.161 (DW): badge «activas» no push sempre-on
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -68,25 +69,23 @@ export function SettingsPage({ area }: { area: string }) {
   const [customize, setCustomize] = useState(false)
 
   // ── v2.136 (AE — roadmap): preferências de NOTIFICAÇÃO do utilizador ──
-  // email_off/push_off vivem em profiles.preferences e são respeitados no
-  // SERVIDOR (mailer fan-out, sendPushAll, digests e cron de inatividade).
-  // O sino in-app continua SEMPRE — só os canais externos são opcionais.
+  // email_off vive em profiles.preferences e é respeitado no SERVIDOR (mailer
+  // fan-out, digests e cron de inatividade). O sino in-app continua SEMPRE.
+  // v2.161 (DW): o PUSH passou a ser SEMPRE ACTIVO — habilitado por omissão e
+  // sem interruptor (não pode ser desligado); a linha abaixo só informa.
   const [emailOff, setEmailOff] = useState<boolean>(Boolean((profile?.preferences as Record<string, unknown> | undefined)?.email_off))
-  const [pushOff, setPushOff] = useState<boolean>(Boolean((profile?.preferences as Record<string, unknown> | undefined)?.push_off))
   const [notifBusy, setNotifBusy] = useState(false)
-  const saveNotifPref = async (key: 'email_off' | 'push_off', value: boolean) => {
+  const saveNotifPref = async (key: 'email_off', value: boolean) => {
     if (!profile?.id || notifBusy) return
     setNotifBusy(true)
     // optimista — reverte se a gravação falhar
-    if (key === 'email_off') setEmailOff(value)
-    else setPushOff(value)
+    setEmailOff(value)
     try {
       const prefs = { ...((profile.preferences && typeof profile.preferences === 'object') ? profile.preferences as Record<string, unknown> : {}), [key]: value }
       await api.data({ op: 'update', table: 'profiles', filters: [{ op: 'eq', col: 'id', val: profile.id }], payload: { preferences: prefs } })
       toast.success(t('c.saved'))
     } catch {
-      if (key === 'email_off') setEmailOff(!value)
-      else setPushOff(!value)
+      setEmailOff(!value)
       toast.error(t('c.error'))
     } finally {
       setNotifBusy(false)
@@ -290,9 +289,10 @@ export function SettingsPage({ area }: { area: string }) {
           <div className="flex items-center justify-between gap-3 rounded-xl border p-3" data-testid="settings-notif-push">
             <div className="min-w-0">
               <p className="text-sm font-medium">{t('st.notifPush')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{t('st.notifPushHint')}</p>
+              {/* v2.161 (DW): push sempre activo — informar, sem interruptor */}
+              <p className="text-xs text-muted-foreground mt-0.5">{t('st.notifPushAlways')}</p>
             </div>
-            <Switch checked={!pushOff} disabled={notifBusy} onCheckedChange={(v) => void saveNotifPref('push_off', !v)} aria-label={t('st.notifPush')} />
+            <Badge className="bg-emerald-600 text-white border-0 shrink-0" data-testid="settings-push-on">{t('push.on')}</Badge>
           </div>
         </CardContent>
       </Card>

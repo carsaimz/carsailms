@@ -768,9 +768,14 @@ export function CoursesPage() {
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
             {/* v2.60: anúncio in-feed após cada 9 cursos (linha inteira da grelha) */}
+            {/* v2.161 (DX): entrada animada com stagger (o mesmo Reveal da home) —
+                os cartões SURGEM suaves ao entrar no ecrã; o «carregar mais»
+                anima os cartões novos que chegam */}
             {shown.map((c, i) => (
               <React.Fragment key={c.id}>
-                <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+                <Reveal dir="up" delay={(i % 9) * 60} className="h-full [&>*]:h-full">
+                  <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+                </Reveal>
                 {(i + 1) % 9 === 0 && i + 1 < shown.length && (
                   <div className="col-span-full sm:col-span-2 lg:col-span-3">
                     <AdSlot placement="courses_between" testid="ad-courses-between" category={activeCatName} />

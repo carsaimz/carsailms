@@ -9,6 +9,32 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.161.0] — 2026-11-02
+
+*Lote DV–DZ: live classes independent · push always on · important notifications (email + Discord) · design/responsiveness pass · legacy link rescue*
+
+### Added
+
+- **email: DY — scheduling a live class now emails every enrolled student.** The branded email goes out in each student's language (course, lesson title, date and time, CTA to the Live page) when the instructor creates a live lesson with a future date or changes its date — re-saves with the same date never re-send. Respects the «email off» preference, stays silent without SMTP, capped at 300 recipients per live.
+- **discord: DY — the community hears about live classes too.** A scheduled live on a published course posts «Aula ao vivo agendada» with the course, the date (UTC) and the course link; new toggle «Lives agendadas» in Settings → Discord (on by default for new installs). Same transition guard as email: only new dates announce.
+- **email: DY — path certificates gained their branded email.** Course certificates have emailed the student since the beginning; the PATH certificate (fee-based, issued from the path page) now sends the same kind of email with the path title and the verification code.
+- **ui: DX — 44px touch targets on touch screens.** On `pointer: coarse` devices (phones/tablets) buttons, inputs, selects and textareas get the platform-standard minimum touch height; desktop is pixel-identical. Switches gain a larger invisible hit area.
+- **ui: DX — the course catalogue enters with animation.** Catalogue cards now use the same IntersectionObserver reveal with a small stagger as the home page; the «load more» batch animates in when it arrives.
+
+### Changed
+
+- **android: DW — push notifications are ALWAYS ON.** The owner's rule: push doesn't need user permission — it is enabled by default and cannot be disabled. The server fan-out (`sendPushAll`) no longer reads the old `push_off` preference: every registered device receives push (multichannel events, weekly digests, calendar reminders, admin sends, release announcements). The Settings row became a static «Always on» badge (the email preference keeps its switch), and the profile push card auto-subscribes the device — no enable/disable buttons anymore; if the browser blocks notifications it says so honestly. The browser's one-time permission prompt (web only) is the OS's, not the platform's.
+- **classroom: DV — live classes leave the lessons list.** The curriculum, sequential progression, prev/next, drip scheduling, module progress and the quiz gates now count ONLY normal lessons; live lessons are accessed independently. The sidebar gains a stacked «Ao vivo» shortcut with the number of scheduled lives, leading to the Live page (countdown, Google Calendar, Jitsi room). A live lesson still opens directly when navigated from the Live page — the unlock guard no longer bounces it to the first open lesson.
+
+### Fixed
+
+- **api/backend: DV — 100% progress was unreachable in courses with live lessons.** The server-side enrollment recalculation counted live lessons in the total while the classroom (correctly) never requires completing them; now the total excludes `lesson_type = 'live'`, so the final test gate, the completion emails and the certificate request work as expected.
+- **navigation: DZ — legacy `/n<slug>` shared links are rescued.** Links shared between v2.157 and v2.160 carried the dead `/n<slug>` prefix and landed on the 404; the not-found page now redirects that exact shape to the real post (`/nbem-vindo` → `/post/bem-vindo`). Every link already in the wild starts working.
+
+### Quality
+
+- **tests:** `test-mail-basic` grew to **1,289 checks** (the 2 new email events ×8 languages: key parity, non-empty fields, placeholder consistency); i18n audit 0 missing (5 new keys ×8); tsc 0; eslint clean on touched files (1 pre-existing warning); deep-links 23/23; cert + invoice + idcard PDF suites green; production build OK.
+
 ## [v2.160.0] — 2026-10-31
 
 *Lote DU: shared links carry the real route and the real origin — `/post/<slug>` instead of the dead `/n<slug>`, and `siteOrigin()` instead of the WebView's localhost*

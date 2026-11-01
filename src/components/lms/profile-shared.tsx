@@ -340,87 +340,58 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 }
 
 /** v2.35: cartão de notificações push (Web Push/VAPID) — visível em todas as áreas.
- *  Registra o service worker (/sw.js), subscreve e envia a subscrição ao servidor. */
+ *  Registra o service worker (/sw.js), subscreve e envia a subscrição ao servidor.
+ *  v2.161 (DW): SEM botão e SEM desligar — o push é habilitado POR OMISSÃO:
+ *  o cartão subscreve o dispositivo automaticamente (o navegador pode mostrar o
+ *  seu aviso de permissão uma única vez — é do sistema, não da plataforma) e
+ *  nunca oferece «desactivar». Bloqueado pelo navegador → estado honesto. */
 export function PushCard() {
   const { t } = useI18n()
   const { settings } = useApp()
-  const [state, setState] = useState<'checking' | 'unsupported' | 'off' | 'on' | 'busy'>('checking')
+  const [state, setState] = useState<'checking' | 'unsupported' | 'off' | 'on' | 'blocked'>('checking')
   const [vapidMissing, setVapidMissing] = useState(false)
 
   useEffect(() => {
-    const check = async () => {
+    let alive = true
+    const run = async () => {
       try {
         if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-          setState('unsupported'); return
+          if (alive) setState('unsupported'); return
         }
-        const reg = await navigator.serviceWorker.getRegistration('/sw.js')
-        const sub = reg ? await reg.pushManager.getSubscription() : null
-        setState(sub ? 'on' : 'off')
-      } catch { setState('off') }
+        const pub = String(settings.push_vapid_public || '')
+        if (!pub) { setVapidMissing(true); if (alive) setState('off'); return }
+        const reg = await navigator.serviceWorker.register('/sw.js')
+        await navigator.serviceWorker.ready
+        const existing = await reg.pushManager.getSubscription()
+        if (existing) { if (alive) setState('on'); return }
+        if (typeof Notification !== 'undefined' && Notification.permission === 'denied') { if (alive) setState('blocked'); return }
+        const perm = typeof Notification !== 'undefined' ? await Notification.requestPermission() : 'granted'
+        if (perm !== 'granted') { if (alive) setState('blocked'); return }
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(pub) })
+        const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
+        const platform = /android/i.test(navigator.userAgent) ? 'android' : 'web'
+        await api.notifications('register_push', { endpoint: j.endpoint, keys: j.keys, platform })
+        if (alive) setState('on')
+      } catch { if (alive) setState('blocked') }
     }
-    void check()
-  }, [])
+    void run()
+    return () => { alive = false }
+  }, [settings.push_vapid_public])
 
-  const enable = async () => {
-    setState('busy')
-    try {
-      const perm = await Notification.requestPermission()
-      if (perm !== 'granted') { setState('off'); toast.error(t('push.denied')); return }
-      const pub = String(settings.push_vapid_public || '')
-      if (!pub) { setVapidMissing(true); setState('off'); toast.error(t('push.needVapid')); return }
-      const reg = await navigator.serviceWorker.register('/sw.js')
-      await navigator.serviceWorker.ready
-      let sub = await reg.pushManager.getSubscription()
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(pub) })
-      }
-      const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
-      const platform = /android/i.test(navigator.userAgent) ? 'android' : 'web'
-      await api.notifications('register_push', { endpoint: j.endpoint, keys: j.keys, platform })
-      setState('on')
-      toast.success(t('push.enabled'))
-    } catch (e) {
-      setState('off')
-      toast.error(e instanceof Error ? e.message : t('c.error'))
-    }
-  }
-
-  const disable = async () => {
-    setState('busy')
-    try {
-      const reg = await navigator.serviceWorker.getRegistration('/sw.js')
-      const sub = reg ? await reg.pushManager.getSubscription() : null
-      if (sub) await sub.unsubscribe()
-      setState('off')
-      toast.success(t('push.disabled'))
-    } catch { setState('off') }
-  }
-
-  const isBusy = state === 'busy'
   return (
     <Card className="py-0" data-testid="profile-push"><CardContent className="p-6 space-y-3">
       <h2 className="font-semibold flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> {t('push.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('push.hint')}</p>
+      <p className="text-sm text-muted-foreground">{t('push.auto')}</p>
       {state === 'checking' ? (
         <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t('c.loading')}</p>
       ) : state === 'unsupported' ? (
         <p className="text-sm text-muted-foreground flex items-center gap-2"><BellOff className="w-4 h-4" /> {t('push.unsupported')}</p>
+      ) : state === 'blocked' ? (
+        <p className="text-sm text-muted-foreground flex items-center gap-2"><BellOff className="w-4 h-4" /> {t('push.blocked')}</p>
+      ) : state === 'on' ? (
+        <Badge className="bg-emerald-600 text-white border-0" data-testid="push-on">{t('push.on')}</Badge>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          {state === 'on' ? (
-            <>
-              <Badge className="bg-emerald-600 text-white border-0">{t('push.on')}</Badge>
-              <Button variant="outline" size="sm" onClick={() => void disable()} disabled={isBusy}>{t('push.disable')}</Button>
-            </>
-          ) : (
-            <>
-              <Button size="sm" onClick={() => void enable()} disabled={isBusy} data-testid="push-enable">
-                {isBusy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Bell className="w-4 h-4 mr-2" />} {t('push.enable')}
-              </Button>
-              {vapidMissing && <p className="text-xs text-muted-foreground">{t('push.needVapidHint')}</p>}
-            </>
-          )}
-        </div>
+        vapidMissing && <p className="text-xs text-muted-foreground">{t('push.needVapidHint')}</p>
       )}
     </CardContent></Card>
   )

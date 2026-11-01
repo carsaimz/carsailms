@@ -886,8 +886,56 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
         await sendMb(cfg!, site, base, c, 'course_done', { subject: escapeHtml(course) }, 'student/certificates')
         break
       }
+
+      // v2.161 (DY): AULA AO VIVO AGENDADA → e-mail para TODOS os inscritos do
+      // curso, no idioma de cada um. Dispara no INSERT de uma aula live com data
+      // futura e no UPDATE que MUDA a data (re-agendamento); re-gravações com a
+      // mesma data nunca re-enviam. Respeita o «E-mail de notificações» via
+      // getNotifContact; silencioso sem SMTP; tecto de 300 destinatários.
+      case 'lessons:insert':
+      case 'lessons:update': {
+        const lType = String(row.lesson_type || '')
+        if (lType !== 'live') break
+        const schedStr = String(row.scheduled_at || '')
+        const schedMs = schedStr ? new Date(schedStr).getTime() : 0
+        if (!schedMs || schedMs <= Date.now()) break
+        if (op === 'update' && String(prev?.scheduled_at || '') === schedStr) break
+        const courseIdL = String(row.course_id || '')
+        const { data: coL } = await client.from('courses').select('title, status').eq('id', courseIdL).maybeSingle()
+        const courseL = coL as Record<string, unknown> | null
+        if (!courseL || String(courseL.status || '') !== 'published') break
+        const whenL = fmtDateTimeMail(schedStr)
+        const enrs = await client.from('enrollments').select('student_id').eq('course_id', courseIdL).limit(1000)
+        const ids = [...new Set((((enrs.data || []) as { student_id: string }[]).map((x) => String(x.student_id))))]
+        for (const sid of ids.slice(0, 300)) {
+          const c = await getNotifContact(client, sid).catch(() => null)
+          if (!c) continue
+          await sendMb(cfg!, site, base, c, 'live_soon', { subject: escapeHtml(String(courseL.title || '—')), title: escapeHtml(String(row.title || '—')), when: whenL }, 'student/live')
+        }
+        break
+      }
+
+      // v2.161 (DY): CERTIFICADO DE TRILHA emitido → e-mail brandido ao
+      // estudante (o de CURSO já existia desde a v2.7); mesmo tratamento
+      case 'path_certificates:insert': {
+        const c = await getNotifContact(client, String(row.user_id || ''))
+        if (!c) break
+        const { data: pl } = await client.from('learning_paths').select('title').eq('id', String(row.path_id || '')).maybeSingle()
+        const pathTitle = String((pl as Record<string, unknown> | null)?.title || '—')
+        await sendMb(cfg!, site, base, c, 'path_cert', { subject: escapeHtml(pathTitle), code: escapeHtml(String(row.serial || '—')) }, 'student/certificates')
+        break
+      }
     }
   } catch { /* e-mails nunca devem quebrar a operação principal */ }
+}
+
+/** v2.161 (DY): data/hora legível dos e-mails (dd/mm/aaaa às HH:mm, sempre no
+ *  formato LTR neutro — os relógios não se traduzem bem por template). */
+function fmtDateTimeMail(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return String(iso)
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
 
 // ── v2.86: tecto de e-mails de mensagens (1 por conversa/destinatário por janela) ──

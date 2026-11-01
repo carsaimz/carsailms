@@ -32,6 +32,9 @@ export type MbKey =
   | 'qa_new'                   // dúvida nova ({name} = aluno; {subject} = curso)
   | 'as_graded'                // trabalho avaliado ({subject} = trabalho; {grade} = nota)
   | 'inst_req'                 // pedido de adesão ({name} = candidato; {subject} = instituição)
+  // v2.161 (Lote DY): aula ao vivo agendada (para os inscritos) + certificado de trilha
+  | 'live_soon'                // {subject} = curso; {title} = aula; {when} = data/hora
+  | 'path_cert'                // {subject} = trilha; {code} = serial
 
 export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
   pt: {
@@ -59,6 +62,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'Nova dúvida de um aluno — {site}', t: 'Nova dúvida numa aula', b: '{name} fez uma pergunta no curso «{subject}». Responde na aula para o estudante continuar a aprender.', c: 'Responder à dúvida →' },
     as_graded: { s: 'Trabalho avaliado — {site}', t: 'O teu trabalho foi avaliado 📝', b: 'O trabalho «{subject}» foi avaliado — nota: {grade}. Abre a página de trabalhos para veres a ficha completa e o feedback do formador.', c: 'Ver o meu trabalho →' },
     inst_req: { s: 'Novo pedido de adesão — {site}', t: 'Pedido de adesão à instituição', b: '{name} pediu para entrar na instituição «{subject}». Aprova ou recusa o pedido na gestão de membros.', c: 'Gerir membros →' },
+    live_soon: { s: 'Aula ao vivo agendada — {site}', t: 'Aula ao vivo marcada 🔴', b: 'O curso «{subject}» tem uma aula ao vivo: «{title}», a {when}. Entra na página Ao vivo na hora — o countdown e a sala esperam por ti.', c: 'Abrir a página Ao vivo →' },
+    path_cert: { s: 'Certificado de trilha emitido — {site}', t: 'O teu certificado de trilha está pronto 🎓', b: 'Concluíste a trilha «{subject}» — o certificado foi emitido com o código {code}. Verifica-o publicamente ou descarrega o PDF.', c: 'Ver os meus certificados →' },
   },
   en: {
     qa_answered: { s: 'Question answered — {site}', t: 'Your question was answered', b: 'The instructor replied to your question "{subject}". Open the lesson to read the full answer.', c: 'See the answer →' },
@@ -85,6 +90,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'New student question — {site}', t: 'New question in a lesson', b: '{name} asked a question in the course "{subject}". Answer in the lesson so the student can keep learning.', c: 'Answer the question →' },
     as_graded: { s: 'Assignment graded — {site}', t: 'Your assignment was graded 📝', b: 'The assignment "{subject}" was graded — result: {grade}. Open the assignments page for the full sheet and your instructor\'s feedback.', c: 'View my assignment →' },
     inst_req: { s: 'New membership request — {site}', t: 'Institution membership request', b: '{name} asked to join the institution "{subject}". Approve or decline the request in the members manager.', c: 'Manage members →' },
+    live_soon: { s: 'Live class scheduled — {site}', t: 'A live class is on the calendar 🔴', b: 'The course "{subject}" has a live class: "{title}", at {when}. Open the Live page at that time — the countdown and the room are waiting for you.', c: 'Open the Live page →' },
+    path_cert: { s: 'Learning path certificate issued — {site}', t: 'Your path certificate is ready 🎓', b: 'You completed the path "{subject}" — the certificate was issued with code {code}. Verify it publicly or download the PDF.', c: 'View my certificates →' },
   },
   es: {
     qa_answered: { s: 'Duda respondida — {site}', t: 'Tu duda fue respondida', b: 'El formador respondió a tu pregunta «{subject}». Abre la lección para ver la respuesta completa.', c: 'Ver la respuesta →' },
@@ -111,6 +118,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'Nueva duda de un estudiante — {site}', t: 'Nueva duda en una lección', b: '{name} hizo una pregunta en el curso «{subject}». Responde en la lección para que el estudiante siga aprendiendo.', c: 'Responder la duda →' },
     as_graded: { s: 'Trabajo evaluado — {site}', t: 'Tu trabajo fue evaluado 📝', b: 'El trabajo «{subject}» fue evaluado — nota: {grade}. Abre la página de trabajos para ver la ficha completa y el comentario del formador.', c: 'Ver mi trabajo →' },
     inst_req: { s: 'Nueva solicitud de adhesión — {site}', t: 'Solicitud de adhesión a la institución', b: '{name} pidió entrar en la institución «{subject}». Aprueba o rechaza la solicitud en la gestión de miembros.', c: 'Gestionar miembros →' },
+    live_soon: { s: 'Clase en vivo programada — {site}', t: 'Hay una clase en vivo en el calendario 🔴', b: 'El curso «{subject}» tiene una clase en vivo: «{title}», a las {when}. Entra en la página En vivo a esa hora — la cuenta atrás y la sala te esperan.', c: 'Abrir la página En vivo →' },
+    path_cert: { s: 'Certificado de ruta emitido — {site}', t: 'Tu certificado de ruta está listo 🎓', b: 'Completaste la ruta «{subject}» — el certificado fue emitido con el código {code}. Verifícalo públicamente o descarga el PDF.', c: 'Ver mis certificados →' },
   },
   fr: {
     qa_answered: { s: 'Question répondue — {site}', t: 'Votre question a reçu une réponse', b: 'Le formateur a répondu à votre question « {subject} ». Ouvrez la leçon pour lire la réponse complète.', c: 'Voir la réponse →' },
@@ -137,6 +146,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'Nouvelle question d\'un étudiant — {site}', t: 'Nouvelle question dans une leçon', b: '{name} a posé une question dans le cours « {subject} ». Répondez dans la leçon pour que l\'étudiant continue d\'apprendre.', c: 'Répondre à la question →' },
     as_graded: { s: 'Devoir évalué — {site}', t: 'Votre devoir a été évalué 📝', b: 'Le devoir « {subject} » a été évalué — note : {grade}. Ouvrez la page des devoirs pour voir la fiche complète et les commentaires du formateur.', c: 'Voir mon devoir →' },
     inst_req: { s: 'Nouvelle demande d\'adhésion — {site}', t: 'Demande d\'adhésion à l\'institution', b: '{name} a demandé à rejoindre l\'institution « {subject} ». Approuvez ou refusez la demande dans la gestion des membres.', c: 'Gérer les membres →' },
+    live_soon: { s: 'Classe en direct programmée — {site}', t: 'Une classe en direct est prévue 🔴', b: 'Le cours « {subject} » a une classe en direct : « {title} », à {when}. Ouvrez la page En direct à ce moment — le compte à rebours et la salle vous attendent.', c: 'Ouvrir la page En direct →' },
+    path_cert: { s: 'Certificat de parcours émis — {site}', t: 'Votre certificat de parcours est prêt 🎓', b: 'Vous avez terminé le parcours « {subject} » — le certificat a été émis avec le code {code}. Vérifiez-le publiquement ou téléchargez le PDF.', c: 'Voir mes certificats →' },
   },
   de: {
     qa_answered: { s: 'Frage beantwortet — {site}', t: 'Deine Frage wurde beantwortet', b: 'Der Trainer hat deine Frage „{subject}“ beantwortet. Öffne die Lektion für die vollständige Antwort.', c: 'Antwort ansehen →' },
@@ -163,6 +174,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'Neue Frage eines Studierenden — {site}', t: 'Neue Frage in einer Lektion', b: '{name} hat im Kurs „{subject}“ eine Frage gestellt. Antworte in der Lektion, damit der Studierende weiterlernen kann.', c: 'Frage beantworten →' },
     as_graded: { s: 'Aufgabe bewertet — {site}', t: 'Deine Aufgabe wurde bewertet 📝', b: 'Die Aufgabe „{subject}“ wurde bewertet — Note: {grade}. Öffne die Aufgabenseite für das vollständige Blatt und das Feedback des Trainers.', c: 'Meine Aufgabe ansehen →' },
     inst_req: { s: 'Neuer Beitrittsantrag — {site}', t: 'Beitrittsantrag zur Institution', b: '{name} möchte der Institution „{subject}“ beitreten. Genehmige oder lehne den Antrag in der Mitgliederverwaltung ab.', c: 'Mitglieder verwalten →' },
+    live_soon: { s: 'Live-Unterricht geplant — {site}', t: 'Ein Live-Unterricht steht im Kalender 🔴', b: 'Der Kurs „{subject}“ hat einen Live-Unterricht: „{title}“, um {when}. Öffne zur Zeitpunkt die Live-Seite — Countdown und Raum warten auf dich.', c: 'Live-Seite öffnen →' },
+    path_cert: { s: 'Lernpfad-Zertifikat ausgestellt — {site}', t: 'Dein Lernpfad-Zertifikat ist fertig 🎓', b: 'Du hast den Lernpfad „{subject}“ abgeschlossen — das Zertifikat wurde mit dem Code {code} ausgestellt. Öffentlich prüfen oder das PDF herunterladen.', c: 'Meine Zertifikate ansehen →' },
   },
   ar: {
     qa_answered: { s: 'تم الرد على سؤالك — {site}', t: 'تم الرد على سؤالك', b: 'أجاب المدرّب عن سؤالك «{subject}». افتح الدرس لقراءة الإجابة كاملة.', c: 'عرض الإجابة ←' },
@@ -189,6 +202,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'سؤال جديد من طالب — {site}', t: 'سؤال جديد في درس', b: 'طرح {name} سؤالاً في دورة «{subject}». أجب في الدرس ليتمكن الطالب من مواصلة التعلم.', c: 'الرد على السؤال ←' },
     as_graded: { s: 'تم تقييم الواجب — {site}', t: 'تم تقييم واجبك 📝', b: 'تم تقييم الواجب «{subject}» — الدرجة: {grade}. افتح صفحة الواجبات لعرض الورقة الكاملة وملاحظات المدرّب.', c: 'عرض واجبي ←' },
     inst_req: { s: 'طلب انضمام جديد — {site}', t: 'طلب انضمام إلى المؤسسة', b: 'طلب {name} الانضمام إلى مؤسسة «{subject}». وافق على الطلب أو ارفضه من إدارة الأعضاء.', c: 'إدارة الأعضاء ←' },
+    live_soon: { s: 'تم تحديد موعد درس مباشر — {site}', t: 'درس مباشر على الجدول 🔴', b: 'لدورة «{subject}» درس مباشر: «{title}» في {when}. افتح صفحة المباشر في ذلك الوقت — العد التنازلي والغرفة بانتظارك.', c: 'افتح صفحة المباشر ←' },
+    path_cert: { s: 'تم إصدار شهادة المسار — {site}', t: 'شهادة مسارك جاهزة 🎓', b: 'أكملت المسار «{subject}» — أُصدرت الشهادة بالرمز {code}. تحقق منها علنياً أو نزّل ملف PDF.', c: 'شهاداتي ←' },
   },
   sw: {
     qa_answered: { s: 'Swali limejibiwa — {site}', t: 'Swali lako limeshuliwa', b: 'Mwalimu amejibu swali lako «{subject}». Fungua somo usome jibu kamili.', c: 'Ona jibu →' },
@@ -215,6 +230,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: 'Swali jipya la mwanafunzi — {site}', t: 'Swali jipya kwenye somo', b: '{name} aliuliza swali kwenye kozi ya «{subject}». Jibu kwenye somo ili mwanafunzi aendelee kujifunza.', c: 'Jibu swali →' },
     as_graded: { s: 'Kazi imepatiwa alama — {site}', t: 'Kazi yako imepatiwa alama 📝', b: 'Kazi ya «{subject}» imepatiwa alama — alama: {grade}. Fungua ukurasa wa kazi kuona jedwali kamili na maoni ya mwalimu.', c: 'Ona kazi yangu →' },
     inst_req: { s: 'Ombi jipya la uanachama — {site}', t: 'Ombi la kujiunga na taasisi', b: '{name} aliomba kujiunga na taasisi ya «{subject}». Idhini au kataa ombi kwenye usimamizi wa wanachama.', c: 'Simamia wanachama →' },
+    live_soon: { s: 'Darasa la moja kwa moja limewekwa — {site}', t: 'Darasa la moja kwa moja kwenye kalenda 🔴', b: 'Kozi ya «{subject}» ina darasa la moja kwa moja: «{title}», saa {when}. Fungua ukurasa wa Moja kwa moja wakati huo — kaunta na chumba vinakusubiri.', c: 'Fungua ukurasa wa Moja kwa moja →' },
+    path_cert: { s: 'Cheti cha njia kimetolewa — {site}', t: 'Cheti chako cha njia kiko tayari 🎓', b: 'Ulikamilisha njia ya «{subject}» — cheti kilitolewa kwa kode {code}. Thibitisha hadharani au pakua PDF.', c: 'Vyeti vyangu →' },
   },
   zh: {
     qa_answered: { s: '问题已回复 — {site}', t: '您的问题已得到回复', b: '讲师已回复您的提问「{subject}」。打开课程查看完整回答。', c: '查看回答 →' },
@@ -241,6 +258,8 @@ export const MB: Record<MailLang, Record<MbKey, MbEntry>> = {
     qa_new: { s: '学生的新提问 — {site}', t: '课程中有新提问', b: '{name} 在课程「{subject}」中提出了问题。请在课程中回复，让学生继续学习。', c: '回复提问 →' },
     as_graded: { s: '作业已评分 — {site}', t: '您的作业已评分 📝', b: '作业「{subject}」已评分 — 成绩：{grade}。打开作业页面查看完整评分表和讲师反馈。', c: '查看我的作业 →' },
     inst_req: { s: '新的加入申请 — {site}', t: '机构加入申请', b: '{name} 申请加入机构「{subject}」。请在成员管理中批准或拒绝该申请。', c: '管理成员 →' },
+    live_soon: { s: '已安排直播课 — {site}', t: '日历上有直播课 🔴', b: '课程「{subject}」有一节直播课：「{title}」，时间 {when}。届时打开直播页面——倒计时和教室都在等你。', c: '打开直播页面 →' },
+    path_cert: { s: '已颁发学习路径证书 — {site}', t: '你的路径证书已就绪 🎓', b: '你完成了路径「{subject}」——证书已以编号 {code} 颁发。可公开验证或下载 PDF。', c: '查看我的证书 →' },
   },
 }
 

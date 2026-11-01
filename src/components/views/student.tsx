@@ -513,8 +513,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       setData(r.data)
       // v2.43: "Continuar" abre a PRIMEIRA aula NÃO concluída (onde parou) —
       // antes ia sempre à 1.ª aula mesmo com metade do curso feita
+      // v2.161 (DV): aulas ao vivo FORA da sequência — a continuação ignora lives
       const doneSet = new Set(r.data?.completed || [])
-      const first = r.data?.lessons?.find((l) => !doneSet.has(l.id)) || r.data?.lessons?.[0]
+      const seq = (r.data?.lessons || []).filter((l) => l.lesson_type !== 'live')
+      const first = seq.find((l) => !doneSet.has(l.id)) || seq[0]
       if (first) setCurrentId((prev) => prev || first.id)
     }).catch((e) => {
       if ((e as Error).message.includes('inscrito')) navigate('course', { id: courseId })
@@ -696,17 +698,20 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [lesson?.id, lesson?.lesson_type, isDirectVideo])
 
   // v2.25: deep link para aula bloqueada → cai na primeira aula acessível
+  // v2.161 (DV): a sequência/locked ignora aulas ao vivo — navegar DIRECTO para
+  // uma live (da página «Ao vivo») nunca é expulso para a primeira aula aberta
   useEffect(() => {
     if (!data) return
+    const seq = data.lessons.filter((l) => l.lesson_type !== 'live')
     const done = new Set(data.completed)
     let blocked = false
     const lockedIds = new Set<string>()
-    for (const l of data.lessons) {
+    for (const l of seq) {
       if (blocked) lockedIds.add(l.id)
       if (!done.has(l.id)) blocked = true
     }
     if (currentId && lockedIds.has(currentId)) {
-      const firstOpen = data.lessons.find((l) => !lockedIds.has(l.id))
+      const firstOpen = seq.find((l) => !lockedIds.has(l.id))
       if (firstOpen) setCurrentId(firstOpen.id)
     }
   }, [data, currentId])
@@ -760,8 +765,11 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       // /api/data nega updates de enrollments a não-admins — era a origem do
       // erro "Sem permissão" que aparecia ao marcar como concluída). Aqui só
       // calculamos a percentagem LOCAL para os avisos de conclusão/certificado.
+      // v2.161 (DV): aulas ao vivo FORA do progresso — conta só a sequência
+      const seq = data.lessons.filter((l) => l.lesson_type !== 'live')
       const done = new Set([...data.completed, lesson.id])
-      const pct = Math.round((done.size / Math.max(1, data.lessons.length)) * 100)
+      const doneSeq = seq.filter((l) => done.has(l.id)).length
+      const pct = Math.round((doneSeq / Math.max(1, seq.length)) * 100)
       if (pct >= 100) {
         // v2.33: certificado — grátis (cert_fee = 0) emite logo no SERVIDOR;
         // com taxa, mostra o cartão de pedido (o cliente NÃO pode inserir —
@@ -783,12 +791,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       // v2.47 (lote R): auto-avanço — após concluir a aula, salta directamente para
       // a seguinte (se existir e estiver desbloqueada). Antes o estudante ficava na
       // aula concluída e tinha de procurar o botão "Próxima" — parecia que "nada mudou".
-      const i2 = r.data.lessons.findIndex((l) => l.id === lesson.id)
-      const nxt = i2 >= 0 ? r.data.lessons[i2 + 1] : undefined
+      // v2.161 (DV): o avanço segue a sequência SEM lives
+      const seq2 = r.data.lessons.filter((l) => l.lesson_type !== 'live')
+      const i2 = seq2.findIndex((l) => l.id === lesson.id)
+      const nxt = i2 >= 0 ? seq2[i2 + 1] : undefined
       if (nxt) {
         const done2 = new Set(r.data.completed)
         let blocked2 = false
-        for (const l of r.data.lessons) {
+        for (const l of seq2) {
           if (l.id === nxt.id) break
           if (!done2.has(l.id)) { blocked2 = true; break }
         }
@@ -854,7 +864,13 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   if (!lesson) return <Empty icon={BookOpen} title={t('c.noData')} />
 
   const doneSet = new Set(data.completed)
-  const idx = data.lessons.findIndex((l) => l.id === currentId)
+  // v2.161 (DV): AULAS AO VIVO FORA DA LISTA E DA SEQUÊNCIA — o currículo,
+  // a progressão, o drip e os portões de testes contam só aulas normais; as
+  // lives vivem na página própria (student/live) e no atalho abaixo, e ainda
+  // abrem directamente quando navegadas de lá (o painel abaixo renderiza)
+  const seqLessons = data.lessons.filter((l) => l.lesson_type !== 'live')
+  const liveCount = data.lessons.length - seqLessons.length
+  const idx = seqLessons.findIndex((l) => l.id === currentId)
   const isDone = doneSet.has(lesson.id)
 
   // v2.25: progressão sequencial — uma aula só fica acessível quando todas as
@@ -862,12 +878,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   const locked = new Set<string>()
   {
     let blocked = false
-    for (const l of data.lessons) {
+    for (const l of seqLessons) {
       if (blocked) locked.add(l.id)
       if (!doneSet.has(l.id)) blocked = true
     }
   }
-  const canGoNext = idx >= 0 && idx < data.lessons.length - 1 && !locked.has(data.lessons[idx + 1].id)
+  const canGoNext = idx >= 0 && idx < seqLessons.length - 1 && !locked.has(seqLessons[idx + 1].id)
 
   // v2.140 (AO): DRIP CONTENT — cursos com drip_days > 0 libertam a aula de
   // índice N só N × drip_days DIAS depois da inscrição (a 1.ª abre logo).
@@ -878,7 +894,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     const dripDays = Number(data.course.drip_days || 0)
     const enAt = data.enrollment?.created_at ? new Date(data.enrollment.created_at).getTime() : NaN
     if (dripDays > 0 && Number.isFinite(enAt)) {
-      data.lessons.forEach((l, i) => { if (i > 0) dripAt.set(l.id, enAt + i * dripDays * 86400000) })
+      seqLessons.forEach((l, i) => { if (i > 0) dripAt.set(l.id, enAt + i * dripDays * 86400000) })
       for (const [lid, at] of [...dripAt]) if (nowTs >= at) dripAt.delete(lid)
       for (const lid of dripAt.keys()) locked.add(lid)
     }
@@ -900,9 +916,11 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   // periódico espera pela aula after_lesson_id; final espera o curso a 100%.
   const courseExtras = (courseQuizzes || []).filter((q) => !(
     (q.kind || 'exercise') === 'exercise' && q.lesson_id && data.lessons.some((l) => l.id === q.lesson_id)))
+  // v2.161 (DV): o portão do teste final conta aulas CONCLUÍDAS da sequência (sem lives)
+  const doneSeqCount = seqLessons.filter((l) => doneSet.has(l.id)).length
   const quizGate = (q: Quiz): 'ok' | 'lesson' | 'all' => {
     if (q.kind === 'periodic' && q.after_lesson_id && !doneSet.has(q.after_lesson_id)) return 'lesson'
-    if (q.kind === 'final' && data.lessons.length > 0 && doneSet.size < data.lessons.length) return 'all'
+    if (q.kind === 'final' && seqLessons.length > 0 && doneSeqCount < seqLessons.length) return 'all'
     return 'ok'
   }
   const openCourseQuiz = (q: Quiz) => {
@@ -979,8 +997,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           </button>
           <h1 className="text-xl font-bold mt-1">{data.course.title}</h1>
           <div className="flex items-center gap-2 mt-1 w-64">
-            <Progress value={Math.round((doneSet.size / Math.max(1, data.lessons.length)) * 100)} className="flex-1 h-2" />
-            <span className="text-xs font-semibold">{Math.round((doneSet.size / Math.max(1, data.lessons.length)) * 100)}%</span>
+            <Progress value={Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)} className="flex-1 h-2" />
+            <span className="text-xs font-semibold">{Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)}%</span>
           </div>
         </div>
       </div>
@@ -1298,7 +1316,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           <ExternalAdSlot placement="lesson_bottom" />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button variant="outline" disabled={idx <= 0} onClick={() => { setCurrentId(data.lessons[idx - 1].id); setCourseQuizOpen(null) }}>
+            <Button variant="outline" disabled={idx <= 0} onClick={() => { setCurrentId(seqLessons[idx - 1].id); setCourseQuizOpen(null) }}>
               <ArrowLeft className="w-4 h-4 mr-2" /> {t('st.prevLesson')}
             </Button>
             <div className="flex gap-2 items-center flex-wrap">
@@ -1313,8 +1331,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   <CheckCircle2 className="w-4 h-4 mr-2" /> {t('st.markComplete')}
                 </Button>
               )}
-              {idx < data.lessons.length - 1 && (
-                <Button onClick={() => { setCurrentId(data.lessons[idx + 1].id); setCourseQuizOpen(null) }} data-testid="next-lesson"
+              {idx >= 0 && idx < seqLessons.length - 1 && (
+                <Button onClick={() => { setCurrentId(seqLessons[idx + 1].id); setCourseQuizOpen(null) }} data-testid="next-lesson"
                   disabled={!canGoNext} title={canGoNext ? undefined : t('lk.completeFirst')}>
                   {canGoNext
                     ? <>{t('st.nextLesson')} <ArrowRight className="w-4 h-4 ml-2" /></>
@@ -1337,17 +1355,17 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
             <CardContent className="p-3">
               <p className="text-xs font-semibold text-muted-foreground uppercase px-2 py-1.5">{t('co.curriculum')}</p>
               <div className="space-y-1 max-h-[60vh] overflow-y-auto">
-                {data.lessons.map((l, i) => {
+                {seqLessons.map((l, i) => {
                   const isLocked = locked.has(l.id)
                   // v2.56 (Y-1): cabeçalho de módulo quando o módulo muda (só visual)
                   const mod = (l.module_name || '').trim()
-                  const prevMod = i > 0 ? (data.lessons[i - 1].module_name || '').trim() : ''
+                  const prevMod = i > 0 ? (seqLessons[i - 1].module_name || '').trim() : ''
                   const showModule = !!mod && mod !== prevMod
                   return (
                     <Fragment key={l.id}>
                       {showModule && (() => {
                         // v2.59 (N-3): progresso por módulo — concluídas / total do módulo
-                        const grp = data.lessons.filter((x) => (x.module_name || '').trim() === mod)
+                        const grp = seqLessons.filter((x) => (x.module_name || '').trim() === mod)
                         const doneN = grp.filter((x) => doneSet.has(x.id)).length
                         return (
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
@@ -1388,7 +1406,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     const gateHint = gate === 'lesson'
                       ? t('qz.lockedByLesson').replace('{t}', data.lessons.find((l) => l.id === q.after_lesson_id)?.title || '…')
                       : gate === 'all'
-                        ? t('qz.lockedByCourse').replace('{d}', String(doneSet.size)).replace('{n}', String(data.lessons.length))
+                        ? t('qz.lockedByCourse').replace('{d}', String(doneSeqCount)).replace('{n}', String(seqLessons.length))
                         : ''
                     return (
                       <button key={q.id} onClick={() => { if (!isLocked) { openCourseQuiz(q); setCourseQuizOpen(q.id) } }} disabled={isLocked}
@@ -1411,6 +1429,24 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       </button>
                     )
                   })}
+                </div>
+              )}
+              {/* v2.161 (DV): AULAS AO VIVO — fora da lista de aulas, acesso
+                  INDEPENDENTE. O atalho leva à página «Ao vivo» (agenda com
+                  contagem decrescente, Google Calendar e sala Jitsi); o N mostra
+                  quantas lives o curso tem agendadas. Botão EMPILHADO (regra). */}
+              {liveCount > 0 && (
+                <div className="mt-3 pt-3 border-t space-y-1" data-testid="course-live">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-600/90 px-2.5 pb-1 flex items-center gap-1.5">
+                    <Video className="w-3 h-3 shrink-0" /> <span className="truncate">{t('n.live')}</span>
+                  </p>
+                  <button onClick={() => navigate('student/live')}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors hover:bg-secondary"
+                    data-testid="course-live-open">
+                    <Radio className="w-4 h-4 text-rose-500 shrink-0" />
+                    <span className="flex-1 min-w-0">{t('live.openLive')}</span>
+                    <span className="text-muted-foreground/60 text-xs shrink-0" data-testid="course-live-count">{liveCount}</span>
+                  </button>
                 </div>
               )}
             </CardContent>

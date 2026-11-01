@@ -9,8 +9,8 @@
 // ── Canais ─────────────────────────────────────────────────────────
 // in-app (até 2000, em lotes de 500) + push VAPID/FCM via sendPushAll
 // (até 500 — o mesmo tecto do envio manual do admin). SEM e-mail de
-// propósito: actualização de versão é aviso leve, não transacção; quem
-// desligou push (preferences.push_off) é respeitado dentro do sendPushAll.
+// propósito: actualização de versão é aviso leve, não transacção.
+// v2.161 (DW): o push é sempre activo — sendPushAll já não lê preferências.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       if (!r.error) inapp += rows.length
     }
 
-    // push (até PUSH_CAP) — sendPushAll respeita preferences.push_off
+    // push (até PUSH_CAP) — v2.161 (DW): sempre activo, sem preferência de desligar
     let push: { sent: number; failed: number; status: string } = { sent: 0, failed: 0, status: 'skipped' }
     try {
       push = await sendPushAll(client, ids.slice(0, PUSH_CAP), title, message, link)

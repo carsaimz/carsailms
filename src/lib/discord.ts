@@ -35,7 +35,7 @@ export interface DiscordBotCfg {
   adminIds: string[]
 }
 
-const DEFAULT_EVENTS = ['courses', 'posts', 'announcements', 'digest', 'paths', 'materials']
+const DEFAULT_EVENTS = ['courses', 'posts', 'announcements', 'digest', 'paths', 'materials', 'lives']
 
 export async function loadDiscordCfg(): Promise<DiscordCfg> {
   const out: DiscordCfg = { webhook: '', invite: '', events: DEFAULT_EVENTS, raw: {} }
@@ -206,6 +206,36 @@ export async function discordFromDataEvent(table: string, op: string, row: Recor
         fields: [
           { name: 'Preço', value: price, inline: true },
           { name: 'Tipo', value: String(row.material_type || '—'), inline: true },
+        ],
+      })
+      return
+    }
+
+    // v2.161 (DY): AULA AO VIVO AGENDADA = notícia da comunidade — o anúncio
+    // sai no INSERT de uma live com data futura e no UPDATE que muda a data
+    // (re-agendamento); re-gravações com a mesma data nunca repetem. Só cursos
+    // PUBLICADOS (regra v2.101: o Discord é canal público de conteúdo).
+    if (table === 'lessons' && ev('lives') && String(row.lesson_type || '') === 'live') {
+      const schedStr = String(row.scheduled_at || '')
+      const schedMs = schedStr ? new Date(schedStr).getTime() : 0
+      if (!schedMs || schedMs <= Date.now()) return
+      const prevL = extra?.prev as Record<string, unknown> | null | undefined
+      if (op === 'update' && String(prevL?.scheduled_at || '') === schedStr) return
+      const { data: coD } = await client.from('courses').select('title, slug, status').eq('id', String(row.course_id || '')).maybeSingle()
+      const courseD = coD as Record<string, unknown> | null
+      if (!courseD || String(courseD.status || '') !== 'published') return
+      const dL = new Date(schedMs)
+      const p2 = (n: number) => String(n).padStart(2, '0')
+      const whenD = `${p2(dL.getUTCDate())}/${p2(dL.getUTCMonth() + 1)}/${dL.getUTCFullYear()} ${p2(dL.getUTCHours())}:${p2(dL.getUTCMinutes())} UTC`
+      const slugD = String(courseD.slug || row.course_id || '')
+      await discordSend(cfg, {
+        title: `🔴 Aula ao vivo agendada: ${String(row.title || '—')}`,
+        description: `O curso **${String(courseD.title || '—')}** tem uma aula ao vivo a ${whenD}. Marca na agenda — o link da sala está na página do curso.`,
+        url: `${base}/course/${encodeURIComponent(slugD)}`,
+        color: 0xef4444,
+        fields: [
+          { name: 'Curso', value: String(courseD.title || '—'), inline: true },
+          { name: 'Quando', value: whenD, inline: true },
         ],
       })
       return

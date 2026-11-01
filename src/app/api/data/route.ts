@@ -375,11 +375,15 @@ async function recalcEnrollmentProgress(client: ReturnType<typeof db>, userId: s
   try {
     if (!userId || !courseId) return
     const [ls, prog, enr] = await Promise.all([
-      client.from('lessons').select('id').eq('course_id', courseId),
+      // v2.161 (DV): aulas ao vivo FORA do total — a agenda ao vivo é acessada
+      // de forma independente (página própria) e já não conta para o progresso,
+      // os 100% nem a regra do certificado; sem isto o 100% ficava inatingível
+      client.from('lessons').select('id, lesson_type').eq('course_id', courseId),
       client.from('lesson_progress').select('lesson_id, is_completed').eq('user_id', userId).eq('course_id', courseId),
       client.from('enrollments').select('id').eq('student_id', userId).eq('course_id', courseId).maybeSingle(),
     ])
-    const total = ((ls.data as unknown as { id: string }[]) || []).length
+    const total = (((ls.data as unknown as { id: string; lesson_type?: string }[]) || []))
+      .filter((l) => String(l.lesson_type || '') !== 'live').length
     const done = (((prog.data as unknown as { lesson_id: string; is_completed: boolean }[]) || []))
       .filter((p) => p.is_completed).length
     const pct = total ? Math.round((done / total) * 100) : 0
