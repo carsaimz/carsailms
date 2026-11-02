@@ -9,6 +9,24 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.162.0] — 2026-11-03
+
+*Lote EA–ED: the CarsaiBot reads real pages, answers with clickable links and escalates to humans — and the knowledge-base file list finally shows the attached files*
+
+### Added
+
+- **AI: EA — the bot reads the REAL pages.** Ask about the terms («como funcionam os termos?») and the CarsaiBot now answers with the EXACT text the page shows: the question is mapped to the institutional page and the content the view renders (the same `site_settings` source) enters the system prompt — terms, privacy, about/contact, become-instructor, the support/ticket flow and the app download page; intent detection works in all 8 languages (accent-insensitive, false-positive safe), the fetched text is cached for 10 minutes and the prompt orders the bot to say WHERE to click and to close with a clickable link to the page. Nothing needs to be indexed first — it works even if «Indexar tudo» was never run.
+- **AI: EC — every answer carries clickable links.** A mandatory LINKS rule now ships in the system prompt of BOTH channels (site widget and Discord): whenever the bot mentions a page, course, path, post or resource it writes a full Markdown link `[Clique aqui](URL)` with the real domain — never a bare `/route`, never `localhost`, never an invented address. The widget already renders Markdown links as orange underlined anchors opening in a new tab.
+- **AI: ED — when the bot can't help, the team hears about it.** Two detectors, both quiet: the user explicitly asks for a human («falar com o suporte», «talk to a human», «转人工», frustration phrases — accents optional) or the bot's own reply admits it can't help. The team then gets (1) an in-app bell for every admin («CarsaiBot precisou de ajuda humana», with the question and the route, linking to the tickets area) and (2) the branded support email in Portuguese (the platform's convention for team mail) with who, where, when and what was asked — while the bot answers with an empathetic handoff pointing to the support ticket. Rate-limited to one alert per user per 30 minutes; runs on the site widget and on Discord; never blocks the chat (dynamic import, silent failures).
+
+### Fixed
+
+- **AI: EB — the knowledge-base file list was ALWAYS empty.** The admin KB screen has had an attached-files card (PDF/TXT/MD) with remove buttons since v2.18 — but the GET endpoint selected only `course_id, emb_model`, so the `source='file'`/`file_name` filter matched nothing and `files` never came back. The report «deveria listar arquivos anexados (podendo remover também)» was the missing half of an already-shipped feature; the select now carries both fields, uploads appear with their chunk counts and removal works end to end. The same blind spot kept the `pages_chunks` counter wrong — it counts correctly now.
+
+### Quality
+
+- **tests:** new `test-chatbot-engine.mjs` — **38 checks** over the shared engine (escalation detection in 8 languages including accentless typing, the «falar com **o** suporte» article trap and false positives like «quero falar com o instrutor»; the handoff reply-scan; the LINKS/handoff guidance; the page-content reading with stubbed settings, including the 10-minute cache and negative intents); tsc 0; eslint clean on touched files; i18n audit 0 missing (no new keys); mail-basic 1,289; deep-links 23/23; cert + invoice + idcard PDF suites green; production build OK.
+
 ## [v2.161.0] — 2026-11-02
 
 *Lote DV–DZ: live classes independent · push always on · important notifications (email + Discord) · design/responsiveness pass · legacy link rescue*

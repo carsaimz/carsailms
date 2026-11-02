@@ -9,6 +9,24 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.162.0] — 2026-11-03
+
+*Lote EA–ED: o CarsaiBot lê páginas reais, responde com links clicáveis e escala para humanos — e a lista de ficheiros da base de conhecimento finalmente mostra os anexos*
+
+### Added
+
+- **ia: EA — o bot lê as páginas REAIS.** Pergunta pelos termos («como funcionam os termos?») e o CarsaiBot responde com o texto EXACTO que a página mostra: a pergunta é mapeada para a página institucional e o conteúdo que a vista renderiza (a mesma fonte `site_settings`) entra no system prompt — termos, privacidade, sobre/contacto, virar formador, o fluxo de suporte/tickets e a página de download da app; a detecção de intenção funciona nos 8 idiomas (sem acentos, à prova de falsos positivos), o texto lido fica em cache 10 minutos e o prompt ordena dizer ONDE clicar e fechar com um link clicável para a página. Nada precisa de estar indexado — funciona mesmo que «Indexar tudo» nunca tenha corrido.
+- **ia: EC — toda a resposta traz links clicáveis.** Uma regra de LINKS obrigatória entra no system prompt dos DOIS canais (widget do site e Discord): sempre que o bot menciona uma página, curso, trilha, publicação ou recurso, escreve um link completo em Markdown `[Clique aqui](URL)` com o domínio real — nunca um caminho solto `/rota`, nunca `localhost`, nunca um endereço inventado. O widget já renderiza links Markdown como âncoras laranja sublinhadas que abrem num novo separador.
+- **ia: ED — quando o bot não consegue ajudar, a equipa fica a saber.** Dois detectores, ambos discretos: o utilizador pede explicitamente um humano («falar com o suporte», «talk to a human», «转人工», frases de frustração — acentos opcionais) ou a própria resposta do bot admite que não consegue ajudar. A equipa recebe então (1) um sino in-app para cada administrador («CarsaiBot precisou de ajuda humana», com a pergunta e a rota, a ligar à área de tickets) e (2) o e-mail brandido de suporte em português (convenção da plataforma para correio da equipa) com quem, onde, quando e o que foi perguntado — enquanto o bot responde com uma entrega empática apontando ao ticket de suporte. Limitado a 1 alerta por utilizador a cada 30 minutos; corre no widget do site e no Discord; nunca bloqueia o chat (import dinâmico, falhas silenciosas).
+
+### Fixed
+
+- **ia: EB — a lista de ficheiros da base de conhecimento estava SEMPRE vazia.** O ecrã da base de conhecimento no admin tem um cartão de ficheiros anexados (PDF/TXT/MD) com botões de remover desde a v2.18 — mas o endpoint GET fazia `select` apenas de `course_id, emb_model`, o filtro `source='file'`/`file_name` nunca encontrava nada e `files` nunca voltava. O pedido «deveria listar arquivos anexados (podendo remover também)» era a metade em falta de uma funcionalidade já lançada; o select passa a trazer os dois campos, os uploads aparecem com a contagem de chunks e a remoção funciona de ponta a ponta. O mesmo ponto cego mantinha o contador `pages_chunks` errado — agora conta correctamente.
+
+### Quality
+
+- **testes:** novo `test-chatbot-engine.mjs` — **38 verificações** sobre o motor partilhado (deteção de escalação em 8 idiomas incluindo escrita sem acentos, a armadilha do artigo em «falar com **o** suporte» e falsos positivos como «quero falar com o instrutor»; a varredura de respostas de entrega; as orientações de LINKS/handoff; a leitura de páginas com settings simuladas, incluindo a cache de 10 minutos e intenções negativas); tsc 0; eslint limpo nos ficheiros tocados; i18n 0 em falta (sem chaves novas); mail-basic 1.289; deep-links 23/23; PDFs de certificado + factura + crachá verdes; build de produção OK.
+
 ## [v2.161.0] — 2026-11-02
 
 *Lote DV–DZ: aulas ao vivo independentes · push sempre activo · notificações importantes (e-mail + Discord) · passe de design/responsividade · resgate de links antigos*

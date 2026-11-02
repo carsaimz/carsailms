@@ -36,7 +36,9 @@ export async function GET(req: NextRequest) {
   try {
     const [coursesRes, chunksRes, cfg] = await Promise.all([
       db().from('courses').select('id, title, status, instructor_id'),
-      db().from('knowledge_chunks').select('course_id, emb_model'),
+      // v2.162 (EB): source e file_name no select — sem eles a lista de ficheiros
+      // anexados era SEMPRE vazia (o mapa filtrava campos que nunca chegavam)
+      db().from('knowledge_chunks').select('course_id, emb_model, source, file_name'),
       getChatbotConfig(),
     ])
     type CourseRow = { id: string; title: string; status: string; instructor_id: string }

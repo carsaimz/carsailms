@@ -231,18 +231,25 @@ export async function realTimeTools(question: string): Promise<string> {
   return `\n## Ferramentas em tempo real (dados públicos recolhidos AGORA)\n${out.join('\n')}\n\nSe estes dados responderem à pergunta, usa-os e menciona a fonte e que são em tempo real. Se não forem relevantes, ignora-os silenciosamente.`
 }
 
-/** Monta o system prompt a partir do contexto já recolhido (BD + RAG + ferramentas). */
-export function buildSystemPrompt(cfg: Record<string, unknown>, parts: { dbContext: string; ragText: string; toolsText: string; extra: string[] }): string {
+/** Monta o system prompt a partir do contexto já recolhido (BD + páginas + RAG + ferramentas).
+ *  v2.162: acrescenta `pagesText` (EA) e as regras de LINKS (EC) + handoff (ED) — aplicadas
+ *  em TODOS os canais (widget do site e Discord). */
+export function buildSystemPrompt(cfg: Record<string, unknown>, parts: { dbContext: string; ragText: string; toolsText: string; pagesText?: string; extra: string[] }): string {
   const out: string[] = [
     String(cfg.chatbot_system_prompt || DEFAULT_CHATBOT_PROMPT),
     String(cfg.chatbot_sources || ''),
     `\n\n## Contexto actual da base de dados (gerado em ${new Date().toLocaleString('pt-PT')}):\n${parts.dbContext}`,
   ]
+  if (parts.pagesText) {
+    out.push(parts.pagesText)
+  }
   if (parts.ragText) {
     out.push(`\n## Base de conhecimento Carsai (trechos reais indexados das aulas)\n${parts.ragText}\n\nUse estes trechos como fonte prioritária quando responderem à pergunta — cite o nome da aula/curso de onde tirou a informação. Se nenhum trecho for relevante, ignore-os.`)
   }
   if (parts.toolsText) out.push(parts.toolsText)
   for (const e of parts.extra) out.push(e)
+  out.push(linksGuidance())
+  out.push(handoffGuidance(String(SITE_BASE), String(cfg.support_email || '')))
   return out.join('\n')
 }
 
@@ -251,6 +258,177 @@ export async function callChatProvider(cfg: Record<string, any>, messages: ChatM
   const r = await callProviderDetailed(cfg, messages)
   if (!r.text) console.error(`[chat-engine] sem IA disponível: ${r.error}`)
   return r.text
+}
+
+// ─── v2.162 — EA: o bot LÊ páginas reais · EC: links clicáveis · ED: escalação ───
+
+/** Base pública do site (servidor) — para links e instruções de navegação. */
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+
+/** Converte HTML simples (settings com rich-text) em texto plano legível. */
+function htmlToText(s: string): string {
+  return String(s || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/** Normaliza para comparação: minúsculas + sem acentos (ex.: «condições» → «condicoes»). */
+function fold(s: string): string {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+type PageKey = 'terms' | 'privacy' | 'about' | 'instructor' | 'support' | 'app'
+
+/** Detecta de que página institucional a pergunta trata (×8 idiomas, sem acentos). */
+function detectPageIntent(question: string): PageKey | null {
+  const q = fold(question)
+  if (/\b(termo|termos|condic\w*|utilizac\w*|uso da plataforma|uso do site|terms|conditions|terminos|condiciones|nutzungs|agb|masharti|条款|服务条款|使用条款|شروط|احكام)/.test(q)) return 'terms'
+  if (/\b(privacidade|privacy|privacidad|datenschutz|dados pessoais|personal data|datos personales|faragha|隐私|个人信息|خصوصية|بيانات شخصية)/.test(q)) return 'privacy'
+  if (/\b(quem somos|quem criou|quem e o carsai|sobre a plataforma|sobre o carsai|sobre o site|sobre a empresa|contact(o|ar|os|ar-nos)|contato|falar com a equipa|about (the )?(platform|us|carsai|site)|acerca de(la|lo)? plataforma|ueber (uns|die plattform)|kontakt|kuhusu (sisi|platform)|mawasiliano|关于我们|联系我们|من نحن|اتصل بنا)/.test(q)) return 'about'
+  if (/\b(formador(es)?|instrutor(es)?|instructor|ensinar|lecionar|virar formador|ser formador|docente|teacher|become (a )?(teacher|instructor)|mwalimu|kufundisha|讲师|教师|成为一名(教师|讲师)|lehrer|dozierende)/.test(q)) return 'instructor'
+  if (/\b(suporte|support|soporte|hilfe|tickets?|assistencia|ajuda humana|msaada|客服|工单|支持|دعم|تذكرة دعم)/.test(q)) return 'support'
+  if (/\b(app\b|aplicativo|aplicacao|aplicativos|download|baixar|instalar|descarga(r)?\b|apk\b|programu|应用|下载|安装|تطبيق|تحميل التطبيق)/.test(q)) return 'app'
+  return null
+}
+
+const PAGE_CACHE = new Map<string, { at: number; text: string }>()
+const PAGE_TTL = 10 * 60_000
+
+async function readSettings(): Promise<Record<string, unknown>> {
+  try {
+    const res = await db().from('site_settings').select('key, value')
+    const m: Record<string, unknown> = {}
+    for (const row of ((res.data || []) as { key: string; value: unknown }[])) m[String(row.key)] = row.value
+    return m
+  } catch { return {} }
+}
+
+/**
+ * v2.162 (EA) — O bot lê o conteúdo REAL de uma página institucional.
+ * A pergunta («como funcionam os termos?») é mapeada para a página, e o texto
+ * EXACTO que a página renderiza (site_settings — a mesma fonte da vista) entra
+ * no system prompt com instruções de «onde clicar» + link clicável.
+ * Devolve '' quando a pergunta não é sobre nenhuma página conhecida.
+ */
+export async function pageKnowledge(question: string): Promise<string> {
+  try {
+    const key = detectPageIntent(question)
+    if (!key) return ''
+    const hit = PAGE_CACHE.get(key)
+    if (hit && Date.now() - hit.at < PAGE_TTL) return hit.text
+    const s = await readSettings()
+    const site = String(s.site_name || 'Carsai LMS')
+    const support = String(s.support_email || '').trim()
+    const contact = String(s.contact_email || '').trim()
+    const wa = String(s.whatsapp || '').trim()
+    let title = ''; let route = ''; let body = ''
+    if (key === 'terms') {
+      title = 'Termos e Condições'; route = 'terms'
+      body = htmlToText(String(s.terms_content || ''))
+    } else if (key === 'privacy') {
+      title = 'Política de Privacidade'; route = 'privacy'
+      body = htmlToText(String(s.privacy_content || ''))
+    } else if (key === 'instructor') {
+      title = 'Virar formador'; route = 'become-instructor'
+      body = htmlToText(String(s.become_instructor_info || ''))
+    } else if (key === 'about') {
+      title = 'Sobre a plataforma / Contacto'; route = 'about'
+      body = [
+        `Nome da plataforma: ${site}`,
+        htmlToText(String(s.site_tagline || '')),
+        htmlToText(String(s.site_description || '')),
+        contact ? `E-mail de contacto geral: ${contact}` : '',
+        support ? `E-mail de suporte: ${support}` : '',
+        wa ? `WhatsApp: ${wa}` : '',
+      ].filter(Boolean).join('\n')
+    } else if (key === 'support') {
+      title = 'Suporte e tickets'; route = 'student/support'
+      body = [
+        'Como obter ajuda humana na plataforma:',
+        '1. Com conta: menu → Suporte → «Novo ticket» — descreve o problema; a equipa responde no mesmo ticket e o estado muda (aberto/respondido/fechado).',
+        `2. Por e-mail: ${support || contact || 'o e-mail de suporte indicado na página Sobre'}.`,
+        '3. Antes de abrir ticket, o bot (CarsaiBot) responde dúvidas sobre cursos, inscrições, pagamentos e navegação no ícone de chat.',
+      ].join('\n')
+    } else {
+      title = 'Aplicação móvel e desktop'; route = 'download-app'
+      body = [
+        `${site} tem aplicações nativas publicadas em cada versão:`,
+        '- Android: APK assinada (instalável — o navegador pede confirmação depois de baixar).',
+        '- Windows e Linux: instaladores desktop.',
+        '- Página de download: menu «Aplicação» no site, ou o link abaixo.',
+      ].join('\n')
+    }
+    if (!body || body.length < 20) return ''
+    const text = [
+      `\n## Conteúdo REAL da página «${title}» (lido agora — é o mesmo texto que a página mostra ao utilizador)`,
+      body.slice(0, 3500),
+      `\nInstruções: responde com base EXACTA neste texto; diz ao utilizador ONDE clicar (menu/secção/botão) e termina com um link clicável em Markdown: [Clique aqui](${SITE_BASE}/${route}).`,
+      'Se a informação pedida não está neste texto, diz que não a encontraste nesta página e orienta para o suporte — NÃO inventes.',
+    ].join('\n')
+    PAGE_CACHE.set(key, { at: Date.now(), text })
+    return text
+  } catch { return '' }
+}
+
+/** v2.162 (EC) — Regra de LINKS: o bot dá sempre links clicáveis completos. */
+export function linksGuidance(base: string = SITE_BASE): string {
+  return [
+    `\n## Regra de LINKS (obrigatória)`,
+    `Sempre que indicares uma página, curso, trilha, publicação ou recurso da plataforma, escreve um link CLICÁVEL completo em Markdown: [Clique aqui](${base}/rota) — nunca deixes só o caminho (ex.: /courses), nunca inventes endereços.`,
+    `Rotas úteis: ${base}/courses (catálogo) · ${base}/student/paths (trilhas) · ${base}/student/live (aulas ao vivo) · ${base}/terms (termos) · ${base}/privacy (privacidade) · ${base}/about (sobre/contacto) · ${base}/student/support (suporte/tickets) · ${base}/download-app (aplicações) · ${base}/post/<slug> (blog) · ${base}/c/<slug> (curso).`,
+    `Usa SEMPRE o domínio ${base} — nunca localhost nem domínios inventados.`,
+  ].join('\n')
+}
+
+/** v2.162 (ED) — Como entregar ao suporte quando o bot não sabe/pode ajudar. */
+export function handoffGuidance(base: string = SITE_BASE, supportEmail: string = ''): string {
+  return [
+    `\n## Quando NÃO souberes ou NÃO puderes ajudar`,
+    `Sê honesto: diz que não tens essa informação, desculpa-te brevemente e orienta para ajuda humana: (1) abrir um ticket de suporte — [Clique aqui](${base}/student/support) (menu → Suporte → Novo ticket);${supportEmail ? ` (2) escrever para ${supportEmail}.` : ''}`,
+    'Nunca inventes políticas, preços, datas ou factos; nunca prometas acções que só a equipa humana pode fazer (reembolsos, alterações de conta, desbloqueios).',
+  ].join('\n')
+}
+
+// v2.162 (ED) — deteção de escalação: pedido explícito de humano OU frustração
+export function detectEscalation(question: string): boolean {
+  const q = fold(question)
+  return /(falar com (o |a |um |uma |ao |com a |com o )*(alguem|humano|pessoa|suporte|admin|administrador|atendente|operador|equipa)|talk to (a |the )?(human|person|agent|support|admin|someone)|hablar con (alguien|soporte|una persona|un agente)|parlare con (una persona|il supporto)|preciso de ajuda humana|quero ajuda humana|atendimento humano|human (support|agent)|kuongea na mtu|ongea na mtu|اريد التحدث مع|التحدث مع الدعم|مع موظف الدعم|转人工|人工客服|找人工)/.test(q)
+    || /(ninguem (me )?(responde|ajuda|soluciona|resolve)|nao funciona nada|ja tentei tudo|estou (muito )?frustrad|nothing works|tried everything|very frustrated|estoy muy frustrad|nada funciona|si kitu hakifanyi kazi)/.test(q)
+}
+
+/** A resposta do bot admite que não conseguiu ajudar → escala também. */
+export function replyNeedsHandoff(reply: string): boolean {
+  const r = fold(String(reply || ''))
+  return /(nao (posso|consigo) (te )?(ajudar|responder|acessar)|nao tenho (essa |esta )?(informacao|informac\w+|acesso|capacidade)|nao sei responder|nao encontrei essa informacao|can(')?t help (you|with)|cannot help (you|with)|i don(')?t have (that|this|access)|no puedo ayudarte|no tengo esa informacion)/.test(r)
+}
+
+const ESCALATION_GAP = 30 * 60_000
+const escalationHits = new Map<string, number>()
+
+/** Dispara o alerta à equipa (sino in-app + e-mail ao suporte, via mailer com
+ *  import dinâmico — evita o ciclo engine→mailer→discord→engine).
+ *  Rate-limit: 1 alerta / 30 min por utilizador. Nunca lança, nunca bloqueia. */
+export function escalateToHumans(opts: { question: string; userId: string | null; userName: string; route: string; channel: string }): void {
+  try {
+    const key = opts.userId || `${opts.channel}:${opts.route}`
+    const now = Date.now()
+    if (now - (escalationHits.get(key) || 0) < ESCALATION_GAP) return
+    escalationHits.set(key, now)
+    void (async () => {
+      try {
+        const { notifyBotEscalation } = await import('./mailer')
+        await notifyBotEscalation(opts)
+      } catch { /* alerta é best-effort */ }
+    })()
+  } catch { /* nunca bloqueia o chat */ }
 }
 
 // ─── v2.86 — CarsaiBot no DISCORD (/chat e /lms chat) ────────────────
@@ -274,9 +452,11 @@ export function discordChatThrottled(discordUserId: string): boolean {
   return false
 }
 
-export interface DiscordChatResult { ok: boolean; text: string; throttled?: boolean }
+export interface DiscordChatResult { ok: boolean; text: string; throttled?: boolean; escalate?: boolean }
 
-/** Responde a uma pergunta vinda do Discord com o MESMO chatbot do site. */
+/** Responde a uma pergunta vinda do Discord com o MESMO chatbot do site.
+ *  v2.162: páginas reais (EA), links (EC) e escalação (ED — `escalate: true`
+ *  quando o pedido/final da resposta indica ajuda humana). */
 export async function answerDiscordChat(question: string, discordName: string, discordUserId: string): Promise<DiscordChatResult> {
   const q = String(question || '').trim()
   if (!q) return { ok: false, text: 'Escreve a tua pergunta: `/chat mensagem:…` (ou `/lms chat mensagem:…`).' }
@@ -286,18 +466,25 @@ export async function answerDiscordChat(question: string, discordName: string, d
   const cfg = await getChatbotConfig()
   if (cfg.chatbot_enabled === false) return { ok: false, text: 'O CarsaiBot está desactivado pelo administrador da plataforma.' }
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
-  const [dbContext, ragText, toolsText] = await Promise.all([
+  const [dbContext, ragText, toolsText, pagesText] = await Promise.all([
     buildDbContext(null),
     retrieveKnowledge(q, cfg),
     realTimeTools(q),
+    pageKnowledge(q),
   ])
+  const extra: string[] = [
+    `\n## Canal: Discord\nEstás a responder no Discord, como bot oficial do Carsai LMS. Formata em Markdown do Discord (sem HTML, sem tabelas, sem cabeçalhos #), com um máximo de ~1.800 caracteres. O utilizador chama-se «${discordName || 'membro'}» no Discord e pode não ter conta na plataforma — quando fizer sentido, convida-o a explorar ${base}.`,
+  ]
+  const askedHuman = detectEscalation(q)
+  if (askedHuman) {
+    extra.push(`\n## Pedido de ajuda humana\nO utilizador precisa de atenção humana e a equipa JÁ FOI notificada. Reconhece com empatia, diz que a equipa foi alertada e orienta: abrir um ticket de suporte em [Clique aqui](${base}/student/support) — ou o comando «/lms suporte» aqui no Discord.`)
+  }
   const system = buildSystemPrompt(cfg, {
     dbContext,
     ragText,
     toolsText,
-    extra: [
-      `\n## Canal: Discord\nEstás a responder no Discord, como bot oficial do Carsai LMS. Formata em Markdown do Discord (sem HTML, sem tabelas, sem cabeçalhos #), com um máximo de ~1.800 caracteres. O utilizador chama-se «${discordName || 'membro'}» no Discord e pode não ter conta na plataforma — quando fizer sentido, convida-o a explorar ${base}.`,
-    ],
+    pagesText,
+    extra,
   })
   const messages: ChatMsg[] = [
     { role: 'system', content: system },
@@ -305,6 +492,10 @@ export async function answerDiscordChat(question: string, discordName: string, d
   ]
   const reply = await callChatProvider(cfg, messages)
   logChat(null, q, reply || '', 'discord', 'discord:/chat')
-  if (!reply) return { ok: false, text: '⚠️ A IA não está disponível neste momento — tenta mais tarde ou fala connosco em /lms suporte.' }
-  return { ok: true, text: reply }
+  const escalate = askedHuman || replyNeedsHandoff(reply || '')
+  if (escalate) {
+    escalateToHumans({ question: q, userId: null, userName: discordName || 'membro do Discord', route: 'discord:/chat', channel: 'discord' })
+  }
+  if (!reply) return { ok: false, text: '⚠️ A IA não está disponível neste momento — tenta mais tarde ou fala connosco em /lms suporte.', escalate }
+  return { ok: true, text: reply, escalate }
 }

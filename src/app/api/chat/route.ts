@@ -8,7 +8,7 @@ import { verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { defaultModelFor, envProviderChain } from '@/lib/ai-provider'
-import { getChatbotConfig, buildDbContext, retrieveKnowledge, realTimeTools, logChat, callChatProvider, type ChatMsg } from '@/lib/chatbot-engine'
+import { getChatbotConfig, buildDbContext, retrieveKnowledge, realTimeTools, logChat, callChatProvider, pageKnowledge, linksGuidance, handoffGuidance, detectEscalation, replyNeedsHandoff, escalateToHumans, type ChatMsg } from '@/lib/chatbot-engine'
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -247,10 +247,12 @@ export async function POST(req: NextRequest) {
   }
 
   // v2.74: contexto da BD, RAG e ferramentas públicas correm EM PARALELO
-  const [dbContext, ragText, toolsText] = await Promise.all([
+  // v2.162 (EA): + o texto REAL de páginas institucionais quando a pergunta é sobre elas
+  const [dbContext, ragText, toolsText, pagesText] = await Promise.all([
     buildDbContext(user),
     retrieveKnowledge(lastUser, cfg),
     realTimeTools(lastUser),
+    pageKnowledge(lastUser),
   ])
 
   const systemParts: string[] = [
@@ -265,8 +267,23 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // v2.162 (EA): a pergunta é sobre uma página institucional → o texto REAL da página
+  if (pagesText) systemParts.push(pagesText)
+
   // v2.74: ferramentas em tempo real (câmbio / tempo / wikipédia) quando a pergunta pede dados vivos
   if (toolsText) systemParts.push(toolsText)
+
+  // v2.162 (EC/ED): regra de LINKS clicáveis + como entregar ao suporte — sempre presentes
+  const siteBase = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+  systemParts.push(linksGuidance(siteBase))
+  systemParts.push(handoffGuidance(siteBase, String(cfg.support_email || '')))
+
+  // v2.162 (ED): pedido explícito de ajuda humana → avisa o bot + alerta a equipa
+  const askedHuman = detectEscalation(lastUser)
+  if (askedHuman) {
+    systemParts.push(`\n## Pedido de ajuda humana\nO utilizador precisa de atenção humana e a equipa JÁ FOI notificada (sino aos administradores + e-mail ao suporte). Reconhece com empatia, diz que a equipa foi alertada e orienta: abrir um ticket em [Clique aqui](${siteBase}/student/support).`)
+    escalateToHumans({ question: lastUser, userId: user?.id || null, userName: user?.full_name || '', route: page.route || '', channel: 'site' })
+  }
 
   // Contexto da página onde o utilizador está (ajuda o bot a explicar o que está no ecrã)
   if (page.route || page.title || page.excerpt) {
@@ -297,8 +314,13 @@ export async function POST(req: NextRequest) {
     const provider = String(cfg.chatbot_provider || 'zai')
     const meta = { engine: provider }
     const gen = streamProvider(cfg, payload)
-    return sseStream(gen, provider, (full) =>
-      logChat(user?.id || null, lastUser, full, meta.engine, page.route), meta)
+    return sseStream(gen, provider, (full) => {
+      logChat(user?.id || null, lastUser, full, meta.engine, page.route)
+      // v2.162 (ED): a resposta admite que não conseguiu ajudar → alerta à equipa
+      if (!askedHuman && replyNeedsHandoff(full)) {
+        escalateToHumans({ question: lastUser, userId: user?.id || null, userName: user?.full_name || '', route: page.route || '', channel: 'site' })
+      }
+    }, meta)
   }
 
   const reply = await callChatProvider(cfg, payload)
@@ -309,5 +331,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'no_provider' }, { status: 503 })
   }
   logChat(user?.id || null, lastUser, reply, String(cfg.chatbot_provider || 'zai'), page.route)
+  // v2.162 (ED): a resposta admite que não conseguiu ajudar → alerta à equipa
+  if (!askedHuman && replyNeedsHandoff(reply)) {
+    escalateToHumans({ question: lastUser, userId: user?.id || null, userName: user?.full_name || '', route: page.route || '', channel: 'site' })
+  }
   return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
 }

@@ -1577,6 +1577,57 @@ export async function notifyReferralBonus(inviterId: string, studentName: string
   } catch { /* nunca bloqueia o registo */ }
 }
 
+/** v2.162 (ED): o CarsaiBot não conseguiu ajudar — ALERTA à equipa.
+ *  1) sino in-app para todos os admins (tabela notifications, tipo warning);
+ *  2) e-mail brandido (PT, convenção dos e-mails de suporte) para o e-mail de
+ *     suporte definido nas configurações. Silenciosa: nunca lança, nunca
+ *     bloqueia o chat; sem SMTP só o sino sai. */
+export async function notifyBotEscalation(opts: {
+  question: string; userName: string; userId: string | null; route: string; channel: string
+}): Promise<void> {
+  try {
+    const client = getAdminClient()
+    if (!client) return
+    const question = String(opts.question || '').replace(/\s+/g, ' ').trim().slice(0, 400)
+    const who = String(opts.userName || '').trim() || (opts.userId ? 'utilizador autenticado' : 'visitante público')
+    const where = String(opts.route || '—').slice(0, 120)
+    const channel = String(opts.channel || 'site')
+    const when = new Date().toLocaleString('pt-PT')
+
+    // 1) sino in-app para os administradores (funciona mesmo sem SMTP)
+    try {
+      const adm = await client.from('profiles').select('id').eq('role', 'admin').limit(50)
+      const ids = ((adm.data || []) as { id: string }[]).map((r) => r.id)
+      if (ids.length) {
+        const now = new Date().toISOString()
+        await client.from('notifications').insert(ids.map((id) => ({
+          user_id: id,
+          title: 'CarsaiBot precisou de ajuda humana',
+          message: `${who} (${channel}) perguntou: «${question.slice(0, 220)}» — na rota ${where}. Responde ou abre um ticket para acompanhar.`,
+          link: 'admin/tickets', type: 'warning', created_at: now,
+        })) as never)
+      }
+    } catch { /* sino é best-effort */ }
+
+    // 2) e-mail brandido para o suporte (convenção: e-mails de equipa em PT)
+    const cfg = await getSmtpConfig()
+    if (!cfg || !isSmtpConfigured(cfg)) return
+    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
+    const html = brandedEmail('CarsaiBot — pedido de ajuda humana', `
+      ${p('O assistente virtual não conseguiu ajudar um utilizador e a conversa precisa de atenção humana.')}
+      ${box(`<strong>Utilizador:</strong> ${escapeHtml(who)}<br/>
+             <strong>Canal:</strong> ${escapeHtml(channel)}<br/>
+             <strong>Rota:</strong> ${escapeHtml(where)}<br/>
+             <strong>Quando:</strong> ${escapeHtml(when)}<br/><br/>
+             <strong>Pergunta:</strong><br/>${escapeHtml(question) || '—'}`)}
+      ${p('Responde ao utilizador ou abre/acompanha um ticket na área de suporte do painel de administração.')}
+      ${btn(`${base}/admin/tickets`, 'Abrir área de suporte →')}
+    `, cfg, site, 'pt')
+    await sendMail({ to: cfg.supportEmail, subject: `[CarsaiBot] Pedido de ajuda humana — ${site}`, html, replyTo: undefined })
+  } catch { /* alerta de escalação nunca lança */ }
+}
+
 export async function sendWelcomeEmail(email: string, name: string, lang: MailLang = 'pt'): Promise<void> {
   try {
     const cfg = await getSmtpConfig()
