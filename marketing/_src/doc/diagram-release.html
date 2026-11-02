@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: 'Inter', sans-serif; background: #f5f8fc; }
+  .canvas { width: 1240px; padding: 34px 60px; background: #f5f8fc; }
+  .row { display: flex; align-items: center; gap: 0; justify-content: center; }
+  .node { background: #ffffff; border: 1.5px solid #c0d0e2; border-radius: 12px; padding: 14px 18px;
+    min-width: 240px; text-align: center; }
+  .node b { display: block; font-size: 23px; font-weight: 800; color: #142840; }
+  .node span { display: block; font-size: 17px; color: #5a7a96; margin-top: 4px; line-height: 1.35; }
+  .node.hot { background: #1a4a7a; border-color: #1a4a7a; }
+  .node.hot b { color: #ffffff; }
+  .node.hot span { color: #b8cfe2; }
+  .arr { width: 64px; height: 2px; background: #7a9bb8; position: relative; flex-shrink: 0; }
+  .arr::after { content: ''; position: absolute; right: -1px; top: -5px;
+    border-left: 9px solid #7a9bb8; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .down { display: flex; justify-content: center; padding: 8px 0; }
+  .down .arr { transform: rotate(90deg); width: 52px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 1000px; margin: 0 auto; }
+  .title-note { text-align: center; font-size: 17px; color: #5a7a96; margin-top: 16px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="row">
+    <div class="node"><b>git push origin main</b><span>código + docs + bump de versão</span></div>
+    <div class="arr"></div>
+    <div class="node"><b>GitHub Actions — CI</b><span>eslint · tsc · i18n audit · build</span></div>
+    <div class="arr"></div>
+    <div class="node hot"><b>Vercel — deploy produção</b><span>health /api/health devolve a versão nova</span></div>
+  </div>
+  <div class="down"><div class="arr"></div></div>
+  <div class="row">
+    <div class="node"><b>Dispatch do hub</b><span>release-hub.yml em carsailms-app</span></div>
+    <div class="arr"></div>
+    <div class="node"><b>Build de binários</b><span>APK assinado · Windows Setup · AppImage/.deb</span></div>
+    <div class="arr"></div>
+    <div class="node hot"><b>Release pública</b><span>assets + corpo do CHANGELOG no hub</span></div>
+  </div>
+  <div class="down"><div class="arr"></div></div>
+  <div class="row">
+    <div class="node" style="min-width:340px"><b>Cron de anúncio (04:40 UTC)</b><span>detecta a release nova e avisa todas as contas activas (in-app + push, 1× por versão)</span></div>
+    <div class="arr"></div>
+    <div class="node" style="min-width:340px"><b>Actualização nos clientes</b><span>a app nativa consulta /api/app-version e mostra o cartão de actualização</span></div>
+  </div>
+  <div class="title-note">Uma versão única (package.json · health · app-config · footer · capacitor · desktop) garantida por bump-version.mjs</div>
+</div>
+</body>
+</html>
