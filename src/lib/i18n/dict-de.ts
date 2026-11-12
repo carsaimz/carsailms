@@ -1962,6 +1962,12 @@ export const DE: Dict = {
   'ad.providerHint': 'Z.ai funktioniert ohne Schlüssel (integriertes SDK; auf Vercel ZAI_BASE_URL und ZAI_API_KEY setzen). Schlägt der gewählte Anbieter fehl, probiert CarsaiBot automatisch jeden Anbieter mit Umgebungsschlüssel. Ohne einen davon gibt es eine klare Fehlermeldung — keine lokalen Antworten.',
   // v2.37
   'cb.noProvider': 'Kein KI-Anbieter konfiguriert — der Administrator muss unter Admin → Einstellungen → Chatbot Anbieter und Schlüssel festlegen.',
+  'cb.localEnable': 'Lokale KI aktivieren',
+  'cb.localDisable': 'Lokale KI deaktivieren',
+  'cb.localOffer': 'Keine Cloud-KI konfiguriert. Du kannst die LOKALE KI aktivieren: sie läuft auf deinem Gerät, ohne Server oder Schlüssel — das Modell (~146 MB) wird nur einmal heruntergeladen und gespeichert. Antworten sind einfacher und langsamer als in der Cloud.',
+  'cb.localLoading': 'Lokale KI wird vorbereitet (nur einmaliger Download)',
+  'cb.localFail': 'Die lokale KI konnte auf diesem Gerät nicht starten (zu wenig Speicher oder Netzwerk). Versuche es später erneut.',
+  'cb.localEngine': 'Lokale KI · LFM2.5-230M',
 
 
 

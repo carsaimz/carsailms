@@ -1962,6 +1962,12 @@ export const FR: Dict = {
   'ad.providerHint': 'Z.ai fonctionne sans clé (SDK intégré ; sur Vercel, définissez ZAI_BASE_URL et ZAI_API_KEY). Si le fournisseur choisi échoue, CarsaiBot essaie automatiquement tout fournisseur ayant une clé d’environnement. Sans aucun, il renvoie une erreur claire — pas de réponses locales.',
   // v2.37
   'cb.noProvider': 'Aucun fournisseur d’IA n’est configuré — l’administrateur doit choisir un fournisseur et une clé dans Admin → Paramètres → Chatbot.',
+  'cb.localEnable': 'Activer l’IA locale',
+  'cb.localDisable': 'Désactiver l’IA locale',
+  'cb.localOffer': 'Aucune IA cloud n’est configurée. Tu peux activer l’IA LOCALE : elle fonctionne sur ton appareil, sans serveur ni clés — le modèle (~146 Mo) se télécharge une seule fois puis reste enregistré. Les réponses sont plus simples et plus lentes que dans le cloud.',
+  'cb.localLoading': 'Préparation de l’IA locale (téléchargement unique)',
+  'cb.localFail': 'L’IA locale n’a pas pu démarrer sur cet appareil (mémoire ou réseau insuffisant). Réessaie plus tard.',
+  'cb.localEngine': 'IA locale · LFM2.5-230M',
 
 
 

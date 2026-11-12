@@ -2034,6 +2034,12 @@ export const EN: Dict = {
   'pdf.savedHint': 'Available offline in the app storage.',
   // v2.37
   'cb.noProvider': 'No AI provider is configured — the administrator must pick a provider and key in Admin → Settings → Chatbot.',
+  'cb.localEnable': 'Enable on-device AI',
+  'cb.localDisable': 'Disable on-device AI',
+  'cb.localOffer': 'No cloud AI is configured. You can enable the LOCAL AI: it runs on your device, with no server or keys — the model (~146 MB) downloads once and stays saved. Answers are simpler and slower than the cloud.',
+  'cb.localLoading': 'Preparing local AI (downloads only once)',
+  'cb.localFail': 'Local AI could not start on this device (low memory or network). Try again later.',
+  'cb.localEngine': 'Local AI · LFM2.5-230M',
 
 
 

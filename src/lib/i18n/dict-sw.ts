@@ -1962,6 +1962,12 @@ export const SW: Dict = {
   'ad.providerHint': 'Z.ai inafanya kazi bila ufunguo (SDK iliyojengwa; kwenye Vercel weka ZAI_BASE_URL na ZAI_API_KEY). Ikiwa mtoa huduma aliyechaguliwa faili, CarsaiBot hu jaribu kiotomatiki mtoa huduma yeyote aliye na ufunguo wa vigezo vya mazingira. Bila yeyote, inarudisha kosa wazi — hakuna majibu ya ndani.',
   // v2.37
   'cb.noProvider': 'Hakuna mtoa huduma wa AI aliyeusanidi — msimamizi lazima achague mtoa huduma na ufunguo katika Admin → Mipangilio → Chatbot.',
+  'cb.localEnable': 'Washa AI ya ndani',
+  'cb.localDisable': 'Zima AI ya ndani',
+  'cb.localOffer': 'Hakuna AI ya wingu iliyosanidiwa. Unaweza kuwasha AI YA NDANI: inafanya kazi kwenye kifaa chako, bila seva wala funguo — mfumo (~146 MB) hupakuliwa mara moja tu na unabaki umehifadhiwa. Majibu ni rahisi na ya polepole zaidi kuliko wingu.',
+  'cb.localLoading': 'Inaandaa AI ya ndani (hupakuliwa mara moja tu)',
+  'cb.localFail': 'AI ya ndani haikuweza kuanza kwenye kifaa hiki (kumbukumbu au mtandao haitoshi). Jaribu tena baadaye.',
+  'cb.localEngine': 'AI ya ndani · LFM2.5-230M',
 
 
 

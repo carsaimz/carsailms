@@ -2052,6 +2052,12 @@ export const PT: Dict = {
   'pdf.savedHint': 'Disponível offline no armazenamento da app.',
   // v2.37
   'cb.noProvider': 'Nenhum provedor de IA está configurado — o administrador deve escolher um provedor e uma chave em Admin → Definições → Chatbot.',
+  'cb.localEnable': 'Ativar IA local',
+  'cb.localDisable': 'Desativar IA local',
+  'cb.localOffer': 'Nenhuma IA na nuvem está configurada. Podes activar a IA LOCAL: corre no teu aparelho, sem servidor nem chaves — o modelo (~146 MB) é descarregado uma única vez e fica guardado. As respostas são mais simples e mais lentas que na nuvem.',
+  'cb.localLoading': 'A preparar a IA local (descarrega só uma vez)',
+  'cb.localFail': 'A IA local não conseguiu arrancar neste aparelho (memória ou rede insuficiente). Tenta de novo mais tarde.',
+  'cb.localEngine': 'IA local · LFM2.5-230M',
 
 
 

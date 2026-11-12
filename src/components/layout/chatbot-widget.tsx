@@ -7,15 +7,22 @@
 //     zero tokens, funciona offline nas vozes instaladas)
 //   • STT — Web Speech API (SpeechRecognition) no browser + plugin nativo
 //     (cordova-plugin-speechrecognition) na APK; o roundtrip /api/stt foi removido
+// v2.163 (EE): IA LOCAL no dispositivo — LFM2.5-230M (GGUF Q4_K_M ~146 MB) corre
+//   no browser/WebView via llama.cpp WebAssembly (wllama), a pedido do produto:
+//   «Que tal adicionar modelo de IA leve?». Zero carga no servidor (ele nunca
+//   gera um token: só devolve o contexto compacto por /api/chat-context); o
+//   modelo descarrega UMA vez da HuggingFace e fica no cache do aparelho.
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Send, Trash2, Sparkles, Volume2, Square, Mic, Minus, Maximize2, Minimize2, Grip } from 'lucide-react'
+import { X, Send, Trash2, Sparkles, Volume2, Square, Mic, Minus, Maximize2, Minimize2, Grip, Cpu, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/lms/markdown'
 import { UserAvatar } from '@/components/lms/shared'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
+import { siteOrigin } from '@/lib/app-shell'
+import { ensureLocalModel, localChat, isLocalAiSupported, unloadLocalModel } from '@/lib/local-ai'
 import { cn } from '@/lib/utils'
 
 interface Msg { role: 'user' | 'assistant'; content: string }
@@ -117,8 +124,17 @@ export function ChatbotWidget() {
   const [recording, setRecording] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const recogRef = useRef<SpeechRecognitionLike | null>(null)
-  // v2.37: motor da última resposta (rodapé) — já sem IA on-device
+  // v2.37: motor da última resposta (rodapé) — v2.163: ou a nuvem ou o aparelho
   const [lastEngine, setLastEngine] = useState<string>('')
+  // v2.163 (EE): IA LOCAL no dispositivo — estado do modelo e da oferta quando a
+  // nuvem responde «no_provider» (o botão de activação fica EM BAIXO do cartão,
+  // nunca ao lado de outro — regra dos botões empilhados)
+  const [localMode, setLocalMode] = useState(false)
+  const [localStage, setLocalStage] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [localPct, setLocalPct] = useState(0)
+  const [offerLocal, setOfferLocal] = useState(false)
+  const localAbortRef = useRef<AbortController | null>(null)
+  const resendRef = useRef('')
 
   // ── v2.74: FAB e janela REPOSICIONÁVEIS (pedido: botão cobria outros botões no mobile;
   // janela devia arrastar/minimizar/maximizar/redimensionar) ──
@@ -157,6 +173,8 @@ export function ChatbotWidget() {
     try {
       const f = localStorage.getItem('carsai_bot_fab'); if (f) setFabPos(clampFab(JSON.parse(f) as { x: number; y: number }))
       const w = localStorage.getItem('carsai_bot_win'); if (w) setWin(clampWin(JSON.parse(w) as { x: number; y: number; w: number; h: number }))
+      // v2.163 (EE): modo IA local persistido (o modelo em si fica no cache do browser)
+      if (localStorage.getItem('carsai_bot_local') === '1') setLocalMode(true)
     } catch { /* ignore */ }
     const onR = () => {
       setFabPos((p) => (p ? clampFab(p) : p))
@@ -296,6 +314,8 @@ export function ChatbotWidget() {
     return () => {
       try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
       try { recogRef.current?.abort() } catch { /* ignore */ }
+      try { localAbortRef.current?.abort() } catch { /* ignore */ }
+      void unloadLocalModel()
     }
   }, [])
 
@@ -316,10 +336,39 @@ export function ChatbotWidget() {
     persist(next)
     setInput('')
     setBusy(true)
+    let acc = ''
     try {
+      // v2.163 (EE): modo LOCAL — o modelo corre NO APARELHO (WebAssembly); o
+      // servidor só devolve o contexto compacto (BD/RAG/página/links), nunca IA.
+      if (localMode) {
+        const ctl = new AbortController()
+        localAbortRef.current = ctl
+        setMsgs([...next, { role: 'assistant', content: '' }])
+        let system = ''
+        try {
+          const j = await api.chatContext(next.slice(-6), collectPageContext(), lang)
+          if (j?.system) system = j.system
+        } catch { /* contexto é opcional — o modelo responde só com a conversa */ }
+        if (!system) {
+          const base = siteOrigin()
+          system = `És o CarsaiBot, o assistente virtual do Carsai LMS. Responde de forma curta (2-6 frases), simples e útil, no idioma do utilizador. Quando indicares páginas, escreve os links no formato [Clique aqui](URL) — por exemplo o suporte: [Clique aqui](${base}/student/support).`
+        }
+        await ensureLocalModel((p) => setLocalPct(p.pct), ctl.signal)
+        setLocalStage('ready')
+        await localChat({
+          messages: [
+            { role: 'system', content: system },
+            ...next.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+          ],
+          signal: ctl.signal,
+          onToken: (d) => { acc += d; setMsgs([...next, { role: 'assistant', content: acc }]) },
+        })
+        setLastEngine('local')
+        persist([...next, { role: 'assistant', content: acc || t('cb.localFail') }])
+        return
+      }
       // v2.37: streaming token a token — a mensagem do assistente cresce em tempo real.
-      // Sem IA configurada, o servidor devolve 'no_provider' → mensagem traduzida.
-      let acc = ''
+      // Sem IA configurada, o servidor devolve 'no_provider' → oferta da IA LOCAL (v2.163).
       setMsgs([...next, { role: 'assistant', content: '' }])
       const { engine } = await api.chatStream(next, collectPageContext(), (delta) => {
         acc += delta
@@ -328,12 +377,59 @@ export function ChatbotWidget() {
       setLastEngine(engine || '')
       persist([...next, { role: 'assistant', content: acc || '⚠️ Resposta vazia' }])
     } catch (e) {
+      if (localMode && localAbortRef.current?.signal.aborted) return // geração local cancelada — fica o parcial
       const raw = e instanceof Error ? e.message : 'Erro de ligação'
-      const msg = raw === 'no_provider' ? t('cb.noProvider') : raw
-      persist([...next, { role: 'assistant', content: `⚠️ ${msg}` }])
+      if (raw === 'no_provider') {
+        // v2.163 (EE): sem IA na nuvem → oferta da IA local; a pergunta volta a
+        // ser respondida sozinha assim que o modelo ficar pronto
+        resendRef.current = text
+        setOfferLocal(true)
+        persist([...next, { role: 'assistant', content: `⚠️ ${t('cb.noProvider')}` }])
+        return
+      }
+      if (localMode) {
+        setLocalStage('error')
+        persist([...next, { role: 'assistant', content: `⚠️ ${t('cb.localFail')}` }])
+        return
+      }
+      persist([...next, { role: 'assistant', content: `⚠️ ${raw}` }])
     } finally {
       setBusy(false)
+      localAbortRef.current = null
     }
+  }
+
+  // v2.163 (EE): activar a IA local — descarrega o modelo UMA vez (cache do
+  // browser fica com ele); quando entra pela oferta «no_provider», a última
+  // pergunta é reenviada sozinha assim que o modelo ficar pronto.
+  const activateLocal = async () => {
+    setOfferLocal(false)
+    setLocalMode(true)
+    try { localStorage.setItem('carsai_bot_local', '1') } catch { /* ignore */ }
+    if (localStage === 'ready') return
+    setLocalStage('loading')
+    setLocalPct(0)
+    try {
+      await ensureLocalModel((p) => setLocalPct(p.pct))
+      setLocalStage('ready')
+      if (resendRef.current) {
+        const again = resendRef.current
+        resendRef.current = ''
+        void send(again)
+      }
+    } catch {
+      setLocalStage('error')
+      setLocalMode(false)
+      try { localStorage.removeItem('carsai_bot_local') } catch { /* ignore */ }
+    }
+  }
+  const deactivateLocal = () => {
+    setLocalMode(false)
+    setOfferLocal(false)
+    setLocalStage('idle')
+    setLocalPct(0)
+    try { localStorage.removeItem('carsai_bot_local') } catch { /* ignore */ }
+    void unloadLocalModel()
   }
 
   // v2.39: ouvir a resposta do bot — speechSynthesis NATIVO (vozes do sistema,
@@ -482,7 +578,11 @@ export function ChatbotWidget() {
             </div>
             {/* v2.76: o «–» FECHA a janela de vez (Requisito: "que feche como o X");
                 maximizar alterna; lixeira limpa a conversa */}
+            {/* v2.163 (EE): Cpu = alternar a IA LOCAL (laranja = activa) */}
             <div className="flex items-center gap-0.5 shrink-0">
+              <button onClick={() => (localMode ? deactivateLocal() : void activateLocal())} aria-label={localMode ? t('cb.localDisable') : t('cb.localEnable')} title={localMode ? t('cb.localDisable') : t('cb.localEnable')} data-testid="chatbot-local" className={cn('p-1.5 rounded-md transition-colors', localMode ? 'text-orange-400 bg-orange-500/15' : 'text-white/80 hover:text-white hover:bg-white/10', localStage === 'loading' && 'animate-pulse')}>
+                <Cpu className="w-4 h-4" />
+              </button>
               <button onClick={() => { stopSpeaking(); setOpen(false) }} aria-label={t('cb.minimize')} title={t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
                 <Minus className="w-4 h-4" />
               </button>
@@ -551,13 +651,35 @@ export function ChatbotWidget() {
                 )}
               </div>
             ))}
+            {/* v2.163 (EE): oferta da IA LOCAL quando a nuvem não tem provedor —
+                cartão com explicação e UM botão, empilhado em baixo */}
+            {offerLocal && (
+              <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-3 space-y-2.5" data-testid="chatbot-local-offer">
+                <p className="text-xs leading-relaxed text-muted-foreground">{t('cb.localOffer')}</p>
+                {isLocalAiSupported() ? (
+                  <Button size="sm" onClick={() => void activateLocal()} disabled={busy} data-testid="chatbot-local-enable" className="w-full">
+                    <Cpu className="w-4 h-4" /> {t('cb.localEnable')}
+                  </Button>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">{t('cb.localFail')}</p>
+                )}
+              </div>
+            )}
             {busy && (
               <div className="flex items-center gap-2 text-muted-foreground text-xs pl-1">
-                <span className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce [animation-delay:0.15s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce [animation-delay:0.3s]" />
-                </span>
+                {localMode && localPct > 0 && localPct < 100 && msgs.length > 0 && msgs[msgs.length - 1]?.role === 'assistant' && msgs[msgs.length - 1]?.content === '' ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span className="flex-1 min-w-0 truncate">{t('cb.localLoading')} <span className="font-semibold text-orange-600">{localPct}%</span></span>
+                    <span className="w-16 h-1 rounded-full bg-muted overflow-hidden shrink-0" aria-hidden><span className="block h-full bg-orange-500 transition-all" style={{ width: `${localPct}%` }} /></span>
+                  </>
+                ) : (
+                  <span className="flex gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce [animation-delay:0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce [animation-delay:0.3s]" />
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -592,7 +714,9 @@ export function ChatbotWidget() {
           </div>
           <p className="text-center text-[10px] text-muted-foreground pb-1.5 -mt-0.5">
             Powered by <span className="font-semibold text-orange-600">CarsaiBot</span>
-            {lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
+            {localMode
+              ? <> · {t('cb.localEngine')}</>
+              : lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
           </p>
 
           {/* v2.74: pegas de redimensionamento (cantos inferiores) — escondidas quando maximizada */}

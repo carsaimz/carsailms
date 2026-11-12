@@ -1962,6 +1962,12 @@ export const ZH: Dict = {
   'ad.providerHint': 'Z.ai 无需密钥即可工作（内置 SDK；在 Vercel 上设置 ZAI_BASE_URL 和 ZAI_API_KEY）。若所选服务商失败，CarsaiBot 会自动尝试任何在环境变量中配置了密钥的服务商。若都没有，则返回明确错误——没有本地回答。',
   // v2.37
   'cb.noProvider': '未配置任何 AI 服务商 — 管理员需在“管理后台 → 设置 → 聊天机器人”中选择服务商并填入密钥。',
+  'cb.localEnable': '启用本地 AI',
+  'cb.localDisable': '关闭本地 AI',
+  'cb.localOffer': '未配置云端 AI。你可以启用本地 AI：它在你的设备上运行，无需服务器或密钥 — 模型（约 146 MB）只下载一次并保存。回答比云端更简单也更慢。',
+  'cb.localLoading': '正在准备本地 AI（只需下载一次）',
+  'cb.localFail': '本地 AI 无法在此设备上启动（内存或网络不足）。请稍后再试。',
+  'cb.localEngine': '本地 AI · LFM2.5-230M',
 
 
 
