@@ -9,6 +9,34 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.163.0] — 2026-11-14
+
+*Lote EE–EF: the CarsaiBot gains an on-device brain — LFM2.5-230M runs in the browser with zero server load — and the design goes premium: three.js is gone, the hero wears fluid gradients, decorative animations are out*
+
+### Added
+
+- **AI: EE — the bot gains an on-device brain, LFM2.5-230M.** The owner asked: «Que tal adicionar modelo de IA leve? Como Modelo LFM2.5-230M Heretic Q4_K_M … Será que não vai sobrecarregar servidor?» — the answer to the server worry is the architecture itself: the model **runs 100% on the user's device**, inside the browser/WebView, through llama.cpp compiled to WebAssembly (`@wllama/wllama` 3.13.0). The server never generates a token — a new `/api/chat-context` endpoint returns only the COMPACT context (user data, RAG excerpts, the real institutional pages, real-time tools, the LINKS and handoff rules, the page the user is on), sized for a 230M model's 4k context. The GGUF (`mradermacher/LFM2.5-230M-heretic`, Q4_K_M, ≈146 MB) downloads ONCE from the HuggingFace CDN and stays in the browser's cache (wllama CacheManager) — it never touches the repository (GitHub blocks files >100 MB, and the repo is the product) and never loads on the server. Generation follows Liquid AI's own recommendation (temperature 0.1, top_k 50), `cache_prompt` reuses the system prompt between turns, answers stream token by token, and the download can be aborted. The toggle is the Cpu button in the widget header; when the cloud has no provider the widget OFFERS the local brain with one stacked button («Ativar IA local») and re-sends the pending question automatically once the model is ready. The mode persists across visits, the model unloads when the widget closes, and honest messages cover unsupported devices and failed starts (6 new strings ×8 languages). The escalation detector (ED) also runs in local mode — ask for a human locally and the team still hears about it.
+- **ui: EF — a premium fluid design replaces three.js.** The owner asked to «retirar tree.js (animações 3D) e refazer design para algo mais premium (como efeitos de fluidos)». The 3D hero swarm (`three` + `@types/three`, the `hero-scene` component) is GONE — in its place a pure-CSS `FluidBackdrop`: three brand gradient blobs (ember tone on the dark hero, a light tone ready for bright surfaces) with a fine film-grain overlay à la Linear/Vercel. No `filter:blur`, no JavaScript — the softness comes from the radial gradients themselves; blobs drift only on desktop (≥1024px) and stand perfectly still on mobile, lite mode and `prefers-reduced-motion`. The parallax scroll layer, the floating category icons, the rising bubbles, the spinning guilloché and the pop-in stars all left with it — the hero is now one fluid wash of brand colour with the real content on top.
+
+### Changed
+
+- **ui: EF — decorative animations are out, loading feedback stays.** The owner's rule: «Remover animações desnecessárias (só deixar de carregamentos ou algo do tipo)». The scroll reveal system (content sliding in/out of every page) is retired — elements are simply THERE when the screen reaches them; the hero logo stops floating; `framer-motion` and `tailwindcss-animate` leave the dependencies (nothing used them anymore). Kept, because they mean something: the typewriter caret, the pop-in on tabs/bars, skeletons, spinners and every hover/focus micro-feedback. Pages now feel firm and fast — the premium look carries the design instead of the movement.
+- **android/desktop: EE — the local brain ships in the same UI.** The widget footer names the engine honestly («IA local · LFM2.5-230M» vs the cloud engine), and the whole local flow works unchanged inside the Android WebView and the Electron desktop shell — the WASM sandbox needs no permissions, no keys, no network after the one download.
+
+### Removed
+
+- **repo: the interrupted-session leftovers are gone.** Two stalled sessions had left debris in the working tree: the v2.13 rule-engine (`carsai-brain.ts`, 710 unused lines), the resurrected transformers.js path (`on-device-ai.ts`, unused since v2.37), a stray Prisma schema + `db.ts` importing `@prisma/client` — which was never a dependency (tsc only survived it because the file was force-excluded from tsconfig), a `test_brain.ts` for the dead engine, and the legacy `config.xml`-era clutter stayed put where the build tooling still reads it. All dead files deleted; the tsconfig exclusion is no longer needed.
+- **ci: the broken, redundant workflow is gone.** `build-and-release.yml` had invalid YAML (`branches: ain]` — GitHub never accepted it, it never ran) and duplicated the real pipeline: the web deploy belongs to Vercel, the signed APK/AAB/desktop builds live in the hub repository. Removed.
+
+### Fixed
+
+- **navigation: the route collision that broke local builds is fixed for good.** The same interrupted session had accidentally committed `src/app/page.tsx` and `src/app/sitemap.ts` — the first collides with the optional catch-all `[[...slug]]` (Next 16 refuses two owners of «/»), the second with the explicit `sitemap.xml/route`. v2.162 shipped because those files stayed untracked and Vercel never saw them; every LOCAL build needed the «sit out during build» workaround noted in that release. Both files are now deleted from the repository — Turbopack builds cleanly with no workarounds.
+- **AI: EE — the widget actually compiles again.** The interrupted session left `chatbot-widget.tsx` importing `@/lib/local-ai` — a module that never existed — and the merge of the dependabot bumps had left the npm lockfile stale against `package.json` (three/framer-motion still pinned, wllama missing). The module now ships (wllama wrapper with progress, abort, streaming and unload) and both lockfiles (`package-lock.json`, `bun.lock`) are regenerated in sync.
+
+### Quality
+
+- **tests:** tsc 0; eslint clean on touched files (the single pre-existing OAuth warning untouched); i18n audit 0 missing (6 new keys ×8); deep-links 23/23; mail-basic 1,289; chatbot-engine 38; idcard PDFs 112/112; certificate + invoice PDF suites green; **production build OK with no workarounds** — the route conflicts are gone from the repo itself.
+
 ## [v2.162.0] — 2026-11-03
 
 *Lote EA–ED: the CarsaiBot reads real pages, answers with clickable links and escalates to humans — and the knowledge-base file list finally shows the attached files*
