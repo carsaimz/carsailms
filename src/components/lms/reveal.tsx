@@ -80,35 +80,3 @@ export function Reveal({
     </div>
   )
 }
-
-/**
- * v2.105 → v2.110: ícone decorativo do herói com SURGIR + flutuação.
- * • SURGIR: o invólucro entra com carsai-pop-in (escala+opacidade, escalonado
- *   pelo delaySec — «surgir»)
- * • flutuação: o ícone em si continua carsai-float (ou carsai-float-hop com
- *   hop — «pular»: salto periódico, v2.110)
- * • posição/tamanho/cor ficam no invólucro; o ícone herda currentColor.
- */
-export function FloatIcon({
-  Icon, className, delaySec = 0, durSec = 7, hop = false,
-}: {
-  Icon: React.ComponentType<{ className?: string; style?: CSSProperties }>
-  className?: string
-  delaySec?: number
-  durSec?: number
-  /** v2.110: variante que SALTA periodicamente (pular) */
-  hop?: boolean
-}) {
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none select-none absolute carsai-pop block ${className || ''}`}
-      style={{ animationDelay: `${(delaySec * 0.5).toFixed(2)}s` }}
-    >
-      <Icon
-        className={`h-full w-full ${hop ? 'carsai-float-hop' : 'carsai-float'}`}
-        style={{ animationDelay: `${delaySec}s`, animationDuration: `${durSec}s` }}
-      />
-    </span>
-  )
-}

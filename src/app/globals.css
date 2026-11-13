@@ -566,40 +566,14 @@ pre {
 /* v2.110: marquee também corre com reduced-motion (dono quer ver animações) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.105 — Revelar/ESCONDER ao rolar (Requisito: «animações de
-   texto aparecendo/desaparecendo, em direções diferentes, ao dar scroll»)
-   • data-reveal = direção de onde o elemento CHEGA
-   • data-visible = presente quando no ecrã (Reveal.jsx controla)
-   • SÓ transform+opacity → compositado na GPU, não deixa o site lento
-   • respeita prefers-reduced-motion
+   v2.163 (EF) — REVEAL AO ROLAR REMOVIDO (pedido do produto:
+   «remover animações desnecessárias — só deixar de carregamentos»).
+   Os elementos com data-reveal ficam SEMPRE visíveis (sem estado
+   escondido, sem transição de entrada/saída); o componente Reveal
+   continua a existir e o observador mantém-se inofensivo. A página
+   ganha firmeza: o conteúdo está lá quando o ecrã o atinge.
    ═════════════════════════════════════════════════════════════ */
-[data-reveal] {
-  opacity: 0;
-  /* v2.109 (regra: «diminua velocidade das animações em 2× mais lentos»)
-     — 0.36s → 0.72s (o dobro da duração = metade da velocidade) */
-  transition:
-    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-}
-[data-reveal='up'] { transform: translateY(36px); }
-[data-reveal='down'] { transform: translateY(-36px); }
-[data-reveal='left'] { transform: translateX(-44px); }
-[data-reveal='right'] { transform: translateX(44px); }
-[data-reveal='zoom'] { transform: scale(0.93); }
-[data-reveal][data-visible] { opacity: 1; transform: none; }
-/* v2.110: reveal SEM guard de reduced-motion — o requisito não via NENHUMA
-   animação (o Android/WebView dele reporta reduce) e pediu entrada/saída
-   visíveis; continua só transform+opacity na GPU */
-
-/* v2.105 — flutuação LENTA dos ícones decorativos do herói (só transform) */
-@keyframes carsai-float-y {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-9px) rotate(2.5deg); }
-}
-/* v2.109: flutuação 2× MAIS LENTA (era 4.5s — Regra: «diminua velocidade das
-   animações em 2× mais lentos») */
-.carsai-float { animation: carsai-float-y 9s ease-in-out infinite; }
-/* v2.110: flutuação sempre visível (sem guard reduced-motion) */
+[data-reveal] { opacity: 1; transform: none; transition: none; }
 
 /* ═════════════════════════════════════════════════════════════
    v2.106 — TRANSIÇÃO ENTRE PÁGINAS (Requisito: «adicione
@@ -636,23 +610,14 @@ html, body {
   overflow-x: clip;
 }
 
-/* v2.106 — PARALLAX do herói: camadas decorativas deslizam a
-   velocidades diferentes ao rolar (data-parallax="0.15" etc., ver
-   public.tsx). will-change promove a camada GPU; o movimento é
-   aplicado por UM listener passivo + requestAnimationFrame, SEM
-   setState (zero re-render). */
-.carsai-parallax { will-change: transform; }
-/* v2.110: parallax sempre activo (sem guard reduced-motion — pedido do produto) */
+/* v2.163 (EF): parallax removido (animação desnecessária — as camadas data-parallax saíram do herói) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.110 — NOVAS animações de entrada/saída (regra: «Deveria ter
-   animações suaves de entrada e saída (escrever, apagar, surgir,
-   pular, girar, etc.) nas páginas públicas e partes estáticas»)
-   • carsai-pop-in  = SURGIR (escala + opacidade, GPU)
-   • carsai-float-hop = flutuação com PULO periódico (pular)
-   • carsai-spin    = GIRO lento (girar) — decorações do herói
-   • .carsai-caret  = cursor de máquina de escrever (escrever/apagar
-     no texto destacado — public.tsx)
+   v2.163 (EF) — animações decorativas REMOVIDAS (pedido: «remover
+   animações desnecessárias»): float-hop (pulo) e spin (giro) saíram
+   com os ícones flutuantes e o guilhoché do herói. Ficam só:
+   • carsai-pop-in = surgir em elementos pontuais (tabs, barras)
+   • .carsai-caret = cursor da máquina de escrever (herói)
    Todas só transform/opacity → compositadas na GPU, sem layout.
    ═════════════════════════════════════════════════════════════ */
 @keyframes carsai-pop-in {
@@ -664,24 +629,6 @@ html, body {
   opacity: 0;
   animation: carsai-pop-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-@keyframes carsai-float-hop {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  10% { transform: translateY(-2px) rotate(-1deg); }
-  30% { transform: translateY(-7px) rotate(1.5deg); }
-  40% { transform: translateY(-9px) rotate(2.5deg); }
-  46% { transform: translateY(-2px) rotate(0deg); }   /* prep */
-  52% { transform: translateY(-16px) rotate(-3deg); } /* PULO */
-  58% { transform: translateY(0) rotate(0deg); }      /* aterra */
-  60% { transform: translateY(-3px) rotate(0deg); }   /* quica */
-  64% { transform: translateY(0) rotate(0deg); }
-  82% { transform: translateY(-6px) rotate(-1.5deg); }
-}
-.carsai-float-hop { animation: carsai-float-hop 11s ease-in-out infinite; }
-@keyframes carsai-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.carsai-spin { animation: carsai-spin 26s linear infinite; }
 @keyframes carsai-caret {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
@@ -1078,9 +1025,8 @@ html, body {
 
 /* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
 
-/* ─── v2.111: MANUTENÇÃO + fundo flutuante (regra: «floating no fundo») —
-   só transform/opacity (GPU) — v2.152: a onda do rodapé saiu (pedido do
-   produto: «tire pequenas ondulações no footer»), o rodapé começou plano ─── */
+/* ─── v2.111: MANUTENÇÃO + fundo flutuante — v2.163: a flutuação
+   decidiu ficar só na página de manutenção (bolhas) ─── */
 
 @keyframes carsai-rise {
   0% { transform: translateY(0) scale(1); opacity: 0; }
@@ -1116,13 +1062,87 @@ html, body {
    nenhum logótipo se perde sem o loop.
    ═════════════════════════════════════════════════════════════ */
 @media (max-width: 1023.98px) {
-  .carsai-rise, .carsai-float, .carsai-float-hop, .carsai-spin,
-  .carsai-breathe, .carsai-wiggle {
+  .carsai-rise, .carsai-breathe, .carsai-wiggle {
     animation: none !important;
   }
   [data-marquee] { overflow-x: auto !important; mask-image: none !important; -webkit-mask-image: none !important; }
   [data-marquee] > [style*="carsai-marquee"] { animation: none !important; }
 }
+
+/* ═════════════════════════════════════════════════════════════
+   v2.163 (EF) — FUNDO «FLUIDO» PREMIUM (substitui o three.js)
+   100% CSS, zero bytes de JS: três manchas de gradiente radial da
+   marca + grão fino (textura à la Linear/Vercel). SEM filter:blur —
+   a suavidade vem do próprio gradiente radial (barato na GPU).
+   • Drift MUITO lento SÓ em ≥1024px (transform — compositado).
+   • Mobile, html.lite e prefers-reduced-motion: manchas ESTÁTICAS
+     (banhos de cor fixos — continuam premium sem qualquer custo).
+   ═════════════════════════════════════════════════════════════ */
+.carsai-fluid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.carsai-fluid-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+/* tone='ember' — laranja/rosa sobre fundo escuro (herói) */
+.carsai-fluid-ember .carsai-fluid-a {
+  width: 42rem; height: 42rem; left: -12%; top: -22%;
+  background: radial-gradient(circle at 38% 38%, rgba(249, 115, 22, 0.42), transparent 66%);
+}
+.carsai-fluid-ember .carsai-fluid-b {
+  width: 36rem; height: 36rem; right: -14%; top: 6%;
+  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.34), transparent 66%);
+}
+.carsai-fluid-ember .carsai-fluid-c {
+  width: 34rem; height: 34rem; left: 20%; bottom: -30%;
+  background: radial-gradient(circle at 50% 50%, rgba(225, 29, 72, 0.26), transparent 68%);
+}
+/* tone='light' — lavagens suaves da marca para fundos claros */
+.carsai-fluid-light .carsai-fluid-a {
+  width: 40rem; height: 40rem; left: -10%; top: -24%;
+  background: radial-gradient(circle at 40% 40%, rgba(249, 115, 22, 0.16), transparent 66%);
+}
+.carsai-fluid-light .carsai-fluid-b {
+  width: 36rem; height: 36rem; right: -12%; top: 4%;
+  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.12), transparent 66%);
+}
+.carsai-fluid-light .carsai-fluid-c {
+  width: 32rem; height: 32rem; left: 24%; bottom: -28%;
+  background: radial-gradient(circle at 50% 50%, rgba(13, 148, 136, 0.10), transparent 68%);
+}
+/* grão fino por cima (textura premium; opacidade baixa para não sujar) */
+.carsai-fluid-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes carsai-fluid-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(7%, 5%, 0) scale(1.09); }
+}
+@keyframes carsai-fluid-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-6%, 8%, 0) scale(1); }
+}
+@keyframes carsai-fluid-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5%, -6%, 0) scale(1.12); }
+}
+@media (min-width: 1024px) {
+  .carsai-fluid-ember .carsai-fluid-a, .carsai-fluid-light .carsai-fluid-a { animation: carsai-fluid-drift-a 28s ease-in-out infinite alternate; }
+  .carsai-fluid-ember .carsai-fluid-b, .carsai-fluid-light .carsai-fluid-b { animation: carsai-fluid-drift-b 34s ease-in-out infinite alternate; }
+  .carsai-fluid-ember .carsai-fluid-c, .carsai-fluid-light .carsai-fluid-c { animation: carsai-fluid-drift-c 40s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-fluid-blob { animation: none !important; }
+}
+html.lite .carsai-fluid-blob { animation: none !important; }
 
 /* ═══ v2.112.0: Herói em ECRÃ INTEIRO + aulas texto/HTML responsivas ═══════
    Requisito: «hero deve ser do tipo página inteira (cobrindo a tela

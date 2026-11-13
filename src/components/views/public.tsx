@@ -1,7 +1,6 @@
 // Carsai LMS — Páginas públicas
 'use client'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { liteModeOn, LITE_EVENT } from '@/lib/lite-mode'
 import { useRouter } from 'next/navigation' // v2.114: navegação interna (CTA descargas)
 import {
   Search, Star, Users, BookOpen, Clock, GraduationCap, Award, Wallet, Smartphone,
@@ -10,8 +9,9 @@ import {
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
   Code2, Palette, Briefcase, Monitor, Terminal, UserRound,
 } from 'lucide-react'
-// v2.105: revelar/esconder ao rolar + ícones flutuantes (pedido do produto)
-import { Reveal, FloatIcon } from '@/components/lms/reveal'
+// v2.163 (EF): fundo «fluido» premium do herói (100% CSS — substitui o three.js)
+import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
+import { Reveal } from '@/components/lms/reveal'
 import { maintenanceActive } from '@/lib/maintenance'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -64,10 +64,6 @@ export function HomePage() {
   const [collabs, setCollabs] = useState<BrandLogo[]>([])
   // v2.106: parallax do herói — secção referenciada para o efeito de scroll
   const heroRef = useRef<HTMLElement>(null)
-  // v2.156 (CD): cena 3D interactiva (three.js) — SÓ DESKTOP. O código do
-  // three.js nem entra no bundle do telemóvel (import dinâmico decidido por
-  // matchMedia); reduced-motion fica a cargo do componente (frame estático).
-  const [HeroScene, setHeroScene] = useState<React.ComponentType<{ className?: string }> | null>(null)
   // v2.114.0: CTA «baixar aplicativo» só no SITE (regra) — após o mount para
   // nunca divergir da hidratação (SSR assume site, app nativa/desktop oculta);
   // setState diferido (timeout 0) — react-hooks v7 proíbe setState síncrono
@@ -100,65 +96,8 @@ export function HomePage() {
     fetchBrandLogos('collab').then(setCollabs).catch(() => setCollabs([]))
   }, [])
 
-  // v2.106: PARALLAX suave do herói (Requisito: «parallax suave no herói»).
-  // As camadas decorativas com data-parallax deslizam a velocidades diferentes
-  // ao rolar — PROFUNDIDADE sem pesar: UM listener passivo + requestAnimationFrame
-  // (máx. 1 escrita por frame), só transform (GPU), SEM setState (zero re-render).
-  // v2.107: camadas movem-se TAMBÉM PARA OS LADOS (regra: «camadas podem se
-  // moverem para lados também») — data-parallax-x dá a deriva lateral.
-  // v2.110: SEM guard reduced-motion — o requisito não via o parallax (o Android
-  // dele reporta reduce) e pediu animações visíveis em tudo.
-  useEffect(() => {
-    const sec = heroRef.current
-    if (!sec) return
-    const layers = Array.from(sec.querySelectorAll<HTMLElement>('[data-parallax]'))
-    if (!layers.length) return
-    // v2.156 (CC): o parallax é animação pesada — SÓ DESKTOP (≥1024px).
-    // No telemóvel as camadas ficam estáticas (transform limpo) e o listener
-    // nem chega a existir; se o ecrã mudar de classe, liga/desliga ao vivo.
-    const mq = window.matchMedia('(min-width: 1024px)')
-    let raf = 0
-    const apply = () => {
-      raf = 0
-      const y = window.scrollY
-      // herói já fora do ecrã → nada a fazer (pára de trabalhar cedo)
-      if (y > sec.offsetHeight) return
-      for (const el of layers) {
-        const sp = parseFloat(el.dataset.parallax || '0') || 0
-        const sx = parseFloat(el.dataset.parallaxX || '0') || 0
-        el.style.transform = `translate3d(${(y * sx).toFixed(1)}px, ${(y * sp).toFixed(1)}px, 0)`
-      }
-    }
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply) }
-    const wire = () => {
-      if (mq.matches) { window.addEventListener('scroll', onScroll, { passive: true }); apply() }
-      else { for (const el of layers) el.style.transform = '' }
-    }
-    const onMq = () => { if (!mq.matches) window.removeEventListener('scroll', onScroll); wire() }
-    mq.addEventListener('change', onMq)
-    wire()
-    return () => {
-      mq.removeEventListener('change', onMq)
-      window.removeEventListener('scroll', onScroll)
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [])
-
-  // v2.156 (CD): carrega a cena three.js quando o ecrã é de desktop (≥1024px);
-  // ligar/desligar ao vivo se a classe de ecrã mudar
-  // v2.158 (DI): o MODO LEVE também desliga a cena (ao vivo, sem recarregar)
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)')
-    let alive = true
-    const wire = () => {
-      if (!mq.matches || liteModeOn()) { if (alive) setHeroScene(null); return }
-      void import('@/components/lms/hero-scene').then((m) => { if (alive) setHeroScene(() => m.default) }).catch(() => { /* WebGL/carga falhou — herói segue sem cena */ })
-    }
-    mq.addEventListener('change', wire)
-    window.addEventListener(LITE_EVENT, wire)
-    wire()
-    return () => { alive = false; mq.removeEventListener('change', wire); window.removeEventListener(LITE_EVENT, wire) }
-  }, [])
+  // v2.163 (EF): o PARALLAX do herói saiu (animação desnecessária — «só deixar
+  // de carregamentos»); o fundo fluido drifta sozinho em ≥1024px, 100% CSS.
 
   // v2.112: rotação de FRASES COMPLETAS (regra: «as palavras que ficam
   // alterando no hero não fazem sentido — há vezes que fica "Learn skills
@@ -250,74 +189,14 @@ export function HomePage() {
     <div>
       {/* Hero */}
       <section ref={heroRef} className="carsai-hero-full relative overflow-hidden bg-stone-950 text-white flex items-center">
-        {/* v2.109: movimentos 2× MAIS LENTOS (regra: «diminua velocidade das
-            animações em 2× mais lentos») — eram 0.16/0.32/0.44/0.20 com deriva
-            X ±0.10/−0.08 (v2.108); agora metade: 0.08/0.16/0.22/0.10. */}
-        <div data-parallax="0.08" className="carsai-parallax absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.25),transparent_60%)]" aria-hidden />
-        <div data-parallax="0.16" data-parallax-x="0.05" className="carsai-parallax absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" aria-hidden />
-        {/* v2.33: brilho vermelho de fundo — esquema preto/vermelho do herói */}
-        <div data-parallax="0.22" data-parallax-x="-0.05" className="carsai-parallax absolute -bottom-32 -left-24 w-96 h-96 bg-rose-600/15 rounded-full blur-3xl" aria-hidden />
-        {/* v2.105: DESSENHOS espalhados por diferentes lados/lugares + ícones de
-            categorias PEQUENOS em flutuação lenta (pedido do produto). Tudo
-            pointer-events-none e só transform/opacity — não torna o site lento.
-            v2.106: camada inteira em parallax lento (0.14) — profundidade.
-            v2.107: deriva lateral −0.05 (para a esquerda) — movimento orgânico.
-            v2.109: 2× mais lento (era 0.20/−0.08 — agora 0.10/−0.04). */}
-        <div data-parallax="0.10" data-parallax-x="-0.04" className="carsai-parallax absolute inset-0 pointer-events-none" aria-hidden>
-          {/* grelhas de pontos — canto superior direito e inferior esquerdo */}
-          <div className="absolute top-10 right-[6%] w-52 h-36 opacity-20 hidden sm:block"
-            style={{ backgroundImage: 'radial-gradient(circle, #fdba74 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
-          <div className="absolute bottom-12 left-[4%] w-44 h-28 opacity-15 hidden sm:block"
-            style={{ backgroundImage: 'radial-gradient(circle, #fda4af 1px, transparent 1.4px)', backgroundSize: '17px 17px' }} />
-          {/* círculos concêntricos (guilhoché leve) — meio direito */}
-          <svg className="carsai-spin absolute -right-8 top-1/3 w-36 h-36 text-orange-400/20 hidden sm:block" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-            <circle cx="50" cy="50" r="46" strokeWidth="0.8" />
-            <circle cx="50" cy="50" r="36" strokeWidth="0.6" />
-            <circle cx="50" cy="50" r="26" strokeWidth="0.5" />
-          </svg>
-          {/* rabisco ondulado — inferior direito */}
-          <svg className="absolute bottom-16 right-[14%] w-32 h-8 text-rose-300/30 hidden sm:block" viewBox="0 0 120 30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M2 22 Q 14 4 26 18 T 50 16 T 74 14 T 98 12 T 118 10" />
-          </svg>
-          {/* arcos em rabisco — superior esquerdo */}
-          <svg className="absolute top-14 left-[3%] w-28 h-14 text-orange-300/25 hidden sm:block" viewBox="0 0 110 50" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-            <path d="M4 40 Q 30 6 58 24 T 106 18" />
-            <path d="M10 48 Q 34 20 60 32 T 100 30" opacity="0.6" />
-          </svg>
-          {/* estrelinhas de 4 pontas + cruzinhas, espalhadas — v2.110: SURGIR
-              escalonado (carsai-pop) e 1 estrelinha a GIRAR lentamente */}
-          <svg className="carsai-pop absolute top-24 left-[38%] w-4 h-4 text-orange-300/40" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="carsai-pop absolute bottom-28 left-[24%] w-3 h-3 text-rose-300/40" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="carsai-spin absolute top-40 right-[28%] w-3 h-3 text-orange-200/35" style={{ animationDuration: '14s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z" /></svg>
-          <svg className="carsai-pop absolute top-1/2 left-[46%] w-3.5 h-3.5 text-stone-500/50" style={{ animationDelay: '0.9s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
-          <svg className="carsai-pop absolute bottom-20 right-[38%] w-3 h-3 text-stone-400/40" style={{ animationDelay: '1.4s' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
-          {/* ícones de categorias ESPALHADOS — tamanho reduzido (w-4/w-5) */}
-          {/* v2.110: SURGIR escalonado (carsai-pop no invólucro) + 3 ícones com
-              PULO periódico (hop) — «surgir, pular» */}
-          <FloatIcon Icon={GraduationCap} className="top-[16%] left-[57%] w-5 h-5 text-orange-300/30 hidden md:block" delaySec={0.4} durSec={16} />
-          <FloatIcon Icon={Code2} className="top-[62%] left-[71%] w-4 h-4 text-rose-300/30 hidden md:block" delaySec={1.2} durSec={18} hop />
-          <FloatIcon Icon={Palette} className="top-[30%] left-[89%] w-4 h-4 text-orange-200/25 hidden md:block" delaySec={2} durSec={15} />
-          <FloatIcon Icon={BookOpen} className="top-[72%] left-[54%] w-5 h-5 text-orange-300/25 hidden md:block" delaySec={0.8} durSec={17} hop />
-          <FloatIcon Icon={Briefcase} className="top-[10%] left-[82%] w-4 h-4 text-rose-200/25 hidden md:block" delaySec={1.6} durSec={19} />
-          <FloatIcon Icon={Monitor} className="top-[46%] left-[64%] w-4 h-4 text-orange-300/20 hidden md:block" delaySec={2.4} durSec={14} />
-          <FloatIcon Icon={Trophy} className="top-[80%] left-[86%] w-4 h-4 text-amber-200/25 hidden md:block" delaySec={0.2} durSec={16} hop />
-          <FloatIcon Icon={Globe} className="top-[9%] left-[47%] w-4 h-4 text-stone-300/20 hidden md:block" delaySec={1} durSec={20} />
-          {/* v2.111: BOLHAS a subir no fundo (regra: «floating no fundo e mais») — só transform/opacity */}
-          {[
-            { l: '12%', s: 34, d: 17, delay: 0 },
-            { l: '32%', s: 18, d: 13, delay: 4 },
-            { l: '52%', s: 26, d: 19, delay: 8 },
-            { l: '74%', s: 16, d: 14, delay: 2 },
-            { l: '90%', s: 40, d: 21, delay: 6 },
-          ].map((b, i) => (
-            <span key={i} aria-hidden
-              className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
-              style={{ left: b.l, width: b.s, height: b.s, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s` }} />
-          ))}
-        </div>
-        {/* v2.156 (CD): enxame 3D interactivo (three.js) — fundo do herói no desktop;
-            pointer-events-none, o conteúdo por cima continua todo clicável */}
-        {HeroScene ? <HeroScene /> : null}
+        {/* v2.163 (EF): fundo «fluido» premium — três manchas de gradiente da
+            marca + grão fino (à la Linear/Vercel). Substitui o three.js
+            (hero-scene removido) e TODAS as camadas decorativas antigas
+            (parallax, desenhos, ícones flutuantes, bolhas — «remover animações
+            desnecessárias; só deixar de carregamentos»). Zero JS: 100% CSS;
+            drift só em ≥1024px — mobile/lite/reduced-motion ficam ESTÁTICOS.
+            pointer-events-none: todo o conteúdo por cima continua clicável. */}
+        <FluidBackdrop tone="ember" />
         {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
             100vh) e conteúdo CENTRADO na vertical (regra: «hero deve ser do
             tipo página inteira, cobrindo a tela inteira, em todos
@@ -393,13 +272,13 @@ export function HomePage() {
             {/* v2.112: LOGÓTIPO GRANDE à direita no desktop (regra: «no desktop
                 deixa espaço sem nada onde o texto nem alcança — ou o texto
                 preenche todo o herói ou fica o logótipo; um pouco grande») —
-                flutua suavemente (carsai-float), some no mobile (lá o logo
-                pequeno fica no topo). */}
+                v2.163: a flutuação saiu (animação desnecessária); o logótipo
+                fica firme. Some no mobile (lá o logo pequeno fica no topo). */}
             <Reveal dir="zoom" delay={420} className="hidden lg:block shrink-0" testid="hero-biglogo">
               <div className="relative">
                 <div className="absolute -inset-10 rounded-[3rem] bg-gradient-to-br from-orange-500/25 via-rose-600/20 to-transparent blur-3xl" aria-hidden />
                 <img src="/logo.png" alt="Carsai LMS" width={240} height={240}
-                  className="carsai-float relative w-52 h-52 xl:w-60 xl:h-60 rounded-[2.5rem] object-contain bg-black/70 ring-1 ring-white/15 shadow-2xl" />
+                  className="relative w-52 h-52 xl:w-60 xl:h-60 rounded-[2.5rem] object-contain bg-black/70 ring-1 ring-white/15 shadow-2xl" />
               </div>
             </Reveal>
           </div>
