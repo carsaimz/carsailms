@@ -9,6 +9,34 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.163.0] — 2026-11-14
+
+*Lote EE–EF: o CarsaiBot ganha um cérebro no aparelho — LFM2.5-230M corre no browser sem qualquer carga no servidor — e o design fica premium: three.js saiu, o herói veste gradientes fluidos, as animações decorativas foram embora*
+
+### Added
+
+- **ia: EE — o bot ganha um cérebro NO APARELHO, LFM2.5-230M.** O dono perguntou: «Que tal adicionar modelo de IA leve? Como Modelo LFM2.5-230M Heretic Q4_K_M … Será que não vai sobrecarregar servidor?» — a resposta à preocupação com o servidor é a própria arquitectura: o modelo **corre 100% no aparelho do utilizador**, dentro do browser/WebView, via llama.cpp compilado para WebAssembly (`@wllama/wllama` 3.13.0). O servidor nunca gera um token — um novo endpoint `/api/chat-context` devolve apenas o contexto COMPACTO (dados do utilizador, trechos RAG, as páginas institucionais reais, ferramentas em tempo real, as regras de LINKS e de entrega, a página em que o utilizador está), medido para os 4k de contexto de um modelo de 230M. O GGUF (`mradermacher/LFM2.5-230M-heretic`, Q4_K_M, ≈146 MB) descarrega UMA vez do CDN da HuggingFace e fica no cache do browser (CacheManager do wllama) — nunca toca no repositório (o GitHub bloqueia ficheiros >100 MB, e o repo é o produto) e nunca carrega no servidor. A geração segue a recomendação oficial da Liquid AI (temperature 0.1, top_k 50), o `cache_prompt` reutiliza o system prompt entre turnos, as respostas chegam token a token e o descarregamento pode ser abortado. O interruptor é o botão Cpu no cabeçalho do widget; quando a nuvem não tem provedor, o widget OFERECE o cérebro local com um único botão empilhado («Ativar IA local») e reenvia a pergunta pendente sozinho assim que o modelo fica pronto. O modo persiste entre visitas, o modelo sai da memória quando o widget fecha e mensagens honestas cobrem aparelhos sem suporte e arranques falhados (6 frases novas ×8 idiomas). O detector de escalada (ED) também corre no modo local — pedir um humano localmente continua a avisar a equipa.
+- **ui: EF — design fluido premium substitui o three.js.** O dono pediu para «retirar tree.js (animações 3D) e refazer design para algo mais premium (como efeitos de fluidos)». O enxame 3D do herói (`three` + `@types/three`, o componente `hero-scene`) SAIU — no lugar entra um `FluidBackdrop` 100% CSS: três manchas de gradiente da marca (tom ember no herói escuro, um tom claro pronto para superfícies claras) com grão fino à la Linear/Vercel. Sem `filter:blur`, sem JavaScript — a suavidade vem dos próprios gradientes radiais; as manchas driftam só no desktop (≥1024px) e ficam perfeitamente paradas no telemóvel, no modo leve e com `prefers-reduced-motion`. A camada de parallax, os ícones flutuantes, as bolhas a subir, o guilhoché a girar e as estrelinhas a surgir saíram com ele — o herói é agora uma lavagem fluida de cor da marca com o conteúdo real por cima.
+
+### Changed
+
+- **ui: EF — animações decorativas saíram, o feedback de carregamento fica.** Regra do dono: «Remover animações desnecessárias (só deixar de carregamentos ou algo do tipo)». O sistema de reveal ao rolar (conteúdo a deslizar entrar/sair em todas as páginas) foi reformado — os elementos estão simplesmente LÁ quando o ecrã os atinge; o logótipo do herói deixou de flutuar; `framer-motion` e `tailwindcss-animate` saem das dependências (ninguém os usava mais). Ficam, porque significam algo: o cursor da máquina de escrever, o surgir em tabs/barras, skeletons, spinners e todo o micro-feedback de hover/focus. As páginas ficam firmes e rápidas — o visual premium carrega o design em vez do movimento.
+- **android/desktop: EE — o cérebro local embarca na mesma interface.** O rodapé do widget nomeia o motor com honestidade («IA local · LFM2.5-230M» vs o motor da nuvem), e todo o fluxo local funciona sem alterações na WebView Android e no shell desktop Electron — a sandbox WASM não precisa de permissões, chaves, nem rede depois do único download.
+
+### Removed
+
+- **repo: os resquícios das sessões interrompidas foram embora.** Duas sessões paradas deixaram entulho na árvore de trabalho: o motor de regras da v2.13 (`carsai-brain.ts`, 710 linhas sem uso), o caminho transformers.js ressuscitado (`on-device-ai.ts`, sem uso desde a v2.37), um esquema Prisma à solta + `db.ts` a importar `@prisma/client` — que nunca foi dependência (o tsc só sobrevivia porque o ficheiro estava excluído à força do tsconfig), um `test_brain.ts` para o motor morto, e a desordem da era `config.xml` fica onde as ferramentas de build ainda a leem. Todos os ficheiros mortos eliminados; a exclusão no tsconfig já não é precisa.
+- **ci: o workflow partido e redundante saiu.** O `build-and-release.yml` tinha YAML inválido (`branches: ain]` — o GitHub nunca o aceitou, nunca correu) e duplicava o pipeline real: o deploy web pertence à Vercel, os builds assinados de APK/AAB/desktop vivem no repositório hub. Removido.
+
+### Fixed
+
+- **navegação: a colisão de rotas que partia builds locais está resolvida para sempre.** A mesma sessão interrompida tinha cometido por acidente `src/app/page.tsx` e `src/app/sitemap.ts` — o primeiro colide com a catch-all opcional `[[...slug]]` (o Next 16 recusa dois donos de «/»), o segundo com a rota explícita `sitemap.xml/route`. A v2.162 saiu porque esses ficheiros ficaram untracked e a Vercel nunca os viu; todo o build LOCAL precisava do gesto de «os tirar durante o build» anotado naquela release. Ambos os ficheiros estão agora apagados do repositório — o Turbopack compila limpo, sem nenhum gesto de contorno.
+- **ia: EE — o widget volta a compilar de facto.** A sessão interrompida deixou o `chatbot-widget.tsx` a importar `@/lib/local-ai` — um módulo que nunca existiu — e o merge dos bumps da dependabot tinha deixado o lockfile npm velho face ao `package.json` (three/framer-motion ainda pinados, wllama em falta). O módulo agora embarca (wrapper do wllama com progresso, abort, streaming e descarga) e os dois lockfiles (`package-lock.json`, `bun.lock`) foram regenerados em sincronia.
+
+### Quality
+
+- **testes:** tsc 0; eslint limpo nos ficheiros tocados (o único aviso pré-existente do OAuth intocado); auditoria i18n 0 em falta (6 chaves novas ×8); deep-links 23/23; mail-basic 1.289; chatbot-engine 38; PDFs de carteirinha 112/112; suítes de certificado + factura verdes; **build de produção OK sem gestos de contorno** — as colisões de rotas saíram do repositório.
+
 ## [v2.162.0] — 2026-11-03
 
 *Lote EA–ED: o CarsaiBot lê páginas reais, responde com links clicáveis e escala para humanos — e a lista de ficheiros da base de conhecimento finalmente mostra os anexos*
