@@ -43,7 +43,6 @@
     "scripts",
     "tests",
     "download",
-    "capacitor.config.ts",
-    "src/lib/db.ts"
+    "capacitor.config.ts"
   ]
 }
