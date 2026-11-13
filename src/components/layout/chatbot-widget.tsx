@@ -136,6 +136,13 @@ export function ChatbotWidget() {
   const localAbortRef = useRef<AbortController | null>(null)
   const resendRef = useRef('')
 
+  // v2.163 (EE): o modo local PERSISTE entre visitas (activate/deactivate guardam
+  // «carsai_bot_local»). O modelo só é montado preguiçosamente na 1.ª mensagem —
+  // abrir o widget nunca descarrega nada.
+  useEffect(() => {
+    try { if (localStorage.getItem('carsai_bot_local') === '1') setLocalMode(true) } catch { /* ignore */ }
+  }, [])
+
   // ── v2.74: FAB e janela REPOSICIONÁVEIS (pedido: botão cobria outros botões no mobile;
   // janela devia arrastar/minimizar/maximizar/redimensionar) ──
   const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null)
