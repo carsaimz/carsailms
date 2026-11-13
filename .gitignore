@@ -40,7 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-local-*
+# ficheiros riscados locais na raiz (ex.: local-notes.md) — NÂO engolir src/lib/local-ai.ts
+/local-*
 .claude
 .z-ai-config
 *.log
