@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 // dá tempo à função (a purga corre em segundo plano, via after())
 export const maxDuration = 60
 
-const SENSITIVE = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret',
+const SENSITIVE = ['smtp_password', 'smtp_user', 'api_secret',
   // v2.19: chave de servidor FCM nunca sai do servidor
   'push_fcm_key',
   // v2.115: token GitHub (acesso de leitura ao repo privado) usado pelo
@@ -34,6 +34,9 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   github: '', linkedin: '', twitter: '', tiktok: '', telegram: '',
   installed: false,
   chatbot_enabled: true, site_description: '', logo_base64: null, become_instructor_info: '',
+  // v2.166 (EJ): MULTI-PROVEDORES — lista (com chaves dentro) e o prioritário;
+  // para não-admin as chaves são removidas em GET (ver abaixo)
+  chatbot_providers: [], chatbot_active_provider: '',
   terms_content: '', privacy_content: '',
   donation_goal: 0, donation_info: '',
   // v2.18: provedores automáticos desligados por omissão (flags públicos; segredos ficam no servidor)
@@ -150,6 +153,14 @@ export async function GET(req: NextRequest) {
     if (!admin) {
       // remove qualquer segredo que escape por engano (defesa em profundidade)
       for (const k of Object.keys(settings)) if (/(secret|api_key|_pk$)/.test(k)) delete settings[k]
+      // v2.166 (EJ): as chaves das APIs vivem DENTRO do JSON de chatbot_providers —
+      // o cliente não-admin recebe as entradas SEM a chave (só se há chave)
+      if (Array.isArray(settings.chatbot_providers)) {
+        settings.chatbot_providers = settings.chatbot_providers.map((p: Record<string, unknown>) => {
+          const { api_key, ...rest } = p || {}
+          return { ...rest, has_key: Boolean(api_key) }
+        })
+      }
     }
     const resp = NextResponse.json({ settings, notConfigured: false })
     resp.headers.set('X-Settings-Purge', purgeHeader)

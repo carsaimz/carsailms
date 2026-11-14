@@ -13,7 +13,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { callProviderDetailed, getChatbotConfig } from '@/lib/ai-provider'
+import { callProviderDetailed, getChatbotConfig, providerChain } from '@/lib/ai-provider'
 import { extractFileText } from '@/lib/file-text'
 
 export const dynamic = 'force-dynamic'
@@ -99,8 +99,9 @@ export async function POST(req: NextRequest) {
 
   // 2) IA → programa em JSON (fallback honesto: SEM IA nada é escrito)
   const cfg = await getChatbotConfig()
-  const hasCfg = Boolean(process.env.ZAI_BASE_URL) || Boolean(String(cfg.chatbot_api_key || ''))
-  if (!hasCfg) return NextResponse.json({ error: 'IA não configurada — define o provedor em Definições › Chatbot' }, { status: 503 })
+  // v2.166 (EJ): IA disponível = provedor com chave (ou z.ai sem chave via SDK)
+  const hasCfg = providerChain(cfg as Record<string, any>).some((e) => e.api_key || (e.kind === 'zai' && !e.api_key))
+  if (!hasCfg) return NextResponse.json({ error: 'IA não configurada — adiciona um provedor em Definições › Chatbot' }, { status: 503 })
   const messages = [
     {
       role: 'system' as const,

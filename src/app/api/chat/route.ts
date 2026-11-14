@@ -2,15 +2,18 @@
 // v2.13: RAG próprio — responde com base nos chunks indexados dos cursos (embeddings → busca lexical)
 // v2.86: núcleo extraído para src/lib/chatbot-engine.ts — o MESMO cérebro
 // responde no widget do site e no Discord (/chat e /lms chat).
+// v2.166 (EJ): MULTI-PROVEDORES — prioritário na BD → fallbacks (activos com
+// chave, pela ordem da lista); timeout por provedor + orçamento global; o
+// provedor que respondeu fica no evento done (rodapé do widget); o motor GGUF
+// local saiu (instável no serverless).
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
-import { defaultModelFor, envProviderChain } from '@/lib/ai-provider'
-import { getChatbotConfig, buildDbContext, retrieveKnowledge, realTimeTools, logChat, callChatProvider, pageKnowledge, linksGuidance, handoffGuidance, detectEscalation, replyNeedsHandoff, escalateToHumans, type ChatMsg } from '@/lib/chatbot-engine'
-// v2.164 (EG): o provedor «local» corre o GGUF (LFM2.5-230M) no BACKEND —
-// import dinâmico, só carregado quando o admin escolhe esse provedor.
+import { callProviderDetailed, providerChain } from '@/lib/ai-provider'
+import { entryEndpoint, entryModel, entryLabel, type ProviderEntry } from '@/lib/ai-catalog'
+import { getChatbotConfig, buildDbContext, retrieveKnowledge, realTimeTools, logChat, pageKnowledge, linksGuidance, handoffGuidance, detectEscalation, replyNeedsHandoff, escalateToHumans, type ChatMsg } from '@/lib/chatbot-engine'
 
 import type { Profile } from '@/lib/types'
 
@@ -30,8 +33,9 @@ async function getSessionUser() {
   return { user: null as Profile | null }
 }
 
-// v2.86: getChatbotConfig / buildDbContext / retrieveKnowledge / realTimeTools /
-// logChat / callChatProvider vivem em @/lib/chatbot-engine (partilhados com o bot do Discord).
+// v2.37/v2.86: getChatbotConfig / buildDbContext / retrieveKnowledge / realTimeTools /
+// logChat vivem em @/lib/chatbot-engine (partilhados com o bot do Discord);
+// a cadeia de provedores (callProviderDetailed / providerChain) vive em @/lib/ai-provider.
 
 /**
  * v2.37 — CarsaiBrain deixa de responder: é apenas FONTE DE CONTEXTO.
@@ -78,19 +82,10 @@ async function* iterUpstreamSSE(resp: Response, kind: 'openai' | 'gemini'): Asyn
   }
 }
 
-/** Streaming OpenAI-compatível (Z.ai env, OpenAI, Groq, OpenRouter, custom). */
-async function* streamOpenAICompat(base: string, key: string, model: string, messages: ChatMsg[]): AsyncGenerator<string> {
-  const resp = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify({ model, messages, max_tokens: 1024, temperature: 0.7, stream: true }),
-  })
-  if (!resp.ok || !resp.body) throw new Error(`upstream ${resp.status}`)
-  yield* iterUpstreamSSE(resp, 'openai')
-}
-
-/** SDK Z.ai — devolve o texto completo (o stream do SDK é não-standard); 1 chunk no SSE. */
-async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerator<string> {
+/** SDK Z.ai — devolve o texto completo (o stream do SDK é não-standard); 1 chunk no SSE.
+ *  Só corre quando a entrada z.ai está SEM chave (custo zero; com chave na BD a
+ *  entrada fala OpenAI-compatível com o endpoint dela). */
+async function* iterZaiSdk(messages: ChatMsg[], model: string): AsyncGenerator<string> {
   const ZAI = (await import('z-ai-web-dev-sdk')).default
   const zai = await ZAI.create()
   const completion: unknown = await zai.chat.completions.create({
@@ -101,134 +96,68 @@ async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerato
   if (content) yield content
 }
 
-/** v2.164 (EG): ponte do gerador do modelo local (promise + onToken) para o
- *  formato AsyncGenerator usado pelo SSE — download/montagem à 1.ª chamada. */
-async function* iterLocal(messages: ChatMsg[], modelUri: string): AsyncGenerator<string> {
-  const { llmGenerate } = await import('@/lib/server-llm')
-  const chunks: string[] = []
-  let finished = false
-  let failed: unknown = null
-  // o payload do modelo de 230M é encurtado: system completo (BD/RAG/página/
-  // links) + os últimos 6 turnos — cabe nos 4k de contexto com folga
-  const trimmed: ChatMsg[] = [messages[0], ...messages.slice(-6)]
-  const p = llmGenerate({
-    messages: trimmed,
-    modelUri,
-    onToken: (t) => chunks.push(t),
-  }).then(() => { finished = true }, (e) => { failed = e; finished = true })
-  while (true) {
-    if (chunks.length) yield chunks.shift() as string
-    else if (!finished) await new Promise((r) => setTimeout(r, 25))
-    else break
+/** Streaming OpenAI-compatível de UMA entrada — timeout por provedor: nenhuma
+ *  tentativa prende o pedido quando há fallbacks à espera. */
+async function* iterOpenAICompat(entry: ProviderEntry, messages: ChatMsg[]): AsyncGenerator<string> {
+  const resp = await fetch(`${entryEndpoint(entry)}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(entry.api_key ? { Authorization: `Bearer ${entry.api_key}` } : {}) },
+    body: JSON.stringify({ model: entryModel(entry), messages, max_tokens: 1024, temperature: 0.7, stream: true }),
+    signal: AbortSignal.timeout(45_000),
+  })
+  if (!resp.ok || !resp.body) {
+    const txt = await resp.text().catch(() => '')
+    throw new Error(`HTTP ${resp.status}${txt ? ` — ${txt.slice(0, 120).trim()}` : ''}`)
   }
-  await p.catch(() => undefined)
-  if (failed) throw failed
+  yield* iterUpstreamSSE(resp, 'openai')
 }
 
-/** Gerador principal (v2.37): provedor configurado → cadeia por env → ERRO explícito.
- *  v2.164 (EG): o provedor «local» roda o GGUF no próprio backend (sem API externa).
- *  Nunca responde localmente no cliente: sem IA disponível, lança 'no_provider' que chega ao
- *  widget como evento de erro (traduzido no cliente com cb.noProvider). */
-async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): AsyncGenerator<string> {
-  const provider = String(cfg.chatbot_provider || 'zai')
-  const apiKey = String(cfg.chatbot_api_key || '')
-  const model = String(cfg.chatbot_model || '')
+/** Streaming Gemini de UMA entrada. */
+async function* iterGeminiStream(entry: ProviderEntry, messages: ChatMsg[]): AsyncGenerator<string> {
+  const url = `${entryEndpoint(entry)}/models/${entryModel(entry)}:streamGenerateContent?alt=sse&key=${entry.api_key}`
+  const resp = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
+    }),
+    signal: AbortSignal.timeout(45_000),
+  })
+  if (!resp.ok || !resp.body) {
+    const txt = await resp.text().catch(() => '')
+    throw new Error(`HTTP ${resp.status}${txt ? ` — ${txt.slice(0, 120).trim()}` : ''}`)
+  }
+  yield* iterUpstreamSSE(resp, 'gemini')
+}
+
+/** Gerador principal (v2.166 EJ): prioritário → fallbacks (activos com chave,
+ *  pela ordem da lista). O motivo de cada falha acumula no erro final; o
+ *  provedor que respondeu fica no meta.engine (rodapé do widget). */
+async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[], meta?: { engine: string }): AsyncGenerator<string> {
+  const chain = providerChain(cfg)
   let emitted = false
-  // v2.165 (EI): motivo da falha do provedor configurado — vai no erro final
-  // (no_provider:<motivo>) para o widget mostrar a causa real em vez da
-  // mensagem genérica «nenhum provedor configurado»
-  let failReason = ''
+  const reasons: string[] = []
+  const t0 = Date.now()
+  const BUDGET_MS = 50_000
 
-  try {
-    if (provider === 'local') {
-      try { for await (const d of iterLocal(messages, String(cfg.chatbot_local_url || ''))) { emitted = true; yield d } } catch (e) { failReason = e instanceof Error ? e.message.slice(0, 180) : String(e); console.error('[chat] modelo local falhou:', failReason) }
-    } else if (provider === 'zai') {
-      try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
-      if (!emitted) {
-        const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
-        const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
-        if (base) {
-          try { for await (const d of streamOpenAICompat(base, key, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai env falhou:', e instanceof Error ? e.message : e) }
-        }
-      }
-      // a key do painel admin funciona também no provider Z.ai (GLM público)
-      if (!emitted && apiKey) {
-        try { for await (const d of streamOpenAICompat('https://api.z.ai/api/paas/v4', apiKey, model || 'glm-4.5-flash', messages)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai admin-key falhou:', e instanceof Error ? e.message : e) }
-      }
-    } else if (provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:streamGenerateContent?alt=sse&key=${apiKey}`
-      const resp = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-          systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
-        }),
-      })
-      if (resp.ok) { for await (const d of iterUpstreamSSE(resp, 'gemini')) { emitted = true; yield d } }
-      else console.error(`[chat] gemini HTTP ${resp.status}`)
-    } else {
-      const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
-      const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
-      if (base) {
-        try {
-          // modelo por omissão por provedor (Groq/OpenRouter não têm gpt-4o-mini)
-          for await (const d of streamOpenAICompat(base, apiKey, model || defaultModelFor(provider), messages)) { emitted = true; yield d }
-        } catch (e) { console.error(`[chat] ${provider} falhou:`, e instanceof Error ? e.message : e) }
-      } else {
-        console.error(`[chat] provider ${provider} sem base URL configurada`)
-      }
-    }
-  } catch (e) { console.error('[chat] stream geral:', e instanceof Error ? e.message : e) }
-
-  // v2.37: fallback por variáveis de ambiente (qualquer provedor com chave)
-  if (!emitted) {
-    for (const name of envProviderChain()) {
-      if (name === provider || (provider === 'zai' && name === 'zai-env')) continue // já tentado acima
-      try {
-        for await (const d of streamNamedProvider(name, messages)) { emitted = true; yield d }
-        if (emitted) { console.error(`[chat] respondido via fallback env: ${name}`); break }
-      } catch (e) { console.error(`[chat] fallback env ${name} falhou:`, e instanceof Error ? e.message : e) }
+  for (const entry of chain) {
+    if (Date.now() - t0 > BUDGET_MS && reasons.length) break // sem tempo para outra tentativa
+    try {
+      const iter = entry.kind === 'gemini'
+        ? iterGeminiStream(entry, messages)
+        : entry.kind === 'zai' && !entry.api_key
+          ? iterZaiSdk(messages, entryModel(entry))
+          : iterOpenAICompat(entry, messages)
+      let got = false
+      for await (const d of iter) { got = true; emitted = true; if (meta) meta.engine = entryLabel(entry); yield d }
+      if (got) break
+      reasons.push(`${entryLabel(entry)}: resposta vazia`)
+    } catch (e) {
+      reasons.push(`${entryLabel(entry)}: ${e instanceof Error ? e.message.slice(0, 120) : 'falhou'}`)
     }
   }
 
-  if (!emitted) throw new Error(failReason ? `no_provider:${failReason}` : 'no_provider')
-}
-
-/** Streaming por NOME de provedor (cadeia env) — usa o modelo por omissão de cada um. */
-async function* streamNamedProvider(name: string, messages: ChatMsg[]): AsyncGenerator<string> {
-  switch (name) {
-    case 'zai-env': {
-      const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
-      if (!base) return
-      const key = process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || ''
-      yield* streamOpenAICompat(base, key, process.env.ZAI_MODEL || 'glm-4.5-flash', messages)
-      return
-    }
-    case 'openrouter':
-    case 'groq':
-    case 'openai': {
-      const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
-      const keys: Record<string, string> = { openai: process.env.OPENAI_API_KEY || '', groq: process.env.GROQ_API_KEY || '', openrouter: process.env.OPENROUTER_API_KEY || '' }
-      if (!keys[name]) return
-      yield* streamOpenAICompat(bases[name], keys[name], defaultModelFor(name), messages)
-      return
-    }
-    case 'gemini': {
-      const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || ''
-      if (!key) return
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=${key}`
-      const resp = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-          systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
-        }),
-      })
-      if (resp.ok) yield* iterUpstreamSSE(resp, 'gemini')
-      return
-    }
-    default: return
-  }
+  if (!emitted) throw new Error(reasons.length ? `no_provider:${reasons.join(' · ').slice(0, 180)}` : 'no_provider')
 }
 
 /** Resposta SSE com deltas de texto para o widget; acumula o texto e chama onDone no fim. */
@@ -345,11 +274,12 @@ export async function POST(req: NextRequest) {
 
   // v2.9: streaming token a token (SSE) quando o cliente pede stream
   if (body.stream === true) {
-    const provider = String(cfg.chatbot_provider || 'zai')
-    const meta = { engine: provider }
-    const gen = streamProvider(cfg, payload)
-    return sseStream(gen, provider, (full) => {
-      logChat(user?.id || null, lastUser, full, meta.engine, page.route)
+    // v2.166 (EJ): meta.engine é preenchido pelo gerador com o provedor que
+    // realmente respondeu (prioritário ou um dos fallbacks)
+    const meta = { engine: '' }
+    const gen = streamProvider(cfg, payload, meta)
+    return sseStream(gen, '', (full) => {
+      logChat(user?.id || null, lastUser, full, meta.engine || 'none', page.route)
       // v2.162 (ED): a resposta admite que não conseguiu ajudar → alerta à equipa
       if (!askedHuman && replyNeedsHandoff(full)) {
         escalateToHumans({ question: lastUser, userId: user?.id || null, userName: user?.full_name || '', route: page.route || '', channel: 'site' })
@@ -357,17 +287,19 @@ export async function POST(req: NextRequest) {
     }, meta)
   }
 
-  const reply = await callChatProvider(cfg, payload)
-  // v2.37: sem IA disponível → 503 com código 'no_provider' (traduzido no widget);
-  // NUNCA há resposta local — o CarsaiBrain é apenas contexto no system prompt.
+  // v2.166 (EJ): caminho não-streaming — cadeia prioritário → fallbacks com o
+  // rótulo do provedor que respondeu
+  const det = await callProviderDetailed(cfg, payload)
+  const reply = det.text
+  // sem IA disponível → 503 com código 'no_provider' (traduzido no widget)
   if (!reply) {
     logChat(user?.id || null, lastUser, '', 'none', page.route)
     return NextResponse.json({ error: 'no_provider' }, { status: 503 })
   }
-  logChat(user?.id || null, lastUser, reply, String(cfg.chatbot_provider || 'zai'), page.route)
+  logChat(user?.id || null, lastUser, reply, det.provider || 'none', page.route)
   // v2.162 (ED): a resposta admite que não conseguiu ajudar → alerta à equipa
   if (!askedHuman && replyNeedsHandoff(reply)) {
     escalateToHumans({ question: lastUser, userId: user?.id || null, userName: user?.full_name || '', route: page.route || '', channel: 'site' })
   }
-  return NextResponse.json({ reply, provider: cfg.chatbot_provider || 'zai' })
+  return NextResponse.json({ reply, provider: det.provider })
 }

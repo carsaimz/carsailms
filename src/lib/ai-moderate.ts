@@ -7,7 +7,7 @@
 // Sem IA configurada/disponível → devolve null e a dúvida fica visível como
 // sempre (fallback honesto).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { callProviderDetailed, getChatbotConfig } from './ai-provider'
+import { callProviderDetailed, getChatbotConfig, providerChain } from './ai-provider'
 
 export interface QaVerdict {
   flagged: boolean
@@ -38,12 +38,13 @@ export async function moderateQaText(question: string): Promise<QaVerdict | null
   if (text.length < 3) return null
   try {
     const cfg = await getChatbotConfig()
-    // v2.164 (EG): o modelo local (230M) não é um moderador fiável e a rota
-    // /api/data não embarca os binários do llama.cpp — sem provedor de nuvem
-    // a moderação fica desligada (a dúvida fica visível, como sempre)
-    if (String(cfg.chatbot_provider || 'zai') === 'local') return null
-    const hasCfg = Boolean(process.env.ZAI_BASE_URL) || Boolean(String(cfg.chatbot_api_key || ''))
-    if (!hasCfg) return null
+    // v2.166 (EJ): a moderação só corre com provedores de nuvem na cadeia —
+    // sem nenhum (prioritário + fallbacks) fica desligada (a dúvida fica
+    // visível, como sempre). Exige uma CHAVE configurada (BD) ou o caminho
+    // sem chave do z.ai (SDK integrada).
+    const chain = providerChain(cfg as Record<string, any>)
+    const usable = chain.some((e) => e.api_key || (e.kind === 'zai' && !e.api_key))
+    if (!usable) return null
     const messages = [
       {
         role: 'system' as const,

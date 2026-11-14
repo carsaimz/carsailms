@@ -64,8 +64,9 @@ export const api = {
   /** v2.39: API social — @username, amizades e grupos (regras validadas no servidor) */
   social: <T = unknown>(action: string, payload: Record<string, unknown> = {}) =>
     post<{ data: T }>('/api/social', { action, ...payload }),
-  /** v2.15: diagnóstico do chatbot (admin) — tenta a cadeia de provedores e devolve cada tentativa */
-  chatTest: (): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', {}),
+  /** v2.15: diagnóstico do chatbot (admin) · v2.166 (EJ): testa TODOS os provedores,
+   *  ou UM por id (botão «Testar» de cada linha do editor multi-provedor) */
+  chatTest: (providerId?: string): Promise<ChatTestResult> => post<ChatTestResult>('/api/chat-test', providerId ? { provider_id: providerId } : {}),
   /** v2.11: gestão de base de dados (admin) — tables/browse/delete/export/update/insert/sql
    *  v2.26: + clear_logs (limpar logs) e apply_schema (reparar schema sem SQL Editor) */
   adminDb: <T = unknown>(action: 'tables' | 'browse' | 'delete' | 'export' | 'update' | 'insert' | 'sql' | 'backup' | 'clear_logs' | 'apply_schema' | 'schema_info', payload: Record<string, unknown> = {}) =>
@@ -265,12 +266,11 @@ function getAppSessionSilent(): string | null {
 }
 
 export interface ChatTestResult {
-  provider: string
-  model: string | null
-  hasKey: boolean
-  attempts: { target: string; ok: boolean; ms: number; error?: string; detail?: string }[]
+  // v2.166 (EJ): lista de provedores configurados (sem chaves — só hasKey) + o prioritário
+  providers?: { id: string; kind: string; label: string; enabled: boolean; hasKey: boolean }[]
+  activeProvider?: string
+  attempts: { id?: string; target: string; ok: boolean; ms: number; error?: string; detail?: string }[]
   working: string | null
-  localFallback: string
 }
 
 export interface ProfileLite {

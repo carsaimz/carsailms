@@ -1,18 +1,19 @@
 // Carsai LMS — v2.15 Diagnóstico do chatbot (só admin)
-// Tenta a cadeia de provedores NA MESMA ORDEM do /api/chat e devolve o resultado
-// de cada tentativa (alvo, latência, erro HTTP). Assim o admin vê imediatamente
-// porque é que o bot não está a usar IA real (v2.37: já não há motor local).
+// v2.166 (EJ): MULTI-PROVEDORES — testa CADA provedor configurado (todos em
+// lote, ou um por id para o botão «Testar» de cada linha). Cada tentativa mostra
+// latência e erro real; «working» só aparece quando um provedor respondeu.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { defaultModelFor, envProviderChain } from '@/lib/ai-provider'
+import { resolveProviderList } from '@/lib/ai-provider'
+import { entryEndpoint, entryModel, entryLabel, type ProviderEntry } from '@/lib/ai-catalog'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-interface Attempt { target: string; ok: boolean; ms: number; error?: string; detail?: string }
+interface Attempt { id?: string; target: string; ok: boolean; ms: number; error?: string; detail?: string }
 
 const TEST_QUESTION = 'Diz apenas: OK'
 
@@ -25,14 +26,50 @@ async function getConfig(): Promise<Record<string, unknown>> {
   } catch { return {} }
 }
 
-async function tryOpenAICompat(label: string, base: string, key: string, model: string): Promise<Attempt> {
+/** Uma tentativa real contra uma entrada (mesma chamada do chat, sem stream). */
+async function tryEntry(entry: ProviderEntry): Promise<Attempt> {
   const t0 = Date.now()
+  const label = entryLabel(entry)
   try {
-    const resp = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
+    if (!entry.enabled) return { id: entry.id, target: label, ok: false, ms: 0, error: 'inactivo' }
+    // z.ai sem chave → SDK integrada (caminho de custo zero, igual ao chat)
+    if (entry.kind === 'zai' && !entry.api_key) {
+      const ZAI = (await import('z-ai-web-dev-sdk')).default
+      const zai = await ZAI.create()
+      const completion = await zai.chat.completions.create({
+        messages: [{ role: 'user', content: TEST_QUESTION }] as never,
+      } as never)
+      const ms = Date.now() - t0
+      const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content
+      if (!content) return { id: entry.id, target: label, ok: false, ms, error: 'resposta vazia' }
+      return { id: entry.id, target: label, ok: true, ms, detail: content.slice(0, 80) }
+    }
+    if (!entry.api_key) return { id: entry.id, target: label, ok: false, ms: 0, error: 'sem chave da API' }
+    if (entry.kind === 'gemini') {
+      const url = `${entryEndpoint(entry)}/models/${entryModel(entry)}:generateContent?key=${entry.api_key}`
+      const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: TEST_QUESTION }] }] }),
+        signal: AbortSignal.timeout(25_000),
+      })
+      const ms = Date.now() - t0
+      if (!resp.ok) {
+        const txt = await resp.text().catch(() => '')
+        let detail = txt.slice(0, 180)
+        try { detail = String(JSON.parse(txt)?.error?.message || detail) } catch { /* corpo bruto */ }
+        return { id: entry.id, target: label, ok: false, ms, error: `HTTP ${resp.status}`, detail }
+      }
+      const json = await resp.json()
+      const content = json?.candidates?.[0]?.content?.parts?.[0]?.text || ''
+      if (!content) return { id: entry.id, target: label, ok: false, ms, error: 'resposta vazia' }
+      return { id: entry.id, target: label, ok: true, ms, detail: content.slice(0, 80) }
+    }
+    if (entry.kind === 'custom' && !entry.base_url) return { id: entry.id, target: label, ok: false, ms: 0, error: 'falta o endpoint (base URL)' }
+    const resp = await fetch(`${entryEndpoint(entry)}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${entry.api_key}` },
       body: JSON.stringify({
-        model,
+        model: entryModel(entry),
         messages: [{ role: 'user', content: TEST_QUESTION }],
         max_tokens: 16, temperature: 0,
       }),
@@ -43,62 +80,19 @@ async function tryOpenAICompat(label: string, base: string, key: string, model: 
       const txt = await resp.text().catch(() => '')
       let detail = txt.slice(0, 180)
       try { detail = String(JSON.parse(txt)?.error?.message || detail) } catch { /* corpo bruto */ }
-      return { target: label, ok: false, ms, error: `HTTP ${resp.status}`, detail }
+      return { id: entry.id, target: label, ok: false, ms, error: `HTTP ${resp.status}`, detail }
     }
     const json = await resp.json()
     const content = json?.choices?.[0]?.message?.content || ''
-    if (!content) return { target: label, ok: false, ms, error: 'resposta vazia' }
-    return { target: label, ok: true, ms, detail: content.slice(0, 80) }
+    if (!content) return { id: entry.id, target: label, ok: false, ms, error: 'resposta vazia' }
+    return { id: entry.id, target: label, ok: true, ms, detail: content.slice(0, 80) }
   } catch (e) {
-    return { target: label, ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 120) : 'erro' }
-  }
-}
-
-async function tryGemini(label: string, key: string, model: string): Promise<Attempt> {
-  const t0 = Date.now()
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:generateContent?key=${key}`
-    const resp = await fetch(url, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: TEST_QUESTION }] }] }),
-      signal: AbortSignal.timeout(25_000),
-    })
-    const ms = Date.now() - t0
-    if (!resp.ok) {
-      const txt = await resp.text().catch(() => '')
-      let detail = txt.slice(0, 180)
-      try { detail = String(JSON.parse(txt)?.error?.message || detail) } catch { /* corpo bruto */ }
-      return { target: label, ok: false, ms, error: `HTTP ${resp.status}`, detail }
-    }
-    const json = await resp.json()
-    const content = json?.candidates?.[0]?.content?.parts?.[0]?.text || ''
-    if (!content) return { target: label, ok: false, ms, error: 'resposta vazia' }
-    return { target: label, ok: true, ms, detail: content.slice(0, 80) }
-  } catch (e) {
-    return { target: label, ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 120) : 'erro' }
-  }
-}
-
-async function tryZaiSdk(label: string, model: string): Promise<Attempt> {
-  const t0 = Date.now()
-  try {
-    const ZAI = (await import('z-ai-web-dev-sdk')).default
-    const zai = await ZAI.create()
-    const completion = await zai.chat.completions.create({
-      messages: [{ role: 'user', content: TEST_QUESTION }] as never,
-      ...(model && model !== 'glm-4.5-flash' ? { model } : {}),
-    } as never)
-    const ms = Date.now() - t0
-    const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content
-    if (!content) return { target: label, ok: false, ms, error: 'resposta vazia' }
-    return { target: label, ok: true, ms, detail: content.slice(0, 80) }
-  } catch (e) {
-    return { target: label, ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 120) : 'erro' }
+    return { id: entry.id, target: label, ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 120) : 'erro' }
   }
 }
 
 export async function POST(req: NextRequest) {
-  const limited = guard(req, 'chat-test', 5, 5 * 60_000)
+  const limited = guard(req, 'chat-test', 20, 5 * 60_000)
   if (limited) return limited
 
   // só admin
@@ -110,71 +104,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 })
   }
 
+  const body = await req.json().catch(() => ({})) as { provider_id?: string }
   const cfg = await getConfig()
-  const provider = String(cfg.chatbot_provider || 'zai')
-  const apiKey = String(cfg.chatbot_api_key || '')
-  const model = String(cfg.chatbot_model || '')
-  const attempts: Attempt[] = []
+  const { active, entries } = resolveProviderList(cfg as Record<string, any>)
+  const activeId = active?.id || ''
 
-  if (provider === 'zai') {
-    attempts.push(await tryZaiSdk('Z.ai SDK (integrado)', model))
-    const envBase = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')
-    if (envBase) {
-      attempts.push(await tryOpenAICompat('Z.ai env (ZAI_BASE_URL)', envBase, process.env.ZAI_API_KEY || process.env.ZAI_TOKEN || '', model || 'glm-4.5-flash'))
-    } else {
-      attempts.push({ target: 'Z.ai env (ZAI_BASE_URL)', ok: false, ms: 0, error: 'não configurado' })
-    }
-    if (apiKey) {
-      attempts.push(await tryOpenAICompat('Z.ai API (key do painel)', 'https://api.z.ai/api/paas/v4', apiKey, model || 'glm-4.5-flash'))
-    } else {
-      attempts.push({ target: 'Z.ai API (key do painel)', ok: false, ms: 0, error: 'sem chatbot_api_key' })
-    }
-  } else if (provider === 'local') {
-    // v2.164 (EG): diagnóstico do modelo local — estado do download/montagem
-    // e uma geração mínima real (também aquece o modelo na instância)
-    const t0 = Date.now()
-    try {
-      const { llmGenerate, llmStatus, resolveModelUri } = await import('@/lib/server-llm')
-      const uri = resolveModelUri(String(cfg.chatbot_local_url || ''))
-      const st = llmStatus()
-      // v2.165 (EI): este sonda é APENAS informativa — só conta como «a funcionar»
-      // quando o modelo já está montado (ready). Antes marcava ok com status idle
-      // e o painel dizia «Ligação a funcionar» mesmo com o modelo avariado.
-      attempts.push({
-        target: `modelo local (${st.status})`,
-        ok: st.ready,
-        ms: Date.now() - t0,
-        detail: `${uri.slice(0, 64)}${st.ready ? ' · pronto' : st.progress ? ` · ${st.progress}%` : ''}${st.error ? ` · ${st.error.slice(0, 80)}` : ''}`,
-      })
-      const txt = await llmGenerate({ messages: [{ role: 'user', content: TEST_QUESTION }], modelUri: uri, maxTokens: 16 })
-      attempts.push({ target: 'modelo local (geração)', ok: Boolean(txt), ms: Date.now() - t0, detail: (txt || 'resposta vazia').slice(0, 80) })
-    } catch (e) {
-      attempts.push({ target: 'modelo local', ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 160) : 'falhou' })
-    }
-  } else if (provider === 'gemini') {
-    if (apiKey) attempts.push(await tryGemini('Google Gemini', apiKey, model || 'gemini-2.0-flash'))
-    else attempts.push({ target: 'Google Gemini', ok: false, ms: 0, error: 'sem chatbot_api_key' })
-  } else {
-    const bases: Record<string, string> = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }
-    const base = provider === 'custom' ? String(cfg.chatbot_base_url || '') : bases[provider]
-    // v2.30: mesmo modelo por omissão do callProvider (Groq/OpenRouter não têm gpt-4o-mini)
-    const effModel = model || defaultModelFor(provider)
-    if (base) {
-      attempts.push(await tryOpenAICompat(`${provider}${provider === 'custom' ? ' (base_url)' : ''}`, base, apiKey, effModel))
-    } else {
-      attempts.push({ target: provider, ok: false, ms: 0, error: 'sem base URL' })
-    }
+  // v2.166 (EJ): sem provider_id testa TODAS as entradas; com provider_id testa
+  // só aquela (o botão «Testar» de cada linha — mesmo inactiva/sem chave, o
+  // erro real aparece)
+  const targets = body.provider_id
+    ? entries.filter((e) => e.id === body.provider_id)
+    : entries
+
+  const attempts: Attempt[] = []
+  for (const entry of targets) {
+    const a = await tryEntry(entry)
+    attempts.push(entry.id === activeId ? { ...a, target: `${a.target} ★` } : a)
   }
 
   const okTarget = attempts.find((a) => a.ok)
   return NextResponse.json({
-    provider,
-    model: model || null,
-    hasKey: Boolean(apiKey),
+    // lista para o editor do painel (sem chaves — só se há chave preenchida)
+    providers: entries.map((e) => ({ id: e.id, kind: e.kind, label: entryLabel(e), enabled: e.enabled, hasKey: Boolean(e.api_key) })),
+    activeProvider: activeId,
     attempts,
+    // «a funcionar» = um provedor respondeu DE VERDADE (nunca só por estar configurado)
     working: okTarget ? okTarget.target : null,
-    // v2.37: o /api/chat NÃO tem mais resposta local — sem provedor devolve 503 'no_provider'
-    localFallback: null as string | null,
-    envChain: envProviderChain(),
   })
 }

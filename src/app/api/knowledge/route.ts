@@ -7,7 +7,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { getEmbedding, getChatbotConfig, chunkText } from '@/lib/ai-provider'
+import { getEmbedding, getChatbotConfig, chunkText, resolveProviderList } from '@/lib/ai-provider'
 // v2.90: extracção partilhada (PDF/DOCX/TXT/MD) — mesma função usada pela
 // importação de programa com IA (/api/syllabus-import)
 import { extractFileText } from '@/lib/file-text'
@@ -119,9 +119,10 @@ export async function POST(req: NextRequest) {
     await admin.from('knowledge_chunks').delete().eq('source', 'file').eq('file_name', fileName)
 
     const testVec = await getEmbedding('teste de disponibilidade de embeddings', cfg)
-    const providerName = String(cfg?.chatbot_provider || 'zai')
+    // v2.166 (EJ): rótulo do prioritário; modelo de embedding por omissão do tipo
+    const providerName = resolveProviderList(cfg as Record<string, any>).active?.label || ''
     const embedModel = testVec
-      ? String(cfg?.chatbot_embed_model || process.env.ZAI_EMBED_MODEL || (providerName === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'))
+      ? String(cfg?.chatbot_embed_model || (providerName.includes('Gemini') ? 'text-embedding-004' : 'text-embedding-3-small'))
       : null
 
     const parts = chunkText(text).slice(0, 60)
@@ -174,9 +175,10 @@ export async function POST(req: NextRequest) {
 
   // testa embeddings uma vez — se existir, todos os chunks levam vector
   const testVec = await getEmbedding('teste de disponibilidade de embeddings', cfg)
-  const providerName = String(cfg?.chatbot_provider || 'zai')
+  // v2.166 (EJ): rótulo do prioritário; modelo de embedding por omissão do tipo
+  const providerName = resolveProviderList(cfg as Record<string, any>).active?.label || ''
   const embedModel = testVec
-    ? String(cfg?.chatbot_embed_model || process.env.ZAI_EMBED_MODEL || (providerName === 'gemini' ? 'text-embedding-004' : 'text-embedding-3-small'))
+    ? String(cfg?.chatbot_embed_model || (providerName.includes('Gemini') ? 'text-embedding-004' : 'text-embedding-3-small'))
     : null
 
   let indexedChunks = 0

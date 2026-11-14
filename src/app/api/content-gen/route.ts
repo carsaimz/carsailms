@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { getChatbotConfig, callProvider, type ChatMsg } from '@/lib/ai-provider'
+import { getChatbotConfig, callProvider, type ChatMsg, resolveProviderList } from '@/lib/ai-provider'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -51,14 +51,14 @@ export async function POST(req: NextRequest) {
   const raw = await callProvider(cfg, [system, user])
   const text = String(raw || '').trim()
   if (!text) {
-    return NextResponse.json({ error: 'Nenhum provedor IA disponível. Configure um provedor em Configurações → Chatbot (ou ZAI_* na Vercel).' }, { status: 503 })
+    return NextResponse.json({ error: 'Nenhum provedor IA disponível — adiciona e testa provedores em Definições › Chatbot.' }, { status: 503 })
   }
 
   // log fire-and-forget (auditoria)
   try {
     void db().from('chat_logs').insert({
       user_id: su.profile.id, question: `[content-gen] ${kind}: ${topic}`,
-      reply: text.slice(0, 8000), provider: String(cfg.chatbot_provider || 'zai'), page_route: 'instructor/courses',
+      reply: text.slice(0, 8000), provider: resolveProviderList(cfg as Record<string, any>).active?.label || '', page_route: 'instructor/courses',
     } as never).then(() => undefined, () => undefined)
   } catch { /* nunca bloqueia */ }
 

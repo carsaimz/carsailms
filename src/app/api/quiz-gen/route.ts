@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
-import { getChatbotConfig, callProviderDetailed, type ChatMsg } from '@/lib/ai-provider'
+import { getChatbotConfig, callProviderDetailed, type ChatMsg, resolveProviderList } from '@/lib/ai-provider'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -43,7 +43,8 @@ export async function POST(req: NextRequest) {
   if (!topic && !courseId) return NextResponse.json({ error: 'Tema em falta' }, { status: 400 })
 
   const cfg = await getChatbotConfig()
-  const provider = String(cfg.chatbot_provider || 'zai')
+  // v2.166 (EJ): rótulo do prioritário (ou vazio) para os logs
+  const provider = resolveProviderList(cfg as Record<string, any>).active?.label || ''
   if (cfg.chatbot_enabled === false && role !== 'admin') {
     return NextResponse.json({ error: 'IA desactivada pelo administrador.' }, { status: 403 })
   }
