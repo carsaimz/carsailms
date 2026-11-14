@@ -7,6 +7,18 @@ import type { NextConfig } from "next";
 // Bearer — ver src/lib/app-shell.ts e src/proxy.ts (CORS no deploy web).
 const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
 
+// v2.164 (EG): o provedor «local» do chatbot corre o GGUF no backend — APENAS
+// o binário CPU linux-x64 viaja com as funções (os variantes CUDA/Vulkan/ARM
+// ficam fora: sem GPU no serverless, o runtime cai no binário simples).
+// v2.165 (EI): o dist lê llama/binariesGithubRelease.json EM TOP-LEVEL no
+// import — sem este ficheiro o módulo morre com ENOENT no lambda (o erro que o
+// teste de ligação mostrava) e o chat acabava em «no_provider».
+const llamaTrace = [
+  "node_modules/node-llama-cpp/dist/**",
+  "node_modules/node-llama-cpp/llama/binariesGithubRelease.json",
+  "node_modules/@node-llama-cpp/linux-x64/**",
+];
+
 const appBundleConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
@@ -43,15 +55,14 @@ const webConfig: NextConfig = {
     // /download-app mostram as «novidades» de cada versão dentro do app
     "/api/app-version": ["./CHANGELOG.md"],
     "/download-app": ["./CHANGELOG.md"],
-    // v2.164 (EG): o provedor «local» do chatbot corre o GGUF no backend — APENAS
-    // o binário CPU linux-x64 viaja com as funções (os variantes CUDA/Vulkan/ARM
-    // ficam fora: sem GPU no serverless, o runtime cai no binário simples)
-    "/api/chat": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
-    "/api/chat-test": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
-    "/api/qa-suggest": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
-    "/api/quiz-gen": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
-    "/api/syllabus-import": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
-    "/api/discord/interactions": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    // v2.164 (EG): as rotas que podem importar o runtime local do chatbot trazem
+    // o pacote nativo completo (ver llamaTrace no topo)
+    "/api/chat": llamaTrace,
+    "/api/chat-test": llamaTrace,
+    "/api/qa-suggest": llamaTrace,
+    "/api/quiz-gen": llamaTrace,
+    "/api/syllabus-import": llamaTrace,
+    "/api/discord/interactions": llamaTrace,
   },
   // v2.164 (EG): o node-llama-cpp é ESM + binários nativos — tem de ficar fora
   // do bundle para carregar os binários pré-compilados em runtime

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.164 (EG): o CÉREBRO do CarsaiBot corre NO SERVIDOR (backend).
+// Carsai LMS — o CÉREBRO do CarsaiBot corre NO SERVIDOR (backend).
 // Módulo server-only — nunca importado de componentes client.
 //
 // O provedor «local» do chatbot roda um modelo GGUF leve (LFM2.5-230M Heretic,
@@ -111,7 +111,10 @@ async function ensureRuntime(modelUri: string, nCtx = N_CTX): Promise<LlmRuntime
     // skipExisting (omissão) salta o download quando o ficheiro já existe com o tamanho certo
     const modelPath = await downloader.download()
     s.status = 'loading'
-    const llama = await getLlama()
+    // v2.165 (EI): serverless é CPU-only — gpu:false salta a sonda CUDA/Vulkan
+    // e build:'never' garante um erro CLARO se o pré-compilado faltar, em vez
+    // de o runtime tentar compilar o llama.cpp dentro do lambda (impossível)
+    const llama = await getLlama({ gpu: false, build: 'never' })
     const model = await llama.loadModel({ modelPath, gpuLayers: 0 })
     const ctx = await model.createContext({
       contextSize: nCtx,
