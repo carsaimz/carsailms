@@ -137,9 +137,12 @@ export async function POST(req: NextRequest) {
       const { llmGenerate, llmStatus, resolveModelUri } = await import('@/lib/server-llm')
       const uri = resolveModelUri(String(cfg.chatbot_local_url || ''))
       const st = llmStatus()
+      // v2.165 (EI): este sonda é APENAS informativa — só conta como «a funcionar»
+      // quando o modelo já está montado (ready). Antes marcava ok com status idle
+      // e o painel dizia «Ligação a funcionar» mesmo com o modelo avariado.
       attempts.push({
         target: `modelo local (${st.status})`,
-        ok: st.status !== 'error',
+        ok: st.ready,
         ms: Date.now() - t0,
         detail: `${uri.slice(0, 64)}${st.ready ? ' · pronto' : st.progress ? ` · ${st.progress}%` : ''}${st.error ? ` · ${st.error.slice(0, 80)}` : ''}`,
       })
