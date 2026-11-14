@@ -170,11 +170,6 @@ export const api = {
     fetch(apiUrl('/api/settings'), { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(settings) }).then((r) => tolerantJson<{ ok: true }>(r)),
   chat: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }, lang?: string) =>
     post<{ reply: string; provider?: string }>('/api/chat', { messages, page, lang }),
-  /** v2.163 (EE): contexto compacto do sistema para a IA LOCAL do widget — o
-   *  servidor NÃO chama IA nenhuma; devolve apenas o system prompt (BD/RAG/
-   *  página/links) e o sinal de escalada quando o utilizador pediu um humano. */
-  chatContext: (messages: { role: 'user' | 'assistant'; content: string }[], page?: { route: string; params?: Record<string, string>; title?: string; excerpt?: string }, lang?: string) =>
-    post<{ system: string; escalated?: boolean }>('/api/chat-context', { messages, page, lang }),
   /** v2.9: streaming token a token — chama onDelta por cada fragmento; devolve texto + motor usado. */
   chatStream: async (
     messages: { role: 'user' | 'assistant'; content: string }[],

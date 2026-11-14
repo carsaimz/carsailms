@@ -129,6 +129,25 @@ export async function POST(req: NextRequest) {
     } else {
       attempts.push({ target: 'Z.ai API (key do painel)', ok: false, ms: 0, error: 'sem chatbot_api_key' })
     }
+  } else if (provider === 'local') {
+    // v2.164 (EG): diagnóstico do modelo local — estado do download/montagem
+    // e uma geração mínima real (também aquece o modelo na instância)
+    const t0 = Date.now()
+    try {
+      const { llmGenerate, llmStatus, resolveModelUri } = await import('@/lib/server-llm')
+      const uri = resolveModelUri(String(cfg.chatbot_local_url || ''))
+      const st = llmStatus()
+      attempts.push({
+        target: `modelo local (${st.status})`,
+        ok: st.status !== 'error',
+        ms: Date.now() - t0,
+        detail: `${uri.slice(0, 64)}${st.ready ? ' · pronto' : st.progress ? ` · ${st.progress}%` : ''}${st.error ? ` · ${st.error.slice(0, 80)}` : ''}`,
+      })
+      const txt = await llmGenerate({ messages: [{ role: 'user', content: TEST_QUESTION }], modelUri: uri, maxTokens: 16 })
+      attempts.push({ target: 'modelo local (geração)', ok: Boolean(txt), ms: Date.now() - t0, detail: (txt || 'resposta vazia').slice(0, 80) })
+    } catch (e) {
+      attempts.push({ target: 'modelo local', ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message.slice(0, 160) : 'falhou' })
+    }
   } else if (provider === 'gemini') {
     if (apiKey) attempts.push(await tryGemini('Google Gemini', apiKey, model || 'gemini-2.0-flash'))
     else attempts.push({ target: 'Google Gemini', ok: false, ms: 0, error: 'sem chatbot_api_key' })

@@ -38,6 +38,10 @@ export async function moderateQaText(question: string): Promise<QaVerdict | null
   if (text.length < 3) return null
   try {
     const cfg = await getChatbotConfig()
+    // v2.164 (EG): o modelo local (230M) não é um moderador fiável e a rota
+    // /api/data não embarca os binários do llama.cpp — sem provedor de nuvem
+    // a moderação fica desligada (a dúvida fica visível, como sempre)
+    if (String(cfg.chatbot_provider || 'zai') === 'local') return null
     const hasCfg = Boolean(process.env.ZAI_BASE_URL) || Boolean(String(cfg.chatbot_api_key || ''))
     if (!hasCfg) return null
     const messages = [

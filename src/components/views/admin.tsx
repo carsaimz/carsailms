@@ -3392,6 +3392,7 @@ export function SettingsAdmin() {
                 <Select value={String(form.chatbot_provider || 'zai')} onValueChange={(v) => upd('chatbot_provider', v)}>
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="local">{t('ad.localProvider')}</SelectItem>
                     <SelectItem value="zai">Z.ai (GLM) — integrado</SelectItem>
                     <SelectItem value="openai">OpenAI</SelectItem>
                     <SelectItem value="groq">Groq</SelectItem>
@@ -3400,22 +3401,35 @@ export function SettingsAdmin() {
                     <SelectItem value="custom">Custom (OpenAI-compatível)</SelectItem>
                   </SelectContent>
                 </Select></div>
+              {String(form.chatbot_provider || 'zai') !== 'local' && (
               <div><Label>{t('ad.model')}</Label>
                 <Input value={String(form.chatbot_model || '')} onChange={(e) => upd('chatbot_model', e.target.value)} className="mt-1.5" placeholder="gpt-4o-mini / llama-3.3-70b / gemini-2.0-flash" /></div>
+              )}
             </div>
+            {String(form.chatbot_provider || 'zai') === 'local' && (
+              <div className="space-y-1.5" data-testid="chatbot-local-config">
+                <div><Label>{t('ad.localUrl')}</Label>
+                  <Input value={String(form.chatbot_local_url || '')} onChange={(e) => upd('chatbot_local_url', e.target.value)} className="mt-1.5" placeholder="mradermacher/LFM2.5-230M-heretic-GGUF:Q4_K_M" dir="ltr" /></div>
+                <p className="text-xs text-muted-foreground leading-snug">{t('ad.localUrlHint')}</p>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground -mt-1">{t('ad.providerHint')}</p>
             {/* v2.14: caminho para IA completa a custo zero + nota sobre o motor local */}
+            {String(form.chatbot_provider || 'zai') !== 'local' && (
             <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 px-4 py-3 text-xs space-y-1" data-testid="ai-hint">
               <p className="font-semibold">{t('ad.aiHintTitle')}</p>
               <p className="text-muted-foreground leading-snug">{t('ad.aiHint')}</p>
               <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="inline-block text-orange-600 font-medium hover:underline">openrouter.ai/keys ↗</a>
             </div>
+            )}
+            {String(form.chatbot_provider || 'zai') !== 'local' && (
             <div className="grid sm:grid-cols-2 gap-4">
               <div><Label>{t('ad.apiKey')}</Label>
                 <Input type="password" value={String(form.chatbot_api_key || '')} onChange={(e) => upd('chatbot_api_key', e.target.value)} className="mt-1.5" placeholder="sk-…" /></div>
               <div><Label>{t('ad.baseUrl')}</Label>
                 <Input value={String(form.chatbot_base_url || '')} onChange={(e) => upd('chatbot_base_url', e.target.value)} className="mt-1.5" placeholder="https://meu-proxy.com/v1" /></div>
             </div>
+            )}
             <div><Label>{t('ad.sysPrompt')}</Label>
               <Textarea rows={3} value={String(form.chatbot_system_prompt || '')} onChange={(e) => upd('chatbot_system_prompt', e.target.value)} className="mt-1.5" /></div>
             <div><Label>{t('ad.sources')}</Label>

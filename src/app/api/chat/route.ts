@@ -9,6 +9,9 @@ import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session
 import { guardGlobal } from '@/lib/rate-limit'
 import { defaultModelFor, envProviderChain } from '@/lib/ai-provider'
 import { getChatbotConfig, buildDbContext, retrieveKnowledge, realTimeTools, logChat, callChatProvider, pageKnowledge, linksGuidance, handoffGuidance, detectEscalation, replyNeedsHandoff, escalateToHumans, type ChatMsg } from '@/lib/chatbot-engine'
+// v2.164 (EG): o provedor «local» corre o GGUF (LFM2.5-230M) no BACKEND —
+// import dinâmico, só carregado quando o admin escolhe esse provedor.
+
 import type { Profile } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -98,8 +101,33 @@ async function* iterSdkStream(messages: ChatMsg[], model: string): AsyncGenerato
   if (content) yield content
 }
 
+/** v2.164 (EG): ponte do gerador do modelo local (promise + onToken) para o
+ *  formato AsyncGenerator usado pelo SSE — download/montagem à 1.ª chamada. */
+async function* iterLocal(messages: ChatMsg[], modelUri: string): AsyncGenerator<string> {
+  const { llmGenerate } = await import('@/lib/server-llm')
+  const chunks: string[] = []
+  let finished = false
+  let failed: unknown = null
+  // o payload do modelo de 230M é encurtado: system completo (BD/RAG/página/
+  // links) + os últimos 6 turnos — cabe nos 4k de contexto com folga
+  const trimmed: ChatMsg[] = [messages[0], ...messages.slice(-6)]
+  const p = llmGenerate({
+    messages: trimmed,
+    modelUri,
+    onToken: (t) => chunks.push(t),
+  }).then(() => { finished = true }, (e) => { failed = e; finished = true })
+  while (true) {
+    if (chunks.length) yield chunks.shift() as string
+    else if (!finished) await new Promise((r) => setTimeout(r, 25))
+    else break
+  }
+  await p.catch(() => undefined)
+  if (failed) throw failed
+}
+
 /** Gerador principal (v2.37): provedor configurado → cadeia por env → ERRO explícito.
- *  Nunca responde localmente: sem IA disponível, lança 'no_provider' que chega ao
+ *  v2.164 (EG): o provedor «local» roda o GGUF no próprio backend (sem API externa).
+ *  Nunca responde localmente no cliente: sem IA disponível, lança 'no_provider' que chega ao
  *  widget como evento de erro (traduzido no cliente com cb.noProvider). */
 async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): AsyncGenerator<string> {
   const provider = String(cfg.chatbot_provider || 'zai')
@@ -108,7 +136,9 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): A
   let emitted = false
 
   try {
-    if (provider === 'zai') {
+    if (provider === 'local') {
+      try { for await (const d of iterLocal(messages, String(cfg.chatbot_local_url || ''))) { emitted = true; yield d } } catch (e) { console.error('[chat] modelo local falhou:', e instanceof Error ? e.message : e) }
+    } else if (provider === 'zai') {
       try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
       if (!emitted) {
         const base = (process.env.ZAI_BASE_URL || '').replace(/\/$/, '')

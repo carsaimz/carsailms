@@ -71,6 +71,21 @@ async function callConfiguredProviderDetailed(cfg: Record<string, any>, messages
   const model = String(cfg.chatbot_model || '') || defaultModelFor(provider)
   const reasons: string[] = []
 
+  // v2.164 (EG): provedor «local» — o GGUF (LFM2.5-230M) corre no próprio
+  // backend via llama.cpp; nenhuma API externa de IA é chamada. Import dinâmico
+  // para o pacote nativo nunca pesar nos caminhos que não o usam.
+  if (provider === 'local') {
+    try {
+      const { llmGenerate } = await import('./server-llm')
+      const text = await llmGenerate({ messages, modelUri: String(cfg.chatbot_local_url || '') })
+      if (text) return { text, error: null }
+      reasons.push('modelo local: resposta vazia')
+    } catch (e) {
+      reasons.push(`modelo local: ${e instanceof Error ? e.message.slice(0, 140) : 'falhou'}`)
+    }
+    return { text: null, error: reasons.join(' · ') }
+  }
+
   if (provider === 'zai') {
     try {
       const ZAI = (await import('z-ai-web-dev-sdk')).default

@@ -43,7 +43,19 @@ const webConfig: NextConfig = {
     // /download-app mostram as «novidades» de cada versão dentro do app
     "/api/app-version": ["./CHANGELOG.md"],
     "/download-app": ["./CHANGELOG.md"],
+    // v2.164 (EG): o provedor «local» do chatbot corre o GGUF no backend — APENAS
+    // o binário CPU linux-x64 viaja com as funções (os variantes CUDA/Vulkan/ARM
+    // ficam fora: sem GPU no serverless, o runtime cai no binário simples)
+    "/api/chat": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    "/api/chat-test": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    "/api/qa-suggest": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    "/api/quiz-gen": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    "/api/syllabus-import": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
+    "/api/discord/interactions": ["node_modules/node-llama-cpp/dist/**", "node_modules/@node-llama-cpp/linux-x64/**"],
   },
+  // v2.164 (EG): o node-llama-cpp é ESM + binários nativos — tem de ficar fora
+  // do bundle para carregar os binários pré-compilados em runtime
+  serverExternalPackages: ["node-llama-cpp"],
   typescript: {
     ignoreBuildErrors: true,
   },
