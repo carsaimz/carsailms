@@ -9,6 +9,29 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.166.0] — 2026-11-14
+
+*Lote EJ: the chatbot becomes MULTI-PROVIDER — a provider list in the database with one PRIORITY and automatic fallback, per-provider tests, z.ai as a plain database provider with no environment variables — and the server GGUF brain retires after being unreliable in production*
+
+### Added
+
+- **AI: multi-provider chatbot with priority + fallback.** The provider config moved from a single «provider + key» pair to a **list** in the database (`site_settings.chatbot_providers`): each entry = one provider (Z.ai, OpenAI, Groq, OpenRouter, Google Gemini or any OpenAI-compatible custom endpoint) with a name, endpoint, API key, model and an active toggle. Every kind brings its **default endpoint and model** (both editable). One provider is the **priority** (`chatbot_active_provider`): the chat streams through it first and, when it fails, the other active providers with a key filled in answer in list order (**fallback**). A per-provider timeout (45 s) plus a global time budget keep the chat responsive even when several providers fail; the provider that actually answered names the footer («Powered by CarsaiBot · …»), the chat logs and the Discord bot (which follows the same chain). The admin editor (Settings → Chatbot) stacks every action vertically: test / set as priority / move up / move down / remove, with an add-provider picker.
+- **AI: a test for every provider.** Each provider card has its own test button showing real latency and the real error (missing key, HTTP status, empty answer); the diagnostic box tests all configured providers in batch (priority first) and «working» only appears after a real answer. The chat-test endpoint accepts a provider id to test one entry in place.
+- **general: automatic migration.** On first read, a database that still has the old single «provider + key» config seeds the new list from it (the retired «local» provider is not migrated) — nothing to redo by hand.
+
+### Changed
+
+- **AI: z.ai is now a plain database provider.** Base URL (`https://api.z.ai/api/paas/v4`) + API key stored in the database like every other provider (default model `glm-4.5-flash`); the environment-variable chain (`ZAI_*`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`) left the chat, the AI routes (quiz generation, Q&A suggestions, syllabus import, content generation), the moderation and the embeddings — everything follows the same priority → fallback chain. The key-less built-in SDK stays only as the zero-config fallback for z.ai.
+- **security: provider API keys are stripped for non-admin users.** The provider list carries the keys inside its JSON — the settings GET now removes them for non-admin clients (a `has_key` flag remains); the admin editor keeps them editable.
+
+### Removed
+
+- **AI: the server GGUF brain retires.** The «local» provider (LFM2.5-230M via `node-llama-cpp`) left the platform — in the serverless runtime it answered with long delays or not at all. The dependency, the serverless tracing config for it, the chatbot UI fields, the diagnostic attempts and the widget engine label are gone; `@wllama/wllama` had already left in v2.164 — the platform runs AI through the configured providers only.
+
+### Quality
+
+- tsc 0; eslint clean on touched files; i18n audit 0 missing (13 new `ad.prov*` keys, 4 rewritten and the `ad.local*` trio retired ×8); deep-links 23/23; mail-basic 1289/1289; production build OK.
+
 ## [v2.165.0] — 2026-11-14
 
 *Lote EI: the server-side brain actually LOADS in the serverless runtime — the missing tracing file fixed, CPU-only binaries, and an honest error with the real reason when the configured provider fails*

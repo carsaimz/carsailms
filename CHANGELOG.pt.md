@@ -9,6 +9,29 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.166.0] — 2026-11-14
+
+*Lote EJ: o chatbot fica MULTI-PROVEDOR — lista de provedores na base de dados com um PRIORITÁRIO e fallback automático, teste por provedor, z.ai como provedor normal da base de dados sem variáveis de ambiente — e o cérebro GGUF no servidor sai após se mostrar instável em produção*
+
+### Added
+
+- **ia: chatbot multi-provedor com prioritário + fallback.** A configuração passou de um par «provedor + chave» para uma **lista** na base de dados (`site_settings.chatbot_providers`): cada entrada = um provedor (Z.ai, OpenAI, Groq, OpenRouter, Google Gemini ou um endpoint personalizado OpenAI-compatível) com nome, endpoint, chave da API, modelo e interruptor activo. Cada tipo traz **endpoint e modelo por omissão** (editáveis). Um provedor é o **prioritário** (`chatbot_active_provider`): o chat responde por ele primeiro e, quando falha, os outros activos com chave preenchida respondem pela ordem da lista (**fallback**). Um timeout por provedor (45 s) e um orçamento global de tempo mantêm o chat responsivo mesmo quando vários provedores falham; o provedor que realmente respondeu dá o nome ao rodapé («Powered by CarsaiBot · …»), aos registos do chat e ao bot do Discord (que segue a mesma cadeia). O editor no painel (Definições → Chatbot) empilha todas as acções: testar / definir como prioritário / mover para cima / mover para baixo / remover, com um selector para adicionar provedor.
+- **ia: um teste para cada provedor.** Cada cartão de provedor tem o próprio botão de teste com latência real e o erro real (falta de chave, estado HTTP, resposta vazia); a caixa de diagnóstico testa todos os provedores configurados em lote (prioritário primeiro) e «a funcionar» só aparece após uma resposta real. O endpoint de diagnóstico aceita o id de um provedor para o testar isoladamente.
+- **geral: migração automática.** Na primeira leitura, uma base de dados que ainda tenha a configuração antiga «provedor + chave» semeia a nova lista a partir dela (o provedor «local», retirado, não é migrado) — nada para refazer à mão.
+
+### Changed
+
+- **ia: z.ai passou a provedor normal da base de dados.** Base URL (`https://api.z.ai/api/paas/v4`) + chave da API guardadas na base de dados como nos outros provedores (modelo por omissão `glm-4.5-flash`); a cadeia por variáveis de ambiente (`ZAI_*`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`) saiu do chat, das rotas de IA (geração de quizzes, sugestões de Q&A, importação de programas, geração de conteúdo), da moderação e dos embeddings — tudo segue a mesma cadeia prioritário → fallback. A SDK integrada sem chave fica apenas como fallback de custo zero do z.ai.
+- **segurança: as chaves das APIs dos provedores não chegam a utilizadores não-admin.** A lista de provedores leva as chaves dentro do JSON — o GET de definições agora remove-as para clientes não-admin (fica uma bandeira `has_key`); o editor do admin mantém-nas editáveis.
+
+### Removed
+
+- **ia: o cérebro GGUF no servidor sai.** O provedor «local» (LFM2.5-230M via `node-llama-cpp`) deixou a plataforma — no runtime serverless respondia com demoras longas ou não respondia. A dependência, a configuração de tracing serverless para ele, os campos da UI do chatbot, as tentativas do diagnóstico e o rótulo do motor no widget saíram; o `@wllama/wllama` já tinha saído na v2.164 — a plataforma corre IA apenas pelos provedores configurados.
+
+### Quality
+
+- tsc 0; eslint limpo nos ficheiros tocados; auditoria i18n 0 em falta (13 chaves novas `ad.prov*`, 4 reescritas e o trio `ad.local*` retirado ×8); deep-links 23/23; mail-basic 1289/1289; build de produção OK.
+
 ## [v2.165.0] — 2026-11-14
 
 *Lote EI: o cérebro do servidor CARREGA a sério no runtime serverless — o ficheiro de tracing em falta corrigido, binários CPU-only, e um erro honesto com o motivo real quando o provedor configurado falha*
