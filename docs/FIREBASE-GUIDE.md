@@ -72,7 +72,7 @@ certificates* (only needed for browser/PWA push).
 
 ## What's new in v2.95 — keys in the database (no redeploy)
 
-The owner asked: «VAPID and other things we'll put via database». Done:
+VAPID and other push keys live in the database. Done:
 
 1. **Where to paste now:** Admin → Settings → Discord/Firebase tab →
    Firebase section. Six fields (`fb_apikey`, `fb_project_id`, `fb_sender_id`,
