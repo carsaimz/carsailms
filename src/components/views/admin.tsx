@@ -39,6 +39,7 @@ import { askConfirm } from '@/components/lms/confirm'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
+import { PROVIDER_KINDS, providerKindInfo } from '@/lib/ai-catalog' // v2.166 (EJ): catálogo de provedores do chatbot
 // v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
 import { CERT_DESIGNS, certDesignOf, type CertDesign } from '@/lib/cert-designs'
 import { IDCARD_DESIGNS, idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
@@ -2958,6 +2959,121 @@ export function ChatbotAdmin() {
 }
 
 // ─── Configurações ───────────────────────────────────────────
+// ─── v2.166 (EJ): MULTI-PROVEDORES do chatbot — lista na BD (site_settings.
+// chatbot_providers), um PROVITÁRIO (chatbot_active_provider) e fallback: os
+// outros activos com chave preenchida entram pela ordem da lista. Cada provedor
+// traz endpoint/modelo por omissão do tipo (editáveis) e um teste próprio.
+interface ProvLite { id: string; kind: string; label: string; base_url?: string; api_key?: string; model?: string; enabled?: boolean }
+interface ProvTestState { busy?: boolean; ok?: boolean; ms?: number; error?: string; detail?: string }
+
+function ChatbotProvidersEditor({ form, upd }: { form: Record<string, unknown>; upd: (k: string, v: unknown) => void }) {
+  const { t } = useI18n()
+  const provs = (Array.isArray(form.chatbot_providers) ? form.chatbot_providers : []) as ProvLite[]
+  const activeId = String(form.chatbot_active_provider || '')
+  const [newKind, setNewKind] = useState('zai')
+  const [tests, setTests] = useState<Record<string, ProvTestState>>({})
+
+  const setProvs = (next: ProvLite[]) => upd('chatbot_providers', next)
+
+  const add = () => {
+    const info = providerKindInfo(newKind)
+    const id = `${newKind}-${Date.now().toString(36)}`
+    setProvs([...provs, { id, kind: newKind, label: info.label, base_url: info.baseUrl, api_key: '', model: info.model, enabled: true }])
+    // 1.º provedor entra automaticamente como prioritário
+    if (!activeId) upd('chatbot_active_provider', id)
+  }
+  const updEntry = (id: string, patch: Partial<ProvLite>) => setProvs(provs.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+  const move = (id: string, dir: -1 | 1) => {
+    const idx = provs.findIndex((p) => p.id === id)
+    const to = idx + dir
+    if (idx < 0 || to < 0 || to >= provs.length) return
+    const next = [...provs]
+    const [it] = next.splice(idx, 1)
+    next.splice(to, 0, it)
+    setProvs(next)
+  }
+  const remove = (id: string) => {
+    setProvs(provs.filter((p) => p.id !== id))
+    if (activeId === id) upd('chatbot_active_provider', '')
+  }
+  // teste por linha — mesmo erro real que o chat veria (chave/endpoint/modelo)
+  const testRow = async (id: string) => {
+    setTests((s) => ({ ...s, [id]: { busy: true } }))
+    try {
+      const r = await api.chatTest(id)
+      const a = r.attempts?.[0]
+      setTests((s) => ({ ...s, [id]: a ? { ok: a.ok, ms: a.ms, error: a.error, detail: a.detail } : { error: 'sem tentativa' } }))
+    } catch (e) {
+      setTests((s) => ({ ...s, [id]: { error: e instanceof Error ? e.message.slice(0, 140) : 'erro' } }))
+    }
+  }
+
+  return (
+    <div className="space-y-3" data-testid="chatbot-providers">
+      <p className="text-xs text-muted-foreground leading-snug">{t('ad.provFallbackHint')}</p>
+      {!provs.length && (
+        <div className="rounded-xl border border-dashed px-4 py-5 text-center text-xs text-muted-foreground" data-testid="chatbot-prov-empty">
+          {t('ad.provEmpty')}
+        </div>
+      )}
+      {provs.map((p, idx) => {
+        const info = providerKindInfo(p.kind)
+        const st = tests[p.id] || {}
+        return (
+          <div key={p.id} className={`rounded-xl border px-4 py-3 space-y-2.5 ${p.id === activeId ? 'border-orange-500/60 bg-orange-500/5' : ''}`} data-testid={`chatbot-prov-${p.id}`}>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold truncate max-w-full">{p.label || info.label}</span>
+                {p.id === activeId ? <span className="rounded-full bg-orange-500/15 text-orange-600 text-[10px] font-semibold px-2 py-0.5 shrink-0" data-testid="chatbot-prov-priority-badge">{t('ad.provPriorityBadge')}</span> : null}
+              </div>
+              <label className="flex items-center gap-1.5 text-xs cursor-pointer shrink-0">
+                <Switch checked={p.enabled !== false} onCheckedChange={(v) => updEntry(p.id, { enabled: v })} />
+                {t('ad.provEnabled')}
+              </label>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div><Label>{t('ad.provName')}</Label><Input value={String(p.label || '')} onChange={(e) => updEntry(p.id, { label: e.target.value })} className="mt-1" /></div>
+              <div><Label>{t('ad.baseUrl')}</Label><Input value={String(p.base_url || '')} onChange={(e) => updEntry(p.id, { base_url: e.target.value })} className="mt-1" placeholder={info.baseUrl || 'https://meu-endpoint.com/v1'} dir="ltr" /></div>
+              <div><Label>{t('ad.apiKey')}</Label><Input type="password" value={String(p.api_key || '')} onChange={(e) => updEntry(p.id, { api_key: e.target.value })} className="mt-1" placeholder="sk-… / AIza…" dir="ltr" /></div>
+              <div><Label>{t('ad.model')}</Label><Input value={String(p.model || '')} onChange={(e) => updEntry(p.id, { model: e.target.value })} className="mt-1" placeholder={info.model} dir="ltr" /></div>
+            </div>
+            {/* acções EMPILHADAS (regra: botões nunca em linha) */}
+            <div className="space-y-1.5">
+              <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => testRow(p.id)} disabled={st.busy} data-testid={`chatbot-prov-test-${p.id}`}>
+                {st.busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <PlugZap className="w-4 h-4 mr-1.5" />}
+                {st.busy ? t('ad.provTesting') : t('ad.provTest')}
+              </Button>
+              {p.id !== activeId && (
+                <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => upd('chatbot_active_provider', p.id)} data-testid={`chatbot-prov-priority-${p.id}`}>
+                  {t('ad.provPriority')}
+                </Button>
+              )}
+              <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => move(p.id, -1)} disabled={idx === 0}>{t('ad.provUp')}</Button>
+              <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => move(p.id, 1)} disabled={idx === provs.length - 1}>{t('ad.provDown')}</Button>
+              <Button type="button" variant="ghost" size="sm" className="w-full text-rose-600 hover:text-rose-600 hover:bg-rose-500/10" onClick={() => remove(p.id)} data-testid={`chatbot-prov-remove-${p.id}`}>{t('ad.provRemove')}</Button>
+            </div>
+            {st.ok != null && (
+              <p className={`text-xs ${st.ok ? 'text-emerald-600' : 'text-rose-600'}`} data-testid="chatbot-prov-test-result">
+                {st.ok ? '✓' : '✗'} {st.ms}ms{st.error ? ` · ${st.error}` : ''}{st.ok && st.detail ? ` · ${st.detail}` : ''}
+              </p>
+            )}
+          </div>
+        )
+      })}
+      <div className="rounded-xl border px-4 py-3 space-y-2">
+        <Label>{t('ad.provAddKind')}</Label>
+        <Select value={newKind} onValueChange={setNewKind}>
+          <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {PROVIDER_KINDS.map((k) => <SelectItem key={k.kind} value={k.kind}>{k.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button type="button" size="sm" className="w-full" onClick={add} data-testid="chatbot-prov-add">{t('ad.provAdd')}</Button>
+      </div>
+    </div>
+  )
+}
+
 export function SettingsAdmin() {
   const { t } = useI18n()
   const { settings, loadSettings } = useApp()
@@ -3387,49 +3503,14 @@ export function SettingsAdmin() {
         <TabsContent value="chatbot" className="mt-4">
           <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="chatbot-settings">
             <label className="flex items-center gap-2 text-sm"><Switch checked={form.chatbot_enabled !== false} onCheckedChange={(v) => upd('chatbot_enabled', v)} /> {t('ad.chatbotOn')}</label>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><Label>{t('ad.provider')}</Label>
-                <Select value={String(form.chatbot_provider || 'zai')} onValueChange={(v) => upd('chatbot_provider', v)}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="local">{t('ad.localProvider')}</SelectItem>
-                    <SelectItem value="zai">Z.ai (GLM) — integrado</SelectItem>
-                    <SelectItem value="openai">OpenAI</SelectItem>
-                    <SelectItem value="groq">Groq</SelectItem>
-                    <SelectItem value="openrouter">OpenRouter</SelectItem>
-                    <SelectItem value="gemini">Google Gemini</SelectItem>
-                    <SelectItem value="custom">Custom (OpenAI-compatível)</SelectItem>
-                  </SelectContent>
-                </Select></div>
-              {String(form.chatbot_provider || 'zai') !== 'local' && (
-              <div><Label>{t('ad.model')}</Label>
-                <Input value={String(form.chatbot_model || '')} onChange={(e) => upd('chatbot_model', e.target.value)} className="mt-1.5" placeholder="gpt-4o-mini / llama-3.3-70b / gemini-2.0-flash" /></div>
-              )}
-            </div>
-            {String(form.chatbot_provider || 'zai') === 'local' && (
-              <div className="space-y-1.5" data-testid="chatbot-local-config">
-                <div><Label>{t('ad.localUrl')}</Label>
-                  <Input value={String(form.chatbot_local_url || '')} onChange={(e) => upd('chatbot_local_url', e.target.value)} className="mt-1.5" placeholder="mradermacher/LFM2.5-230M-heretic-GGUF:Q4_K_M" dir="ltr" /></div>
-                <p className="text-xs text-muted-foreground leading-snug">{t('ad.localUrlHint')}</p>
-              </div>
-            )}
+            {/* v2.166 (EJ): MULTI-PROVEDORES — lista na BD, prioritário + fallback */}
+            <ChatbotProvidersEditor form={form} upd={upd} />
             <p className="text-xs text-muted-foreground -mt-1">{t('ad.providerHint')}</p>
-            {/* v2.14: caminho para IA completa a custo zero + nota sobre o motor local */}
-            {String(form.chatbot_provider || 'zai') !== 'local' && (
             <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 px-4 py-3 text-xs space-y-1" data-testid="ai-hint">
               <p className="font-semibold">{t('ad.aiHintTitle')}</p>
               <p className="text-muted-foreground leading-snug">{t('ad.aiHint')}</p>
               <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="inline-block text-orange-600 font-medium hover:underline">openrouter.ai/keys ↗</a>
             </div>
-            )}
-            {String(form.chatbot_provider || 'zai') !== 'local' && (
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><Label>{t('ad.apiKey')}</Label>
-                <Input type="password" value={String(form.chatbot_api_key || '')} onChange={(e) => upd('chatbot_api_key', e.target.value)} className="mt-1.5" placeholder="sk-…" /></div>
-              <div><Label>{t('ad.baseUrl')}</Label>
-                <Input value={String(form.chatbot_base_url || '')} onChange={(e) => upd('chatbot_base_url', e.target.value)} className="mt-1.5" placeholder="https://meu-proxy.com/v1" /></div>
-            </div>
-            )}
             <div><Label>{t('ad.sysPrompt')}</Label>
               <Textarea rows={3} value={String(form.chatbot_system_prompt || '')} onChange={(e) => upd('chatbot_system_prompt', e.target.value)} className="mt-1.5" /></div>
             <div><Label>{t('ad.sources')}</Label>

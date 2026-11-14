@@ -24,18 +24,8 @@ import { cn } from '@/lib/utils'
 interface Msg { role: 'user' | 'assistant'; content: string }
 
 const STORE_KEY = 'carsai_chat_history'
-
-/** Rótulo do motor usado na última resposta (rodapé do widget) */
-const ENGINE_LABEL: Record<string, string> = {
-  zai: 'GLM (Z.ai)',
-  'zai-env': 'GLM (Z.ai)',
-  openai: 'OpenAI',
-  groq: 'Groq',
-  openrouter: 'OpenRouter',
-  gemini: 'Gemini',
-  custom: 'IA',
-  local: 'IA local · servidor',
-}
+// v2.166 (EJ): o servidor envia o RÓTULO do provedor que respondeu (prioritário
+// ou fallback) — mostra-se como vem
 
 /** Recolhe o contexto da página actual para o CarsaiBot explicar melhor o ecrã. */
 function collectPageContext() {
@@ -603,7 +593,7 @@ export function ChatbotWidget() {
           </div>
           <p className="text-center text-[10px] text-muted-foreground pb-1.5 -mt-0.5">
             Powered by <span className="font-semibold text-orange-600">CarsaiBot</span>
-            {lastEngine && ENGINE_LABEL[lastEngine] ? <> · {ENGINE_LABEL[lastEngine]}</> : null}
+            {lastEngine ? <> · {lastEngine}</> : null}
           </p>
 
           {/* v2.74: pegas de redimensionamento (cantos inferiores) — escondidas quando maximizada */}
