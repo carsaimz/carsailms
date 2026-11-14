@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -132,6 +132,8 @@ export function Header() {
     { key: 'n.contact', path: 'contact', Icon: Mail },
     { key: 'n.terms', path: 'terms', Icon: ScrollText },
     { key: 'n.privacy', path: 'privacy', Icon: ShieldCheck },
+    { key: 'n.dmca', path: 'dmca', Icon: Scale },
+    { key: 'n.cookies', path: 'cookies', Icon: Cookie },
   ]
 
   const dashPath = profile?.role === 'admin' ? 'admin/dashboard' : profile?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard'
@@ -263,7 +265,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.163.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.164.0</p>
       </div>
     </div>
   )
@@ -489,6 +491,9 @@ export function Footer() {
             <li><button className="hover:text-orange-400" onClick={() => navigate('contact')}>{t('n.contact')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('terms')}>{t('n.terms')}</button></li>
             <li><button className="hover:text-orange-400" onClick={() => navigate('privacy')}>{t('n.privacy')}</button></li>
+            {/* v2.164 (EH): estrutura legal completa — DMCA + Cookies */}
+            <li><button className="hover:text-orange-400" onClick={() => navigate('dmca')}>{t('n.dmca')}</button></li>
+            <li><button className="hover:text-orange-400" onClick={() => navigate('cookies')}>{t('n.cookies')}</button></li>
             {/* v2.142: estado público da plataforma (rota real /status — no site; na app abre online) */}
             <li><a className="hover:text-orange-400 cursor-pointer" href={`${siteBase}/status`} {...extProps}>{t('n.status')}</a></li>
             <li><span className="text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span></li>
@@ -507,7 +512,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.163.0</span>
+              <span>Carsai LMS v2.164.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

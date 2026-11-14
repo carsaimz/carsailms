@@ -335,6 +335,9 @@ function Router() {
       case 'contact': return <ContactPage />
       case 'terms': return <StaticPage kind="terms" />
       case 'privacy': return <StaticPage kind="privacy" />
+      // v2.164 (EH): estrutura legal completa — DMCA + Política de Cookies
+      case 'dmca': return <StaticPage kind="dmca" />
+      case 'cookies': return <StaticPage kind="cookies" />
       case 'become-instructor': return <BecomeInstructorPage />
       case 'testimonials': return <TestimonialsPage />
       case 'partners': return <PartnersPage />

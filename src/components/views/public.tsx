@@ -1686,7 +1686,7 @@ export function ContactPage() {
   )
 }
 
-function LegalSections({ prefix, count }: { prefix: 'lt' | 'pv'; count: number }) {
+function LegalSections({ prefix, count }: { prefix: 'lt' | 'pv' | 'dm' | 'ck'; count: number }) {
   const { t } = useI18n()
   return (
     <div className="space-y-7">
@@ -1703,24 +1703,37 @@ function LegalSections({ prefix, count }: { prefix: 'lt' | 'pv'; count: number }
   )
 }
 
-export function StaticPage({ kind }: { kind: 'terms' | 'privacy' }) {
+// v2.164 (EH): as 4 páginas legais partilham a mesma estrutura — título,
+// «actualizado em», secções numeradas (prefixo i18n) e conteúdo personalizado
+// opcional do admin (site_settings.<prefix>_content)
+const LEGAL_KINDS = {
+  terms: { titleKey: 'n.terms', updatedKey: 'lt.updated', prefix: 'lt', count: 14, customKey: 'terms_content' },
+  privacy: { titleKey: 'n.privacy', updatedKey: 'pv.updated', prefix: 'pv', count: 12, customKey: 'privacy_content' },
+  dmca: { titleKey: 'n.dmca', updatedKey: 'dm.updated', prefix: 'dm', count: 8, customKey: 'dmca_content' },
+  cookies: { titleKey: 'n.cookies', updatedKey: 'ck.updated', prefix: 'ck', count: 6, customKey: 'cookies_content' },
+} as const
+
+export type StaticPageKind = keyof typeof LEGAL_KINDS
+
+export function StaticPage({ kind }: { kind: StaticPageKind }) {
   const { t } = useI18n()
   const { settings, navigate } = useApp()
-  const custom = (kind === 'terms' ? settings.terms_content : settings.privacy_content) as string | undefined
+  const spec = LEGAL_KINDS[kind]
+  const custom = (settings as Record<string, unknown>)[spec.customKey] as string | undefined
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h1 className="text-3xl font-bold">{t(kind === 'terms' ? 'n.terms' : 'n.privacy')}</h1>
+        <h1 className="text-3xl font-bold">{t(spec.titleKey)}</h1>
       </div>
-      <p className="text-xs text-muted-foreground mt-3">{t(kind === 'terms' ? 'lt.updated' : 'pv.updated')}</p>
+      <p className="text-xs text-muted-foreground mt-3">{t(spec.updatedKey)}</p>
       {custom ? (
         <RichContent html={custom} className="text-base mt-6" />
       ) : (
         <div className="mt-8">
-          <LegalSections prefix={kind === 'terms' ? 'lt' : 'pv'} count={kind === 'terms' ? 14 : 12} />
+          <LegalSections prefix={spec.prefix} count={spec.count} />
         </div>
       )}
       <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">

@@ -285,13 +285,16 @@ function fold(s: string): string {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
-type PageKey = 'terms' | 'privacy' | 'about' | 'instructor' | 'support' | 'app'
+type PageKey = 'terms' | 'privacy' | 'dmca' | 'cookies' | 'about' | 'instructor' | 'support' | 'app'
 
 /** Detecta de que página institucional a pergunta trata (×8 idiomas, sem acentos). */
 function detectPageIntent(question: string): PageKey | null {
   const q = fold(question)
   if (/\b(termo|termos|condic\w*|utilizac\w*|uso da plataforma|uso do site|terms|conditions|terminos|condiciones|nutzungs|agb|masharti|条款|服务条款|使用条款|شروط|احكام)/.test(q)) return 'terms'
   if (/\b(privacidade|privacy|privacidad|datenschutz|dados pessoais|personal data|datos personales|faragha|隐私|个人信息|خصوصية|بيانات شخصية)/.test(q)) return 'privacy'
+  // v2.164 (EH): páginas legais novas — DMCA (direitos de autor) e Cookies
+  if (/\b(dmca|copyright|direitos de autor|direitos autorais|autorais|viola(c|ç)(a|ã)o de copyright|obra minha|meu conte[uú]do roubado|takedown|remo(c|ç)(a|ã)o de conte[uú]do|urudhi|版权|侵权|著作权|حقوق النشر|نزع المحتوى)/.test(q)) return 'dmca'
+  if (/\b(cookies?|cookie policy|politica de cookies|política de cookies|kuki|kuki za|arquivos de sess(a|ã)o|files de sessi[oó]n|ficheiros de sess[aã]o|كوكيز|ملفات تعريف الارتباط|クッキー|cookies 政策)/.test(q)) return 'cookies'
   if (/\b(quem somos|quem criou|quem e o carsai|sobre a plataforma|sobre o carsai|sobre o site|sobre a empresa|contact(o|ar|os|ar-nos)|contato|falar com a equipa|about (the )?(platform|us|carsai|site)|acerca de(la|lo)? plataforma|ueber (uns|die plattform)|kontakt|kuhusu (sisi|platform)|mawasiliano|关于我们|联系我们|من نحن|اتصل بنا)/.test(q)) return 'about'
   if (/\b(formador(es)?|instrutor(es)?|instructor|ensinar|lecionar|virar formador|ser formador|docente|teacher|become (a )?(teacher|instructor)|mwalimu|kufundisha|讲师|教师|成为一名(教师|讲师)|lehrer|dozierende)/.test(q)) return 'instructor'
   if (/\b(suporte|support|soporte|hilfe|tickets?|assistencia|ajuda humana|msaada|客服|工单|支持|دعم|تذكرة دعم)/.test(q)) return 'support'
@@ -336,6 +339,25 @@ export async function pageKnowledge(question: string): Promise<string> {
     } else if (key === 'privacy') {
       title = 'Política de Privacidade'; route = 'privacy'
       body = htmlToText(String(s.privacy_content || ''))
+    } else if (key === 'dmca') {
+      // v2.164 (EH): a página DMCA é i18n (sem conteúdo custom obrigatório) —
+      // o bot recebe um resumo factual com os passos reais e o e-mail do agente
+      title = 'DMCA / Direitos de autor'; route = 'dmca'
+      body = [
+        `A plataforma respeita direitos de autor e responde a notificações DMCA válidas (17 U.S.C. § 512).`,
+        `Agente designado: ${contact || support || 'o e-mail de contacto da plataforma'} (assunto: DMCA).`,
+        'Notificação válida inclui: identificação da obra; URL exacto do conteúdo; nome, morada, telefone e e-mail do titular ou representante; declaração de boa-fé; declaração de exactidão e autorização; assinatura.',
+        'Após notificação válida: avaliação, remoção ou desativação do acesso e aviso ao responsável pelo conteúdo.',
+        'Contra-notificação: o responsável pode responder; se válida, o conteúdo pode ser reposto em 10-14 dias úteis salvo acção judicial.',
+        'Utilizadores reincidentes perdem a conta.',
+      ].join('\n')
+    } else if (key === 'cookies') {
+      title = 'Política de Cookies'; route = 'cookies'
+      body = [
+        'A plataforma usa cookies e armazenamento local para: sessão e autenticação (essenciais), segurança, e preferências do utilizador (idioma, tema/ambiente, modo leve, posição do chatbot).',
+        'Não há cookies de publicidade rastreante próprios; serviços de terceiros (Google Fonts, Firebase push, processadores de pagamento) podem definir os seus próprios cookies nos seus domínios.',
+        'O utilizador controla cookies nas definições do navegador; bloquear os essenciais impede o início de sessão.',
+      ].join('\n')
     } else if (key === 'instructor') {
       title = 'Virar formador'; route = 'become-instructor'
       body = htmlToText(String(s.become_instructor_info || ''))
@@ -383,7 +405,7 @@ export function linksGuidance(base: string = SITE_BASE): string {
   return [
     `\n## Regra de LINKS (obrigatória)`,
     `Sempre que indicares uma página, curso, trilha, publicação ou recurso da plataforma, escreve um link CLICÁVEL completo em Markdown: [Clique aqui](${base}/rota) — nunca deixes só o caminho (ex.: /courses), nunca inventes endereços.`,
-    `Rotas úteis: ${base}/courses (catálogo) · ${base}/student/paths (trilhas) · ${base}/student/live (aulas ao vivo) · ${base}/terms (termos) · ${base}/privacy (privacidade) · ${base}/about (sobre/contacto) · ${base}/student/support (suporte/tickets) · ${base}/download-app (aplicações) · ${base}/post/<slug> (blog) · ${base}/c/<slug> (curso).`,
+    `Rotas úteis: ${base}/courses (catálogo) · ${base}/student/paths (trilhas) · ${base}/student/live (aulas ao vivo) · ${base}/terms (termos) · ${base}/privacy (privacidade) · ${base}/dmca (direitos de autor) · ${base}/cookies (cookies) · ${base}/about (sobre/contacto) · ${base}/student/support (suporte/tickets) · ${base}/download-app (aplicações) · ${base}/post/<slug> (blog) · ${base}/c/<slug> (curso).`,
     `Usa SEMPRE o domínio ${base} — nunca localhost nem domínios inventados.`,
   ].join('\n')
 }

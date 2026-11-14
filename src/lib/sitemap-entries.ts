@@ -42,6 +42,9 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     { path: 'download-app', freq: 'weekly', prio: 0.6 },
     { path: 'terms', freq: 'yearly', prio: 0.3 },
     { path: 'privacy', freq: 'yearly', prio: 0.3 },
+    // v2.164 (EH): estrutura legal completa — DMCA + Política de Cookies
+    { path: 'dmca', freq: 'yearly', prio: 0.3 },
+    { path: 'cookies', freq: 'yearly', prio: 0.3 },
   ]
 
   const entries: MetadataRoute.Sitemap = publicPaths.map((p) => ({
