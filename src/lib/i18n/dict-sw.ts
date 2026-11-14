@@ -1966,6 +1966,8 @@ export const SW: Dict = {
   'ad.localUrlHint': 'Wazi = LFM2.5-230M Heretic rasmi (Q4_K_M, ≈146 MB). Weka «repo:quant» nyingine kutoka HuggingFace au URL ya https moja kwa moja kwa faili la .gguf — seva hupakua mara MOJA kwenye cache yake na kuisimamia yenyewe: mtumiaji hapakui chochote wala API ya nje ya AI haitumiki. Jibu la kwanza linaweza kuchukua muda mrefu (upakuaji + upakiaji).',
   // v2.37
   'cb.noProvider': 'Hakuna mtoa huduma wa AI aliyeusanidi — msimamizi lazima achague mtoa huduma na ufunguo katika Admin → Mipangilio → Chatbot.',
+  // v2.165 (EI)
+  'cb.providerFail': 'Mtoa huduma wa AI aliyechaguliwa hakujibu kwa sasa (msimamizi anaweza kuhakiki katika Admin → Mipangilio → Chatbot).',
   // v2.38
   'col.title': 'Ushirikiano',
   'col.sub': ' Nembo za washirika (hero) na wadhamini (footer) — zimebadilishwa kuwa base64.',

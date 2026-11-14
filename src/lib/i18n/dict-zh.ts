@@ -1966,6 +1966,8 @@ export const ZH: Dict = {
   'ad.localUrlHint': '留空 = 官方 LFM2.5-230M Heretic（Q4_K_M，约 146 MB）。可粘贴 HuggingFace 的其他 «repo:quant» 或直接指向 .gguf 的 https 链接——后端只下载一次到服务器缓存并自行管理：用户无需下载任何东西，也不调用任何外部 AI API。首次回答可能较慢（下载 + 加载）。',
   // v2.37
   'cb.noProvider': '未配置任何 AI 服务商 — 管理员需在“管理后台 → 设置 → 聊天机器人”中选择服务商并填入密钥。',
+  // v2.165 (EI)
+  'cb.providerFail': '配置的 AI 服务商此刻没有响应（管理员可在“管理后台 → 设置 → 聊天机器人”中检查）。',
   // v2.38
   'col.title': '合作',
   'col.sub': '合作方标志（首页横幅）与赞助商标志（页脚）— 以 base64 存储。',

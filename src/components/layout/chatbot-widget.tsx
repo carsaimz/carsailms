@@ -334,10 +334,11 @@ export function ChatbotWidget() {
       persist([...next, { role: 'assistant', content: acc || '⚠️ Resposta vazia' }])
     } catch (e) {
       const raw = e instanceof Error ? e.message : 'Erro de ligação'
-      if (raw === 'no_provider') {
-        // sem IA disponível no servidor → mensagem honesta (o admin configura um
-        // provedor em Definições → Chatbot)
-        persist([...next, { role: 'assistant', content: `⚠️ ${t('cb.noProvider')}` }])
+      if (raw === 'no_provider' || raw.startsWith('no_provider:')) {
+        // v2.165 (EI): «no_provider:<motivo>» = o provedor CONFIGURADO falhou agora
+        // (causa real na mensagem); «no_provider» a seco = nada configurado
+        const reason = raw.startsWith('no_provider:') ? raw.slice('no_provider:'.length).trim() : ''
+        persist([...next, { role: 'assistant', content: reason ? `⚠️ ${t('cb.providerFail')} — ${reason}` : `⚠️ ${t('cb.noProvider')}` }])
         return
       }
       persist([...next, { role: 'assistant', content: `⚠️ ${raw}` }])

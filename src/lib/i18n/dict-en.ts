@@ -2068,6 +2068,8 @@ export const EN: Dict = {
   'pdf.savedHint': 'Available offline in the app storage.',
   // v2.37
   'cb.noProvider': 'No AI provider is configured — the administrator must pick a provider and key in Admin → Settings → Chatbot.',
+  // v2.165 (EI)
+  'cb.providerFail': 'The configured AI provider did not respond just now (the administrator can check in Admin → Settings → Chatbot).',
   // v2.38
   'col.title': 'Collaboration',
   'col.sub': 'Collaborator logos (hero) and sponsors (footer) — converted to base64.',

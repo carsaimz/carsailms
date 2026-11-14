@@ -2086,6 +2086,8 @@ export const PT: Dict = {
   'pdf.savedHint': 'Disponível offline no armazenamento da app.',
   // v2.37
   'cb.noProvider': 'Nenhum provedor de IA está configurado — o administrador deve escolher um provedor e uma chave em Admin → Definições → Chatbot.',
+  // v2.165 (EI)
+  'cb.providerFail': 'O modelo de IA configurado não respondeu neste momento (o administrador pode verificar em Admin → Definições → Chatbot).',
   // v2.38
   'col.title': 'Colaboração',
   'col.sub': 'Logotipos de colaboradores (herói) e patrocinadores (rodapé) — convertidos em base64.',

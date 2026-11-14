@@ -1966,6 +1966,8 @@ export const DE: Dict = {
   'ad.localUrlHint': 'Leer = das offizielle LFM2.5-230M Heretic (Q4_K_M, ≈146 MB). Einfach ein anderes «repo:quant» von HuggingFace oder eine direkte https-URL zu einer .gguf-Datei einfügen — das Backend lädt sie EINMAL in den Server-Cache und verwaltet sie selbst: der Nutzer lädt nichts herunter und es wird keine externe KI-API aufgerufen. Die erste Antwort kann länger dauern (Download + Laden).',
   // v2.37
   'cb.noProvider': 'Kein KI-Anbieter konfiguriert — der Administrator muss unter Admin → Einstellungen → Chatbot Anbieter und Schlüssel festlegen.',
+  // v2.165 (EI)
+  'cb.providerFail': 'Der konfigurierte KI-Anbieter hat gerade nicht geantwortet (der Administrator kann dies unter Admin → Einstellungen → Chatbot prüfen).',
   // v2.38
   'col.title': 'Zusammenarbeit',
   'col.sub': 'Logos der Partner (Hero) und Sponsoren (Fußzeile) — als Base64 konvertiert.',

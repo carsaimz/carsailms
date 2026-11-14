@@ -1966,6 +1966,8 @@ export const FR: Dict = {
   'ad.localUrlHint': 'Vide = LFM2.5-230M Heretic officiel (Q4_K_M, ≈146 MB). Colle un autre « repo:quant » HuggingFace ou une URL https directe vers un .gguf — le backend le télécharge UNE fois dans le cache du serveur et le gère seul : aucun téléchargement côté utilisateur et aucune API d\'IA externe n\'est appelée. La première réponse peut être plus longue (téléchargement + chargement).',
   // v2.37
   'cb.noProvider': 'Aucun fournisseur d’IA n’est configuré — l’administrateur doit choisir un fournisseur et une clé dans Admin → Paramètres → Chatbot.',
+  // v2.165 (EI)
+  'cb.providerFail': 'Le fournisseur d’IA configuré n’a pas répondu pour le moment (l’administrateur peut vérifier dans Admin → Paramètres → Chatbot).',
   // v2.38
   'col.title': 'Collaboration',
   'col.sub': 'Logos des collaborateurs (héros) et des sponsors (pied de page) — convertis en base64.',

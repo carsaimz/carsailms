@@ -134,10 +134,14 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): A
   const apiKey = String(cfg.chatbot_api_key || '')
   const model = String(cfg.chatbot_model || '')
   let emitted = false
+  // v2.165 (EI): motivo da falha do provedor configurado — vai no erro final
+  // (no_provider:<motivo>) para o widget mostrar a causa real em vez da
+  // mensagem genérica «nenhum provedor configurado»
+  let failReason = ''
 
   try {
     if (provider === 'local') {
-      try { for await (const d of iterLocal(messages, String(cfg.chatbot_local_url || ''))) { emitted = true; yield d } } catch (e) { console.error('[chat] modelo local falhou:', e instanceof Error ? e.message : e) }
+      try { for await (const d of iterLocal(messages, String(cfg.chatbot_local_url || ''))) { emitted = true; yield d } } catch (e) { failReason = e instanceof Error ? e.message.slice(0, 180) : String(e); console.error('[chat] modelo local falhou:', failReason) }
     } else if (provider === 'zai') {
       try { for await (const d of iterSdkStream(messages, model)) { emitted = true; yield d } } catch (e) { console.error('[chat] zai SDK falhou:', e instanceof Error ? e.message : e) }
       if (!emitted) {
@@ -187,7 +191,7 @@ async function* streamProvider(cfg: Record<string, any>, messages: ChatMsg[]): A
     }
   }
 
-  if (!emitted) throw new Error('no_provider')
+  if (!emitted) throw new Error(failReason ? `no_provider:${failReason}` : 'no_provider')
 }
 
 /** Streaming por NOME de provedor (cadeia env) — usa o modelo por omissão de cada um. */
