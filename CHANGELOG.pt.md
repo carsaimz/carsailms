@@ -9,6 +9,21 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.165.0] — 2026-11-14
+
+*Lote EI: o cérebro do servidor CARREGA a sério no runtime serverless — o ficheiro de tracing em falta corrigido, binários CPU-only, e um erro honesto com o motivo real quando o provedor configurado falha*
+
+### Fixed
+
+- **ia: o GGUF local agora carrega no runtime serverless.** O cérebro do chatbot morria no import com `ENOENT …/llama/binariesGithubRelease.json` — o pacote lê esse JSON EM TOP-LEVEL no import e o ficheiro não viajava no tracing da função (só `dist/**` e o binário CPU iam), por isso qualquer chamada ao modelo local caía no enganoso «Nenhum provedor de IA está configurado» e o teste de ligação reportava «a funcionar» apenas pelo estado idle. O ficheiro agora viaja nas seis rotas que podem chegar ao provedor local (`/api/chat`, `/api/chat-test`, `/api/qa-suggest`, `/api/quiz-gen`, `/api/syllabus-import`, `/api/discord/interactions`) através de uma lista de trace partilhada — verificado nos ficheiros de trace construídos (JSON + o addon nativo + as bibliotecas partilhadas presentes, ≈41 MB por função).
+- **ia: CPU-only no servidor, sem tentativas de compilação.** `getLlama({ gpu: false, build: 'never' })` — a sonda CUDA/Vulkan é saltada por completo (não há GPU no serverless) e um pré-compilado em falta dá agora um erro claro em vez de o runtime tentar compilar o llama.cpp dentro do lambda (impossível).
+- **ia: o teste de ligação só reporta sucesso após uma geração real.** A sonda de estado deixou de contar como «a funcionar» com o modelo apenas idle — o alvo «a funcionar» do painel passa a reflectir uma resposta efectiva do modelo.
+- **ui: erro honesto do chatbot quando o provedor configurado falha.** O stream do chat leva o motivo real da falha (`no_provider:<motivo>`) e o widget mostra-o traduzido nas 8 línguas (chave nova `cb.providerFail`) em vez do genérico «Nenhum provedor de IA está configurado» — o administrador vê a causa real directamente no chat.
+
+### Quality
+
+- tsc 0; eslint limpo nos ficheiros tocados; auditoria i18n 0 em falta (1 chave nova ×8); deep-links 23/23; mail-basic 1289/1289; o import do `node-llama-cpp` verificado contra o pacote real (89 exports); build de produção OK com o tracing das seis rotas confirmado nos `.nft.json`.
+
 ## [v2.164.0] — 2026-11-14
 
 *Lote EG–EH: o cérebro do chatbot passa para o SERVIDOR — LFM2.5-230M corre no backend sem API externa de IA e sem descarregamentos para o utilizador — e a estrutura legal fica completa: páginas de DMCA e de Política de Cookies juntam-se aos Termos e à Privacidade*

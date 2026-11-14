@@ -9,6 +9,21 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.165.0] — 2026-11-14
+
+*Lote EI: the server-side brain actually LOADS in the serverless runtime — the missing tracing file fixed, CPU-only binaries, and an honest error with the real reason when the configured provider fails*
+
+### Fixed
+
+- **AI: the local GGUF now loads in the serverless runtime.** The chatbot's server brain died on import with `ENOENT …/llama/binariesGithubRelease.json` — the package reads that JSON at TOP-LEVEL on import and the file was missing from the function tracing (only `dist/**` and the CPU binary travelled), so every local-model call collapsed into the misleading «No AI provider is configured» and the connection test reported «working» merely from the idle status. The file is now traced into all six routes that can reach the local provider (`/api/chat`, `/api/chat-test`, `/api/qa-suggest`, `/api/quiz-gen`, `/api/syllabus-import`, `/api/discord/interactions`) through a shared trace list — verified in the built trace files (JSON + the native addon + its shared libraries present, ≈41 MB per function).
+- **AI: CPU-only on the server, no build attempts.** `getLlama({ gpu: false, build: 'never' })` — the CUDA/Vulkan probe is skipped entirely (no GPU in the serverless) and a missing prebuilt binary now yields a clear error instead of the runtime trying to compile llama.cpp inside the lambda (impossible).
+- **AI: the connection test reports success only after a real generation.** The status probe no longer counts as «working» while the model is merely idle — the panel's working target now reflects an actual answer from the model.
+- **ui: honest chatbot error when the configured provider fails.** The chat stream carries the real failure reason (`no_provider:<reason>`) and the widget shows it translated in all 8 languages (new key `cb.providerFail`) instead of the generic «No AI provider is configured» message — the admin sees the actual cause directly in the chat.
+
+### Quality
+
+- tsc 0; eslint clean on touched files; i18n audit 0 missing (1 new key ×8); deep-links 23/23; mail-basic 1289/1289; the `node-llama-cpp` import verified against the real package (89 exports); production build OK with the six-route tracing confirmed in the `.nft.json` files.
+
 ## [v2.164.0] — 2026-11-14
 
 *Lote EG–EH: the chatbot's brain moves to the SERVER — LFM2.5-230M runs in the backend with no external AI API and no user downloads — and the legal structure is complete: DMCA + Cookie Policy pages join Terms and Privacy*
