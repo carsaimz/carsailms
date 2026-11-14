@@ -9,6 +9,27 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.164.0] — 2026-11-14
+
+*Lote EG–EH: the chatbot's brain moves to the SERVER — LFM2.5-230M runs in the backend with no external AI API and no user downloads — and the legal structure is complete: DMCA + Cookie Policy pages join Terms and Privacy*
+
+### Added
+
+- **AI: EG — the bot's brain runs on the server.** A new «local» provider for the chatbot: llama.cpp native (`node-llama-cpp` 3.22.3) executes the GGUF (LFM2.5-230M Heretic, Q4_K_M, ≈146 MB) inside the backend — **no external AI API and nothing for the user to download**. The admin sets the model source in Settings → Chatbot (empty = the official LFM2.5-230M Heretic Q4_K_M; any other HuggingFace «repo:quant» or a direct https URL to a `.gguf` also works); the model downloads ONCE to the server tmp cache (skips when the file already matches the remote size), stays while the instance is warm, and generation is guarded by construction: one answer at a time per instance (internal queue), max_tokens 240, temperature 0.1 + top_k 50 (Liquid AI's LFM2.5 recommendation), 4k context and a 50 s generation timeout. Streaming reaches the widget token by token through the same SSE path, the widget footer names the engine («IA local · servidor»), and the same brain serves the Discord bot (`/lms chat`) and the AI-assisted generation routes (quiz generation, Q&A suggestions, syllabus import) when the provider is local. The chatbot diagnostic gained two local attempts: the model status (idle/downloading/loading/ready/error with progress and the resolved source) and a real minimal generation that also warms the instance. The native binaries travel as the CPU linux-x64 build ONLY — the CUDA/Vulkan/ARM variants stay out of the serverless bundles (≈40 MB per affected function) — and the AI moderation on `/api/data` deliberately skips the local provider (a 230M model is not a content moderator, and the data route does not carry the binaries).
+- **docs & support: EH — DMCA and Cookie Policy complete the legal structure.** Two new public pages following the General-Legal template structure: `/dmca` (8 sections: copyright commitment, designated agent, elements of a valid notice, post-notice handling, counter-notice, repeat infringers, 512(f) false-notice liability, contact) and `/cookies` (6 sections: what cookies are, essential vs preference storage, third-party services, advertising and tracking, browser control, changes and contact) — both admin-overridable like Terms/Privacy (`site_settings.dmca_content`/`cookies_content`), in all 8 languages, linked from the footer, listed in the sitemap, and known to the CarsaiBot: questions about copyright/DMCA or cookies now map to these pages and the bot answers from them under the usual clickable-link rules.
+
+### Changed
+
+- **AI: the on-device mode is retired.** The v2.163 wllama path left completely — the widget lost the Cpu toggle, the download progress and the no-provider local offer; the widget talks to `/api/chat` only and the footer shows the engine the server actually used. The admin-side settings gained the conditional fields: with the local provider the API key, base URL and cloud model fields step aside for the single model-source input.
+
+### Removed
+
+- **repo: `@wllama/wllama` left the dependency surface** together with the CDN wasm reference, `src/lib/local-ai.ts` and the `/api/chat-context` endpoint (built for the on-device mode and unused since); the only llama.cpp in the platform is now the server-side native build.
+
+### Quality
+
+- **tests:** tsc 0; eslint clean on touched files (the single pre-existing OAuth warning untouched); i18n audit 0 missing (3 admin strings + 32 legal strings ×8 languages; the 6 `cb.local*` strings retired ×8); chatbot-engine suite 38/38; **the server brain verified end-to-end on real CPU** — the GGUF resolves and downloads via the HF «repo:quant» resolver (146 MB), the model mounts in ~1 s with a 4k context and a grounded multilingual prompt answers correctly at ≈50 chunks/s with the exact parameters the server uses; production build OK with the llama tracing confined to the CPU linux-x64 binary.
+
 ## [v2.163.0] — 2026-11-14
 
 *Lote EE–EF: the CarsaiBot gains an on-device brain — LFM2.5-230M runs in the browser with zero server load — and the design goes premium: three.js is gone, the hero wears fluid gradients, decorative animations are out*

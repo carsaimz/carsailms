@@ -9,6 +9,27 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.164.0] — 2026-11-14
+
+*Lote EG–EH: o cérebro do chatbot passa para o SERVIDOR — LFM2.5-230M corre no backend sem API externa de IA e sem descarregamentos para o utilizador — e a estrutura legal fica completa: páginas de DMCA e de Política de Cookies juntam-se aos Termos e à Privacidade*
+
+### Added
+
+- **ia: EG — o cérebro do bot corre no servidor.** Novo provedor «local» para o chatbot: llama.cpp nativo (`node-llama-cpp` 3.22.3) executa o GGUF (LFM2.5-230M Heretic, Q4_K_M, ≈146 MB) dentro do backend — **nenhuma API externa de IA e nada para o utilizador descarregar**. O admin define a fonte do modelo em Definições → Chatbot (vazio = o LFM2.5-230M Heretic Q4_K_M oficial; qualquer outro «repo:quant» da HuggingFace ou um URL https directo a um `.gguf` também serve); o modelo descarrega UMA vez para o cache tmp do servidor (salta quando o ficheiro já existe com o tamanho remoto), fica enquanto a instância estiver quente, e a geração é limitada por construção: uma resposta de cada vez por instância (fila interna), max_tokens 240, temperature 0.1 + top_k 50 (recomendação da Liquid AI para o LFM2.5), contexto 4k e timeout de geração de 50 s. O streaming chega ao widget token a token pelo mesmo caminho SSE, o rodapé do widget nomeia o motor («IA local · servidor»), e o mesmo cérebro serve o bot do Discord (`/lms chat`) e as rotas de geração assistida (geração de testes, sugestões de Q&A, importação de programa) quando o provedor é o local. O diagnóstico do chatbot ganhou duas tentativas locais: o estado do modelo (idle/downloading/loading/ready/error com progresso e a fonte resolvida) e uma geração mínima real que também aquece a instância. Os binários nativos viajam APENAS na variante CPU linux-x64 — as variantes CUDA/Vulkan/ARM ficam fora dos bundles serverless (≈40 MB por função afectada) — e a moderação IA em `/api/data` salta deliberadamente o provedor local (um modelo de 230M não é um moderador de conteúdo, e a rota de dados não embarca os binários).
+- **documentação e suporte: EH — DMCA e Política de Cookies completam a estrutura legal.** Duas páginas públicas novas seguindo a estrutura dos modelos General-Legal: `/dmca` (8 secções: compromisso com direitos de autor, agente designado, elementos de uma notificação válida, tratamento após notificação, contra-notificação, infractores reincidentes, responsabilidade por falsas notificações 512(f), contacto) e `/cookies` (6 secções: o que são cookies, armazenamento essencial vs preferências, serviços de terceiros, publicidade e rastreamento, controlo no navegador, alterações e contacto) — ambas com conteúdo personalizado pelo admin como Termos/Privacidade (`site_settings.dmca_content`/`cookies_content`), em 8 idiomas, ligadas no rodapé, listadas no sitemap, e conhecidas pelo CarsaiBot: perguntas sobre direitos de autor/DMCA ou cookies mapeiam para estas páginas e o bot responde a partir delas sob as regras de links clicáveis habituais.
+
+### Changed
+
+- **ia: o modo no aparelho foi reformado.** O caminho wllama da v2.163 saiu por completo — o widget perdeu o botão Cpu, o progresso do download e a oferta do cérebro local quando não há provedor; o widget fala apenas com `/api/chat` e o rodapé mostra o motor que o servidor realmente usou. As definições do admin ganharam campos condicionais: com o provedor local, a chave de API, o base URL e o modelo da nuvem saem do caminho para dar lugar a um único campo de fonte do modelo.
+
+### Removed
+
+- **repositório: `@wllama/wllama` saiu da superfície de dependências** junto com a referência wasm do CDN, `src/lib/local-ai.ts` e o endpoint `/api/chat-context` (feito para o modo no aparelho, sem uso desde então); o único llama.cpp da plataforma é agora o build nativo do servidor.
+
+### Quality
+
+- **testes:** tsc 0; eslint limpo nos ficheiros tocados (o único aviso pré-existente do OAuth intocado); auditoria i18n 0 em falta (3 frases de administração + 32 frases legais ×8 idiomas; as 6 frases `cb.local*` reformadas ×8); suíte do chatbot-engine 38/38; **o cérebro do servidor verificado de ponta a ponta em CPU real** — o GGUF resolve e descarrega via resolvedor «repo:quant» da HF (146 MB), o modelo monta em ~1 s com contexto 4k e um prompt multilingue alicerçado responde correctamente a ≈50 chunks/s com os parâmetros exactos que o servidor usa; build de produção OK com o tracing do llama confinado ao binário CPU linux-x64.
+
 ## [v2.163.0] — 2026-11-14
 
 *Lote EE–EF: o CarsaiBot ganha um cérebro no aparelho — LFM2.5-230M corre no browser sem qualquer carga no servidor — e o design fica premium: three.js saiu, o herói veste gradientes fluidos, as animações decorativas foram embora*
