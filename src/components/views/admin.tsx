@@ -3286,7 +3286,7 @@ export function SettingsAdmin() {
             <SmtpTestBox />
           </CardContent></Card>
 
-          {/* v2.135: e-mails de INATIVIDADE — cron diário (03:20 UTC) */}
+          {/* v2.135: e-mails de INATIVIDADE — cron diário (03:20 UTC); v2.167: cadência 7-em-7-dias */}
           <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="inactivity-settings">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -3295,14 +3295,7 @@ export function SettingsAdmin() {
               </div>
               <Switch checked={form.inactivity_enabled === true} onCheckedChange={(v) => upd('inactivity_enabled', v)} data-testid="inactivity-enabled" />
             </div>
-            <div>
-              <Label>{t('set.inactTh')}</Label>
-              <Input
-                value={(Array.isArray(form.inactivity_thresholds) ? (form.inactivity_thresholds as unknown[]) : []).map(Number).filter(Number.isFinite).join(', ') || '7, 14, 30, 60, 90'}
-                onChange={(e) => upd('inactivity_thresholds', e.target.value.split(/[,\s]+/).map((n) => Number(n)).filter((n) => Number.isFinite(n) && n >= 1 && n <= 3650))}
-                dir="ltr" placeholder="7, 14, 30, 60, 90" className="mt-1.5 max-w-xs" data-testid="inactivity-thresholds" />
-              <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{t('set.inactHint')}</p>
-            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed" data-testid="inactivity-weekly">{t('set.inactWeekly')}</p>
             <p className="text-[11px] text-muted-foreground">{t('set.inactRun')}</p>
           </CardContent></Card>
         </TabsContent>
@@ -5159,6 +5152,12 @@ export function DonationsAdmin() {
   const [items, setItems] = useState<DonationRow[] | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [filter, setFilter] = useState('all')
+  // v2.167 (EK): câmbio vs MZN — totais e fichas convertem doações noutra moeda
+  const [fxRates, setFxRates] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    fetch(apiUrl('/api/fx')).then((r) => r.json()).then((j: { rates?: Record<string, number> }) => setFxRates(j.rates || null)).catch(() => setFxRates(null))
+  }, [])
+  const toMzn = (amount: number, cur: string) => (cur === 'MZN' || !fxRates ? amount : amount * (fxRates[cur] || 0))
 
   const load = useCallback(() => {
     api.data<DonationRow[]>({ op: 'select', table: 'donations', order: { col: 'created_at', ascending: false } })
@@ -5181,7 +5180,8 @@ export function DonationsAdmin() {
   if (!items) return <Loading />
   const list = filter === 'all' ? items : items.filter((x) => x.status === filter)
   const totals = {
-    confirmed: items.filter((x) => x.status === 'confirmed').reduce((s, x) => s + Number(x.amount || 0), 0),
+    // v2.167 (EK): total EM MZN — doações noutra moeda entram convertidas (≈)
+    confirmed: items.filter((x) => x.status === 'confirmed').reduce((s, x) => s + toMzn(Number(x.amount || 0), x.currency || 'MZN'), 0),
     pending: items.filter((x) => x.status === 'pending').length,
   }
 
@@ -5215,6 +5215,9 @@ export function DonationsAdmin() {
                 </div>
                 <div className="text-right shrink-0">
                   <p className="font-bold text-orange-600">{fmtMoney(Number(row.amount), row.currency)}</p>
+                  {(row.currency || 'MZN') !== 'MZN' && (
+                    <p className="text-[11px] text-muted-foreground">≈ {fmtMoney(toMzn(Number(row.amount), row.currency || 'MZN'), 'MZN')}</p>
+                  )}
                   <Badge variant={row.status === 'confirmed' ? 'default' : row.status === 'rejected' ? 'destructive' : 'secondary'} className="mt-1">
                     {row.status === 'confirmed' ? t('s.active') : row.status === 'rejected' ? t('s.rejected') : t('s.pending')}
                   </Badge>

@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
+import { apiUrl } from '@/lib/app-shell' // v2.167 (EK): /api/fx também dentro da app
 import { B64Image, Empty, SectionTitle } from '@/components/lms/shared'
 import { cn } from '@/lib/utils'
 import { Coffee, HeartHandshake, Loader2, Zap } from 'lucide-react'
@@ -37,6 +38,10 @@ export interface Donation {
   id: string; donor_name: string; email?: string | null; amount: number; currency: string
   method?: string | null; message?: string | null; anonymous: boolean; status: string; created_at?: string
 }
+
+// v2.167 (EK): moedas que o formulário de doação aceita (valor gravado na moeda
+// escolhida; o total e a página pública convertem para MZN via /api/fx)
+const DONATION_CURRENCIES = ['MZN', 'USD', 'EUR', 'ZAR', 'GBP', 'BRL']
 
 export const PARTNER_KINDS = ['partner', 'supporter', 'funder'] as const
 
@@ -305,6 +310,13 @@ export function DonatePage() {
   const [form, setForm] = useState({
     donor_name: '', email: '', amount: '500', method: '', reference: '', message: '', anonymous: false,
   })
+  // v2.167 (EK): moeda da doação + câmbio vs MZN (/api/fx, cache no servidor)
+  const [currency, setCurrency] = useState('MZN')
+  const [fxRates, setFxRates] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    fetch(apiUrl('/api/fx')).then((r) => r.json()).then((j: { rates?: Record<string, number> }) => setFxRates(j.rates || null)).catch(() => setFxRates(null))
+  }, [])
+  const toMzn = (amount: number, cur: string) => (cur === 'MZN' || !fxRates ? amount : amount * (fxRates[cur] || 0))
 
   const methods = (settings.payment_methods as { name: string; details?: string }[]) || []
   const goal = Number(settings.donation_goal || 0)
@@ -344,7 +356,10 @@ export function DonatePage() {
       .catch(() => setSupporters([]))
   }, [])
 
-  const total = useMemo(() => (donations || []).reduce((s, d) => s + Number(d.amount || 0), 0), [donations])
+  // v2.167 (EK): o total angariado é SEMPRE em MZN — doações noutra moeda são
+  // convertidas (≈) antes de somar; antes somavam o número cru como se fosse MZN
+  const total = useMemo(() => (donations || []).reduce((s, d) => s + toMzn(Number(d.amount || 0), d.currency || 'MZN'), 0), [donations, fxRates])
+  const hasForeign = useMemo(() => (donations || []).some((d) => (d.currency || 'MZN') !== 'MZN'), [donations])
   const pct = goal > 0 ? Math.min(100, Math.round((total / goal) * 100)) : null
 
   const submit = async () => {
@@ -358,7 +373,7 @@ export function DonatePage() {
         payload: {
           donor_name: form.anonymous ? t('dn.anon') : form.donor_name.trim(),
           email: form.email.trim() || null,
-          amount, currency: String(settings.currency || 'MZN'),
+          amount, currency,
           method: form.method || methods[0]?.name || null,
           reference: form.reference.trim() || null,
           proof_base64: proof, message: form.message.trim() || null, anonymous: form.anonymous,
@@ -384,8 +399,8 @@ export function DonatePage() {
         <CardContent className="p-6">
           <div className="grid sm:grid-cols-3 gap-4 text-center">
             <div>
-              <p className="text-2xl font-bold text-orange-600">{fmtMoney(total, String(settings.currency || 'MZN'))}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('dn.raised')}</p>
+              <p className="text-2xl font-bold text-orange-600">{fmtMoney(total, 'MZN')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('dn.raised')}{hasForeign ? ` · ${t('dn.approx')}` : ''}</p>
             </div>
             <div>
               <p className="text-2xl font-bold">{(donations || []).length}</p>
@@ -449,9 +464,9 @@ export function DonatePage() {
           )}
           <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="donation-form">
             <div>
-              <Label>{t('dn.amount')} ({String(settings.currency || 'MZN')}) *</Label>
+              <Label>{t('dn.amount')} *</Label>
               <div className="flex flex-wrap gap-2 mt-2">
-                {['100', '250', '500', '1000', '2500'].map((v) => (
+                {currency === 'MZN' && ['100', '250', '500', '1000', '2500'].map((v) => (
                   <button key={v} type="button" onClick={() => setForm({ ...form, amount: v })}
                     className={cn('px-4 py-2 rounded-xl border text-sm font-semibold transition-colors',
                       form.amount === v ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-secondary')}>
@@ -460,7 +475,18 @@ export function DonatePage() {
                 ))}
                 <Input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} type="number" min="1"
                   className="w-32" placeholder={t('dn.custom')} aria-label={t('dn.custom')} />
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="w-32" data-testid="donation-currency"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DONATION_CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
+              {currency !== 'MZN' && Number(form.amount) > 0 && fxRates && (
+                <p className="text-xs text-muted-foreground mt-1.5" data-testid="donation-approx">
+                  ≈ {fmtMoney(toMzn(Number(form.amount), currency), 'MZN')} {t('dn.approx')}
+                </p>
+              )}
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div><Label>{t('dn.name')} *</Label><Input value={form.donor_name} onChange={(e) => setForm({ ...form, donor_name: e.target.value })} disabled={form.anonymous} className="mt-1.5" data-testid="donation-name" /></div>
@@ -537,7 +563,12 @@ export function DonatePage() {
                       <p className="text-sm font-semibold truncate">{d.anonymous ? t('dn.anon') : d.donor_name}</p>
                       <p className="text-[11px] text-muted-foreground">{d.method || '—'} · {fmtDate(d.created_at)}</p>
                     </div>
-                    <span className="text-sm font-bold text-orange-600 whitespace-nowrap">{fmtMoney(Number(d.amount), d.currency)}</span>
+                    <span className="text-sm font-bold text-orange-600 whitespace-nowrap">
+                      {fmtMoney(Number(d.amount), d.currency)}
+                      {(d.currency || 'MZN') !== 'MZN' && (
+                        <span className="block text-[10px] font-normal text-muted-foreground text-right">≈ {fmtMoney(toMzn(Number(d.amount), d.currency || 'MZN'), 'MZN')}</span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
