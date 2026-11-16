@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
-  Building2, Handshake, WifiOff,
+  Building2, Handshake, WifiOff, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -103,6 +103,19 @@ export function AreaShell({ area, items, children }: {
   const { route, navigate, profile, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
+  // v2.167 (EK): sidebar FIXA no desktop — rola sozinha (independente do
+  // conteúdo) e pode ENCOLHER para só-ícones. O estado sobrevive à sessão.
+  const [mini, setMini] = useState(false)
+  useEffect(() => {
+    try { setMini(localStorage.getItem('carsai:area-sidebar-mini') === '1') } catch { /* storage indisponível */ }
+  }, [])
+  const toggleMini = () => {
+    setMini((m) => {
+      const next = !m
+      try { localStorage.setItem('carsai:area-sidebar-mini', next ? '1' : '0') } catch { /* ignore */ }
+      return next
+    })
+  }
   const theme = THEMES[area]
   const current = route.path
   // v2.18: moldura/tag equipadas + VIP (loja)
@@ -167,55 +180,69 @@ export function AreaShell({ area, items, children }: {
     else sections.push({ group: g, items: [it] })
   }
 
-  const sidebar = (
+  const sidebar = (miniMode: boolean) => (
     <>
-      {/* identidade: marca + área */}
-      <div className="p-5 border-b">
-        <button className="flex items-center gap-2.5" onClick={() => go('home')} aria-label={t('n.backToSite')}>
-          <BrandMark variant="red" className="h-8 w-auto" />
-        </button>
-        <div className={cn('mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold', theme.chip)}>
-          <theme.AreaIcon className="w-3.5 h-3.5" />
-          {t(theme.titleKey)}
+      {/* identidade: marca + área + botão encolher (só desktop) */}
+      <div className={cn('border-b', miniMode ? 'p-3 flex flex-col items-center gap-2' : 'p-5')}>
+        <div className={cn('flex items-center w-full', miniMode ? 'justify-center' : 'justify-between gap-2')}>
+          <button className="flex items-center gap-2.5 min-w-0" onClick={() => go('home')} aria-label={t('n.backToSite')} title={t('n.backToSite')}>
+            <BrandMark variant="red" className={cn('h-8 w-auto', miniMode ? 'max-w-11' : '')} />
+          </button>
+          <Button variant="ghost" size="icon" className="hidden lg:inline-flex shrink-0 text-muted-foreground"
+            onClick={toggleMini} aria-label={miniMode ? t('n.expandSidebar') : t('n.collapseSidebar')}
+            title={miniMode ? t('n.expandSidebar') : t('n.collapseSidebar')} data-testid="sidebar-collapse">
+            {miniMode ? <PanelLeftOpen className="w-4.5 h-4.5" /> : <PanelLeftClose className="w-4.5 h-4.5" />}
+          </Button>
+        </div>
+        <div className={cn('inline-flex items-center gap-1.5 rounded-full border text-xs font-semibold', theme.chip,
+          miniMode ? 'px-2 py-1' : 'mt-3 px-2.5 py-1')}>
+          <theme.AreaIcon className="w-3.5 h-3.5 shrink-0" />
+          {!miniMode && t(theme.titleKey)}
         </div>
       </div>
 
       {/* utilizador */}
       {profile && (
-        <div className="px-5 py-4 border-b">
-          <div className="flex items-center gap-3">
+        <div className={cn('border-b', miniMode ? 'py-3 flex justify-center' : 'px-5 py-4')}>
+          <div className={cn('flex items-center', miniMode ? 'justify-center' : 'gap-3')}>
             <UserAvatar src={profile.avatar_base64} name={profile.full_name} rounded="rounded-xl" frame={frame || null}
               className={cn('w-10 h-10 text-sm', !profile.avatar_base64 && theme.avatar)} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <p className="font-semibold text-sm truncate">{profile.full_name}</p>
-                {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
+            {!miniMode && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+                  {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
+                </div>
+                <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
               </div>
-              <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
-            </div>
+            )}
           </div>
-          {tag && <div className="mt-2"><TagChip tag={tag} /></div>}
+          {miniMode ? (isVip ? <span className="mt-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span> : null)
+            : tag && <div className="mt-2"><TagChip tag={tag} /></div>}
         </div>
       )}
 
       {/* navegação da área — v2.145 (BB): itens AGRUPADOS por categoria */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label={t(theme.titleKey)}>
+      <nav className={cn('flex-1 p-3 space-y-1 overflow-y-auto overflow-x-hidden', miniMode && 'px-2')} aria-label={t(theme.titleKey)}>
         {sections.map((sec, si) => (
           <div key={sec.group || `sec-${si}`} className="space-y-1">
-            {sec.group && (
+            {sec.group && !miniMode && (
               <p className="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 select-none">
                 {t(sec.group)}
               </p>
             )}
+            {sec.group && miniMode && si > 0 && <div className="mx-2 my-2 border-t" aria-hidden="true" />}
             {sec.items.map((it) => {
               const isActive = current === it.path
               return (
                 <button key={it.path} onClick={() => go(it.path)} aria-current={isActive ? 'page' : undefined}
-                  className={cn('relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                  title={miniMode ? t(it.key) : undefined}
+                  className={cn('relative flex items-center rounded-xl text-sm font-medium transition-colors',
+                    miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5',
                     isActive ? theme.active : 'text-foreground/70 hover:bg-secondary')}>
                   {isActive && <span className={cn('absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full', theme.activeDot)} />}
                   <it.icon className="w-[18px] h-[18px] shrink-0" />
-                  <span className="truncate">{t(it.key)}</span>
+                  {!miniMode && <span className="truncate">{t(it.key)}</span>}
                 </button>
               )
             })}
@@ -224,21 +251,24 @@ export function AreaShell({ area, items, children }: {
       </nav>
 
       {/* rodapé da sidebar */}
-      <div className="p-3 border-t space-y-1">
-        <button onClick={() => go('home')}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-foreground/70 hover:bg-secondary">
-          <Globe className="w-[18px] h-[18px]" /> {t('n.backToSite')}
+      <div className={cn('border-t space-y-1', miniMode ? 'p-2' : 'p-3')}>
+        <button onClick={() => go('home')} title={t('n.backToSite')}
+          className={cn('flex items-center rounded-xl text-sm text-foreground/70 hover:bg-secondary', miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5')}>
+          <Globe className="w-[18px] h-[18px] shrink-0" /> {!miniMode && t('n.backToSite')}
         </button>
-        <button onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-600 hover:bg-rose-500/10">
-          <LogOut className="w-[18px] h-[18px]" /> {t('c.logout')}
+        <button onClick={logout} title={t('c.logout')}
+          className={cn('flex items-center rounded-xl text-sm text-rose-600 hover:bg-rose-500/10', miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5')}>
+          <LogOut className="w-[18px] h-[18px] shrink-0" /> {!miniMode && t('c.logout')}
         </button>
       </div>
     </>
   )
 
   return (
-    <div className="min-h-screen flex flex-col">
+    // v2.167 (EK): no desktop a janela NÃO rola a página inteira — o header fica
+    // no topo, a sidebar tem rolagem PRÓPRIA (independente) e só o conteúdo
+    // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
+    <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
       {/* ── Header da área (não partilha o header público) ── */}
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
@@ -336,10 +366,12 @@ export function AreaShell({ area, items, children }: {
         </div>
       )}
 
-      <div className="flex flex-1 min-h-[calc(100vh-4rem)]">
-        {/* ── Sidebar desktop (estática) ── */}
-        <aside className="hidden lg:flex flex-col w-64 border-r bg-card/50 shrink-0">
-          {sidebar}
+      <div className="flex flex-1 min-h-[calc(100vh-4rem)] lg:min-h-0">
+        {/* ── Sidebar desktop (FIXA — rola sozinha; encolhe para só-ícones) ── */}
+        <aside aria-label={t(theme.titleKey)}
+          className={cn('hidden lg:flex flex-col border-r bg-card/50 shrink-0 overflow-y-auto overflow-x-hidden transition-[width] duration-200',
+            mini ? 'w-[68px]' : 'w-64')}>
+          {sidebar(mini)}
         </aside>
 
         {/* ── Sidebar offcanvas (mobile) ── */}
@@ -354,11 +386,11 @@ export function AreaShell({ area, items, children }: {
             onClick={() => setOpen(false)} aria-label={t('c.close')}>
             <X className="w-5 h-5" />
           </Button>
-          {sidebar}
+          {sidebar(false)}
         </aside>
 
-        {/* ── Conteúdo ── */}
-        <main className="flex-1 min-w-0 bg-muted/20">
+        {/* ── Conteúdo (ÚNICO que rola no desktop) ── */}
+        <main className="flex-1 min-w-0 bg-muted/20 lg:overflow-y-auto">
           <div className="p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
