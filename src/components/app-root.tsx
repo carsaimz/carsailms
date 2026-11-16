@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
+import { AppPromoDialog } from '@/components/layout/app-promo-dialog'
 import { Loading, BackToTop } from '@/components/lms/shared'
 import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
@@ -519,6 +520,7 @@ function Router() {
         {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
         <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
+        <AppPromoDialog />
         <GlobalShortcuts />
         {/* v2.111: barra do admin durante a manutenção */}
         {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
@@ -539,6 +541,7 @@ function Router() {
       <BackToTop />
       {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
       <ChatbotWidget />
+      <AppPromoDialog />
       <GlobalShortcuts />
     </div>
   )
