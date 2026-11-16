@@ -1,8 +1,11 @@
 // Carsai LMS — v2.11: API de gestão de base de dados (apenas administradores)
 // Ações: tables (listar + contagens) | browse (registos paginados + pesquisa)
-//        | delete (apagar registo) | export (CSV até 5000 linhas)
+//        | delete (apagar registo) | delete_many (v2.167: apagar seleccionados)
+//        | truncate (v2.167: esvaziar tabela) | export (CSV até 5000 linhas)
 //        | update (v2.16: editar linha) | insert (v2.16: criar linha)
-//        | sql (v2.20: editor SQL — RPC exec_sql com fallback pg directo v2.26)
+//        | sql (v2.20: editor SQL — v2.167: auto-reparação do RPC exec_sql,
+//              assinaturas alternativas, fallback pg E Management API)
+//        | sql_status (v2.167: diagnóstico do editor SQL)
 //        | clear_logs (v2.26: limpar logs admin/chatbot) | backup (v2.24)
 //        | apply_schema (v2.26: reaplica o schema sem SQL Editor)
 // Usa o cliente service-role (ignora RLS) — acesso restrito a role=admin e
@@ -94,7 +97,7 @@ async function hasVerifiedMfa(uid: string): Promise<boolean> {
 }
 
 /** Ações que exigem AAL2 quando o utilizador tem MFA activo */
-const MFA_SENSITIVE_ACTIONS = new Set(['sql', 'delete', 'update', 'insert', 'backup', 'clear_logs', 'apply_schema'])
+const MFA_SENSITIVE_ACTIONS = new Set(['sql', 'delete', 'delete_many', 'truncate', 'update', 'insert', 'backup', 'clear_logs', 'apply_schema'])
 
 /** v2.26: tabelas de logs que o admin pode limpar */
 const CLEARABLE_LOGS: Record<string, string> = {
@@ -153,6 +156,204 @@ export function splitSqlStatements(src: string): string[] {
   return out.map((s) => s.trim()).filter(Boolean)
 }
 
+// ── v2.167: o editor SQL resolve-se SOZINHO ──────────────────────────
+// O RPC exec_sql vivia a depender de alguém colar um script no SQL Editor do
+// Supabase. Agora: (1) a função é criada AUTOMATICAMENTE quando falta (via pg
+// directo ou Management API); (2) as assinaturas alternativas são tentadas
+// (query+max_rows / query / sql) porque scripts antigos criavam variantes;
+// (3) sem service key, o editor segue por pg directo ou Management API em vez
+// de bloquear tudo com SQL_NO_SERVICE_ROLE.
+const EXEC_SQL_DDL = `create or replace function public.exec_sql(query text, max_rows int default 500)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  q text := btrim(coalesce(query, ''));
+  cur refcursor;
+  rec record;
+  rows jsonb := '[]'::jsonb;
+  n int := 0;
+  lim int := greatest(coalesce(max_rows, 500), 1);
+  first_word text;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') not in ('service_role', 'postgres') then
+    raise exception 'exec_sql: apenas o serviço pode executar SQL (usa a chave de serviço)';
+  end if;
+  if q = '' then
+    raise exception 'exec_sql: consulta vazia';
+  end if;
+  first_word := q;
+  loop
+    first_word := ltrim(first_word);
+    exit when first_word = '';
+    if left(first_word, 2) = '--' then
+      if strpos(first_word, chr(10)) = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, chr(10)) + 1); end if;
+    elsif left(first_word, 2) = '/*' then
+      if strpos(first_word, '*/') = 0 then first_word := ''; else first_word := substr(first_word, strpos(first_word, '*/') + 2); end if;
+    else
+      exit;
+    end if;
+  end loop;
+  first_word := lower(split_part(coalesce(first_word, ' '), ' ', 1));
+  if first_word in ('select', 'with', 'table', 'values', 'show') then
+    open cur for execute q;
+    loop
+      fetch cur into rec;
+      exit when not found;
+      rows := rows || to_jsonb(rec);
+      n := n + 1;
+      exit when n >= lim;
+    end loop;
+    close cur;
+    return jsonb_build_object('kind', 'select', 'rows', rows, 'count', n, 'truncated', (n >= lim));
+  else
+    execute q;
+    return jsonb_build_object('kind', 'exec', 'ok', true);
+  end if;
+exception
+  when others then
+    begin
+      if cur%isopen then close cur; end if;
+    exception when others then null;
+    end;
+    raise;
+end;
+$fn$;
+
+revoke all on function public.exec_sql(text, integer) from public;
+revoke all on function public.exec_sql(text, integer) from anon;
+revoke all on function public.exec_sql(text, integer) from authenticated;
+grant execute on function public.exec_sql(text, integer) to service_role;`
+
+/** Assinaturas aceites do RPC exec_sql — scripts antigos criavam variantes */
+const EXEC_SQL_SIGS = 3
+const rpcSigCache = new Map<string, number>()
+
+type RpcErr = { code?: string; message?: string; details?: string; hint?: string } | null
+type RpcRes = { data: { kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean } | null; error: RpcErr }
+
+function rpcExecSql(admin: NonNullable<ReturnType<typeof getAdminClient>>, query: string, sig: number): Promise<RpcRes> {
+  if (sig === 1) return admin.rpc('exec_sql', { query }) as unknown as Promise<RpcRes>
+  if (sig === 2) return admin.rpc('exec_sql', { sql: query }) as unknown as Promise<RpcRes>
+  return admin.rpc('exec_sql', { query, max_rows: 500 }) as unknown as Promise<RpcRes>
+}
+
+/** A função falta de facto (não é o guard interno nem um erro de SQL do utilizador) */
+function isMissingFnError(error: RpcErr): boolean {
+  if (!error) return false
+  const code = String(error.code || '')
+  const msg = String(error.message || '')
+  return code === 'PGRST202' || code === '42883' || /could not find the function|does not exist in the schema cache|function public\.exec_sql.*does not exist/i.test(msg)
+}
+
+/** Sonda barata: select 1 — diz se a via responde sem tocar em dados */
+async function probePg(cs: string): Promise<boolean> {
+  try {
+    const pg = await import('pg')
+    const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 12000 })
+    await client.connect()
+    await client.query('select 1')
+    await client.end()
+    return true
+  } catch { return false }
+}
+
+/** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
+async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
+  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
+  if (cs && (await probePg(cs))) {
+    try {
+      const pg = await import('pg')
+      const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
+      await client.connect()
+      try { await client.query(EXEC_SQL_DDL); return 'pg' } finally { await client.end().catch(() => {}) }
+    } catch { /* segue para a Management API */ }
+  }
+  const tok = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
+  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  if (tok && ref) {
+    try {
+      const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: EXEC_SQL_DDL }),
+        cache: 'no-store',
+      })
+      if (r.ok) return 'mgmt'
+    } catch { /* sem via */ }
+  }
+  return null
+}
+
+type SqlPath =
+  | { kind: 'rpc'; sig: number; fixed?: 'pg' | 'mgmt' }
+  | { kind: 'pg' }
+  | { kind: 'mgmt' }
+  | { kind: 'none'; reason: string }
+
+/** v2.167: escolhe UMA via que funciona para TODAS as instruções do pedido —
+ *  rpc (com auto-reparação do exec_sql) → pg directo → Management API. */
+async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string): Promise<SqlPath> {
+  const svc = !!process.env.SUPABASE_SERVICE_ROLE_KEY
+  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
+  const hasMgmt = !!String(process.env.SUPABASE_ACCESS_TOKEN || '').trim() && !!String(process.env.SUPABASE_PROJECT_REF || '').trim()
+
+  if (svc) {
+    const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
+    let sawMissing = false
+    for (let a = 0; a < EXEC_SQL_SIGS; a++) {
+      const sig = (start + a) % EXEC_SQL_SIGS
+      const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
+      if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); return { kind: 'rpc', sig } }
+      if (isMissingFnError(error)) { sawMissing = true; continue }
+      // outro erro (ex.: guard de permissão) → a via rpc não serve neste pedido
+      return { kind: 'none', reason: String(error.message || 'RPC exec_sql indisponível').slice(0, 200) }
+    }
+    if (sawMissing) {
+      // a função falta mesmo → cria-a AGORA e repete a sonda
+      const fixed = await provisionExecSql(bodyUrl)
+      if (fixed) {
+        for (let a = 0; a < EXEC_SQL_SIGS; a++) {
+          const sig = (start + a) % EXEC_SQL_SIGS
+          const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
+          if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); return { kind: 'rpc', sig, fixed } }
+          if (!isMissingFnError(error)) break
+        }
+      }
+      // sem reparação possível → continua para pg/mgmt (o trabalho corre na mesma)
+    }
+  }
+  if (cs && (await probePg(cs))) return { kind: 'pg' }
+  if (hasMgmt) return { kind: 'mgmt' }
+  if (cs) return { kind: 'none', reason: 'SQL_PG_FAIL: a connection string postgres não respondeu (host directo do Supabase é só-IPv6 — usa o SESSION POOLER)' }
+  return { kind: 'none', reason: 'Nenhuma via SQL disponível (service key, SUPABASE_DB_URL ou Management API)' }
+}
+
+/** Uma instrução pela Management API (formato devolve rows cru — normalizado) */
+async function mgmtExecOne(stmt: string): Promise<SqlResult> {
+  const tok = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
+  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  try {
+    const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: stmt }),
+      cache: 'no-store',
+    })
+    if (!r.ok) {
+      const j = (await r.json().catch(() => ({}))) as { message?: string; error?: string }
+      return { index: 0, sql: stmt, error: (j.message || j.error || `Management API HTTP ${r.status}`).slice(0, 200) }
+    }
+    const j = (await r.json()) as unknown[]
+    if (Array.isArray(j)) return { index: 0, sql: stmt, kind: 'select', rows: (j as Row[]).slice(0, 500), count: j.length, truncated: j.length > 500 }
+    return { index: 0, sql: stmt, ok: true }
+  } catch (e) {
+    return { index: 0, sql: stmt, error: (e instanceof Error ? e.message : 'Erro Management API').slice(0, 200) }
+  }
+}
+
 async function getSessionUser(): Promise<{ user: NonNullable<Awaited<ReturnType<typeof verifySupabaseToken>>>; session: SessionPayload } | null> {
   const jar = await cookies()
   const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
@@ -204,46 +405,6 @@ async function columnTypesOf(table: string): Promise<Record<string, string>> {
 }
 
 type SqlResult = { index: number; sql: string; kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
-
-/** v2.26: executa instruções via ligação postgres directa (db_url do pedido ou
- *  SUPABASE_DB_URL no servidor) — fallback quando o RPC exec_sql ainda não existe
- *  na base de dados (schema não re-importado). Devolve null sem fonte configurada.
- *  v2.121: a connection string passa por normalizePostgresUrl — senhas com #, @,
- *  espaços etc. já não partem o parser de URL do pg («DB_ERROR: Invalid URL»). */
-async function runSqlViaPg(stmts: string[], dbUrl?: string): Promise<{ results: SqlResult[] } | { connectError: string } | null> {
-  const cs = normalizePostgresUrl(String(dbUrl || process.env.SUPABASE_DB_URL || '').trim())
-  if (!cs) return null
-  try {
-    const pg = await import('pg')
-    const client = new pg.Client({
-      connectionString: cs,
-      ssl: pgSslFor(cs),
-    })
-    await client.connect()
-    const results: SqlResult[] = []
-    for (let idx = 0; idx < stmts.length; idx++) {
-      const s = stmts[idx]
-      try {
-        const r = await client.query(s)
-        if (r.command === 'SELECT') {
-          const rows = (r.rows || []) as Row[]
-          results.push({ index: idx, sql: s, kind: 'select', rows: rows.slice(0, 500), count: rows.length, truncated: rows.length > 500 })
-        } else {
-          results.push({ index: idx, sql: s, ok: true, count: r.rowCount ?? undefined })
-        }
-      } catch (e) {
-        results.push({ index: idx, sql: s, error: e instanceof Error ? e.message : 'Erro SQL' })
-        break
-      }
-    }
-    await client.end()
-    return { results }
-  } catch (e) {
-    // v2.123: a falha de LIGAÇÃO deixa de ser engolida — o editor SQL mostrava
-    // «SQL_MISSING_FN» (enganoso) quando na verdade o host nem sequer respondeu
-    return { connectError: e instanceof Error ? e.message : String(e) }
-  }
-}
 
 // v2.63: fonte do schema para 'apply_schema'/'schema_info' — PRIMEIRO o repo
 // (GitHub main, sempre a versão mais recente; o bundle do deploy pode ficar
@@ -312,7 +473,7 @@ export async function POST(req: NextRequest) {
 
 async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
-    action?: string; table?: string; page?: number; search?: string; id?: string; payload?: Row; query?: string; before?: string; db_url?: string
+    action?: string; table?: string; page?: number; search?: string; id?: string; ids?: string[]; payload?: Row; query?: string; before?: string; db_url?: string
   }
   const su = await getSessionUser()
   if (!su || su.user.profile?.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
@@ -468,6 +629,37 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ data })
     }
 
+    // ── v2.167: apagar VÁRIOS registos (selecção no browser) ──
+    case 'delete_many': {
+      const cfg = TABLES[T]
+      if (!cfg) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
+      if (cfg.readonly) return NextResponse.json({ error: 'Tabela só de leitura' }, { status: 403 })
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => String(x || '').trim()).filter(Boolean)
+      if (!ids.length) return NextResponse.json({ error: 'Nenhum registo seleccionado' }, { status: 400 })
+      if (ids.length > 300) return NextResponse.json({ error: 'Máximo 300 registos por vez' }, { status: 400 })
+      const { count, error } = await admin.from(T).delete({ count: 'exact' }).in(cfg.pk, ids)
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      await logActivity(user.id, user.full_name, 'db.rows_deleted', `${T}: ${count ?? ids.length} registo(s) por selecção`)
+      return NextResponse.json({ data: { ok: true, deleted: count ?? ids.length } })
+    }
+
+    // ── v2.167: esvaziar uma tabela (ex.: notifications) ───────
+    // site_settings fica DE FORA — esvaziá-la quebraria o login, o tema e o
+    // pagamento da plataforma inteira; para isso existe o editor SQL.
+    case 'truncate': {
+      const cfg = TABLES[T]
+      if (!cfg) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
+      if (cfg.readonly) return NextResponse.json({ error: 'Tabela só de leitura' }, { status: 403 })
+      if (T === 'site_settings') return NextResponse.json({ error: 'TRUNCATE_BLOCKED' }, { status: 403 })
+      // PostgREST exige um WHERE no delete — o UUID zero cobre as chaves uuid;
+      // para a pk textual de site_settings nunca chega aqui (bloqueada acima)
+      const zero = cfg.pk === 'key' ? '__carsai_never__' : '00000000-0000-0000-0000-000000000000'
+      const { count, error } = await admin.from(T).delete({ count: 'exact' }).neq(cfg.pk, zero)
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+      await logActivity(user.id, user.full_name, 'db.table_truncated', `${T} esvaziada — ${count ?? 0} registo(s) apagado(s)`)
+      return NextResponse.json({ data: { ok: true, deleted: count ?? 0 } })
+    }
+
     // ── Exportação CSV (até 5000 linhas) ───────────────────────
     case 'export': {
       const cfg = TABLES[T]
@@ -479,52 +671,127 @@ async function handle(req: NextRequest) {
       return NextResponse.json({ data: { rows, columns } })
     }
 
-    // ── v2.20: Editor SQL (requer a função exec_sql do schema.sql) ──
+    // ── v2.20: Editor SQL — v2.167: resolve-se SOZINHO ───────────
+    // Uma via que funciona (rpc auto-reparado → pg directo → Management API)
+    // executa TODAS as instruções do pedido; a resposta diz qual foi usada.
     case 'sql': {
       const limitedSql = await guardGlobal(req, 'admin-sql', 15, 60_000)
       if (limitedSql) return limitedSql
       const raw = String(body.query || '')
       if (!raw.trim()) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
-      // a função exec_sql valida o papel do JWT (só service_role passa) — sem a
-      // service key o RPC seria bloqueado; avisamos antes com uma mensagem clara
-      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        return NextResponse.json({ error: 'SQL_NO_SERVICE_ROLE' }, { status: 400 })
-      }
       const stmts = splitSqlStatements(raw)
       if (!stmts.length) return NextResponse.json({ error: 'Consulta vazia' }, { status: 400 })
       const capped = stmts.length > 100
       const list = capped ? stmts.slice(0, 100) : stmts
-      const results: SqlResult[] = []
-      for (let idx = 0; idx < list.length; idx++) {
-        const s = list[idx]
-        const { data, error } = await admin.rpc('exec_sql', { query: s, max_rows: 500 })
-        if (error) {
-          const code = String((error as { code?: string }).code || '')
-          const msg = String(error.message || '')
-          if (code === 'PGRST202' || msg.includes('exec_sql')) {
-            // v2.26: exec_sql ainda não existe → tenta a ligação postgres directa
-            const fb = await runSqlViaPg(list, body.db_url)
-            if (fb && 'results' in fb) {
-              await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões) via pg: ${raw.replace(/\s+/g, ' ').slice(0, 140)}`)
-              return NextResponse.json({ data: { results: fb.results, total: stmts.length, capped, via: 'pg' } })
-            }
-            if (fb && 'connectError' in fb) {
-              // v2.123: a ligação postgres falhou (ex.: host directo só-IPv6) —
-              // o UI mostra a orientação do session pooler em vez de «Missing_fn»
-              results.push({ index: idx, sql: s, error: `SQL_PG_FAIL:${fb.connectError.slice(0, 200)}` })
-            } else {
-              results.push({ index: idx, sql: s, error: 'SQL_MISSING_FN' })
-            }
-          } else {
-            results.push({ index: idx, sql: s, error: msg })
-          }
-          break // para no primeiro erro (como o editor do Supabase)
-        }
-        const r = (data || {}) as { kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean }
-        results.push({ index: idx, sql: s, kind: r.kind, rows: r.rows, count: r.count, truncated: r.truncated, ok: r.ok })
+
+      const path = await pickSqlPath(admin, body.db_url)
+      if (path.kind === 'none') {
+        return NextResponse.json({ data: { results: [{ index: 0, sql: list[0] || raw.slice(0, 120), error: path.reason }], total: stmts.length, capped, via: 'none' } })
       }
-      await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões): ${raw.replace(/\s+/g, ' ').slice(0, 180)}`)
-      return NextResponse.json({ data: { results, total: stmts.length, capped } })
+
+      const results: SqlResult[] = []
+      const via = path.kind === 'rpc' ? 'rpc' : path.kind
+      if (path.kind === 'rpc') {
+        for (let idx = 0; idx < list.length; idx++) {
+          const s = list[idx]
+          const { data, error } = await rpcExecSql(admin, s, path.sig)
+          if (error) {
+            results.push({ index: idx, sql: s, error: String(error.message || 'Erro SQL').slice(0, 220) })
+            break // para no primeiro erro (como o editor do Supabase)
+          }
+          const r = (data || {}) as { kind?: string; rows?: Row[]; count?: number; truncated?: boolean; ok?: boolean }
+          results.push({ index: idx, sql: s, kind: r.kind, rows: r.rows, count: r.count, truncated: r.truncated, ok: r.ok })
+        }
+      } else if (path.kind === 'pg') {
+        try {
+          const pg = await import('pg')
+          const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
+          const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
+          await client.connect()
+          for (let idx = 0; idx < list.length; idx++) {
+            const s = list[idx]
+            try {
+              const r = await client.query(s)
+              if (r.command === 'SELECT') {
+                const rows = (r.rows || []) as Row[]
+                results.push({ index: idx, sql: s, kind: 'select', rows: rows.slice(0, 500), count: rows.length, truncated: rows.length > 500 })
+              } else {
+                results.push({ index: idx, sql: s, ok: true, count: r.rowCount ?? undefined })
+              }
+            } catch (e) {
+              results.push({ index: idx, sql: s, error: e instanceof Error ? e.message.slice(0, 220) : 'Erro SQL' })
+              break
+            }
+          }
+          await client.end().catch(() => {})
+        } catch (e) {
+          results.push({ index: 0, sql: list[0] || '', error: `SQL_PG_FAIL:${(e instanceof Error ? e.message : String(e)).slice(0, 200)}` })
+        }
+      } else {
+        for (let idx = 0; idx < list.length; idx++) {
+          const r = await mgmtExecOne(list[idx])
+          results.push({ ...r, index: idx })
+          if (r.error) break
+        }
+      }
+      await logActivity(user.id, user.full_name, 'db.sql_exec', `${list.length} instrução(ões) via ${via}: ${raw.replace(/\s+/g, ' ').slice(0, 140)}`)
+      return NextResponse.json({ data: { results, total: stmts.length, capped, via, ...(path.kind === 'rpc' && path.fixed ? { auto_fixed: path.fixed } : {}) } })
+    }
+
+    // ── v2.167: diagnóstico do editor SQL — o que existe e o que falta ──
+    // Sonda cada via (rpc com auto-reparação incluída, pg, mgmt) e devolve o
+    // estado; o editor mostra isto em vez de o admin adivinhar erros.
+    case 'sql_status': {
+      const svc = !!process.env.SUPABASE_SERVICE_ROLE_KEY
+      const dbUrlSet = !!(String(process.env.SUPABASE_DB_URL || '').trim() || String(body.db_url || '').trim())
+      const hasMgmt = !!String(process.env.SUPABASE_ACCESS_TOKEN || '').trim() && !!String(process.env.SUPABASE_PROJECT_REF || '').trim()
+      let exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable' = 'unavailable'
+      let rpc_error: string | null = null
+      let fixed_via: string | null = null
+      let pg_ok: boolean | null = null
+      let mgmt_ok: boolean | null = null
+      if (svc) {
+        const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
+        let sawMissing = false
+        let okSig = -1
+        for (let a = 0; a < EXEC_SQL_SIGS; a++) {
+          const sig = (start + a) % EXEC_SQL_SIGS
+          const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
+          if (!error) { okSig = sig; break }
+          if (isMissingFnError(error)) { sawMissing = true; continue }
+          rpc_error = String(error.message || '').slice(0, 200)
+          break
+        }
+        if (okSig >= 0) {
+          rpcSigCache.set(String(SUPABASE_URL), okSig)
+          exec_sql = 'ok'
+        } else if (sawMissing && !rpc_error) {
+          const fixed = await provisionExecSql(body.db_url)
+          if (fixed) {
+            for (let a = 0; a < EXEC_SQL_SIGS; a++) {
+              const sig = (start + a) % EXEC_SQL_SIGS
+              const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
+              if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); exec_sql = 'fixed'; fixed_via = fixed; break }
+              if (!isMissingFnError(error)) { rpc_error = String(error.message || '').slice(0, 200); break }
+            }
+            if (exec_sql !== 'fixed') exec_sql = 'missing'
+          } else exec_sql = 'missing'
+        } else if (!rpc_error) exec_sql = 'missing'
+      }
+      const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
+      if (cs) pg_ok = await probePg(cs)
+      if (hasMgmt) {
+        try {
+          const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(String(process.env.SUPABASE_PROJECT_REF))}/database/query`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${String(process.env.SUPABASE_ACCESS_TOKEN)}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: 'select 1' }),
+            cache: 'no-store',
+          })
+          mgmt_ok = r.ok
+        } catch { mgmt_ok = false }
+      }
+      return NextResponse.json({ data: { service_role: svc, db_url: dbUrlSet, mgmt: hasMgmt, exec_sql, fixed_via, rpc_error, pg_ok, mgmt_ok } })
     }
 
     // ── v2.26: limpar logs (admin, chatbot, recuperações) ───────

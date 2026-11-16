@@ -5,7 +5,7 @@ import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
   ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play, Wrench,
-  Copy, Check,
+  Copy, Check, Eraser,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fmtDateTime, fmtMoney } from '@/lib/client'
 import { toCSV, downloadCSV } from '@/lib/csv'
+import { cn } from '@/lib/utils'
 import { Loading, Empty, StatCard } from '@/components/lms/shared'
 import { ChartGuard } from '@/components/lms/chart-guard'
 
@@ -539,9 +540,16 @@ export function DatabaseAdmin() {
   interface SqlResult { index: number; sql: string; kind?: string; rows?: Record<string, unknown>[]; count?: number; truncated?: boolean; ok?: boolean; error?: string }
   const [sqlText, setSqlText] = useState('')
   const [sqlBusy, setSqlBusy] = useState(false)
-  const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean; via?: string } | null>(null)
+  const [sqlRes, setSqlRes] = useState<{ results: SqlResult[]; total: number; capped?: boolean; via?: string; auto_fixed?: string } | null>(null)
   // v2.24: backup completo em JSON
   const [bkBusy, setBkBusy] = useState(false)
+  // v2.167: selecção de registos + esvaziar tabela + diagnóstico SQL
+  const [selIds, setSelIds] = useState<Set<string>>(new Set())
+  const [busyMany, setBusyMany] = useState(false)
+  const [truncOpen, setTruncOpen] = useState(false)
+  const [delSelOpen, setDelSelOpen] = useState(false)
+  type SqlDiag = { service_role: boolean; db_url: boolean; mgmt: boolean; exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable'; fixed_via?: string | null; rpc_error?: string | null; pg_ok?: boolean | null; mgmt_ok?: boolean | null }
+  const [sqlDiag, setSqlDiag] = useState<SqlDiag | null>(null)
   // v2.26: reparar schema (aplica o schema.sql sem SQL Editor)
   const [repBusy, setRepBusy] = useState(false)
   const [repUrl, setRepUrl] = useState('')
@@ -554,6 +562,7 @@ export function DatabaseAdmin() {
   useEffect(() => {
     let alive = true
     api.adminDb<SchemaInfo>('schema_info', {}).then((r) => { if (alive) setSchemaInfo(r.data) }).catch(() => {})
+    api.adminDb<SqlDiag>('sql_status', {}).then((r) => { if (alive) setSqlDiag(r.data) }).catch(() => {})
     return () => { alive = false }
   }, [])
 
@@ -563,9 +572,14 @@ export function DatabaseAdmin() {
     if (!sqlText.trim() || sqlBusy) return
     setSqlBusy(true)
     try {
-      const r = await api.adminDb<{ results: SqlResult[]; total: number; capped?: boolean }>('sql', { query: sqlText })
+      const r = await api.adminDb<{ results: SqlResult[]; total: number; capped?: boolean; via?: string; auto_fixed?: string }>('sql', { query: sqlText })
       setSqlRes(r.data)
       localStorage.setItem('carsai:sql-editor', sqlText)
+      // v2.167: se o exec_sql foi criado agora, o diagnóstico actualiza
+      if (r.data?.auto_fixed) {
+        toast.success(t('db.sqlAutoFixed'))
+        api.adminDb<SqlDiag>('sql_status', {}).then((rr) => setSqlDiag(rr.data)).catch(() => {})
+      }
     } catch (e) {
       const msg0 = e instanceof Error ? e.message : 'error'
       const msg = msg0 === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : msg0
@@ -636,7 +650,7 @@ export function DatabaseAdmin() {
   }, [])
 
   const selectTable = (name: string) => {
-    setSel(name); setPage(0); setSearch(''); setApplied(''); setBrowse(null)
+    setSel(name); setPage(0); setSearch(''); setApplied(''); setBrowse(null); setSelIds(new Set())
     loadBrowse(name, 0, '')
   }
 
@@ -645,8 +659,41 @@ export function DatabaseAdmin() {
     const tbl = tables?.find((x) => x.name === sel)
     const id = String(delRow[tbl?.pk || 'id'] || '')
     api.adminDb('delete', { table: sel, id })
-      .then(() => { toast.success(t('db.deleted')); setDelRow(null); loadBrowse(sel, page, applied) })
+      .then(() => { toast.success(t('db.deleted')); setDelRow(null); setSelIds(new Set()); loadBrowse(sel, page, applied) })
       .catch((e) => toast.error(e.message))
+  }
+
+  // ── v2.167: selecção de registos + apagar em lote + esvaziar tabela ──
+  const rowPk = (row: Record<string, unknown>) => String(row[tables?.find((x) => x.name === sel)?.pk || 'id'] ?? '')
+  const toggleSel = (id: string) => {
+    if (!id) return
+    setSelIds((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  }
+  const allPageSelected = !!browse && browse.rows.length > 0 && browse.rows.every((r) => selIds.has(rowPk(r)))
+  const toggleAllPage = () => {
+    if (!browse) return
+    setSelIds((prev) => {
+      const n = new Set(prev)
+      if (allPageSelected) browse.rows.forEach((r) => n.delete(rowPk(r)))
+      else browse.rows.forEach((r) => { const id = rowPk(r); if (id) n.add(id) })
+      return n
+    })
+  }
+  const doDeleteSelected = () => {
+    if (!sel || !selIds.size) return
+    setBusyMany(true)
+    api.adminDb<{ ok: boolean; deleted?: number }>('delete_many', { table: sel, ids: [...selIds] })
+      .then((r) => { toast.success(t('db.deletedMany').replace('{n}', String(r.data?.deleted ?? selIds.size))); setDelSelOpen(false); setSelIds(new Set()); loadBrowse(sel, page, applied) })
+      .catch((e) => toast.error(e.message === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : e.message))
+      .finally(() => setBusyMany(false))
+  }
+  const doTruncate = () => {
+    if (!sel) return
+    setBusyMany(true)
+    api.adminDb<{ ok: boolean; deleted?: number }>('truncate', { table: sel })
+      .then((r) => { toast.success(t('db.truncateOk').replace('{n}', String(r.data?.deleted ?? 0))); setTruncOpen(false); setSelIds(new Set()); loadBrowse(sel, 0, applied); loadTables() })
+      .catch((e) => toast.error(e.message === 'MFA_REQUIRED' ? t('mfa.enforcedLogin') : e.message))
+      .finally(() => setBusyMany(false))
   }
 
   const doExport = () => {
@@ -844,6 +891,29 @@ export function DatabaseAdmin() {
               <p className="text-xs text-muted-foreground">{t('db.sqlSubtitle')}</p>
             </div>
           </div>
+          {sqlDiag && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]" data-testid="db-sql-diag">
+              <span className="text-muted-foreground mr-0.5">{t('db.sqlDiag')}</span>
+              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium', sqlDiag.exec_sql === 'ok' || sqlDiag.exec_sql === 'fixed' ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-600' : 'border-amber-600/30 bg-amber-600/10 text-amber-600')}>
+                {t('db.sqlExecFn')}: {sqlDiag.exec_sql === 'ok' ? '✓' : sqlDiag.exec_sql === 'fixed' ? '✓ 🛠' : '✗'}
+              </span>
+              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium', sqlDiag.service_role ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-600' : 'border-muted-foreground/30 bg-secondary text-muted-foreground')}>
+                {t('db.sqlSvcKey')}: {sqlDiag.service_role ? '✓' : '—'}
+              </span>
+              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium', sqlDiag.pg_ok === true ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-600' : 'border-muted-foreground/30 bg-secondary text-muted-foreground')}>
+                {t('db.sqlPg')}: {sqlDiag.pg_ok === true ? '✓' : sqlDiag.pg_ok === false ? '✗' : '—'}
+              </span>
+              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium', sqlDiag.mgmt_ok === true ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-600' : 'border-muted-foreground/30 bg-secondary text-muted-foreground')}>
+                {t('db.sqlMgmt')}: {sqlDiag.mgmt_ok === true ? '✓' : sqlDiag.mgmt_ok === false ? '✗' : '—'}
+              </span>
+              {sqlDiag.exec_sql === 'missing' && (
+                <span className="text-amber-600">{t('db.sqlAutoHint')}</span>
+              )}
+              {sqlDiag.rpc_error && (
+                <span className="text-[10px] text-muted-foreground font-mono truncate max-w-60" title={sqlDiag.rpc_error}>{sqlDiag.rpc_error}</span>
+              )}
+            </div>
+          )}
           <Textarea
             dir="ltr"
             className="font-mono text-xs min-h-28 resize-y bg-secondary/30"
@@ -861,6 +931,9 @@ export function DatabaseAdmin() {
           </div>
           {sqlRes && (
             <div className="space-y-2" dir="ltr" data-testid="db-sql-results">
+              {sqlRes.via && sqlRes.via !== 'none' && (
+                <p className="text-[11px] text-muted-foreground">{t('db.sqlVia')}: <span className="font-mono font-semibold">{sqlRes.via}</span>{sqlRes.auto_fixed ? ` · ${t('db.sqlAutoFixed')}` : ''}</p>
+              )}
               {sqlRes.results.map((r) => (
                 <div key={r.index} className="rounded-lg border overflow-hidden">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/60 text-xs flex-wrap">
@@ -946,8 +1019,19 @@ export function DatabaseAdmin() {
                   </Button>
                 )}
                 <Button size="sm" variant="outline" onClick={doExport}><Download className="w-4 h-4 mr-1" /> {t('db.export')}</Button>
+                {!tables?.find((x) => x.name === sel)?.readonly && sel !== 'site_settings' && (
+                  <Button size="sm" variant="outline" className="text-amber-600" onClick={() => setTruncOpen(true)} data-testid="db-truncate"><Eraser className="w-4 h-4 mr-1" /> {t('db.truncate')}</Button>
+                )}
                 {!tables?.find((x) => x.name === sel)?.readonly && (
                   <Button size="sm" variant="outline" className="text-emerald-600" onClick={openNewRow} data-testid="db-new-row"><Plus className="w-4 h-4 mr-1" /> {t('db.newRow')}</Button>
+                )}
+                {selIds.size > 0 && (
+                  <>
+                    <Button size="sm" variant="destructive" onClick={() => setDelSelOpen(true)} data-testid="db-del-selected">
+                      <Trash2 className="w-4 h-4 mr-1" /> {t('db.delSelected')} ({selIds.size})
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setSelIds(new Set())} aria-label={t('db.selClear')} title={t('db.selClear')}><X className="w-4 h-4" /></Button>
+                  </>
                 )}
                 <Button size="sm" variant="outline" onClick={() => loadBrowse(sel, page, applied)}>
                   <RefreshCw className="w-4 h-4" />
@@ -963,6 +1047,12 @@ export function DatabaseAdmin() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-secondary/60">
+                        {!tables?.find((x) => x.name === sel)?.readonly && (
+                          <th className="px-3 py-2 text-left">
+                            <input type="checkbox" className="accent-rose-600" checked={allPageSelected} onChange={toggleAllPage}
+                              aria-label={t('db.selAll')} title={t('db.selAll')} data-testid="db-select-all" />
+                          </th>
+                        )}
                         <th className="px-3 py-2 text-left font-semibold">#</th>
                         {browse.columns.map((c) => <th key={c} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{c}</th>)}
                         <th className="px-3 py-2" />
@@ -971,8 +1061,15 @@ export function DatabaseAdmin() {
                     <tbody>
                       {browse.rows.map((row, i) => {
                         const pk = tables?.find((x) => x.name === sel)?.pk || 'id'
+                        const rowId = String(row[pk] ?? '')
+                        const isSel = !tables?.find((x) => x.name === sel)?.readonly && !!rowId && selIds.has(rowId)
                         return (
-                          <tr key={i} className="border-t hover:bg-secondary/40">
+                          <tr key={i} className={cn('border-t hover:bg-secondary/40', isSel && 'bg-rose-600/5')}>
+                            {!tables?.find((x) => x.name === sel)?.readonly && (
+                              <td className="px-3 py-2">
+                                <input type="checkbox" className="accent-rose-600" checked={isSel} onChange={() => toggleSel(rowId)} aria-label={t('db.selRow')} data-testid="db-select-row" />
+                              </td>
+                            )}
                             <td className="px-3 py-2 text-muted-foreground">{page * browse.page_size + i + 1}</td>
                             {browse.columns.map((c) => (
                               <td key={c} className="px-3 py-2 max-w-56 truncate" title={c.endsWith(BASE64_HINT) ? '' : String(row[c] ?? '')}>
@@ -1028,9 +1125,33 @@ export function DatabaseAdmin() {
             <DialogTitle>{t('db.deleteRow')}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">{t('db.confirmDelete')}</p>
-          <div className="flex justify-end gap-2 mt-2 flex-wrap">
+          <div className="flex flex-col gap-2 mt-2">
             <Button variant="outline" onClick={() => setDelRow(null)}>{t('c.cancel')}</Button>
             <Button variant="destructive" onClick={doDelete}><Trash2 className="w-4 h-4 mr-1.5" /> {t('c.delete')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.167: confirmação de apagar SELECCIONADOS — botões empilhados */}
+      <Dialog open={delSelOpen} onOpenChange={(o) => !o && !busyMany && setDelSelOpen(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('db.delSelected')}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{t('db.delSelectedWarn').replace('{n}', String(selIds.size)).replace('{t}', sel || '')}</p>
+          <div className="flex flex-col gap-2 mt-2">
+            <Button variant="outline" onClick={() => setDelSelOpen(false)} disabled={busyMany}>{t('c.cancel')}</Button>
+            <Button variant="destructive" onClick={doDeleteSelected} disabled={busyMany} data-testid="db-del-selected-run"><Trash2 className="w-4 h-4 mr-1.5" /> {busyMany ? t('c.loading') : t('c.delete')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* v2.167: confirmação de ESVAZIAR a tabela — botões empilhados */}
+      <Dialog open={truncOpen} onOpenChange={(o) => !o && !busyMany && setTruncOpen(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{t('db.truncateQ')}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{t('db.truncateWarn').replace('{n}', String(browse?.count ?? 0)).replace('{t}', sel || '')}</p>
+          <div className="flex flex-col gap-2 mt-2">
+            <Button variant="outline" onClick={() => setTruncOpen(false)} disabled={busyMany}>{t('c.cancel')}</Button>
+            <Button variant="destructive" onClick={doTruncate} disabled={busyMany} data-testid="db-truncate-run"><Eraser className="w-4 h-4 mr-1.5" /> {busyMany ? t('c.loading') : t('db.truncate')}</Button>
           </div>
         </DialogContent>
       </Dialog>
