@@ -5,7 +5,7 @@
 // pela Google para projectos novos (carsai-lms incluído); o caminho ACTUAL
 // para enviar push às apps nativas é o v1 com OAuth2 (JWT RS256).
 import crypto from 'node:crypto'
-import webpush from 'web-push'
+import { sendNotification } from 'web-push'
 import { db } from '@/lib/server-db'
 
 type DbClient = ReturnType<typeof db>
@@ -56,7 +56,7 @@ export async function sendPushWeb(client: DbClient, userIds: string[], title: st
   const dead: string[] = []
   for (const sub of subs) {
     try {
-      await webpush.sendNotification(
+      await sendNotification(
         { endpoint: sub.token, keys: { p256dh: String(sub.keys?.p256dh || ''), auth: String(sub.keys?.auth || '') } },
         JSON.stringify({ title, body, link }),
         { vapidDetails: { subject: 'mailto:carsaimozambique@gmail.com', publicKey: pub, privateKey: priv } },

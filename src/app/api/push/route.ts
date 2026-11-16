@@ -4,7 +4,7 @@
 // POST { action: 'status' }         — admin: indica se as chaves/FCM estão configuradas.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import webpush from 'web-push'
+import { generateVAPIDKeys } from 'web-push'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   if (action === 'generate_vapid') {
     try {
-      const keys = webpush.generateVAPIDKeys()
+      const keys = generateVAPIDKeys()
       const client = db()
       await client.from('site_settings').upsert({ key: 'push_vapid_public', value: keys.publicKey } as never)
       await client.from('site_settings').upsert({ key: 'push_vapid_private', value: keys.privateKey } as never)
