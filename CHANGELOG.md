@@ -9,6 +9,31 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.167.0] — 2026-11-17
+
+*Lote EK: the DATA toolbox is complete — table truncation and delete-by-SELECTION — the SQL editor now fixes ITSELF (creates the missing exec_sql, tries alternate signatures and runs over pg or the Management API when the RPC won't), the area sidebar becomes FIXED with its own scroll and collapses to icons only, the site suggests the APP on some visits, inactivity emails switch to «every 7 days», donations CONVERT currencies to MZN, and the player resumes the lesson where the student left off*
+
+### Added
+
+- **admin: table truncation.** New «Truncate table» button in the database tool (non-readonly tables): deletes ALL rows with a real count (e.g. old notifications), with its own confirmation and stacked buttons; `site_settings` is excluded for safety (truncating it would break login, theme and payments) and every operation lands in the activity logs.
+- **admin: delete by selection.** The row browser gained a selection column: a checkbox per row, «select all» per page, live counter, and the red «Delete selected (N)» button removes them in bulk (up to 300 at a time) with confirmation — selected rows stay highlighted and the selection clears when switching tables.
+- **admin: SQL editor diagnostics.** A status strip shows, on open, what exists: the `exec_sql` function (✓ / ✗ / created just now), service key, direct pg connection and Management API — the admin sees the CAUSE instead of guessing errors; every execution response names the path it used (`rpc` / `pg` / `mgmt`).
+- **ui: the site suggests the app (on some visits).** New «use the platform in the app» dialog: shows ~4 s after the page opens, on ~50% of eligible visits and at most 1× per 72 h (never inside the app, never on the download page); lists the advantages (offline lessons, push notifications, faster and lighter, free for Android and desktop) and stacks three buttons — «Open the app» (deep link `carsailms://open`, with a download hint if nothing opens), «Download the app» and «Continue in the browser» (which silences it for 7 days).
+- **courses: resume the lesson where you stopped.** The player stores the video position per lesson (~5 s throttle) and on reopen jumps straight back (from 15 s on), with a quiet «Resumed from 12:34» note; the 95% completion clears the record by itself.
+- **api/backend: exchange rates vs MZN (`/api/fx`).** Rates against the MZN from a free source (open.er-api.com) with a 12 h server cache and an embedded reference table as a fallback — the response always names its source, and the UI tags converted values with «≈».
+
+### Changed
+
+- **email: inactivity «every 7 days».** Re-engagement no longer fires once per threshold (7/14/30/60/90) — it is now a FIXED cadence: while an account stays away, it receives an email every 7 days of inactivity (7, 14, 21, 28 … up to 90), in each user's language with the day count in the subject; returning resets the counter to zero (and old stamps migrate automatically). The settings panel shows the new cadence and the thresholds field is gone.
+- **community: donation currency chosen by the donor.** The donation form gained a currency selector (MZN, USD, EUR, ZAR, GBP, BRL — default MZN): the amount is stored in the chosen currency, the form shows the live «≈ MZN equivalent», and the quick-amount buttons stay MZN-only.
+- **community: donation totals in MZN.** The raised total on the public page and the confirmed total in the donations panel now sum every donation CONVERTED to MZN (≈) — donations in another currency used to enter the sum as the raw number as if it were MZN; each card/list shows the original amount + the MZN equivalent.
+- **ui: area sidebar FIXED with independent scroll.** On desktop the whole window no longer scrolls: the header stays on top, the sidebar has its OWN scroll (independent of the content) and only the main content scrolls. A button on the bar itself collapses it to ICONS-ONLY mode (fixed width, centred icons with hover tooltips, separators instead of group headers) — the choice persists across sessions; on mobile everything stays as it was (offcanvas).
+- **admin: the SQL editor fixes ITSELF.** When the `exec_sql` RPC is missing, the first query CREATES it automatically through the first available path (direct pg connection or Management API) and carries on; older scripts with different signatures (`query` / `query+max_rows` / `sql`) are recognised and the working signature is remembered; without a service key, the editor no longer blocks with «SQL_NO_SERVICE_ROLE» — it runs over direct pg or the Management API, and every statement returns its real error when something fails.
+
+### Quality
+
+- tsc 0; eslint clean on touched files; i18n audit 0 missing (41 new keys `db.*`/`ap.*`/`n.*`/`dn.approx`/`set.inactWeekly`/`st.resumedAt` ×8; `set.inactTh`/`set.inactHint` retired ×8); deep-links 23/23; mail-basic 1289/1289; cert-pdf, idcard-pdf (112/112) and invoice-pdf green; production build OK.
+
 ## [v2.166.0] — 2026-11-14
 
 *Lote EJ: the chatbot becomes MULTI-PROVIDER — a provider list in the database with one PRIORITY and automatic fallback, per-provider tests, z.ai as a plain database provider with no environment variables — and the server GGUF brain retires after being unreliable in production*

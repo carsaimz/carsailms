@@ -9,6 +9,31 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.167.0] — 2026-11-17
+
+*Lote EK: a caixa de ferramentas de DADOS fica completa — esvaziar tabelas e apagar por SELECÇÃO — o editor SQL resolve-se SOZINHO (cria o exec_sql que faltava, tenta assinaturas alternativas e corre por pg ou Management API quando o RPC não serve), a sidebar das áreas fica FIXA com rolagem própria e encolhe para só-ícones, o site sugere a APLICAÇÃO em algumas visitas, os e-mails de inatividade passam a «7 em 7 dias», as doações CONVERTEM moedas para MZN e o player retoma a aula onde o estudante parou*
+
+### Added
+
+- **administração: esvaziar tabelas.** Novo botão «Esvaziar tabela» na ferramenta de base de dados (tabelas não-só-leitura): apaga TODOS os registos com contagem real (ex.: notificações antigas), com confirmação própria e botões empilhados; `site_settings` fica de fora por segurança (esvaziá-la quebraria login, tema e pagamento) e todas as operações ficam nos registos de actividade.
+- **administração: apagar por selecção.** O browser de registos ganhou uma coluna de escolha: quadrado por linha, «seleccionar todos» na página, contagem ao vivo, e o botão vermelho «Eliminar seleccionados (N)» apaga em lote (até 300 por vez) com confirmação — as linhas seleccionadas ficam realçadas e a selecção limpa-se ao trocar de tabela.
+- **administração: diagnóstico do editor SQL.** Uma faixa de estado mostra, à abertura, o que existe: função `exec_sql` (✓ / ✗ / criada agora), chave de serviço, ligação pg directa e Management API — o administrador vê a CAUSA em vez de adivinhar erros; a resposta de cada execução diz por qual via correu (`rpc` / `pg` / `mgmt`).
+- **ui: o site sugere a aplicação (em algumas visitas).** Novo diálogo «use a plataforma na aplicação»: aparece ~4 s depois de abrir a página, em ~50% das visitas elegíveis e no máximo 1× por 72 h (nunca dentro da app, nunca na página de descargas); lista as vantagens (aulas offline, notificações push, mais rápido e leve, gratuita para Android e computador) e empilha três botões — «Abrir a aplicação» (deep link `carsailms://open`, com dica de baixar se nada abrir), «Baixar a aplicação» e «Continuar no navegador» (que silencia por 7 dias).
+- **cursos: retomar a aula onde parou.** O player guarda a posição do vídeo por aula (throttle de ~5 s) e ao reabrir salta para lá automaticamente (a partir de 15 s), com um aviso discreto «Retomado de 12:34»; a conclusão aos 95% limpa o registo sozinho.
+- **api/backend: câmbio vs MZN (`/api/fx`).** Taxas de câmbio contra o MZN de fonte gratuita (open.er-api.com) com cache de 12 h no servidor e tabela de referência embebida como socorro — a resposta diz sempre qual a fonte, e o UI marca os valores convertidos com «≈».
+
+### Changed
+
+- **e-mails: inatividade «7 em 7 dias».** O reengajamento deixou de avisar uma vez por limiar (7/14/30/60/90) e passou a uma cadência FIXA: enquanto a conta não entra, recebe um e-mail a cada 7 dias de inatividade (7, 14, 21, 28 … até 90), no idioma de cada utilizador e com os dias no assunto; ao voltar a entrar o contador recomeça do zero (e os selos antigos são migrados automaticamente). O painel de configuração mostra a nova cadência e o campo de limiares saiu.
+- **comunidade: moeda da doação escolhida pelo doador.** O formulário de doação ganhou um selector de moeda (MZN, USD, EUR, ZAR, GBP, BRL — por omissão MZN): o valor é gravado na moeda escolhida, o formulário mostra em tempo real o «≈ equivalente em MZN», e os botões de valores rápidos ficam apenas para MZN.
+- **comunidade: totais de doações em MZN.** O total angariado da página pública e o total confirmado do painel de doações somam AGORA cada doação convertida para MZN (≈) — antes doações noutra moeda entravam na soma com o número cru como se fosse MZN; cada ficha/lista mostra o valor original + o equivalente em MZN.
+- **ui: sidebar das áreas FIXA com rolagem independente.** No desktop a janela deixa de rolar a página inteira: o cabeçalho fica no topo, a sidebar tem rolagem PRÓPRIA (independente do conteúdo) e só o conteúdo principal rola. Um botão na própria barra encolhe-a para MODO SÓ-ÍCONES (largura fixa, ícones centrados com dica ao passar o rato, separadores em vez de cabeçalhos de grupo) — a escolha persiste entre sessões; no mobile tudo continua como era (offcanvas).
+- **administração: o editor SQL resolve-se SOZINHO.** Quando o RPC `exec_sql` não existe, a primeira consulta CRIA-O automaticamente pela primeira via disponível (ligação pg directa ou Management API) e segue; scripts antigos com assinaturas diferentes (`query` / `query+max_rows` / `sql`) são reconhecidos e a assinatura boa fica memorizada; sem chave de serviço, o editor já não bloqueia com «SQL_NO_SERVICE_ROLE» — corre por pg directo ou Management API, e cada instrução devolve o erro real quando algo falha.
+
+### Quality
+
+- tsc 0; eslint limpo nos ficheiros tocados; auditoria i18n 0 em falta (41 chaves novas `db.*`/`ap.*`/`n.*`/`dn.approx`/`set.inactWeekly`/`st.resumedAt` ×8; `set.inactTh`/`set.inactHint` retiradas ×8); deep-links 23/23; mail-basic 1289/1289; cert-pdf, idcard-pdf (112/112) e invoice-pdf verdes; build de produção OK.
+
 ## [v2.166.0] — 2026-11-14
 
 *Lote EJ: o chatbot fica MULTI-PROVEDOR — lista de provedores na base de dados com um PRIORITÁRIO e fallback automático, teste por provedor, z.ai como provedor normal da base de dados sem variáveis de ambiente — e o cérebro GGUF no servidor sai após se mostrar instável em produção*
