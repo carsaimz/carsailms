@@ -648,6 +648,13 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   // v2.49: player melhorado para vídeo directo — ±10 s, velocidade, mini-janela (PiP) e ecrã inteiro
   // (fecha o item P2 "player de vídeo melhorado": marca de água ✓, velocidade ✓, legendas ✓ e agora os controlos)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  // v2.167 (EK): RETOMAR onde parou — a posição fica em localStorage por aula;
+  // ao reabrir (≥15 s e não perto do fim) o vídeo salta para lá e um aviso
+  // discreto confirma. Aos 95% (conclusão) o registo limpa-se sozinho.
+  const resumeKey = lesson?.id ? `carsai:resume:${lesson.id}` : null
+  const [resumedFrom, setResumedFrom] = useState(0)
+  const resumeSavedRef = useRef(0)
+  useEffect(() => { setResumedFrom(0); resumeSavedRef.current = 0 }, [lesson?.id])
   const seekBy = (s: number) => {
     const v = videoRef.current
     if (!v) return
@@ -1060,16 +1067,42 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               {lesson.lesson_type === 'video' && lesson.video_url && isDirectVideo && (
                 <div>
                   <video ref={videoRef} src={lesson.video_url} controls playsInline className="w-full aspect-video bg-black" data-testid="direct-video"
-                    onLoadedMetadata={(e) => { try { e.currentTarget.playbackRate = rate } catch { /* ignore */ } }}
+                    onLoadedMetadata={(e) => {
+                      try { e.currentTarget.playbackRate = rate } catch { /* ignore */ }
+                      // v2.167 (EK): retomar do último ponto guardado
+                      try {
+                        const saved = Number(localStorage.getItem(resumeKey || '') || 0)
+                        const v = e.currentTarget
+                        if (saved >= 15 && v.duration > 0 && saved < v.duration - 5) {
+                          v.currentTime = saved
+                          resumeSavedRef.current = saved
+                          setResumedFrom(saved)
+                        }
+                      } catch { /* storage indisponível */ }
+                    }}
                     onTimeUpdate={(e) => {
                       const v = e.currentTarget
                       if (v.duration > 0 && v.currentTime / v.duration >= 0.95 && !videoDoneRef.current) {
                         videoDoneRef.current = true
+                        try { localStorage.removeItem(resumeKey || '') } catch { /* ignore */ }
                         void markComplete()
                       }
+                      // v2.167 (EK): guarda a posição (throttle ~5 s, best-effort)
+                      try {
+                        const last = resumeSavedRef.current
+                        if (Math.floor(v.currentTime) - Math.floor(last) >= 5 && v.duration > 0 && v.currentTime / v.duration < 0.95) {
+                          resumeSavedRef.current = v.currentTime
+                          localStorage.setItem(resumeKey || '', String(Math.floor(v.currentTime)))
+                        }
+                      } catch { /* ignore */ }
                     }}>
                     {subs.map((s) => <track key={s.lang} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />)}
                   </video>
+                  {resumedFrom > 0 && (
+                    <p className="text-[11px] text-muted-foreground px-4 py-1.5 border-b" data-testid="video-resume-note">
+                      {t('st.resumedAt').replace('{t}', `${Math.floor(resumedFrom / 60)}:${String(Math.floor(resumedFrom % 60)).padStart(2, '0')}`)}
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b text-xs" data-testid="direct-video-controls">
                     <button onClick={() => seekBy(-10)} title={t('st.skipBack')} aria-label={t('st.skipBack')}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted hover:bg-secondary transition-colors">
