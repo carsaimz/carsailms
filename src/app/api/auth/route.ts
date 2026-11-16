@@ -530,8 +530,8 @@ export async function POST(req: NextRequest) {
  * v2.135: heartbeat de INATIVIDADE — grava preferences.last_seen_at (throttle
  * 60 min por sessão, corre em segundo plano via after(); nunca atrasa a
  * resposta). Quando a conta volta a ter actividade, limpa os avisos de
- * inatividade já enviados (preferences.inactivity_notified) para que o cron
- * volte a avisar na PRÓXIMA janela de inatividade (7/14/30… dias).
+ * inatividade já enviados (v2.167: preferences.inactivity_last_email e o
+ * legado inactivity_notified) para que o cron «7 em 7 dias» recomece do zero.
  */
 function touchLastSeenInBackground(user: SessionUser): void {
   if (!user?.id) return
@@ -540,9 +540,11 @@ function touchLastSeenInBackground(user: SessionUser): void {
       const prefs = { ...((user.profile?.preferences && typeof user.profile.preferences === 'object') ? user.profile.preferences as Record<string, unknown> : {}) }
       const last = typeof prefs.last_seen_at === 'string' ? Date.parse(prefs.last_seen_at) : 0
       const notified = (prefs.inactivity_notified && typeof prefs.inactivity_notified === 'object') ? prefs.inactivity_notified as Record<string, string> : null
-      if (Date.now() - (last || 0) < 60 * 60_000 && !notified) return // throttle 1 h (sem avisos a limpar)
+      const emailed = typeof prefs.inactivity_last_email === 'string' ? prefs.inactivity_last_email : null
+      if (Date.now() - (last || 0) < 60 * 60_000 && !notified && !emailed) return // throttle 1 h (sem avisos a limpar)
       prefs.last_seen_at = new Date().toISOString()
       if (notified) delete prefs.inactivity_notified // voltou — cron recomeça a contar do zero
+      if (emailed) delete prefs.inactivity_last_email // v2.167 (EK): idem no marcador novo
       await db().from('profiles').update({ preferences: prefs }).eq('id', user.id)
     } catch { /* heartbeat é best-effort */ }
   })
