@@ -2,7 +2,10 @@
 // IMPORTANTE: só o I18nProvider (src/lib/i18n) importa este módulo — os
 // boundaries da raiz (error/not-found) NÃO o importam, senão o Next
 // pré-carregaria os 7 chunks de idiomas em todas as páginas.
+// + text-fixes: cada chunk entra no registo JÁ com as correcções de texto
+// aplicadas (mesma regra do PT eager em dicts-client e do agregador ./dicts).
 import { DICTS, PT } from './dicts-client'
+import { applyTextFixes } from './text-fixes'
 import type { Dict } from './dicts-types'
 
 const LOADERS: Record<string, () => Promise<Dict>> = {
@@ -22,9 +25,10 @@ export function ensureDict(lang: string): Promise<Dict> {
   const loader = LOADERS[lang]
   if (!loader) return Promise.resolve(PT)
   pending[lang] ??= loader().then((d) => {
-    DICTS[lang] = d
+    const fixed = applyTextFixes(lang, d)
+    DICTS[lang] = fixed
     delete pending[lang]
-    return d
+    return fixed
   })
   return pending[lang]
 }
