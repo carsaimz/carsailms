@@ -11,21 +11,23 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 ## [Unreleased]
 ## [v2.168.0] — 2026-11-29
 
-*Lote EL: os números públicos dizem a verdade — a página inicial partilha as estatísticas REAIS da base de dados com a página Sobre (o «100%» fixo passa à contagem real de certificados emitidos), «certificado reconhecido» passa a «certificado verificável» alinhado com os Termos, e as promessas «milhares de estudantes» saem dos textos públicos*
+*Lote EL: os números públicos dizem a verdade — a página inicial lê as MESMAS estatísticas reais da base de dados que a página Sobre (o «100%» fixo passa à contagem real de certificados emitidos), «certificado reconhecido» passa a «certificado verificável» alinhado com os Termos, as promessas «milhares de estudantes» saem dos textos públicos e os regex que o push anterior mutilou são restaurados*
 
 ### Alterado
 
-- **ui: as estatísticas da página inicial partilham a fonte do «Sobre».** Os quatro cartões do herói (cursos / estudantes / formadores / certificados emitidos) leem agora a MESMA vista `public_stats` que a página Sobre — contagens reais da base de dados, números idênticos nas duas páginas. Antes, a página inicial derivava os seus próprios números da lista de cursos: os estudantes eram a SOMA dos `total_students` de cada curso (quem está inscrito em dois cursos contava duas vezes e o total nunca batia com o «Sobre»), os formadores contavam-se pelos nomes de autor dos cursos e o 4.º cartão imprimia um «100%» fixo como «certificados emitidos».
-- **certificados: «Certificado reconhecido» → «Certificado verificável».** O cartão «porquê» da página inicial diz agora o que os Termos já prometem — cada certificado tem um código único de verificação PÚBLICA, e os Termos são explícitos: comprova a conclusão do curso sem ser diploma académico nem credencial profissional regulada («reconhecido» prometia mais do que os Termos suportam). O título fica alinhado nos 8 idiomas com a redação que a plataforma já usa na página Sobre, no kit de imprensa, nos docs e no e-mail de boas-vindas.
-- **geral: as promessas inverificáveis saem dos textos públicos.** «Junte-se a milhares de estudantes moçambicanos» (CTA da página inicial) e «alcance milhares de estudantes…» (Virar formador) não convidavam ninguém a verificar um número que não existe — ambos falam agora da comunidade sem inventar escala ×8 idiomas.
+- **ui: as estatísticas da página inicial partilham a fonte do «Sobre».** Os números do herói vêm agora da MESMA vista `public_stats` que a página Sobre e `/status` usam: cursos = cursos publicados, estudantes = estudantes registados, certificados emitidos = o total REAL (o 4.º cartão imprimia um «100%» fixo — hoje mostra 1, porque 1 é a verdade). O cartão dos formadores conta nomes DISTINTOS sobre a lista COMPLETA de publicados — o que exigiu o fim do corte: a home buscava só os primeiros 6 cursos (`slice(0, 6)`) para derivar os seus números, pelo que os destaques e todas as contagens derivadas viam apenas esses 6; o corte saiu e a secção de destaques escolhe sobre TODOS os cursos publicados.
+- **geral: uma camada de correcções de texto sobre os dicionários.** O novo `src/lib/i18n/text-fixes.ts` aplica as regras de texto da plataforma aos 8 idiomas nas três vias de leitura — o PT eager e o seu fallback, cada chunk lazy de idioma ao entrar, e o agregador do servidor que alimenta as páginas SSR, `/status`, error/not-found e o chatbot. Os 8 `dict-*.ts` ficam intactos, pelo que as correcções sobrevivem à regeneração dos dicionários pelo pipeline de traduções — quando o pipeline incorporar os novos textos, basta esvaziar `TEXT_FIXES`.
+- **certificados: «Certificado reconhecido» → «Certificado verificável».** O cartão «porquê» da página inicial diz agora o que os Termos já prometem: cada certificado tem um código único de verificação pública (`/verify/<serial>`) e comprova a conclusão do curso sem ser diploma académico nem credencial profissional regulada — «reconhecido» prometia mais do que os Termos suportam. Reescrito nos 8 idiomas pela camada de correcções, na mesma redação que a plataforma já usa na página Sobre, no kit de imprensa, nos docs e no e-mail de boas-vindas.
+- **geral: as promessas inverificáveis saem dos textos públicos.** «Junte-se a milhares de estudantes moçambicanos» (CTA da página inicial) e «alcance milhares de estudantes…» (Virar formador) não convidavam ninguém a verificar um número que não existe — ambos falam agora da comunidade sem inventar escala ×8 idiomas; o post de boas-vindas dos dados de demonstração perdeu o «capacitar milhares de moçambicanos» também.
 
 ### Corrigido
 
 - **push:** o bump do dependabot para o web-push 4.0.0 (ESM puro, sem export default) partiu o build nos dois pontos de uso — as importações passam a nomeadas (`generateVAPIDKeys` / `sendNotification`).
+- **cursos/ui:** a detecção da prévia de vídeo e o divisor de parágrafos dos posts perderam os escapes dos regex no push anterior (`https?:\\/\\/`, `youtube\\.com`, `split(/<\\/p>/i)`) — um SyntaxError que partia o build; os regex correctos estão de volta (`https?:\/\/`, `youtube\.com`, `<\/p>`), as prévias mp4/data-URL voltam a renderizar como `<video>` e os posts voltam a dividir-se em parágrafos `</p>`.
 
 ### Qualidade
 
-- tsc 0; eslint limpo nos ficheiros tocados (um aviso pré-existente fora da alteração); i18n 0 em falta (3 chaves reescritas ×8, nenhuma chave nova); deep-links 23/23; build de produção OK.
+- tsc 0; eslint limpo nos ficheiros tocados (um aviso pré-existente fora da alteração); i18n 0 em falta (3 chaves reescritas ×8 pela camada de correcções, nenhuma chave nova); deep-links 23/23; build de produção OK.
 
 ## [v2.167.0] — 2026-11-17
 
