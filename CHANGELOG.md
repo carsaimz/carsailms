@@ -9,6 +9,24 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.168.0] — 2026-11-29
+
+*Lote EL: the public numbers tell the truth — the homepage shares the About page's real database stats (the fixed «100%» becomes the real certificates-issued count), «certificado reconhecido» becomes «certificado verificável» in line with the Terms, and the unverifiable «thousands of students» promises leave the public copy*
+
+### Changed
+
+- **ui: the homepage stats share the About page's source.** The four hero stat cards (courses / students / instructors / certificates issued) now read the same `public_stats` view the Sobre page uses — real database counts, identical numbers on both pages. Before, the homepage derived its own numbers from the course list: students were the SUM of every course's `total_students` (a person enrolled in two courses counted twice, and the total never matched the About page), instructors were counted from course author names, and the 4th card printed a fixed «100%» as «certificates issued».
+- **certificates: «Certificado reconhecido» → «Certificado verificável».** The homepage's why-card says now what the Terms already promise — every certificate carries a unique PUBLIC verification code, and the Terms are explicit that it proves course completion without being an academic degree or a regulated professional credential («recognised» claimed more than the Terms support). The title is aligned in all 8 languages with the wording the platform already uses on the About page, the press kit, the docs and the welcome e-mail.
+- **general: the unverifiable claims leave the public copy.** «Join thousands of Mozambican students» (homepage CTA) and «reach thousands of students…» (become an instructor) invited nobody to verify a number that doesn't exist — both now speak of the community without inventing scale ×8 languages.
+
+### Fixed
+
+- **push:** the dependabot bump to web-push 4.0.0 (pure ESM, no default export) broke the build at both call sites — the imports are named now (`generateVAPIDKeys` / `sendNotification`).
+
+### Quality
+
+- tsc 0; eslint clean on touched files (one pre-existing warning outside the change); i18n audit 0 missing (3 rewritten keys ×8, no new keys); deep-links 23/23; production build OK.
+
 ## [v2.167.0] — 2026-11-17
 
 *Lote EK: the DATA toolbox is complete — table truncation and delete-by-SELECTION — the SQL editor now fixes ITSELF (creates the missing exec_sql, tries alternate signatures and runs over pg or the Management API when the RPC won't), the area sidebar becomes FIXED with its own scroll and collapses to icons only, the site suggests the APP on some visits, inactivity emails switch to «every 7 days», donations CONVERT currencies to MZN, and the player resumes the lesson where the student left off*

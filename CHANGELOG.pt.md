@@ -9,6 +9,24 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.168.0] — 2026-11-29
+
+*Lote EL: os números públicos dizem a verdade — a página inicial partilha as estatísticas REAIS da base de dados com a página Sobre (o «100%» fixo passa à contagem real de certificados emitidos), «certificado reconhecido» passa a «certificado verificável» alinhado com os Termos, e as promessas «milhares de estudantes» saem dos textos públicos*
+
+### Alterado
+
+- **ui: as estatísticas da página inicial partilham a fonte do «Sobre».** Os quatro cartões do herói (cursos / estudantes / formadores / certificados emitidos) leem agora a MESMA vista `public_stats` que a página Sobre — contagens reais da base de dados, números idênticos nas duas páginas. Antes, a página inicial derivava os seus próprios números da lista de cursos: os estudantes eram a SOMA dos `total_students` de cada curso (quem está inscrito em dois cursos contava duas vezes e o total nunca batia com o «Sobre»), os formadores contavam-se pelos nomes de autor dos cursos e o 4.º cartão imprimia um «100%» fixo como «certificados emitidos».
+- **certificados: «Certificado reconhecido» → «Certificado verificável».** O cartão «porquê» da página inicial diz agora o que os Termos já prometem — cada certificado tem um código único de verificação PÚBLICA, e os Termos são explícitos: comprova a conclusão do curso sem ser diploma académico nem credencial profissional regulada («reconhecido» prometia mais do que os Termos suportam). O título fica alinhado nos 8 idiomas com a redação que a plataforma já usa na página Sobre, no kit de imprensa, nos docs e no e-mail de boas-vindas.
+- **geral: as promessas inverificáveis saem dos textos públicos.** «Junte-se a milhares de estudantes moçambicanos» (CTA da página inicial) e «alcance milhares de estudantes…» (Virar formador) não convidavam ninguém a verificar um número que não existe — ambos falam agora da comunidade sem inventar escala ×8 idiomas.
+
+### Corrigido
+
+- **push:** o bump do dependabot para o web-push 4.0.0 (ESM puro, sem export default) partiu o build nos dois pontos de uso — as importações passam a nomeadas (`generateVAPIDKeys` / `sendNotification`).
+
+### Qualidade
+
+- tsc 0; eslint limpo nos ficheiros tocados (um aviso pré-existente fora da alteração); i18n 0 em falta (3 chaves reescritas ×8, nenhuma chave nova); deep-links 23/23; build de produção OK.
+
 ## [v2.167.0] — 2026-11-17
 
 *Lote EK: a caixa de ferramentas de DADOS fica completa — esvaziar tabelas e apagar por SELECÇÃO — o editor SQL resolve-se SOZINHO (cria o exec_sql que faltava, tenta assinaturas alternativas e corre por pg ou Management API quando o RPC não serve), a sidebar das áreas fica FIXA com rolagem própria e encolhe para só-ícones, o site sugere a APLICAÇÃO em algumas visitas, os e-mails de inatividade passam a «7 em 7 dias», as doações CONVERTEM moedas para MZN e o player retoma a aula onde o estudante parou*

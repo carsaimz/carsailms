@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.168.0 — 2026-11-29 (Lote EL — the public numbers tell the truth: homepage stats share the About page's real database counts, «certificado verificável» replaces «certificado reconhecido» per the Terms, the «thousands of students» claims leave the copy)
+- [x] **EL — homepage stats = the About page's stats**: the four hero cards (courses / students / instructors / certificates issued) read the same `public_stats` view the Sobre page uses — before, students were the SUM of every course's `total_students` (a person enrolled in two courses counted twice and the total never matched the About page), instructors were counted from course author names and the 4th card printed a fixed «100%» as «certificates issued»
+- [x] **EL — «certificado verificável», not «reconhecido»**: the homepage why-card aligns with the Terms (every certificate carries a unique public verification code and is not an academic degree or a regulated professional credential) and with the wording already used on the About page, press kit, docs and welcome e-mail — reworded ×8 languages
+- [x] **EL — no unverifiable promises**: «join thousands of Mozambican students» (homepage CTA) and «reach thousands of students» (become an instructor) reworded to speak of the community without inventing scale ×8
+- [x] **Quality** — tsc 0; eslint clean on touched files; i18n audit 0 missing (3 rewritten keys ×8, no new keys); deep-links 23/23; production build OK
+
 ### v2.167.0 — 2026-11-17 (Lote EK — complete DATA toolbox: truncate tables + delete by selection; SELF-HEALING SQL editor; FIXED collapsible sidebar; APP suggestion on the site; every-7-days inactivity emails; donations convert to MZN; player resumes the lesson)
 - [x] **EK — truncate tables**: new «Truncate table» button in the database tool (non-readonly) deletes ALL rows with a real count (e.g. notifications), own confirmation with stacked buttons; `site_settings` blocked for safety; everything lands in the activity logs
 - [x] **EK — delete by SELECTION**: selection column in the row browser (checkbox per row + select page + live counter + highlighted rows), «Delete selected (N)» button removes in bulk (≤300 at a time) via the new `delete_many` action with stacked confirmation
@@ -863,9 +869,10 @@
 - ✅ **Deploy fix**: unused `next-auth` removed — its optional `nodemailer@^7` peer conflicted with `nodemailer@10` (ERESOLVE) and blocked every Vercel deploy
 - ✅ **16 new cosmetics**: Matrix/aurora/lightning/galaxy/diamond/sunset/toxic/phoenix GIFs + pastel/retro CSS items (8 tags + 8 frames)
 
-## 🔜 Current state (v2.167.0) — 🧪 TESTING PHASE
+## 🔜 Current state (v2.168.0) — 🧪 TESTING PHASE
 
 > **The TODO is EMPTY — the roadmap is CLEARED and the project is in the TESTING phase** (the decision when the roadmap was closed: clear every queued item at once and move to the testing phase). Every engineering item ever queued shipped through v2.164.0 — feature lotes, stability, performance, deep links, notifications (Discord + automatic emails for specific actions), the shared-link fixes, live classes as an independent surface, the push-always-on pass, the CarsaiBot upgrades (real-page reading, clickable links, human escalation) and now the SERVER-SIDE AI brain (LFM2.5-230M runs in the backend with no external API, zero user downloads) and the COMPLETE legal structure (DMCA + Cookie Policy); the two remaining ideas need external credentials and stay parked in the Future queue below (AI auto-captions → a transcription provider; iOS app → an Apple Developer account). **From here on, releases come from TEST FINDINGS** — bugs, regressions, device reports and production feedback — not from a TODO queue.
+> **Lote EL (v2.168.0 — the public numbers tell the truth: homepage stats share the About page's real database counts, «certificado verificável» per the Terms, no more «thousands of students» claims)**
 > **Lote EK (v2.167.0 — complete data toolbox: truncate tables + delete by selection; self-healing SQL editor; fixed collapsible sidebar; app suggestion on the site; 7-day inactivity cadence; donations convert to MZN; player resumes lessons)**
 > **Lote EJ (v2.166.0 — the chatbot becomes multi-provider: provider list in the DB with priority + fallback and per-provider tests, z.ai as a plain DB provider, the server GGUF brain retires)**
 > **Lote EI (v2.165.0 — the server brain actually loads: the missing tracing file fixed, CPU-only binaries, honest errors when the configured provider fails)**

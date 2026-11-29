@@ -12,6 +12,12 @@
 
 ## ✅ Concluído / Completed
 
+### v2.168.0 — 2026-11-29 (Lote EL — os números públicos dizem a verdade: estatísticas da página inicial partilham as contagens REAIS do «Sobre», «certificado verificável» substitui «certificado reconhecido» conforme os Termos, as promessas «milhares de estudantes» saem dos textos)
+- [x] **EL — estatísticas da página inicial = as do «Sobre»**: os quatro cartões do herói (cursos / estudantes / formadores / certificados emitidos) leem a mesma vista `public_stats` que a página Sobre — antes, os estudantes eram a soma dos `total_students` de cada curso (quem está inscrito em dois cursos contava duas vezes e o total nunca batia com o Sobre), os formadores contavam-se pelos nomes de autor dos cursos e o 4.º cartão imprimia um «100%» fixo como «certificados emitidos»
+- [x] **EL — «certificado verificável», não «reconhecido»**: o cartão «porquê» da página inicial alinha-se com os Termos (cada certificado tem código único de verificação pública e não é diploma académico nem credencial profissional regulada) e com a redação já usada na página Sobre, kit de imprensa, docs e e-mail de boas-vindas — reescrito ×8 idiomas
+- [x] **EL — sem promessas inverificáveis**: «junte-se a milhares de estudantes moçambicanos» (CTA da página inicial) e «alcance milhares de estudantes» (Virar formador) reescritos para falarem da comunidade sem inventar escala ×8
+- [x] **Qualidade** — tsc 0; eslint limpo nos ficheiros tocados; i18n 0 em falta (3 chaves reescritas ×8, nenhuma chave nova); deep-links 23/23; build de produção OK
+
 ### v2.167.0 — 2026-11-17 (Lote EK — ferramenta de DADOS completa: esvaziar tabelas + apagar por selecção; editor SQL AUTO-REPARADO; sidebar FIXA e encolhível; sugestão da APLICAÇÃO no site; inatividade 7-em-7-dias; doações convertem para MZN; player retoma a aula)
 - [x] **EK — esvaziar tabelas**: novo botão «Esvaziar tabela» na ferramenta de base de dados (não-só-leitura) apaga TODOS os registos com contagem real (ex.: notificações), confirmação própria com botões empilhados; `site_settings` bloqueado por segurança; tudo nos registos de actividade
 - [x] **EK — apagar por SELECÇÃO**: coluna de escolha no browser de registos (quadrado por linha + seleccionar a página + contador ao vivo + realce das linhas escolhidas), botão «Eliminar seleccionados (N)» apaga em lote (≤300 por vez) via nova acção `delete_many` com confirmação empilhada
@@ -1048,9 +1054,10 @@
 - ✅ **Fix do deploy**: `next-auth` (sem uso) removida — o peer opcional `nodemailer@^7` conflituava com `nodemailer@10` (ERESOLVE) e travava todos os deploys da Vercel
 - ✅ **16 cosméticos novos**: GIFs Matrix/aurora/relâmpagos/galáxia/diamante/pôr do sol/tóxica/fénix + itens CSS pastel/retrô (8 tags + 8 molduras)
 
-## 🔜 Estado actual (v2.167.0) — 🧪 FASE DE TESTES
+## 🔜 Estado actual (v2.168.0) — 🧪 FASE DE TESTES
 
 > **O TODO está VAZIO — o roadmap está ZERADO e o projecto está na FASE DE TESTES** (a decisão no fecho do roadmap: acabar com tudo o que estava em fila de uma só vez e entrar na fase de testes). Todo o item de engenharia alguma vez enfileirado foi entregue até à v2.164.0 — lotes de funcionalidades, estabilidade, performance, deep links, notificações (Discord + e-mails automáticos para acções específicas), as correcções dos links partilhados, aulas ao vivo como superfície independente, o push sempre activo, as melhorias do CarsaiBot (leitura de páginas reais, links clicáveis, escalação para humanos) e agora o CÉREBRO DE IA NO SERVIDOR (LFM2.5-230M corre no backend sem API externa, zero descarregamentos para o utilizador) e a ESTRUTURA LEGAL COMPLETA (DMCA + Política de Cookies) juntamente com o redesign fluido premium (three.js reformado); as duas ideias restantes dependem de credenciais externas e ficam estacionadas na «Fila futura» abaixo (legendas automáticas por IA → provedor de transcrição; app iOS → conta Apple Developer). **A partir daqui, as versões nascem dos ACHADOS DOS TESTES** — bugs, regressões, relatos de dispositivos e o feedback em produção — não de uma fila de TODO.
+> **Lote EL (v2.168.0 — os números públicos dizem a verdade: estatísticas da página inicial partilham as contagens reais do «Sobre», «certificado verificável» conforme os Termos, fim das promessas «milhares de estudantes»)**
 > **Lote EK (v2.167.0 — ferramenta de dados completa: esvaziar tabelas + apagar por selecção; editor SQL auto-reparado; sidebar fixa e encolhível; sugestão da aplicação no site; inatividade 7-em-7-dias; doações convertem para MZN; player retoma a aula)**
 > **Lote EJ (v2.166.0 — o chatbot fica multi-provedor: lista de provedores na BD com prioritário + fallback e teste por provedor, z.ai como provedor normal da BD, o cérebro GGUF no servidor sai)**
 > **Lote EI (v2.165.0 — o cérebro do servidor carrega a sério: ficheiro de tracing em falta corrigido, binários CPU-only, erros honestos quando o provedor configurado falha)**
