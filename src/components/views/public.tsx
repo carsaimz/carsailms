@@ -56,6 +56,13 @@ export function HomePage() {
   const { navigate, profile } = useApp()
   const router = useRouter() // v2.114: CTA «baixar aplicativo» → /download-app (rota Next real)
   const [courses, setCourses] = useState<CourseFull[] | null>(null)
+  // Estatísticas REAIS da plataforma — a MESMA fonte da página Sobre e de
+  // /status (vista public_stats). A home antes derivava os números da lista
+  // de cursos carregada (limitada a 6, com a soma de alunos só desses cursos)
+  // e o cartão dos certificados era um «100%» FIXO — números inconsistentes
+  // com o resto do site e um valor decorativo. Regra do dono: números reais
+  // em todo o site; nada de «milhares» nem percentagens não comprovadas.
+  const [stats, setStats] = useState<{ published_courses: number; students: number; certificates: number } | null>(null)
   // v2.33: últimos posts do blog abaixo dos cursos em destaque
   const [posts, setPosts] = useState<(Post & { author_name?: string; comments_count?: number })[] | null>(null)
   // v2.20: com sessão iniciada, CTA de conta passa a "Ir para a área do …" (sem botões de login/registo)
@@ -89,7 +96,8 @@ export function HomePage() {
   const heroSizerRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    api.view<CourseFull[]>('courses_public').then((r) => setCourses((r.data || []).slice(0, 6))).catch(() => setCourses([]))
+    api.view<CourseFull[]>('courses_public').then((r) => setCourses(r.data || [])).catch(() => setCourses([]))
+    api.view<{ published_courses: number; students: number; certificates: number }>('public_stats').then((r) => setStats(r.data)).catch(() => setStats(null))
     api.view<(Post & { author_name?: string; comments_count?: number })[]>('blog_list')
       .then((r) => setPosts((r.data || []).slice(0, 3)))
       .catch(() => setPosts([]))
@@ -290,14 +298,17 @@ export function HomePage() {
       {/* v2.135: anúncio de REDE EXTERNA num ponto específico (nunca a premium/admin) */}
       <div className="max-w-7xl mx-auto px-4"><ExternalAdSlot placement="home_top" /></div>
 
-      {/* Estatísticas */}
+      {/* Estatísticas — números REAIS (public_stats, a mesma fonte do Sobre e
+          de /status): cursos publicados, estudantes e certificados emitidos.
+          Formadores = contagem distinta sobre a lista COMPLETA de cursos
+          publicados. Nada de valores decorativos (o antigo «100%» fixo saiu). */}
       <section className="border-y bg-muted/40">
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { icon: BookOpen, v: list.length || '—', k: 'h.statsCourses' },
-            { icon: GraduationCap, v: list.reduce((s, c) => s + (c.total_students || 0), 0) || '—', k: 'h.statsStudents' },
+            { icon: BookOpen, v: stats ? String(stats.published_courses) : '—', k: 'h.statsCourses' },
+            { icon: GraduationCap, v: stats ? String(stats.students) : '—', k: 'h.statsStudents' },
             { icon: Award, v: new Set(list.map((c) => c.instructor_name)).size || '—', k: 'h.statsInstructors' },
-            { icon: Trophy, v: '100%', k: 'h.statsCert' },
+            { icon: Trophy, v: stats ? String(stats.certificates) : '—', k: 'h.statsCert' },
           ].map((s, i) => (
             <Reveal key={i} dir="up" delay={i * 90} className="flex items-center gap-3 justify-center md:justify-start">
               <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
@@ -807,7 +818,7 @@ export function CourseDetailPage({ id }: { id: string }) {
 
   // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
   const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
-  const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
+  const previewIsFile = !!preview?.video_url && /^(https?:\\|data:video)/.test(preview.video_url) && !/youtube\\.com|vimeo\\.com/.test(preview.video_url)
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
@@ -1288,7 +1299,7 @@ function PostContentWithAds({ html, className }: { html?: string | null; classNa
       />
     )
   }
-  const chunks = clean.split(/<\/p>/i)
+  const chunks = clean.split(/<\\/p>/i)
   return (
     <div ref={rootRef} className={className} data-testid="post-content">
       {chunks.map((chunk, i) => (
@@ -1979,7 +1990,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }, [sessionLoaded, profile])
 
   // v2.155 (CA): valida o código de referência em tempo real (debounce 600 ms)
-  // — confirma que o convite existe e mostra o primeiro nome de quem partilhou
+  // — confirma que o convite existe e mostra o primeiro nome de quem convidou
   useEffect(() => {
     if (tab !== 'register') return
     const code = refCode.trim().toUpperCase()
