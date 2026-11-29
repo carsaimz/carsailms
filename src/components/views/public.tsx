@@ -818,7 +818,7 @@ export function CourseDetailPage({ id }: { id: string }) {
 
   // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
   const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
-  const previewIsFile = !!preview?.video_url && /^(https?:\\/\\/|data:video)/.test(preview.video_url) && !/youtube\\.com|vimeo\\.com/.test(preview.video_url)
+  const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
@@ -1299,7 +1299,7 @@ function PostContentWithAds({ html, className }: { html?: string | null; classNa
       />
     )
   }
-  const chunks = clean.split(/<\\/p>/i)
+  const chunks = clean.split(/<\/p>/i)
   return (
     <div ref={rootRef} className={className} data-testid="post-content">
       {chunks.map((chunk, i) => (
