@@ -818,7 +818,7 @@ export function CourseDetailPage({ id }: { id: string }) {
 
   // v2.38: prévia de vídeo — YouTube/Vimeo via iframe, mp4/data-URL via <video>
   const previewEmbed = preview?.video_url ? youtubeEmbed(preview.video_url) : ''
-  const previewIsFile = !!preview?.video_url && /^(https?:\\|data:video)/.test(preview.video_url) && !/youtube\\.com|vimeo\\.com/.test(preview.video_url)
+  const previewIsFile = !!preview?.video_url && /^(https?:\\/\\/|data:video)/.test(preview.video_url) && !/youtube\\.com|vimeo\\.com/.test(preview.video_url)
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
@@ -1990,7 +1990,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }, [sessionLoaded, profile])
 
   // v2.155 (CA): valida o código de referência em tempo real (debounce 600 ms)
-  // — confirma que o convite existe e mostra o primeiro nome de quem convidou
+  // — confirma que o convite existe e mostra o primeiro nome de quem partilhou
   useEffect(() => {
     if (tab !== 'register') return
     const code = refCode.trim().toUpperCase()
