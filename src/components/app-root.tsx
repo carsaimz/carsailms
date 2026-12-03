@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { AppPromoDialog } from '@/components/layout/app-promo-dialog'
+// v2.169 (EM): temas sazonais secretos (Natal/Ramadan/Eid/Ano Novo)
+import { SeasonalOverlay } from '@/components/lms/seasonal-overlay'
 import { Loading, BackToTop } from '@/components/lms/shared'
 import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
@@ -519,6 +521,7 @@ function Router() {
             no celular). w-full garante largura = container sempre. */}
         {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
         <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
+        <SeasonalOverlay />
         <ChatbotWidget />
         <AppPromoDialog />
         <GlobalShortcuts />
@@ -540,6 +543,7 @@ function Router() {
       {/* v2.111: voltar ao topo + barra do admin durante a manutenção */}
       <BackToTop />
       {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
+      <SeasonalOverlay />
       <ChatbotWidget />
       <AppPromoDialog />
       <GlobalShortcuts />

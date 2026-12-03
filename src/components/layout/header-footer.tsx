@@ -19,21 +19,38 @@ import { api } from '@/lib/client'
 import { isWebsite } from '@/lib/app-shell'
 import { cn } from '@/lib/utils'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
+// v2.169 (EM): gorro de Natal no logo quando o tema sazonal está activo
+import { useSeasonalTheme, SantaHat } from '@/components/lms/seasonal-overlay'
 import type { ShopItem } from '@/lib/types'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
   /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
    *  Prioridade: logo personalizado do admin (logo_base64) → ficheiro de marca.
-   *  No tema escuro usa sempre a versão vermelha (legível em fundos escuros). */
+   *  No tema escuro usa sempre a versão vermelha (legível em fundos escuros).
+   *  v2.169 (EM): em dezembro o logo ganha um GORRO DE NATAL (o tema sazonal
+   *  é secreto e o extra pedido pelo produto — «neve no logo ou um chapéu»). */
   const { settings } = useApp()
+  const theme = useSeasonalTheme()
   const custom = settings.logo_base64 as string | null
-  if (custom) return <img src={custom} alt="Carsai LMS" className={cn('object-contain', className)} />
-  if (variant === 'red') return <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain', className)} />
+  const hat = theme === 'christmas' ? <SantaHat /> : null
+  if (custom) return (
+    <span className="relative inline-block leading-none">
+      <img src={custom} alt="Carsai LMS" className={cn('object-contain', className)} />
+      {hat}
+    </span>
+  )
+  if (variant === 'red') return (
+    <span className="relative inline-block leading-none">
+      <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain', className)} />
+      {hat}
+    </span>
+  )
   return (
-    <>
+    <span className="relative inline-block leading-none">
       <img src="/logo-black.png" alt="Carsai LMS" className={cn('object-contain dark:hidden', className)} />
       <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain hidden dark:block', className)} />
-    </>
+      {hat}
+    </span>
   )
 }
 
@@ -265,7 +282,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.168.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.169.0</p>
       </div>
     </div>
   )
@@ -512,7 +529,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.168.0</span>
+              <span>Carsai LMS v2.169.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

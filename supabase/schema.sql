@@ -67,6 +67,7 @@ create table if not exists courses (
   is_featured boolean not null default false,
   is_free boolean not null default false,
   status text not null default 'draft' check (status in ('draft','pending','published','rejected')),
+  course_type text not null default 'standard' check (course_type in ('standard','live')),
   created_at timestamptz not null default now(),
   updated_at timestamptz default now()
 );
@@ -3805,3 +3806,18 @@ exception when duplicate_object then null; end $$;
 -- e a página Sobre liga ao perfil público /u/<username>. Sem FK deliberada
 -- (perfis podem ser removidos sem partir a equipa — o parcee fica null).
 alter table team_members add column if not exists user_id uuid;
+
+-- ─── v2.169.0 (lote EM): TIPOS DE CURSO — padrão vs. AO VIVO ────────────────
+-- courses.course_type separa os dois formatos com regras próprias:
+--   • 'standard' (omissão/legado): aulas FIXAS do tipo video/texto/pdf/quiz/
+--     assignment — o estudante avança no seu ritmo; aulas «ao vivo» não são
+--     permitidas (o servidor recusa em /api/data).
+--   • 'live': TODAS as aulas são sessões AGENDADAS (lesson_type = live, com
+--     scheduled_at; data/hora específicos) — o progresso conta as sessões e a
+--     separação é explicada em todo o lado onde os cursos aparecem.
+-- O servidor impede a troca de tipo quando o curso já tem aulas incompatíveis.
+-- Idempotente (Reparar schema aplica sozinho).
+alter table courses add column if not exists course_type text not null default 'standard';
+do $$ begin
+  alter table courses add constraint courses_course_type_check check (course_type in ('standard','live'));
+exception when duplicate_object then null; end $$;

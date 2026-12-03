@@ -9,6 +9,28 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.169.0] — 2026-12-04
+
+*Lote EM: courses split into two CLEAR types — standard (fixed lessons, no live) and live (scheduled sessions only) with a recurring agenda generator; secret seasonal themes dress the site up on global dates (Christmas Dec 1–31 with snow and a Santa hat on the logo, New Year, Ramadan, Eid al-Fitr and Eid al-Adha); the separation is enforced on the server, explained everywhere courses appear, and the new column heals itself on first write*
+
+### Added
+
+- **courses: two course TYPES with clear rules.** `courses.course_type` separates the formats the product asked for: **standard** (default — every existing course included) has FIXED lessons (video, text, PDF, quiz, assignment) and students progress at their own pace — live lessons are refused; the new **live** type has ONLY scheduled live lessons: every lesson is a session with a set date and time, the curriculum IS the agenda (sorted by date), progress counts the sessions attended (no sequential locks, no drip) and course completion works as before. The choice locks once a course has lessons (formats are lesson-incompatible) and the editor explains both options on sight.
+- **courses: recurring agenda generator.** Live-course editors gain «Recurring agenda»: weekdays, one time, duration, number of sessions — the platform generates the «Session N» lessons with the right dates (up to 60), so «Mon/Wed at 18:00, 8 sessions» is one click. The instructor's Ao vivo page and the lessons page now open sessions natively for live courses (new sessions are refused for standard courses — the picker only offers live ones).
+- **courses: the type is visible and explained EVERYWHERE courses appear.** Violet «Live» badge on course cards (catalog, homepage picks, my courses, instructor list, admin management), a live banner on the course detail with the NEXT SESSION date (or «no sessions scheduled»), the curriculum shows each session's date/time in violet, the classroom header names the type with a one-line explanation, the catalog gains a Format filter (all / standard / live, persisted with the other filters), the instructor's course list and the lessons-page course picker mark live courses, and the admin edit dialog gains the type selector (transitions validated on the server).
+- **ui: secret seasonal themes.** The site dresses up automatically on global dates, with no switch in sight: **Christmas, December 1–31** (discreet falling snow + a Santa hat on the logo — the extra the product asked for), **New Year, January 1** (confetti), **Ramadan** (twinkling golden stars, crescent, floating lanterns), **Eid al-Fitr** (Shawwal 1–3) and **Eid al-Adha** (Dhu al-Hijjah 10–12) with golden sparkles and a crescent. 100% CSS/SVG (zero dependencies, zero images), pointer-events-none, never announced, respects `prefers-reduced-motion`, re-checked every 30 minutes; the Islamic calendar follows Umm al-Qura through Intl with a 2026–2030 fallback table (±1 day). The admin can switch everything off in Settings → «Seasonal themes» (on by default).
+
+### Changed
+
+- **api/backend: the course-type column heals itself.** The first course write that carries `course_type` creates the column on the spot through the SQL editor's own paths (direct pg → Management API), so the separation works on the very first deploy without waiting for «Repair schema»; `supabase/schema.sql` ships the column + CHECK for fresh installs and the migration is idempotent.
+
+### Fixed
+
+- **courses: live courses are exempt from the sequence gates.** The server refused to complete a lesson whose predecessors (by sort_order) weren't complete and applied drip windows by position — both gates now skip live-type courses (sessions are gated by their own date/time; students mark the sessions they attended, in any order), and the enrollment progress recalculation counts ALL lessons of a live course — the v2.161 rule that excluded `lesson_type = live` would have made 100% unreachable there.
+
+### Quality
+
+- tsc 0; eslint clean on touched files (1 pre-existing warning); i18n audit 0 missing (42 new keys ×8 — `cty.*` course-type strings + `set.seasonal*`; the `ct.*` prefix stayed with the contact form); deep-links 23/23; mail-basic 1289/1289; cert-pdf + idcard-pdf 112/112 + invoice-pdf green; production build OK.
 ## [v2.168.0] — 2026-11-29
 
 *Lote EL: the public numbers tell the truth — the homepage reads the same real database stats as the About page (the fixed «100%» becomes the real certificates-issued count), «certificado reconhecido» becomes «certificado verificável» in line with the Terms, the unverifiable «thousands of students» promises leave the public copy, and the regexes the previous push mangled are restored*

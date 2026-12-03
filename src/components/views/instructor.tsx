@@ -38,6 +38,8 @@ import { toCSV, downloadCSV } from '@/lib/csv'
 // v2.116.3 (roadmap): escolha MANUAL do motivo do certificado por curso
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
+// v2.169 (EM): tipos de curso — padrão (aulas fixas) vs. ao vivo (agendado)
+import { courseTypeOf } from '@/lib/live-course'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
@@ -77,12 +79,19 @@ function dtFromInput(input: string | undefined, existing?: string | null): strin
 
 /** v2.28: grava aula (insert/update) e sincroniza a linha assignments quando o tipo é
  *  "trabalho". Usada pelo editor de curso, pela página Aulas e pela página Ao vivo. */
-export async function persistLesson(courseId: string, dlg: LessonDlg, subs: SubtitleRow[], lessonCount: number): Promise<string | undefined> {
+export async function persistLesson(courseId: string, dlg: LessonDlg, subs: SubtitleRow[], lessonCount: number, courseType?: 'standard' | 'live'): Promise<string | undefined> {
+  // v2.169 (EM): o TIPO DO CURSO manda — curso «live» força lesson_type live
+  // (cada aula é uma sessão agendada); curso «standard» nunca grava aulas ao
+  // vivo (se aparecerem, caem para vídeo — o servidor também recusa).
+  const ctype: 'standard' | 'live' = courseType === 'live' ? 'live' : 'standard'
+  const effectiveType: Lesson['lesson_type'] = ctype === 'live'
+    ? 'live'
+    : (dlg.lesson_type === 'live' ? 'video' : (dlg.lesson_type || 'video'))
   const payload = {
     course_id: courseId,
     title: dlg.title,
     description: dlg.description || '',
-    lesson_type: dlg.lesson_type || 'video',
+    lesson_type: effectiveType,
     content: dlg.content || '',
     video_url: dlg.video_url || '',
     pdf_base64: dlg.pdf_base64 || null,
@@ -95,9 +104,9 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
     status: 1,
     // legendas VTT do player (URL ou base64)
     subtitles: subs.length ? subs : null,
-    // aula ao vivo
-    scheduled_at: dlg.lesson_type === 'live' ? dtFromInput(dlg.scheduled_input, dlg.scheduled_at) : null,
-    live_url: dlg.lesson_type === 'live' ? (dlg.live_url || null) : null,
+    // aula ao vivo — só existe em cursos do tipo «live» (v2.169 EM)
+    scheduled_at: effectiveType === 'live' ? dtFromInput(dlg.scheduled_input, dlg.scheduled_at) : null,
+    live_url: effectiveType === 'live' ? (dlg.live_url || null) : null,
     // v2.56 (Y-1): módulo do curso — etiqueta de agrupamento (texto livre)
     module_name: (dlg.module_name || '').toString().trim().slice(0, 120) || null,
   }
@@ -134,8 +143,10 @@ export async function persistLesson(courseId: string, dlg: LessonDlg, subs: Subt
   return lessonId
 }
 
-/** v2.28: dialog de aula (todos os tipos) partilhado pelo editor e pela página Aulas. */
-export function LessonDialogShared({ state, setState, quizzes, subsList, setSubsList, dueFallback, opensFallback, onSave, t }: {
+/** v2.28: dialog de aula (todos os tipos) partilhado pelo editor e pela página Aulas.
+ *  v2.169 (EM): sabe o TIPO do curso — «live» trava o tipo da aula em «ao vivo»
+ *  (só sessões agendadas); «standard» esconde a opção live (aulas fixas). */
+export function LessonDialogShared({ state, setState, quizzes, subsList, setSubsList, dueFallback, opensFallback, onSave, t, courseType }: {
   state: LessonDlg | null
   setState: (s: LessonDlg | null) => void
   quizzes: Quiz[]
@@ -146,6 +157,8 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
   opensFallback?: string | null
   onSave: () => void
   t: (k: string, f?: string) => string
+  /** v2.169 (EM): tipo do curso — 'standard' por omissão (compatibilidade) */
+  courseType?: 'standard' | 'live'
 }) {
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && setState(null)}>
@@ -162,7 +175,15 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
             <div><Label>{t('in.lessonDesc')}</Label>
               <Textarea value={state.description || ''} onChange={(e) => setState({ ...state, description: e.target.value })} rows={2} className="mt-1.5" placeholder={t('in.lessonDescPh')} maxLength={500} data-testid="lesson-description" /></div>
             <div className="grid sm:grid-cols-3 gap-3">
-              <div><Label>{t('in.lessonType')}</Label>
+              {courseType === 'live' ? (
+                /* v2.169 (EM): curso «live» — o tipo da aula é FIXO em «ao vivo» */
+                <div><Label>{t('in.lessonType')}</Label>
+                  <div className="mt-1.5 border rounded-lg px-3 py-2.5 text-sm bg-secondary/40 flex items-center gap-2">
+                    <Video className="w-4 h-4 text-violet-600 shrink-0" /> {t('lty.live')}
+                    <span className="text-[11px] text-muted-foreground">· {t('cty.lockedLive')}</span>
+                  </div></div>
+              ) : (
+                <div><Label>{t('in.lessonType')}</Label>
                 <Select value={state.lesson_type || 'video'} onValueChange={(v) => setState({ ...state, lesson_type: v as Lesson['lesson_type'] })}>
                   <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -171,9 +192,11 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                     <SelectItem value="pdf">PDF</SelectItem>
                     <SelectItem value="quiz">Quiz</SelectItem>
                     <SelectItem value="assignment">{t('lty.assignment')}</SelectItem>
-                    <SelectItem value="live">{t('lty.live')}</SelectItem>
+                    {/* v2.169 (EM): aulas ao vivo só no TIPO DE CURSO «live» —
+                        cursos padrão têm aulas fixas (a opção saiu do seletor) */}
                   </SelectContent>
                 </Select></div>
+              )}
               <div><Label>{t('co.duration')} (min)</Label>
                 <Input type="number" value={state.duration ?? 15} onChange={(e) => setState({ ...state, duration: Number(e.target.value) })} className="mt-1.5" /></div>
               <div><Label>{t('in.sortOrder')}</Label>
@@ -626,6 +649,8 @@ export function InstructorCourses() {
         is_free: !!src.is_free, is_featured: false, thumbnail_base64: src.thumbnail_base64 || null,
         show_grades_on_verify: !!src.show_grades_on_verify,
         status: 'draft', instructor_id: profile.id,
+        // v2.169 (EM): o clone mantém o TIPO (padrão/ao vivo) da origem
+        course_type: courseTypeOf(src),
       } })
       const courseNew = (nr.data as unknown as Course)?.id
       if (!courseNew) throw new Error(t('c.error'))
@@ -648,7 +673,7 @@ export function InstructorCourses() {
           scheduled_input: undefined,
           due_input: asg?.due_date || undefined,
           rubric: asg?.rubric || null,
-        } as LessonDlg, Array.isArray(l.subtitles) ? l.subtitles : [], i + 1)
+        } as LessonDlg, Array.isArray(l.subtitles) ? l.subtitles : [], i + 1, courseTypeOf(src))
         if (newLid && l.id) newLessonBySrc.set(l.id, newLid)
         setDupDlg((d) => (d ? { ...d, done: i + 1 } : d))
       }
@@ -760,7 +785,11 @@ export function InstructorCourses() {
                 <B64Image src={c.thumbnail_base64} alt={c.title} seed={c.id} className="w-full h-full object-cover" />
               </div>
               <div className="flex-1 min-w-48">
-                <p className="font-semibold">{c.title}</p>
+                <p className="font-semibold flex items-center gap-2 flex-wrap">
+                  {c.title}
+                  {/* v2.169 (EM): o tipo fica visível na lista do formador */}
+                  {courseTypeOf(c) === 'live' && <Badge className="bg-violet-600 text-white text-[10px] gap-1"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
+                </p>
                 <p className="text-xs text-muted-foreground">{c.category_name} · {c.total_lessons || 0} {t('co.lessonsCount')} · {c.total_students || 0} {t('co.students')} · ★ {c.rating || '—'}</p>
               </div>
               <Badge variant={c.status === 'published' ? 'default' : c.status === 'pending' ? 'secondary' : c.status === 'rejected' ? 'destructive' : 'outline'}
@@ -875,6 +904,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   const [meta, setMeta] = useState<Partial<Course>>({
     title: '', short_description: '', description: '', price: 0, discount_price: null,
     level: 'beginner', is_free: false, is_featured: false, status: 'draft', currency: 'MZN',
+    // v2.169 (EM): o tipo FIXA-SE quando o curso ganha aulas (ver typeLocked)
+    course_type: 'standard',
   })
   const [cats, setCats] = useState<Category[]>([])
   const [lessons, setLessons] = useState<(Lesson & { quiz_title?: string | null })[]>([])
@@ -1042,6 +1073,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         certificate_motif: meta.certificate_motif || '',
         // v2.140 (AO): drip content — dias entre aulas (0 = desligado)
         drip_days: Math.max(0, Math.min(365, Number(meta.drip_days) || 0)),
+        // v2.169 (EM): tipo de curso — padrão (aulas fixas) | live (só agendadas)
+        course_type: courseTypeOf(meta),
         thumbnail_base64: thumb,
         status: meta.status || 'draft',
         instructor_id: profile.id,
@@ -1069,8 +1102,12 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // v2.28: gravação movida para persistLesson (partilhada com as páginas Aulas/Ao vivo)
   const saveLesson = async () => {
     if (!lessonDialog || !lessonDialog.title || !savedId) return
+    // v2.169 (EM): sessão ao vivo SEM data é recusada — o agendamento é a essência
+    if (courseTypeOf(meta) === 'live' && !dtFromInput(lessonDialog.scheduled_input, lessonDialog.scheduled_at)) {
+      toast.error(t('cty.needDate')); return
+    }
     try {
-      await persistLesson(savedId, lessonDialog, subsList, lessons.length)
+      await persistLesson(savedId, lessonDialog, subsList, lessons.length, courseTypeOf(meta))
       toast.success(t('c.saved'))
       setLessonDialog(null)
       loadLessons()
@@ -1189,6 +1226,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   // ligações aos quizzes) → trabalhos com prazo/rubrica, no curso ACTUAL.
   const importBackup = async (file: File) => {
     if (!savedId || syllBusy) return
+    // v2.169 (EM): backups com aulas fixas não entram num curso «live» —
+    // a importação cria aulas vídeo/texto/quiz, formato proibido aqui
+    if (courseTypeOf(meta) === 'live') { toast.error(t('cty.importBlocked')); return }
     setSyllBusy(true)
     try {
       const j = JSON.parse(await file.text()) as {
@@ -1237,6 +1277,41 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
   const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
+  // v2.169 (EM): tipo efectivo do curso + trava — depois de existirem aulas, o
+  // tipo FIXA-SE (cursos padrão e ao vivo têm formatos de aula incompatíveis)
+  const ctype = courseTypeOf(meta)
+  const typeLocked = !isNew && lessons.length > 0
+  // agenda recorrente de sessões (só cursos «live»)
+  const [agendaOpen, setAgendaOpen] = useState(false)
+  const [agenda, setAgenda] = useState<{ start: string; time: string; duration: number; count: number; days: number[] } | null>(null)
+  const generateAgenda = async () => {
+    if (!savedId || !agenda) return
+    if (!agenda.days.length) { toast.error(t('cty.agendaNeedDays')); return }
+    setSyllBusy(true)
+    try {
+      const [y, m, d] = agenda.start.split('-').map(Number)
+      const [hh, mm] = agenda.time.split(':').map(Number)
+      const cur = new Date(y || 2026, (m || 1) - 1, d || 1, hh || 18, mm || 0)
+      const made: { title: string; local: string }[] = []
+      let guard = 0
+      while (made.length < Math.max(1, Math.min(60, agenda.count)) && guard < 400) {
+        if (agenda.days.includes(cur.getDay())) {
+          const local = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}T${agenda.time}`
+          made.push({ title: `${t('cty.session')} ${made.length + 1}`, local })
+        }
+        cur.setDate(cur.getDate() + 1)
+        guard++
+      }
+      for (const [i, s] of made.entries()) {
+        await persistLesson(savedId, { lesson_type: 'live', title: s.title, sort_order: lessons.length + i + 1, is_free: false, duration: agenda.duration, scheduled_input: s.local } as LessonDlg, [], lessons.length + i + 1, 'live')
+      }
+      toast.success(t('cty.agendaDone').replace('{n}', String(made.length)))
+      setAgendaOpen(false)
+      setAgenda(null)
+      loadLessons()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setSyllBusy(false) }
+  }
+
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="course-editor">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1257,6 +1332,33 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       </div>
 
       {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-lg px-3 py-2">✓ {t('s.published')} — {t('co.goToCourse')}</p>}
+
+      {/* v2.169 (EM): TIPO DE CURSO — a separação pedida: cursos normais têm aulas
+          FIXAS (sem ao vivo); o tipo «ao vivo» só tem aulas AGENDADAS. Explicação
+          sempre à vista; a escolha FIXA quando o curso já tem aulas. */}
+      <Card className="py-0"><CardContent className="p-5 space-y-3" data-testid="course-type-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label>{t('cty.title')}</Label>
+          {typeLocked && <Badge variant="outline" className="text-[11px] gap-1"><Lock className="w-3 h-3" />{t('cty.locked')}</Badge>}
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <button type="button" data-testid="course-type-standard"
+            onClick={() => { if (!typeLocked) setMeta({ ...meta, course_type: 'standard' }) }}
+            disabled={typeLocked}
+            className={`text-left rounded-xl border p-4 transition-colors ${ctype === 'standard' ? 'border-orange-500/70 bg-orange-500/5' : 'hover:bg-secondary/50'} ${typeLocked && ctype !== 'standard' ? 'opacity-60 cursor-not-allowed' : ''}`}>
+            <span className="flex items-center gap-2 font-semibold text-sm"><BookOpen className="w-4 h-4 text-orange-600" />{t('cty.standard')}</span>
+            <span className="text-xs text-muted-foreground block mt-1 leading-relaxed">{t('cty.standardDesc')}</span>
+          </button>
+          <button type="button" data-testid="course-type-live"
+            onClick={() => { if (!typeLocked) setMeta({ ...meta, course_type: 'live' }) }}
+            disabled={typeLocked}
+            className={`text-left rounded-xl border p-4 transition-colors ${ctype === 'live' ? 'border-violet-500/70 bg-violet-500/5' : 'hover:bg-secondary/50'} ${typeLocked && ctype !== 'live' ? 'opacity-60 cursor-not-allowed' : ''}`}>
+            <span className="flex items-center gap-2 font-semibold text-sm"><Radio className="w-4 h-4 text-violet-600" />{t('cty.live')}</span>
+            <span className="text-xs text-muted-foreground block mt-1 leading-relaxed">{t('cty.liveDesc')}</span>
+          </button>
+        </div>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">{typeLocked ? t('cty.lockedHint') : ctype === 'live' ? t('cty.liveNote') : t('cty.standardNote')}</p>
+      </CardContent></Card>
 
       {/* Meta */}
       <Card className="py-0"><CardContent className="p-6 space-y-4">
@@ -1302,10 +1404,13 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           {/* v2.49: o formador também declara a carga horária (horas) — antes só o admin */}
           <div><Label>{t('co.workloadHours')}</Label>
             <Input type="number" min={0} value={meta.duration ?? ''} onChange={(e) => setMeta({ ...meta, duration: e.target.value ? Number(e.target.value) : null })} className="mt-1.5" placeholder="8" data-testid="course-workload" /></div>
-          {/* v2.140 (AO): liberação programada de aulas (drip) — 1 aula a cada N dias desde a inscrição */}
+          {/* v2.140 (AO): liberação programada (drip) — SÓ cursos padrão; no tipo
+              «live» quem liberta as aulas é a PRÓPRIA DATA da sessão */}
+          {ctype === 'standard' && (
           <div data-testid="course-drip"><Label>{t('co.drip')}</Label>
             <Input type="number" min={0} max={365} value={meta.drip_days ?? 0} onChange={(e) => setMeta({ ...meta, drip_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })} className="mt-1.5" placeholder="0" data-testid="course-drip-input" />
             <p className="text-[11px] text-muted-foreground mt-1">{t('co.dripHint')}</p></div>
+          )}
         </div>
         {/* v2.116.3 (roadmap): ESCOLHA MANUAL do motivo do certificado — o mesmo
             mapeamento do PDF (certMotifFor); '' mantém a escolha automática */}
@@ -1348,17 +1453,28 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
               <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
-              {/* v2.56 — Y-4: backup do curso em JSON (exportar/importar) */}
+              {ctype === 'standard' && (
+                <Button variant="outline" size="sm" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
+              )}
+              {/* v2.169 (EM): agenda recorrente — só cursos «live» (gera sessões
+                  agendadas em dias da semana escolhidos) */}
+              {ctype === 'live' && (
+                <Button variant="outline" size="sm" onClick={() => { const t0 = new Date(Date.now() + 86400000); setAgenda({ start: `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}-${String(t0.getDate()).padStart(2, '0')}`, time: '18:00', duration: 60, count: 8, days: [1, 3] }); setAgendaOpen(true) }} data-testid="in-agenda-open">
+                  <CalendarClock className="w-4 h-4 mr-1.5" /> {t('cty.agendaBtn')}
+                </Button>
+              )}
+              {/* v2.56 — Y-4: backup do curso em JSON (exportar sempre; importar só padrão) */}
               <Button variant="outline" size="sm" onClick={() => void exportBackup()} data-testid="in-backup-export">
                 <Download className="w-4 h-4 mr-1.5" /> {t('in.backupBtn')}
               </Button>
+              {ctype === 'standard' && (
               <label className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 h-8 text-xs font-medium cursor-pointer hover:bg-secondary/60" data-testid="in-backup-import-label">
                 <Upload className="w-4 h-4" /> {t('in.importBackupBtn')}
                 <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.currentTarget.value = '' }} />
               </label>
-              <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }}>
-                <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
+              )}
+              <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: ctype === 'live' ? 'live' : 'video', sort_order: lessons.length + 1, is_free: false }) }} data-testid={ctype === 'live' ? 'in-add-session' : 'in-add-lesson'}>
+                <Plus className="w-4 h-4 mr-1.5" /> {ctype === 'live' ? t('cty.addSession') : t('in.addLesson')}
               </Button>
             </div>
             {/* v2.54 — W-2: diálogo de importação de sílaba (esboço antes de criar) */}
@@ -1492,7 +1608,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       )}
       {!isNew && !savedId && <Loading />}
 
-      {/* v2.25: dialog de aula partilhado */}
+      {/* v2.25: dialog de aula partilhado — v2.169: sabe o TIPO do curso */}
       <LessonDialogShared
         state={lessonDialog}
         setState={setLessonDialog}
@@ -1503,7 +1619,39 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         opensFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).opens_at}
         onSave={saveLesson}
         t={t}
+        courseType={ctype}
       />
+
+      {/* v2.169 (EM): agenda recorrente — gera sessões «ao vivo» em dias da semana
+          escolhidos, à mesma hora (a lista de aulas mostra cada uma com a data) */}
+      <Dialog open={agendaOpen} onOpenChange={setAgendaOpen}>
+        <DialogContent className="max-w-md" data-testid="in-agenda">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-violet-600" /> {t('cty.agendaTitle')}</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground">{t('cty.agendaHint')}</p>
+          <div className="space-y-3">
+            <div><Label>{t('cty.agendaStart')}</Label>
+              <Input type="date" dir="ltr" value={agenda?.start || ''} onChange={(e) => setAgenda((a) => ({ start: e.target.value, time: a?.time || '18:00', duration: a?.duration || 60, count: a?.count || 8, days: a?.days || [1, 3] }))} className="mt-1.5" /></div>
+            <div className="grid grid-cols-3 gap-2">
+              <div><Label>{t('cty.agendaTime')}</Label><Input type="time" dir="ltr" value={agenda?.time || '18:00'} onChange={(e) => setAgenda((a) => (a ? { ...a, time: e.target.value || '18:00' } : a))} className="mt-1.5" /></div>
+              <div><Label>{t('co.duration')}</Label><Input type="number" min={15} max={480} value={agenda?.duration ?? 60} onChange={(e) => setAgenda((a) => (a ? { ...a, duration: Math.max(15, Math.min(480, Number(e.target.value) || 60)) } : a))} className="mt-1.5" /></div>
+              <div><Label>{t('cty.agendaCount')}</Label><Input type="number" min={1} max={60} value={agenda?.count ?? 8} onChange={(e) => setAgenda((a) => (a ? { ...a, count: Math.max(1, Math.min(60, Number(e.target.value) || 8)) } : a))} className="mt-1.5" /></div>
+            </div>
+            <div><Label>{t('cty.agendaDays')}</Label>
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {[0, 1, 2, 3, 4, 5, 6].map((dw) => (
+                  <button type="button" key={dw} data-testid={`in-agenda-dow-${dw}`}
+                    onClick={() => setAgenda((a) => (a ? { ...a, days: a.days.includes(dw) ? a.days.filter((x) => x !== dw) : [...a.days, dw] } : a))}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${agenda?.days?.includes(dw) ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary/60'}`}>
+                    {t(`cty.dow${dw}`)}
+                  </button>
+                ))}
+              </div></div>
+            <Button className="w-full" onClick={generateAgenda} disabled={syllBusy || !agenda?.start} data-testid="in-agenda-generate">
+              <CalendarClock className="w-4 h-4 mr-2" /> {t('cty.agendaGenerate')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* dialog quiz */}
       <QuizBuilder state={quizDialog} setState={setQuizDialog} onSave={saveQuiz} t={t} />
@@ -2698,8 +2846,13 @@ export function InstructorLessons() {
 
   const saveLesson = async () => {
     if (!lessonDialog || !lessonDialog.title || !courseId) return
+    // v2.169 (EM): sessão ao vivo SEM data é recusada (agendamento é a essência)
+    const curCourse = (courses || []).find((c) => c.id === courseId)
+    if (courseTypeOf(curCourse) === 'live' && !dtFromInput(lessonDialog.scheduled_input, lessonDialog.scheduled_at)) {
+      toast.error(t('cty.needDate')); return
+    }
     try {
-      await persistLesson(courseId, lessonDialog, subsList, lessons.length)
+      await persistLesson(courseId, lessonDialog, subsList, lessons.length, courseTypeOf(curCourse))
       toast.success(t('c.saved'))
       setLessonDialog(null)
       loadAll()
@@ -2725,7 +2878,12 @@ export function InstructorLessons() {
 
   const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'assignment' ? <ClipboardList className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
 
-  const openNew = () => { setSubsList([]); setLessonDialog({ lesson_type: 'video', sort_order: lessons.length + 1, is_free: false }) }
+  const openNew = () => {
+    setSubsList([])
+    // v2.169 (EM): em curso «live» a nova aula já nasce «ao vivo» (sessão agendada)
+    const curCourse = (courses || []).find((c) => c.id === courseId)
+    setLessonDialog({ lesson_type: courseTypeOf(curCourse) === 'live' ? 'live' : 'video', sort_order: lessons.length + 1, is_free: false })
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-lessons">
@@ -2737,7 +2895,7 @@ export function InstructorLessons() {
         <div className="flex flex-wrap items-center gap-2">
           <Select value={courseId} onValueChange={setCourseId}>
             <SelectTrigger className="w-full sm:w-64" data-testid="lessons-course-select"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
-            <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+            <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{courseTypeOf(c) === 'live' ? `${c.title} · ${t('cty.liveBadge')}` : c.title}</SelectItem>)}</SelectContent>
           </Select>
           <Button size="sm" disabled={!courseId} onClick={openNew} data-testid="lessons-add">
             <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
@@ -2790,7 +2948,8 @@ export function InstructorLessons() {
 
       <LessonDialogShared state={lessonDialog} setState={setLessonDialog} quizzes={quizzes} subsList={subsList} setSubsList={setSubsList}
         dueFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).due_date}
-        opensFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).opens_at} onSave={saveLesson} t={t} />
+        opensFallback={(asgRows.find((a) => a.lesson_id === lessonDialog?.id) || {}).opens_at} onSave={saveLesson} t={t}
+        courseType={courseTypeOf((courses || []).find((c) => c.id === courseId))} />
     </div>
   )
 }
@@ -3037,6 +3196,14 @@ export function InstructorLive() {
   const upcoming = (rows || []).filter((r) => r.scheduled_at && new Date(r.scheduled_at).getTime() + Math.max(15, r.duration) * 60000 >= now)
   const past = (rows || []).filter((r) => !r.scheduled_at || new Date(r.scheduled_at).getTime() + Math.max(15, r.duration) * 60000 < now)
 
+  // v2.169 (EM): NOVAS sessões só em cursos do TIPO «live» — cursos padrão têm
+  // aulas fixas e não aceitam aulas ao vivo (o servidor também recusa). Sessões
+  // antigas (de antes da separação) continuam na lista e editáveis.
+  const liveCourses = (courses || []).filter((c) => courseTypeOf(c) === 'live')
+  const pickerCourses = (dlg?.id && dlg.course_id && !liveCourses.some((c) => c.id === dlg.course_id))
+    ? [...liveCourses, ...((courses || []).filter((c) => c.id === dlg.course_id))]
+    : liveCourses
+
   const save = async () => {
     if (!dlg || !dlg.title.trim() || !dlg.course_id) { toast.error(t('ls.needTitleCourse')); return }
     setBusy(true)
@@ -3167,10 +3334,13 @@ export function InstructorLive() {
           {dlg && (
             <div className="space-y-4">
               <div><Label>{t('ls.course')} *</Label>
-                <Select value={dlg.course_id} onValueChange={(v) => setDlg({ ...dlg, course_id: v })}>
+                <Select value={dlg.course_id} onValueChange={(v) => setDlg({ ...dlg, course_id: v })} disabled={!dlg.id && pickerCourses.length === 0}>
                   <SelectTrigger className="mt-1.5" data-testid="live-course"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
-                  <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
-                </Select></div>
+                  {/* v2.169 (EM): só cursos «live» aceitam novas sessões ao vivo */}
+                  <SelectContent>{pickerCourses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                </Select>
+                {!dlg.id && pickerCourses.length === 0 && <p className="text-xs text-amber-600 mt-1.5">{t('cty.liveNeedCourse')}</p>}
+              </div>
               <div><Label>{t('in.lessonTitle')} *</Label>
                 <Input value={dlg.title} onChange={(e) => setDlg({ ...dlg, title: e.target.value })} className="mt-1.5" data-testid="live-title" /></div>
               <div><Label>{t('live.scheduledAt')}</Label>

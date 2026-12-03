@@ -26,6 +26,8 @@ import { toast } from 'sonner'
 // next/dist/compiled/buffer para o [app-client]).
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
+// v2.169 (EM): tipos de curso — a sequência/progresso muda em cursos «live»
+import { courseTypeOf, progressLessons } from '@/lib/live-course'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
 import { apiUrl, authHeaders, isAndroidApp, siteOrigin } from '@/lib/app-shell'
 // v2.91: PDFs offline (IndexedDB) — completa a leitura offline (v2.72 texto)
@@ -772,8 +774,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       // /api/data nega updates de enrollments a não-admins — era a origem do
       // erro "Sem permissão" que aparecia ao marcar como concluída). Aqui só
       // calculamos a percentagem LOCAL para os avisos de conclusão/certificado.
-      // v2.161 (DV): aulas ao vivo FORA do progresso — conta só a sequência
-      const seq = data.lessons.filter((l) => l.lesson_type !== 'live')
+      // v2.161 (DV): aulas ao vivo FORA do progresso em cursos padrão.
+      // v2.169 (EM): em cursos do TIPO «live» TODAS as aulas são sessões
+      // agendadas e contam para o progresso/certificado (regra do produto).
+      const seq = progressLessons(data.course, data.lessons)
       const done = new Set([...data.completed, lesson.id])
       const doneSeq = seq.filter((l) => done.has(l.id)).length
       const pct = Math.round((doneSeq / Math.max(1, seq.length)) * 100)
@@ -798,8 +802,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       // v2.47 (lote R): auto-avanço — após concluir a aula, salta directamente para
       // a seguinte (se existir e estiver desbloqueada). Antes o estudante ficava na
       // aula concluída e tinha de procurar o botão "Próxima" — parecia que "nada mudou".
-      // v2.161 (DV): o avanço segue a sequência SEM lives
-      const seq2 = r.data.lessons.filter((l) => l.lesson_type !== 'live')
+      // v2.161 (DV): o avanço segue a sequência SEM lives (cursos padrão)
+      // v2.169 (EM): em cursos «live» a sequência é a própria agenda (por data)
+      const seq2 = progressLessons(r.data.course, r.data.lessons)
       const i2 = seq2.findIndex((l) => l.id === lesson.id)
       const nxt = i2 >= 0 ? seq2[i2 + 1] : undefined
       if (nxt) {
@@ -871,19 +876,24 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   if (!lesson) return <Empty icon={BookOpen} title={t('c.noData')} />
 
   const doneSet = new Set(data.completed)
-  // v2.161 (DV): AULAS AO VIVO FORA DA LISTA E DA SEQUÊNCIA — o currículo,
-  // a progressão, o drip e os portões de testes contam só aulas normais; as
-  // lives vivem na página própria (student/live) e no atalho abaixo, e ainda
-  // abrem directamente quando navegadas de lá (o painel abaixo renderiza)
-  const seqLessons = data.lessons.filter((l) => l.lesson_type !== 'live')
-  const liveCount = data.lessons.length - seqLessons.length
+  // v2.161 (DV): em cursos PADRÃO as aulas ao vivo ficam FORA da lista e da
+  // sequência — o currículo, a progressão, o drip e os portões de testes contam
+  // só aulas normais; as lives vivem na página própria (student/live).
+  // v2.169 (EM): em cursos do TIPO «live» a sequência É a agenda — todas as
+  // aulas são sessões agendadas, ordenadas pela data (cada uma abre pelo seu
+  // horário; sem travas sequenciais nem drip, que não fazem sentido aqui).
+  const isLiveCourse = courseTypeOf(data.course) === 'live'
+  const seqLessons = progressLessons(data.course, data.lessons)
+  const liveCount = isLiveCourse ? 0 : data.lessons.length - seqLessons.length
   const idx = seqLessons.findIndex((l) => l.id === currentId)
   const isDone = doneSet.has(lesson.id)
 
   // v2.25: progressão sequencial — uma aula só fica acessível quando todas as
-  // anteriores estão concluídas (o servidor também valida no lesson_progress)
+  // anteriores estão concluídas (o servidor também valida no lesson_progress).
+  // v2.169 (EM): em cursos «live» NÃO há travas sequenciais — as sessões são
+  // portadas pelo próprio horário (agendada/a decorrer/terminada).
   const locked = new Set<string>()
-  {
+  if (!isLiveCourse) {
     let blocked = false
     for (const l of seqLessons) {
       if (blocked) locked.add(l.id)
@@ -897,7 +907,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   // O servidor também recusa concluir uma aula ainda fechada; aqui o ecrã
   // bloqueia a lista, o player e o botão «marcar concluída» com a data de abertura.
   const dripAt = new Map<string, number>()
-  {
+  if (!isLiveCourse) {
     const dripDays = Number(data.course.drip_days || 0)
     const enAt = data.enrollment?.created_at ? new Date(data.enrollment.created_at).getTime() : NaN
     if (dripDays > 0 && Number.isFinite(enAt)) {
@@ -1002,7 +1012,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('student/dashboard')}>
             <ArrowLeft className="w-4 h-4" /> {t('n.myCourses')}
           </button>
-          <h1 className="text-xl font-bold mt-1">{data.course.title}</h1>
+          <h1 className="text-xl font-bold mt-1 flex items-center gap-2 flex-wrap">
+            {data.course.title}
+            {/* v2.169 (EM): o tipo fica à vista no classroom */}
+            {isLiveCourse && <Badge className="bg-violet-600 text-white text-[10px] gap-1"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
+          </h1>
+          {isLiveCourse && <p className="text-[11px] text-muted-foreground mt-1">{t('cty.learnNote')}</p>}
           <div className="flex items-center gap-2 mt-1 w-64">
             <Progress value={Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)} className="flex-1 h-2" />
             <span className="text-xs font-semibold">{Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)}%</span>

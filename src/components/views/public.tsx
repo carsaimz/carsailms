@@ -7,12 +7,14 @@ import {
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, EyeOff, ArrowBigUpDash, Share2, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
-  Code2, Palette, Briefcase, Monitor, Terminal, UserRound,
+  Code2, Palette, Briefcase, Monitor, Terminal, UserRound, Radio, Video, CalendarClock,
 } from 'lucide-react'
 // v2.163 (EF): fundo «fluido» premium do herói (100% CSS — substitui o three.js)
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
 import { Reveal } from '@/components/lms/reveal'
 import { maintenanceActive } from '@/lib/maintenance'
+// v2.169 (EM): tipos de curso — filtro de formato + detalhe distingue «ao vivo»
+import { courseTypeOf } from '@/lib/live-course'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { BrandMark } from '@/components/layout/header-footer'
@@ -31,7 +33,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp, navigateToArea } from '@/store/app'
-import { api, fmtMoney, fmtDate, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
+import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, toUsd, fmtUsd, youtubeEmbed } from '@/lib/client'
 import type { ProfileLite } from '@/lib/client'
 import { B64Image, CourseCard, CourseThumb, RichContent, Loading, Empty, UserAvatar, ProfileLink, TagChip, VerifiedBadge, fmtMin, hardenRichHtml, type AvatarFrame } from '@/components/lms/shared'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -526,6 +528,8 @@ export function CoursesPage() {
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('all')
   const [sort, setSort] = useState('newest')
+  // v2.169 (EM): filtro de FORMATO — todos / padrão (no ritmo) / ao vivo (agendado)
+  const [ctype, setCtype] = useState('all')
   const [visible, setVisible] = useState(1) // v2.10: paginação incremental (nº de "páginas" de 9)
 
   useEffect(() => {
@@ -533,13 +537,14 @@ export function CoursesPage() {
     api.data<Category[]>({ op: 'select', table: 'categories' }).then((r) => setCats((r.data as Category[]) || [])).catch(() => {})
     // v2.157 (CV): restaura os filtros guardados
     try {
-      const saved = JSON.parse(localStorage.getItem(COURSE_FS_KEY) || '{}') as { q?: string; level?: string; sort?: string }
+      const saved = JSON.parse(localStorage.getItem(COURSE_FS_KEY) || '{}') as { q?: string; level?: string; sort?: string; ctype?: string }
       if (saved.q) setQ(saved.q)
       if (saved.level && ['all', 'beginner', 'intermediate', 'advanced'].includes(saved.level)) setLevel(saved.level)
       if (saved.sort && ['newest', 'popular', 'rating'].includes(saved.sort)) setSort(saved.sort)
+      if (saved.ctype && ['all', 'standard', 'live'].includes(saved.ctype)) setCtype(saved.ctype)
     } catch { /* ignore */ }
   }, [])
-  const updF = (patch: { q?: string; level?: string; sort?: string }) => {
+  const updF = (patch: { q?: string; level?: string; sort?: string; ctype?: string }) => {
     try {
       const cur = JSON.parse(localStorage.getItem(COURSE_FS_KEY) || '{}') as Record<string, string>
       localStorage.setItem(COURSE_FS_KEY, JSON.stringify({ ...cur, ...patch }))
@@ -566,6 +571,7 @@ export function CoursesPage() {
   const filtered = (courses || [])
     .filter((c) => (activeCat === 'all' ? true : c.category_id === activeCat))
     .filter((c) => (level === 'all' ? true : c.level === level))
+    .filter((c) => (ctype === 'all' ? true : courseTypeOf(c) === ctype))
     .filter((c) => (q ? c.title.toLowerCase().includes(q.toLowerCase()) || (c.short_description || '').toLowerCase().includes(q.toLowerCase()) : true))
     .sort((a, b) =>
       sort === 'popular' ? (b.total_students || 0) - (a.total_students || 0)
@@ -611,6 +617,15 @@ export function CoursesPage() {
             <SelectItem value="advanced">{t('lv.advanced')}</SelectItem>
           </SelectContent>
         </Select>
+        {/* v2.169 (EM): FORMATO — padrão (aulas fixas, no seu ritmo) vs. ao vivo (sessões agendadas) */}
+        <Select value={ctype} onValueChange={(v) => { setCtype(v); updF({ ctype: v }); setVisible(1) }} data-testid="course-type-filter">
+          <SelectTrigger><SelectValue placeholder={t('cty.filterType')} /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('c.all')}</SelectItem>
+            <SelectItem value="standard">{t('cty.standard')}</SelectItem>
+            <SelectItem value="live">{t('cty.live')}</SelectItem>
+          </SelectContent>
+        </Select>
         <Select value={sort} onValueChange={(v) => { setSort(v); updF({ sort: v }); setVisible(1) }}>
           <SelectTrigger><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
           <SelectContent>
@@ -622,7 +637,7 @@ export function CoursesPage() {
       </div>
 
       {/* v2.157 (CV): limpar filtros restaurados — aparece só quando algo está activo */}
-      {(q || level !== 'all' || sort !== 'newest' || activeCat !== 'all') && (
+      {(q || level !== 'all' || sort !== 'newest' || activeCat !== 'all' || ctype !== 'all') && (
         <div className="mt-3">
           <Button
             variant="ghost"
@@ -632,6 +647,7 @@ export function CoursesPage() {
               setQ(''); updF({ q: '' })
               setLevel('all'); updF({ level: 'all' })
               setSort('newest'); updF({ sort: 'newest' })
+              setCtype('all'); updF({ ctype: 'all' })
               setVisible(1)
               if (activeCat !== 'all') pickCat('all')
             }}
@@ -806,7 +822,16 @@ export function CourseDetailPage({ id }: { id: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
-  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+  const lessonIcon = (l: Lesson) => l.lesson_type === 'video' ? <PlayCircle className="w-4 h-4" /> : l.lesson_type === 'pdf' ? <FileText className="w-4 h-4" /> : l.lesson_type === 'quiz' ? <HelpCircle className="w-4 h-4" /> : l.lesson_type === 'live' ? <Video className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />
+
+  // v2.169 (EM): tipo do curso + próxima sessão (cursos «live» mostram a agenda)
+  const isLiveDetail = courseTypeOf(course) === 'live'
+  const detailLessons = isLiveDetail
+    ? [...(course.lessons || [])].sort((a, b) => (a.scheduled_at ? new Date(a.scheduled_at).getTime() : Infinity) - (b.scheduled_at ? new Date(b.scheduled_at).getTime() : Infinity))
+    : (course.lessons || [])
+  const nextSession = isLiveDetail
+    ? [...detailLessons].map((l) => (l.scheduled_at ? new Date(l.scheduled_at).getTime() : Infinity)).find((t) => Number.isFinite(t) && t > Date.now())
+    : undefined
 
   // v2.40: prévia ÚNICA — a aula marcada is_preview no editor, ou (sem marca)
   // a PRIMEIRA aula do curso. Aulas gratuitas deixaram de ser prévias automáticas.
@@ -854,13 +879,25 @@ export function CourseDetailPage({ id }: { id: string }) {
               </button>
             </div>
             <p className="text-muted-foreground mt-2">{course.short_description}</p>
+            {/* v2.169 (EM): a separação EXPLICADA no detalhe — curso «ao vivo» tem
+                aulas agendadas (datas/horas marcadas); padrão avança no seu ritmo */}
+            {isLiveDetail && (
+              <div className="mt-3 rounded-xl border border-violet-500/40 bg-violet-500/5 px-4 py-3 space-y-1.5" data-testid="course-live-banner">
+                <p className="text-sm font-semibold text-violet-700 dark:text-violet-400 flex items-center gap-2"><Radio className="w-4 h-4 shrink-0" /> {t('cty.liveBadge')} — {t('cty.detailBanner')}</p>
+                {nextSession
+                  ? <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.nextSession')}: <span className="font-medium text-foreground">{fmtDateTime(new Date(nextSession).toISOString())}</span></p>
+                  : <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.noSessions')}</p>}
+              </div>
+            )}
           </div>
 
           <Card className="py-0">
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
+              {/* v2.169 (EM): em cursos «live» o currículo É a agenda — ordenado por
+                  data e cada linha mostra a data/hora da sessão */}
               <div className="space-y-1.5" data-testid="course-curriculum">
-                {(course.lessons || []).map((l, i) => {
+                {detailLessons.map((l, i) => {
                   // v2.40: prévia ÚNICA — a escolhida (is_preview) ou a primeira aula;
                   // visitantes e convidados podem assistir à prévia antes de se inscrever
                   const canPreview = !course.enrolled && !isOwner && previewLesson?.id === l.id
@@ -877,6 +914,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                           ? <Badge variant="outline" className="text-[10px] shrink-0">{t('co.free')}</Badge>
                           : (course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
                       {l.duration && <span className="text-xs text-muted-foreground shrink-0">{l.duration} min</span>}
+                      {isLiveDetail && l.scheduled_at && <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0 flex items-center gap-1"><CalendarClock className="w-3 h-3" />{fmtDateTime(l.scheduled_at)}</span>}
                     </div>
                   )
                 })}

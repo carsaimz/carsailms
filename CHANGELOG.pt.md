@@ -9,6 +9,28 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.169.0] — 2026-12-04
+
+*Lote EM: os cursos dividem-se em dois tipos CLAROS — padrão (aulas fixas, sem ao vivo) e ao vivo (só sessões agendadas) com gerador de agenda recorrente; temas sazonais secretos vestem o site nas datas globais (Natal 1–31 de dezembro com neve e gorro no logo, Ano Novo, Ramadan, Eid al-Fitr e Eid al-Adha); a separação é garantida no servidor, explicada em todo o lado onde os cursos aparecem, e a coluna nova auto-repara-se na primeira escrita*
+
+### Adições
+
+- **cursos: dois TIPOS de curso com regras claras.** `courses.course_type` separa os formatos que o produto pediu: **padrão** (omissão — todos os cursos existentes incluídos) tem aulas FIXAS (vídeo, texto, PDF, quiz, trabalho) e o estudante avança ao seu ritmo — aulas ao vivo são recusadas; o novo tipo **ao vivo** tem SÓ aulas agendadas: cada aula é uma sessão com data e hora marcadas, o currículo É a agenda (ordenado por data), o progresso conta as sessões participadas (sem travas sequenciais, sem drip) e a conclusão do curso funciona como antes. A escolha FIXA quando o curso já tem aulas (os formatos são incompatíveis nas aulas) e o editor explica as duas opções à vista.
+- **cursos: gerador de agenda recorrente.** Os editores de cursos ao vivo ganham «Agenda recorrente»: dias da semana, uma hora, duração, número de sessões — a plataforma gera as aulas «Sessão N» com as datas certas (até 60), pelo que «seg/qua às 18:00, 8 sessões» é um clique. A página Ao vivo do formador e a página Aulas abrem sessões nativamente para cursos ao vivo (novas sessões são recusadas em cursos padrão — o seletor só oferece os live).
+- **cursos: o tipo é visível e explicado EM TODO O LADO onde os cursos aparecem.** Selo violeta «Ao vivo» nos cartões de curso (catálogo, destaques da home, os meus cursos, lista do formador, gestão do admin), faixa ao vivo no detalhe do curso com a data da PRÓXIMA SESSÃO (ou «sem sessões agendadas»), o currículo mostra a data/hora de cada sessão a violeta, o cabeçalho do classroom nomeia o tipo com uma linha de explicação, o catálogo ganha o filtro Formato (todos / padrão / ao vivo, persistido com os outros filtros), a lista de cursos do formador e o seletor da página Aulas marcam os cursos live, e o diálogo de edição do admin ganha o seletor de tipo (transições validadas no servidor).
+- **ui: temas sazonais secretos.** O site veste-se sozinho nas datas globais, sem interruptor à vista: **Natal, 1–31 de dezembro** (neve discreta a cair + gorro de Natal no logo — o extra que o produto pediu), **Ano Novo, 1 de janeiro** (confetti), **Ramadan** (estrelas douradas a cintilar, crescente, lanternas a flutuar), **Eid al-Fitr** (Shawwal 1–3) e **Eid al-Adha** (Dhu al-Hijjah 10–12) com faíscas douradas e crescente. 100% CSS/SVG (zero dependências, zero imagens), pointer-events-none, nunca anunciado, respeita `prefers-reduced-motion`, reavaliado a cada 30 minutos; o calendário islâmico segue Umm al-Qura via Intl com tabela de recurso 2026–2030 (±1 dia). O admin desliga tudo em Definições → «Temas sazonais» (ligado por omissão).
+
+### Alterado
+
+- **api/backend: a coluna do tipo de curso auto-repara-se.** A primeira escrita de curso que leva `course_type` cria a coluna na hora pelas vias do próprio editor SQL (pg directo → Management API), pelo que a separação funciona logo no primeiro deploy sem esperar pelo «Reparar schema»; o `supabase/schema.sql` traz a coluna + CHECK para instalações novas e a migração é idempotente.
+
+### Correções
+
+- **cursos: os cursos ao vivo ficam isentos das travas de sequência.** O servidor recusava concluir uma aula cujas anteriores (por sort_order) não estavam concluídas e aplicava janelas de drip por posição — ambos os portões agora ignoram cursos do tipo live (as sessões são portadas pelo próprio horário; o estudante marca as que participou, por qualquer ordem), e o recálculo do progresso da inscrição conta TODAS as aulas de um curso live — a regra da v2.161 que excluía `lesson_type = live` deixaria os 100% inatingíveis lá.
+
+### Qualidade
+
+- tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente); auditoria i18n 0 em falta (42 chaves novas ×8 — `cty.*` dos tipos de curso + `set.seasonal*`; o prefixo `ct.*` ficou com o formulário de contacto); deep-links 23/23; mail-basic 1289/1289; cert-pdf + idcard-pdf 112/112 + invoice-pdf verde; build de produção OK.
 ## [v2.168.0] — 2026-11-29
 
 *Lote EL: os números públicos dizem a verdade — a página inicial lê as MESMAS estatísticas reais da base de dados que a página Sobre (o «100%» fixo passa à contagem real de certificados emitidos), «certificado reconhecido» passa a «certificado verificável» alinhado com os Termos, as promessas «milhares de estudantes» saem dos textos públicos e os regex que o push anterior mutilou são restaurados*

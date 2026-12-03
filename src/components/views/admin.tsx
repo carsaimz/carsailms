@@ -40,6 +40,8 @@ import { askConfirm } from '@/components/lms/confirm'
 import { MOTIF_ICON } from '@/components/lms/cert-signatures'
 import { CERT_MOTIFS } from '@/lib/cert-motifs'
 import { PROVIDER_KINDS, providerKindInfo } from '@/lib/ai-catalog' // v2.166 (EJ): catálogo de provedores do chatbot
+// v2.169 (EM): tipos de curso — chip + seletor na edição
+import { courseTypeOf } from '@/lib/live-course'
 // v2.143 (AW/AX): desenhos de certificado + modelos de crachá (listas sem dependências)
 import { CERT_DESIGNS, certDesignOf, type CertDesign } from '@/lib/cert-designs'
 import { IDCARD_DESIGNS, idcardDesignOf, type IdcardDesign } from '@/lib/idcard-designs'
@@ -847,6 +849,8 @@ export function CoursesAdmin() {
         show_grades_on_verify: !!edit.show_grades_on_verify,
         // v2.116.3: motivo do certificado ESCOLHIDO ('' = automático)
         certificate_motif: edit.certificate_motif || '',
+        // v2.169 (EM): tipo do curso — o servidor valida a troca
+        course_type: courseTypeOf(edit),
         // v2.140 (AO): drip content — dias entre aulas (0 = desligado)
         drip_days: Math.max(0, Math.min(365, Number(edit.drip_days) || 0)),
         short_description: edit.short_description || '', description: edit.description || '',
@@ -877,7 +881,11 @@ export function CoursesAdmin() {
         {courses.map((c) => (
           <Card key={c.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
             <div className="flex-1 min-w-52">
-              <p className="font-semibold">{c.title}</p>
+              <p className="font-semibold flex items-center gap-2 flex-wrap">
+                {c.title}
+                {/* v2.169 (EM): o tipo à vista na gestão de cursos */}
+                {courseTypeOf(c) === 'live' && <Badge className="bg-violet-600 text-white text-[10px] gap-1"><CalendarClock className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
+              </p>
               <p className="text-xs text-muted-foreground">{c.instructor_name} · {c.category_name || '—'} · {c.total_lessons || 0} {t('co.lessonsCount')} · {c.total_students || 0} {t('co.students')}</p>
             </div>
             <span className="font-bold text-primary text-sm">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
@@ -921,6 +929,19 @@ export function CoursesAdmin() {
                     <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                     <SelectContent>{instructors.map((i) => <SelectItem key={i.id} value={i.id}>{i.full_name}</SelectItem>)}</SelectContent>
                   </Select></div>
+              </div>
+              {/* v2.169 (EM): TIPO DE CURSO — a troca é validada no servidor
+                  (exige zero aulas incompatíveis); o aviso explica a regra */}
+              <div data-testid="course-edit-type">
+                <Label>{t('cty.title')}</Label>
+                <Select value={courseTypeOf(edit)} onValueChange={(v) => setEdit({ ...edit, course_type: v as 'standard' | 'live' })}>
+                  <SelectTrigger className="mt-1.5 max-w-md" data-testid="course-edit-type-select"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="standard">{t('cty.standard')}</SelectItem>
+                    <SelectItem value="live">{t('cty.live')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1.5">{t('cty.adminHint')}</p>
               </div>
               {/* v2.116.3 (roadmap): ESCOLHA MANUAL do motivo do certificado — o mesmo
                   mapeamento do PDF (certMotifFor); '' mantém a escolha automática */}
@@ -3297,6 +3318,20 @@ export function SettingsAdmin() {
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed" data-testid="inactivity-weekly">{t('set.inactWeekly')}</p>
             <p className="text-[11px] text-muted-foreground">{t('set.inactRun')}</p>
+          </CardContent></Card>
+
+          {/* v2.169 (EM): TEMAS SAZONAIS SECRETOS — Natal (1–31 dez), Ano Novo (1 jan),
+              Ramadan, Eid al-Fitr e Eid al-Adha (calendário islâmico) — aplicam-se
+              sozinhos nas datas certas, com neve/lanternas/estrelas discretas */}
+          <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="seasonal-settings">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500 shrink-0" /> {t('set.seasonal')}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">{t('set.seasonalDesc')}</p>
+              </div>
+              <Switch checked={form.seasonal_themes !== false} onCheckedChange={(v) => upd('seasonal_themes', v)} data-testid="seasonal-enabled" />
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">{t('set.seasonalHint')}</p>
           </CardContent></Card>
         </TabsContent>
 

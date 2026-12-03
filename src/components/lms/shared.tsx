@@ -1,11 +1,13 @@
 // Carsai LMS — Componentes partilhados
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
-import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp } from 'lucide-react'
+import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp, Radio } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
+// v2.169 (EM): tipo de curso — cartão distingue «ao vivo» de «no seu ritmo»
+import { courseTypeOf } from '@/lib/live-course'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
@@ -152,6 +154,13 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
           {hasDiscount && <Badge className="bg-rose-600 text-white">-{Math.round((1 - course.discount_price! / course.price) * 100)}%</Badge>}
           {course.is_featured && <Badge className="bg-amber-500 text-white">★</Badge>}
         </div>
+        {/* v2.169 (EM): o TIPO sempre visível no cartão — curso «ao vivo» tem
+            aulas agendadas (datas marcadas); sem badge = padrão, no seu ritmo */}
+        {courseTypeOf(course) === 'live' && (
+          <Badge className="absolute top-3 right-3 bg-violet-600 text-white gap-1" data-testid="course-card-live">
+            <Radio className="w-3 h-3" /> {t('cty.liveBadge')}
+          </Badge>
+        )}
       </div>
       <CardContent className="p-4">
         <div className="flex items-center flex-wrap gap-2 text-xs text-muted-foreground mb-2 min-w-0">

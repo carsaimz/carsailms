@@ -74,6 +74,12 @@ export interface Course {
   // v2.140 (AO): drip content — intervalo em DIAS entre aulas (0 = desligado):
   // a aula de índice N abre N × drip_days dias depois da inscrição
   drip_days?: number | null
+  // v2.169 (EM): TIPO DE CURSO — separação clara entre os dois formatos:
+  //   • 'standard' (omissão/legado): aulas fixas (vídeo/texto/pdf/quiz/trabalho),
+  //     o estudante avança no seu ritmo — aulas «ao vivo» são RECUSADAS;
+  //   • 'live': TODAS as aulas são sessões agendadas (lesson_type 'live' com
+  //     scheduled_at) — datas/horas marcadas, progresso conta as sessões.
+  course_type?: 'standard' | 'live' | null
   status: CourseStatus
   created_at: string
   // agregados (join calculado)

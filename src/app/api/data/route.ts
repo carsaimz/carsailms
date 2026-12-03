@@ -11,6 +11,8 @@ import { ensureInvoiceForPayment, ensureInvoiceForDonation, ensureVipForPayment,
 import { withdrawableBalanceFor, minWithdrawalAmount, payoutKindLabel, round2 } from '@/lib/withdrawals'
 // v2.90: moderação IA de dúvidas (Q&A) — sinaliza sensível antes de o formador ver
 import { moderateQaInsert } from '@/lib/ai-moderate'
+// v2.169 (EM): auto-reparação da coluna courses.course_type (1.ª escrita cria-a)
+import { healCourseTypeColumn } from '@/lib/sql-heal'
 import type { Profile } from '@/lib/types'
 import { FORUM_CATEGORIES } from '@/lib/types'
 
@@ -44,7 +46,9 @@ const ALLOWED: Record<string, string[]> = {
   categories: ['id', 'name', 'slug', 'description', 'icon', 'status'],
   // v2.116.3 (roadmap): certificate_motif — motivo do certificado ESCOLHIDO pelo
   // admin/formador ('' = automático por categoria+título; ids válidos em CERT_MOTIFS)
-  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify', 'certificate_motif', 'drip_days'],
+  // v2.169 (EM): course_type — 'standard' (aulas fixas, sem live) | 'live' (só
+  // aulas agendadas); ver live-course.ts
+  courses: ['id', 'instructor_id', 'category_id', 'title', 'slug', 'description', 'short_description', 'thumbnail_base64', 'price', 'discount_price', 'currency', 'level', 'language', 'duration', 'is_featured', 'is_free', 'status', 'show_grades_on_verify', 'certificate_motif', 'drip_days', 'course_type'],
   // v2.56 (Y-1): module_name (módulos nas aulas) + is_preview (correcção: a
   // flag da prévia única ficava de fora da lista e era descartada no save)
   lessons: ['id', 'course_id', 'title', 'description', 'lesson_type', 'content', 'video_url', 'pdf_base64', 'quiz_id', 'duration', 'is_free', 'is_preview', 'sort_order', 'status', 'subtitles', 'scheduled_at', 'live_url', 'module_name'],
@@ -314,6 +318,13 @@ async function tolerantWrite(
     last = res
     const m = COL_MISSING_RE.exec(res.error.message) || COL_MISSING_PG_RE.exec(res.error.message)
     if (!m || !pay || !(m[1] in pay)) return res
+    // v2.169 (EM): a coluna courses.course_type AUTO-CRIA-SE na 1.ª escrita que a
+    // usa (pg directo/Management API — mesmas vias do editor SQL). Assim a
+    // separação padrão/ao vivo funciona logo no deploy, sem esperar pelo
+    // «Reparar schema»; se a criação falhar, segue a degradação suave de sempre.
+    if (label === 'courses' && m[1] === 'course_type') {
+      if (await healCourseTypeColumn()) continue // coluna criada — repete COM ela
+    }
     console.warn(`[data] ${label}: coluna "${m[1]}" não existe na BD — gravando sem ela (aplica «Reparar schema» para a criar)`)
     const rest: Record<string, unknown> = { ...pay }
     delete rest[m[1]]
@@ -374,16 +385,22 @@ export async function POST(req: NextRequest) {
 async function recalcEnrollmentProgress(client: ReturnType<typeof db>, userId: string, courseId: string) {
   try {
     if (!userId || !courseId) return
-    const [ls, prog, enr] = await Promise.all([
+    const [ls, prog, enr, crs] = await Promise.all([
       // v2.161 (DV): aulas ao vivo FORA do total — a agenda ao vivo é acessada
       // de forma independente (página própria) e já não conta para o progresso,
-      // os 100% nem a regra do certificado; sem isto o 100% ficava inatingível
+      // os 100% nem a regra do certificado; sem isto o 100% ficava inatingível.
+      // v2.169 (EM): EXCEPTO em cursos do tipo «live» — aí TODAS as aulas são
+      // sessões agendadas e contam para o progresso/certificado.
       client.from('lessons').select('id, lesson_type').eq('course_id', courseId),
       client.from('lesson_progress').select('lesson_id, is_completed').eq('user_id', userId).eq('course_id', courseId),
       client.from('enrollments').select('id').eq('student_id', userId).eq('course_id', courseId).maybeSingle(),
+      client.from('courses').select('course_type').eq('id', courseId).maybeSingle(),
     ])
-    const total = (((ls.data as unknown as { id: string; lesson_type?: string }[]) || []))
-      .filter((l) => String(l.lesson_type || '') !== 'live').length
+    const ctype = String((crs.data as unknown as { course_type?: string } | null)?.course_type || 'standard')
+    const lessonRows = (((ls.data as unknown as { id: string; lesson_type?: string }[]) || []))
+    const total = ctype === 'live'
+      ? lessonRows.length
+      : lessonRows.filter((l) => String(l.lesson_type || '') !== 'live').length
     const done = (((prog.data as unknown as { lesson_id: string; is_completed: boolean }[]) || []))
       .filter((p) => p.is_completed).length
     const pct = total ? Math.round((done / total) * 100) : 0
@@ -787,6 +804,8 @@ async function handleData(req: NextRequest) {
         if (!isStaff) return deny('Apenas instrutores e administradores')
         if (!isAdmin && payload) payload.instructor_id = uid
         if (isAdmin && payload && !payload.instructor_id) payload.instructor_id = uid
+        // v2.169 (EM): tipo de curso no CREATE — normaliza ('standard' é a omissão)
+        if (payload) payload.course_type = payload.course_type === 'live' ? 'live' : 'standard'
       } else if (body.op === 'update' || body.op === 'delete') {
         const id = filters.find((f) => f.col === 'id')?.val
         if (!isAdmin && !(await isCourseOwner(user, id))) return deny('Sem permissão sobre este curso')
@@ -797,6 +816,28 @@ async function handleData(req: NextRequest) {
             const { data: before } = await db().from('courses').select('status').eq('id', String(id)).maybeSingle()
             prevRow = (before as Record<string, unknown> | null) || null
           } catch { /* best-effort */ }
+        }
+        // v2.169 (EM): TROCA de tipo de curso — o servidor garante a separação
+        // clara: mudar para 'standard' exige ZERO aulas ao vivo; mudar para
+        // 'live' exige que não existam aulas não-agendadas. Vale para admin.
+        if (body.op === 'update' && payload && payload.course_type !== undefined) {
+          const ct = payload.course_type === 'live' ? 'live' : 'standard'
+          payload.course_type = ct
+          const cid = filters.find((f) => f.col === 'id')?.val
+          if (cid) {
+            try {
+              const { data: crow } = await db().from('courses').select('course_type').eq('id', String(cid)).maybeSingle()
+              const prevType = String((crow as Record<string, unknown> | null)?.course_type || 'standard')
+              if (prevType !== ct) {
+                const { data: lrows } = await db().from('lessons').select('lesson_type').eq('course_id', String(cid)).limit(1000)
+                const types = (((lrows || []) as unknown as { lesson_type?: string }[]).map((l) => String(l.lesson_type || 'video')))
+                if (ct === 'standard' && types.some((x) => x === 'live')) return deny('O curso tem aulas ao vivo — apague-as ou agende-as antes de mudar o tipo para padrão')
+                if (ct === 'live' && types.some((x) => x !== 'live')) return deny('O curso tem aulas não agendadas — só pode mudar para «ao vivo» sem aulas fixas')
+              }
+            } catch { /* best-effort — coluna ainda sem migração */ }
+          }
+        } else if (body.op === 'update' && payload) {
+          delete payload.course_type
         }
         if (!isAdmin && payload && 'status' in payload && payload.status === 'published') {
           // v2.133: editar curso JÁ publicado mantém-no publicado (não volta a
@@ -881,6 +922,29 @@ async function handleData(req: NextRequest) {
       // oferece cursos próprios; isto cobre a API directa)
       if (!isAdmin && payload?.course_id && String(payload.course_id) !== String(courseId ?? '')) {
         if (!(await isCourseOwner(user, payload.course_id))) return deny('Sem permissão sobre o curso de destino')
+      }
+      // v2.169 (EM): SEPARAÇÃO DOS TIPOS DE CURSO nas aulas — o tipo do curso
+      // manda: «standard» recusa lesson_type live (aulas fixas, avance no ritmo);
+      // «live» só aceita aulas agendadas (lesson_type live). Nova aula ao vivo
+      // TEM de ter data/hora. Vale para admin também — é regra do produto.
+      if (T === 'lessons' && (body.op === 'insert' || body.op === 'update') && payload) {
+        const cid = String(courseId || payload.course_id || '')
+        if (cid) {
+          try {
+            const { data: crow } = await db().from('courses').select('course_type').eq('id', cid).maybeSingle()
+            const ctype = String((crow as Record<string, unknown> | null)?.course_type || 'standard')
+            const lt = payload.lesson_type !== undefined && payload.lesson_type !== null ? String(payload.lesson_type) : null
+            if (lt === 'live' && ctype === 'standard') {
+              return deny('Este curso é padrão (aulas fixas) — não aceita aulas ao vivo')
+            }
+            if (lt && lt !== 'live' && ctype === 'live') {
+              return deny('Curso ao vivo — as aulas são sessões agendadas (tipo «ao vivo»)')
+            }
+            if (body.op === 'insert' && lt === 'live' && !payload.scheduled_at) {
+              return deny('Aula ao vivo precisa de data e hora (agendamento)')
+            }
+          } catch { /* best-effort — coluna course_type ainda sem migração */ }
+        }
       }
       break
     }
@@ -1115,40 +1179,47 @@ async function handleData(req: NextRequest) {
       }
       if (payload && payload.user_id !== uid && !isStaff) return deny('Sem permissão')
       // v2.25: progressão sequencial — o estudante só conclui uma aula quando
-      // TODAS as anteriores (por sort_order) estão concluídas; staff não é bloqueado
+      // TODAS as anteriores (por sort_order) estão concluídas; staff não é bloqueado.
+      // v2.169 (EM): em cursos do TIPO «live» NÃO há travas sequenciais nem drip —
+      // as sessões são portadas pelo próprio horário (o estudante marca as que
+      // participou, por qualquer ordem; cursos ao vivo não usam liberação por dias).
       if ((body.op === 'upsert' || body.op === 'insert') && payload?.is_completed === true && !isStaff) {
         try {
           const lid = String(payload.lesson_id || '')
           const { data: ls } = await db().from('lessons').select('id, course_id, sort_order').eq('id', lid).maybeSingle()
           const row = ls as unknown as { id: string; course_id: string; sort_order: number } | null
           if (row?.course_id) {
-            const { data: sibs } = await db().from('lessons').select('id, sort_order').eq('course_id', row.course_id).order('sort_order')
-            const list = (sibs as unknown as { id: string; sort_order: number }[]) || []
-            const pos = list.findIndex((l) => l.id === lid)
-            if (pos > 0) {
-              const prevIds = list.slice(0, pos).map((l) => l.id)
-              const { data: prog } = await db().from('lesson_progress').select('lesson_id, is_completed').eq('user_id', payload.user_id).in('lesson_id', prevIds)
-              const doneIds = new Set((((prog as unknown as { lesson_id: string; is_completed: boolean }[]) || [])).filter((p) => p.is_completed).map((p) => p.lesson_id))
-              const missing = prevIds.filter((id2) => !doneIds.has(id2))
-              if (missing.length) return deny('Conclui as aulas anteriores primeiro (faltam ' + missing.length + ')')
-            }
-            // v2.140 (AO): DRIP CONTENT — cursos com drip_days > 0 abrem a aula
-            // de índice N só N × drip_days dias depois da INSCRIÇÃO; o servidor
-            // recusa a conclusão antecipada (o cliente também bloqueia o botão)
-            const { data: crsD } = await db().from('courses').select('drip_days').eq('id', row.course_id).maybeSingle()
-            const drip = Number((crsD as unknown as { drip_days?: number | null } | null)?.drip_days || 0)
-            if (drip > 0) {
-              const { data: enrD } = await db().from('enrollments').select('created_at').eq('student_id', payload.user_id).eq('course_id', row.course_id).maybeSingle()
-              const enrolledAt = enrD ? new Date(String((enrD as unknown as { created_at: string }).created_at)) : null
-              if (enrolledAt && !isNaN(enrolledAt.getTime())) {
-                const dripPos = list.findIndex((l) => l.id === lid)
-                if (dripPos > 0) {
-                  const unlockAt = enrolledAt.getTime() + dripPos * drip * 86400000
-                  if (Date.now() < unlockAt) {
-                    const d = new Date(unlockAt)
-                    const dd = String(d.getDate()).padStart(2, '0')
-                    const mm = String(d.getMonth() + 1).padStart(2, '0')
-                    return deny('Aula com liberação programada — disponível em ' + dd + '/' + mm + '/' + d.getFullYear())
+            const { data: crsT } = await db().from('courses').select('course_type').eq('id', row.course_id).maybeSingle()
+            const isLiveType = String((crsT as unknown as { course_type?: string } | null)?.course_type || 'standard') === 'live'
+            if (!isLiveType) {
+              const { data: sibs } = await db().from('lessons').select('id, sort_order').eq('course_id', row.course_id).order('sort_order')
+              const list = (sibs as unknown as { id: string; sort_order: number }[]) || []
+              const pos = list.findIndex((l) => l.id === lid)
+              if (pos > 0) {
+                const prevIds = list.slice(0, pos).map((l) => l.id)
+                const { data: prog } = await db().from('lesson_progress').select('lesson_id, is_completed').eq('user_id', payload.user_id).in('lesson_id', prevIds)
+                const doneIds = new Set((((prog as unknown as { lesson_id: string; is_completed: boolean }[]) || [])).filter((p) => p.is_completed).map((p) => p.lesson_id))
+                const missing = prevIds.filter((id2) => !doneIds.has(id2))
+                if (missing.length) return deny('Conclui as aulas anteriores primeiro (faltam ' + missing.length + ')')
+              }
+              // v2.140 (AO): DRIP CONTENT — cursos com drip_days > 0 abrem a aula
+              // de índice N só N × drip_days dias depois da INSCRIÇÃO; o servidor
+              // recusa a conclusão antecipada (o cliente também bloqueia o botão)
+              const { data: crsD } = await db().from('courses').select('drip_days').eq('id', row.course_id).maybeSingle()
+              const drip = Number((crsD as unknown as { drip_days?: number | null } | null)?.drip_days || 0)
+              if (drip > 0) {
+                const { data: enrD } = await db().from('enrollments').select('created_at').eq('student_id', payload.user_id).eq('course_id', row.course_id).maybeSingle()
+                const enrolledAt = enrD ? new Date(String((enrD as unknown as { created_at: string }).created_at)) : null
+                if (enrolledAt && !isNaN(enrolledAt.getTime())) {
+                  const dripPos = list.findIndex((l) => l.id === lid)
+                  if (dripPos > 0) {
+                    const unlockAt = enrolledAt.getTime() + dripPos * drip * 86400000
+                    if (Date.now() < unlockAt) {
+                      const d = new Date(unlockAt)
+                      const dd = String(d.getDate()).padStart(2, '0')
+                      const mm = String(d.getMonth() + 1).padStart(2, '0')
+                      return deny('Aula com liberação programada — disponível em ' + dd + '/' + mm + '/' + d.getFullYear())
+                    }
                   }
                 }
               }
