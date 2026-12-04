@@ -1,6 +1,7 @@
 // Carsai LMS — v2.169 (EM): TEMAS SAZONAIS SECRETOS — o site veste-se sozinho
 // nas datas importantes globais, sem interruptor à vista do utilizador:
-//   • christmas  — Natal, de 1 a 31 de dezembro (neve discreta + gorro no logo);
+//   • christmas  — Natal, de 1 a 31 de dezembro (neve em 3 camadas + molduras
+//     geladas nos cards/botões; desde v2.170 nada é desenhado sobre o logo);
 //   • newyear    — 1 de janeiro (confetti);
 //   • ramadan    — mês do Ramadan (calendário islâmico Umm al-Qura);
 //   • eid_fitr   — Eid al-Fitr, Shawwal 1–3;

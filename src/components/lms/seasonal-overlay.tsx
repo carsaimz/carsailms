@@ -1,20 +1,26 @@
-// Carsai LMS — v2.169 (EM): sobreposição dos TEMAS SAZONAIS SECRETOS.
-// Decoração discreta e automática nas datas globais (Natal 1–31 dez com NEVE,
-// Ano Novo com confetti, Ramadan/Eid com estrelas, crescente e lanternas).
+// Carsai LMS — v2.170 (EN): sobreposição dos TEMAS SAZONAIS SECRETOS.
+// Decoração automática nas datas globais (Natal 1–31 dez com NEVE REAL e
+// molduras geladas nos cards/botões, Ano Novo com confetti, Ramadan/Eid com
+// estrelas, crescente e lanternas).
 // Regras:
 //   • 100% CSS/SVG — zero dependências, zero imagens (não pesa no bundle);
 //   • pointer-events-none / aria-hidden — nunca bloqueia nem anuncia;
 //   • prefers-reduced-motion: reduce → não renderiza nada (acessibilidade);
 //   • o admin desliga tudo em Configurações (site_settings.seasonal_themes);
-//   • recalcula a cada 30 min (a viragem de dia aplica o tema sozinha).
+//   • recalcula a cada 30 min (a viragem de dia aplica o tema sozinha);
+//   • v2.170 (EN): o gorro no LOGÓTIPO saiu (o produto fará o seu próprio
+//     logo temático — nada é desenhado em cima do logo). Em vez disso a
+//     neve ganhou 3 camadas de profundidade com cristais de verdade e os
+//     CARDS ganham gorro de neve + borda gelada, os BOTÕES um brilho gelado.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { useApp } from '@/store/app'
 import { seasonalThemeFor, type SeasonalTheme } from '@/lib/seasonal'
 
 const CSS = `
-@keyframes carsai-snow-fall { 0% { transform: translate3d(0,-4vh,0) } 100% { transform: translate3d(var(--dx,0),104vh,0) } }
-@keyframes carsai-sway { 0%,100% { margin-left: -14px } 50% { margin-left: 14px } }
+@keyframes carsai-snow-fall { 0% { transform: translate3d(0,-6vh,0) } 100% { transform: translate3d(var(--dx,0),106vh,0) } }
+@keyframes carsai-sway { 0%,100% { transform: translateX(calc(var(--sx,10px) * -1)) } 50% { transform: translateX(var(--sx,10px)) } }
+@keyframes carsai-spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
 @keyframes carsai-twinkle { 0%,100% { opacity: .25; transform: scale(.85) } 50% { opacity: 1; transform: scale(1.12) } }
 @keyframes carsai-float { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-9px) rotate(2deg) } }
 @keyframes carsai-confetti { 0% { transform: translate3d(0,-6vh,0) rotate(0deg); opacity: 1 } 90% { opacity: .9 } 100% { transform: translate3d(var(--dx,0),106vh,0) rotate(660deg); opacity: 0 } }
@@ -23,28 +29,129 @@ const CSS = `
 .carsai-seasonal * { pointer-events: none; }
 `
 
+/** v2.170 (EN): MOLDURAS DE NEVE — só durante o Natal, via body.carsai-xmas.
+ *  Cards: borda gelada + brilho interior de geada + GORRO DE NEVE no topo
+ *  (carreira de montinhos brancos, como neve acumulada) + floco no canto.
+ *  Botões: reflexo branco no topo + halo gelado à volta. Selectores por
+ *  data-slot (primitivos shadcn) — sem tocar nas classes dos componentes. */
+const FROST_CSS = `
+.carsai-xmas [data-slot="card"] {
+  position: relative;
+  border-color: rgba(186,220,255,.62);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 3px 8px -3px rgba(255,255,255,.65), 0 1px 12px rgba(147,197,253,.2);
+}
+.carsai-xmas [data-slot="card"]::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  right: 14px;
+  height: 12px;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 5.6px at 10px 12px, rgba(255,255,255,.96) 5px, rgba(255,255,255,0) 5.6px) 0 0 / 20px 12px repeat-x,
+    linear-gradient(180deg, rgba(255,255,255,0) 6px, rgba(255,255,255,.92) 6px);
+  filter: drop-shadow(0 2px 3px rgba(130,170,220,.4));
+}
+.carsai-xmas [data-slot="card"]::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round'%3E%3Cg%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 0 2.5px rgba(120,160,210,.8));
+}
+.carsai-xmas [data-slot="button"] {
+  border-color: rgba(199,226,255,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 0 9px rgba(147,197,253,.28);
+}
+`
+
 /** Determinístico por índice (evita Math.random no render — SSR/CSR iguais). */
 const seq = (i: number, mod: number, add: number) => ((i * 9301 + add * 49297) % 233280) / 233280 * mod
 
-function Snow() {
-  const flakes = Array.from({ length: 30 }, (_, i) => ({
-    left: seq(i, 100, 1),
-    size: 6 + seq(i, 11, 2),
-    dur: 9 + seq(i, 9, 3),
-    delay: -seq(i, 18, 4),
-    dx: seq(i, 90, 5) - 45,
-    op: 0.45 + seq(i, 0.45, 6),
-  }))
-  return (
-    <>
-      {flakes.map((f, i) => (
-        <span key={i} className="absolute top-0 rounded-full bg-white shadow-[0_0_4px_rgba(255,255,255,.75)]"
-          style={{ left: `${f.left}%`, width: f.size, height: f.size, opacity: f.op,
-            animation: `carsai-snow-fall ${f.dur}s linear ${f.delay}s infinite, carsai-sway ${3 + (i % 4)}s ease-in-out infinite`,
-            ['--dx' as string]: `${f.dx}px` }} />
-      ))}
-    </>
+/** Cristal de neve — dendrite clássica de 6 braços (SVG inline). Branco com
+ *  halo gelado: legível em fundos claros E escuros. Roda enquanto cai. */
+function Flake6({ size, spin }: { size: number; spin: number }) {
+  const arm = (
+    <g>
+      <line x1="12" y1="12" x2="12" y2="2" />
+      <line x1="12" y1="6.2" x2="9.9" y2="4.1" />
+      <line x1="12" y1="6.2" x2="14.1" y2="4.1" />
+      <line x1="12" y1="9.4" x2="10.5" y2="7.9" />
+      <line x1="12" y1="9.4" x2="13.5" y2="7.9" />
+    </g>
   )
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"
+      style={{ display: 'block', animation: `carsai-spin ${spin}s linear infinite`,
+        filter: 'drop-shadow(0 0 1.5px rgba(120,160,210,.75))' }}>
+      <g stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" fill="none">
+        {arm}
+        <g transform="rotate(60 12 12)">{arm}</g>
+        <g transform="rotate(120 12 12)">{arm}</g>
+        <g transform="rotate(180 12 12)">{arm}</g>
+        <g transform="rotate(240 12 12)">{arm}</g>
+        <g transform="rotate(300 12 12)">{arm}</g>
+        <circle cx="12" cy="12" r="1.7" fill="#ffffff" stroke="none" />
+      </g>
+    </svg>
+  )
+}
+
+/** Floco suave — gota de neve com borda difusa (não um círculo duro). */
+function SoftFlake({ size, halo }: { size: number; halo: boolean }) {
+  return (
+    <span style={{ display: 'block', width: size, height: size, borderRadius: '9999px',
+      background: 'radial-gradient(circle at 38% 38%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.6) 52%, rgba(255,255,255,0) 74%)',
+      filter: halo ? 'drop-shadow(0 0 3px rgba(130,170,215,.55))' : undefined }} />
+  )
+}
+
+type FlakeSpec = {
+  left: number; size: number; dur: number; delay: number; dx: number
+  sx: number; sway: number; op: number; crystal: boolean; spin: number
+}
+
+function Snow() {
+  // v2.170 (EN): três camadas de profundidade — neve de verdade, não pontinhos:
+  //   longe — pequenos, lentos, desfocados, quase transparentes;
+  //   meio  — flocos suaves + primeiros cristais pequenos;
+  //   perto — grandes cristais que rodam ao cair + flocos nítidos rápidos.
+  const far: FlakeSpec[] = Array.from({ length: 16 }, (_, i) => ({
+    left: seq(i, 100, 1), size: 3.5 + seq(i, 2.5, 2), dur: 17 + seq(i, 8, 3),
+    delay: -seq(i, 22, 4), dx: seq(i, 60, 5) - 30, sx: 6 + seq(i, 5, 6),
+    sway: 3.4 + seq(i, 2.4, 7), op: 0.32 + seq(i, 0.18, 8), crystal: false, spin: 0,
+  }))
+  const mid: FlakeSpec[] = Array.from({ length: 11 }, (_, i) => ({
+    left: seq(i, 100, 11), size: i % 4 === 1 ? 14 + seq(i, 5, 12) : 6 + seq(i, 4, 12),
+    dur: 11 + seq(i, 6, 13), delay: -seq(i, 16, 14), dx: seq(i, 90, 15) - 45,
+    sx: 9 + seq(i, 6, 16), sway: 2.8 + seq(i, 2, 17), op: 0.55 + seq(i, 0.3, 18),
+    crystal: i % 4 === 1, spin: 8 + seq(i, 6, 19),
+  }))
+  const near: FlakeSpec[] = Array.from({ length: 7 }, (_, i) => ({
+    left: seq(i, 100, 21), size: i % 2 === 0 ? 20 + seq(i, 10, 22) : 10 + seq(i, 4, 22),
+    dur: 8 + seq(i, 3.5, 23), delay: -seq(i, 12, 24), dx: seq(i, 120, 25) - 60,
+    sx: 12 + seq(i, 8, 26), sway: 3 + seq(i, 1.8, 27), op: 0.85 + seq(i, 0.15, 28),
+    crystal: i % 2 === 0, spin: 5 + seq(i, 5, 29),
+  }))
+  const layer = (arr: FlakeSpec[], blur: number, halo: boolean, key: string) => arr.map((f, i) => (
+    <span key={`${key}${i}`} className="absolute" style={{ left: `${f.left}%`, top: '-4vh', opacity: f.op,
+      filter: blur ? `blur(${blur}px)` : undefined,
+      animation: `carsai-snow-fall ${f.dur}s linear ${f.delay}s infinite`,
+      ['--dx' as string]: `${f.dx}px` }}>
+      <span style={{ display: 'block', animation: `carsai-sway ${f.sway}s ease-in-out ${-seq(i, 4, 31)}s infinite`,
+        ['--sx' as string]: `${f.sx}px` }}>
+        {f.crystal ? <Flake6 size={f.size} spin={f.spin} /> : <SoftFlake size={f.size} halo={halo} />}
+      </span>
+    </span>
+  ))
+  return <>{layer(far, 1.1, false, 'f')}{layer(mid, 0.4, true, 'm')}{layer(near, 0, true, 'n')}</>
 }
 
 function Confetti() {
@@ -119,20 +226,8 @@ function Lantern({ className = '' }: { className?: string }) {
   )
 }
 
-/** Gorro de Natal no LOGÓTIPO (o extra pedido — discreto e só em dezembro). */
-export function SantaHat({ className = 'absolute -top-2.5 -right-2 w-7 h-7 rotate-12' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 44" className={className} aria-hidden="true" data-testid="santa-hat">
-      <path d="M10 30 C12 14 24 6 36 10 C42 12 42 20 38 26 C32 34 20 34 10 30z" fill="#dc2626" />
-      <path d="M38 10 C44 9 46 15 42 19 C40 21 37 20 36 17 C35 14 36 11 38 10z" fill="#f8fafc" />
-      <rect x="6" y="27" width="26" height="7" rx="3.5" fill="#f8fafc" />
-      <circle cx="10" cy="31" r="5" fill="#f8fafc" />
-    </svg>
-  )
-}
-
-/** Hook do tema activo (partilhado pelo overlay e pelo gorro do logo). */
-export function useSeasonalTheme(): SeasonalTheme | null {
+/** Hook do tema activo (só usado pelo overlay). */
+function useSeasonalTheme(): SeasonalTheme | null {
   const seasonal = useApp((s) => s.settings?.seasonal_themes)
   const [theme, setTheme] = useState<SeasonalTheme | null>(null)
   useEffect(() => {
@@ -157,10 +252,17 @@ export function SeasonalOverlay() {
       return () => mq.removeEventListener?.('change', on)
     } catch { /* sem matchMedia — assume ok */ }
   }, [])
+  // v2.170 (EN): a moldura de neve dos cards/botões liga-se com uma classe no
+  // body (o CSS das molduras viaja no <style> abaixo, só quando é Natal).
+  useEffect(() => {
+    if (!motionOk || theme !== 'christmas') return
+    document.body.classList.add('carsai-xmas')
+    return () => document.body.classList.remove('carsai-xmas')
+  }, [theme, motionOk])
   if (!theme || !motionOk) return null
   return (
     <div className="carsai-seasonal" aria-hidden="true" data-testid={`seasonal-${theme}`}>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: CSS + (theme === 'christmas' ? FROST_CSS : '') }} />
       {theme === 'christmas' && <Snow />}
       {theme === 'newyear' && <Confetti />}
       {theme === 'ramadan' && (
