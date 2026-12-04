@@ -9,6 +9,22 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.170.0] — 2026-12-04
+
+*Lote EN: the Christmas theme finally looks like winter — the snowfall is rebuilt with real crystals in three depth layers, cards earn a snow cap with an icy frame and buttons a frost sheen, and the logo stops wearing the hat*
+
+### Fixed
+
+- **ui: the snowfall becomes SNOW.** The previous theme drew ~30 plain white dots that read as bubbles, not flakes. The new snowfall has three depth layers — far (small, slow, blurred, almost transparent), mid (soft flakes with a diffuse edge plus the first small crystals) and near (big six-arm dendrite crystals that rotate while they fall, next to crisp fast flakes) — every particle sways with its own rhythm and carries an icy halo that keeps it visible on light AND dark backgrounds. 34 particles, still 100% CSS/SVG with zero dependencies, still pointer-events-none and safe with `prefers-reduced-motion`.
+- **ui: cards and buttons dress for Christmas.** While the Christmas theme is active a body class switches on the frost layer: every card gains an ice-blue border, an inner frost glow and a SNOW CAP — a strip of accumulated snow with a lumpy top edge resting on the card — plus a snowflake perched on the corner; buttons gain a white top reflection and a frosty halo. Cards that clip their corners (`overflow-hidden`) keep the inner frost and the icy border. The selectors target the shadcn `data-slot` primitives, so no component class was touched.
+
+### Removed
+
+- **ui: the Santa hat is off the logo.** The hat the previous version drew over the logotype didn't fit the mark — the product will get its own themed logo; the Christmas decoration lives in the snowfall and the frosty frames instead. The admin Settings description no longer promises the hat (reworded ×8 languages).
+
+### Quality
+
+- tsc 0; eslint clean on touched files; i18n audit 0 missing (1 key reworded ×8); deep-links 23/23; production build OK; the frame set verified in an isolated browser preview (light + dark background, `overflow-hidden` included).
 ## [v2.169.0] — 2026-12-04
 
 *Lote EM: courses split into two CLEAR types — standard (fixed lessons, no live) and live (scheduled sessions only) with a recurring agenda generator; secret seasonal themes dress the site up on global dates (Christmas Dec 1–31 with snow and a Santa hat on the logo, New Year, Ramadan, Eid al-Fitr and Eid al-Adha); the separation is enforced on the server, explained everywhere courses appear, and the new column heals itself on first write*

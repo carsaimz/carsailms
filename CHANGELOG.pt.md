@@ -9,6 +9,22 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.170.0] — 2026-12-04
+
+*Lote EN: o tema de Natal finalmente parece inverno — a neve é refeita com cristais de verdade em três camadas de profundidade, os cards ganham gorro de neve com moldura gelada e os botões um brilho de geada, e o logo deixa de usar gorro*
+
+### Fixed
+
+- **ui: a neve torna-se NEVE.** O tema anterior desenhava ~30 pontos brancos simples que liam como bolhas, não como flocos. A nova neve tem três camadas de profundidade — ao longe (pequena, lenta, desfocada, quase transparente), ao meio (flocos suaves de borda difusa + os primeiros cristais pequenos) e de perto (grandes cristais dendrite de 6 braços que rodam enquanto caem, ao lado de flocos nítidos e rápidos) — cada partícula balança no seu ritmo e leva um halo gelado que a mantém visível em fundos claros E escuros. 34 partículas, continua 100% CSS/SVG sem dependências, continua pointer-events-none e seguro com `prefers-reduced-motion`.
+- **ui: os cards e os botões vestem-se de Natal.** Com o tema de Natal activo, uma classe no body liga a camada gelada: cada card ganha borda azul-gelo, brilho interior de geada e um GORRO DE NEVE — uma faixa de neve acumulada com o topo ondulado pousada no card — além de um floco no canto; os botões ganham reflexo branco no topo e halo gelado. Cards que cortam os cantos (`overflow-hidden`) mantêm a geada interior e a borda gelada. Os selectores miram os primitivos `data-slot` do shadcn — nenhuma classe de componente foi tocada.
+
+### Removed
+
+- **ui: o gorro sai do logótipo.** O gorro que a versão anterior desenhava sobre o logótipo não se encaixava na marca — o produto terá o seu próprio logo temático; a decoração de Natal vive na neve e nas molduras geladas em vez disso. A descrição em Definições do admin já não promete o gorro (reescrita ×8 idiomas).
+
+### Quality
+
+- tsc 0; eslint limpo nos ficheiros tocados; auditoria i18n 0 em falta (1 chave reescrita ×8); deep-links 23/23; build de produção OK; o conjunto das molduras verificado numa prévia isolada no navegador (fundo claro + escuro, `overflow-hidden` incluído).
 ## [v2.169.0] — 2026-12-04
 
 *Lote EM: os cursos dividem-se em dois tipos CLAROS — padrão (aulas fixas, sem ao vivo) e ao vivo (só sessões agendadas) com gerador de agenda recorrente; temas sazonais secretos vestem o site nas datas globais (Natal 1–31 de dezembro com neve e gorro no logo, Ano Novo, Ramadan, Eid al-Fitr e Eid al-Adha); a separação é garantida no servidor, explicada em todo o lado onde os cursos aparecem, e a coluna nova auto-repara-se na primeira escrita*

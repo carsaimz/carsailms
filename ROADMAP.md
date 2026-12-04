@@ -16,6 +16,12 @@
 ---
 
 ## ✅ Completed
+### v2.170.0 — 2026-12-04 (Lote EN — the Christmas theme finally looks like snow: real dendrite crystals in three depth layers, snow-capped cards with frosty frames, frost-sheen buttons; the Santa hat leaves the logo)
+- [x] **EN — the snowfall becomes snow**: three depth layers — far (small, slow, blurred), mid (soft flakes + first small crystals), near (big six-arm dendrite crystals rotating as they fall + crisp fast flakes); per-flake sway and icy halos visible on light AND dark backgrounds; 34 particles, still 100% CSS/SVG, still `prefers-reduced-motion`-safe
+- [x] **EN — snow-framed UI**: while Christmas is active a body class turns on the frost layer — cards get an ice-blue border, inner frost glow, a lumpy SNOW CAP resting on the top edge and a corner snowflake; buttons get a white top reflection + frosty halo; `overflow-hidden` cards keep the frost; selectors target the shadcn `data-slot` primitives (no component class touched)
+- [x] **EN — the hat leaves the logo**: nothing is drawn over the logotype anymore (the product will get its own themed logo); the admin Settings description no longer promises the hat (reworded ×8)
+- [x] **Quality** — tsc 0; eslint clean on touched files; i18n audit 0 missing (1 key reworded ×8); deep-links 23/23; production build OK; frames verified in an isolated browser preview
+
 ### v2.169.0 — 2026-12-04 (Lote EM — courses split into two clear types: standard (fixed lessons, no live) and live (scheduled sessions only) with a recurring agenda generator; secret seasonal themes dress the site up on global dates — Christmas Dec 1–31 with snow and a Santa hat on the logo, New Year, Ramadan and the two Eids; server-enforced separation, the type explained everywhere, and a self-healing column)
 - [x] **EM — two course TYPES**: `courses.course_type` — **standard** (default/legacy) = fixed lessons (video/text/pdf/quiz/assignment), own pace, live lessons REFUSED; **live** = only scheduled live lessons, the curriculum IS the agenda (by date), progress counts sessions attended (no sequential locks, no drip); the choice locks once lessons exist and the editor shows both options with explanations
 - [x] **EM — recurring agenda generator**: weekdays + time + duration + count → «Session N» lessons with the right dates (≤60) in one click; the Ao vivo page and the lessons page create sessions natively, the course picker only offers live courses for NEW sessions (legacy live lessons stay editable)
