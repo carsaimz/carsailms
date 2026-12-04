@@ -1,7 +1,7 @@
-// Carsai LMS — v2.170 (EN): sobreposição dos TEMAS SAZONAIS SECRETOS.
-// Decoração automática nas datas globais (Natal 1–31 dez com NEVE REAL e
-// molduras geladas nos cards/botões, Ano Novo com confetti, Ramadan/Eid com
-// estrelas, crescente e lanternas).
+// Carsai LMS — v2.171 (EO): sobreposição dos TEMAS SAZONAIS SECRETOS.
+// Decoração automática nas datas globais (Natal 1–31 dez com NEVE REAL,
+// chão de neve acumulada e molduras geladas nos cards/botões, Ano Novo com
+// confetti, Ramadan/Eid com estrelas, crescente e lanternas).
 // Regras:
 //   • 100% CSS/SVG — zero dependências, zero imagens (não pesa no bundle);
 //   • pointer-events-none / aria-hidden — nunca bloqueia nem anuncia;
@@ -12,6 +12,9 @@
 //     logo temático — nada é desenhado em cima do logo). Em vez disso a
 //     neve ganhou 3 camadas de profundidade com cristais de verdade e os
 //     CARDS ganham gorro de neve + borda gelada, os BOTÕES um brilho gelado.
+//   • v2.171 (EO): o inverno assenta-se — 54 flocos (densidade respondida
+//     no mobile por CSS), CHÃO DE NEVE acumulada na base do ecrã, uma
+//     vinheta de geada nas bordas e o gorro dos cards com montinhos maiores.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { useApp } from '@/store/app'
@@ -29,11 +32,14 @@ const CSS = `
 .carsai-seasonal * { pointer-events: none; }
 `
 
-/** v2.170 (EN): MOLDURAS DE NEVE — só durante o Natal, via body.carsai-xmas.
- *  Cards: borda gelada + brilho interior de geada + GORRO DE NEVE no topo
- *  (carreira de montinhos brancos, como neve acumulada) + floco no canto.
- *  Botões: reflexo branco no topo + halo gelado à volta. Selectores por
- *  data-slot (primitivos shadcn) — sem tocar nas classes dos componentes. */
+/** v2.170 (EN) + v2.171 (EO): MOLDURAS DE NEVE — só durante o Natal, via
+ *  body.carsai-xmas. Cards: borda gelada + brilho interior de geada + GORRO
+ *  DE NEVE no topo (duas carreiras de montinhos brancos, como neve acumulada)
+ *  + floco no canto. Botões: reflexo branco no topo + halo gelado à volta.
+ *  Além disso o chão do ECRÃ ganha neve acumulada (.x-ground), as bordas do
+ *  ecrã uma vinheta de geada (.x-vig) e a densidade da neve responde ao
+ *  ecrã (mobile mostra menos flocos por CSS). Selectores por data-slot
+ *  (primitivos shadcn) — sem tocar nas classes dos componentes. */
 const FROST_CSS = `
 .carsai-xmas [data-slot="card"] {
   position: relative;
@@ -44,14 +50,15 @@ const FROST_CSS = `
   content: "";
   position: absolute;
   top: -6px;
-  left: 14px;
-  right: 14px;
+  left: 12px;
+  right: 12px;
   height: 12px;
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(circle 5.6px at 10px 12px, rgba(255,255,255,.96) 5px, rgba(255,255,255,0) 5.6px) 0 0 / 20px 12px repeat-x,
-    linear-gradient(180deg, rgba(255,255,255,0) 6px, rgba(255,255,255,.92) 6px);
+    radial-gradient(circle 7px at 14px 12px, rgba(255,255,255,.97) 6.4px, rgba(255,255,255,0) 7px) 0 0 / 30px 12px repeat-x,
+    radial-gradient(circle 4.5px at 8px 10px, rgba(255,255,255,.85) 4px, rgba(255,255,255,0) 4.5px) 15px 2px / 21px 10px repeat-x,
+    linear-gradient(180deg, rgba(255,255,255,0) 5px, rgba(255,255,255,.9) 5px);
   filter: drop-shadow(0 2px 3px rgba(130,170,220,.4));
 }
 .carsai-xmas [data-slot="card"]::after {
@@ -69,6 +76,39 @@ const FROST_CSS = `
 .carsai-xmas [data-slot="button"] {
   border-color: rgba(199,226,255,.6);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 0 9px rgba(147,197,253,.28);
+}
+
+/* v2.171 (EO): CHÃO DE NEVE — neve acumulada na base do ecrã, duas carreiras
+ * de montinhos (frente forte, fundo mais suave) sobre uma faixa contínua;
+ * o halo azul-claro por cima dá volume. Decorativo, pointer-events-none. */
+.x-ground {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: -2px;
+  height: 24px;
+  background:
+    radial-gradient(circle 12px at 50% 100%, rgba(255,255,255,.98) 11px, rgba(255,255,255,0) 12px) 0 0 / 78px 24px repeat-x,
+    radial-gradient(circle 10px at 50% 100%, rgba(255,255,255,.78) 9px, rgba(255,255,255,0) 10px) 34px 3px / 58px 24px repeat-x,
+    linear-gradient(0deg, rgba(255,255,255,.92) 0 5px, rgba(255,255,255,0) 5px) 0 0 / 40px 24px repeat-x;
+  filter: drop-shadow(0 -2px 3px rgba(125,165,215,.4));
+}
+
+/* v2.171 (EO): VINHETA DE GEADA — as bordas do ecrã ficam com um véu gelado
+ * muito subtil (o centro fica intacto); visível sobretudo no modo escuro. */
+.x-vig {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 125% at 50% 46%, rgba(200,230,255,0) 62%, rgba(200,230,255,.055) 80%, rgba(225,244,255,.13) 100%);
+}
+
+/* Densidade respondida: ecrãs pequenos mostram menos flocos (as camadas
+ * vivem em divs próprias, por isso o :nth-child corta por camada). */
+@media (max-width: 640px) {
+  .x-far > span:nth-child(2n) { display: none; }
+  .x-mid > span:nth-child(3n) { display: none; }
+  .x-near > span:nth-child(4n) { display: none; }
+  .x-ground { height: 17px; }
 }
 `
 
@@ -119,39 +159,46 @@ type FlakeSpec = {
 }
 
 function Snow() {
-  // v2.170 (EN): três camadas de profundidade — neve de verdade, não pontinhos:
+  // v2.170 (EN) + v2.171 (EO): três camadas de profundidade — neve de verdade,
+  // não pontinhos, agora com densidade de nevasca ligeira (54 no desktop):
   //   longe — pequenos, lentos, desfocados, quase transparentes;
   //   meio  — flocos suaves + primeiros cristais pequenos;
   //   perto — grandes cristais que rodam ao cair + flocos nítidos rápidos.
-  const far: FlakeSpec[] = Array.from({ length: 16 }, (_, i) => ({
+  // Cada camada vive num div próprio (x-far/x-mid/x-near) para o CSS cortar
+  // densidade no mobile sem JavaScript.
+  const far: FlakeSpec[] = Array.from({ length: 24 }, (_, i) => ({
     left: seq(i, 100, 1), size: 3.5 + seq(i, 2.5, 2), dur: 17 + seq(i, 8, 3),
     delay: -seq(i, 22, 4), dx: seq(i, 60, 5) - 30, sx: 6 + seq(i, 5, 6),
     sway: 3.4 + seq(i, 2.4, 7), op: 0.32 + seq(i, 0.18, 8), crystal: false, spin: 0,
   }))
-  const mid: FlakeSpec[] = Array.from({ length: 11 }, (_, i) => ({
+  const mid: FlakeSpec[] = Array.from({ length: 18 }, (_, i) => ({
     left: seq(i, 100, 11), size: i % 4 === 1 ? 14 + seq(i, 5, 12) : 6 + seq(i, 4, 12),
     dur: 11 + seq(i, 6, 13), delay: -seq(i, 16, 14), dx: seq(i, 90, 15) - 45,
     sx: 9 + seq(i, 6, 16), sway: 2.8 + seq(i, 2, 17), op: 0.55 + seq(i, 0.3, 18),
     crystal: i % 4 === 1, spin: 8 + seq(i, 6, 19),
   }))
-  const near: FlakeSpec[] = Array.from({ length: 7 }, (_, i) => ({
+  const near: FlakeSpec[] = Array.from({ length: 12 }, (_, i) => ({
     left: seq(i, 100, 21), size: i % 2 === 0 ? 20 + seq(i, 10, 22) : 10 + seq(i, 4, 22),
     dur: 8 + seq(i, 3.5, 23), delay: -seq(i, 12, 24), dx: seq(i, 120, 25) - 60,
     sx: 12 + seq(i, 8, 26), sway: 3 + seq(i, 1.8, 27), op: 0.85 + seq(i, 0.15, 28),
     crystal: i % 2 === 0, spin: 5 + seq(i, 5, 29),
   }))
-  const layer = (arr: FlakeSpec[], blur: number, halo: boolean, key: string) => arr.map((f, i) => (
-    <span key={`${key}${i}`} className="absolute" style={{ left: `${f.left}%`, top: '-4vh', opacity: f.op,
-      filter: blur ? `blur(${blur}px)` : undefined,
-      animation: `carsai-snow-fall ${f.dur}s linear ${f.delay}s infinite`,
-      ['--dx' as string]: `${f.dx}px` }}>
-      <span style={{ display: 'block', animation: `carsai-sway ${f.sway}s ease-in-out ${-seq(i, 4, 31)}s infinite`,
-        ['--sx' as string]: `${f.sx}px` }}>
-        {f.crystal ? <Flake6 size={f.size} spin={f.spin} /> : <SoftFlake size={f.size} halo={halo} />}
-      </span>
-    </span>
-  ))
-  return <>{layer(far, 1.1, false, 'f')}{layer(mid, 0.4, true, 'm')}{layer(near, 0, true, 'n')}</>
+  const layer = (arr: FlakeSpec[], blur: number, halo: boolean, key: string, cls: string) => (
+    <div className={cls} aria-hidden="true">
+      {arr.map((f, i) => (
+        <span key={`${key}${i}`} className="absolute" style={{ left: `${f.left}%`, top: '-4vh', opacity: f.op,
+          filter: blur ? `blur(${blur}px)` : undefined, willChange: 'transform',
+          animation: `carsai-snow-fall ${f.dur}s linear ${f.delay}s infinite`,
+          ['--dx' as string]: `${f.dx}px` }}>
+          <span style={{ display: 'block', animation: `carsai-sway ${f.sway}s ease-in-out ${-seq(i, 4, 31)}s infinite`,
+            ['--sx' as string]: `${f.sx}px` }}>
+            {f.crystal ? <Flake6 size={f.size} spin={f.spin} /> : <SoftFlake size={f.size} halo={halo} />}
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+  return <>{layer(far, 1.1, false, 'f', 'x-far')}{layer(mid, 0.4, true, 'm', 'x-mid')}{layer(near, 0, true, 'n', 'x-near')}</>
 }
 
 function Confetti() {
@@ -263,7 +310,11 @@ export function SeasonalOverlay() {
   return (
     <div className="carsai-seasonal" aria-hidden="true" data-testid={`seasonal-${theme}`}>
       <style dangerouslySetInnerHTML={{ __html: CSS + (theme === 'christmas' ? FROST_CSS : '') }} />
-      {theme === 'christmas' && <Snow />}
+      {theme === 'christmas' && <>
+        <span className="x-vig" aria-hidden="true" />
+        <Snow />
+        <span className="x-ground" aria-hidden="true" />
+      </>}
       {theme === 'newyear' && <Confetti />}
       {theme === 'ramadan' && (
         <>

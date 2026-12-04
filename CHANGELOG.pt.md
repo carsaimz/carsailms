@@ -9,6 +9,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.171.0] — 2026-12-04
+
+*Lote EO: o inverno assenta-se na página — a neve quase dobra de densidade (54 flocos no desktop, cortados por CSS no mobile), o fundo do ECRÃ ganha neve acumulada com montinhos, a janela veste uma vinheta de geada subtil e o gorro dos cards fica com a silhueta mais fina e ondulada*
+
+### Alterado
+
+- **ui: a neve ganha densidade e um CHÃO.** As três camadas passam de 34 para 54 partículas no desktop (24 ao longe, 18 ao meio, 12 de perto) — cada camada vive agora num div próprio e, em ecrãs ≤640 px, o próprio CSS corta parte dos flocos por camada (`display:none` por `:nth-child`), sem JavaScript, para o telemóvel não virar nevasca. Na base do ecrã nasce um CHÃO DE NEVE: duas carreiras de montinhos brancos (frente forte, fundo mais suave) sobre uma faixa contínua, com um halo azul-claro por cima — lê-se como neve acumulada no fundo da janela, em modo claro e escuro. As bordas do ecrã recebem uma VINHETA DE GEADA (gradiente radial muito subtil, centro intacto) — quase invisível no claro, um véu gelado no escuro. Tudo continua dentro da mesma sobreposição pointer-events-none, 100% CSS/SVG sem dependências, e `prefers-reduced-motion` continua a desligar tudo.
+- **ui: o gorro dos cards fica mais fino e ondulado.** A faixa de neve no topo de cada card passa de uma carreira compacta para duas carreiras de montinhos com falhas à vista (raios 7 px/4,5 px em azulejos de 30/21 px sobre uma base de 5 px): a silhueta lê-se como neve pousada, não como uma barra branca.
+
+### Qualidade
+
+- tsc 0; eslint limpo no ficheiro tocado; auditoria i18n 0 em falta (nenhuma chave nova); deep-links 23/23; build de produção OK; chão de neve, vinheta e gorro verificados numa prévia isolada no navegador (claro + escuro) e a neve completa re-verificada no sítio em produção.
 ## [v2.170.0] — 2026-12-04
 
 *Lote EN: o tema de Natal finalmente parece inverno — a neve é refeita com cristais de verdade em três camadas de profundidade, os cards ganham gorro de neve com moldura gelada e os botões um brilho de geada, e o logo deixa de usar gorro*

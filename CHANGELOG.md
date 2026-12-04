@@ -9,6 +9,18 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.171.0] — 2026-12-04
+
+*Lote EO: winter settles into the page — snowfall density nearly doubles (54 flakes on desktop, cut by CSS on mobile), the bottom of the SCREEN gains accumulated snow drifts, the window wears a subtle frost vignette and the card snow cap gets a finer, wavier silhouette*
+
+### Changed
+
+- **ui: the snow gains density and a GROUND.** The three depth layers go from 34 to 54 particles on desktop (24 far, 18 mid, 12 near) — each layer now lives in its own div and, on screens ≤640 px, CSS itself hides part of the flakes per layer (`display:none` via `:nth-child`), no JavaScript, so phones don't turn into a blizzard. The bottom edge of the screen grows a SNOW GROUND: two rows of white drifts (a strong front row, a softer back row) over a continuous base, with a light-blue halo on top — it reads as accumulated snow on the bottom of the window, in light and dark mode. The screen edges get a FROST VIGNETTE (a very subtle radial gradient, center untouched) — nearly invisible in light mode, an icy veil in dark. Everything stays inside the same pointer-events-none overlay, 100% CSS/SVG with zero dependencies, and `prefers-reduced-motion` still switches it all off.
+- **ui: the card snow cap gets finer and wavier.** The snow strip on top of each card goes from one compact row to two rows of drifts with visible gaps (7 px/4.5 px bumps over 30/21 px tiles on a 5 px base): the silhouette now reads as settled snow, not a white bar.
+
+### Quality
+
+- tsc 0; eslint clean on the touched file; i18n audit 0 missing (no new keys); deep-links 23/23; production build OK; snow ground, vignette and cap verified in an isolated browser preview (light + dark) and the full snow re-verified on the production site.
 ## [v2.170.0] — 2026-12-04
 
 *Lote EN: the Christmas theme finally looks like winter — the snowfall is rebuilt with real crystals in three depth layers, cards earn a snow cap with an icy frame and buttons a frost sheen, and the logo stops wearing the hat*

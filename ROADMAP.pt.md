@@ -11,6 +11,11 @@
 ---
 
 ## ✅ Concluído / Completed
+### v2.171.0 — 2026-12-04 (Lote EO — o inverno assenta-se: neve com ~54 flocos e densidade respondida no mobile, CHÃO DE NEVE acumulada na base do ecrã, vinheta de geada nas bordas, gorro dos cards mais fino e ondulado)
+- [x] **EO — neve mais densa + chão + geada**: as três camadas passam de 34 para 54 partículas no desktop (24 longe / 18 meio / 12 perto), cada camada num div próprio para o CSS cortar densidade no mobile (≤640 px) sem JavaScript; o fundo do ecrã ganha neve acumulada (duas carreiras de montinhos sobre uma faixa contínua, com halo azul-claro) e as bordas da janela uma vinheta de geada subtil (centro intacto) — tudo pointer-events-none, 100% CSS, `prefers-reduced-motion` respeitado
+- [x] **EO — gorro dos cards refinado**: de uma carreira compacta para duas carreiras de montinhos com falhas à vista (raios 7/4,5 px sobre uma base de 5 px) — silhueta de neve pousada, não uma barra branca
+- [x] **Qualidade** — tsc 0; eslint limpo; i18n 0 em falta; deep-links 23/23; build de produção OK; prévia isolada no navegador (claro + escuro) e re-verificação no sítio em produção
+
 ### v2.170.0 — 2026-12-04 (Lote EN — o tema de Natal finalmente parece neve: cristais dendrite de verdade em três camadas de profundidade, cards com gorro de neve e molduras geladas, botões com brilho de geada; o gorro sai do logo)
 - [x] **EN — a neve torna-se neve**: três camadas de profundidade — ao longe (pequena, lenta, desfocada), ao meio (flocos suaves + primeiros cristais pequenos), de perto (grandes cristais dendrite de 6 braços que rodam ao cair + flocos nítidos e rápidos); balanço próprio por floco e halos gelados visíveis em fundos claros E escuros; 34 partículas, continua 100% CSS/SVG, continua seguro com `prefers-reduced-motion`
 - [x] **EN — UI com molduras de neve**: durante o Natal uma classe no body liga a camada gelada — os cards ganham borda azul-gelo, brilho interior de geada, um GORRO DE NEVE ondulado pousado no topo e um floco no canto; os botões ganham reflexo branco no topo + halo gelado; cards `overflow-hidden` mantêm a geada; os selectores miram os primitivos `data-slot` do shadcn (nenhuma classe de componente tocada)

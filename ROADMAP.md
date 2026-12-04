@@ -16,6 +16,12 @@
 ---
 
 ## ✅ Completed
+
+### v2.171.0 — 2026-12-04 (Lote EO — winter settles in: snowfall up to ~54 flakes with responsive density, ACCUMULATED SNOW GROUND on the bottom of the screen, frost vignette on the edges, finer wavier card snow cap)
+- [x] **EO — denser snow + ground + frost**: the three depth layers go from 34 to 54 particles on desktop (24 far / 18 mid / 12 near), each layer in its own div so CSS cuts density on mobile (≤640 px) without JavaScript; the bottom of the screen gains accumulated snow (two rows of drifts over a continuous base with a light-blue halo) and the window edges a subtle frost vignette (center untouched) — all pointer-events-none, 100% CSS, `prefers-reduced-motion` respected
+- [x] **EO — card snow cap refined**: from one compact row to two rows of drifts with visible gaps (7/4.5 px bumps over a 5 px base) — a settled-snow silhouette, not a white bar
+- [x] **Quality** — tsc 0; eslint clean; i18n 0 missing; deep-links 23/23; production build OK; isolated browser preview (light + dark) and re-verification on the production site
+
 ### v2.170.0 — 2026-12-04 (Lote EN — the Christmas theme finally looks like snow: real dendrite crystals in three depth layers, snow-capped cards with frosty frames, frost-sheen buttons; the Santa hat leaves the logo)
 - [x] **EN — the snowfall becomes snow**: three depth layers — far (small, slow, blurred), mid (soft flakes + first small crystals), near (big six-arm dendrite crystals rotating as they fall + crisp fast flakes); per-flake sway and icy halos visible on light AND dark backgrounds; 34 particles, still 100% CSS/SVG, still `prefers-reduced-motion`-safe
 - [x] **EN — snow-framed UI**: while Christmas is active a body class turns on the frost layer — cards get an ice-blue border, inner frost glow, a lumpy SNOW CAP resting on the top edge and a corner snowflake; buttons get a white top reflection + frosty halo; `overflow-hidden` cards keep the frost; selectors target the shadcn `data-slot` primitives (no component class touched)
