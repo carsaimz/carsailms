@@ -304,7 +304,7 @@ export function HomePage() {
           de /status): cursos publicados, estudantes e certificados emitidos.
           Formadores = contagem distinta sobre a lista COMPLETA de cursos
           publicados. Nada de valores decorativos (o antigo «100%» fixo saiu). */}
-      <section className="border-y bg-muted/40">
+      <section className="border-y bg-muted/40 carsai-snow-top">
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
             { icon: BookOpen, v: stats ? String(stats.published_courses) : '—', k: 'h.statsCourses' },
@@ -405,7 +405,7 @@ export function HomePage() {
       )}
 
       {/* Porquê */}
-      <section className="bg-muted/40 border-y">
+      <section className="bg-muted/40 border-y carsai-snow-top">
         <div className="max-w-7xl mx-auto px-4 py-16">
           <Reveal dir="up"><h2 className="text-3xl font-bold text-center mb-12">{t('h.whyTitle')}</h2></Reveal>
           <div className="grid md:grid-cols-3 gap-8">
@@ -437,7 +437,7 @@ export function HomePage() {
       {webSite && (
         <section className="max-w-7xl mx-auto px-4 pb-8" data-testid="appdl-section">
           <Reveal dir="up">
-            <div className="rounded-3xl border border-border/60 bg-card p-8 md:p-10">
+            <div className="rounded-3xl border border-border/60 bg-card p-8 md:p-10 carsai-frost">
               <div className="text-center">
                 <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
                   <Smartphone className="w-4 h-4" /> {t('h.appBtn')}
@@ -473,7 +473,7 @@ export function HomePage() {
       {/* CTA */}
       <section className="max-w-7xl mx-auto px-4 py-16">
         <Reveal dir="zoom">
-          <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden">
+          <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden carsai-frost">
             <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
             <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
             <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
@@ -505,7 +505,7 @@ export function SponsorsStrip() {
   useEffect(() => { fetchBrandLogos('sponsor').then(setItems).catch(() => setItems([])) }, [])
   if (items === null || items.length === 0) return null
   return (
-    <section className="border-t bg-muted/30 py-8" data-testid="sponsors-strip">
+    <section className="border-t bg-muted/30 py-8 carsai-snow-top" data-testid="sponsors-strip">
       <div className="max-w-7xl mx-auto px-4">
         <p className="text-[11px] uppercase tracking-widest text-muted-foreground text-center mb-4">{t('h.sponsors')}</p>
         <LogoGrid items={items} />

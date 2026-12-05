@@ -1,7 +1,8 @@
-// Carsai LMS — v2.171 (EO): sobreposição dos TEMAS SAZONAIS SECRETOS.
+// Carsai LMS — v2.172 (EP): sobreposição dos TEMAS SAZONAIS SECRETOS.
 // Decoração automática nas datas globais (Natal 1–31 dez com NEVE REAL,
-// chão de neve acumulada e molduras geladas nos cards/botões, Ano Novo com
-// confetti, Ramadan/Eid com estrelas, crescente e lanternas).
+// chão de neve acumulada e MOLDURAS TEMÁTICAS COMPLETAS nos cards/botões/
+// secções, Ano Novo com confetti, Ramadan/Eid com estrelas, crescente e
+// lanternas).
 // Regras:
 //   • 100% CSS/SVG — zero dependências, zero imagens (não pesa no bundle);
 //   • pointer-events-none / aria-hidden — nunca bloqueia nem anuncia;
@@ -15,6 +16,15 @@
 //   • v2.171 (EO): o inverno assenta-se — 54 flocos (densidade respondida
 //     no mobile por CSS), CHÃO DE NEVE acumulada na base do ecrã, uma
 //     vinheta de geada nas bordas e o gorro dos cards com montinhos maiores.
+//   • v2.172 (EP): MOLDURAS DE VERDADE (pedido do dono: «cobrir cards,
+//     algumas secções e botões com molduras temáticas») — o floco solitário
+//     no canto saiu; agora cada card usa uma MOLDURA COMPLETA: um anel de
+//     neve com textura de geada em volta de TODO o card (técnica de máscara
+//     CSS, segue o border-radius) + gorro de neve Grosso com ESTALACTITES
+//     (icicles) pendurados na borda; os BOTÕES levam o mesmo anel em miniatura
+//     + gorrinho com icicles; e SECÇÕES inteiras da home (faixas de
+//     estatísticas/porquê/patrocinadores e as caixas de download e CTA) são
+//     cobertas pelas classes .carsai-frost / .carsai-snow-top.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { useApp } from '@/store/app'
@@ -32,50 +42,155 @@ const CSS = `
 .carsai-seasonal * { pointer-events: none; }
 `
 
-/** v2.170 (EN) + v2.171 (EO): MOLDURAS DE NEVE — só durante o Natal, via
- *  body.carsai-xmas. Cards: borda gelada + brilho interior de geada + GORRO
- *  DE NEVE no topo (duas carreiras de montinhos brancos, como neve acumulada)
- *  + floco no canto. Botões: reflexo branco no topo + halo gelado à volta.
- *  Além disso o chão do ECRÃ ganha neve acumulada (.x-ground), as bordas do
- *  ecrã uma vinheta de geada (.x-vig) e a densidade da neve responde ao
- *  ecrã (mobile mostra menos flocos por CSS). Selectores por data-slot
- *  (primitivos shadcn) — sem tocar nas classes dos componentes. */
+/** v2.170 (EN) → v2.172 (EP): MOLDURAS TEMÁTICAS COMPLETAS — só durante o
+ *  Natal, via body.carsai-xmas. Agora é uma moldura de verdade, não um risco:
+ *  • CARDS: ANEL DE NEVE em volta de todo o card (6 px, máscara CSS que segue
+ *    o border-radius) com grão de geada, + GORRO DE NEVE no topo com
+ *    ESTALACTITES penduradas para dentro (SVG repetido) + brilho gelado;
+ *    o floco solitário do canto saiu (era o que o dono viu como «um cristal
+ *    e uma linha»).
+ *  • BOTÕES: o mesmo anel em 3 px + gorrinho com icicles de 4 px.
+ *  • SECÇÕES: .carsai-frost = anel 7 px + gorro em caixas destacadas;
+ *    .carsai-snow-top = só o gorro largo nas faixas de largura total.
+ *  Os SVG (gorro grande e gorro mini) viajam em variáveis CSS no próprio
+ *  body — uma definição só, reutilizada por cards, botões e secções.
+ *  Selectores por data-slot (primitivos shadcn) + classes dedicadas — sem
+ *  tocar nas classes dos componentes. */
 const FROST_CSS = `
+.carsai-xmas {
+  /* Gorro de neve com estalactites — banco de neve assente na borda
+   * (montinhos de 2..7 px) com 5 icicles de comprimentos variados
+   * (viewBox 64×24; a borda do elemento alinha com y=10 do SVG). */
+  --snow-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 24'%3E%3Cg stroke='%239cc3ea' stroke-opacity='.5' stroke-width='.8'%3E%3Cpath d='M8 8.5 C8.3 11 8.7 16 9.8 20.5 C11 16 11.4 11 11.5 8.5 Z' fill='%23d7eaff'/%3E%3Cpath d='M19 8.5 C19.2 10.5 19.5 12 20.3 14 C21.1 12 21.4 10.5 21.5 8.5 Z' fill='%23e6f3ff'/%3E%3Cpath d='M30.5 8.5 C30.8 11.5 31.2 15 32.3 17.5 C33.5 15 33.9 11.5 34 8.5 Z' fill='%23e0f0ff'/%3E%3Cpath d='M42 8.5 C42.2 10.5 42.5 13 43.3 14.8 C44.1 13 44.4 10.5 44.5 8.5 Z' fill='%23e6f3ff'/%3E%3Cpath d='M51 8.5 C51.3 11.5 51.7 17 52.9 21.8 C54.1 17 54.5 11.5 54.5 8.5 Z' fill='%23d7eaff'/%3E%3C/g%3E%3Cpath d='M0 10 L0 7.2 Q2.5 3.5 5.5 6.3 Q9 1.8 12.5 5.8 Q16 3 19.5 6.2 Q23 1.5 27 5.6 Q30.5 3.2 33.5 6 Q37 1.8 41 5.8 Q44.5 3 48 6.2 Q51.5 1.8 55.5 6 Q59 3.2 61.5 6.6 Q63 5 64 7 L64 10 Z' fill='%23ffffff'/%3E%3Cpath d='M0 7.2 Q2.5 3.5 5.5 6.3 Q9 1.8 12.5 5.8 Q16 3 19.5 6.2 Q23 1.5 27 5.6 Q30.5 3.2 33.5 6 Q37 1.8 41 5.8 Q44.5 3 48 6.2 Q51.5 1.8 55.5 6 Q59 3.2 61.5 6.6 Q63 5 64 7' fill='none' stroke='%239cc3ea' stroke-opacity='.65' stroke-width='1'/%3E%3C/svg%3E");
+  /* Gorrinho dos botões — 2 montinhos + 3 icicles curtos (34×11, y=6 = borda). */
+  --snow-mini: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 11'%3E%3Cg stroke='%239cc3ea' stroke-opacity='.5' stroke-width='.7'%3E%3Cpath d='M6 5.2 C6.15 6.8 6.35 8.8 7 10.2 C7.7 8.8 7.9 6.8 8 5.2 Z' fill='%23d7eaff'/%3E%3Cpath d='M17 5.2 C17.1 6.6 17.25 7.8 17.8 9 C18.4 7.8 18.55 6.6 18.6 5.2 Z' fill='%23e0f0ff'/%3E%3Cpath d='M27 5.2 C27.15 7 27.35 9 28 10.5 C28.7 9 28.9 7 29 5.2 Z' fill='%23d7eaff'/%3E%3C/g%3E%3Cpath d='M0 6 L0 4.6 Q3 1.6 6 3.9 Q9.5 0.9 13 3.6 Q16.5 1.3 20 3.7 Q23.5 1.1 27 3.6 Q30.5 1.5 34 4.3 L34 6 Z' fill='%23ffffff'/%3E%3Cpath d='M0 4.6 Q3 1.6 6 3.9 Q9.5 0.9 13 3.6 Q16.5 1.3 20 3.7 Q23.5 1.1 27 3.6 Q30.5 1.5 34 4.3' fill='none' stroke='%239cc3ea' stroke-opacity='.65' stroke-width='.9'/%3E%3C/svg%3E");
+}
+
+/* ── CARDS: moldura completa ─────────────────────────────────────────── */
 .carsai-xmas [data-slot="card"] {
   position: relative;
-  border-color: rgba(186,220,255,.62);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 3px 8px -3px rgba(255,255,255,.65), 0 1px 12px rgba(147,197,253,.2);
+  border-color: rgba(147,197,253,.75);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 14px rgba(147,197,253,.35);
 }
+/* o ANEL: 6 px em volta de todo o card — máscara «content-box xor» deixa
+ * só a faixa externa visível; o border-radius: inherit segue os cantos. */
 .carsai-xmas [data-slot="card"]::before {
   content: "";
   position: absolute;
-  top: -6px;
-  left: 12px;
-  right: 12px;
-  height: 12px;
-  z-index: 2;
-  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  padding: 6px;
   background:
-    radial-gradient(circle 7px at 14px 12px, rgba(255,255,255,.97) 6.4px, rgba(255,255,255,0) 7px) 0 0 / 30px 12px repeat-x,
-    radial-gradient(circle 4.5px at 8px 10px, rgba(255,255,255,.85) 4px, rgba(255,255,255,0) 4.5px) 15px 2px / 21px 10px repeat-x,
-    linear-gradient(180deg, rgba(255,255,255,0) 5px, rgba(255,255,255,.9) 5px);
-  filter: drop-shadow(0 2px 3px rgba(130,170,220,.4));
+    radial-gradient(circle 2.1px at 8px 8px, rgba(255,255,255,.95) 1.7px, rgba(255,255,255,0) 2.3px) 0 0 / 17px 17px,
+    radial-gradient(circle 9px at 12% 0%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+    radial-gradient(circle 9px at 88% 100%, rgba(210,232,252,.85), rgba(255,255,255,0) 70%),
+    linear-gradient(135deg, #ffffff 0%, #dcebfb 45%, #b7d8f5 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 1.5px rgba(100,145,200,.65));
 }
+/* o GORRO: banco de neve assente na borda superior + estalactites a
+ * pendurar 4..12 px para dentro (o canto arredondado fica livre: 10 px de
+ * recuo de cada lado). */
 .carsai-xmas [data-slot="card"]::after {
   content: "";
   position: absolute;
-  top: -11px;
+  top: -10px;
+  left: 10px;
   right: 10px;
-  width: 20px;
-  height: 20px;
-  z-index: 2;
+  height: 24px;
+  z-index: 3;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round'%3E%3Cg%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cline x1='12' y1='12' x2='12' y2='2'/%3E%3Cline x1='12' y1='6.2' x2='9.9' y2='4.1'/%3E%3Cline x1='12' y1='6.2' x2='14.1' y2='4.1'/%3E%3Cline x1='12' y1='9.4' x2='10.5' y2='7.9'/%3E%3Cline x1='12' y1='9.4' x2='13.5' y2='7.9'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
-  filter: drop-shadow(0 0 2.5px rgba(120,160,210,.8));
+  background: var(--snow-cap) repeat-x left bottom / 64px 24px;
+  filter: drop-shadow(0 2px 2px rgba(120,160,210,.45));
 }
+
+/* ── BOTÕES: anel mini + gorrinho ────────────────────────────────────── */
 .carsai-xmas [data-slot="button"] {
-  border-color: rgba(199,226,255,.6);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 0 9px rgba(147,197,253,.28);
+  position: relative;
+  border-color: rgba(147,197,253,.8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 0 9px rgba(147,197,253,.35);
+}
+.carsai-xmas [data-slot="button"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  background:
+    radial-gradient(circle 1.6px at 6px 6px, rgba(255,255,255,.95) 1.2px, rgba(255,255,255,0) 1.8px) 0 0 / 12px 12px,
+    linear-gradient(135deg, #ffffff 0%, #dcebfb 50%, #bedaf6 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 1px rgba(100,145,200,.65));
+}
+.carsai-xmas [data-slot="button"]::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 7px;
+  right: 7px;
+  height: 11px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--snow-mini) repeat-x left bottom / 34px 11px;
+  filter: drop-shadow(0 1px 1px rgba(120,160,210,.45));
+}
+
+/* ── SECÇÕES da home ─────────────────────────────────────────────────── */
+/* .carsai-frost — caixas destacadas (download, CTA): anel 7 px + gorro. */
+.carsai-xmas .carsai-frost { position: relative; }
+.carsai-xmas .carsai-frost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 7px;
+  background:
+    radial-gradient(circle 2.3px at 9px 9px, rgba(255,255,255,.95) 1.8px, rgba(255,255,255,0) 2.5px) 0 0 / 19px 19px,
+    linear-gradient(135deg, #ffffff 0%, #dcebfb 45%, #b7d8f5 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 1.5px rgba(100,145,200,.65));
+}
+.carsai-xmas .carsai-frost::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 12px;
+  right: 12px;
+  height: 26px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--snow-cap) repeat-x left bottom / 72px 27px;
+  filter: drop-shadow(0 2px 3px rgba(120,160,210,.4));
+}
+/* .carsai-snow-top — faixas de largura total (estatísticas, porquê,
+ * patrocinadores): só o gorro largo com estalactites na borda superior. */
+.carsai-xmas .carsai-snow-top { position: relative; }
+.carsai-xmas .carsai-snow-top::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 27px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--snow-cap) repeat-x left bottom / 72px 27px;
+  filter: drop-shadow(0 2px 3px rgba(120,160,210,.35));
 }
 
 /* v2.171 (EO): CHÃO DE NEVE — neve acumulada na base do ecrã, duas carreiras
