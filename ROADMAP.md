@@ -17,6 +17,12 @@
 
 ## ✅ Completed
 
+### v2.172.0 — 2026-12-06 (Lote EP — real themed frames: complete snow rings around every card and button, chunky snow caps with icicles, whole landing sections framed; the lone corner snowflake is gone)
+- [x] **EP — cards in full snow frames**: a 6 px snow ring around the whole card (CSS mask «content-box xor», follows any border-radius) with frost grain and a white→icy-blue gradient, plus a chunky snow cap on the top edge with a wavy outlined silhouette and five icicles of different lengths hanging inside; the lone corner snowflake and the thin cap are gone; pure CSS/SVG shared via CSS variables, `overflow-hidden` cards keep ring + icicles
+- [x] **EP — buttons framed in miniature**: a 3 px frost ring (rounded-md and rounded-full alike) + a tiny snow cap with three short icicles on every button, ghost included
+- [x] **EP — sections framed**: the three full-width home bands (stats, «Why», sponsors) wear the wide snow shelf with icicles; the app-download box and the orange CTA box get the full frame (7 px ring + cap; icicles hang from the ceiling inside the clipped CTA); dedicated `.carsai-frost` / `.carsai-snow-top` classes keep the decoration scoped
+- [x] **Quality** — tsc 0; eslint clean; i18n 0 missing; deep-links 23/23; mail 1289/1289; build OK; frames verified in an isolated preview (light + dark, all button variants, band, boxes, overflow-hidden)
+
 ### v2.171.0 — 2026-12-04 (Lote EO — winter settles in: snowfall up to ~54 flakes with responsive density, ACCUMULATED SNOW GROUND on the bottom of the screen, frost vignette on the edges, finer wavier card snow cap)
 - [x] **EO — denser snow + ground + frost**: the three depth layers go from 34 to 54 particles on desktop (24 far / 18 mid / 12 near), each layer in its own div so CSS cuts density on mobile (≤640 px) without JavaScript; the bottom of the screen gains accumulated snow (two rows of drifts over a continuous base with a light-blue halo) and the window edges a subtle frost vignette (center untouched) — all pointer-events-none, 100% CSS, `prefers-reduced-motion` respected
 - [x] **EO — card snow cap refined**: from one compact row to two rows of drifts with visible gaps (7/4.5 px bumps over a 5 px base) — a settled-snow silhouette, not a white bar

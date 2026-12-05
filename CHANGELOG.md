@@ -9,6 +9,20 @@ All notable changes to this project are documented here. The Portuguese mirror l
 - Entries before v2.156.0 were retro-tagged with their component and normalized into these categories from the original narrative format (one bullet per work item, heterogeneous subtitles, `feat:`/`fix:`/`chore:` prefixes).
 
 ## [Unreleased]
+## [v2.172.0] — 2026-12-06
+
+*Lote EP: real THEMED FRAMES — complete snow rings around every card and button, chunky snow caps with icicles, whole landing sections framed; the lone corner snowflake is gone*
+
+### Changed
+
+- **ui: cards wear a COMPLETE snow frame.** The lone corner snowflake and the thin cap the owner read as «a snowflake and a line on top» are gone. Every card now gets a real FRAME: a 6 px snow ring around the whole card (CSS mask «content-box xor» technique — it follows any border-radius: rounded-xl cards, rounded-3xl boxes and pill shapes alike) textured with frost grain and a white→icy-blue gradient, plus a chunky SNOW CAP resting on the top edge — a snow bank with a wavy outlined silhouette and FIVE ICICLES of different lengths hanging 4–12 px inside the card. The ice-blue border and the frosty glow stay. All of it is pure CSS/SVG (one snow-cap SVG and one mini cap shared through CSS variables), pointer-events-none, and `overflow-hidden` cards keep the ring and the icicles.
+- **ui: buttons get their own miniature frame.** Every button wears a 3 px frost ring (same mask technique, follows `rounded-md` and `rounded-full` alike) plus a tiny snow cap with three short icicles on its top edge, over the existing frosty halo. Ghost buttons included — the frame is what makes the season visible on every action.
+- **ui: whole SECTIONS are framed.** The three full-width home bands (stats, «Why», sponsors strip) receive the wide snow shelf with icicles along their top edge, and the two highlighted home boxes — the app-download box and the orange CTA box — get the full frame treatment (7 px frost ring + snow cap with icicles; inside the clipped CTA box the icicles hang from the ceiling). Five landing sections now carry the season, marked with the dedicated `.carsai-frost` / `.carsai-snow-top` classes, so the decoration stays scoped and switches off when the theme ends.
+
+### Quality
+
+- tsc 0; eslint clean on the touched files (1 pre-existing warning elsewhere); i18n audit 0 missing (no new keys); deep-links 23/23; mail templates 1289/1289; production build OK; the full frame set verified in an isolated browser preview in light AND dark mode (cards, all button variants incl. pill and icon, full-width band, rounded box, overflow-hidden CTA).
+
 ## [v2.171.0] — 2026-12-04
 
 *Lote EO: winter settles into the page — snowfall density nearly doubles (54 flakes on desktop, cut by CSS on mobile), the bottom of the SCREEN gains accumulated snow drifts, the window wears a subtle frost vignette and the card snow cap gets a finer, wavier silhouette*

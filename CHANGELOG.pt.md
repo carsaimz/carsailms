@@ -9,6 +9,20 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 - Entradas anteriores à v2.156.0 foram retro-etiquetadas com o seu componente e normalizadas nestas categorias a partir do formato narrativo original (um ponto por trabalho, subtítulos heterogéneos, prefixos `feat:`/`fix:`/`chore:`).
 
 ## [Unreleased]
+## [v2.172.0] — 2026-12-06
+
+*Lote EP: MOLDURAS TEMÁTICAS DE VERDADE — anéis de neve completos em todos os cards e botões, gorros de neve com estalactites e secções inteiras da home emolduradas; o floco solitário do canto saiu*
+
+### Changed
+
+- **ui: os cards usam uma MOLDURA COMPLETA de neve.** O floco solitário no canto e o gorro fino que o dono leu como «um cristal e uma linha por cima» saíram. Cada card agora ganha uma moldura de verdade: um ANEL de neve de 6 px em volta de todo o card (técnica de máscara CSS «content-box xor» — segue qualquer border-radius: cards rounded-xl, caixas rounded-3xl e formas de pílula) com grão de geada e gradiente branco→azul-gelo, mais um GORRO DE NEVE assente na borda superior — um banco de neve com silhueta ondulada contornada e CINCO ESTALACTITES de comprimentos diferentes penduradas 4–12 px para dentro do card. A borda azul-gelo e o brilho de geada continuam. Tudo é CSS/SVG puro (um SVG de gorro e um gorrinho partilhados por variáveis CSS), pointer-events-none, e cards com overflow-hidden mantêm o anel e as estalactites.
+- **ui: os botões ganham a moldura em miniatura.** Cada botão veste um anel de geada de 3 px (a mesma técnica, segue rounded-md e rounded-full) mais um gorrinho de neve com três estalactites curtas na borda superior, sobre o halo gelado que já existia. Botões ghost incluídos — a moldura é o que torna a estação visível em cada acção.
+- **ui: SECÇÕES inteiras emolduradas.** As três faixas de largura total da home (estatísticas, «Porquê», patrocinadores) recebem a banca de neve larga com estalactites ao longo da borda superior, e as duas caixas destacadas da home — a de download da aplicação e a CTA laranja — levam o tratamento completo (anel de geada de 7 px + gorro com estalactites; dentro da caixa CTA, que corta o conteúdo, as estalactites pendem do tecto). Cinco secções da landing carregam agora a estação, marcadas com as classes dedicadas `.carsai-frost` / `.carsai-snow-top`, para a decoração ficar confinada e desligar quando o tema acaba.
+
+### Quality
+
+- tsc 0; eslint limpo nos ficheiros tocados (1 aviso pré-existente noutro sítio); i18n audit 0 em falta (sem chaves novas); deep-links 23/23; templates de email 1289/1289; build de produção OK; o conjunto completo de molduras verificado numa pré-visualização isolada em modo claro E escuro (cards, todas as variantes de botão incl. pílula e ícone, faixa de largura total, caixa arredondada, CTA com overflow-hidden).
+
 ## [v2.171.0] — 2026-12-04
 
 *Lote EO: o inverno assenta-se na página — a neve quase dobra de densidade (54 flocos no desktop, cortados por CSS no mobile), o fundo do ECRÃ ganha neve acumulada com montinhos, a janela veste uma vinheta de geada subtil e o gorro dos cards fica com a silhueta mais fina e ondulada*

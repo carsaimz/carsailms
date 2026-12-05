@@ -11,6 +11,12 @@
 ---
 
 ## ✅ Concluído / Completed
+### v2.172.0 — 2026-12-06 (Lote EP — molduras temáticas de verdade: anéis de neve completos em todos os cards e botões, gorros de neve com estalactites, secções inteiras da home emolduradas; o floco solitário do canto saiu)
+- [x] **EP — cards em molduras completas de neve**: um anel de neve de 6 px em volta de todo o card (máscara CSS «content-box xor», segue qualquer border-radius) com grão de geada e gradiente branco→azul-gelo, mais um gorro de neve assente na borda superior com silhueta ondulada contornada e cinco estalactites de comprimentos diferentes penduradas para dentro; o floco solitário e o gorro fino saíram; CSS/SVG puro partilhado por variáveis CSS, cards com overflow-hidden mantêm anel + estalactites
+- [x] **EP — botões com moldura em miniatura**: anel de geada de 3 px (segue rounded-md e rounded-full) + gorrinho com três estalactites curtas em todos os botões, ghost incluído
+- [x] **EP — secções emolduradas**: as três faixas de largura total da home (estatísticas, «Porquê», patrocinadores) usam a banca de neve larga com estalactites; a caixa de download e a CTA laranja levam a moldura completa (anel de 7 px + gorro; na CTA as estalactites pendem do tecto); classes dedicadas `.carsai-frost` / `.carsai-snow-top` confinam a decoração
+- [x] **Quality** — tsc 0; eslint limpo; i18n 0 em falta; deep-links 23/23; email 1289/1289; build OK; molduras verificadas em pré-visualização isolada (claro + escuro, todas as variantes de botão, faixa, caixas, overflow-hidden)
+
 ### v2.171.0 — 2026-12-04 (Lote EO — o inverno assenta-se: neve com ~54 flocos e densidade respondida no mobile, CHÃO DE NEVE acumulada na base do ecrã, vinheta de geada nas bordas, gorro dos cards mais fino e ondulado)
 - [x] **EO — neve mais densa + chão + geada**: as três camadas passam de 34 para 54 partículas no desktop (24 longe / 18 meio / 12 perto), cada camada num div próprio para o CSS cortar densidade no mobile (≤640 px) sem JavaScript; o fundo do ecrã ganha neve acumulada (duas carreiras de montinhos sobre uma faixa contínua, com halo azul-claro) e as bordas da janela uma vinheta de geada subtil (centro intacto) — tudo pointer-events-none, 100% CSS, `prefers-reduced-motion` respeitado
 - [x] **EO — gorro dos cards refinado**: de uma carreira compacta para duas carreiras de montinhos com falhas à vista (raios 7/4,5 px sobre uma base de 5 px) — silhueta de neve pousada, não uma barra branca
