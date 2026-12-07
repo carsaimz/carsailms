@@ -15,7 +15,6 @@ import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { AppPromoDialog } from '@/components/layout/app-promo-dialog'
 // v2.169 (EM): temas sazonais secretos (Natal/Ramadan/Eid/Ano Novo)
-import { SeasonalOverlay } from '@/components/lms/seasonal-overlay'
 import { Loading, BackToTop } from '@/components/lms/shared'
 import { BootOverlay } from '@/components/boot-overlay'
 import { GlobalShortcuts } from '@/components/lms/shortcuts'
@@ -50,6 +49,9 @@ const PartnersPage = lazy(() => import('@/components/views/community').then((m) 
 const DonatePage = lazy(() => import('@/components/views/community').then((m) => ({ default: m.DonatePage })))
 const ToolsPage = lazy(() => import('@/components/views/tools').then((m) => ({ default: m.ToolsPage })))
 const DocsPage = lazy(() => import('@/components/views/docs').then((m) => ({ default: m.DocsPage })))
+// v2.173 (EQ): LABORATÓRIO — prática de código (CodeMirror num chunk próprio via
+// React.lazy interno) + terminal Alpine simulado + ferramentas; 100% client-side
+const LabPage = lazy(() => import('@/components/views/lab').then((m) => ({ default: m.LabPage })))
 const WizardPage = lazy(() => import('@/components/views/wizard').then((m) => ({ default: m.WizardPage })))
 const PathsPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathsPage })))
 const PathDetailPage = lazy(() => import('@/components/views/paths').then((m) => ({ default: m.PathDetailPage })))
@@ -346,6 +348,8 @@ function Router() {
       case 'partners': return <PartnersPage />
       case 'donate': return <DonatePage />
       case 'tools': return <ToolsPage />
+      // v2.173 (EQ): laboratório de prática (público e deep-linkable: /lab)
+      case 'lab': return <LabPage />
       // v2.66: documentação completa (/docs, deep-link /docs?tab=student, …)
       case 'docs': return <DocsPage tab={q.tab} />
       case 'paths': return <PathsPage />
@@ -521,7 +525,6 @@ function Router() {
             no celular). w-full garante largura = container sempre. */}
         {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
         <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
-        <SeasonalOverlay />
         <ChatbotWidget />
         <AppPromoDialog />
         <GlobalShortcuts />
@@ -543,7 +546,6 @@ function Router() {
       {/* v2.111: voltar ao topo + barra do admin durante a manutenção */}
       <BackToTop />
       {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}
-      <SeasonalOverlay />
       <ChatbotWidget />
       <AppPromoDialog />
       <GlobalShortcuts />

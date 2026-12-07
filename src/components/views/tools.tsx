@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { FlaskConical, ArrowRight } from 'lucide-react'
 import { Slider } from '@/components/ui/slider'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -644,7 +645,7 @@ const TOOL_VIEWS: Record<ToolId, React.ComponentType> = {
 // ─── Página ──────────────────────────────────────────────────────
 export function ToolsPage() {
   const { t } = useI18n()
-  const { route } = useApp()
+  const { route, navigate } = useApp()
   const [open, setOpen] = useState<ToolId | null>(route.params.verify ? 'verify' : null)
 
   // v2.121 (regra: «ao clicar na ferramenta, a página dá scroll até footer ao
@@ -682,6 +683,18 @@ export function ToolsPage() {
     <div className="max-w-4xl mx-auto px-4 py-10" data-testid="tools-page">
       <SectionTitle icon={Wrench} title={t('tl.title')} />
       <p className="text-sm text-muted-foreground mt-1 mb-6">{t('tl.sub')}</p>
+      {/* v2.173 (EQ): destaque do LABORATÓRIO — bancada completa de prática */}
+      <button onClick={() => navigate('lab')} data-testid="tool-card-lab"
+        className="group w-full text-left rounded-2xl carsai-panel p-5 mb-3 transition-all hover:shadow-lg sm:flex sm:items-center sm:gap-5">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center mb-3 sm:mb-0 shrink-0">
+          <FlaskConical className="w-6 h-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold group-hover:text-primary transition-colors">{t('lab.title')} <span className="ml-1 text-[10px] uppercase tracking-widest text-primary font-bold">NOVO</span></p>
+          <p className="text-sm text-muted-foreground mt-1 leading-relaxed line-clamp-2">{t('lab.sub')}</p>
+        </div>
+        <ArrowRight className="w-5 h-5 text-primary shrink-0 hidden sm:block transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+      </button>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="tools-catalog">
         {CATALOG.map((tool) => (
           <button key={tool.id} onClick={() => setOpen(tool.id)} data-testid={`tool-card-${tool.id}`}

@@ -17,6 +17,7 @@ import {
   FileBarChart2, FileText, MessageCircle, MessageCircleQuestion, MessageSquareQuote, Bot,
   BrainCircuit, Wallet, Percent, Banknote, Coins, Heart, Megaphone, Handshake, Images,
   Mail, Bell, BadgeCheck, Building2, ScrollText, Bug, Database, ListVideo, ClipboardCheck,
+  FlaskConical,
   Star, Newspaper,
 } from 'lucide-react'
 
@@ -29,6 +30,8 @@ export const STUDENT_NAV: AreaNavItem[] = [
   { key: 'n.calendar', path: 'student/calendar', icon: CalendarDays, group: 'navg.learning' },
   { key: 'n.live', path: 'student/live', icon: Radio, group: 'navg.learning' },
   { key: 'n.paths', path: 'student/paths', icon: Route, group: 'navg.learning' },
+  // v2.173 (EQ): laboratório de prática — editor de código, terminal Alpine e ferramentas
+  { key: 'n.lab', path: 'lab', icon: FlaskConical, group: 'navg.learning' },
   { key: 'mt.nav', path: 'student/materials', icon: Package, group: 'navg.learning' },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare, group: 'navg.community' },
   { key: 'n.friends', path: 'student/friends', icon: Users, group: 'navg.community' },

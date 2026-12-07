@@ -1,0 +1,762 @@
+// Carsai LMS — v2.173 (EQ): LABORATÓRIO — espaço de prática dos estudantes.
+// ── O que é ──────────────────────────────────────────────────────────────────
+// Um laboratório client-side (0 servidor, 0 custo, 0 dados na BD) com 3 bancadas:
+//   1. PLAYGROUND  — editor CodeMirror 6 (HTML/CSS/JS) com pré-visualização ao
+//      vivo num iframe sandbox. CodeMirror entra num CHUNK PRÓPRIO via
+//      React.lazy + dynamic import: o bundle principal da plataforma não cresce
+//      um byte (a bancada só descarrega quando alguém abre o Laboratório).
+//   2. TERMINAL    — terminal Alpine Linux SIMULADO (ash/busybox) 100% JS:
+//      sistema de ficheiros em memória + ~30 comandos reais (ls, cd, cat, grep,
+//      apk, neofetch…) para praticar a linha de comandos em segurança.
+//   3. FERRAMENTAS — utilitários do dia-a-dia: JSON, regex, Base64, cores e UUID.
+// Acessibilidade: aria-labels, teclado completo, prefers-reduced-motion.
+'use client'
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Play, RotateCcw, Download, TerminalSquare, FlaskConical, Wrench, Copy, Check, Braces, Regex, Binary, Palette, Fingerprint } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import { useI18n } from '@/lib/i18n'
+
+// ── Editor CodeMirror — CHUNK PRÓPRIO (o resto do Laboratório pinta antes) ──
+const CodeMirrorEditor = lazy(async () => {
+  const [{ default: CodeMirror }, { javascript }, { html }, { css }, { json }, { oneDark }] = await Promise.all([
+    import('@uiw/react-codemirror'),
+    import('@codemirror/lang-javascript'),
+    import('@codemirror/lang-html'),
+    import('@codemirror/lang-css'),
+    import('@codemirror/lang-json'),
+    import('@codemirror/theme-one-dark'),
+  ])
+  const Comp = (props: { value: string; lang: 'html' | 'css' | 'js' | 'json'; dark: boolean; onChange: (v: string) => void; className?: string }) => (
+    <CodeMirror
+      value={props.value}
+      height="100%"
+      theme={props.dark ? oneDark : 'light'}
+      extensions={[props.lang === 'html' ? html({ matchClosingTags: true, autoCloseTags: true }) : props.lang === 'css' ? css() : props.lang === 'json' ? json() : javascript()]}
+      onChange={props.onChange}
+      className={props.className}
+      basicSetup={{ lineNumbers: true, foldGutter: true, autocompletion: true, highlightSelectionMatches: true }}
+    />
+  )
+  return { default: Comp }
+})
+
+const EditorFallback = () => (
+  <div className="flex items-center justify-center h-full min-h-48 text-sm text-muted-foreground gap-2" aria-live="polite">
+    <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden />
+    CodeMirror…
+  </div>
+)
+
+// ── Exemplos prontos (auto-contidos) ──
+const EX_WELCOME = {
+  html: `<div class="card">
+  <h1>Olá, Moçambique!</h1>
+  <p>Escreve o teu nome e clica em cumprimentar.</p>
+  <input id="nome" placeholder="O teu nome" />
+  <button id="btn">Cumprimentar</button>
+  <p id="saida"></p>
+</div>`,
+  css: `.card { font-family: system-ui; max-width: 26rem; margin: 3rem auto;
+  padding: 2rem; border-radius: 1rem; background: #fff;
+  box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+h1 { color: #e11d48; margin: 0 0 .5rem; }
+input, button { font-size: 1rem; padding: .55rem .9rem; border-radius: .6rem; }
+input { border: 1px solid #ddd; width: 100%; box-sizing: border-box; }
+button { margin-top: .75rem; background: #e11d48; color: #fff; border: 0; cursor: pointer; }
+button:hover { filter: brightness(1.08); }`,
+  js: `const btn = document.getElementById('btn')
+btn.addEventListener('click', () => {
+  const nome = document.getElementById('nome').value || 'aluno'
+  document.getElementById('saida').textContent = 'Ax, ' + nome + '! Bem-vindo ao Laboratório.'
+})`,
+}
+const EX_COUNTER = {
+  html: `<div class="contador">
+  <button id="menos">−</button>
+  <span id="valor">0</span>
+  <button id="mais">+</button>
+</div>`,
+  css: `.contador { display: flex; align-items: center; gap: 1.25rem;
+  justify-content: center; margin-top: 4rem; font-family: system-ui; }
+button { width: 3rem; height: 3rem; border-radius: 9999px; border: 0;
+  background: #0f172a; color: #fff; font-size: 1.4rem; cursor: pointer; }
+span { font-size: 2.6rem; font-weight: 800; min-width: 5rem; text-align: center; }`,
+  js: `let n = 0
+const pintar = () => document.getElementById('valor').textContent = n
+document.getElementById('mais').onclick = () => { n++; pintar() }
+document.getElementById('menos').onclick = () => { n--; pintar() }`,
+}
+const EX_CLOCK = {
+  html: `<div class="relogio"><span id="h"></span><span id="m"></span><span id="s"></span></div>`,
+  css: `.relogio { display: flex; gap: .5rem; justify-content: center;
+  margin-top: 4rem; font-family: 'JetBrains Mono', monospace; }
+.relogio span { background: #0f172a; color: #4ade80; font-size: 2.4rem;
+  padding: .8rem 1rem; border-radius: .8rem; min-width: 4.2rem; text-align: center; }`,
+  js: `const dois = (x) => String(x).padStart(2, '0')
+setInterval(() => {
+  const d = new Date()
+  document.getElementById('h').textContent = dois(d.getHours())
+  document.getElementById('m').textContent = dois(d.getMinutes())
+  document.getElementById('s').textContent = dois(d.getSeconds())
+}, 250)`,
+}
+const EXAMPLES = [
+  { id: 'welcome', t: 'ex.welcome', f: EX_WELCOME },
+  { id: 'counter', t: 'ex.counter', f: EX_COUNTER },
+  { id: 'clock', t: 'ex.clock', f: EX_CLOCK },
+]
+
+const buildDoc = (html: string, css: string, js: string) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${html}
+<script>
+window.onerror = function (m, s, l) {
+  var e = document.createElement('pre'); e.style.cssText = 'color:#f43f5e;font:12px monospace;white-space:pre-wrap;margin:8px;padding:8px;background:#fff1f2;border-radius:8px';
+  e.textContent = '⚠ ' + m + ' (linha ' + l + ')'; document.body.appendChild(e)
+}
+<\/script><script>try{${js}}catch(err){document.body.appendChild(Object.assign(document.createElement('pre'),{style:'color:#f43f5e;font:12px monospace;white-space:pre-wrap;margin:8px;padding:8px;background:#fff1f2;border-radius:8px',textContent:'⚠ '+err.message}))}<\/script></body></html>`
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BANCADA 2 — TERMINAL ALPINE SIMULADO
+// ─────────────────────────────────────────────────────────────────────────────
+type FsNode = { type: 'dir'; children: Record<string, FsNode> } | { type: 'file'; content: string }
+
+function alpineFs(): FsNode {
+  const f = (content: string): FsNode => ({ type: 'file', content })
+  const d = (children: Record<string, FsNode> = {}): FsNode => ({ type: 'dir', children })
+  return d({
+    home: d({ aluno: d({
+      'leiame.txt': f('Bem-vindo ao terminal Alpine do Laboratório Carsai LMS.\n\nComandos úteis para começar:\n  ls          listar ficheiros\n  cd pasta    entrar numa pasta\n  cat ficheiro  mostrar o conteúdo\n  apk add gcc   instalar um pacote (simulado)\n  ajuda       lista todos os comandos\n\nPratica aqui à vontade — nada disto sai do teu navegador.'),
+      'poesia.txt': f('O Impala corre no mato de Gaza,\ne o Maxixe dança na baía.\nMoçambique é um código aberto\nque todos podemos compilar.'),
+      projetos: d({
+        'ola.js': f('console.log("Olá, mundo!")'),
+        'soma.py': f('def soma(a, b):\n    return a + b'),
+        'site': d({ 'index.html': f('<h1>O meu primeiro site</h1>') }),
+      }),
+    }) }),
+    etc: d({ 'os-release': f('NAME="Alpine Linux"\nID=alpine\nVERSION_ID=3.21.0\nPRETTY_NAME="Alpine Linux v3.21"') }),
+    usr: d({ bin: d(), share: d() }),
+    tmp: d(),
+  })
+}
+
+// ASCII Alpine (curto e leve)
+const ALPINE_ART = [
+  '    .hdddddddddddddddddd.    ',
+  '   :hhhhhhhhhhhhhhhhhhhhhh:   ',
+  '  .hhhhhhhhhhhhhhhhhhhhhhhhhh.  ',
+  ' hhhh hhhh   hhhh   hhhh hhhh ',
+  ' hhhh hhhh   hhhh   hhhh hhhh ',
+  ' hhhh hhhh   hhhh   hhhh hhhh ',
+]
+
+const FLAG = '🇲🇿'
+
+function TerminalBench() {
+  const { t } = useI18n()
+  const [lines, setLines] = useState<string[]>([])
+  const [input, setInput] = useState('')
+  const [hist, setHist] = useState<string[]>([])
+  const [histIdx, setHistIdx] = useState(-1)
+  const [fs, setFs] = useState<FsNode>(alpineFs)
+  const [cwd, setCwd] = useState<string[]>(['home', 'aluno'])
+  const [pkgs, setPkgs] = useState<string[]>(['alpine-base', 'busybox'])
+  const outRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const push = useCallback((...ls: string[]) => setLines((p) => [...p.slice(-400), ...ls]), [])
+
+  useEffect(() => {
+    push(
+      'Welcome to Alpine Linux 3.21 (Carsai LMS Lab — simulado em JavaScript)',
+      'Kernel 6.12-lab x86_64 — os comandos correm 100% no teu navegador.',
+      "Escreve 'ajuda' (ou 'help') para ver os comandos disponíveis.",
+      '',
+    )
+  }, [push])
+
+  useEffect(() => { outRef.current?.scrollTo({ top: outRef.current.scrollHeight }) }, [lines])
+
+  const nodeAt = (fsr: FsNode, path: string[]): FsNode | null => {
+    let n: FsNode = fsr
+    for (const part of path) {
+      if (n.type !== 'dir' || !n.children[part]) return null
+      n = n.children[part]
+    }
+    return n
+  }
+
+  const resolve = (arg: string): { path: string[]; node: FsNode | null } | null => {
+    const parts = arg.startsWith('/') ? arg.split('/').filter(Boolean) : [...cwd, ...arg.split('/').filter(Boolean)]
+    const out: string[] = []
+    for (const p of parts) {
+      if (p === '.') continue
+      if (p === '..') out.pop()
+      else out.push(p)
+    }
+    return { path: out, node: nodeAt(fs, out) }
+  }
+
+  const run = (raw: string) => {
+    const cmd = raw.trim()
+    push(`\u001b[36maluno@carsai-lab:${'/'.concat(cwd.join('/'))}$\u001b[0m ${cmd}`)
+    if (!cmd) return
+    setHist((h) => [...h, cmd]); setHistIdx(-1)
+    const [name, ...args] = cmd.split(/\s+/)
+    const fsRoot = fs
+
+    const write = (mutator: (root: FsNode) => void) => {
+      const clone: FsNode = JSON.parse(JSON.stringify(fsRoot))
+      mutator(clone)
+      setFs(clone)
+    }
+
+    switch (name) {
+      case 'ajuda': case 'help':
+        push('Comandos disponíveis:',
+          '  ls [pasta]        lista o conteúdo          cd pasta       muda de pasta',
+          '  pwd               pasta actual              cat ficheiro   mostra o conteúdo',
+          '  head [-n N]       primeiras linhas          tail [-n N]    últimas linhas',
+          '  echo texto        escreve texto             touch nome     cria ficheiro vazio',
+          '  mkdir pasta       cria pasta                rm [-r] alvo   apaga ficheiro/pasta',
+          '  cp origem destino   copia                   mv origem dest move/renomeia',
+          '  wc ficheiro       conta linhas/palavras     grep termo f.  procura texto',
+          '  apk add|search|info|remove  gestor de pacotes (simulado)',
+          '  neofetch          info do sistema (arte)    uname [-a]     versão do kernel',
+          '  date              data/hora                 whoami         utilizador actual',
+          '  ps                processos                 free           memória',
+          '  df [-h]           discos                    uptime         tempo ligado',
+          '  history           histórico                 clear/cls      limpa o ecrã',
+          "  vim               «experimenta o editor do Playground 😉»",
+          '')
+        break
+      case 'ls': {
+        const target = args.find((a) => !a.startsWith('-')) || '.'
+        const r = resolve(target)
+        if (!r?.node) { push(`ls: ${target}: Não existe tal ficheiro ou pasta`); break }
+        if (r.node.type === 'file') { push(target); break }
+        const names = Object.keys(r.node.children).sort()
+        if (args.includes('-l') || args.includes('-la')) {
+          push(`total ${names.length}`, ...names.map((n2) => {
+            const c = r.node!.type === 'dir' ? r.node!.children[n2] : null
+            return `${c && c.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--'}    1 aluno  aluno   ${c && c.type === 'file' ? String(c.content.length).padStart(6) : '   4096'}  ${n2}${c && c.type === 'dir' ? '/' : ''}`
+          }))
+        } else push(names.length ? names.map((n2) => (r.node!.type === 'dir' && r.node!.children[n2].type === 'dir' ? n2 + '/' : n2)).join('   ') : '(vazio)')
+        break
+      }
+      case 'cd': {
+        const r = resolve(args[0] || '/home/aluno')
+        if (!r?.node || r.node.type !== 'dir') { push(`cd: ${args[0] || ''}: Não existe tal pasta`); break }
+        setCwd(r.path)
+        break
+      }
+      case 'pwd': push('/'.concat(cwd.join('/'))); break
+      case 'cat': case 'head': case 'tail': {
+        const r = args.find((a) => !a.startsWith('-'))
+        if (!r) { push(`${name}: falta o nome do ficheiro`); break }
+        const node = resolve(r)?.node
+        if (!node || node.type !== 'file') { push(`${name}: ${r}: Não existe tal ficheiro`); break }
+        const ls2 = node.content.split('\n')
+        const nArg = Number(args[args.indexOf('-n') + 1]) || 10
+        push(...(name === 'head' ? ls2.slice(0, nArg) : name === 'tail' ? ls2.slice(-nArg) : ls2))
+        break
+      }
+      case 'echo': push(args.join(' ').replace(/^["']|["']$/g, '')); break
+      case 'touch': {
+        if (!args[0]) { push('touch: falta o nome do ficheiro'); break }
+        write((root) => {
+          const dir = nodeAt(root, cwd)
+          if (dir && dir.type === 'dir' && !dir.children[args[0]]) dir.children[args[0]] = { type: 'file', content: '' }
+        })
+        break
+      }
+      case 'mkdir': {
+        if (!args[0]) { push('mkdir: falta o nome da pasta'); break }
+        write((root) => {
+          const dir = nodeAt(root, cwd)
+          if (dir && dir.type === 'dir' && !dir.children[args[0]]) dir.children[args[0]] = { type: 'dir', children: {} }
+        })
+        break
+      }
+      case 'rm': {
+        const target = args.find((a) => !a.startsWith('-'))
+        if (!target) { push('rm: falta o alvo'); break }
+        const r = resolve(target)
+        if (!r?.node) { push(`rm: ${target}: Não existe`); break }
+        if (r.node.type === 'dir' && !args.some((a) => a === '-r' || a === '-rf')) { push(`rm: ${target}: é uma pasta (usa rm -r)`); break }
+        write((root) => {
+          const parent = nodeAt(root, r!.path.slice(0, -1))
+          if (parent && parent.type === 'dir') delete parent.children[r!.path[r!.path.length - 1]]
+        })
+        break
+      }
+      case 'cp': case 'mv': {
+        const [o, dst] = args
+        if (!o || !dst) { push(`${name}: uso: ${name} origem destino`); break }
+        const src = resolve(o)
+        if (!src?.node || src.node.type !== 'file') { push(`${name}: ${o}: Não existe tal ficheiro`); break }
+        const d2 = resolve(dst)
+        if (!d2) break
+        const content = (src.node as { content: string }).content
+        write((root) => {
+          if (d2.node && d2.node.type === 'dir') {
+            (d2.node as { children: Record<string, FsNode> }).children[src!.path[src!.path.length - 1]] = { type: 'file', content }
+          } else {
+            const parent = nodeAt(root, d2.path.slice(0, -1))
+            if (parent && parent.type === 'dir') parent.children[d2.path[d2.path.length - 1]] = { type: 'file', content }
+          }
+          if (name === 'mv') {
+            const sp = nodeAt(root, src.path.slice(0, -1))
+            if (sp && sp.type === 'dir') delete sp.children[src.path[src.path.length - 1]]
+          }
+        })
+        break
+      }
+      case 'wc': {
+        const r = args.find((a) => !a.startsWith('-'))
+        const node = r ? resolve(r)?.node : null
+        if (!node || node.type !== 'file') { push(`wc: ${r || ''}: Não existe tal ficheiro`); break }
+        const c = (node as { content: string }).content
+        push(`${c.split('\n').length}  ${c.split(/\s+/).filter(Boolean).length}  ${c.length} ${r}`)
+        break
+      }
+      case 'grep': {
+        const [needle, file] = args.filter((a) => !a.startsWith('-'))
+        if (!needle || !file) { push('grep: uso: grep termo ficheiro'); break }
+        const node = resolve(file)?.node
+        if (!node || node.type !== 'file') { push(`grep: ${file}: Não existe tal ficheiro`); break }
+        const hits = (node as { content: string }).content.split('\n').filter((l) => l.includes(needle))
+        push(...(hits.length ? hits : ['(sem correspondências)']))
+        break
+      }
+      case 'apk': {
+        const sub = args[0]
+        const pkg = args[1]
+        if (sub === 'add') {
+          if (!pkg) { push('apk add: falta o nome do pacote'); break }
+          if (pkgs.includes(pkg)) push(`${pkg} já está instalado`)
+          else { setPkgs((p) => [...p, pkg]); push('(1/1) A instalar ' + pkg, 'Executando glibc-bin… OK', 'OK: ' + pkgs.length + ' pacote(s) novos instalado(s)') }
+        } else if (sub === 'search') push(...(pkg ? [`#${pkg}`, `${pkg}-dev`, `py3-${pkg}`] : ['uso: apk search termo']))
+        else if (sub === 'info') push(pkg ? `${pkg}: descrição simulada do pacote — instalado: ${pkgs.includes(pkg) ? 'sim' : 'não'}` : 'uso: apk info pacote')
+        else if (sub === 'remove') {
+          if (!pkg) { push('apk remove: falta o pacote'); break }
+          setPkgs((p) => p.filter((x) => x !== pkg)); push('A remover ' + pkg, 'OK')
+        } else push('uso: apk add|search|info|remove pacote')
+        break
+      }
+      case 'neofetch': {
+        push(...ALPINE_ART,
+          '',
+          `  aluno@carsai-lab`,
+          `  ─────────────────`,
+          `  OS: Alpine Linux 3.21.0 x86_64 (simulado)`,
+          `  Kernel: 6.12.0-carsai-lab`,
+          `  Shell: ash (busybox)`,
+          `  Terminal: Carsai LMS ${FLAG} Lab`,
+          `  CPU: JavaScript Engine`,
+          `  Pacotes: ${pkgs.length} (apk)`,
+          '')
+        break
+      }
+      case 'uname': push(args.includes('-a') ? 'Linux carsai-lab 6.12.0-carsai-lab #1 SMP x86_64 GNU/Linux' : 'Linux'); break
+      case 'date': push(new Date().toString()); break
+      case 'whoami': push('aluno'); break
+      case 'hostname': push('carsai-lab'); break
+      case 'ps': push('  PID TTY          TIME CMD', '    1 ?        00:00:01 init', '   42 pts/0    00:00:00 ash', `   ${50 + Math.floor(Math.random() * 40)} pts/0    00:00:00 ps`); break
+      case 'free': push('              total        used        free      shared', 'Mem:        8388608     1234567     7154041      131072', 'Swap:             0           0           0'); break
+      case 'df': push('Filesystem      Size  Used Avail Use% Montado em', '/dev/root        32G   12G   20G  38% /', 'tmpfs           4.0G  512M  3.5G  13% /tmp'); break
+      case 'uptime': push(` ${new Date().toTimeString().slice(0, 8)} up 2:13, 1 utilizador, load average: 0.14, 0.09, 0.05`); break
+      case 'history': push(...hist.map((h, i2) => `  ${String(i2 + 1).padStart(4)}  ${h}`)); break
+      case 'clear': case 'cls': setLines([]); break
+      case 'vim': case 'vi': case 'nano': push(`${name}: usa o editor do Playground (aba «Editor de código») — aqui dentro só há ecos 🙂`); break
+      case 'exit': case 'logout': push('logout — numa máquina real sairias da sessão. No Laboratório, o terminal fica aberto 🙂'); break
+      case 'node': push(args.length ? 'node: execução de JS usa o Playground (aba «Editor de código»)' : 'v22.11.0 (informado pelo sistema simulado)'); break
+      case 'mocambique': case 'mz': push('Moçambique tem 11 províncias, 1 laboratório aqui — e muitos estudantes a praticar. ' + FLAG); break
+      default:
+        push(`ash: ${name}: comando não encontrado`, "Escreve 'ajuda' para ver a lista de comandos.")
+    }
+  }
+
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') { run(input); setInput('') }
+    else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const idx = histIdx < 0 ? hist.length - 1 : Math.max(0, histIdx - 1)
+      if (hist[idx] !== undefined) { setHistIdx(idx); setInput(hist[idx]) }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (histIdx >= 0) {
+        const idx = histIdx + 1
+        if (idx >= hist.length) { setHistIdx(-1); setInput('') } else { setHistIdx(idx); setInput(hist[idx]) }
+      }
+    }
+  }
+
+  return (
+    <div className="carsai-panel overflow-hidden" data-testid="lab-terminal">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-stone-950 text-stone-300 border-b border-white/10">
+        <span className="w-2.5 h-2.5 rounded-full bg-rose-500" aria-hidden />
+        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" aria-hidden />
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden />
+        <TerminalSquare className="w-4 h-4 ml-2" aria-hidden />
+        <span className="text-xs font-mono">aluno@carsai-lab: /{'/'.concat(cwd.join('/')).replace('//', '/')}</span>
+        <span className="ml-auto flex items-center gap-1.5">
+          <Button size="sm" variant="outline" className="h-7 text-xs border-white/20 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white" onClick={() => setLines([])}>{t('lab.term.clear')}</Button>
+        </span>
+      </div>
+      <div
+        ref={outRef}
+        className="bg-stone-950 text-emerald-100/90 font-mono text-[12.5px] leading-relaxed p-4 h-[26rem] overflow-y-auto whitespace-pre-wrap break-words"
+        onClick={() => inputRef.current?.focus()}
+        role="log" aria-live="polite" aria-label={t('lab.term.title')}
+      >
+        {lines.map((l, i) => (
+          <div key={i} className="whitespace-pre-wrap break-all">{l}</div>
+        ))}
+        <div className="flex items-center gap-1.5 mt-1">
+          <span className="text-emerald-400 font-mono shrink-0">aluno@carsai-lab:$</span>
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKey}
+            className="flex-1 min-w-0 bg-transparent text-emerald-100 font-mono text-[12.5px] outline-none caret-emerald-400"
+            aria-label={t('lab.term.input')}
+            data-testid="lab-terminal-input"
+            autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          />
+        </div>
+      </div>
+      <p className="px-4 py-2 text-[11px] text-muted-foreground border-t bg-muted/30">{t('lab.term.hint')}</p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BANCADA 3 — FERRAMENTAS
+// ─────────────────────────────────────────────────────────────────────────────
+function CopyBtn({ text, label }: { text: string; label: string }) {
+  const { t } = useI18n()
+  const [ok, setOk] = useState(false)
+  return (
+    <Button size="sm" variant="outline" className="gap-1.5" onClick={async () => {
+      try { await navigator.clipboard.writeText(text) } catch { /* clipboard bloqueado */ }
+      setOk(true); setTimeout(() => setOk(false), 1200)
+    }} aria-label={label}>
+      {ok ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+      <span className="text-xs">{ok ? t('lab.copied') : t('lab.copy')}</span>
+    </Button>
+  )
+}
+
+function JsonTool() {
+  const { t } = useI18n()
+  const [src, setSrc] = useState('{"plataforma":"Carsai LMS","pais":"Moçambique","lab":true}')
+  const [out, setOut] = useState<string>('')
+  const [err, setErr] = useState<string>('')
+  const act = (mode: 'fmt' | 'min') => {
+    try {
+      const o = JSON.parse(src)
+      setOut(mode === 'fmt' ? JSON.stringify(o, null, 2) : JSON.stringify(o))
+      setErr('')
+    } catch (e) { setErr(e instanceof Error ? e.message : 'JSON inválido'); setOut('') }
+  }
+  return (
+    <div className="space-y-3">
+      <textarea aria-label={t('lab.json.in')} data-testid="lab-json-in" value={src} onChange={(e) => setSrc(e.target.value)}
+        className="w-full h-28 rounded-lg border bg-muted/30 p-3 font-mono text-xs outline-none focus:border-ring/60" />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => act('fmt')}><Braces className="w-3.5 h-3.5" /> {t('lab.json.fmt')}</Button>
+        <Button size="sm" variant="outline" onClick={() => act('min')}>{t('lab.json.min')}</Button>
+        <CopyBtn text={out} label={t('lab.copy')} />
+      </div>
+      {err && <p className="text-xs text-rose-600 font-mono" role="alert">⚠ {err}</p>}
+      {!err && out && <pre aria-label={t('lab.json.out')} data-testid="lab-json-out" className="rounded-lg border bg-muted/30 p-3 font-mono text-xs overflow-auto max-h-44 whitespace-pre-wrap">{out}</pre>}
+    </div>
+  )
+}
+
+function RegexTool() {
+  const { t } = useI18n()
+  const [pat, setPat] = useState('^\\+258\\d{9}$')
+  const [flags, setFlags] = useState('')
+  const [txt, setTxt] = useState('+258841234567\n84/123/4567\n+25884123456')
+  const res = useMemo(() => {
+    try {
+      const re = new RegExp(pat, flags.includes('g') ? flags : flags + 'g')
+      const m = [...txt.matchAll(re)].map((x) => x[0])
+      return { ok: true as const, m }
+    } catch (e) { return { ok: false as const, e: e instanceof Error ? e.message : 'regex inválida' } }
+  }, [pat, flags, txt])
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2 items-center">
+        <span className="font-mono text-sm text-muted-foreground">/</span>
+        <input aria-label={t('lab.regex.pat')} value={pat} onChange={(e) => setPat(e.target.value)} data-testid="lab-regex-pat"
+          className="flex-1 min-w-40 rounded-lg border bg-muted/30 px-2.5 py-1.5 font-mono text-sm outline-none focus:border-ring/60" />
+        <span className="font-mono text-sm text-muted-foreground">/</span>
+        <input aria-label={t('lab.regex.flags')} value={flags} onChange={(e) => setFlags(e.target.value.replace(/[^gimsuy]/g, ''))}
+          className="w-16 rounded-lg border bg-muted/30 px-2.5 py-1.5 font-mono text-sm outline-none focus:border-ring/60" placeholder="g" />
+      </div>
+      <textarea aria-label={t('lab.regex.txt')} value={txt} onChange={(e) => setTxt(e.target.value)}
+        className="w-full h-24 rounded-lg border bg-muted/30 p-3 font-mono text-xs outline-none focus:border-ring/60" />
+      <div aria-live="polite">
+        {res.ok
+          ? <p className="text-sm" data-testid="lab-regex-res">{t('lab.regex.hits')}: <strong>{res.m.length}</strong>{res.m.length > 0 && <> — <code className="font-mono text-primary">{res.m.slice(0, 10).join(', ')}</code></>}</p>
+          : <p className="text-xs text-rose-600 font-mono" role="alert">⚠ {res.e}</p>}
+      </div>
+    </div>
+  )
+}
+
+function Base64Tool() {
+  const { t } = useI18n()
+  const [txt, setTxt] = useState('Carsai LMS — Lab')
+  const enc = (() => { try { return btoa(unescape(encodeURIComponent(txt))) } catch { return '' } })()
+  const dec = (() => { try { return decodeURIComponent(escape(atob(txt))) } catch { return '' } })()
+  const looksB64 = /^[A-Za-z0-9+/=]+\s*$/.test(txt) && txt.length % 4 === 0 && dec && dec !== txt
+  return (
+    <div className="space-y-3">
+      <textarea aria-label={t('lab.b64.in')} value={txt} onChange={(e) => setTxt(e.target.value)}
+        className="w-full h-20 rounded-lg border bg-muted/30 p-3 font-mono text-xs outline-none focus:border-ring/60" />
+      <div className="space-y-2">
+        <div className="flex items-start gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-10 pt-2">{t('lab.b64.enc')}</span>
+          <code className="flex-1 min-w-0 break-all rounded-lg border bg-muted/30 p-2.5 font-mono text-xs">{enc}</code>
+          <CopyBtn text={enc} label={t('lab.copy')} />
+        </div>
+        {looksB64 && (
+          <div className="flex items-start gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-10 pt-2">{t('lab.b64.dec')}</span>
+            <code className="flex-1 min-w-0 break-all rounded-lg border bg-muted/30 p-2.5 font-mono text-xs">{dec}</code>
+            <CopyBtn text={dec} label={t('lab.copy')} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ColorTool() {
+  const { t } = useI18n()
+  const [hex, setHex] = useState('#e11d48')
+  const rgb = useMemo(() => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+    if (!m) return null
+    const n = parseInt(m[1], 16)
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
+  }, [hex])
+  const hsl = useMemo(() => {
+    if (!rgb) return null
+    const r = rgb.r / 255, g = rgb.g / 255, b = rgb.b / 255
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn
+    let h = 0
+    if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360 }
+    const l = (mx + mn) / 2
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0
+    return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) }
+  }, [rgb])
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="color" aria-label={t('lab.color.pick')} value={rgb ? hex : '#e11d48'} onChange={(e) => setHex(e.target.value)} className="w-12 h-12 rounded-xl border cursor-pointer bg-transparent" data-testid="lab-color-pick" />
+        <input aria-label={t('lab.color.hex')} value={hex} onChange={(e) => setHex(e.target.value)}
+          className="w-32 rounded-lg border bg-muted/30 px-2.5 py-1.5 font-mono text-sm outline-none focus:border-ring/60" />
+        <div className="w-12 h-12 rounded-xl border shadow-inner" style={{ background: rgb ? hex : 'transparent' }} aria-hidden />
+      </div>
+      {rgb && hsl ? (
+        <div className="flex flex-wrap gap-2 text-sm font-mono" data-testid="lab-color-out">
+          <code className="rounded-lg border bg-muted/30 px-2.5 py-1.5">rgb({rgb.r}, {rgb.g}, {rgb.b})</code>
+          <code className="rounded-lg border bg-muted/30 px-2.5 py-1.5">hsl({hsl.h}, {hsl.s}%, {hsl.l}%)</code>
+          <code className="rounded-lg border bg-muted/30 px-2.5 py-1.5">oklch(0.{Math.round((0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 2.55)} 0 0)</code>
+        </div>
+      ) : <p className="text-xs text-rose-600 font-mono" role="alert">⚠ HEX inválido</p>}
+    </div>
+  )
+}
+
+function UuidTool() {
+  const { t } = useI18n()
+  const [v, setV] = useState(() => crypto.randomUUID())
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2 items-center">
+        <code className="flex-1 min-w-0 break-all rounded-lg border bg-muted/30 px-3 py-2 font-mono text-sm" data-testid="lab-uuid">{v}</code>
+        <CopyBtn text={v} label={t('lab.copy')} />
+        <Button size="sm" onClick={() => setV(crypto.randomUUID())}><Fingerprint className="w-3.5 h-3.5" /> {t('lab.uuid.new')}</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('lab.uuid.hint')}</p>
+    </div>
+  )
+}
+
+function ToolsBench() {
+  const { t } = useI18n()
+  const tools = [
+    { id: 'json', icon: Braces, title: t('lab.json.title'), body: <JsonTool /> },
+    { id: 'regex', icon: Regex, title: t('lab.regex.title'), body: <RegexTool /> },
+    { id: 'b64', icon: Binary, title: t('lab.b64.title'), body: <Base64Tool /> },
+    { id: 'color', icon: Palette, title: t('lab.color.title'), body: <ColorTool /> },
+    { id: 'uuid', icon: Fingerprint, title: t('lab.uuid.title'), body: <UuidTool /> },
+  ]
+  return (
+    <div className="grid gap-4 md:grid-cols-2" data-testid="lab-tools">
+      {tools.map((tl) => (
+        <Card key={tl.id} className="carsai-panel py-0 rounded-2xl" data-testid={`lab-tool-${tl.id}`}>
+          <CardContent className="p-5">
+            <h3 className="flex items-center gap-2 font-semibold text-sm mb-3"><tl.icon className="w-4 h-4 text-primary" /> {tl.title}</h3>
+            {tl.body}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BANCADA 1 — PLAYGROUND (editor + pré-visualização)
+// ─────────────────────────────────────────────────────────────────────────────
+function PlaygroundBench() {
+  const { t } = useI18n()
+  const [exId, setExId] = useState<string>('welcome')
+  const [src, setSrc] = useState(() => ({ ...EX_WELCOME }))
+  const [doc, setDoc] = useState(() => buildDoc(EX_WELCOME.html, EX_WELCOME.css, EX_WELCOME.js))
+  const [tab, setTab] = useState<'html' | 'css' | 'js'>('html')
+  const [auto, setAuto] = useState(true)
+  const [dark, setDark] = useState(false)
+  const timer = useRef<number | null>(null)
+
+  // tema actual do site → editor escuro/claro coerente
+  useEffect(() => { setDark(document.documentElement.classList.contains('dark')) }, [])
+
+  const apply = useCallback((next: { html: string; css: string; js: string }) => {
+    setDoc(buildDoc(next.html, next.css, next.js))
+  }, [])
+
+  const onEdit = (v: string) => {
+    const next = { ...src, [tab]: v }
+    setSrc(next)
+    if (auto) {
+      if (timer.current) window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => apply(next), 700)
+    }
+  }
+
+  const pickExample = (id: string) => {
+    const ex = EXAMPLES.find((e) => e.id === id) || EXAMPLES[0]
+    setExId(id); setSrc({ ...ex.f }); setTab('html'); apply({ ...ex.f })
+  }
+
+  const download = () => {
+    const blob = new Blob([buildDoc(src.html, src.css, src.js)], { type: 'text/html' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'carsai-lab-experimento.html'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <div className="space-y-3" data-testid="lab-playground">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={exId} onValueChange={pickExample}>
+          <SelectTrigger className="w-52" aria-label={t('lab.example')} data-testid="lab-example-select">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {EXAMPLES.map((e) => <SelectItem key={e.id} value={e.id}>{t(e.t)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button size="sm" onClick={() => apply(src)} className="gap-1.5" data-testid="lab-run"><Play className="w-3.5 h-3.5" /> {t('lab.run')}</Button>
+        <Button size="sm" variant="outline" onClick={() => pickExample(exId)} className="gap-1.5"><RotateCcw className="w-3.5 h-3.5" /> {t('lab.reset')}</Button>
+        <Button size="sm" variant="outline" onClick={download} className="gap-1.5"><Download className="w-3.5 h-3.5" /> {t('lab.download')}</Button>
+        <div className="ml-auto flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+            <Switch checked={auto} onCheckedChange={setAuto} aria-label={t('lab.autoRun')} />
+            <span className="hidden sm:inline">{t('lab.autoRun')}</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+            <Switch checked={dark} onCheckedChange={setDark} aria-label="dark editor" />
+            <span className="hidden sm:inline">dark</span>
+          </label>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="carsai-panel overflow-hidden flex flex-col" style={{ minHeight: '30rem' }}>
+          <Tabs value={tab} onValueChange={(v) => setTab(v as 'html' | 'css' | 'js')}>
+            <div className="px-2 pt-2 border-b bg-muted/30">
+              <TabsList className="bg-transparent h-9">
+                <TabsTrigger value="html" className="text-xs">HTML</TabsTrigger>
+                <TabsTrigger value="css" className="text-xs">CSS</TabsTrigger>
+                <TabsTrigger value="js" className="text-xs">JS</TabsTrigger>
+              </TabsList>
+            </div>
+          </Tabs>
+          <div className="flex-1 min-h-0 text-[13px]" data-testid="lab-editor">
+            <Suspense fallback={<EditorFallback />}>
+              <CodeMirrorEditor value={src[tab]} lang={tab} dark={dark} onChange={onEdit} className="h-full overflow-auto" />
+            </Suspense>
+          </div>
+        </div>
+
+        <div className="carsai-panel overflow-hidden flex flex-col" style={{ minHeight: '30rem' }}>
+          <div className="px-4 py-2 border-b bg-muted/30 text-xs font-medium text-muted-foreground flex items-center gap-2">
+            <FlaskConical className="w-3.5 h-3.5" /> {t('lab.preview')}
+          </div>
+          <iframe
+            title={t('lab.preview')}
+            sandbox="allow-scripts allow-modals"
+            srcDoc={doc}
+            className="flex-1 w-full bg-white"
+            data-testid="lab-preview"
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('lab.pg.hint')}</p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PÁGINA
+// ─────────────────────────────────────────────────────────────────────────────
+export function LabPage() {
+  const { t } = useI18n()
+  return (
+    <div className="min-h-screen">
+      <section className="relative overflow-hidden border-b bg-stone-950 text-white">
+        <div className="carsai-blueprint" aria-hidden />
+        <div className="carsai-halo" aria-hidden />
+        <div className="max-w-7xl mx-auto px-4 py-12 relative">
+          <span className="carsai-eyebrow" style={{ color: 'oklch(0.85 0.13 65)' }}>Carsai LMS</span>
+          <h1 className="carsai-h1-hero carsai-display font-bold mt-2" data-testid="lab-title">
+            {t('lab.title')} <FlaskConical className="inline w-8 h-8 text-orange-400" aria-hidden />
+          </h1>
+          <p className="mt-3 max-w-2xl text-stone-300 leading-relaxed">{t('lab.sub')}</p>
+          <div className="flex flex-wrap gap-2 mt-5 text-sm">
+            <span className="carsai-chip" style={{ borderColor: 'rgba(251,146,60,.4)', background: 'rgba(251,146,60,.12)', color: '#fdba74' }}>CodeMirror 6</span>
+            <span className="carsai-chip" style={{ borderColor: 'rgba(74,222,128,.4)', background: 'rgba(74,222,128,.12)', color: '#86efac' }}>Alpine Linux</span>
+            <span className="carsai-chip" style={{ borderColor: 'rgba(56,189,248,.4)', background: 'rgba(56,189,248,.12)', color: '#7dd3fc' }}>100% no navegador</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="max-w-7xl mx-auto px-4 carsai-section">
+        <Tabs defaultValue="playground">
+          <TabsList className="mb-5" aria-label={t('lab.title')}>
+            <TabsTrigger value="playground" className="gap-1.5" data-testid="lab-tab-playground"><FlaskConical className="w-4 h-4" /> {t('lab.tab.playground')}</TabsTrigger>
+            <TabsTrigger value="terminal" className="gap-1.5" data-testid="lab-tab-terminal"><TerminalSquare className="w-4 h-4" /> {t('lab.tab.terminal')}</TabsTrigger>
+            <TabsTrigger value="tools" className="gap-1.5" data-testid="lab-tab-tools"><Wrench className="w-4 h-4" /> {t('lab.tab.tools')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="playground"><PlaygroundBench /></TabsContent>
+          <TabsContent value="terminal"><TerminalBench /></TabsContent>
+          <TabsContent value="tools"><ToolsBench /></TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  )
+}
