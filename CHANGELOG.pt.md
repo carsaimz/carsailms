@@ -10,6 +10,26 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.174.0] — 2026-12-07
+
+*Lote ER: o Laboratório ganha um terminal Alpine Linux REAL dentro da app Android — a arquitectura proot do XCoder (binários no nativeLibraryDir, rootfs no armazenamento privado, instalação opcional num toque), o modo simulado continua para todos em qualquer dispositivo; o anúncio do Laboratório é actualizado no blog + in-app + e-mail; correções de conformidade no texto*
+
+### Added
+
+- **android: o terminal Alpine Linux REAL — plugin Capacitor local (`carsai-capacitor-alpine-terminal`).** A mesma arquitectura do XCoder (`carsaimz/xcoder`), provada em produção: os binários proot viajam como jniLibs (`libproot-xed.so` principal + carregadores estáticos `libproot.so`/`libproot32.so` + `libtalloc.so`), por isso o Android extrai-os para o **nativeLibraryDir** — o único sítio onde uma app com targetSdk 29+ pode executar código; o rootfs Alpine (arm64, ~4 MB, asset tar.gz) é extraído para o **armazenamento PRIVADO** da app por um extractor tar em Java sem dependências (ustar + nomes longos GNU + symlinks via `Os.symlink` + saneamento anti path-traversal); o **proot** (ptrace, sem root) liga o rootfs com os binds essenciais (/dev, /proc, /sys, home → armazenamento da app, /dev/shm) e o `libtalloc.so.2` resolve-se por um symlink no directório de bibliotecas (o SELinux avalia o ficheiro REAL, que vive lá). Acções do plugin: `status` / `install` / `uninstall` / `start` / `write` / `stop`; eventos: `progress` (fases da instalação), `output` (stream UTF-8 com buffer de caracteres parciais), `exit` (código). DNS (1.1.1.1 + Google), MOTD, ficheiro de boas-vindas e linkerconfig escritos na instalação; o script de arranque do convidado (adaptado do XCoder, sem axs/bash) define PATH/HOME/TERM e passa a um `/bin/sh` interactivo.
+- **lab: a bancada do terminal ganha alternância de modo — Simulado ⇄ Real.** Dentro da app o terminal mostra três estados: na web, um cartão de convite com «Obter a app Android» (→ /download-app); não instalado, um cartão de INSTALAÇÃO num toque com barra de progresso (copy → extract → configure → libs) e a arquitectura do dispositivo; instalado, a sessão REAL — output em stream com auto-scroll, input por linha com eco local, botões terminar/limpar, suporte a «exit» e reconexão a uma sessão activa via `status()`. No navegador só existe o modo simulado, como antes. Novas chaves i18n `lab.rt.*` ×17 nas 8 línguas.
+- **android: patch de extracção de jniLibs.** O `cap-android-patch.mjs` injecta agora `packagingOptions { jniLibs { useLegacyPackaging = true } }` no build.gradle da app — sem isto os .so ficam DENTRO do APK e o nativeLibraryDir não recebe nada, tornando o proot inexequível.
+
+### Changed
+
+- **blog/email: o anúncio do Laboratório cresce com o terminal real.** O `product-announce` agora ACTUALIZA o post existente (slug estável) quando a versão muda — a v2.174.0 re-dispara os três canais: nova secção «Terminal Alpine Linux REAL — dentro da app» no blog, nova mensagem in-app e novo ponto de e-mail (`lb_li4`, ×8 línguas) a anunciar o terminal real com instalação num toque.
+- **i18n: correções de conformidade no texto.** «Certificado reconhecido» passa a «Certificado verificável» (`h.why2t` ×8 línguas) e a promessa «milhares de estudantes» torna-se o honesto «junte-se aos estudantes que já aprendem aqui» (`h.ctaSub` ×8) — alinhado com os Termos e com a passagem «números verdadeiros» da v2.168.
+
+### Quality
+
+- tsc 0; eslint limpo em todos os ficheiros tocados; auditoria i18n 0 em falta (`lab.rt.*` ×17 ×8 línguas); templates de e-mail 1289/1289 (incluindo o novo `lb_li4`); deep-links 23/23; suítes PDF OK; build de produção OK com o Laboratório no seu chunk próprio e o plugin nativo isolado do bundle web.
+
+
 ## [v2.173.0] — 2026-12-07
 
 *Lote EQ: a plataforma arranca os disfarces sazonais e cresce — os temas secretos SAÍRAM, toda a plataforma veste uma nova camada de design institucional (papel académico claro / tinta tecnológica escura, títulos serifa de display, grelhas blueprint, painéis premium), a landing torna-se uma página institucional, tudo fica mais responsivo e nasce um LABORATÓRIO DE PRÁTICA (editor CodeMirror + terminal Alpine simulado + ferramentas do dia-a-dia), anunciado no blog, in-app e por e-mail*

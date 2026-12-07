@@ -1,0 +1,39 @@
+// Carsai LMS — terminal Alpine real (proot) — plugin Capacitor local.
+// A plataforma Android é gerada de raiz em cada build (cap add android);
+// este módulo entra como dependência npm file: e o `cap sync` liga-o ao
+// projecto Gradle automaticamente (campo "capacitor" no package.json).
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.carsaimz.lab.terminal"
+    compileSdk project.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35
+
+    defaultConfig {
+        minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 23
+        targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 35
+        versionCode 1
+        versionName "1.0.0"
+        // consumerProguardFiles not needed — no reflection tricks here
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation project(':capacitor-android')
+}

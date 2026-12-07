@@ -498,6 +498,31 @@ if (vcodeFinal > 0) {
 writeFileSync(gradlePath, gradle)
 done.push(`version ${version || '(mantém)'}+${vcodeFinal > 0 ? vcodeFinal : 'template 1'}`)
 
+// ── 3.b jniLibs extraídos (terminal Alpine real — proot) — v2.174 (ER) ───────
+// PT: o plugin carsai-capacitor-alpine-terminal embala libproot-xed.so,
+//     libproot.so, libproot32.so e libtalloc.so como jniLibs. Com o packaging
+//     moderno (useLegacyPackaging=false) os .so ficam DENTRO do APK e o
+//     nativeLibraryDir não recebe ficheiros — o proot não pode ser executado
+//     (targetSdk ≥ 29 só permite exec() no nativeLibraryDir). Forçamos a
+//     extracção com useLegacyPackaging=true (idempotente).
+const ANDROID_BLOCK_RE = /^\s*android\s*\{.*$/m
+if (gradle.includes('useLegacyPackaging')) {
+  done.push('jniLibs extracção (já aplicada)')
+} else if (ANDROID_BLOCK_RE.test(gradle)) {
+  gradle = gradle.replace(ANDROID_BLOCK_RE, (m) => `${m}
+    // v2.174 (ER): extrai os binários lib*.so do terminal Alpine real (proot)
+    // para o nativeLibraryDir — sem isto ficam dentro do APK e o exec() falha
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }`)
+  writeFileSync(gradlePath, gradle)
+  done.push('jniLibs extracção (useLegacyPackaging)')
+} else {
+  console.warn('⚠️ bloco android { não encontrado no build.gradle — extracção de jniLibs ignorada')
+}
+
 // ── 4. assinatura release (opcional) ─────────────────────────────────────────
 if (process.env.CARSAI_SIGNING === '1') {
   if (gradle.includes('signingConfigs.carsaiRelease')) {

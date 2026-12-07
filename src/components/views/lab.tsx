@@ -1,18 +1,20 @@
-// Carsai LMS — v2.173 (EQ): LABORATÓRIO — espaço de prática dos estudantes.
+// Carsai LMS — v2.174 (ER): LABORATÓRIO — espaço de prática dos estudantes.
 // ── O que é ──────────────────────────────────────────────────────────────────
 // Um laboratório client-side (0 servidor, 0 custo, 0 dados na BD) com 3 bancadas:
 //   1. PLAYGROUND  — editor CodeMirror 6 (HTML/CSS/JS) com pré-visualização ao
 //      vivo num iframe sandbox. CodeMirror entra num CHUNK PRÓPRIO via
 //      React.lazy + dynamic import: o bundle principal da plataforma não cresce
 //      um byte (a bancada só descarrega quando alguém abre o Laboratório).
-//   2. TERMINAL    — terminal Alpine Linux SIMULADO (ash/busybox) 100% JS:
-//      sistema de ficheiros em memória + ~30 comandos reais (ls, cd, cat, grep,
-//      apk, neofetch…) para praticar a linha de comandos em segurança.
+//   2. TERMINAL    — dois modos: SIMULADO (ash/busybox 100% JS, sistema de
+//      ficheiros em memória + ~30 comandos) e REAL — dentro da app Android o
+//      plugin nativo carsai-capacitor-alpine-terminal executa um Alpine Linux
+//      verdadeiro por proot (mesma arquitectura do XCoder), com instalação
+//      opcional num clique; no navegador só existe o modo simulado.
 //   3. FERRAMENTAS — utilitários do dia-a-dia: JSON, regex, Base64, cores e UUID.
 // Acessibilidade: aria-labels, teclado completo, prefers-reduced-motion.
 'use client'
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, RotateCcw, Download, TerminalSquare, FlaskConical, Wrench, Copy, Check, Braces, Regex, Binary, Palette, Fingerprint } from 'lucide-react'
+import { Play, RotateCcw, Download, TerminalSquare, FlaskConical, Wrench, Copy, Check, Braces, Regex, Binary, Palette, Fingerprint, MonitorSmartphone, X, HardDriveDownload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -20,6 +22,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { useI18n } from '@/lib/i18n'
+import { useRouter } from 'next/navigation'
+import { AlpineTerminal, isRealTerminalAvailable, type AlpineTerminalStatus, type AlpineTerminalProgress } from '@/lib/native-terminal'
+import type { PluginListenerHandle } from '@capacitor/core'
 
 // ── Editor CodeMirror — CHUNK PRÓPRIO (o resto do Laboratório pinta antes) ──
 const CodeMirrorEditor = lazy(async () => {
@@ -436,6 +441,195 @@ function TerminalBench() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// BANCADA 2.b — TERMINAL ALPINE REAL (apenas na app Android — plugin proot)
+// ─────────────────────────────────────────────────────────────────────────────
+function RealTerminalBench() {
+  const { t } = useI18n()
+  const router = useRouter()
+  const native = useMemo(() => isRealTerminalAvailable(), [])
+  const [status, setStatus] = useState<AlpineTerminalStatus | null>(null)
+  const [installing, setInstalling] = useState(false)
+  const [progress, setProgress] = useState<AlpineTerminalProgress | null>(null)
+  const [error, setError] = useState('')
+  const [running, setRunning] = useState(false)
+  const [text, setText] = useState('')
+  const [input, setInput] = useState('')
+  const outRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // estado inicial + listeners do plugin nativo (output/progress/exit)
+  useEffect(() => {
+    if (!native) return
+    let mounted = true
+    AlpineTerminal.status()
+      .then((s) => { if (mounted) { setStatus(s); setRunning(s.running) } })
+      .catch(() => { /* status falhou — o erro aparece no install/start */ })
+    const subs: Array<Promise<PluginListenerHandle>> = [
+      AlpineTerminal.addListener('output', ({ data }) => setText((p) => (p + data).slice(-60000))),
+      AlpineTerminal.addListener('progress', (pr) => setProgress(pr)),
+      AlpineTerminal.addListener('exit', ({ code }) => {
+        setRunning(false)
+        setText((p) => p + `\n[alpine: sessão terminada — código ${code}]\n`)
+      }),
+    ]
+    return () => { mounted = false; subs.forEach((s) => { void s.then((h) => h.remove()) }) }
+  }, [native])
+
+  useEffect(() => { outRef.current?.scrollTo({ top: outRef.current.scrollHeight }) }, [text])
+
+  const install = async () => {
+    setInstalling(true); setError(''); setProgress({ stage: 'copy', pct: 0 })
+    try {
+      await AlpineTerminal.install()
+      const s = await AlpineTerminal.status()
+      setStatus(s)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+    setInstalling(false); setProgress(null)
+  }
+
+  const start = async () => {
+    setError(''); setText('')
+    try {
+      await AlpineTerminal.start()
+      setRunning(true)
+      setText('Alpine Linux real (proot) — ligado à tua app.\nEscreve comandos (ex.: ls, apk add python3, uname -a). «exit» termina.\n\n')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  const stop = async () => {
+    try { await AlpineTerminal.stop() } catch { /* sessão já morta */ }
+    setRunning(false)
+  }
+
+  const send = () => {
+    const line = input
+    if (!running) return
+    setInput('')
+    setText((p) => p + `\n~ $ ${line}\n`)
+    AlpineTerminal.write({ data: line + '\n' }).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+
+  // ── navegador (sem app): o terminal real só existe dentro da app Android ──
+  if (!native) {
+    return (
+      <Card className="carsai-panel rounded-2xl" data-testid="lab-realterminal-web">
+        <CardContent className="p-6 space-y-3">
+          <h3 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="w-4 h-4 text-primary" /> {t('lab.rt.title')}</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">{t('lab.rt.webNote')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" className="gap-1.5" onClick={() => { void router.push('/download-app') }} data-testid="lab-realterminal-download"><Download className="w-3.5 h-3.5" /> {t('lab.rt.getApp')}</Button>
+            <span className="text-xs text-muted-foreground">{t('lab.rt.simStill')}</span>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // ── app Android, ainda não instalado: CTA de instalação com progresso ─────
+  if (!status?.installed) {
+    return (
+      <Card className="carsai-panel rounded-2xl" data-testid="lab-realterminal-install">
+        <CardContent className="p-6 space-y-3">
+          <h3 className="flex items-center gap-2 font-semibold"><HardDriveDownload className="w-4 h-4 text-primary" /> {t('lab.rt.title')}</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">{t('lab.rt.installDesc')}</p>
+          {status && <p className="text-xs font-mono text-muted-foreground">{t('lab.rt.device')}: {status.arch}</p>}
+          {installing && (
+            <div aria-live="polite">
+              <div className="h-2 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={progress?.pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress?.pct ?? 0}%` }} />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{progress?.label || t('lab.rt.installing')} — {progress?.pct ?? 0}%</p>
+            </div>
+          )}
+          {!installing && (
+            <Button size="sm" className="gap-1.5" onClick={install} data-testid="lab-realterminal-install-btn"><HardDriveDownload className="w-3.5 h-3.5" /> {t('lab.rt.install')}</Button>
+          )}
+          {error && <p className="text-xs text-rose-600 font-mono" role="alert">⚠ {error}</p>}
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // ── app Android, instalado: sessão de terminal real ────────────────────────
+  return (
+    <div className="carsai-panel overflow-hidden" data-testid="lab-realterminal">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-stone-950 text-stone-300 border-b border-white/10">
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden />
+        <TerminalSquare className="w-4 h-4 ml-1" aria-hidden />
+        <span className="text-xs font-mono">alpine@carsai-lms — proot · {status?.arch || 'aarch64'}</span>
+        <span className="ml-auto flex flex-wrap items-center gap-1.5">
+          {!running && <Button size="sm" variant="outline" className="h-7 text-xs border-white/20 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white" onClick={start} data-testid="lab-realterminal-start">{t('lab.rt.start')}</Button>}
+          {running && <Button size="sm" variant="outline" className="h-7 text-xs border-white/20 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white" onClick={stop} data-testid="lab-realterminal-stop"><X className="w-3.5 h-3.5" /> {t('lab.rt.stop')}</Button>}
+          <Button size="sm" variant="outline" className="h-7 text-xs border-white/20 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white" onClick={() => setText('')}>{t('lab.term.clear')}</Button>
+        </span>
+      </div>
+      <div
+        ref={outRef}
+        className="bg-stone-950 text-emerald-100/90 font-mono text-[12.5px] leading-relaxed p-4 h-[26rem] overflow-y-auto whitespace-pre-wrap break-words"
+        onClick={() => inputRef.current?.focus()}
+        role="log" aria-live="polite" aria-label={t('lab.rt.title')}
+      >
+        <div className="whitespace-pre-wrap break-all">{text}</div>
+        {running && (
+          <div className="flex items-center gap-1.5 mt-1">
+            <span className="text-emerald-400 font-mono shrink-0">~ $</span>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') send() }}
+              className="flex-1 min-w-0 bg-transparent text-emerald-100 font-mono text-[12.5px] outline-none caret-emerald-400"
+              aria-label={t('lab.term.input')}
+              data-testid="lab-realterminal-input"
+              autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            />
+          </div>
+        )}
+      </div>
+      <p className="px-4 py-2 text-[11px] text-muted-foreground border-t bg-muted/30">{running ? t('lab.rt.runningHint') : t('lab.rt.stoppedHint')}</p>
+      {error && <p className="px-4 py-2 text-xs text-rose-600 font-mono border-t" role="alert">⚠ {error}</p>}
+    </div>
+  )
+}
+
+// secção do terminal: alternância Simulado ⇄ Real (na web o real mostra o convite para a app)
+function TerminalSection() {
+  const { t } = useI18n()
+  const [mode, setMode] = useState<'sim' | 'real'>('sim')
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg border p-0.5 bg-muted/40" role="tablist" aria-label={t('lab.tab.terminal')}>
+          <button
+            onClick={() => setMode('sim')}
+            role="tab" aria-selected={mode === 'sim'}
+            data-testid="lab-terminal-mode-sim"
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${mode === 'sim' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            {t('lab.rt.sim')}
+          </button>
+          <button
+            onClick={() => setMode('real')}
+            role="tab" aria-selected={mode === 'real'}
+            data-testid="lab-terminal-mode-real"
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition inline-flex items-center gap-1.5 ${mode === 'real' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            {t('lab.rt.real')}
+            <span className="rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-bold">{t('lab.rt.badge')}</span>
+          </button>
+        </div>
+        <p className="text-xs text-muted-foreground">{mode === 'sim' ? t('lab.rt.simDesc') : t('lab.rt.realDesc')}</p>
+      </div>
+      {mode === 'sim' ? <TerminalBench /> : <RealTerminalBench />}
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // BANCADA 3 — FERRAMENTAS
 // ─────────────────────────────────────────────────────────────────────────────
 function CopyBtn({ text, label }: { text: string; label: string }) {
@@ -753,7 +947,7 @@ export function LabPage() {
             <TabsTrigger value="tools" className="gap-1.5" data-testid="lab-tab-tools"><Wrench className="w-4 h-4" /> {t('lab.tab.tools')}</TabsTrigger>
           </TabsList>
           <TabsContent value="playground"><PlaygroundBench /></TabsContent>
-          <TabsContent value="terminal"><TerminalBench /></TabsContent>
+          <TabsContent value="terminal"><TerminalSection /></TabsContent>
           <TabsContent value="tools"><ToolsBench /></TabsContent>
         </Tabs>
       </div>

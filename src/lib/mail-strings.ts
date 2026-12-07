@@ -36,7 +36,7 @@ export interface MailStrings {
   s_pub2: string; po_title: string; po_h2: string; po_body: string; po_cta: string
   // v2.173 (EQ): anúncio do LABORATÓRIO (fan-out de novidades do produto)
   s_lab: string; lb_title: string; lb_h2: string; lb_b1: string
-  lb_li1: string; lb_li2: string; lb_li3: string; lb_b2: string; lb_cta: string
+  lb_li1: string; lb_li2: string; lb_li3: string; lb_li4: string; lb_b2: string; lb_cta: string
   s_wd: string; wd_title: string; wd_h2: string; wd_body: string; wd_cta: string
   wd_st_approved: string; wd_st_paid: string; wd_st_rejected: string
   s_asg: string; as_title: string; as_h2: string; as_body: string; as_cta: string
@@ -125,6 +125,7 @@ const PT: MailStrings = {
   lb_li1: 'Editor de código CodeMirror (HTML/CSS/JS) com pré-visualização ao vivo e exemplos prontos',
   lb_li2: 'Terminal Alpine Linux simulado — ls, cd, cat, grep, apk… e neofetch 😉',
   lb_li3: 'Ferramentas do dia-a-dia: JSON, expressões regulares, Base64, cores e UUID',
+  lb_li4: 'Terminal Alpine REAL na app Android — instala o Alpine Linux (proot, sem root) num toque e usa comandos verdadeiros',
   lb_b2: 'E a plataforma inteira foi redesenhada: visual mais limpo, institucional e rápido, em qualquer ecrã.',
   lb_cta: 'Abrir o Laboratório',
   s_wd: 'Actualização do levantamento — {site}',
@@ -226,6 +227,7 @@ const EN: MailStrings = {
   lb_li1: 'CodeMirror code editor (HTML/CSS/JS) with live preview and ready-made examples',
   lb_li2: 'Simulated Alpine Linux terminal — ls, cd, cat, grep, apk… and neofetch 😉',
   lb_li3: 'Everyday tools: JSON, regular expressions, Base64, colors and UUID',
+  lb_li4: 'REAL Alpine terminal in the Android app — install Alpine Linux (proot, no root) with one tap and use real commands',
   lb_b2: 'And the whole platform has been redesigned: a cleaner, institutional and faster look on every screen.',
   lb_cta: 'Open the Lab',
   s_wd: 'Withdrawal update — {site}',
@@ -327,6 +329,7 @@ const ES: MailStrings = {
   lb_li1: 'Editor de código CodeMirror (HTML/CSS/JS) con vista previa en vivo y ejemplos listos',
   lb_li2: 'Terminal Alpine Linux simulado — ls, cd, cat, grep, apk… y neofetch 😉',
   lb_li3: 'Herramientas del día a día: JSON, expresiones regulares, Base64, colores y UUID',
+  lb_li4: 'Terminal Alpine REAL en la app Android — instala Alpine Linux (proot, sin root) con un toque y usa comandos reales',
   lb_b2: 'Y toda la plataforma fue rediseñada: un visual más limpio, institucional y rápido en cualquier pantalla.',
   lb_cta: 'Abrir el Laboratorio',
   s_wd: 'Actualización del retiro — {site}',
@@ -428,6 +431,7 @@ const FR: MailStrings = {
   lb_li1: 'Éditeur de code CodeMirror (HTML/CSS/JS) avec aperçu en direct et exemples prêts',
   lb_li2: 'Terminal Alpine Linux simulé — ls, cd, cat, grep, apk… et neofetch 😉',
   lb_li3: 'Outils du quotidien : JSON, expressions régulières, Base64, couleurs et UUID',
+  lb_li4: 'Terminal Alpine RÉEL dans l\'app Android — installe Alpine Linux (proot, sans root) en un geste et utilise de vraies commandes',
   lb_b2: 'Et toute la plateforme a été redessinée : un visuel plus net, institutionnel et rapide sur tous les écrans.',
   lb_cta: 'Ouvrir le Laboratoire',
   s_wd: 'Mise à jour du retrait — {site}',
@@ -529,6 +533,7 @@ const DE: MailStrings = {
   lb_li1: 'CodeMirror-Editor (HTML/CSS/JS) mit Live-Vorschau und fertigen Beispielen',
   lb_li2: 'Simuliertes Alpine-Linux-Terminal — ls, cd, cat, grep, apk… und neofetch 😉',
   lb_li3: 'Werkzeuge für den Alltag: JSON, reguläre Ausdrücke, Base64, Farben und UUID',
+  lb_li4: 'ECHTES Alpine-Terminal in der Android-App — Alpine Linux (proot, ohne Root) mit einem Tipp installieren und echte Befehle nutzen',
   lb_b2: 'Und die ganze Plattform wurde neu gestaltet: klarer, institutionell und schnell auf jedem Bildschirm.',
   lb_cta: 'Labor öffnen',
   s_wd: 'Auszahlung aktualisiert — {site}',
@@ -630,6 +635,7 @@ const AR: MailStrings = {
   lb_li1: 'محرر CodeMirror (HTML/CSS/JS) مع معاينة مباشرة وأمثلة جاهزة',
   lb_li2: 'طرفية Alpine Linux محاكاة — ls، cd، cat، grep، apk… وneofetch 😉',
   lb_li3: 'أدوات يومية: JSON، التعابير النمطية، Base64، الألوان وUUID',
+  lb_li4: 'طرفية Alpine حقيقية في تطبيق أندرويد — ثبت Alpine Linux (proot، بدون root) بنقرة واحدة واستخدم أوامر حقيقية',
   lb_b2: 'وتمت إعادة تصميم المنصة بأكملها: مظهر أنظف ومؤسسي وأسرع على كل الشاشات.',
   lb_cta: 'افتح المختبر',
   s_wd: 'تحديث السحب — {site}',
@@ -731,6 +737,7 @@ const SW: MailStrings = {
   lb_li1: 'Mhariri wa CodeMirror (HTML/CSS/JS) na uhakiki wa papo hapo na mifano tayari',
   lb_li2: 'Terminali ya Alpine Linux iliyosimuliwa — ls, cd, cat, grep, apk… na neofetch 😉',
   lb_li3: 'Zana za kila siku: JSON, misemo ya kawaida, Base64, rangi na UUID',
+  lb_li4: 'Terminal ya Alpine HALISI ndani ya app ya Android — sakinisha Alpine Linux (proot, bila root) kwa gusa moja na tumia amri halisi',
   lb_b2: 'Na jukwaa nzima limeundwa upya: mwonekano safi zaidi, wa kitaasisi na wa haraka kwenye kila skrini.',
   lb_cta: 'Fungua Maabara',
   s_wd: 'Sasisho la kutoa fedha — {site}',
@@ -832,6 +839,7 @@ const ZH: MailStrings = {
   lb_li1: 'CodeMirror 代码编辑器（HTML/CSS/JS），带实时预览和现成示例',
   lb_li2: '模拟的 Alpine Linux 终端 —— ls、cd、cat、grep、apk……还有 neofetch 😉',
   lb_li3: '日常工具：JSON、正则表达式、Base64、颜色和 UUID',
+  lb_li4: 'Android 应用内的真实 Alpine 终端——一键安装 Alpine Linux（proot，无需 root），使用真实命令',
   lb_b2: '整个平台也完成了重新设计：视觉更干净、更机构化，在任何屏幕上都更快。',
   lb_cta: '打开实验室',
   s_wd: '提现更新 — {site}',

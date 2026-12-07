@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sem permissões extra: o proot corre dentro da sandbox da app
+         (ficheiros privados + nativeLibraryDir). INTERNET já vem da app. -->
+</manifest>

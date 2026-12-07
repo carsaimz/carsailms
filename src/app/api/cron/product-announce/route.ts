@@ -21,22 +21,33 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 // ── Conteúdo do anúncio (mudar aqui para anunciar a próxima novidade) ──────
-const VERSION = '2.173.0'
+// v2.174.0 (ER): o mesmo post (slug estável) é ACTUALIZADO com o terminal
+// Alpine REAL — a nova versão re-dispara in-app + e-mail e refresca o blog.
+const VERSION = '2.174.0'
 const SLUG = 'laboratorio-carsai-lms'
 const LINK_PATH = '/lab'
-const POST_TITLE = 'Novidade: Laboratório de prática + redesign da plataforma'
-const POST_EXCERPT = 'Chegou o Laboratório: editor de código CodeMirror com pré-visualização ao vivo, terminal Alpine Linux simulado e ferramentas do dia-a-dia — tudo no navegador. E a plataforma tem um novo visual institucional.'
-const POST_HTML = `<h2>Chegou o Laboratório</h2>
-<p>A plataforma ganhou um <strong>Laboratório de prática</strong>: um espaço para experimentares o que aprendes nos cursos, sem instalar nada — tudo corre no teu navegador.</p>
+const POST_TITLE = 'Novidade: terminal Alpine REAL na app + Laboratório de prática'
+const POST_EXCERPT = 'O Laboratório ganhou um terminal Alpine Linux REAL dentro da app Android (proot, sem root, instalação opcional num toque) — ao lado do editor CodeMirror, do terminal simulado e das ferramentas. E a plataforma continua com o novo visual institucional.'
+const POST_HTML = `<h2>Terminal Alpine Linux REAL — dentro da app</h2>
+<p>Quem usa a <strong>aplicação Android do Carsai LMS</strong> já pode instalar um <strong>terminal Alpine Linux verdadeiro</strong> no Laboratório, com um toque: a app descarrega e prepara o sistema (≈4 MB) e abre um terminal real por <strong>proot</strong> — a mesma arquitectura do XCoder, sem root e isolada na área privada da app.</p>
+<ul>
+<li><strong>Comandos verdadeiros</strong> — apk, gcc, python, node, grep, sed…: instala pacotes de verdade com <code>apk add</code> e pratica exactamente o que vais usar no mundo real;</li>
+<li><strong>Instalação opcional</strong> — o modo simulado continua disponível para todos (também no navegador); o terminal real é uma escolha, não um requisito;</li>
+<li><strong>Seguro e reversível</strong> — tudo corre isolado dentro da app, nada toca no telemóvel fora da área privada, e podes remover o sistema instalado a qualquer momento.</li>
+</ul>
+<h2>Como experimentar</h2>
+<p>Abre o <strong>Laboratório → Terminal Alpine</strong> dentro da app Android e escolhe o modo <strong>Real</strong>: a app pede a instalação (uma vez só) e abre a sessão. No navegador, o modo <strong>Simulado</strong> continua a funcionar em qualquer dispositivo.</p>
+<h2>Chegou o Laboratório</h2>
+<p>Além do terminal, o <strong>Laboratório de prática</strong> traz:</p>
 <ul>
 <li><strong>Editor de código CodeMirror</strong> (HTML/CSS/JS) com pré-visualização ao vivo, execução automática, exemplos prontos (cumprimentar, contador, relógio) e download do experimento em .html;</li>
-<li><strong>Terminal Alpine Linux simulado</strong> — ls, cd, cat, grep, apk add, neofetch e mais de 30 comandos num sistema de ficheiros seguro em memória, para praticar a linha de comandos sem medo;</li>
+<li><strong>Terminal Alpine Linux simulado</strong> — ls, cd, cat, grep, apk add, neofetch e mais de 30 comandos num sistema de ficheiros seguro em memória;</li>
 <li><strong>Ferramentas do dia-a-dia</strong> — formatador de JSON, testador de expressões regulares, Base64, conversor de cores (HEX/RGB/HSL) e gerador de UUID.</li>
 </ul>
 <h2>A plataforma redesenhada</h2>
 <p>O redesign institucional trouxe uma identidade mais limpa e tecnológica: novo sistema de cores (papel académico claro / tinta tecnológica escura), tipografia de display serifa nos títulos, painéis premium com borda de gradiente, cantos mais suaves, botões e cards refinados, e responsividade fluida em todas as secções. Também removemos os temas sazonais secretos — o site mantém agora um visual consistente o ano todo.</p>
 <h2>Como abrir</h2>
-<p>O Laboratório está no menu <strong>Mais</strong> do site e, para estudantes, na barra lateral (Formação → Laboratório). O código corre 100% no navegador — nada é enviado para o servidor.</p>`
+<p>O Laboratório está no menu <strong>Mais</strong> do site e, para estudantes, na barra lateral (Formação → Laboratório). O editor e o terminal simulado correm 100% no navegador — nada é enviado para o servidor. O terminal real vive na app Android: <strong>actualiza a app para a última versão</strong> e o botão aparece lá.</p>`
 
 // ── limites ──
 const MAX_INAPP = 2000
@@ -74,11 +85,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   try {
     // ── 1. BLOG ──────────────────────────────────────────────────────────
+    // v2.174 (ER): o post (slug estável) é ACTUALIZADO quando a versão muda —
+    // o anúncio da versão anterior criou-o; esta versão refresca o conteúdo.
     if (await getSetting(client, K_BLOG) !== VERSION) {
       const { data: existing } = await client.from('posts').select('id').eq('slug', SLUG).maybeSingle()
+      const postRow = {
+        title: POST_TITLE, slug: SLUG, excerpt: POST_EXCERPT,
+        content: POST_HTML, status: 'published', category: 'Novidades',
+      }
       if (existing) {
-        await setSetting(client, K_BLOG, VERSION)
-        report.blog = 'already-exists'
+        const upd = await client.from('posts').update({ ...postRow, updated_at: new Date().toISOString() } as never)
+          .eq('id', String((existing as { id: string }).id))
+        report.blog = upd.error ? `error: ${upd.error.message}` : 'updated'
+        if (!upd.error) await setSetting(client, K_BLOG, VERSION)
       } else {
         const { data: admin } = await client.from('profiles').select('id')
           .eq('role', 'admin').order('created_at', { ascending: true }).limit(1).maybeSingle()
@@ -87,8 +106,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           report.blog = 'no-admin-profile'
         } else {
           const ins = await client.from('posts').insert({
-            author_id: authorId, title: POST_TITLE, slug: SLUG, excerpt: POST_EXCERPT,
-            content: POST_HTML, status: 'published', category: 'Novidades',
+            author_id: authorId, ...postRow,
             created_at: new Date().toISOString(),
           } as never)
           report.blog = ins.error ? `error: ${ins.error.message}` : 'published'
@@ -107,8 +125,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         let n = 0
         for (let i = 0; i < Math.min(ids.length, MAX_INAPP); i += CHUNK) {
           const rows = ids.slice(i, i + CHUNK).map((uid) => ({
-            user_id: uid, title: 'Novidade: Laboratório de prática 🧪',
-            message: 'Experimenta o novo Laboratório: editor de código, terminal Alpine e ferramentas — tudo no navegador.',
+            user_id: uid, title: 'Novidade: Terminal Alpine real na app 🧪',
+            message: 'O Laboratório agora tem um terminal Alpine Linux REAL dentro da app Android — instala num toque e pratica comandos verdadeiros. Abre o Laboratório para experimentar.',
             type: 'info', link: 'lab',
           }))
           const r = await client.from('notifications').insert(rows as never)
@@ -155,6 +173,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
               <li style="margin:0 0 8px 0;">${mailFill(m.lb_li1, { site })}</li>
               <li style="margin:0 0 8px 0;">${mailFill(m.lb_li2, { site })}</li>
               <li style="margin:0 0 8px 0;">${mailFill(m.lb_li3, { site })}</li>
+              <li style="margin:0 0 8px 0;">${mailFill(m.lb_li4, { site })}</li>
             </ul>
             ${px(mailFill(m.lb_b2, { site }))}
             <a href="${url}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px;">${m.lb_cta} →</a>

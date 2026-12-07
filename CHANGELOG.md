@@ -10,6 +10,26 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.174.0] — 2026-12-07
+
+*Lote ER: the Lab gains a REAL Alpine Linux terminal inside the Android app — the XCoder proot architecture (binaries in the nativeLibraryDir, private-storage rootfs, optional one-tap install), the simulated mode stays for everyone on every device; the Lab announcement refreshes blog + in-app + email; compliance copy fixes*
+
+### Added
+
+- **android: the REAL Alpine Linux terminal — a local Capacitor plugin (`carsai-capacitor-alpine-terminal`).** The same architecture as XCoder (`carsaimz/xcoder`), proven in production: the proot binaries travel as jniLibs (`libproot-xed.so` main binary + `libproot.so`/`libproot32.so` static loaders + `libtalloc.so`), so Android extracts them into the **nativeLibraryDir** — the only place an app targeting SDK 29+ may execute code; the Alpine rootfs (arm64, ~4 MB tar.gz asset) is extracted into the app's **PRIVATE storage** by a dependency-free Java tar extractor (ustar + GNU long names + symlinks via `Os.symlink` + path-traversal hardening); **proot** (ptrace, no root) links the rootfs with the essential binds (/dev, /proc, /sys, home → app storage, /dev/shm) and `libtalloc.so.2` resolves through a symlink into the native library dir (SELinux evaluates the REAL file, which lives in the lib dir). Plugin actions: `status` / `install` / `uninstall` / `start` / `write` / `stop`; events: `progress` (install stages), `output` (streamed UTF-8 with partial-char buffering), `exit` (code). DNS (1.1.1.1 + Google), MOTD, welcome file and linkerconfig are written at install; the guest boot script (adapted from XCoder's, without axs/bash) sets PATH/HOME/TERM and hands over to an interactive `/bin/sh`.
+- **lab: the Terminal bench gains a mode switch — Simulado ⇄ Real.** Inside the app the terminal shows three states: on the web, an invitation card with a «Get the Android app» CTA (→ /download-app); not installed, a one-tap INSTALL card with a progress bar (copy → extract → configure → libs) and the device arch; installed, the REAL session — streamed output with auto-scroll, line input with local echo, stop and clear buttons, «exit» support, and reconnection to a live session via `status()`. On the browser only the simulated mode exists, as before. New i18n `lab.rt.*` ×17 across the 8 languages.
+- **android: jniLibs extraction patch.** `cap-android-patch.mjs` now injects `packagingOptions { jniLibs { useLegacyPackaging = true } }` into the app build.gradle — without it the .so files stay inside the APK and `nativeLibraryDir` receives nothing, which would make proot unexecutable.
+
+### Changed
+
+- **blog/email: the Lab announcement grows the real terminal.** `product-announce` now UPDATES the existing post (stable slug) when the version changes — v2.174.0 re-fires all three channels: a new «Terminal Alpine Linux REAL — dentro da app» content section on the blog, a new in-app message, and a new email bullet (`lb_li4`, ×8 languages) announcing the real terminal with one-tap install.
+- **i18n: compliance copy fixes.** «Certificado reconhecido» becomes «Certificado verificável» (`h.why2t` ×8 languages) and the «milhares de estudantes» promise becomes the honest «join the students already learning here» (`h.ctaSub` ×8) — aligned with the Terms and the v2.168 truth-in-numbers pass.
+
+### Quality
+
+- tsc 0; eslint clean on every touched file; i18n audit 0 missing (`lab.rt.*` ×17 ×8 languages); mail templates 1289/1289 checks (the new `lb_li4` included); deep-links 23/23; PDF suites OK; production build OK with the Lab still in its own lazy chunk and the native plugin isolated from the web bundle.
+
+
 ## [v2.173.0] — 2026-12-07
 
 *Lote EQ: the platform drops the seasonal disguises and grows up — the secret themes are GONE, the whole platform wears a new institutional design layer (academic paper light / technological ink dark, serif display headings, blueprint grids, premium panels), the landing becomes an institutional page, everything gets more responsive, and a brand-new PRACTICE LAB ships (CodeMirror editor + simulated Alpine terminal + everyday tools), announced on the blog, in-app and by email*
