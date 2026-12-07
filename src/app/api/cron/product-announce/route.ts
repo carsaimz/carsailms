@@ -180,6 +180,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 }
 
+// v2.173: os crons agendados da Vercel enviam APENAS GET — o mesmo handler
+// serve os dois verbos (o anúncio não lê o corpo; a idempotência torna as
+// corridas repetidas seguras).
+export const GET = POST
+
 // helpers locais de marcação (o mailer não exporta h2/p para rotas)
 function h2x(text: string): string {
   return `<h2 style="margin:0 0 14px 0;font-size:18px;line-height:1.3;color:#111111;">${text}</h2>`
