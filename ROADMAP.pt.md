@@ -11,6 +11,16 @@
 ---
 
 ## ✅ Concluído / Completed
+
+### v2.176.0 — 2026-12-07 (Lote ET — o Laboratório responde a 5 pontos do produto: editor mais magro com uma só barra e alternância por separadores no móvel, ferramentas que espelham o catálogo da /tools com 8 novas utilidades (13 no total), autocompletar + snippets + guias de indentação + chips de cor do XCoder, e duas NOVAS ÁREAS — PYTHON (real, na app via apk) e BASE DE DADOS (miniSQL, 0 download))
+- [x] **ET — o editor fica MAGRO**: as duas barras fundem-se numa ÚNICA linha compacta (inserção rápida + moldar + tamanho do tipo de letra); no móvel o editor e a saída/pré-visualização alternam por SEPARADORES (SplitPanes) em vez de se empilharem; alturas de 22–24 rem no móvel e 30 rem lado a lado no desktop — vale para Web, Programação, Python e Base de Dados
+- [x] **ET — as ferramentas espelham a /tools**: catálogo de 13 cartões (ícone colorido, nome, descrição) que abre uma vista centrada com o ícone acima do título e botão de regresso; +8 ferramentas — hashes SHA (WebCrypto), decodificador JWT, URL encode/decode, entidades HTML, diff de linhas (LCS), CSV⇄JSON, conversor de timestamps, conversor de caixas de texto
+- [x] **ET — o editor recebe MAIS do XCoder**: autocompletar explícita, snippets por linguagem (html/css/js/python/sql), palavras do próprio documento, guias de indentação e chips de cor CSS — os completamentos nativos continuam; a autocompletar do basicSetup é desligada para não duplicar
+- [x] **ET — a área PYTHON**: linguagem python do CodeMirror + autocompletar + 3 exemplos (funções e listas, FizzBuzz, classes); web = portão honesto («o Python real descarrega dentro da app e fica no dispositivo»); na app = um toque «apk add python3» + «Executar script» que envia o código do editor via heredoc entre plicas, com saída em directo
+- [x] **ET — a área BASE DE DADOS**: miniSQL (src/lib/mini-sql.ts) — motor leve, 0 download: CREATE/INSERT (várias linhas, lista de colunas)/SELECT (WHERE com AND/OR/NOT, LIKE, IS [NOT] NULL/ORDER BY/LIMIT)/UPDATE/DELETE/DROP [IF EXISTS] sobre tabelas de demonstração (estudantes, cursos) + 3 exemplos guiados; tabelas/mensagens/erros renderizados; suíte própria (scripts/test-mini-sql.mjs); nota na app: SQLite real via «apk add sqlite»
+- [x] **ET — i18n**: 51 chaves novas × 8 línguas (0 em falta)
+- [x] **Quality** — tsc 0; eslint limpo; mail 1289/1289; deep-links 23/23; suítes PDF OK; suíte miniSQL verde; build OK (Laboratório no seu chunk próprio); teste de fumo headless sem erros na consola
+
 ### v2.175.0 — 2026-12-07 (Lote ES — o Laboratório organiza-se por ÁREAS com grelha e botão de regresso, nova área de Programação com consola, Web +2 exemplos, ferramentas agrupadas por tema, o editor recebe funcionalidades do XCoder, o Laboratório vive dentro das áreas de estudante E de formador, os anúncios automáticos dão lugar a posts de blog escritos à mão)
 - [x] **ES — o Laboratório abre numa GRELHA DE ÁREAS**: Desenvolvimento Web / Programação / Terminal & Linux / Ferramentas com descida à bancada e botão de regresso; a nova área de Programação corre JavaScript puro com a consola capturada num painel escuro (recursão, arrays, classes); exemplos Web 3→5 (galeria flexbox responsiva, formulário com validação); a bancada de ferramentas agrupa Dados / Texto e busca / Design; `lab.areas.*` + `lab.area.*` + `lab.prog.*` + `ex.*` + `lab.tools.g.*` ×27 ×8 línguas
 - [x] **ES — funcionalidades do editor inspiradas no XCoder**: barra de inserção rápida para telemóvel com posicionamento entre pares (Tab, {}, (), [], <>, </>, aspas, ;, :, =, =>), Ctrl+Enter executa, Ctrl+S descarrega, painel de busca (Ctrl+F), alternância de moldar linhas, tamanho do tipo de letra A−/A+ (11–18 px), scroll-past-end
@@ -1252,6 +1262,8 @@
 - [x] **Documentação completa (/docs)** — hub público com 9 guias (pública, estudante, formador, institucional, patrocinador, parceiro, doações, ferramentas, funcionalidades), sidebar, deep-links, rodapé + sitemap; conteúdo ×8 línguas
 
 ### 🧭 Fila futura (não programado — sem compromisso de data)
+- Laboratório: JOIN e agregações (COUNT/AVG) no miniSQL; ORDER BY por várias colunas
+- Laboratório: brackets arco-íris + sticky scroll (paridade com o XCoder); um REPL real de Python/SQL no navegador fica deliberadamente FORA do plano (runtimes pesados descarregam-se só dentro da app)
 - Legendas automáticas por IA para vídeos directos — depende de provedor com transcrição
 - App iOS (Cordova) — quando houver conta Apple Developer
 

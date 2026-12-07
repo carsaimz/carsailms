@@ -17,6 +17,15 @@
 
 ## ✅ Completed
 
+### v2.176.0 — 2026-12-07 (Lote ET — the Lab answers 5 product points: a leaner editor with one toolbar and a mobile tab switch, tools that mirror the /tools catalog with 8 new utilities (13 total), autocomplete + snippets + indent guides + colour chips from XCoder, and two new AREAS — PYTHON (real, in-app via apk) and DATABASE (miniSQL, 0 download))
+- [x] **ET — the editor gets LEAN**: the two toolbars merge into ONE compact row (quick-insert + wrap + font size); on mobile the editor and its output/preview switch by TABS (SplitPanes) instead of stacking; heights 22–24 rem on mobile, 30 rem side-by-side on desktop — applies to Web, Programming, Python and Database benches
+- [x] **ET — the tools mirror /tools**: a 13-card catalog (coloured icon, name, description) opening a centered detail view with the icon above the title and a back button; +8 tools — SHA hashes (WebCrypto), JWT decoder, URL encode/decode, HTML entities, line diff (LCS), CSV⇄JSON, timestamp converter, text-case converter
+- [x] **ET — the editor borrows MORE from XCoder**: explicit autocompletion, per-language snippets (html/css/js/python/sql), local word completions from the document, indent guides and CSS colour chips — native language completions keep working; basicSetup autocompletion off to avoid duplicates
+- [x] **ET — the PYTHON area**: CodeMirror python lang + autocomplete + 3 examples (functions & lists, FizzBuzz, classes); web = honest gate («real Python downloads inside the app and stays on the device»); in-app = one tap «apk add python3» + «Run script» piping the editor's code via a quoted heredoc, output streamed live
+- [x] **ET — the DATABASE area**: miniSQL (src/lib/mini-sql.ts) — light engine, 0 download: CREATE/INSERT (multi-row, column list)/SELECT (WHERE with AND/OR/NOT, LIKE, IS [NOT] NULL/ORDER BY/LIMIT)/UPDATE/DELETE/DROP [IF EXISTS] over demo tables (estudantes, cursos) + 3 guided examples; tables/messages/errors rendered; own test suite (scripts/test-mini-sql.mjs); in-app note: real SQLite via «apk add sqlite»
+- [x] **ET — i18n**: 51 new keys × 8 languages (0 missing)
+- [x] **Quality** — tsc 0; eslint clean; mail 1289/1289; deep-links 23/23; PDF suites OK; miniSQL suite green; build OK (Lab in its own lazy chunk); headless smoke test passed with no console errors
+
 ### v2.175.0 — 2026-12-07 (Lote ES — the Lab organized by AREAS with a back-to-areas grid, a new Programming area with console output, Web +2 examples, tools grouped by theme, the editor borrows features from XCoder, the Lab lives inside the student AND instructor areas, automatic announcements retire in favour of hand-written blog posts)
 - [x] **ES — the Lab opens on an AREA GRID**: Desenvolvimento Web / Programação / Terminal & Linux / Ferramentas with a drill-in + back button; the new Programming area runs pure JavaScript with the console captured into a dark output pane (recursion, arrays, classes); Web examples 3→5 (responsive flexbox gallery, form with validation); the tools bench groups Dados / Texto e busca / Design; `lab.areas.*` + `lab.area.*` + `lab.prog.*` + `ex.*` + `lab.tools.g.*` ×27 ×8 languages
 - [x] **ES — XCoder-inspired editor features**: mobile quick-insert bar with paired-cursor placement (Tab, {}, (), [], <>, </>, quotes, ;, :, =, =>), Ctrl+Enter runs, Ctrl+S downloads, search panel (Ctrl+F), line-wrap toggle, font size A−/A+ (11–18 px), scroll-past-end
@@ -1075,6 +1084,8 @@
 - [x] **Partner playbook PDF** — ad best-practices guide generated from docs.partner
 
 ### 🧭 Future queue (unscheduled — no date commitment)
+- Lab: JOIN and aggregates (COUNT/AVG) in miniSQL; multiple ORDER BY columns
+- Lab: rainbow brackets + sticky scroll (XCoder parity); a real Python/SQL REPL experience in the browser is deliberately NOT planned (heavy runtimes download inside the app only)
 - AI auto-captions for direct videos — needs a transcription provider
 - iOS app (Cordova) — once an Apple Developer account exists
 

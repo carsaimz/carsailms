@@ -10,6 +10,27 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.176.0] — 2026-12-07
+
+*Lote ET: o Laboratório responde a 5 pontos do produto — o editor fica magro (uma só barra, alternância por separadores no móvel), as ferramentas espelham o catálogo da /tools com 8 novas utilidades, o editor ganha autocompletar + snippets + guias de indentação + chips de cor do XCoder, e duas NOVAS ÁREAS entram na grelha: PYTHON (execução real dentro da app via apk) e BASE DE DADOS (miniSQL, 0 download)*
+
+### Added
+
+- **laboratório: a área PYTHON entra na grelha.** Linguagem Python do CodeMirror com autocompletar + snippets e 3 exemplos guiados (funções e listas, FizzBuzz, classes). Na web a bancada diz a regra do produto com honestidade — o Python real (dezenas de MB) descarrega-se DENTRO da app e fica guardado no dispositivo — enquanto no navegador o código pode ser escrito, copiado e descarregado como .py. Dentro da app (terminal Alpine real instalado) um toque corre «apk add python3» — o apk descarrega o runtime para o rootfs privado, que persiste — e «Executar script» envia o código do editor ao python3 através de um heredoc entre plicas; a saída chega em directo à consola da bancada.
+- **laboratório: a área BASE DE DADOS entra na grelha.** miniSQL (`src/lib/mini-sql.ts`) — um motor SQL leve escrito para o Laboratório, 0 download: CREATE TABLE, INSERT INTO (várias linhas, lista de colunas opcional), SELECT com WHERE (AND/OR/NOT, LIKE, IS [NOT] NULL), ORDER BY (ASC/DESC), LIMIT, UPDATE, DELETE e DROP TABLE [IF EXISTS] — sobre duas tabelas de demonstração (estudantes, cursos, dados moçambicanos) semeadas automaticamente mais 3 exemplos guiados (SELECT básico, filtrar com WHERE, INSERT/UPDATE/DELETE). Os resultados aparecem como tabelas com scroll, mensagens verdes e erros vermelhos; Ctrl+Enter executa. Na app a nota aponta para o SQLite REAL via «apk add sqlite» no terminal Alpine (descarregado dentro da app, guardado no dispositivo). O motor acompanha a sua própria suíte de testes (`scripts/test-mini-sql.mjs`).
+- **laboratório: +8 ferramentas novas** (catálogo com 13): hashes SHA (SHA-1/256/384/512 via WebCrypto, ao vivo), decodificador JWT (header + payload + exp em data legível), URL encode/decode, entidades HTML, diff de linhas (LCS, +/− colorido), CSV⇄JSON (aspas seguras), conversor de timestamps (unix s/ms ⇄ ISO + «Agora») e conversor de caixas de texto (UPPER/lower/Title/camelCase/PascalCase/snake_case/kebab-case).
+
+### Changed
+
+- **laboratório: o editor fica MAGRO** (pedido do produto: «o editor é longo demais») — as duas barras fundem-se numa ÚNICA linha compacta (inserção rápida + moldar linhas + tamanho A−/A+), e no móvel o editor e a sua saída/pré-visualização alternam por SEPARADORES (novo componente SplitPanes) em vez de empilharem dois painéis altos; as alturas caem para 22–24 rem no móvel (30 rem lado a lado no desktop). Vale para as bancadas Web, Programação, Python e Base de Dados.
+- **laboratório: as ferramentas espelham o catálogo da /tools** (pedido do produto: «organize ferramentas assim como estão organizadas na página /tools») — a antiga grelha de 3 grupos com tudo aberto passa a um catálogo de 13 cartões (ícone colorido em cima, nome, descrição) que abre uma vista centrada com o ícone acima do título e o botão «Todas as ferramentas», exactamente como a página /tools.
+- **laboratório: o editor recebe MAIS do XCoder** (`carsaimz/xcoder`) — autocompletar explícita (activar ao escrever, ícones), SNIPPETS por linguagem (html5/table/form/linkcss/script/img · flex/grid/center/media/radius/shadow · fn/arrow/for/forof/ifelse/log/qs/listener/class/try/fetch · def/class/for/ifmain/with/try/print · sel/selo/ins/upd/del/ct), completar com PALAVRAS DO DOCUMENTO (inspirado no `localWordCompletions.ts` do XCoder), GUIAS DE INDENTAÇÃO (`indentGuides.ts`) e CHIPS DE COR nos hex (`colorChip.ts`/`colorView.ts`) — os completamentos nativos das linguagens (etiquetas HTML, propriedades CSS, palavras JS) continuam a funcionar ao lado; a autocompletar do basicSetup é desligada para não duplicar.
+- **i18n: 51 chaves novas × 8 línguas** (`lab.ed.*`, `lab.py.*`, `lab.db.*`, `lab.tool.*`, `lab.area.python.*`, `lab.area.db.*`, `ex.py.*`, `ex.sql.*` mais descrições para as 5 ferramentas originais) — auditoria 0 em falta.
+
+### Quality
+
+- tsc 0; eslint limpo em todos os ficheiros tocados; auditoria i18n 0 em falta (51 chaves novas × 8); mail 1289/1289; deep-links 23/23; suítes PDF OK (cert, idcard, invoice, transcript); suíte miniSQL toda verde; build de produção OK — o Laboratório mantém o seu chunk próprio. Teste de fumo em navegador headless sobre o build de produção: grelha de 6 áreas, editor CodeMirror, popup de autocompletar (nativo + snippets), chips de cor, alternância de painéis no móvel, portão da área Python, tabelas do miniSQL, catálogo de 13 ferramentas, ferramenta de hash (SHA-256 verificada contra o node crypto) e o terminal simulado (neofetch) — sem erros na consola.
+
 ## [v2.175.0] — 2026-12-07
 
 *Lote ES: o Laboratório organiza-se por ÁREAS (Desenvolvimento Web, Programação, Terminal & Linux, Ferramentas), passa a viver dentro das áreas de estudante E de formador (`student/lab` + `instructor/lab`), o editor recebe funcionalidades do XCoder (barra de inserção rápida, Ctrl+Enter/Ctrl+S, painel de busca, moldar linhas, tamanho do tipo de letra, scroll past end) e os anúncios automáticos do produto são desligados — o blog volta a ser escrito por humanos*

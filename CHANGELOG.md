@@ -10,6 +10,27 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.176.0] — 2026-12-07
+
+*Lote ET: the Lab answers 5 product points — the editor gets lean (one toolbar, mobile tab switch), the tools mirror the /tools catalog with 8 new utilities, the editor gains autocomplete + snippets + indent guides + colour chips from XCoder, and two new AREAS join the grid: PYTHON (real execution inside the app via apk) and DATABASE (miniSQL, 0 download)*
+
+### Added
+
+- **lab: the PYTHON area joins the grid.** CodeMirror python language with autocomplete + snippets and 3 guided examples (functions & lists, FizzBuzz, classes). On the web the bench states the product rule honestly — real Python (tens of MB) downloads INSIDE the app and stays saved on the device — while in the browser the code can be written, copied and downloaded as .py. Inside the app (real Alpine terminal installed) one tap runs «apk add python3» — apk downloads the runtime into the private rootfs that persists — and «Run script» pipes the editor's code to python3 through a quoted heredoc; the output streams live into the bench console.
+- **lab: the DATABASE area joins the grid.** miniSQL (`src/lib/mini-sql.ts`) — a light SQL engine written for the Lab, 0 download: CREATE TABLE, INSERT INTO (multi-row, optional column list), SELECT with WHERE (AND/OR/NOT, LIKE, IS [NOT] NULL), ORDER BY (ASC/DESC), LIMIT, UPDATE, DELETE and DROP TABLE [IF EXISTS] — over two demo tables (estudantes, cursos, Mozambican data) seeded automatically plus 3 guided examples (basic SELECT, filtering with WHERE, INSERT/UPDATE/DELETE). Results render as scrollable tables, green messages and red errors; Ctrl+Enter runs. In the app the note points to the REAL SQLite via «apk add sqlite» in the Alpine terminal (downloaded inside the app, saved on the device). The engine ships with its own test suite (`scripts/test-mini-sql.mjs`).
+- **lab: +8 new tools** (catalog now 13): SHA hashes (SHA-1/256/384/512 via WebCrypto, live), JWT decoder (header + payload + exp as a readable date), URL encode/decode, HTML entities encode/decode, line diff (LCS, +/- colour-coded), CSV⇄JSON (quoted cells safe), timestamp converter (unix s/ms ⇄ ISO + «now») and text-case converter (UPPER/lower/Title/camelCase/PascalCase/snake_case/kebab-case).
+
+### Changed
+
+- **lab: the editor gets LEAN** (product: «o editor é longo demais») — the two toolbars merge into ONE compact row (quick-insert + wrap toggle + font size A−/A+), and on mobile the editor and its output/preview switch by TABS (new SplitPanes component) instead of stacking two tall panes; pane heights drop to 22–24 rem on mobile (30 rem side-by-side on desktop). Applies to the Web, Programming, Python and Database benches.
+- **lab: the tools mirror the /tools catalog** (product: «organize ferramentas assim como estão organizadas na página /tools») — the old 3-group inline grid becomes a 13-card catalog (coloured icon on top, name, description) that opens a centered detail view with the icon above the title and a «Todas as ferramentas» back button, exactly like the /tools page.
+- **lab: the editor borrows MORE from XCoder** (`carsaimz/xcoder`) — explicit autocompletion (activate-on-typing, icons), per-language SNIPPETS (html5/table/form/linkcss/script/img · flex/grid/center/media/radius/shadow · fn/arrow/for/forof/ifelse/log/qs/listener/class/try/fetch · def/class/for/ifmain/with/try/print · sel/selo/ins/upd/del/ct), LOCAL WORD completions harvested from the current document (inspired by XCoder's `localWordCompletions.ts`), INDENT GUIDES (`indentGuides.ts`) and CSS colour CHIPS (`colorChip.ts`/`colorView.ts`) — the native language completions (HTML tags, CSS properties, JS keywords) keep working alongside; the basicSetup autocompletion is switched off so the configured one is the only one.
+- **i18n: 51 new keys × 8 languages** (`lab.ed.*`, `lab.py.*`, `lab.db.*`, `lab.tool.*`, `lab.area.python.*`, `lab.area.db.*`, `ex.py.*`, `ex.sql.*` plus descriptions for the 5 original tools) — audit 0 missing.
+
+### Quality
+
+- tsc 0; eslint clean on every touched file; i18n audit 0 missing (51 new keys × 8); mail 1289/1289; deep-links 23/23; PDF suites OK (cert, idcard, invoice, transcript); miniSQL suite all green; production build OK — the Lab keeps its own lazy chunk. Headless-browser smoke test on the production build: 6-area grid, CodeMirror editor, autocomplete popup (native + snippets), colour chips, mobile pane switcher, Python gate, miniSQL result tables, 13-tool catalog, hash tool (SHA-256 verified against node crypto) and the simulated terminal (neofetch) — no console errors.
+
 ## [v2.175.0] — 2026-12-07
 
 *Lote ES: the Lab is organized by AREAS (Web development, Programming, Terminal & Linux, Tools), lives inside the student AND instructor areas (`student/lab` + `instructor/lab`), the editor borrows features from XCoder (quick-insert bar, Ctrl+Enter/Ctrl+S, search panel, line wrap, font size, scroll past end), and the automatic product announcements retire — the blog is written by humans again*
