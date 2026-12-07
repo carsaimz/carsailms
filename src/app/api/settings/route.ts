@@ -34,9 +34,6 @@ const PUBLIC_DEFAULTS: Record<string, unknown> = {
   github: '', linkedin: '', twitter: '', tiktok: '', telegram: '',
   installed: false,
   chatbot_enabled: true, site_description: '', logo_base64: null, become_instructor_info: '',
-  // v2.169 (EM): temas sazonais secretos (Natal/Ramadan/Eid/Ano Novo) — públicos
-  // e LIGADOS por omissão; o admin pode desligar em Configurações
-  seasonal_themes: true,
   // v2.166 (EJ): MULTI-PROVEDORES — lista (com chaves dentro) e o prioritário;
   // para não-admin as chaves são removidas em GET (ver abaixo)
   chatbot_providers: [], chatbot_active_provider: '',

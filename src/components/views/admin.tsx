@@ -3320,19 +3320,6 @@ export function SettingsAdmin() {
             <p className="text-[11px] text-muted-foreground">{t('set.inactRun')}</p>
           </CardContent></Card>
 
-          {/* v2.169 (EM): TEMAS SAZONAIS SECRETOS — Natal (1–31 dez), Ano Novo (1 jan),
-              Ramadan, Eid al-Fitr e Eid al-Adha (calendário islâmico) — aplicam-se
-              sozinhos nas datas certas, com neve/lanternas/estrelas discretas */}
-          <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="seasonal-settings">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-semibold text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500 shrink-0" /> {t('set.seasonal')}</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">{t('set.seasonalDesc')}</p>
-              </div>
-              <Switch checked={form.seasonal_themes !== false} onCheckedChange={(v) => upd('seasonal_themes', v)} data-testid="seasonal-enabled" />
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">{t('set.seasonalHint')}</p>
-          </CardContent></Card>
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
