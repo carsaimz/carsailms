@@ -5,7 +5,7 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import {
-  Menu, X, Bell, User, LogOut, LayoutDashboard, Search, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
+  Menu, X, Bell, User, LogOut, LayoutDashboard, Search, FlaskConical, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
   Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -19,9 +19,6 @@ import { api } from '@/lib/client'
 import { isWebsite } from '@/lib/app-shell'
 import { cn } from '@/lib/utils'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
-// v2.170 (EN): o gorro de Natal no logo saiu — a decoração de Natal vive na
-// neve e nas molduras geladas dos cards/botões (SeasonalOverlay), nunca
-// em cima do logótipo (o produto fará o seu próprio logo temático).
 import type { ShopItem } from '@/lib/types'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
@@ -108,6 +105,7 @@ export function Header() {
     { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
     { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
+    { key: 'n.lab', path: 'lab', Icon: FlaskConical },
     { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
     { key: 'n.partners', path: 'partners', Icon: Handshake },
     { key: 'n.donate', path: 'donate', Icon: Heart },
@@ -126,6 +124,7 @@ export function Header() {
     { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
     { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
+    { key: 'n.lab', path: 'lab', Icon: FlaskConical },
     { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
     { key: 'n.partners', path: 'partners', Icon: Handshake },
     { key: 'n.donate', path: 'donate', Icon: Heart },
@@ -269,21 +268,24 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.172.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v2.173.0</p>
       </div>
     </div>
   )
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
+        {/* v2.173 (EQ): hairline institucional da marca — assinatura do redesign */}
+        <div aria-hidden className="h-[3px] w-full bg-gradient-to-r from-primary via-rose-500 to-primary opacity-80" />
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <Logo />
 
           <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
             {nav.map((n) => (
               <button key={n.path} onClick={() => go(n.path)}
-                className={cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary',
+                data-active={route.path === n.path}
+                className={cn('carsai-navlink px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary',
                   route.path === n.path ? 'text-primary' : 'text-foreground/80')}>
                 {t(n.key)}
               </button>
@@ -292,7 +294,8 @@ export function Header() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className={cn('px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary inline-flex items-center gap-1',
+                  data-active={moreActive}
+                  className={cn('carsai-navlink px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary inline-flex items-center gap-1',
                     moreActive ? 'text-primary' : 'text-foreground/80')}
                   data-testid="public-more-btn">
                   {t('n.more')}
@@ -516,7 +519,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v2.172.0</span>
+              <span>Carsai LMS v2.173.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

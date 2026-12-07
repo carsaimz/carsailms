@@ -207,6 +207,10 @@ export function HomePage() {
             drift só em ≥1024px — mobile/lite/reduced-motion ficam ESTÁTICOS.
             pointer-events-none: todo o conteúdo por cima continua clicável. */}
         <FluidBackdrop tone="ember" />
+        {/* v2.173 (EQ): grelha «blueprint» + halo da marca — a camada tecnológica
+            do redesign institucional (CSS puro, pointer-events-none) */}
+        <div className="carsai-blueprint" aria-hidden />
+        <div className="carsai-halo" aria-hidden />
         {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
             100vh) e conteúdo CENTRADO na vertical (regra: «hero deve ser do
             tipo página inteira, cobrindo a tela inteira, em todos
@@ -235,13 +239,17 @@ export function HomePage() {
             </Reveal>
             {/* v2.105: título/sub/CTA entram de DIREÇÕES diferentes ao carregar
                 e deslizam de volta quando saem do ecrã (aparece/desaparece) */}
+            <Reveal dir="left" delay={90}>
+              {/* v2.173 (EQ): kicker institucional acima do título */}
+              <span className="carsai-eyebrow" data-testid="hero-eyebrow">{t('h.eyebrow')}</span>
+            </Reveal>
             <Reveal dir="left" delay={110}>
               {/* v2.112: a FRASE INTEIRA roda (era só as últimas 3 palavras —
                   «Learn skills that online» não fazia sentido) */}
               {/* v2.143 (AV): h1 relativo + medidor invisível — o min-height fixo
                   reserva o espaço da MAIOR frase (× fonte activa); frases curtas
                   e a fase de apagar nunca mais encolhem o herói. */}
-              <h1 ref={heroTitleRef} className="relative text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mt-6">
+              <h1 ref={heroTitleRef} className="carsai-h1-hero relative font-extrabold tracking-tight mt-5">
                 <span ref={highlightRef} data-testid="hero-highlight" className="bg-gradient-to-r from-orange-400 to-rose-400 bg-clip-text text-transparent">
                   {t('h.title')}
                   {/* v2.110: cursor de máquina de escrever (escrever/apagar) */}
@@ -304,34 +312,35 @@ export function HomePage() {
           de /status): cursos publicados, estudantes e certificados emitidos.
           Formadores = contagem distinta sobre a lista COMPLETA de cursos
           publicados. Nada de valores decorativos (o antigo «100%» fixo saiu). */}
-      <section className="border-y bg-muted/40 carsai-snow-top">
-        <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+      <section className="border-y bg-muted/40 carsai-section-tight">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8">
           {[
             { icon: BookOpen, v: stats ? String(stats.published_courses) : '—', k: 'h.statsCourses' },
             { icon: GraduationCap, v: stats ? String(stats.students) : '—', k: 'h.statsStudents' },
             { icon: Award, v: new Set(list.map((c) => c.instructor_name)).size || '—', k: 'h.statsInstructors' },
             { icon: Trophy, v: stats ? String(stats.certificates) : '—', k: 'h.statsCert' },
           ].map((s, i) => (
-            <Reveal key={i} dir="up" delay={i * 90} className="flex items-center gap-3 justify-center md:justify-start">
-              <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+            <Reveal key={i} dir="up" delay={i * 90} className="relative flex flex-col items-center md:items-start md:pl-12 gap-1">
+              {/* v2.173: divisor vertical institucional (desktop) + ícone discreto */}
+              <span aria-hidden className="hidden md:block absolute left-0 top-1 bottom-1 w-px bg-gradient-to-b from-border via-border/60 to-transparent" />
+              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mb-1">
                 <s.icon className="w-5 h-5" />
               </div>
-              <div>
-                <p className="text-2xl font-bold">{s.v}</p>
-                <p className="text-xs text-muted-foreground">{t(s.k)}</p>
-              </div>
+              <p className="carsai-display carsai-stat-num text-3xl md:text-4xl font-semibold leading-none">{s.v}</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{t(s.k)}</p>
             </Reveal>
           ))}
         </div>
       </section>
 
       {/* Cursos em destaque */}
-      <section className="max-w-7xl mx-auto px-4 py-16">
+      <section className="max-w-7xl mx-auto px-4 carsai-section">
         <div className="flex items-end justify-between mb-8">
           <Reveal dir="left">
             <div>
-              <h2 className="text-3xl font-bold">{t('h.featured')}</h2>
-              <p className="text-muted-foreground mt-1">{t('h.featuredSub')}</p>
+              <span className="carsai-eyebrow">{t('h.featuredSub')}</span>
+              <h2 className="carsai-h2 carsai-display font-bold mt-1.5">{t('h.featured')}</h2>
+              <div className="carsai-rule mt-3" aria-hidden />
             </div>
           </Reveal>
           <Button variant="ghost" onClick={() => navigate('courses')} className="gap-1.5 hidden sm:flex">
@@ -368,8 +377,9 @@ export function HomePage() {
           <div className="flex items-end justify-between mb-8">
             <Reveal dir="right">
               <div>
-                <h2 className="text-3xl font-bold">{t('h.posts')}</h2>
-                <p className="text-muted-foreground mt-1">{t('h.postsSub')}</p>
+                <span className="carsai-eyebrow">{t('h.postsSub')}</span>
+                <h2 className="carsai-h2 carsai-display font-bold mt-1.5">{t('h.posts')}</h2>
+                <div className="carsai-rule mt-3" aria-hidden />
               </div>
             </Reveal>
             <Button variant="ghost" onClick={() => navigate('blog')} className="gap-1.5 hidden sm:flex">
@@ -405,25 +415,28 @@ export function HomePage() {
       )}
 
       {/* Porquê */}
-      <section className="bg-muted/40 border-y carsai-snow-top">
-        <div className="max-w-7xl mx-auto px-4 py-16">
-          <Reveal dir="up"><h2 className="text-3xl font-bold text-center mb-12">{t('h.whyTitle')}</h2></Reveal>
-          <div className="grid md:grid-cols-3 gap-8">
+      <section className="bg-muted/40 border-y carsai-section">
+        <div className="max-w-7xl mx-auto px-4">
+          <Reveal dir="up" className="text-center mb-10">
+            <span className="carsai-eyebrow">{t('h.eyebrow')}</span>
+            <h2 className="carsai-h2 carsai-display font-bold mt-2">{t('h.whyTitle')}</h2>
+            <div className="carsai-rule mx-auto mt-3" aria-hidden />
+          </Reveal>
+          <div className="grid md:grid-cols-3 gap-6">
             {[
               { icon: Clock, ti: 'h.why1t', de: 'h.why1d' },
               { icon: Award, ti: 'h.why2t', de: 'h.why2d' },
               { icon: Globe, ti: 'h.why3t', de: 'h.why3d' },
             ].map((w, i) => (
               <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 120}>
-                <Card className="border-0 shadow-none bg-transparent py-0">
-                  <CardContent className="p-0 flex flex-col items-center text-center gap-3">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
-                      <w.icon className="w-7 h-7" />
-                    </div>
-                    <h3 className="font-semibold text-lg">{t(w.ti)}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{t(w.de)}</p>
-                  </CardContent>
-                </Card>
+                <div className="carsai-panel h-full p-7 flex flex-col items-center text-center gap-3">
+                  <span aria-hidden className="carsai-display carsai-stat-num text-4xl font-semibold text-primary/25 select-none">{['01', '02', '03'][i]}</span>
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center -mt-6">
+                    <w.icon className="w-6 h-6" />
+                  </div>
+                  <h3 className="carsai-display font-semibold text-lg">{t(w.ti)}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{t(w.de)}</p>
+                </div>
               </Reveal>
             ))}
           </div>
@@ -437,12 +450,10 @@ export function HomePage() {
       {webSite && (
         <section className="max-w-7xl mx-auto px-4 pb-8" data-testid="appdl-section">
           <Reveal dir="up">
-            <div className="rounded-3xl border border-border/60 bg-card p-8 md:p-10 carsai-frost">
+            <div className="carsai-panel p-8 md:p-10">
               <div className="text-center">
-                <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
-                  <Smartphone className="w-4 h-4" /> {t('h.appBtn')}
-                </span>
-                <h2 className="mt-4 text-3xl md:text-4xl font-bold">{t('appdl.title')}</h2>
+                <span className="carsai-chip"><Smartphone className="w-4 h-4" /> {t('h.appBtn')}</span>
+                <h2 className="carsai-h2 carsai-display font-bold mt-4">{t('appdl.title')}</h2>
                 <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">{t('appdl.sub')}</p>
               </div>
               <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -473,11 +484,13 @@ export function HomePage() {
       {/* CTA */}
       <section className="max-w-7xl mx-auto px-4 py-16">
         <Reveal dir="zoom">
-          <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-rose-600 text-white p-10 md:p-14 text-center relative overflow-hidden carsai-frost">
+          <div className="carsai-panel-ink rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
+            <div className="carsai-blueprint" aria-hidden />
             <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
             <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
-            <h2 className="text-3xl md:text-4xl font-bold relative">{t('h.ctaTitle')}</h2>
-            <p className="mt-3 text-white/85 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
+            <span className="carsai-eyebrow relative" style={{ color: 'oklch(0.85 0.13 65)' }}>{t('h.eyebrow')}</span>
+            <h2 className="carsai-h2 carsai-display font-bold relative mt-3">{t('h.ctaTitle')}</h2>
+            <p className="mt-3 text-white/80 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
             {/* v2.20: logado → "Explorar cursos" em vez de "Começar agora" (registo) */}
             <Button size="lg" variant="secondary" className="mt-7 relative text-base"
               onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
@@ -505,7 +518,7 @@ export function SponsorsStrip() {
   useEffect(() => { fetchBrandLogos('sponsor').then(setItems).catch(() => setItems([])) }, [])
   if (items === null || items.length === 0) return null
   return (
-    <section className="border-t bg-muted/30 py-8 carsai-snow-top" data-testid="sponsors-strip">
+    <section className="border-t bg-muted/30 py-8" data-testid="sponsors-strip">
       <div className="max-w-7xl mx-auto px-4">
         <p className="text-[11px] uppercase tracking-widest text-muted-foreground text-center mb-4">{t('h.sponsors')}</p>
         <LogoGrid items={items} />
