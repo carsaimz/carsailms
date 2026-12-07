@@ -10,6 +10,24 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.175.0] — 2026-12-07
+
+*Lote ES: o Laboratório organiza-se por ÁREAS (Desenvolvimento Web, Programação, Terminal & Linux, Ferramentas), passa a viver dentro das áreas de estudante E de formador (`student/lab` + `instructor/lab`), o editor recebe funcionalidades do XCoder (barra de inserção rápida, Ctrl+Enter/Ctrl+S, painel de busca, moldar linhas, tamanho do tipo de letra, scroll past end) e os anúncios automáticos do produto são desligados — o blog volta a ser escrito por humanos*
+
+### Added
+
+- **laboratório: o Laboratório de prática organiza-se em 4 ÁREAS.** Abre numa grelha de áreas (Desenvolvimento Web / Programação / Terminal & Linux / Ferramentas) e desce para a bancada escolhida com botão de regresso. A NOVA área de Programação corre JavaScript puro com a consola capturada num painel escuro dentro do iframe sandbox (3 exercícios guiados: recursão — fatorial, arrays — filter/map/reduce, classes e objetos). A área Web ganha 2 exemplos (galeria flexbox responsiva, formulário com validação) num total de 5. A bancada de ferramentas agrupa-se por tema: Dados (JSON, Base64, UUID) · Texto e busca (regex) · Design (cores). Novas chaves i18n `lab.areas.*`, `lab.area.*`, `lab.prog.*`, `ex.flex`/`ex.form`/`ex.fatorial`/`ex.arrays`/`ex.classes`, `lab.tools.g.*` — 27 chaves × 8 línguas.
+- **laboratório: o editor recebe funcionalidades do XCoder** (`carsaimz/xcoder`, `src/cm/*`): barra de inserção rápida para telemóvel (Tab, `{}`, `()`, `[]`, `<>`, `</>`, aspas, `;`, `:`, `=`, `=>`) que insere no cursor com posicionamento entre pares, Ctrl+Enter executa a bancada e Ctrl+S descarrega o ficheiro (keymap), painel de busca (Ctrl+F, no topo), alternância de moldar linhas, tamanho do tipo de letra A−/A+ (11–18 px) e scroll-past-end.
+
+### Changed
+
+- **navegação: o Laboratório vive DENTRO das áreas de estudante E de formador.** Novas rotas por área `student/lab` e `instructor/lab` renderizam o Laboratório dentro da AreaShell de cada área — a sidebar da área permanece visível e o RoleGuard mantém os cargos separados (o admin entra em ambas) — enquanto `/lab` continua público e deep-linkable. A entrada da sidebar do estudante passa a apontar para `student/lab`; a área do formador ganha a sua própria entrada «Laboratório» (grupo Ensino).
+- **anúncios: os anúncios automáticos do produto são desligados** (pedido do produto: «não precisa lançar anúncios sempre, eu mesmo faço isso no blog») — o workflow diário `announce.yml` e a entrada `product-announce` dos crons do vercel.json foram removidos; a rota continua disponível como ferramenta MANUAL (curl com CRON_SECRET ou sessão de admin). As comunicações de lançamento voltam a ser escritas por humanos — um snippet de blog pronto a colar acompanha esta release.
+
+### Quality
+
+- tsc 0; eslint limpo em todos os ficheiros tocados; i18n 0 em falta (27 chaves novas `lab.*` × 8 línguas); mail 1289/1289; deep-links 23/23; suítes PDF OK; build de produção OK com o Laboratório no seu chunk próprio (240 KB, carregado só ao abrir).
+
 ## [v2.174.0] — 2026-12-07
 
 *Lote ER: o Laboratório ganha um terminal Alpine Linux REAL dentro da app Android — a arquitectura proot do XCoder (binários no nativeLibraryDir, rootfs no armazenamento privado, instalação opcional num toque), o modo simulado continua para todos em qualquer dispositivo; o anúncio do Laboratório é actualizado no blog + in-app + e-mail; correções de conformidade no texto*

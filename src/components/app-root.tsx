@@ -350,6 +350,11 @@ function Router() {
       case 'tools': return <ToolsPage />
       // v2.173 (EQ): laboratório de prática (público e deep-linkable: /lab)
       case 'lab': return <LabPage />
+      // v2.175 (ES): o laboratório vive DENTRO das shells de estudante e formador
+      // (pedidos do produto: «o laboratório na área de estudante e formador») —
+      // a sidebar da área permanece visível e a rota continua deep-linkable.
+      case 'student/lab': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LabPage /></AreaShell></RoleGuard>
+      case 'instructor/lab': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><LabPage /></AreaShell></RoleGuard>
       // v2.66: documentação completa (/docs, deep-link /docs?tab=student, …)
       case 'docs': return <DocsPage tab={q.tab} />
       case 'paths': return <PathsPage />

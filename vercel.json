@@ -35,10 +35,6 @@
     {
       "path": "/api/cron/release-announce",
       "schedule": "40 4 * * *"
-    },
-    {
-      "path": "/api/cron/product-announce",
-      "schedule": "10 4 * * *"
     }
   ]
 }

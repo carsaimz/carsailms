@@ -31,7 +31,8 @@ export const STUDENT_NAV: AreaNavItem[] = [
   { key: 'n.live', path: 'student/live', icon: Radio, group: 'navg.learning' },
   { key: 'n.paths', path: 'student/paths', icon: Route, group: 'navg.learning' },
   // v2.173 (EQ): laboratório de prática — editor de código, terminal Alpine e ferramentas
-  { key: 'n.lab', path: 'lab', icon: FlaskConical, group: 'navg.learning' },
+  // v2.175 (ES): rota por área (student/lab) — o laboratório vive DENTRO da shell do estudante
+  { key: 'n.lab', path: 'student/lab', icon: FlaskConical, group: 'navg.learning' },
   { key: 'mt.nav', path: 'student/materials', icon: Package, group: 'navg.learning' },
   { key: 'n.messages', path: 'student/messages', icon: MessageSquare, group: 'navg.community' },
   { key: 'n.friends', path: 'student/friends', icon: Users, group: 'navg.community' },
@@ -56,6 +57,8 @@ export const INSTRUCTOR_NAV: AreaNavItem[] = [
   { key: 'n.assessments', path: 'instructor/assessments', icon: ClipboardCheck, group: 'navg.teaching' },
   { key: 'n.reports', path: 'instructor/reports', icon: Table2, group: 'navg.teaching' },
   { key: 'n.live', path: 'instructor/live', icon: Radio, group: 'navg.teaching' },
+  // v2.175 (ES): o laboratório também na área do formador (pedidos do produto — prática e demo)
+  { key: 'n.lab', path: 'instructor/lab', icon: FlaskConical, group: 'navg.teaching' },
   { key: 'mt.nav', path: 'instructor/materials', icon: Package, group: 'navg.teaching' },
   { key: 'n.students', path: 'instructor/students', icon: Users, group: 'navg.students' },
   { key: 'gb.title', path: 'instructor/gradebook', icon: ClipboardList, group: 'navg.students' },

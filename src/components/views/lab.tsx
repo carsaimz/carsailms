@@ -1,48 +1,84 @@
-// Carsai LMS — v2.174 (ER): LABORATÓRIO — espaço de prática dos estudantes.
-// ── O que é ──────────────────────────────────────────────────────────────────
-// Um laboratório client-side (0 servidor, 0 custo, 0 dados na BD) com 3 bancadas:
-//   1. PLAYGROUND  — editor CodeMirror 6 (HTML/CSS/JS) com pré-visualização ao
-//      vivo num iframe sandbox. CodeMirror entra num CHUNK PRÓPRIO via
-//      React.lazy + dynamic import: o bundle principal da plataforma não cresce
-//      um byte (a bancada só descarrega quando alguém abre o Laboratório).
-//   2. TERMINAL    — dois modos: SIMULADO (ash/busybox 100% JS, sistema de
+// Carsai LMS — v2.175 (ES): LABORATÓRIO — espaço de prática por ÁREAS, nas áreas
+// de estudante E de formador (rotas student/lab + instructor/lab dentro das
+// shells; /lab continua público e deep-linkable). Organização por áreas (pedido
+// do produto: «mais organizado e bem dividido»):
+// ── As 4 áreas ─
+// Um laboratório client-side (0 servidor, 0 custo, 0 dados na BD) com 4 ÁREAS:
+//   1. DESENVOLVIMENTO WEB — editor CodeMirror 6 (HTML/CSS/JS) com pré-visualização
+//      ao vivo num iframe sandbox e 5 exemplos prontos. CodeMirror entra num
+//      CHUNK PRÓPRIO via React.lazy + dynamic import: o bundle principal da
+//      plataforma não cresce um byte (a área só descarrega ao ser aberta).
+//   2. PROGRAMAÇÃO — JavaScript puro com saída capturada numa consola
+//      (3 exercícios guiados: recursão, arrays, classes).
+//   3. TERMINAL & LINUX — dois modos: SIMULADO (ash/busybox 100% JS, sistema de
 //      ficheiros em memória + ~30 comandos) e REAL — dentro da app Android o
 //      plugin nativo carsai-capacitor-alpine-terminal executa um Alpine Linux
 //      verdadeiro por proot (mesma arquitectura do XCoder), com instalação
 //      opcional num clique; no navegador só existe o modo simulado.
-//   3. FERRAMENTAS — utilitários do dia-a-dia: JSON, regex, Base64, cores e UUID.
+//   4. FERRAMENTAS — utilitários do dia-a-dia agrupados: Dados (JSON, Base64,
+//      UUID), Texto e busca (regex), Design (cores).
 // Acessibilidade: aria-labels, teclado completo, prefers-reduced-motion.
 'use client'
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, RotateCcw, Download, TerminalSquare, FlaskConical, Wrench, Copy, Check, Braces, Regex, Binary, Palette, Fingerprint, MonitorSmartphone, X, HardDriveDownload } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+// tipo APENAS (apagado em compile-time) — o EditorView vive no chunk do CodeMirror
+import type { EditorView } from '@codemirror/view'
+import { Play, RotateCcw, Download, TerminalSquare, FlaskConical, Wrench, Copy, Check, Braces, Regex, Binary, Palette, Fingerprint, MonitorSmartphone, X, HardDriveDownload, ArrowLeft, ArrowRight, Code, WrapText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
 import { useI18n } from '@/lib/i18n'
 import { useRouter } from 'next/navigation'
 import { AlpineTerminal, isRealTerminalAvailable, type AlpineTerminalStatus, type AlpineTerminalProgress } from '@/lib/native-terminal'
 import type { PluginListenerHandle } from '@capacitor/core'
 
 // ── Editor CodeMirror — CHUNK PRÓPRIO (o resto do Laboratório pinta antes) ──
+// Funcionalidades inspiradas no XCoder (carsaimz/xcoder, src/cm/*): painel de
+// busca (search), moldar linhas (indentedLineWrapping), scroll past end,
+// tamanho do tipo de letra e atalhos Mod-Enter (executar) / Mod-s (descarregar).
 const CodeMirrorEditor = lazy(async () => {
-  const [{ default: CodeMirror }, { javascript }, { html }, { css }, { json }, { oneDark }] = await Promise.all([
+  const [{ default: CodeMirror }, { EditorView, keymap, scrollPastEnd }, { search }, { javascript }, { html }, { css }, { json }, { oneDark }] = await Promise.all([
     import('@uiw/react-codemirror'),
+    import('@codemirror/view'),
+    import('@codemirror/search'),
     import('@codemirror/lang-javascript'),
     import('@codemirror/lang-html'),
     import('@codemirror/lang-css'),
     import('@codemirror/lang-json'),
     import('@codemirror/theme-one-dark'),
   ])
-  const Comp = (props: { value: string; lang: 'html' | 'css' | 'js' | 'json'; dark: boolean; onChange: (v: string) => void; className?: string }) => (
+  type Props = {
+    value: string
+    lang: 'html' | 'css' | 'js' | 'json'
+    dark: boolean
+    onChange: (v: string) => void
+    className?: string
+    wrap?: boolean
+    fontSize?: number
+    onRun?: () => void
+    onSave?: () => void
+    onCreateEditor?: (view: EditorView) => void
+  }
+  const Comp = (props: Props) => (
     <CodeMirror
       value={props.value}
       height="100%"
       theme={props.dark ? oneDark : 'light'}
-      extensions={[props.lang === 'html' ? html({ matchClosingTags: true, autoCloseTags: true }) : props.lang === 'css' ? css() : props.lang === 'json' ? json() : javascript()]}
+      extensions={[
+        props.lang === 'html' ? html({ matchClosingTags: true, autoCloseTags: true }) : props.lang === 'css' ? css() : props.lang === 'json' ? json() : javascript(),
+        search({ top: true }),
+        scrollPastEnd(),
+        ...(props.wrap ? [EditorView.lineWrapping] : []),
+        EditorView.theme({ '&': { fontSize: `${props.fontSize ?? 13}px` } }),
+        keymap.of([
+          ...(props.onRun ? [{ key: 'Mod-Enter', preventDefault: true, run: () => { props.onRun?.(); return true } }] : []),
+          ...(props.onSave ? [{ key: 'Mod-s', preventDefault: true, run: () => { props.onSave?.(); return true } }] : []),
+        ]),
+      ]}
       onChange={props.onChange}
+      onCreateEditor={props.onCreateEditor}
       className={props.className}
       basicSetup={{ lineNumbers: true, foldGutter: true, autocompletion: true, highlightSelectionMatches: true }}
     />
@@ -56,6 +92,74 @@ const EditorFallback = () => (
     CodeMirror…
   </div>
 )
+
+// ── Inserção rápida no cursor (inspirada no quickTools do XCoder) ──────
+const insertAtCursor = (view: EditorView | null, text: string, back = 0) => {
+  if (!view) return
+  const { from, to } = view.state.selection.main
+  view.dispatch({
+    changes: { from, to, insert: text },
+    selection: { anchor: from + text.length - back },
+    scrollIntoView: true,
+  })
+  view.focus()
+}
+
+const QUICK_ITEMS: { k: string; label: string; ins: string; back?: number }[] = [
+  { k: 'tab', label: '⇥ Tab', ins: '  ' },
+  { k: 'brace', label: '{ }', ins: '{}', back: 1 },
+  { k: 'paren', label: '( )', ins: '()', back: 1 },
+  { k: 'brack', label: '[ ]', ins: '[]', back: 1 },
+  { k: 'ltgt', label: '< >', ins: '<>', back: 1 },
+  { k: 'closetag', label: '</>', ins: '</>' },
+  { k: 'dq', label: '" "', ins: '""', back: 1 },
+  { k: 'sq', label: "' '", ins: "''", back: 1 },
+  { k: 'semi', label: ';', ins: ';' },
+  { k: 'colon', label: ':', ins: ':' },
+  { k: 'eq', label: '=', ins: '=' },
+  { k: 'arrow', label: '=>', ins: '=>' },
+]
+
+function QuickTools({ view, label }: { view: React.RefObject<EditorView | null>; label: string }) {
+  return (
+    <div className="flex items-center gap-1 overflow-x-auto border-b bg-muted/30 px-2 py-1.5" role="toolbar" aria-label={label}>
+      {QUICK_ITEMS.map((q) => (
+        <button key={q.k} type="button" onClick={() => insertAtCursor(view.current, q.ins, q.back ?? 0)}
+          aria-label={`${label} ${q.label}`}
+          className="h-7 shrink-0 rounded-md border bg-background/70 px-1.5 font-mono text-[11px] leading-none text-foreground/80 transition hover:bg-secondary active:scale-95">
+          {q.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Opções do editor: moldar linhas + tamanho do tipo de letra (estilo XCoder)
+function EditorOptionsRow({ wrap, setWrap, fontSize, setFontSize }: {
+  wrap: boolean
+  setWrap: (v: boolean) => void
+  fontSize: number
+  setFontSize: (fn: (f: number) => number) => void
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <Button size="sm" variant="outline" aria-pressed={wrap} aria-label={t('lab.pg.wrap')}
+        data-testid="lab-wrap-toggle"
+        className={`h-7 gap-1 px-2 text-xs ${wrap ? 'bg-secondary' : 'bg-background'}`}
+        onClick={() => setWrap(!wrap)}>
+        <WrapText className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{t('lab.pg.wrap')}</span>
+      </Button>
+      <div className="inline-flex items-center overflow-hidden rounded-md border" role="group" aria-label={t('lab.pg.font')}>
+        <button type="button" onClick={() => setFontSize((f) => Math.max(11, f - 1))} aria-label={t('lab.pg.fontSm')}
+          data-testid="lab-font-down" className="h-7 w-7 bg-background text-xs font-bold hover:bg-secondary">A−</button>
+        <span className="w-6 text-center text-[10px] text-muted-foreground" aria-hidden>{fontSize}</span>
+        <button type="button" onClick={() => setFontSize((f) => Math.min(18, f + 1))} aria-label={t('lab.pg.fontLg')}
+          data-testid="lab-font-up" className="h-7 w-7 bg-background text-xs font-bold hover:bg-secondary">A+</button>
+      </div>
+    </div>
+  )
+}
 
 // ── Exemplos prontos (auto-contidos) ──
 const EX_WELCOME = {
@@ -110,10 +214,62 @@ setInterval(() => {
   document.getElementById('s').textContent = dois(d.getSeconds())
 }, 250)`,
 }
+const EX_FLEX = {
+  html: `<div class="galeria">
+  <div class="item">1</div>
+  <div class="item">2</div>
+  <div class="item">3</div>
+  <div class="item">4</div>
+  <div class="item">5</div>
+  <div class="item">6</div>
+</div>`,
+  css: `.galeria { display: flex; flex-wrap: wrap; gap: 1rem;
+  justify-content: center; padding: 2rem; font-family: system-ui; }
+.item { flex: 1 1 8rem; max-width: 12rem; height: 5rem;
+  display: grid; place-items: center; border-radius: .8rem;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  color: #fff; font-weight: 700; font-size: 1.3rem; }`,
+  js: `// Experimenta: muda o número de itens no HTML
+// e encolhe a janela — a grelha adapta-se sozinha.
+console.log('Galeria flexbox responsiva — encolhe a janela para testar!')`,
+}
+const EX_FORM = {
+  html: `<form id="registo" class="ficha">
+  <h2>Criar conta</h2>
+  <label>Nome <input id="nome" /></label>
+  <label>E-mail <input id="email" type="email" /></label>
+  <label>Idade <input id="idade" type="number" /></label>
+  <button>Enviar</button>
+  <p id="erros" class="erros"></p>
+</form>`,
+  css: `.ficha { max-width: 22rem; margin: 2rem auto; padding: 1.5rem;
+  border-radius: 1rem; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.12);
+  font-family: system-ui; display: grid; gap: .75rem; }
+label { display: grid; gap: .3rem; font-size: .85rem; }
+input { padding: .5rem .7rem; border: 1px solid #ddd; border-radius: .5rem; }
+button { background: #e11d48; color: #fff; border: 0; padding: .6rem;
+  border-radius: .5rem; cursor: pointer; }
+.erros { color: #be123c; font-size: .8rem; min-height: 1em; }`,
+  js: `document.getElementById('registo').addEventListener('submit', (ev) => {
+  ev.preventDefault()
+  const erros = []
+  const nome = document.getElementById('nome').value.trim()
+  const email = document.getElementById('email').value.trim()
+  const idade = Number(document.getElementById('idade').value)
+  if (nome.length < 3) erros.push('O nome precisa de 3 letras ou mais.')
+  if (!email.includes('@')) erros.push('O e-mail não é válido.')
+  if (!(idade >= 10 && idade <= 99)) erros.push('A idade deve ter dois dígitos.')
+  const saida = document.getElementById('erros')
+  if (erros.length) { saida.textContent = erros.join(' ') }
+  else { saida.textContent = ''; alert('Bem-vindo, ' + nome + '!') }
+})`,
+}
 const EXAMPLES = [
   { id: 'welcome', t: 'ex.welcome', f: EX_WELCOME },
   { id: 'counter', t: 'ex.counter', f: EX_COUNTER },
   { id: 'clock', t: 'ex.clock', f: EX_CLOCK },
+  { id: 'flex', t: 'ex.flex', f: EX_FLEX },
+  { id: 'form', t: 'ex.form', f: EX_FORM },
 ]
 
 const buildDoc = (html: string, css: string, js: string) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${html}
@@ -124,8 +280,95 @@ window.onerror = function (m, s, l) {
 }
 <\/script><script>try{${js}}catch(err){document.body.appendChild(Object.assign(document.createElement('pre'),{style:'color:#f43f5e;font:12px monospace;white-space:pre-wrap;margin:8px;padding:8px;background:#fff1f2;border-radius:8px',textContent:'⚠ '+err.message}))}<\/script></body></html>`
 
+// Documento da ÁREA DE PROGRAMAÇÃO: JavaScript puro com a consola capturada —
+// console.log/warn/error/info pintam numa «consola» escura dentro do iframe sandbox.
+const buildConsoleDoc = (js: string) => `<!doctype html><html><head><meta charset="utf-8"><style>
+  body { margin: 0; background: #0c0a09; color: #d6d3d1; font: 12.5px/1.6 ui-monospace, 'JetBrains Mono', monospace; padding: 14px 16px; }
+  .ln { white-space: pre-wrap; word-break: break-word; padding: 2.5px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .warn { color: #fbbf24; } .err { color: #fb7185; } .info { color: #7dd3fc; }
+  .boom { color: #fb7185; background: rgba(159,18,57,.25); margin: 10px 0; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; }
+</style></head><body>
+<script>
+(function () {
+  function fmt(v) {
+    if (typeof v === 'string') return v
+    try { return JSON.stringify(v) } catch (e) { return String(v) }
+  }
+  function ln(cls, args) {
+    var e = document.createElement('div')
+    e.className = 'ln' + (cls ? ' ' + cls : '')
+    e.textContent = Array.prototype.map.call(args, fmt).join(' ')
+    document.body.appendChild(e)
+  }
+  var log = console.log, warn = console.warn, err = console.error, info = console.info
+  console.log = function () { ln('', arguments); log.apply(console, arguments) }
+  console.warn = function () { ln('warn', arguments) }
+  console.error = function () { ln('err', arguments) }
+  console.info = function () { ln('info', arguments) }
+})()
+<\/script><script>try{${js}}catch(err){var e=document.createElement('div');e.className='boom';e.textContent='⚠ '+err.message;document.body.appendChild(e)}<\/script></body></html>`
+
+// ── Exemplos da ÁREA DE PROGRAMAÇÃO (JavaScript puro, consola) ──
+const EX_FACT = {
+  js: `// Recursão: o fatorial de um número
+function fatorial(n) {
+  if (n <= 1) return 1
+  return n * fatorial(n - 1)
+}
+
+for (let i = 1; i <= 6; i++) {
+  console.log(i + '! =', fatorial(i))
+}
+
+console.info('O fatorial cresce rápido: 10! já passa de 3,6 milhões.')`,
+}
+const EX_ARRAYS = {
+  js: `// Arrays: filter, map e reduce
+const notas = [14, 8, 17, 10, 19, 12, 7, 15]
+
+const positivas = notas.filter((n) => n >= 10)
+console.log('Notas positivas:', positivas)
+
+const comBonus = positivas.map((n) => Math.min(20, n + 1))
+console.log('Com bónus (+1):', comBonus)
+
+const media = notas.reduce((soma, n) => soma + n, 0) / notas.length
+console.log('Média da turma:', media.toFixed(1))
+
+console.info('Experimenta: acrescenta a tua nota ao array.')`,
+}
+const EX_CLASSES = {
+  js: `// Classes e objetos
+class Estudante {
+  constructor(nome, curso) {
+    this.nome = nome
+    this.curso = curso
+    this.creditos = 0
+  }
+  completarAula() { this.creditos++ }
+  perfil() {
+    return this.nome + ' (' + this.curso + ') — ' + this.creditos + ' créditos'
+  }
+}
+
+const turma = [
+  new Estudante('Ana', 'Informática'),
+  new Estudante('Chico', 'Electrónica'),
+  new Estudante('Zita', 'Contabilidade'),
+]
+turma[0].completarAula()
+turma[0].completarAula()
+turma[1].completarAula()
+turma.forEach((e) => console.log(e.perfil()))`,
+}
+const EXAMPLES_PROG = [
+  { id: 'fatorial', t: 'ex.fatorial', f: EX_FACT },
+  { id: 'arrays', t: 'ex.arrays', f: EX_ARRAYS },
+  { id: 'classes', t: 'ex.classes', f: EX_CLASSES },
+]
+
 // ─────────────────────────────────────────────────────────────────────────────
-// BANCADA 2 — TERMINAL ALPINE SIMULADO
+// ÁREA 3 — TERMINAL ALPINE (simulado)
 // ─────────────────────────────────────────────────────────────────────────────
 type FsNode = { type: 'dir'; children: Record<string, FsNode> } | { type: 'file'; content: string }
 
@@ -441,7 +684,7 @@ function TerminalBench() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BANCADA 2.b — TERMINAL ALPINE REAL (apenas na app Android — plugin proot)
+// ÁREA 3.b — TERMINAL ALPINE REAL (apenas na app Android — plugin proot)
 // ─────────────────────────────────────────────────────────────────────────────
 function RealTerminalBench() {
   const { t } = useI18n()
@@ -630,7 +873,7 @@ function TerminalSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BANCADA 3 — FERRAMENTAS
+// ÁREA 4 — FERRAMENTAS (agrupadas: Dados / Texto e busca / Design)
 // ─────────────────────────────────────────────────────────────────────────────
 function CopyBtn({ text, label }: { text: string; label: string }) {
   const { t } = useI18n()
@@ -789,29 +1032,50 @@ function UuidTool() {
 
 function ToolsBench() {
   const { t } = useI18n()
-  const tools = [
-    { id: 'json', icon: Braces, title: t('lab.json.title'), body: <JsonTool /> },
-    { id: 'regex', icon: Regex, title: t('lab.regex.title'), body: <RegexTool /> },
-    { id: 'b64', icon: Binary, title: t('lab.b64.title'), body: <Base64Tool /> },
-    { id: 'color', icon: Palette, title: t('lab.color.title'), body: <ColorTool /> },
-    { id: 'uuid', icon: Fingerprint, title: t('lab.uuid.title'), body: <UuidTool /> },
+  // v2.175 (ES): ferramentas AGRUPADAS por área temática (pedido do produto:
+  // «mais organizado e bem dividido») — Dados / Texto e busca / Design
+  const groups: { id: string; title: string; tools: { id: string; icon: React.ComponentType<{ className?: string }>; title: string; body: React.ReactNode }[] }[] = [
+    {
+      id: 'data', title: t('lab.tools.g.data'), tools: [
+        { id: 'json', icon: Braces, title: t('lab.json.title'), body: <JsonTool /> },
+        { id: 'b64', icon: Binary, title: t('lab.b64.title'), body: <Base64Tool /> },
+        { id: 'uuid', icon: Fingerprint, title: t('lab.uuid.title'), body: <UuidTool /> },
+      ],
+    },
+    {
+      id: 'text', title: t('lab.tools.g.text'), tools: [
+        { id: 'regex', icon: Regex, title: t('lab.regex.title'), body: <RegexTool /> },
+      ],
+    },
+    {
+      id: 'design', title: t('lab.tools.g.design'), tools: [
+        { id: 'color', icon: Palette, title: t('lab.color.title'), body: <ColorTool /> },
+      ],
+    },
   ]
   return (
-    <div className="grid gap-4 md:grid-cols-2" data-testid="lab-tools">
-      {tools.map((tl) => (
-        <Card key={tl.id} className="carsai-panel py-0 rounded-2xl" data-testid={`lab-tool-${tl.id}`}>
-          <CardContent className="p-5">
-            <h3 className="flex items-center gap-2 font-semibold text-sm mb-3"><tl.icon className="w-4 h-4 text-primary" /> {tl.title}</h3>
-            {tl.body}
-          </CardContent>
-        </Card>
+    <div className="space-y-7" data-testid="lab-tools">
+      {groups.map((g) => (
+        <section key={g.id} aria-label={g.title}>
+          <h3 className="carsai-eyebrow mb-3" data-testid={`lab-tools-${g.id}`}>{g.title}</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            {g.tools.map((tl) => (
+              <Card key={tl.id} className="carsai-panel py-0 rounded-2xl" data-testid={`lab-tool-${tl.id}`}>
+                <CardContent className="p-5">
+                  <h4 className="flex items-center gap-2 font-semibold text-sm mb-3"><tl.icon className="w-4 h-4 text-primary" /> {tl.title}</h4>
+                  {tl.body}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BANCADA 1 — PLAYGROUND (editor + pré-visualização)
+// ÁREA 1 — DESENVOLVIMENTO WEB (playground: editor + pré-visualização)
 // ─────────────────────────────────────────────────────────────────────────────
 function PlaygroundBench() {
   const { t } = useI18n()
@@ -821,7 +1085,10 @@ function PlaygroundBench() {
   const [tab, setTab] = useState<'html' | 'css' | 'js'>('html')
   const [auto, setAuto] = useState(true)
   const [dark, setDark] = useState(false)
+  const [wrap, setWrap] = useState(true)
+  const [fontSize, setFontSize] = useState(13)
   const timer = useRef<number | null>(null)
+  const edRef = useRef<EditorView | null>(null)
 
   // tema actual do site → editor escuro/claro coerente
   useEffect(() => { setDark(document.documentElement.classList.contains('dark')) }, [])
@@ -881,18 +1148,26 @@ function PlaygroundBench() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="carsai-panel overflow-hidden flex flex-col" style={{ minHeight: '30rem' }}>
-          <Tabs value={tab} onValueChange={(v) => setTab(v as 'html' | 'css' | 'js')}>
-            <div className="px-2 pt-2 border-b bg-muted/30">
+          <div className="flex items-center justify-between gap-2 pl-2 pr-3 pt-2 border-b bg-muted/30">
+            <Tabs value={tab} onValueChange={(v) => setTab(v as 'html' | 'css' | 'js')}>
               <TabsList className="bg-transparent h-9">
                 <TabsTrigger value="html" className="text-xs">HTML</TabsTrigger>
                 <TabsTrigger value="css" className="text-xs">CSS</TabsTrigger>
                 <TabsTrigger value="js" className="text-xs">JS</TabsTrigger>
               </TabsList>
-            </div>
-          </Tabs>
+            </Tabs>
+            <EditorOptionsRow wrap={wrap} setWrap={setWrap} fontSize={fontSize} setFontSize={setFontSize} />
+          </div>
+          {/* v2.175 (ES): barra de inserção rápida — inspirada no quickTools do XCoder */}
+          <QuickTools view={edRef} label={t('lab.pg.quick')} />
           <div className="flex-1 min-h-0 text-[13px]" data-testid="lab-editor">
             <Suspense fallback={<EditorFallback />}>
-              <CodeMirrorEditor value={src[tab]} lang={tab} dark={dark} onChange={onEdit} className="h-full overflow-auto" />
+              <CodeMirrorEditor value={src[tab]} lang={tab} dark={dark} wrap={wrap} fontSize={fontSize}
+                onChange={onEdit}
+                onCreateEditor={(v) => { edRef.current = v }}
+                onRun={() => apply(src)}
+                onSave={download}
+                className="h-full overflow-auto" />
             </Suspense>
           </div>
         </div>
@@ -915,23 +1190,210 @@ function PlaygroundBench() {
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PÁGINA
-// ─────────────────────────────────────────────────────────────────────────────
-export function LabPage() {
+// ───────
+// ÁREA 2 — PROGRAMAÇÃO (JavaScript puro com consola capturada)
+// ───────
+function ProgBench() {
+  const { t } = useI18n()
+  const [exId, setExId] = useState<string>('fatorial')
+  const [src, setSrc] = useState<string>(EX_FACT.js)
+  const [doc, setDoc] = useState<string>(() => buildConsoleDoc(EX_FACT.js))
+  const [auto, setAuto] = useState(true)
+  const [dark, setDark] = useState(false)
+  const [wrap, setWrap] = useState(true)
+  const [fontSize, setFontSize] = useState(13)
+  const timer = useRef<number | null>(null)
+  const edRef = useRef<EditorView | null>(null)
+
+  // tema actual do site → editor escuro/claro coerente
+  useEffect(() => { setDark(document.documentElement.classList.contains('dark')) }, [])
+
+  const apply = useCallback((code: string) => {
+    setDoc(buildConsoleDoc(code))
+  }, [])
+
+  const onEdit = (v: string) => {
+    setSrc(v)
+    if (auto) {
+      if (timer.current) window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => apply(v), 700)
+    }
+  }
+
+  const pickExample = (id: string) => {
+    const ex = EXAMPLES_PROG.find((e) => e.id === id) || EXAMPLES_PROG[0]
+    setExId(id); setSrc(ex.f.js); apply(ex.f.js)
+  }
+
+  const download = () => {
+    const blob = new Blob([src], { type: 'text/javascript' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'carsai-lab-programa.js'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <div className="space-y-3" data-testid="lab-programacao">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={exId} onValueChange={pickExample}>
+          <SelectTrigger className="w-52" aria-label={t('lab.example')} data-testid="lab-prog-example">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {EXAMPLES_PROG.map((e) => <SelectItem key={e.id} value={e.id}>{t(e.t)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button size="sm" onClick={() => apply(src)} className="gap-1.5" data-testid="lab-prog-run"><Play className="w-3.5 h-3.5" /> {t('lab.run')}</Button>
+        <Button size="sm" variant="outline" onClick={() => pickExample(exId)} className="gap-1.5"><RotateCcw className="w-3.5 h-3.5" /> {t('lab.reset')}</Button>
+        <Button size="sm" variant="outline" onClick={download} className="gap-1.5"><Download className="w-3.5 h-3.5" /> {t('lab.prog.download')}</Button>
+        <div className="ml-auto flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+            <Switch checked={auto} onCheckedChange={setAuto} aria-label={t('lab.autoRun')} />
+            <span className="hidden sm:inline">{t('lab.autoRun')}</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+            <Switch checked={dark} onCheckedChange={setDark} aria-label="dark editor" />
+            <span className="hidden sm:inline">dark</span>
+          </label>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="carsai-panel overflow-hidden flex flex-col" style={{ minHeight: '26rem' }}>
+          <div className="flex items-center justify-between gap-2 pl-2 pr-3 pt-2 border-b bg-muted/30">
+            <span className="inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+              <Braces className="w-3.5 h-3.5" /> JavaScript
+            </span>
+            <EditorOptionsRow wrap={wrap} setWrap={setWrap} fontSize={fontSize} setFontSize={setFontSize} />
+          </div>
+          <QuickTools view={edRef} label={t('lab.pg.quick')} />
+          <div className="flex-1 min-h-0 text-[13px]" data-testid="lab-prog-editor">
+            <Suspense fallback={<EditorFallback />}>
+              <CodeMirrorEditor value={src} lang="js" dark={dark} wrap={wrap} fontSize={fontSize}
+                onChange={onEdit}
+                onCreateEditor={(v) => { edRef.current = v }}
+                onRun={() => apply(src)}
+                onSave={download}
+                className="h-full overflow-auto" />
+            </Suspense>
+          </div>
+        </div>
+
+        <div className="carsai-panel overflow-hidden flex flex-col" style={{ minHeight: '26rem' }}>
+          <div className="px-4 py-2 border-b bg-muted/30 text-xs font-medium text-muted-foreground flex items-center gap-2">
+            <TerminalSquare className="w-3.5 h-3.5" /> {t('lab.prog.console')}
+          </div>
+          <iframe
+            title={t('lab.prog.console')}
+            sandbox="allow-scripts allow-modals"
+            srcDoc={doc}
+            className="flex-1 w-full bg-stone-950"
+            data-testid="lab-prog-console"
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('lab.prog.hint')}</p>
+    </div>
+  )
+}
+
+// ───────
+// ÁREAS — grelha inicial + vista por área (pedido do produto: «bem dividido»)
+// ───────
+type LabArea = 'web' | 'prog' | 'term' | 'tools'
+
+const AREAS: { id: LabArea; icon: LucideIcon; name: string; desc: string; chip: React.CSSProperties }[] = [
+  {
+    id: 'web', icon: Code, name: 'lab.area.web.name', desc: 'lab.area.web.desc',
+    chip: { borderColor: 'rgba(56,189,248,.4)', background: 'rgba(56,189,248,.12)', color: '#7dd3fc' },
+  },
+  {
+    id: 'prog', icon: Braces, name: 'lab.area.prog.name', desc: 'lab.area.prog.desc',
+    chip: { borderColor: 'rgba(251,191,36,.4)', background: 'rgba(251,191,36,.12)', color: '#fcd34d' },
+  },
+  {
+    id: 'term', icon: TerminalSquare, name: 'lab.area.term.name', desc: 'lab.area.term.desc',
+    chip: { borderColor: 'rgba(52,211,153,.4)', background: 'rgba(52,211,153,.12)', color: '#6ee7b7' },
+  },
+  {
+    id: 'tools', icon: Wrench, name: 'lab.area.tools.name', desc: 'lab.area.tools.desc',
+    chip: { borderColor: 'rgba(167,139,250,.4)', background: 'rgba(167,139,250,.12)', color: '#c4b5fd' },
+  },
+]
+
+function AreasGrid({ onOpen }: { onOpen: (a: LabArea) => void }) {
   const { t } = useI18n()
   return (
-    <div className="min-h-screen">
+    <div className="space-y-4">
+      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{t('lab.areas.sub')}</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="lab-areas">
+        {AREAS.map((a) => (
+          <div key={a.id} className="carsai-panel flex flex-col gap-3 rounded-2xl p-5" data-testid={`lab-area-${a.id}`}>
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border" style={a.chip} aria-hidden>
+              <a.icon className="h-5 w-5" />
+            </span>
+            <h3 className="text-base font-semibold leading-tight">{t(a.name)}</h3>
+            <p className="flex-1 text-xs leading-relaxed text-muted-foreground">{t(a.desc)}</p>
+            <Button size="sm" variant="outline" className="mt-auto justify-center gap-1.5"
+              onClick={() => onOpen(a.id)} data-testid={`lab-open-${a.id}`}
+              aria-label={`${t(a.name)} — ${t('lab.areas.open')}`}>
+              {t('lab.areas.open')} <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AreaView({ area, onBack }: { area: LabArea; onBack: () => void }) {
+  const { t } = useI18n()
+  const meta = AREAS.find((a) => a.id === area)!
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="ghost" className="-ml-2 gap-1.5" onClick={onBack} data-testid="lab-back">
+          <ArrowLeft className="h-4 w-4" /> {t('lab.areas.back')}
+        </Button>
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border" style={meta.chip} aria-hidden>
+          <meta.icon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="truncate font-semibold leading-tight">{t(meta.name)}</h2>
+          <p className="truncate text-xs text-muted-foreground">{t(meta.desc)}</p>
+        </div>
+      </div>
+      {area === 'web' && <PlaygroundBench />}
+      {area === 'prog' && <ProgBench />}
+      {area === 'term' && <TerminalSection />}
+      {area === 'tools' && <ToolsBench />}
+    </div>
+  )
+}
+
+// ───────
+// PÁGINA
+// ───────
+export function LabPage() {
+  const { t } = useI18n()
+  // v2.175 (ES): o laboratório abre na GRELHA DE ÁREAS e desce para a área
+  // escolhida (Web / Programação / Terminal / Ferramentas). Dentro das áreas
+  // autenticadas (student/lab, instructor/lab) a sidebar permanece visível.
+  const [area, setArea] = useState<LabArea | null>(null)
+  return (
+    <div className="min-h-[70vh]">
       <section className="relative overflow-hidden border-b bg-stone-950 text-white">
         <div className="carsai-blueprint" aria-hidden />
         <div className="carsai-halo" aria-hidden />
-        <div className="max-w-7xl mx-auto px-4 py-12 relative">
+        <div className="relative mx-auto max-w-7xl px-4 py-12">
           <span className="carsai-eyebrow" style={{ color: 'oklch(0.85 0.13 65)' }}>Carsai LMS</span>
-          <h1 className="carsai-h1-hero carsai-display font-bold mt-2" data-testid="lab-title">
-            {t('lab.title')} <FlaskConical className="inline w-8 h-8 text-orange-400" aria-hidden />
+          <h1 className="carsai-h1-hero carsai-display mt-2 font-bold" data-testid="lab-title">
+            {t('lab.title')} <FlaskConical className="inline h-8 w-8 text-orange-400" aria-hidden />
           </h1>
-          <p className="mt-3 max-w-2xl text-stone-300 leading-relaxed">{t('lab.sub')}</p>
-          <div className="flex flex-wrap gap-2 mt-5 text-sm">
+          <p className="mt-3 max-w-2xl leading-relaxed text-stone-300">{t('lab.sub')}</p>
+          <div className="mt-5 flex flex-wrap gap-2 text-sm">
             <span className="carsai-chip" style={{ borderColor: 'rgba(251,146,60,.4)', background: 'rgba(251,146,60,.12)', color: '#fdba74' }}>CodeMirror 6</span>
             <span className="carsai-chip" style={{ borderColor: 'rgba(74,222,128,.4)', background: 'rgba(74,222,128,.12)', color: '#86efac' }}>Alpine Linux</span>
             <span className="carsai-chip" style={{ borderColor: 'rgba(56,189,248,.4)', background: 'rgba(56,189,248,.12)', color: '#7dd3fc' }}>100% no navegador</span>
@@ -939,17 +1401,10 @@ export function LabPage() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 carsai-section">
-        <Tabs defaultValue="playground">
-          <TabsList className="mb-5" aria-label={t('lab.title')}>
-            <TabsTrigger value="playground" className="gap-1.5" data-testid="lab-tab-playground"><FlaskConical className="w-4 h-4" /> {t('lab.tab.playground')}</TabsTrigger>
-            <TabsTrigger value="terminal" className="gap-1.5" data-testid="lab-tab-terminal"><TerminalSquare className="w-4 h-4" /> {t('lab.tab.terminal')}</TabsTrigger>
-            <TabsTrigger value="tools" className="gap-1.5" data-testid="lab-tab-tools"><Wrench className="w-4 h-4" /> {t('lab.tab.tools')}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="playground"><PlaygroundBench /></TabsContent>
-          <TabsContent value="terminal"><TerminalSection /></TabsContent>
-          <TabsContent value="tools"><ToolsBench /></TabsContent>
-        </Tabs>
+      <div className="carsai-section mx-auto max-w-7xl px-4">
+        {area
+          ? <AreaView area={area} onBack={() => setArea(null)} />
+          : <AreasGrid onOpen={setArea} />}
       </div>
     </div>
   )

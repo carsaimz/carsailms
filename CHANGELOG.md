@@ -10,6 +10,24 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.175.0] — 2026-12-07
+
+*Lote ES: the Lab is organized by AREAS (Web development, Programming, Terminal & Linux, Tools), lives inside the student AND instructor areas (`student/lab` + `instructor/lab`), the editor borrows features from XCoder (quick-insert bar, Ctrl+Enter/Ctrl+S, search panel, line wrap, font size, scroll past end), and the automatic product announcements retire — the blog is written by humans again*
+
+### Added
+
+- **lab: the Practice Lab is organized into 4 AREAS.** The Lab opens on an area grid (Desenvolvimento Web / Programação / Terminal & Linux / Ferramentas) and drills into the chosen bench with a back button. The NEW Programming area runs pure JavaScript with the console captured into a dark output pane inside the sandboxed iframe (3 guided exercises: recursion — factorial, arrays — filter/map/reduce, classes and objects). The Web area gains 2 examples (responsive flexbox gallery, form with validation) for 5 total. The tools bench is grouped by theme: Dados (JSON, Base64, UUID) · Texto e busca (regex) · Design (cores). New i18n `lab.areas.*`, `lab.area.*`, `lab.prog.*`, `ex.flex`/`ex.form`/`ex.fatorial`/`ex.arrays`/`ex.classes`, `lab.tools.g.*` — 27 keys × 8 languages.
+- **lab: the editor borrows features from XCoder** (`carsaimz/xcoder`, `src/cm/*`): a mobile quick-insert bar (Tab, `{}`, `()`, `[]`, `<>`, `</>`, quotes, `;`, `:`, `=`, `=>`) that inserts at the cursor with paired-cursor placement, Ctrl+Enter runs the bench and Ctrl+S downloads the file (keymap), the search panel (Ctrl+F, docked at the top), a line-wrap toggle, editor font size A−/A+ (11–18 px) and scroll-past-end.
+
+### Changed
+
+- **navigation: the Lab lives INSIDE the student AND instructor areas.** New area-scoped routes `student/lab` and `instructor/lab` render the Lab inside each AreaShell — the area sidebar stays visible and the RoleGuard keeps the roles separate (admin passes everywhere) — while `/lab` remains public and deep-linkable. The student sidebar entry now points to `student/lab`; the instructor area gains its own «Laboratório» entry (Ensino group).
+- **announcements: the automatic product announcements retire** (product request: «não precisa lançar anúncios sempre, eu mesmo faço isso no blog») — the daily `announce.yml` workflow and the `product-announce` entry in the vercel.json crons are removed; the route stays available as a MANUAL tool (curl with CRON_SECRET or an admin session). Release communications return to being written by humans — a ready-to-paste blog snippet ships with this release.
+
+### Quality
+
+- tsc 0; eslint clean on every touched file; i18n audit 0 missing (27 new `lab.*` keys × 8 languages); mail templates 1289/1289; deep-links 23/23; PDF suites OK; production build OK with the Lab still in its own lazy chunk (240 KB, loaded only when the Lab opens).
+
 ## [v2.174.0] — 2026-12-07
 
 *Lote ER: the Lab gains a REAL Alpine Linux terminal inside the Android app — the XCoder proot architecture (binaries in the nativeLibraryDir, private-storage rootfs, optional one-tap install), the simulated mode stays for everyone on every device; the Lab announcement refreshes blog + in-app + email; compliance copy fixes*

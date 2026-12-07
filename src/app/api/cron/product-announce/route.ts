@@ -1,15 +1,18 @@
-// Carsai LMS — v2.173 (EQ): ANÚNCIO DE NOVIDADES DO PRODUTO (cron/one-off).
-// Anuncia o LABORATÓRIO (e o redesign da plataforma) em 3 canais, com
-// idempotência total por versão guardada em site_settings:
+// Carsai LMS — v2.173 (EQ): ANÚNCIO DE NOVIDADES DO PRODUTO (manual/one-off).
+// v2.175 (ES): os anúncios AUTOMÁTICOS foram desligados (pedido do produto:
+// «não precisa lançar anúncios sempre, eu mesmo faço isso no blog») — o cron
+// diário (vercel.json) e o workflow «announce» foram removidos; esta rota
+// continua disponível como ferramenta MANUAL (curl com CRON_SECRET ou sessão
+// de admin). Anuncia em 3 canais, com idempotência total por versão guardada
+// em site_settings:
 //   1. BLOG     — publica um post (slug estável; cria só se ainda não existir);
 //   2. IN-APP   — notificação «novidades» para todas as contas activas (cap 2000);
 //   3. E-MAIL   — fan-out NO IDIOMA de cada utilizador (template do laboratório),
 //      respeita preferences.email_off, corre em LOTES DE 250 por invocação
 //      (serverless + SMTP seguro) e retoma do offset guardado — corridas
-//      seguintes (cron diário das 04:40 ou re-disparo manual do workflow)
-//      terminam a lista sem duplicar ninguém.
+//      seguintes terminam a lista sem duplicar ninguém.
 // Auth: CRON_SECRET (Bearer) ou sessão de admin — igual ao release-announce.
-// Disparo: workflow «announce» (manual) ou cron diário.
+// Disparo: apenas MANUAL (curl) — sem cron, sem workflow.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
