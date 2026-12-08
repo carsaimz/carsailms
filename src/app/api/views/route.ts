@@ -5,6 +5,7 @@ import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { minWithdrawalAmount } from '@/lib/withdrawals'
 import { ensureCalendarReminders } from '@/lib/calendar-reminders' // v2.51: lembretes do calendário
+import { healCourseTypeColumn } from '@/lib/sql-heal' // v2.178: auto-reparação da coluna courses.course_type
 import { fetchVerifyCertificate } from '@/lib/verify-cert' // v2.125: dados públicos do certificado (partilhados com /api/certificates/pdf)
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion, ProfileCover } from '@/lib/types'
 import type { AvatarFrame } from '@/components/lms/shared'
@@ -167,6 +168,9 @@ async function handleViews(req: NextRequest) {
       }
 
       case 'courses_public': {
+        // v2.178 (EM): a catálogo mostra o formato (crachá/filtro «ao vivo») —
+        // garante a coluna (auto-reparação, memoizada + cooldown de falha)
+        await healCourseTypeColumn()
         const [courses, profiles, cats, enrollments, lessons, reviews] = await Promise.all([
           all('courses'), all('profiles'), all('categories'), all('enrollments'), all('lessons'), all('reviews'),
         ])
@@ -1550,6 +1554,9 @@ async function handleViews(req: NextRequest) {
 
       case 'instructor_courses': {
         if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        // v2.178 (EM): o editor e a página «Ao vivo» dependem de courses.course_type —
+        // garante a coluna antes de listar (auto-reparação, memoizada + cooldown)
+        await healCourseTypeColumn()
         const [courses, lessons, enrollments, reviews, cats] = await Promise.all([all('courses'), all('lessons'), all('enrollments'), all('reviews'), all('categories')])
         const list = isAdmin ? (courses as unknown as Course[]) : (courses as unknown as Course[]).filter((c) => c.instructor_id === uid)
         const data = list.map((c) => ({
@@ -1574,6 +1581,9 @@ async function handleViews(req: NextRequest) {
       // v2.28: aulas ao vivo do formador (todas as datas) — gestão na página "Ao vivo"
       case 'instructor_live': {
         if (!uid || !isStaff) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+        // v2.178 (EM): as novas sessões só entram em cursos do tipo «live» —
+        // garante a coluna antes de listar (auto-reparação, memoizada + cooldown)
+        await healCourseTypeColumn()
         const [courses, lessons, enrollments] = await Promise.all([all('courses'), all('lessons'), all('enrollments')])
         const myCourses = (courses as unknown as Row[]).filter((c) => isAdmin || c.instructor_id === uid)
         const ids = myCourses.map((c) => String(c.id))

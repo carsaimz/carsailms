@@ -10,6 +10,16 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.178.0] — 2026-12-08
+
+*Lote EV: live classes finally work on EVERY installation — on instances without SUPABASE_DB_URL or Management API credentials (this production instance's exact case) the `courses.course_type` column never existed, every course was saved as «standard» in silence and the whole v2.169 separation read as broken: scheduling always said «you have no live-type courses» even with a course created, the lesson dialog hid the live option and the catalog never showed the badge; the auto-repair now builds the column through the universal exec_sql RPC path with the service key and runs PROACTIVELY before the writes that need it*
+
+### Fixed
+
+- **live: the course format reaches the database on every installation.** The standard/live separation (v2.169) stores the type in `courses.course_type`; when the column was missing, the write fell back to `tolerantWrite` (v2.75), which dropped the field IN SILENCE after the auto-repair failed — and that repair (v2.169) only knew two DDL paths: direct Postgres (SUPABASE_DB_URL) and the Management API (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF). This production instance has NEITHER (verified on /api/installer: `dbUrlConfigured: false`, `accessTokenConfigured: false`), so every course — including the ones created as «ao vivo» — landed as standard, the scheduling page answered «Ainda não tens cursos do tipo «ao vivo»», the editor hid the live option in the lesson dialog and the catalog never showed the violet badge. The repair gains the THIRD, universal path FIRST: the `exec_sql` Postgres function (SECURITY DEFINER, granted to service_role — created by the wizard/SQL editor since v2.167) called with the service key every installation has, trying the 3 historic argument signatures and only then falling back to pg → Management API. The DDL becomes a single DO block (plpgsql `execute` refuses multi-statement strings) and failures get a 60 s cooldown, so a broken instance is probed at most once per minute.
+- **live: the column is repaired PROACTIVELY — no manual SQL needed.** The heal now runs (memoised after success, cheap) before any course insert/update that carries a format, and when the staff course list, the instructor «Ao vivo» page or the public catalog are read — so the first save after deploying lands the chosen format on the first attempt; a course opened in the editor, switched to «Ao vivo» and saved now sticks (the server still guards the swap: live requires zero fixed lessons, standard requires zero live ones).
+- **live: the empty-state guidance matches reality** — «Ainda não tens cursos do tipo «ao vivo»» now tells the user to OPEN an existing course in the editor, pick the «Live» format and save (or create a new one), instead of only «create one» — updated in all 8 languages.
+
 ## [v2.177.0] — 2026-12-08
 
 *Lote EU: the Android APK installs again on 32-bit phones — since v2.174 the release shipped the real-terminal proot binaries only in arm64-v8a, so Android rejected the whole APK on armeabi-v7a devices (INSTALL_FAILED_NO_MATCHING_ABIS, «App not installed» even after uninstalling the previous version); the fix ships the XCoder binaries in BOTH ABIs and matches the Alpine rootfs to the device's CPU*

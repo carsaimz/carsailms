@@ -806,6 +806,11 @@ async function handleData(req: NextRequest) {
         if (isAdmin && payload && !payload.instructor_id) payload.instructor_id = uid
         // v2.169 (EM): tipo de curso no CREATE — normaliza ('standard' é a omissão)
         if (payload) payload.course_type = payload.course_type === 'live' ? 'live' : 'standard'
+        // v2.178 (EM): garante a coluna ANTES da escrita (via RPC exec_sql com a
+        // service key) — o formato escolhido chega à BD na 1.ª gravação; sem isto,
+        // numa BD sem a coluna, o tipo perdia-se em silêncio e o curso ficava
+        // «padrão» mesmo tendo sido criado como «ao vivo»
+        await healCourseTypeColumn()
       } else if (body.op === 'update' || body.op === 'delete') {
         const id = filters.find((f) => f.col === 'id')?.val
         if (!isAdmin && !(await isCourseOwner(user, id))) return deny('Sem permissão sobre este curso')
@@ -823,6 +828,9 @@ async function handleData(req: NextRequest) {
         if (body.op === 'update' && payload && payload.course_type !== undefined) {
           const ct = payload.course_type === 'live' ? 'live' : 'standard'
           payload.course_type = ct
+          // v2.178 (EM): a TROCA de formato também auto-cria a coluna primeiro —
+          // regravar um curso existente como «ao vivo» tem de funcionar à primeira
+          await healCourseTypeColumn()
           const cid = filters.find((f) => f.col === 'id')?.val
           if (cid) {
             try {
