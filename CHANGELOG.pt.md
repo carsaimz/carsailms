@@ -10,6 +10,19 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.177.0] — 2026-12-08
+
+*Lote EU: o APK Android volta a instalar em telemóveis de 32 bits — desde a v2.174 que a release trazia os binários proot do terminal real só em arm64-v8a, e o Android recusava o APK inteiro em aparelhos armeabi-v7a (INSTALL_FAILED_NO_MATCHING_ABIS, «App não instalado» mesmo depois de desinstalar a versão anterior); a correcção traz os binários do XCoder em DUAS ABIs e casa o rootfs Alpine com a CPU do dispositivo*
+
+### Fixed
+
+- **android: o APK volta a instalar em telemóveis de 32 bits (armeabi-v7a).** Desde a v2.174 que o APK release carregava os binários proot do terminal real APENAS em `lib/arm64-v8a/` — e o Android recusa um APK cujas bibliotecas nativas não correspondem a nenhuma ABI do dispositivo (`INSTALL_FAILED_NO_MATCHING_ABIS`, mostrado como «App não instalado»), mesmo depois de desinstalar a versão anterior; é exactamente o padrão das últimas três releases (v2.174–v2.176, APK +4 MB) contra todas as anteriores até à v2.173, que não traziam bibliotecas nativas nenhumas e instalavam em qualquer aparelho. A correcção traz os binários arm32 comprovados do XCoder (`libproot.so`, `libproot-xed.so`, `libtalloc.so`) para `jniLibs/armeabi-v7a/` — mesma fonte e arquitectura do conjunto arm64 (carsaimz/xcoder) — e assim qualquer telemóvel Android, arm64 ou armv7, volta a corresponder ao APK. O `useLegacyPackaging` mantém a extracção do conjunto correspondente para o `nativeLibraryDir`; o `libproot32.so` continua só em arm64 (é o loader de 32 bits usado pelo proot de 64 bits, ausente por desenho no conjunto arm32 do XCoder).
+- **android: o rootfs Alpine segue a CPU do dispositivo.** O plugin escolhe o asset do rootfs pela ABI primária do aparelho (`Build.SUPPORTED_ABIS[0]`): `alpine.rootfs` (aarch64) em telemóveis arm64 e o novo `alpine-arm32.rootfs` (armv7, mesmo build do XCoder) em aparelhos de 32 bits — um rootfs aarch64 não corre numa CPU armv7. O registo da instalação grava o par ABI → asset escolhido; em aparelhos arm64 nada muda.
+
+### Quality
+
+- **android: o README do plugin documenta a embalagem em duas ABIs** — jniLibs por ABI, rootfs por arquitectura e porque é que o `libproot32.so` só existe em arm64 — para que uma futura alteração ao terminal não volte a deixar cair uma ABI em silêncio.
+
 ## [v2.176.0] — 2026-12-07
 
 *Lote ET: o Laboratório responde a 5 pontos do produto — o editor fica magro (uma só barra, alternância por separadores no móvel), as ferramentas espelham o catálogo da /tools com 8 novas utilidades, o editor ganha autocompletar + snippets + guias de indentação + chips de cor do XCoder, e duas NOVAS ÁREAS entram na grelha: PYTHON (execução real dentro da app via apk) e BASE DE DADOS (miniSQL, 0 download)*

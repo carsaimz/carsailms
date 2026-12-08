@@ -23,13 +23,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Carsai LMS — terminal Alpine Linux REAL (proot) — v2.174 (Lote ER).
+ * Carsai LMS — terminal Alpine Linux REAL (proot) — v2.177 (fix instalação).
  *
  * Arquitectura (igual ao XCoder, carsaimz/xcoder):
  *   • os binários vivem como jniLibs (libproot.so = loader, libproot-xed.so =
  *     proot principal, libproot32.so, libtalloc.so) e o Android extrai-os para
  *     o nativeLibraryDir — o ÚNICO sítio onde a app pode executar código
  *     quando targetSdk ≥ 29;
+ *   • v2.177: os jniLibs passam a existir em arm64-v8a E armeabi-v7a — desde
+ *     v2.174 o APK só tinha arm64-v8a e era recusado em telemóveis de 32 bits
+ *     (INSTALL_FAILED_NO_MATCHING_ABIS, «App não instalado» mesmo depois de
+ *     desinstalar a versão anterior). O rootfs (alpine.rootfs para aarch64,
+ *     alpine-arm32.rootfs para armv7) é escolhido pela ABI do dispositivo;
  *   • o rootfs Alpine (alpine.rootfs, asset) é extraído para o armazenamento
  *     PRIVADO da app — nunca é executado directamente: o proot (via ptrace)
  *     intercepta os execve dos binários convidados;
@@ -98,6 +103,22 @@ public class AlpineTerminalPlugin extends Plugin {
         return p;
     }
 
+    /**
+     * Rootfs certo para a CPU do dispositivo — v2.177 (fix instalação).
+     * PT: o APK passa a embalar binários proot em DUAS ABIs (arm64-v8a +
+     * armeabi-v7a) — era a razão de «App não instalado» em telemóveis de
+     * 32 bits (INSTALL_FAILED_NO_MATCHING_ABIS). O rootfs tem de corresponder
+     * à ABI extraída: o PackageManager só coloca no nativeLibraryDir as libs
+     * da ABI do dispositivo.
+     * EN: pick the Alpine rootfs asset matching the device's primary ABI.
+     */
+    private String rootfsAssetForDevice() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        String primary = (abis != null && abis.length > 0) ? abis[0] : "arm64-v8a";
+        if ("arm64-v8a".equals(primary)) return "alpine.rootfs";        // arm64 rootfs (aarch64)
+        return "alpine-arm32.rootfs";                                   // armeabi-v7a (armv7)
+    }
+
     // ── instalação ───────────────────────────────────────────────────────
 
     @PluginMethod
@@ -116,12 +137,15 @@ public class AlpineTerminalPlugin extends Plugin {
         }
         Thread worker = new Thread(() -> {
             try {
-                // 1. copiar assets para a cache local
+                // 1. copiar assets para a cache local (rootfs conforme à CPU)
                 progress("copy", 5, "Preparar ficheiros");
                 File cache = new File(baseDir, "cache");
                 if (!cache.exists()) cache.mkdirs();
+                String rootfsAsset = rootfsAssetForDevice();
+                Log.i(TAG, "install: device ABI=" + android.os.Build.SUPPORTED_ABIS[0]
+                        + " → rootfs asset=" + rootfsAsset);
                 File rootfsTgz = new File(cache, "alpine.rootfs");
-                copyAsset("alpine.rootfs", rootfsTgz);
+                copyAsset(rootfsAsset, rootfsTgz);
                 copyAsset("init-alpine.sh", new File(baseDir, "init-alpine.sh"));
 
                 // 2. extrair rootfs
