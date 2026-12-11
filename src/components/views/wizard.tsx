@@ -54,6 +54,10 @@ export function WizardPage() {
         setEnvInfo(j.env)
         // v2.25: preenche automaticamente a partir do ambiente (URL/anon são públicos)
         setSb((s) => ({ ...s, url: s.url || j.env?.supabaseUrl || '', anon: s.anon || j.env?.anonKey || '' }))
+        // Sinaliza que o DB URL vem do ambiente (partes individuais POSTGRES_*)
+        if (!s.dbUrl && j.env?.dbUrlConfigured) {
+          setSb((s) => ({ ...s, dbUrl: s.dbUrl || '(configurado via ambiente)' }))
+        }
       }
     }).catch(() => {})
   }, [])
@@ -116,7 +120,7 @@ export function WizardPage() {
     // v2.25: apply_schema usa o ambiente (SUPABASE_DB_URL ou Management API) quando
     // não há connection string no campo — schema sem SQL Editor, sem repetir credenciais
     const canEnv = !!(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef))
-    if (!sb.dbUrl && !canEnv) return toast.error('Preencha a string de conexão Postgres (ou defina SUPABASE_DB_URL no ambiente)')
+    if (!sb.dbUrl && sb.dbUrl !== '(configurado via ambiente)' && !canEnv) return toast.error('Preencha a string de conexão Postgres (ou defina SUPABASE_DB_URL / POSTGRES_* no ambiente)')
     setBusy(true)
     try {
       const r = await api.installer('apply_schema', { db_url: sb.dbUrl || undefined, project_ref: envInfo?.projectRef || undefined })
@@ -281,6 +285,7 @@ export function WizardPage() {
                     {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🔑 Service key: ambiente</Badge>}
                     {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ DB URL: ambiente</Badge>}
                     {envInfo.accessTokenConfigured && envInfo.projectRef && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🛠️ Management API: {envInfo.projectRef}</Badge>}
+                    {envInfo.dbUrlConfigured && !envInfo.accessTokenConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ Postgres: partes individuais (POSTGRES_*)</Badge>}
                   </div>
                 )}
                 <div><Label className="text-stone-300">{t('wz.supabaseUrl')}</Label>
@@ -293,7 +298,7 @@ export function WizardPage() {
                   <Input type="password" value={sb.dbUrl} onChange={(e) => setSb({ ...sb, dbUrl: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="postgresql://postgres:•••@db.xxxx.supabase.co:5432/postgres" data-testid="wizard-db-url" /></div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button variant="outline" size="sm" onClick={testSupabase} disabled={busy} className="border-stone-700 hover:bg-stone-800">{t('wz.test')}</Button>
-                  <Button size="sm" onClick={importSchema} disabled={busy || (!sb.dbUrl && !(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef)))} data-testid="wizard-import-schema">
+                  <Button size="sm" onClick={importSchema} disabled={busy || (!sb.dbUrl && sb.dbUrl !== '(configurado via ambiente)' && !(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef)))} data-testid="wizard-import-schema">
                     {schemaOk ? <><CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('wz.imported')}</> : busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
                     {t('wz.importSchema')}
                   </Button>

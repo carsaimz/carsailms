@@ -2,7 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'
-import { db, findProfileByEmail } from '@/lib/server-db'
+import { db, findProfileByEmail, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET } from '@/lib/server-db'
+import { publicSupabaseEnv, SUPABASE_PROJECT_REF, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, POSTGRES_DATABASE, POSTGRES_POOLER_HOST, isPostgresConfigured } from '@/lib/env-supabase'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
@@ -34,18 +35,10 @@ export async function GET() {
   // v2.25: o wizard reutiliza as credenciais do ambiente (.env local / Vercel) sem
   // pedir outra vez — apenas valores públicos (URL/anon) voltam ao cliente;
   // segredos (service key/db url/access token) são usados só server-side
-  const env = {
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || null,
-    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || null,
-    serviceConfigured: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-    dbUrlConfigured: !!process.env.SUPABASE_DB_URL,
-    accessTokenConfigured: !!process.env.SUPABASE_ACCESS_TOKEN,
-    projectRef: process.env.SUPABASE_PROJECT_REF || null,
-    aiConfigured: !!(process.env.OPENROUTER_API_KEY || process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY),
-  }
+  const env = publicSupabaseEnv()
   return NextResponse.json({
     installed: await isInstalled(),
-    supabaseConfigured: !!env.supabaseUrl,
+    supabaseConfigured: !!SUPABASE_URL,
     env,
     steps: ['vercel', 'test_supabase', 'apply_schema', 'create_admin', 'seed_settings', 'firebase'],
   })
@@ -60,10 +53,14 @@ export async function POST(req: NextRequest) {
   // ─── Testar ligação ao Supabase ───────────────────────────────
   if (action === 'test_supabase') {
     const { url, service_key } = body
+    const testUrl = String(url || SUPABASE_URL || '').replace(/\/$/, '')
+    const testKey = String(service_key || SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY || '')
+    if (!testUrl || !testKey) {
+      return NextResponse.json({ ok: false, error: 'Supabase não configurado (defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY)' }, { status: 400 })
+    }
     try {
-      const clean = String(url).replace(/\/$/, '')
-      const r = await fetch(`${clean}/rest/v1/?apikey=${service_key}`, {
-        headers: { apikey: service_key, Authorization: `Bearer ${service_key}` },
+      const r = await fetch(`${testUrl}/rest/v1/?apikey=${testKey}`, {
+        headers: { apikey: testKey, Authorization: `Bearer ${testKey}` },
       })
       if (!r.ok) return NextResponse.json({ ok: false, error: `HTTP ${r.status}` })
       return NextResponse.json({ ok: true, message: 'Ligação ao Supabase bem-sucedida' })
@@ -90,12 +87,14 @@ export async function POST(req: NextRequest) {
 
       const viaBody = String(db_url || '').trim()
       const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
+      // Constrói a connection string a partir das partes individuais (sem colar URL à mão)
+      const viaEnvParts = process.env.POSTGRES_POOLER_HOST && process.env.POSTGRES_DATABASE && process.env.SUPABASE_PROJECT_REF
       const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
       const ref = String(body.project_ref || process.env.SUPABASE_PROJECT_REF || '').trim()
 
-      if (viaBody || viaEnv) {
+      if (viaBody || viaEnv || viaEnvParts) {
         // v2.121: senhas com #, @, espaços já não partem o parser de URL do pg
-        const cs = normalizePostgresUrl(viaBody || viaEnv)
+        const cs = normalizePostgresUrl(viaBody || viaEnv || (() => { const host = process.env.POSTGRES_POOLER_HOST || ''; const db = process.env.POSTGRES_DATABASE || ''; const r = process.env.SUPABASE_PROJECT_REF || ''; if (!host || !db || !r) return ''; return `postgresql://postgres.${r}@${host}:5432/${db}` })())
         const pg = await import('pg')
         const client = new pg.Client({
           connectionString: cs,
@@ -106,7 +105,7 @@ export async function POST(req: NextRequest) {
           await client.connect()
           await client.query(sql)
           await client.end()
-          return NextResponse.json({ ok: true, via: viaBody ? 'db_url' : 'env', message: 'Schema aplicado com sucesso (todas as tabelas + RLS)' })
+          return NextResponse.json({ ok: true, via: viaBody ? 'db_url' : (viaEnvParts ? 'env_parts' : 'env'), message: 'Schema aplicado com sucesso (todas as tabelas + RLS)' })
         } catch (e) {
           await client.end().catch(() => {})
           // v2.123: host directo do Supabase é apenas IPv6 (serverless só tem IPv4)
