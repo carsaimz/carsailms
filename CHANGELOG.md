@@ -10,6 +10,16 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.180.0] — 2026-12-12
+
+*The home page crashes no more: v2.179.0 unlocked deployment but the redesigned landing carried three runtime bugs that never got to run before (the file had never shipped) — it called `api.get`, a method that does not exist in the platform's client, crashed the whole initial page with «api.get is not a function» and the generic error screen; data now comes from the same proven sources as the battle-tested home, the missing icon import is fixed and the course card navigation works again*
+
+### Fixed
+
+- **ui: the landing reads the platform's real APIs.** The redesigned home (`public-landing.tsx`, first deployed in v2.179.0) fetched with `api.get('courses?featured=true')` and `api.get('categories')` — a Supabase-style method that DOES NOT exist in the client (the platform talks to its own `/api/views` and `/api/data` endpoints) — so the initial page threw `TypeError: api.get is not a function` on every visit and the router's error screen («Algo correu mal») swallowed the whole site. Both fetches now use the exact proven sources of the classic home: `api.view('courses_public')` (published courses; featured = the `is_featured` ones) and `api.data({ op: 'select', table: 'categories' })`, with the category course counts computed for real from the published list.
+- **ui: the error banner imports its icon.** The banner referenced `AlertTriangle` without importing it — with an API error it would crash AGAIN inside the error state; the icon now comes from lucide with the other imports, and the banner moved above the categories grid (it filled a single grid cell, breaking the 6-column layout).
+- **ui: the course card navigates again.** `CourseCard` called `navigate()` out of scope (defined outside the component that owns the hook) — clicking a featured course would throw a ReferenceError; the card now receives an `onOpen` callback from the page. Empty-state text added for when there are no featured courses yet, and unused imports (HeroSection, useRouter) were removed.
+- **ui: all 15 public routes verified in a real browser.** Swept locally (about, blog, faq, auth, premium, docs, tools, ranking, forum, paths, partners, testimonials, donate, contact, lab) with zero console/page errors — no other redesigned view uses a client method that does not exist (audited every `api.*` call against the client's defined methods).
 ## [v2.179.0] — 2026-12-12
 
 *The platform deploys again: the last batch of redesign commits carried FIVE files with syntax errors that failed every Vercel build (Turbopack parse errors in the router, the DB admin API, the area shell and the landing), so production stayed stuck on the previous build and v2.178.0's live-class fix never reached users; every broken construct is repaired and the full production build passes end to end*

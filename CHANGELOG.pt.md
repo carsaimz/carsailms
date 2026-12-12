@@ -10,6 +10,16 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.180.0] — 2026-12-12
+
+*A página inicial volta a abrir: a v2.179.0 destravou o deploy mas a landing redesignada trazia três bugs de runtime que nunca chegaram a correr (o ficheiro nunca tinha ido para produção) — chamava `api.get`, um método que não existe no cliente da plataforma, e derrubava a página inicial inteira com «api.get is not a function» e o ecrã genérico de erro; os dados vêm agora das mesmas fontes comprovadas da home antiga, o import do ícone em falta está corrigido e a navegação do cartão de curso volta a funcionar*
+
+### Fixed
+
+- **ui: a landing lê as APIs reais da plataforma.** A home redesignada (`public-landing.tsx`, primeira vez em produção na v2.179.0) buscava dados com `api.get('courses?featured=true')` e `api.get('categories')` — um método ao estilo Supabase que NÃO existe no cliente (a plataforma fala com as suas próprias rotas `/api/views` e `/api/data`) — por isso a página inicial lançava `TypeError: api.get is not a function` em todas as visitas e o ecrã de erro do router («Algo correu mal») engolia o site inteiro. As duas buscas usam agora as fontes exactas da home clássica: `api.view('courses_public')` (cursos publicados; destaque = os `is_featured`) e `api.data({ op: 'select', table: 'categories' })`, com as contagens de cursos por categoria calculadas a partir da lista publicada.
+- **ui: o banner de erro importa o seu ícone.** O banner referenciava `AlertTriangle` sem o importar — com um erro da API crashava OUTRA VEZ dentro do próprio estado de erro; o ícone vem agora do lucide com os outros imports, e o banner subiu para acima da grelha de categorias (ocupava uma única célula da grelha de 6 colunas).
+- **ui: o cartão de curso volta a navegar.** O `CourseCard` chamava `navigate()` fora de scope (definido fora do componente que tem o hook) — clicar num curso em destaque lançava um ReferenceError; o cartão recebe agora um callback `onOpen` da página. Texto de estado vazio adicionado para quando ainda não há cursos em destaque, e imports não usados (HeroSection, useRouter) removidos.
+- **ui: as 15 rotas públicas verificadas num browser real.** Varridas em local (about, blog, faq, auth, premium, docs, tools, ranking, forum, paths, partners, testimonials, donate, contact, lab) com zero erros de console/página — nenhuma outra vista redesignada usa um método do cliente que não exista (auditoria de TODAS as chamadas `api.*` contra os métodos definidos no cliente).
 ## [v2.179.0] — 2026-12-12
 
 *A plataforma volta a fazer deploy: o último lote de commits do redesign trouxe CINCO ficheiros com erros de sintaxe que derrubavam todos os builds da Vercel (erros de parsing do Turbopack no router, na API de gestão da BD, na shell de área e na landing), por isso a produção ficou presa no build anterior e a correcção das aulas ao vivo da v2.178.0 nunca chegou aos utilizadores; todas as construções partidas estão reparadas e o build de produção passa de ponta a ponta*

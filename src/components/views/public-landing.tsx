@@ -1,45 +1,59 @@
 'use client';
 
 // Carsai LMS — Landing page pública com design único (não-IA)
+// v2.180: fontes de dados REAIS da plataforma. O esboço do redesign chamava
+// `api.get('courses?featured=true')` — um método que nunca existiu no cliente
+// (a API própria usa POST /api/views e /api/data) — e derrubava a página
+// inicial inteira com «api.get is not a function»; além disso faltava o
+// import do AlertTriangle e o CourseCard usava `navigate` fora de scope.
+// Fontes espelhadas do HomePage comprovado: api.view('courses_public') e
+// api.data({ op: 'select', table: 'categories' }).
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Search, BookOpen, GraduationCap, Play, Star, Users, Award, Clock, MapPin, Mail, Phone, ArrowRight, ChevronRight } from 'lucide-react';
+import { BookOpen, GraduationCap, Star, Users, Award, ArrowRight, AlertTriangle } from 'lucide-react';
 import { UniqueHeader } from '@/components/layout/unique-header';
 import { UniqueFooter } from '@/components/layout/unique-footer';
-import { HeroSection } from '@/components/layout/hero-section';
 import { useI18n } from '@/lib/i18n';
 import { useApp } from '@/store/app';
 import { api } from '@/lib/client';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import type { Course, Category } from '@/lib/types';
+
+type CourseFull = Course & {
+  category_name?: string; total_students?: number; rating?: number
+}
 
 export function PublicLandingPage() {
   const { t } = useI18n();
   const { navigate } = useApp();
-  const router = useRouter();
-  const [featuredCourses, setFeaturedCourses] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [featuredCourses, setFeaturedCourses] = useState<CourseFull[]>([]);
+  const [categories, setCategories] = useState<(Category & { course_count?: number })[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let live = true;
     Promise.all([
-      api.get<{ data: any[] }>('courses?featured=true&limit=6').catch((e) => {
-        setError(t('landing.apiError') || 'Erro ao carregar dados da API');
-        return { data: [] };
-      }),
-      api.get<{ data: any[] }>('categories?limit=6').catch((e) => {
-        setError(t('landing.apiError') || 'Erro ao carregar dados da API');
-        return { data: [] };
-      }),
+      api.view<CourseFull[]>('courses_public'),
+      api.data<Category[]>({ op: 'select', table: 'categories', order: { col: 'name' } }),
     ]).then(([coursesRes, catsRes]) => {
-      setFeaturedCourses(coursesRes.data || []);
-      setCategories(catsRes.data || []);
+      if (!live) return;
+      const courses = coursesRes.data || [];
+      setFeaturedCourses(courses.filter((c) => c.is_featured).slice(0, 6));
+      setCategories(
+        (catsRes.data || []).slice(0, 6).map((cat) => ({
+          ...cat,
+          // contagem REAL: cursos publicados desta categoria (views_public só traz publicados)
+          course_count: courses.filter((c) => c.category_id === cat.id).length,
+        }))
+      );
+      setLoading(false);
+    }).catch(() => {
+      if (!live) return;
+      setError(t('landing.apiError') || 'Erro ao carregar dados da API');
       setLoading(false);
     });
+    return () => { live = false; };
   }, []);
 
   return (
@@ -57,25 +71,25 @@ export function PublicLandingPage() {
               Ver todas →
             </button>
           </div>
+          {error && (
+            <div className="bg-carsai-terra/10 border-carsai-terra/20 rounded-md p-4 text-carsai-fg/60 mb-6 animate-fade-in"
+              style={{ transitionProperty: 'background-color,border-color', transitionDuration: '200ms' }}>
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-carsai-ocre/60 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-medium text-carsai-fg mb-1">{error}</p>
+                  <p className="text-xs">Tente recarregar a página ou tentar novamente mais tarde.</p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {categories.map((cat) => (
               <CategoryCard key={cat.id} cat={cat} />
             ))}
-            {loading && [1,2,3,4,5,6].map((i) => (
+            {loading && [1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="bg-carsai-papel rounded-lg h-24 animate-pulse" />
             ))}
-  {error && (
-              <div className="bg-carsai-terra/10 border-carsai-terra/20 rounded-md p-4 text-carsai-fg/60 mb-6 animate-fade-in"
-                style={{ transitionProperty: 'background-color,border-color', transitionDuration: '200ms' }}>
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-4 h-4 text-carsai-ocre/60 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="font-medium text-carsai-fg mb-1">{error}</p>
-                    <p className="text-xs" >Tente recarregar a página ou tentar novamente mais tarde.</p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -93,11 +107,16 @@ export function PublicLandingPage() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featuredCourses.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard key={course.id} course={course} onOpen={() => navigate(`course/${course.id}`)} />
             ))}
-            {loading && [1,2,3,4,5,6].map((i) => (
+            {loading && [1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="carsai-card h-96 animate-pulse flex flex-col" />
             ))}
+            {!loading && featuredCourses.length === 0 && !error && (
+              <p className="text-carsai-fg/50 text-sm sm:col-span-2 lg:col-span-3 text-center py-8">
+                {t('landing.noCourses') || 'Ainda não há cursos em destaque — volta em breve.'}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -145,21 +164,24 @@ export function PublicLandingPage() {
     </div>
   );
 }
-function CategoryCard({ cat }: { cat: any }) {
+
+function CategoryCard({ cat }: { cat: Category & { course_count?: number } }) {
   return (
     <Card className="carsai-card cursor-pointer group h-24 flex flex-col justify-center p-4 hover:border-carsai-terra/30 transition-all">
       <div className="w-8 h-8 rounded-lg bg-carsai-terra/10 flex items-center justify-center text-carsai-terra group-hover:bg-carsai-terra group-hover:text-white transition-colors mb-3">
         <BookOpen className="w-4 h-4" />
       </div>
-      <h3 className="font-semibold text-carsai-fg text-sm group-hover:text-carsai-terra transition-colors">{cat.name || 'Categoria'}</h3>
-      <p className="text-[10px] text-carsai-fg/50 mt-0.5">{cat.course_count || 0} cursos</p>
+      <h3 className="font-semibold text-carsai-fg text-sm group-hover:text-carsai-terra transition-colors truncate">{cat.name || 'Categoria'}</h3>
+      {typeof cat.course_count === 'number' && (
+        <p className="text-[10px] text-carsai-fg/50 mt-0.5">{cat.course_count} {cat.course_count === 1 ? 'curso' : 'cursos'}</p>
+      )}
     </Card>
   );
 }
 
-function CourseCard({ course }: { course: any }) {
+function CourseCard({ course, onOpen }: { course: CourseFull; onOpen: () => void }) {
   return (
-    <Card className="carsai-card cursor-pointer group overflow-hidden" onClick={() => navigate(`course/${course.id}`)}>
+    <Card className="carsai-card cursor-pointer group overflow-hidden" onClick={onOpen}>
       <div className="carsai-course-thumb relative overflow-hidden">
         {course.thumbnail_base64 ? (
           <img src={course.thumbnail_base64} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
