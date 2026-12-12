@@ -66,7 +66,7 @@ export function PublicLandingPage() {
             ))}
   {error && (
               <div className="bg-carsai-terra/10 border-carsai-terra/20 rounded-md p-4 text-carsai-fg/60 mb-6 animate-fade-in"
-                style={{ transitionProperty: 'background-color,border-color', transitionDuration: '200ms }}>
+                style={{ transitionProperty: 'background-color,border-color', transitionDuration: '200ms' }}>
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-4 h-4 text-carsai-ocre/60 flex-shrink-0" />
                   <div className="flex-1">

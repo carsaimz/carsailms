@@ -262,8 +262,6 @@ async function probePg(cs: string): Promise<boolean> {
 }
 
 /** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
-}
-
 async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
   const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim())
   if (cs && (await probePg(cs))) {

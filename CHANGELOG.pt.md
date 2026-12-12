@@ -10,6 +10,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.179.0] — 2026-12-12
+
+*A plataforma volta a fazer deploy: o último lote de commits do redesign trouxe CINCO ficheiros com erros de sintaxe que derrubavam todos os builds da Vercel (erros de parsing do Turbopack no router, na API de gestão da BD, na shell de área e na landing), por isso a produção ficou presa no build anterior e a correcção das aulas ao vivo da v2.178.0 nunca chegou aos utilizadores; todas as construções partidas estão reparadas e o build de produção passa de ponta a ponta*
+
+### Fixed
+
+- **ui: o router das rotas públicas volta a parsear.** Em `app-root.tsx`, 30 rotas públicas tinham as tags de fecho do JSX escritas FORA dos parênteses do `return (…)` — `case 'home': return (<UniquePublicLayout><PublicLandingPage />)</UniquePublicLayout>` — que não é JSX válido e derrubava o build com `Expected ',', got 'case'` (o primeiro erro que a Vercel reportou); as tags de fecho voltaram para dentro dos parênteses, e a rota `invoice` tinha ainda `</UniquePublicLayout></SessionGate>` por ordem invertida, agora correctamente aninhado `</SessionGate></UniquePublicLayout>`.
+- **api/backend: a API de gestão da base de dados volta a parsear.** `admin-db/route.ts` trazia uma chave de fecho órfã logo a seguir ao comentário de documentação do provisionamento do `exec_sql` (resíduo de uma edição incompleta), que derrubava o build com `Expression expected` — removida; a contagem de chaves do ficheiro volta a fechar.
+- **ui: a shell das áreas de estudante/formador volta a parsear.** `carsai-area-shell.tsx` não tinha o `)}` que fecha o condicional do overlay da sidebar em móvel (`{mobileSidebar && (…)}`), deixando o `<aside>` irmão dentro de uma expressão por fechar — restaurado, com a linha em branco antes do comentário da sidebar como no resto do ficheiro.
+- **ui: a landing volta a parsear.** `public-landing.tsx` tinha uma string literal por fechar no banner de erro (`transitionDuration: '200ms` sem a aspa de fecho nem a chave de fecho), o que cascateava «section has no corresponding closing tag» e mais de uma dezena de erros em cadeia por todo o componente — o objecto de estilo volta a fechar correctamente.
+- **ui: o import da landing aponta para o módulo certo.** `app-root.tsx` importava `PublicLandingPage` de `@/components/views/public`, mas esse módulo exporta `HomePage` — a landing redesignada vive em `public-landing.tsx`; o import agora lê do ficheiro certo, para que a fase de «export não encontrado» do Turbopack nunca tropece nele.
+
 ## [v2.178.0] — 2026-12-08
 
 *Lote EV: as aulas ao vivo finalmente funcionam em TODAS as instalações — em instâncias sem SUPABASE_DB_URL nem credenciais da Management API (o caso exacto desta produção) a coluna `courses.course_type` nunca existiu, todos os cursos eram gravados como «padrão» em silêncio e toda a separação da v2.169 parecia partida: agendar respondia sempre «Ainda não tens cursos do tipo «ao vivo»» mesmo com um curso criado, o diálogo de aulas escondia a opção ao vivo e o catálogo nunca mostrava o crachá; a auto-reparação agora cria a coluna pela via RPC universal exec_sql com a chave de serviço e corre PRO-ACTIVAMENTE antes das escritas que precisam dela*

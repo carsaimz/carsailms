@@ -50,6 +50,8 @@ export function CarsaiAreaShell({ area, items, children }: CarsaiAreaShellProps)
           className="fixed inset-0 bg-black/40 z-40 backdrop-blur-sm"
           onClick={() => setMobileSidebar(false)}
         />
+      )}
+
       {/* Sidebar */}
       <aside
         className={cn(

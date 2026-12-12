@@ -10,6 +10,18 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.179.0] — 2026-12-12
+
+*The platform deploys again: the last batch of redesign commits carried FIVE files with syntax errors that failed every Vercel build (Turbopack parse errors in the router, the DB admin API, the area shell and the landing), so production stayed stuck on the previous build and v2.178.0's live-class fix never reached users; every broken construct is repaired and the full production build passes end to end*
+
+### Fixed
+
+- **ui: the public route router parses again.** In `app-root.tsx` 30 public routes had their closing JSX tags written OUTSIDE the `return (…)` parentheses — `case 'home': return (<UniquePublicLayout><PublicLandingPage />)</UniquePublicLayout>` — which is not valid JSX and failed the build at `Expected ',', got 'case'` (the first parse error Vercel reported); the closing tags moved back inside the parentheses, and the `invoice` route additionally had `</UniquePublicLayout></SessionGate>` in reversed order, now correctly nested `</SessionGate></UniquePublicLayout>`.
+- **api/backend: the database admin API parses again.** `admin-db/route.ts` carried a stray closing brace right after the `exec_sql` provisioning doc comment (an orphan of an incomplete edit), which failed the build at `Expression expected` — removed; the brace count of the file is balanced again.
+- **ui: the student/instructor area shell parses again.** `carsai-area-shell.tsx` was missing the `)}` that closes the mobile-sidebar overlay conditional (`{mobileSidebar && (…)}`), leaving the `<aside>` sibling inside an unterminated expression — restored, with a blank line before the sidebar comment as in the rest of the file.
+- **ui: the landing page parses again.** `public-landing.tsx` had an unterminated string literal in the error banner (`transitionDuration: '200ms` with no closing quote and no closing brace), which cascaded «section has no corresponding closing tag» and a dozen follow-on errors across the whole component — the style object is closed properly again.
+- **ui: the landing import points at the right module.** `app-root.tsx` imported `PublicLandingPage` from `@/components/views/public`, but that module exports `HomePage` — the redesigned landing lives in `public-landing.tsx`; the import now reads from the correct file, so the Turbopack «export not found» stage can never trip on it.
+
 ## [v2.178.0] — 2026-12-08
 
 *Lote EV: live classes finally work on EVERY installation — on instances without SUPABASE_DB_URL or Management API credentials (this production instance's exact case) the `courses.course_type` column never existed, every course was saved as «standard» in silence and the whole v2.169 separation read as broken: scheduling always said «you have no live-type courses» even with a course created, the lesson dialog hid the live option and the catalog never showed the badge; the auto-repair now builds the column through the universal exec_sql RPC path with the service key and runs PROACTIVELY before the writes that need it*

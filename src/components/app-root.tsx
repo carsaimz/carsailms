@@ -25,8 +25,9 @@ import { wasHeadInjection } from '@/lib/inject-head' // v2.137: OAuth recarrega 
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
+import { PublicLandingPage } from '@/components/views/public-landing'
 import {
-  PublicLandingPage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
+  CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
   RankingPage, VerifyPage,
 } from '@/components/views/public'
@@ -331,46 +332,46 @@ function Router() {
     if (p === 'reports/print') return <InstructorReportsPrint />
     switch (p) {
       // público
-      case 'home': return (<UniquePublicLayout><PublicLandingPage />)</UniquePublicLayout>
-      case 'courses': return (<UniquePublicLayout><CoursesPage />)</UniquePublicLayout>
-      case 'course': return (<UniquePublicLayout><CourseDetailPage id={q.id || ''} />)</UniquePublicLayout>
-      case 'blog': return (<UniquePublicLayout><BlogPage />)</UniquePublicLayout>
-      case 'post': return (<UniquePublicLayout><PostDetailPage id={q.id || ''} />)</UniquePublicLayout>
-      case 'about': return (<UniquePublicLayout><AboutPage />)</UniquePublicLayout>
+      case 'home': return (<UniquePublicLayout><PublicLandingPage /></UniquePublicLayout>)
+      case 'courses': return (<UniquePublicLayout><CoursesPage /></UniquePublicLayout>)
+      case 'course': return (<UniquePublicLayout><CourseDetailPage id={q.id || ''} /></UniquePublicLayout>)
+      case 'blog': return (<UniquePublicLayout><BlogPage /></UniquePublicLayout>)
+      case 'post': return (<UniquePublicLayout><PostDetailPage id={q.id || ''} /></UniquePublicLayout>)
+      case 'about': return (<UniquePublicLayout><AboutPage /></UniquePublicLayout>)
       // v2.68 (W-3): FAQ completo e pesquisavel
-      case 'faq': return (<UniquePublicLayout><FaqPage />)</UniquePublicLayout>
-      case 'contact': return (<UniquePublicLayout><ContactPage />)</UniquePublicLayout>
-      case 'terms': return (<UniquePublicLayout><StaticPage kind="terms" />)</UniquePublicLayout>
-      case 'privacy': return (<UniquePublicLayout><StaticPage kind="privacy" />)</UniquePublicLayout>
+      case 'faq': return (<UniquePublicLayout><FaqPage /></UniquePublicLayout>)
+      case 'contact': return (<UniquePublicLayout><ContactPage /></UniquePublicLayout>)
+      case 'terms': return (<UniquePublicLayout><StaticPage kind="terms" /></UniquePublicLayout>)
+      case 'privacy': return (<UniquePublicLayout><StaticPage kind="privacy" /></UniquePublicLayout>)
       // v2.164 (EH): estrutura legal completa — DMCA + Política de Cookies
-      case 'dmca': return (<UniquePublicLayout><StaticPage kind="dmca" />)</UniquePublicLayout>
-      case 'cookies': return (<UniquePublicLayout><StaticPage kind="cookies" />)</UniquePublicLayout>
-      case 'become-instructor': return (<UniquePublicLayout><BecomeInstructorPage />)</UniquePublicLayout>
-      case 'testimonials': return (<UniquePublicLayout><TestimonialsPage />)</UniquePublicLayout>
-      case 'partners': return (<UniquePublicLayout><PartnersPage />)</UniquePublicLayout>
-      case 'donate': return (<UniquePublicLayout><DonatePage />)</UniquePublicLayout>
-      case 'tools': return (<UniquePublicLayout><ToolsPage />)</UniquePublicLayout>
+      case 'dmca': return (<UniquePublicLayout><StaticPage kind="dmca" /></UniquePublicLayout>)
+      case 'cookies': return (<UniquePublicLayout><StaticPage kind="cookies" /></UniquePublicLayout>)
+      case 'become-instructor': return (<UniquePublicLayout><BecomeInstructorPage /></UniquePublicLayout>)
+      case 'testimonials': return (<UniquePublicLayout><TestimonialsPage /></UniquePublicLayout>)
+      case 'partners': return (<UniquePublicLayout><PartnersPage /></UniquePublicLayout>)
+      case 'donate': return (<UniquePublicLayout><DonatePage /></UniquePublicLayout>)
+      case 'tools': return (<UniquePublicLayout><ToolsPage /></UniquePublicLayout>)
       // v2.173 (EQ): laboratório de prática (público e deep-linkable: /lab)
-      case 'lab': return (<UniquePublicLayout><LabPage />)</UniquePublicLayout>
+      case 'lab': return (<UniquePublicLayout><LabPage /></UniquePublicLayout>)
       // v2.175 (ES): o laboratório vive DENTRO das shells de estudante e formador
       // (pedidos do produto: «o laboratório na área de estudante e formador») —
       // a sidebar da área permanece visível e a rota continua deep-linkable.
       case 'student/lab': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><LabPage /></CarsaiAreaShell></RoleGuard>
       case 'instructor/lab': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><LabPage /></CarsaiAreaShell></RoleGuard>
       // v2.66: documentação completa (/docs, deep-link /docs?tab=student, …)
-      case 'docs': return (<UniquePublicLayout><DocsPage tab={q.tab} />)</UniquePublicLayout>
-      case 'paths': return (<UniquePublicLayout><PathsPage />)</UniquePublicLayout>
-      case 'path': return (<UniquePublicLayout><PathDetailPage id={q.id || ''} />)</UniquePublicLayout>
-      case 'premium': return (<UniquePublicLayout><PremiumPage />)</UniquePublicLayout>
-      case 'ranking': return (<UniquePublicLayout><RankingPage />)</UniquePublicLayout>
+      case 'docs': return (<UniquePublicLayout><DocsPage tab={q.tab} /></UniquePublicLayout>)
+      case 'paths': return (<UniquePublicLayout><PathsPage /></UniquePublicLayout>)
+      case 'path': return (<UniquePublicLayout><PathDetailPage id={q.id || ''} /></UniquePublicLayout>)
+      case 'premium': return (<UniquePublicLayout><PremiumPage /></UniquePublicLayout>)
+      case 'ranking': return (<UniquePublicLayout><RankingPage /></UniquePublicLayout>)
       // v2.91: fórum da comunidade
-      case 'forum': return (<UniquePublicLayout><ForumPage />)</UniquePublicLayout>
-      case 'verify': return (<UniquePublicLayout><VerifyPage />)</UniquePublicLayout>
-      case 'instructor-profile': return (<UniquePublicLayout><InstructorProfilePage id={q.id || ''} />)</UniquePublicLayout>
-      case 'auth': return (<UniquePublicLayout><AuthPage tab={q.tab} redirect={q.redirect} />)</UniquePublicLayout>
-      case 'invoice': return (<UniquePublicLayout><SessionGate><InvoicePage id={q.id} paymentId={q.payment} />)</UniquePublicLayout></SessionGate>
-      case 'reset-password': return (<UniquePublicLayout><ResetPasswordPage token={q.token} />)</UniquePublicLayout>
-      case 'wizard': return (<UniquePublicLayout><WizardPage />)</UniquePublicLayout>
+      case 'forum': return (<UniquePublicLayout><ForumPage /></UniquePublicLayout>)
+      case 'verify': return (<UniquePublicLayout><VerifyPage /></UniquePublicLayout>)
+      case 'instructor-profile': return (<UniquePublicLayout><InstructorProfilePage id={q.id || ''} /></UniquePublicLayout>)
+      case 'auth': return (<UniquePublicLayout><AuthPage tab={q.tab} redirect={q.redirect} /></UniquePublicLayout>)
+      case 'invoice': return (<UniquePublicLayout><SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate></UniquePublicLayout>)
+      case 'reset-password': return (<UniquePublicLayout><ResetPasswordPage token={q.token} /></UniquePublicLayout>)
+      case 'wizard': return (<UniquePublicLayout><WizardPage /></UniquePublicLayout>)
       // estudante — v2.11: shell próprio (header + sidebar offcanvas por área)
       case 'student/dashboard': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></CarsaiAreaShell></RoleGuard>
       case 'student/learn': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} initialLessonId={q.l} /></CarsaiAreaShell></RoleGuard>
