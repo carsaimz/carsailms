@@ -17,9 +17,9 @@ export function CarsaiInput({ className, label, error, ...props }: CarsaiInputPr
       )}
       <input
         className={cn(
-          'w-full px-4 py-3 rounded-xl bg-carsai-papel/50 border border-carsai-terra/10',
+          'w-full px-4 py-3 rounded-[var(--carsai-radius)] bg-carsai-papel/50 border border-carsai-terra/10',
           'text-carsai-fg placeholder-carsai-fg/30',
-          'focus:outline-none focus:border-carsai-terra focus:ring-2 focus:ring-carsai-terra/20',
+          'focus:outline-none focus-visible:outline-none focus:border-carsai-terra focus-visible:border-carsai-terra focus:ring-2 focus-visible:ring-2 focus:ring-carsai-terra/20 focus-visible:ring-carsai-terra/30',
           'transition-all duration-200',
           error && 'border-carsai-terra/50 focus:ring-carsai-terra/50',
           className,

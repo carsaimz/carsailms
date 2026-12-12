@@ -23,11 +23,18 @@ export function PublicLandingPage() {
   const [featuredCourses, setFeaturedCourses] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
-      api.get<{ data: any[] }>('courses?featured=true&limit=6').catch(() => ({ data: [] })),
-      api.get<{ data: any[] }>('categories?limit=6').catch(() => ({ data: [] })),
+      api.get<{ data: any[] }>('courses?featured=true&limit=6').catch((e) => {
+        setError(t('landing.apiError') || 'Erro ao carregar dados da API');
+        return { data: [] };
+      }),
+      api.get<{ data: any[] }>('categories?limit=6').catch((e) => {
+        setError(t('landing.apiError') || 'Erro ao carregar dados da API');
+        return { data: [] };
+      }),
     ]).then(([coursesRes, catsRes]) => {
       setFeaturedCourses(coursesRes.data || []);
       setCategories(catsRes.data || []);
@@ -57,6 +64,18 @@ export function PublicLandingPage() {
             {loading && [1,2,3,4,5,6].map((i) => (
               <div key={i} className="bg-carsai-papel rounded-lg h-24 animate-pulse" />
             ))}
+  {error && (
+              <div className="bg-carsai-terra/10 border-carsai-terra/20 rounded-md p-4 text-carsai-fg/60 mb-6 animate-fade-in"
+                style={{ transitionProperty: 'background-color,border-color', transitionDuration: '200ms }}>
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-4 h-4 text-carsai-ocre/60 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="font-medium text-carsai-fg mb-1">{error}</p>
+                    <p className="text-xs" >Tente recarregar a página ou tentar novamente mais tarde.</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -105,7 +124,7 @@ export function PublicLandingPage() {
             <h2 className="carsai-heading text-3xl md:text-4xl text-white mb-6 font-bold">
               {t('landing.ctaTitle') || 'Pronto para começar a aprender?'}
             </h2>
-            <p className="text-carsai-tinta/20 text-lg mb-8 max-w-xl mx-auto">
+            <p className="text-carsai-tinta/80 text-lg mb-8 max-w-xl mx-auto">
               {t('landing.ctaDesc') || 'Junte-se a mais de 12 mil estudantes que já estão a transformar as suas carreiras com a Carsai LMS.'}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -167,7 +186,7 @@ function CourseCard({ course }: { course: any }) {
       <div className="p-4">
         <div className="flex items-start gap-2 mb-2">
           {course.category_name && (
-            <Badge variant="outline" className="text-[10px] border-carsai-terra/20 text-carsai-terra bg-carsai-terra/5">
+            <Badge variant="outline" className="text-[10px] border-carsai-terra/15 text-carsai-terra bg-carsai-terra/15">
               {course.category_name}
             </Badge>
           )}

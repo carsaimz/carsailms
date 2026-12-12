@@ -1,4 +1,10 @@
 // Carsai LMS — Camada de dados do servidor (apenas Supabase real — produção)
+//
+// Regra Dourada:
+//   - SUPABASE_SERVICE_ROLE_KEY é SECRETO e nunca viaja para o cliente.
+//   - SUPABASE_ANON_KEY é pública e pode ser exposta, mas RLS ainda se aplica.
+//   - SUPABASE_JWT_SECRET é SECRETO — usado apenas no server-side para validar tokens.
+//   - O import "server-only" garante que este arquivo roda apenas no server-side.
 import 'server-only'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
@@ -24,7 +30,8 @@ let adminClient: SupabaseClient | null = null
 export function getAdminClient(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   if (!adminClient) {
-    adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY, {
+    if (!SUPABASE_SERVICE_ROLE_KEY) return null
+    adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
   }

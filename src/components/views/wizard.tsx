@@ -376,12 +376,12 @@ export function WizardPage() {
                   <>
                     <Button variant="ghost" onClick={() => setStep(step + 1)} className="text-stone-500">{t('wz.skip')}</Button>
                     {step === 1 ? (
-                      <Button onClick={finishSupabaseStep} disabled={busy} data-testid="wizard-next">
+                      <Button onClick={finishSupabaseStep} disabled={busy || !sb.dbUrl || (sb.dbUrl === '(configurado via ambiente)' && !envInfo?.dbUrlConfigured) || (sb.dbUrl !== '(configurado via ambiente)' && !sb.dbUrl)} data-testid="wizard-next">
                         {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
                       </Button>
                     ) : step === 2 ? (
-                      <Button onClick={createAdmin} disabled={busy} data-testid="wizard-next">
+                      <Button onClick={createAdmin} disabled={busy || !sb.dbUrl || (sb.dbUrl === '(configurado via ambiente)' && !envInfo?.dbUrlConfigured)} data-testid="wizard-next">
                         {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
                       </Button>
@@ -392,7 +392,7 @@ export function WizardPage() {
                     )}
                   </>
                 ) : (
-                  <Button onClick={finish} disabled={busy} className="bg-gradient-to-r from-orange-500 to-rose-600" data-testid="wizard-finish">
+                  <Button onClick={finish} disabled={busy || !sb.dbUrl || (sb.dbUrl === '(configurado via ambiente)' && !envInfo?.dbUrlConfigured)} className="bg-gradient-to-r from-orange-500 to-rose-600" data-testid="wizard-finish">
                     {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
                     {t('wz.finish')}
                   </Button>

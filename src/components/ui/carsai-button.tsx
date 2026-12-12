@@ -19,8 +19,7 @@ export function CarsaiButton({
   const variants = {
     terra: 'bg-gradient-to-r from-carsai-terra to-carsai-terra-dark text-white shadow-carsai hover:shadow-carsai-lg',
     outline: 'border-2 border-carsai-terra text-carsai-terra bg-transparent hover:bg-carsai-terra hover:text-white',
-    savana: 'bg-carsai-savana text-white hover:bg-carsai-savana-light',
-    azul: 'bg-carsai-azul text-white hover:bg-carsai-azul-light',
+    savana: 'bg-carsai-savana text-white hover:bg-carsai-savana-light hover:shadow-carsai-lg',    azul: 'bg-carsai-azul text-white hover:bg-carsai-azul-light hover:shadow-carsai-lg',
     ghost: 'bg-transparent text-carsai-fg hover:bg-carsai-terra/10',
   };
 
@@ -33,9 +32,10 @@ export function CarsaiButton({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center rounded-xl font-bold text-carsai-terra',
+        'inline-flex items-center justify-center rounded-[var(--carsai-radius)] font-bold text-carsai-terra',
         'uppercase tracking-wider transition-all duration-200',
         'disabled:opacity-50 disabled:cursor-not-allowed',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carsai-terra/30',
         variants[variant],
         sizes[size],
         className,

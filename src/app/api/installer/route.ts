@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   if (action === 'test_supabase') {
     const { url, service_key } = body
     const testUrl = String(url || SUPABASE_URL || '').replace(/\/$/, '')
-    const testKey = String(service_key || SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY || '')
+    const testKey = String(service_key || SUPABASE_SERVICE_ROLE_KEY || '')
     if (!testUrl || !testKey) {
       return NextResponse.json({ ok: false, error: 'Supabase não configurado (defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY)' }, { status: 400 })
     }

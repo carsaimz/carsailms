@@ -17,7 +17,7 @@ export function UniqueFooter() {
   const city = 'Maputo, Moçambique';
 
   return (
-    <footer className="bg-carsai-fg text-carsai-tinta/90">
+    <footer className="bg-carsai-papel text-carsai-fg">
       <div className="bg-carsai-terra/90 px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-8">
@@ -28,45 +28,45 @@ export function UniqueFooter() {
                 </div>
                 <div className="font-bold text-white text-lg leading-tight">{siteName}</div>
               </div>
-              <p className="text-carsai-tinta/60 text-sm leading-relaxed max-w-xs">
+              <p className="text-carsai-fg/60 text-sm leading-relaxed max-w-xs">
                 {tagline}
               </p>
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">{t('footer.platform')}</h4>
               <ul className="space-y-3">
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.courses')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.blog')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.testimonials')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.partners')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.courses')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.blog')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.testimonials')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.partners')}</a></li>
               </ul>
             </div>
             </div>
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">{t('footer.students')}</h4>
               <ul className="space-y-3">
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.myCourses')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.certificates')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.grades')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.support')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.myCourses')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.certificates')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.grades')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.support')}</a></li>
               </ul>
             </div>
 
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">{t('footer.instructors')}</h4>
               <ul className="space-y-3">
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.becomeInstructor')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.instructorDashboard')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.courseBuilder')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.becomeInstructor')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.instructorDashboard')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.courseBuilder')}</a></li>
               </ul>
             </div>
 
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">{t('footer.legal')}</h4>
               <ul className="space-y-3">
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.terms')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.privacy')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.cookies')}</a></li>
-                <li><a href="#" className="text-carsai-tinta/70 hover:text-white transition-colors text-sm">{t('footer.dmca')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.terms')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.privacy')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.cookies')}</a></li>
+                <li><a href="#" className="text-carsai-fg/70 hover:text-white transition-colors text-sm">{t('footer.dmca')}</a></li>
               </ul>
             </div>
           </div>
@@ -76,15 +76,15 @@ export function UniqueFooter() {
               <div>
                 <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4">{t('footer.contact')}</h4>
                 <ul className="space-y-3 text-sm">
-                  <li className="flex items-start gap-3 text-carsai-tinta/70">
+                  <li className="flex items-start gap-3 text-carsai-fg/70">
                     <MapPin className="w-4 h-4 mt-0.5 text-carsai-terra flex-shrink-0" />
                     <span className="leading-relaxed">{city}</span>
                   </li>
-                  <li className="flex items-center gap-3 text-carsai-tinta/70">
+                  <li className="flex items-center gap-3 text-carsai-fg/70">
                     <Phone className="w-4 h-4 text-carsai-terra flex-shrink-0" />
                     <span>{phone}</span>
                   </li>
-                  <li className="flex items-center gap-3 text-carsai-tinta/70">
+                  <li className="flex items-center gap-3 text-carsai-fg/70">
                     <Mail className="w-4 h-4 text-carsai-terra flex-shrink-0" />
                     <span className="leading-relaxed">{email}</span>
                   </li>
@@ -106,7 +106,7 @@ export function UniqueFooter() {
       </div>
 
       <div className="bg-carsai-papel border-t border-carsai-terra/10 px-4 sm:px-6 lg:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-carsai-tinta/50">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-carsai-fg/50">
           <p>© {year} {siteName}. {t('footer.rights')}</p>
           <p className="font-bold text-carsai-terra tracking-tight uppercase text-[10px]">Carsai LMS v2.178.0</p>
         </div>

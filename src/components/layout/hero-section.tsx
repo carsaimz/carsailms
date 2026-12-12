@@ -12,8 +12,8 @@ export function HeroSection() {
   return (
     <section className="relative carsai-pattern-bg min-h-[700px] flex items-center overflow-hidden">
       {/* Swooshes decorativos */}
-      <div className="carsai-swoosh w-96 h-96 top-[-10%] left-[-10%] rounded-full blur-3xl" />
-      <div className="carsai-swoosh-2 w-80 h-80 bottom-[-15%] right-[-15%] rounded-full blur-3xl" />
+      <div className="carsai-swoosh w-96 h-96 top-[-5%] left-[-5%] rounded-full blur-3xl" />
+      <div className="carsai-swoosh-2 w-80 h-80 bottom-[-8%] right-[-8%] rounded-full blur-3xl" />
 
       {/* Padrão de fundo sutil */}
       <div className="absolute inset-0 carsai-pattern opacity-10 pointer-events-none" />
@@ -50,7 +50,7 @@ export function HeroSection() {
             </div>
 
             {/* Estatísticas rápidas */}
-            <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-carsai-terra/10 bg-carsai-papel/50 rounded-xl p-4">
+            <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-carsai-terra/10 bg-carsai-papel/50 rounded-[var(--carsai-radius)] p-4">
               <StatCard number="500+" label="Cursos" icon={<BookOpen className="w-5 h-5" />} />
               <StatCard number="12k+" label="Estudantes" icon={<Users className="w-5 h-5" />} />
               <StatCard number="98%" label="Satisfação" icon={<Star className="w-5 h-5" fill="currentColor" />} />
@@ -76,11 +76,11 @@ export function HeroSection() {
                     </div>
                   </div>
                   <div className="space-y-4">
-                    <div className="flex items-center gap-3 text-carsai-tinta/90">
+                    <div className="flex items-center gap-3 text-carsai-tinta/80">
                       <ShieldCheck className="w-5 h-5 text-carsai-savana" />
                       <span className="text-sm font-semibold">Certificado incluído</span>
                     </div>
-                    <div className="flex items-center gap-3 text-carsai-tinta/90">
+                    <div className="flex items-center gap-3 text-carsai-tinta/80">
                       <GraduationCap className="w-5 h-5 text-carsai-azul" />
                       <span className="text-sm font-semibold">Aulas ao vivo semanais</span>
                     </div>

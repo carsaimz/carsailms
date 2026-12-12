@@ -8,10 +8,10 @@ interface CarsaiBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 export function CarsaiBadge({ className, variant = 'terra', children, ...props }: CarsaiBadgeProps) {
   const variants = {
-    terra: 'bg-carsai-terra/10 text-carsai-terra-dark border border-carsai-terra/20',
-    savana: 'bg-carsai-savana/10 text-carsai-savana border border-carsai-savana/20',
-    azul: 'bg-carsai-azul/10 text-carsai-azul border border-carsai-azul/20',
-    ocre: 'bg-carsai-ocre/10 text-carsai-terra-dark border border-carsai-ocre/20',
+    terra: 'bg-carsai-terra/15 text-carsai-terra-dark border border-carsai-terra/30',
+    savana: 'bg-carsai-savana/15 text-carsai-savana border border-carsai-savana/30',
+    azul: 'bg-carsai-azul/15 text-carsai-azul border border-carsai-azul/30',
+    ocre: 'bg-carsai-ocre/15 text-carsai-terra-dark border border-carsai-ocre/30',
     outline: 'bg-transparent text-carsai-fg/60 border border-carsai-terra/10',
   };
 

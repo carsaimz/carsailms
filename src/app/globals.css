@@ -1,6 +1,26 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "@/styles/unique-design.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Variáveis CSS Carsai (BASE DO DESIGN) ── */
+:root {
+  --carsai-bg: #fdfbf7;
+  --carsai-fg: #2d241c;
+  --carsai-terra: #c45830;
+  --carsai-terra-dark: #8d4223;
+  --carsai-ocre: #e8a33d;
+  --carsai-savana: #2d5a27;
+  --carsai-savana-light: #5b8c4e;
+  --carsai-azul: #1e4d6b;
+  --carsai-azul-light: #3a7ca5;
+  --carsai-couro: #8b6b4f;
+  --carsai-papel: #fff7ed;
+  --carsai-tinta: #1a1a1a;
+  --carsai-radius: 0.5rem;
+  --carsai-shadow: 0 20px 40px -10px rgba(45, 36, 28, 0.12);
+  --carsai-shadow-lg: 0 40px 80px -15px rgba(45, 36, 28, 0.18);
+  --carsai-transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
 
 @custom-variant dark (&:is(.dark *));
 
