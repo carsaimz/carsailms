@@ -10,6 +10,18 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.187.0] — 2026-12-12
+
+*The verdict on the reintegrated redesign: the colors are almost all white or indistinguishable from the backgrounds; keep the ORIGINALS, change only structure — and keep the OLD header, sidebar, hero and the wavy footer, applied to the remaining areas too. Investigation traced both complaints to one mechanism: the redesign never replaced the base palette — it layered near-white tokens over it (#fdfbf7 page, #fff7ed cards) AND the reintroduced `unique-design.css` silently ACTIVATED dormant `carsai-*` classes that v2.178.0 components have carried unused since the beginning (9× `.carsai-display`, 4× `.carsai-heading`, 4× `.carsai-card`, `.carsai-btn-outline`, `.carsai-swoosh`…). Under v2.178.0 those classes matched no CSS rule (harmless no-ops); with the stylesheet back, student/instructor/admin/tools/lab cards suddenly painted pale #fff7ed over the #fdfbf7 page — the white-on-white in the remaining areas, exactly as reported.*
+
+### Changed
+
+- **ui: production returns to the v2.178.0 chrome — for real this time.** `app-root.tsx` and `globals.css` are restored byte-for-byte from `7ad0b9f` (v2.178.0): home renders `HomePage` again with its asymmetric dark hero (`bg-stone-950`), the public shell serves the proven `Header`/`Footer` on EVERY public page (no more per-route chrome switching), and the Carsai palette variables + `@theme` registrations leave the stylesheet. The compiled bundle confirms the restoration: zero references to `carsai-terra`/`carsai-papel`, the oklch palette minified intact (`--primary` → #e40014 red, paper background), 1097 unique selectors ≈ the v2.178.0 baseline, and the `.carsai-quill` editor styles preserved. The dormant classes go back to their v2.178.0 no-op state, so the remaining areas (student, instructor, admin, tools, lab…) recover their original colors without touching a single component.
+
+### Removed
+
+- **ui: the redesign chrome files leave the tree** — `public-landing.tsx`, `unique-header.tsx`, `unique-footer.tsx` and `unique-design.css` (unused after the revert; preserved in history on `redesign-wip` and the v2.185.x commits for the next, palette-faithful attempt).
+
 ## [v2.186.0] — 2026-12-12
 
 *The SQL editor's two production blockers are gone. «DB_ERROR: self-signed certificate in certificate chain» — the `pg` driver merges connection-string params OVER the explicit options (`Object.assign` in connection-parameters.js), so any `?sslmode=require` erased our `rejectUnauthorized: false` and Node's TLS then rejected Supabase's CA-signed chain. And «exec_sql: apenas o serviço pode executar SQL» — the function's internal guard only accepted the JWT claim GUC, so pg-direct/Management-API contexts and stricter old variants got stuck; worse, that guard error short-circuited the whole SQL path even though the Postgres connection (official `POSTGRES_*`) was perfectly usable.*

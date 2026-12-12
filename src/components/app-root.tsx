@@ -12,12 +12,6 @@ import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
-// v2.185.0: reintegração do redesign (etapa 2) — landing única + header/rodapé únicos
-// A home usa o chrome novo; as restantes páginas públicas continuam no Header/Footer
-// comprovado até migrarem (pouco a pouco, sem quebrar).
-import { PublicLandingPage } from '@/components/views/public-landing'
-import { UniqueHeader } from '@/components/layout/unique-header'
-import { UniqueFooter } from '@/components/layout/unique-footer'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { AppPromoDialog } from '@/components/layout/app-promo-dialog'
 // v2.169 (EM): temas sazonais secretos (Natal/Ramadan/Eid/Ano Novo)
@@ -334,8 +328,8 @@ function Router() {
     // v2.53 — V-4: relatórios do formador em versão imprimível (/reports/print)
     if (p === 'reports/print') return <InstructorReportsPrint />
     switch (p) {
-      // público — v2.185.0: a home ganha a landing única do redesign
-      case 'home': return <PublicLandingPage />
+      // público
+      case 'home': return <HomePage />
       case 'courses': return <CoursesPage />
       case 'course': return <CourseDetailPage id={q.id || ''} />
       case 'blog': return <BlogPage />
@@ -494,7 +488,7 @@ function Router() {
       case 'admin/profile': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ProfilePage /></AreaShell></RoleGuard>
       case 'profile': return <SessionGate><ProfileRedirect /></SessionGate>
       default:
-        return <PublicLandingPage />
+        return <HomePage />
     }
       })()}
     </Suspense>
@@ -550,11 +544,10 @@ function Router() {
       {skipLink}
       {/* v2.156 (CJ): aviso global do admin — topo de todas as páginas públicas */}
       <SiteBanner />
-      {/* v2.185.0: na home o chrome é o único do redesign; nas restantes públicas mantém-se o comprovado */}
-      {p === 'home' ? <UniqueHeader /> : <Header />}
+      <Header />
       {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
       <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
-      {p === 'home' ? <UniqueFooter /> : <Footer />}
+      <Footer />
       {/* v2.111: voltar ao topo + barra do admin durante a manutenção */}
       <BackToTop />
       {maintenanceActive(settings) && profile?.role === 'admin' && <MaintenanceAdminBar />}

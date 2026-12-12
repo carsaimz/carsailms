@@ -10,6 +10,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.187.0] — 2026-12-12
+
+*O veredicto sobre o redesign reintegrado: as cores estão quase todas brancas ou indistinguíveis dos fundos; manter as ORIGINAIS, mudar só a estrutura — e manter o header, a sidebar, o hero antigos e o rodapé com ondulações, aplicado também às áreas restantes. A investigação rastreou as duas queixas a um único mecanismo: o redesign nunca substituiu a paleta base — sobrepois-lhe tokens quase brancos (#fdfbf7 de página, #fff7ed de cartões) E o `unique-design.css` reintroducido ACTIVOU silenciosamente classes `carsai-*` dormentes que os componentes da v2.178.0 trazem sem uso desde o princípio (9× `.carsai-display`, 4× `.carsai-heading`, 4× `.carsai-card`, `.carsai-btn-outline`, `.carsai-swoosh`…). Sob a v2.178.0 essas classes não tinham regra CSS nenhuma (no-ops inofensivos); com a folha de estilo de volta, os cartões de student/instructor/admin/tools/lab passaram a pintar #fff7ed pálido sobre a página #fdfbf7 — o branco-sobre-branco nas áreas restantes, exactamente como reportado.*
+
+### Changed
+
+- **ui: a produção volta ao chrome da v2.178.0 — desta vez a sério.** `app-root.tsx` e `globals.css` são restaurados byte-a-byte de `7ad0b9f` (v2.178.0): a home volta a renderizar `HomePage` com o seu hero escuro assimétrico (`bg-stone-950`), o shell público serve o `Header`/`Footer` comprovados em TODAS as páginas públicas (acabou a alternância de chrome por rota) e as variáveis da paleta Carsai + registos `@theme` saem da folha de estilo. O bundle compilado confirma a restauração: zero referências a `carsai-terra`/`carsai-papel`, a paleta oklch minificada intacta (`--primary` → vermelho #e40014, fundo papel), 1097 seletores únicos ≈ linha de base da v2.178.0, e os estilos `.carsai-quill` do editor preservados. As classes dormentes voltam ao estado de no-op da v2.178.0, por isso as áreas restantes (student, instructor, admin, tools, lab…) recuperam as cores originais sem tocar num único componente.
+
+### Removed
+
+- **ui: os ficheiros de chrome do redesign saem da árvore** — `public-landing.tsx`, `unique-header.tsx`, `unique-footer.tsx` e `unique-design.css` (sem uso após o revert; preservados na história em `redesign-wip` e nos commits da v2.185.x para a próxima tentativa, fiel à paleta).
+
 ## [v2.186.0] — 2026-12-12
 
 *Os dois bloqueadores do editor SQL em produção desapareceram. «DB_ERROR: self-signed certificate in certificate chain» — o driver `pg` mescla os parâmetros do connection string SOBRE as opções explícitas (`Object.assign` em connection-parameters.js), por isso qualquer `?sslmode=require` apagava o nosso `rejectUnauthorized: false` e o TLS do Node rejeitava então a cadeia assinada pela CA do Supabase. E «exec_sql: apenas o serviço pode executar SQL» — o guard interno da função só aceitava o GUC da claim do JWT, pelo que os contextos pg-directo/Management-API e variantes antigas mais rígidas ficavam presos; pior, esse erro de guard interrompia todo o caminho SQL mesmo com a ligação Postgres (POSTGRES_* oficiais) perfeitamente utilizável.*
