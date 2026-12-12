@@ -41,6 +41,8 @@
 
   --carsai-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
   --carsai-shadow-lg: 0 40px 80px -15px rgba(0, 0, 0, 0.5);
+}
+
 /* ── Padrão geométrico capulana ── */
 .carsai-pattern {
   mask-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2v-4h4v-2h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4v-4H0V0h4v4H6V8H2V6h4zM36 4v-4H34V0H30v4H26v2h4v4h2V8h4V6h-4zM6 14v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 0v4H0V0h4zM16 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V8h4V6h-4zM16 14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM16 0v4h-2V0h2zM26 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V8h4V6h-4zM26 14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM26 0v4h-2V0h2zM46 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V8h4V6h-4zM46 14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM46 0v4h-2V0h2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
@@ -127,6 +129,11 @@
 }
 
 .carsai-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px -5px rgba(196, 88, 48, 0.4);
+  filter: brightness(1.1);
+}
+
 /* ── Divisor orgânico ── */
 .carsai-divider {
   display: flex;
@@ -337,10 +344,6 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--carsai-terra-dark);
 }
-  transform: translateY(-2px);
-  box-shadow: 0 15px 25px -5px rgba(196, 88, 48, 0.4);
-  filter: brightness(1.1);
-}
 
 .carsai-btn-outline {
   background: transparent;
@@ -393,5 +396,4 @@
   background: rgba(30, 77, 107, 0.12);
   color: var(--carsai-azul);
   border: 1px solid rgba(30, 77, 107, 0.25);
-}
 }

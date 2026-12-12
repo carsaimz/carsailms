@@ -10,6 +10,16 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.185.1] — 2026-12-12
+
+*A CAUSA RAIZ do «branco sobre branco» do redesign original — encontrada e reparada. Três chavetas partidas no `unique-design.css` aninhavam silenciosamente ~300 linhas do sistema de design dentro de `.dark` (no modo claro, o cartão CTA terracota, a faixa do rodapé, os divisores, os utilitários… simplesmente não existiam), e a paleta Carsai nunca foi registada como tema do Tailwind v4, pelo que nenhum utilitário com modificador de opacidade (`bg-carsai-terra/90`, `text-carsai-fg/60`, `border-carsai-terra/15`…) chegou a ser gerado. Ambos reparados; todas as secções verificadas visualmente num navegador real desta vez.*
+
+### Fixed
+
+- **ui: três chavetas partidas desaninham todo o sistema de design.** O bloco de paleta `.dark` e a regra `.carsai-btn-primary:hover` nunca fechavam no `unique-design.css`, e um bloco de declarações de hover ficou órfão a seguir às regras da scrollbar, com um `}` extra a compensar no fim do ficheiro. No CSS compilado isso transformava `.bg-carsai-terra` em `.dark .carsai-btn-primary:hover .bg-carsai-terra` — o cartão CTA terracota, a faixa do rodapé e todos os utilitários definidos depois da linha 44 só existiam em modo escuro, que é precisamente o caos «branco sobre branco» relatado quando o redesign chegou pela primeira vez. As chavetas estão reparadas (equilíbrio verificado por programa) e a regra de hover recuperou o seu `transform`/`box-shadow`/`filter`.
+- **ui: a paleta Carsai entra no tema do Tailwind v4.** As 13 entradas `--color-carsai-*` no `@theme inline` fazem o Tailwind gerar o conjunto COMPLETO de utilitários da paleta — todos os modificadores de opacidade (`bg-carsai-terra/90`, `bg-carsai-terra/10`, `text-carsai-fg/60`, `border-carsai-terra/15`, `shadow-carsai-terra/20`, `from-carsai-terra/20`, `to-carsai-savana/10`, `selection:bg-carsai-terra/30`…) e as cores que não tinham classe escrita à mão (`carsai-fg`, `carsai-ocre`, `carsai-couro`, `carsai-tinta`, `carsai-terra-dark`, `carsai-savana-light`, `carsai-azul-light`). Títulos brancos agora assentam em terracota real, não em esperança.
+
+
 ## [v2.185.0] — 2026-12-12
 
 *O redesign volta à produção — por etapas, cada uma verificada. A etapa 1 traz de volta a fundação CSS Carsai (classes da paleta capulana + tokens de design) e as chaves i18n do design, puramente aditivas. A etapa 2 faz aterrar a home única com exactamente UM header e UM rodapé, o selector de idioma de volta ao chrome e um rodapé em que todos os links funcionam. As restantes peças do redesign (migração das outras páginas públicas, as shells únicas de área) voltam em etapas seguintes — um deploy de cada vez.*

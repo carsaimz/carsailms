@@ -26,6 +26,26 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* ── Paleta Carsai no tema — v2.185.1 ──
+     Sem estas entradas, o Tailwind v4 só gera utilitários para as 9 classes
+     escritas à mão no unique-design.css: TODAS as variantes com modificador
+     (bg-carsai-terra/90, text-carsai-fg/60, border-carsai-terra/15,
+     shadow-carsai-terra/20, from-carsai-terra/20…) e as cores sem classe
+     manual (carsai-fg, carsai-ocre, carsai-couro, carsai-tinta…) não existiam —
+     é disto que nascia o «branco sobre branco» do esboço original. */
+  --color-carsai-bg: var(--carsai-bg);
+  --color-carsai-fg: var(--carsai-fg);
+  --color-carsai-terra: var(--carsai-terra);
+  --color-carsai-terra-dark: var(--carsai-terra-dark);
+  --color-carsai-ocre: var(--carsai-ocre);
+  --color-carsai-savana: var(--carsai-savana);
+  --color-carsai-savana-light: var(--carsai-savana-light);
+  --color-carsai-azul: var(--carsai-azul);
+  --color-carsai-azul-light: var(--carsai-azul-light);
+  --color-carsai-couro: var(--carsai-couro);
+  --color-carsai-papel: var(--carsai-papel);
+  --color-carsai-tinta: var(--carsai-tinta);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-app); /* v2.79.0: fonte escolhível — antes apontava para --font-geist-sans que nunca existia (template órfão) */

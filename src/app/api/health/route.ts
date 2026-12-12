@@ -9,7 +9,7 @@ import { supabaseEnvStatus } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
-const APP_VERSION = '2.185.0'
+const APP_VERSION = '2.185.1'
 
 export async function GET() {
   const started = Date.now()

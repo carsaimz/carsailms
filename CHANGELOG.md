@@ -10,6 +10,15 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.185.1] — 2026-12-12
+
+*THE root cause of the original redesign's «white on white» — found and fixed. Three broken braces in `unique-design.css` silently nested ~300 lines of the design system inside `.dark` (so in light mode the terracotta CTA card, the footer band, the dividers, the utilities… simply did not exist), and the Carsai palette was never registered as a Tailwind v4 theme, so every utility with an opacity modifier (`bg-carsai-terra/90`, `text-carsai-fg/60`, `border-carsai-terra/15`…) was never generated at all. Both repaired; every section visually verified in a real browser this time.*
+
+### Fixed
+
+- **ui: three broken braces un-nest the whole design system.** The `.dark` palette block and the `.carsai-btn-primary:hover` rule never closed in `unique-design.css`, and a hover declarations block was orphaned after the scrollbar rules with a stray `}` rebalancing the file at the end. In compiled CSS that turned `.bg-carsai-terra` into `.dark .carsai-btn-primary:hover .bg-carsai-terra` — the terracotta CTA card, the footer band and every utility defined after line 44 only existed in dark mode, which is precisely the «white on white» chaos reported when the redesign first shipped. The braces are repaired (balance verified programmatically) and the hover rule got its `transform`/`box-shadow`/`filter` back.
+- **ui: the Carsai palette joins the Tailwind v4 theme.** The 13 `--color-carsai-*` entries in `@theme inline` make Tailwind generate the FULL utility set for the palette — every opacity modifier (`bg-carsai-terra/90`, `bg-carsai-terra/10`, `text-carsai-fg/60`, `border-carsai-terra/15`, `shadow-carsai-terra/20`, `from-carsai-terra/20`, `to-carsai-savana/10`, `selection:bg-carsai-terra/30`…) and the colors that had no hand-written class (`carsai-fg`, `carsai-ocre`, `carsai-couro`, `carsai-tinta`, `carsai-terra-dark`, `carsai-savana-light`, `carsai-azul-light`). White headings now sit on real terracotta, not on hope.
+
 ## [v2.185.0] — 2026-12-12
 
 *The redesign returns to production — in stages, each one verified. Stage 1 brings back the Carsai CSS foundation (capulana palette classes + design tokens) and the design i18n keys, purely additive. Stage 2 lands the unique home with exactly ONE header and ONE footer, the language selector back in the chrome and a footer whose every link works. The remaining redesign pieces (migration of the other public pages, the unique area shells) return in later stages — one deploy at a time.*
