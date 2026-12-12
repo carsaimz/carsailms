@@ -10,6 +10,19 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.186.0] — 2026-12-12
+
+*Os dois bloqueadores do editor SQL em produção desapareceram. «DB_ERROR: self-signed certificate in certificate chain» — o driver `pg` mescla os parâmetros do connection string SOBRE as opções explícitas (`Object.assign` em connection-parameters.js), por isso qualquer `?sslmode=require` apagava o nosso `rejectUnauthorized: false` e o TLS do Node rejeitava então a cadeia assinada pela CA do Supabase. E «exec_sql: apenas o serviço pode executar SQL» — o guard interno da função só aceitava o GUC da claim do JWT, pelo que os contextos pg-directo/Management-API e variantes antigas mais rígidas ficavam presos; pior, esse erro de guard interrompia todo o caminho SQL mesmo com a ligação Postgres (POSTGRES_* oficiais) perfeitamente utilizável.*
+
+### Fixed
+
+- **api/backend: nenhum connection string volta a reactivar a verificação do certificado.** O novo `forceNoVerifyUrl` reescreve `sslmode=…` (excepto `disable` em localhost) para `sslmode=no-verify` antes de qualquer `pg.Client` — o valor que o pg-connection-string traduz em `rejectUnauthorized: false` — e um único helper `pgConfig()` alimenta agora TODOS os cinco pontos de criação (via pg do editor SQL, sondas, provisionamento do exec_sql, apply_schema, test_db/apply do instalador, heal do tipo de curso). Idempotente; o ssl explícito fica como cinto e suspensas para strings sem sslmode.
+- **api/backend: uma rejeição do guard já não mata o pedido SQL.** O `pickSqlPath` cai rpc → pg → Management API em vez de devolver o texto do guard; em erros de guard/permissão tenta TODAS as chaves secretas distintas (oficial `SUPABASE_SECRET_KEY` primeiro, manual `SUPABASE_SERVICE_ROLE_KEY` depois — podem coexistir desde a integração Supabase↔Vercel) e, quando a função em produção não tem o guard tolerante, re-provisiona (`create or replace`) por pg ou Management API e repete. O `sql_status` reporta a mesma resolução com diagnóstico real em vez de um «apenas o serviço…» nu.
+
+### Security
+
+- **api/backend: o guard do exec_sql continua a bloquear anon/authenticated.** O guard tolerante aceita o papel de serviço pelo GUC da claim do PostgREST (`request.jwt.claim.role`) OU por `session_user in (service_role, postgres)` — as vias pg-directo/pooler/Management-API correm como postgres — enquanto o portão duro `REVOKE … FROM public/anon/authenticated` + `GRANT … TO service_role` e a exigência de sessão admin na API ficam exactamente como estavam. O DDL tolerante está sincronizado nas três cópias (bootstrap da rota, snippet SQL do painel, `supabase/schema.sql`).
+
 ## [v2.185.1] — 2026-12-12
 
 *A CAUSA RAIZ do «branco sobre branco» do redesign original — encontrada e reparada. Três chavetas partidas no `unique-design.css` aninhavam silenciosamente ~300 linhas do sistema de design dentro de `.dark` (no modo claro, o cartão CTA terracota, a faixa do rodapé, os divisores, os utilitários… simplesmente não existiam), e a paleta Carsai nunca foi registada como tema do Tailwind v4, pelo que nenhum utilitário com modificador de opacidade (`bg-carsai-terra/90`, `text-carsai-fg/60`, `border-carsai-terra/15`…) chegou a ser gerado. Ambos reparados; todas as secções verificadas visualmente num navegador real desta vez.*

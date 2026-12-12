@@ -10,6 +10,19 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.186.0] — 2026-12-12
+
+*The SQL editor's two production blockers are gone. «DB_ERROR: self-signed certificate in certificate chain» — the `pg` driver merges connection-string params OVER the explicit options (`Object.assign` in connection-parameters.js), so any `?sslmode=require` erased our `rejectUnauthorized: false` and Node's TLS then rejected Supabase's CA-signed chain. And «exec_sql: apenas o serviço pode executar SQL» — the function's internal guard only accepted the JWT claim GUC, so pg-direct/Management-API contexts and stricter old variants got stuck; worse, that guard error short-circuited the whole SQL path even though the Postgres connection (official `POSTGRES_*`) was perfectly usable.*
+
+### Fixed
+
+- **api/backend: no connection string can re-enable certificate verification.** New `forceNoVerifyUrl` rewrites `sslmode=…` (except `disable` on localhost) to `sslmode=no-verify` before any `pg.Client` — the value pg-connection-string translates into `rejectUnauthorized: false` — and a single `pgConfig()` helper now feeds ALL five creation sites (SQL editor pg path, probes, exec_sql provisioning, apply_schema, installer test_db/apply, course-type heal). Idempotent; explicit ssl stays as belt-and-suspenders for strings without an sslmode.
+- **api/backend: a guard rejection no longer kills the SQL request.** `pickSqlPath` falls through rpc → pg → Management API instead of returning the guard text; on guard/permission errors it tries EVERY distinct secret key (official `SUPABASE_SECRET_KEY` first, manual `SUPABASE_SERVICE_ROLE_KEY` after — the two can coexist since the Supabase↔Vercel integration), and when the deployed function lacks the tolerant guard it re-provisions (`create or replace`) through pg or the Management API and retries. `sql_status` reports the same resolution with real diagnostics instead of a bare «apenas o serviço…».
+
+### Security
+
+- **api/backend: the exec_sql guard keeps blocking anon/authenticated.** The relaxed guard accepts the service role from the PostgREST claim GUC (`request.jwt.claim.role`) OR `session_user in (service_role, postgres)` — the pg-direct/pooler/Management-API paths run as postgres — while the `REVOKE … FROM public/anon/authenticated` + `GRANT … TO service_role` hard gate and the admin-session API check stay exactly as they were. The tolerant DDL is synced across all three copies (route bootstrap, admin SQL snippet, `supabase/schema.sql`).
+
 ## [v2.185.1] — 2026-12-12
 
 *THE root cause of the original redesign's «white on white» — found and fixed. Three broken braces in `unique-design.css` silently nested ~300 lines of the design system inside `.dark` (so in light mode the terracotta CTA card, the footer band, the dividers, the utilities… simply did not exist), and the Carsai palette was never registered as a Tailwind v4 theme, so every utility with an opacity modifier (`bg-carsai-terra/90`, `text-carsai-fg/60`, `border-carsai-terra/15`…) was never generated at all. Both repaired; every section visually verified in a real browser this time.*

@@ -104,6 +104,49 @@ export function pgSslFor(cs: string): false | { rejectUnauthorized: false } {
 }
 
 /**
+ * v2.186: «DB_ERROR: self-signed certificate in certificate chain».
+ *
+ * Causa raiz: o `pg` mescla as opções do Client com o PARSE do connection
+ * string (`Object.assign({}, config, parse(config.connectionString))` em
+ * pg/lib/connection-parameters.js) — o URL GANHA às opções explícitas. E o
+ * pg-connection-string 2.14, ao ver `sslmode=require` (sem sslrootcert), deixa
+ * `ssl = {}` → o Node TLS usa o default `rejectUnauthorized: true`. O
+ * certificado apresentado pelo pooler do Supabase (cadeia assinada pela CA da
+ * Supabase/AWS) não valida contra os roots do Node → rebenta com
+ * «self-signed certificate in certificate chain», mesmo quando o código passa
+ * `ssl: { rejectUnauthorized: false }` (que o URL acabou de apagar).
+ *
+ * Como estas ligações correm SEMPRE no servidor (service key / connection
+ * string que o admin colou), reescrevemos qualquer `sslmode=…` (excepto
+ * `disable` em localhost) para `sslmode=no-verify` — valor que o
+ * pg-connection-string traduz em `rejectUnauthorized: false`. IDEMPOTENTE.
+ */
+export function forceNoVerifyUrl(cs: string): string {
+  const raw = String(cs || '')
+  if (!raw) return raw
+  if (raw.includes('localhost') || raw.includes('127.0.0.1')) return raw
+  return raw.replace(/sslmode=([^&\s]+)/gi, (full, v) =>
+    String(v).toLowerCase() === 'disable' ? full : 'sslmode=no-verify')
+}
+
+/**
+ * v2.186: configuração COMPLETA de um pg.Client para uma connection string
+ * (qualquer que seja a origem: POSTGRES_* da integração, SUPABASE_DB_URL
+ * manual, connection string colada pelo admin, DSN estilo PDO já normalizado).
+ * Aplica forceNoVerifyUrl (o URL não pode reactivar a verificação do
+ * certificado) e mantém o ssl explícito para strings SEM sslmode. Use SEMPRE
+ * isto em vez de montar `{ connectionString, ssl }` à mão.
+ */
+export function pgConfig(cs: string, timeoutMs = 15000): {
+  connectionString: string
+  ssl: false | { rejectUnauthorized: false }
+  connectionTimeoutMillis: number
+} {
+  const url = forceNoVerifyUrl(cs)
+  return { connectionString: url, ssl: pgSslFor(url), connectionTimeoutMillis: timeoutMs }
+}
+
+/**
  * v2.123: detecta falha de ligação ao host DIRECTO do Supabase (db.<ref>.supabase.co).
  * As ligações directas são apenas IPv6 em projectos sem o add-on IPv4 — e o Node em
  * serverless (Vercel) só resolve IPv4 → «getaddrinfo ENOTFOUND db.xxx.supabase.co».

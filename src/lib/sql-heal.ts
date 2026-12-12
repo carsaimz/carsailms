@@ -14,7 +14,7 @@
 // suave — o «Reparar schema» cria-a mais tarde). Falhas têm COOLDOWN de 60 s
 // para não martelar a BD em cada pedido até alguém reparar as credenciais.
 import { getAdminClient } from '@/lib/server-db'
-import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
+import { normalizePostgresUrl, pgConfig } from '@/lib/db-url'
 import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef } from '@/lib/env-supabase'
 
 // v2.178 (EM): UMA instrução só — o exec_sql corre a string com `execute q`
@@ -72,7 +72,7 @@ export async function healCourseTypeColumn(): Promise<boolean> {
   if (cs) {
     try {
       const pg = await import('pg')
-      const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15_000 })
+      const client = new pg.Client(pgConfig(cs, 15_000))
       await client.connect()
       try { await client.query(DDL); healed = true; return true } finally { await client.end().catch(() => {}) }
     } catch { /* segue para a Management API */ }

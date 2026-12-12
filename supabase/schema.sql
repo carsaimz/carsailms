@@ -1543,9 +1543,14 @@ declare
   n int := 0;
   lim int := greatest(coalesce(max_rows, 500), 1);
   first_word text;
+  jwt_role text := coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), '');
 begin
   -- guard: apenas service_role/postgres (a API do servidor usa a service key)
-  if coalesce(current_setting('request.jwt.claim.role', true), '') not in ('service_role', 'postgres') then
+  -- v2.186: tolerante — service_role via GUC do PostgREST (request.jwt.claim.role);
+  -- pg directo/pooler e Management API via session_user (postgres). anon/authenticated
+  -- continuam bloqueados (REVOKE + nenhum dos dois papéis).
+  if coalesce(jwt_role, '') not in ('service_role', 'postgres')
+     and coalesce(session_user, '') not in ('service_role', 'postgres') then
     raise exception 'exec_sql: apenas o serviço pode executar SQL (usa a chave de serviço)';
   end if;
   if q = '' then

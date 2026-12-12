@@ -32,6 +32,22 @@ export function getSupabaseSecretKey(): string {
   return s(process.env.SUPABASE_SECRET_KEY) || s(process.env.SUPABASE_SERVICE_ROLE_KEY)
 }
 
+/**
+ * v2.186: TODAS as chaves secretas distintas configuradas, pela ordem oficial →
+ * manual. O RPC exec_sql valida a claim role do JWT — se a chave manual colada
+ * no passado não for realmente service_role (ex.: alguém colou a chave
+ * publishable por engano), o guard da função rejeita-a; a API tenta então a
+ * chave seguinte em vez de morrer no primeiro erro.
+ */
+export function getSupabaseSecretKeyCandidates(): string[] {
+  const a = s(process.env.SUPABASE_SECRET_KEY)
+  const b = s(process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const out: string[] = []
+  if (a) out.push(a)
+  if (b && b !== a) out.push(b)
+  return out
+}
+
 /** Segredo JWT legado do Supabase Auth (p/ verificação local de tokens) */
 export function getSupabaseJwtSecret(): string {
   return s(process.env.SUPABASE_JWT_SECRET)

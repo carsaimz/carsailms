@@ -12,11 +12,12 @@
 // limitado às tabelas da whitelist abaixo. Operações são registadas em activity_logs.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { createClient } from '@supabase/supabase-js'
 import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
-import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
-import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabaseSecretKey } from '@/lib/env-supabase'
+import { normalizePostgresUrl, pgDirectHostIssue, pgConfig } from '@/lib/db-url'
+import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabaseSecretKey, getSupabaseSecretKeyCandidates } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -178,8 +179,14 @@ declare
   n int := 0;
   lim int := greatest(coalesce(max_rows, 500), 1);
   first_word text;
+  jwt_role text := coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), '');
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') not in ('service_role', 'postgres') then
+  -- v2.186: guard tolerante — o service_role chega pelo GUC individual do
+  -- PostgREST (request.jwt.claim.role); as vias pg directo/pooler e Management
+  -- API correm como postgres (session_user). anon/authenticated continuam
+  -- bloqueados: sem execute grant (REVOKE lá em baixo) e sem nenhum destes papéis.
+  if coalesce(jwt_role, '') not in ('service_role', 'postgres')
+     and coalesce(session_user, '') not in ('service_role', 'postgres') then
     raise exception 'exec_sql: apenas o serviço pode executar SQL (usa a chave de serviço)';
   end if;
   if q = '' then
@@ -253,7 +260,7 @@ function isMissingFnError(error: RpcErr): boolean {
 async function probePg(cs: string): Promise<boolean> {
   try {
     const pg = await import('pg')
-    const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 12000 })
+    const client = new pg.Client(pgConfig(cs, 12000))
     await client.connect()
     await client.query('select 1')
     await client.end()
@@ -268,7 +275,7 @@ async function provisionExecSql(bodyUrl?: string, bodyTok?: string, bodyRef?: st
   if (cs && (await probePg(cs))) {
     try {
       const pg = await import('pg')
-      const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
+      const client = new pg.Client(pgConfig(cs, 15000))
       await client.connect()
       try { await client.query(EXEC_SQL_DDL); return 'pg' } finally { await client.end().catch(() => {}) }
     } catch { /* segue para a Management API */ }
@@ -289,51 +296,103 @@ async function provisionExecSql(bodyUrl?: string, bodyTok?: string, bodyRef?: st
   return null
 }
 
+type Adm = NonNullable<ReturnType<typeof getAdminClient>>
+
 type SqlPath =
-  | { kind: 'rpc'; sig: number; fixed?: 'pg' | 'mgmt' }
+  | { kind: 'rpc'; admin: Adm; sig: number; fixed?: 'pg' | 'mgmt' }
   | { kind: 'pg' }
   | { kind: 'mgmt' }
   | { kind: 'none'; reason: string }
 
-/** v2.167: escolhe UMA via que funciona para TODAS as instruções do pedido —
- *  rpc (com auto-reparação do exec_sql) → pg directo → Management API.
- *  v2.184: token/ref do pedido servem de fallback às variáveis oficiais. */
-async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string, bodyTok?: string, bodyRef?: string): Promise<SqlPath> {
-  const svc = !!getSupabaseSecretKey()
-  const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
-  const tok = getSupabaseAccessToken() || String(bodyTok || '').trim()
-  const ref = getSupabaseProjectRef() || String(bodyRef || '').trim()
-  const hasMgmt = !!tok && !!ref
+/** v2.186: o guard interno da função exec_sql (ou grants danificados por
+ *  scripts antigos) rejeitou a sonda — sinal para tentar a chave seguinte /
+ *  reparar a função. */
+function isGuardError(error: RpcErr): boolean {
+  const msg = String(error?.message || '')
+  return /apenas o serviço pode executar SQL|chave de serviço|permission denied|insufficient_privilege/i.test(msg)
+}
 
-  if (svc) {
-    const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
-    let sawMissing = false
-    for (let a = 0; a < EXEC_SQL_SIGS; a++) {
-      const sig = (start + a) % EXEC_SQL_SIGS
-      const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
-      if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); return { kind: 'rpc', sig } }
-      if (isMissingFnError(error)) { sawMissing = true; continue }
-      // outro erro (ex.: guard de permissão) → a via rpc não serve neste pedido
-      return { kind: 'none', reason: String(error.message || 'RPC exec_sql indisponível').slice(0, 200) }
-    }
-    if (sawMissing) {
-      // a função falta mesmo → cria-a AGORA e repete a sonda
-      const fixed = await provisionExecSql(bodyUrl, bodyTok, bodyRef)
-      if (fixed) {
-        for (let a = 0; a < EXEC_SQL_SIGS; a++) {
-          const sig = (start + a) % EXEC_SQL_SIGS
-          const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
-          if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); return { kind: 'rpc', sig, fixed } }
-          if (!isMissingFnError(error)) break
+// v2.186: cliente admin que de FACTO passa o guard do exec_sql. Podem coexistir
+// DUAS chaves secretas (SUPABASE_SECRET_KEY oficial da integração +
+// SUPABASE_SERVICE_ROLE_KEY manual colada no passado — às vezes com a chave
+// errada dentro); a sonda tenta ambas pela ordem oficial → manual e memoriza a boa.
+let rpcAdmin: Adm | null = null
+let rpcAdminKey = ''
+
+function adminWithKey(key: string): Adm {
+  return createClient(SUPABASE_URL, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
+
+type RpcResolve = {
+  admin: Adm | null
+  sig: number
+  fixed?: 'pg' | 'mgmt'
+  lastError: string
+  sawMissing: boolean
+  sawGuard: boolean
+}
+
+/** v2.186: resolve a via RPC por completo — TODAS as chaves secretas × TODAS as
+ *  assinaturas, com (re)provisionamento quando a função falta OU o guard antigo
+ *  rejeita (create or replace instala o guard tolerante). Nunca lança;
+ *  admin:null significa «rpc indisponível» com diagnóstico em lastError. */
+async function resolveRpcPath(bodyUrl?: string, bodyTok?: string, bodyRef?: string): Promise<RpcResolve> {
+  const out: RpcResolve = { admin: null, sig: 0, lastError: '', sawMissing: false, sawGuard: false }
+  const candidates = getSupabaseSecretKeyCandidates()
+  if (!candidates.length || !SUPABASE_URL) return out
+  const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
+
+  const attempt = async (): Promise<{ admin: Adm; sig: number } | null> => {
+    for (const key of candidates) {
+      const cli = rpcAdmin && rpcAdminKey === key ? rpcAdmin : adminWithKey(key)
+      for (let a = 0; a < EXEC_SQL_SIGS; a++) {
+        const sig = (start + a) % EXEC_SQL_SIGS
+        const { error } = await rpcExecSql(cli, 'select 1 as ok', sig)
+        if (!error) {
+          rpcSigCache.set(String(SUPABASE_URL), sig)
+          rpcAdmin = cli
+          rpcAdminKey = key
+          return { admin: cli, sig }
         }
+        out.lastError = String(error.message || error.code || 'RPC exec_sql indisponível').slice(0, 200)
+        if (isMissingFnError(error)) { out.sawMissing = true; break }
+        if (isGuardError(error)) { out.sawGuard = true; break }
+        // outro erro (chave inválida, rede, rate limit) — assinatura seguinte
       }
-      // sem reparação possível → continua para pg/mgmt (o trabalho corre na mesma)
+    }
+    return null
+  }
+
+  const ok = await attempt()
+  if (ok) return { ...out, admin: ok.admin, sig: ok.sig }
+
+  // função em falta OU guard antigo/danificado → create or replace repara ambos
+  if (out.sawMissing || out.sawGuard) {
+    const fixed = await provisionExecSql(bodyUrl, bodyTok, bodyRef)
+    if (fixed) {
+      const again = await attempt()
+      if (again) return { ...out, admin: again.admin, sig: again.sig, fixed }
     }
   }
+  return out
+}
+
+/** v2.167: escolhe UMA via que funciona para TODAS as instruções do pedido —
+ *  rpc (auto-reparado; v2.186 tenta todas as chaves secretas) → pg directo →
+ *  Management API. v2.186: um erro do guard no rpc NÃO interrompe o pedido —
+ *  cai para pg/mgmt em vez de devolver o texto do guard ao admin.
+ *  v2.184: token/ref do pedido servem de fallback às variáveis oficiais. */
+async function pickSqlPath(bodyUrl?: string, bodyTok?: string, bodyRef?: string): Promise<SqlPath> {
+  const rpc = await resolveRpcPath(bodyUrl, bodyTok, bodyRef)
+  if (rpc.admin) return { kind: 'rpc', admin: rpc.admin, sig: rpc.sig, ...(rpc.fixed ? { fixed: rpc.fixed } : {}) }
+  const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
   if (cs && (await probePg(cs))) return { kind: 'pg' }
-  if (hasMgmt) return { kind: 'mgmt' }
-  if (cs) return { kind: 'none', reason: 'SQL_PG_FAIL: a connection string postgres não respondeu (host directo do Supabase é só-IPv6 — usa o SESSION POOLER)' }
-  return { kind: 'none', reason: 'Nenhuma via SQL disponível (service key, SUPABASE_DB_URL / POSTGRES_* da integração, ou Management API)' }
+  const tok = getSupabaseAccessToken() || String(bodyTok || '').trim()
+  const ref = getSupabaseProjectRef() || String(bodyRef || '').trim()
+  if (tok && ref) return { kind: 'mgmt' }
+  const causa = rpc.lastError ? `rpc: ${rpc.lastError}; ` : 'sem chave de serviço (SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY); '
+  if (cs) return { kind: 'none', reason: `Nenhuma via SQL disponível — ${causa}pg: a connection string não respondeu (host directo do Supabase é só-IPv6 — usa o SESSION POOLER)`.slice(0, 300) }
+  return { kind: 'none', reason: `Nenhuma via SQL disponível — ${causa}pg: sem POSTGRES_* da integração / SUPABASE_DB_URL; mgmt: sem SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF`.slice(0, 300) }
 }
 
 /** Uma instrução pela Management API (formato devolve rows cru — normalizado).
@@ -690,7 +749,7 @@ async function handle(req: NextRequest) {
       const capped = stmts.length > 100
       const list = capped ? stmts.slice(0, 100) : stmts
 
-      const path = await pickSqlPath(admin, body.db_url, body.access_token, body.project_ref)
+      const path = await pickSqlPath(body.db_url, body.access_token, body.project_ref)
       if (path.kind === 'none') {
         return NextResponse.json({ data: { results: [{ index: 0, sql: list[0] || raw.slice(0, 120), error: path.reason }], total: stmts.length, capped, via: 'none' } })
       }
@@ -700,7 +759,7 @@ async function handle(req: NextRequest) {
       if (path.kind === 'rpc') {
         for (let idx = 0; idx < list.length; idx++) {
           const s = list[idx]
-          const { data, error } = await rpcExecSql(admin, s, path.sig)
+          const { data, error } = await rpcExecSql(path.admin, s, path.sig)
           if (error) {
             results.push({ index: idx, sql: s, error: String(error.message || 'Erro SQL').slice(0, 220) })
             break // para no primeiro erro (como o editor do Supabase)
@@ -712,7 +771,7 @@ async function handle(req: NextRequest) {
         try {
           const pg = await import('pg')
           const cs = normalizePostgresUrl(String(body.db_url || getSupabaseDbUrl()).trim())
-          const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
+          const client = new pg.Client(pgConfig(cs, 15000))
           await client.connect()
           for (let idx = 0; idx < list.length; idx++) {
             const s = list[idx]
@@ -760,32 +819,19 @@ async function handle(req: NextRequest) {
       let pg_ok: boolean | null = null
       let mgmt_ok: boolean | null = null
       if (svc) {
-        const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
-        let sawMissing = false
-        let okSig = -1
-        for (let a = 0; a < EXEC_SQL_SIGS; a++) {
-          const sig = (start + a) % EXEC_SQL_SIGS
-          const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
-          if (!error) { okSig = sig; break }
-          if (isMissingFnError(error)) { sawMissing = true; continue }
-          rpc_error = String(error.message || '').slice(0, 200)
-          break
+        // v2.186: a MESMA resolução do pedido real — todas as chaves secretas ×
+        // assinaturas + reparação quando a função falta OU o guard antigo rejeita
+        const rpc = await resolveRpcPath(body.db_url, body.access_token, body.project_ref)
+        if (rpc.admin) {
+          exec_sql = rpc.fixed ? 'fixed' : 'ok'
+          if (rpc.fixed) fixed_via = rpc.fixed
+        } else if (rpc.sawMissing || rpc.sawGuard) {
+          exec_sql = 'missing'
+          if (rpc.lastError) rpc_error = rpc.lastError
+        } else {
+          exec_sql = 'unavailable'
+          if (rpc.lastError) rpc_error = rpc.lastError
         }
-        if (okSig >= 0) {
-          rpcSigCache.set(String(SUPABASE_URL), okSig)
-          exec_sql = 'ok'
-        } else if (sawMissing && !rpc_error) {
-          const fixed = await provisionExecSql(body.db_url, body.access_token, body.project_ref)
-          if (fixed) {
-            for (let a = 0; a < EXEC_SQL_SIGS; a++) {
-              const sig = (start + a) % EXEC_SQL_SIGS
-              const { error } = await rpcExecSql(admin, 'select 1 as ok', sig)
-              if (!error) { rpcSigCache.set(String(SUPABASE_URL), sig); exec_sql = 'fixed'; fixed_via = fixed; break }
-              if (!isMissingFnError(error)) { rpc_error = String(error.message || '').slice(0, 200); break }
-            }
-            if (exec_sql !== 'fixed') exec_sql = 'missing'
-          } else exec_sql = 'missing'
-        } else if (!rpc_error) exec_sql = 'missing'
       }
       const cs = normalizePostgresUrl(String(body.db_url || getSupabaseDbUrl()).trim())
       if (cs) pg_ok = await probePg(cs)
@@ -913,11 +959,7 @@ async function handle(req: NextRequest) {
           // rebenta com «DB_ERROR: Invalid URL») e verifica se o exec_sql ficou criado
           const cs = normalizePostgresUrl(viaBody || viaEnv)
           const pg = await import('pg')
-          const client = new pg.Client({
-            connectionString: cs,
-            ssl: pgSslFor(cs),
-            connectionTimeoutMillis: 15000,
-          })
+          const client = new pg.Client(pgConfig(cs, 15000))
           try {
             await client.connect()
             const rep = await runStatements((stmt) => client.query(stmt))
