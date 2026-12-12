@@ -10,6 +10,27 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.185.0] — 2026-12-12
+
+*The redesign returns to production — in stages, each one verified. Stage 1 brings back the Carsai CSS foundation (capulana palette classes + design tokens) and the design i18n keys, purely additive. Stage 2 lands the unique home with exactly ONE header and ONE footer, the language selector back in the chrome and a footer whose every link works. The remaining redesign pieces (migration of the other public pages, the unique area shells) return in later stages — one deploy at a time.*
+
+### Added
+
+- **ui: the Carsai design foundation is back.** `unique-design.css` (396 lines — `carsai-btn-*`, `carsai-card`, `carsai-badge-*`, `carsai-course-*`, the capulana pattern classes and the `--carsai-*` tokens for light and dark) returns from the redesign branch together with the `:root` variables its 45 `var(--carsai-*)` references need. Nothing existing is replaced: the only class overlap with the current stylesheet is `.carsai-display` — the later definition keeps winning, so every proven page renders unchanged.
+- **i18n: the design dictionary keys return.** `nav.*`, `footer.*` and `landing.*` return to dict-pt/dict-en (74-line block), plus the two keys the sketch was missing (`landing.apiError`, `landing.noCourses`); the other six languages keep falling back to Portuguese exactly as before.
+
+### Changed
+
+- **navigation: the home wears the unique chrome — and only one of each.** The public shell renders `UniqueHeader`/`UniqueFooter` on `home` and keeps the proven `Header`/`Footer` on every other public page until they migrate. The landing itself is a pure content component now: the original sketch embedded a header+footer pair inside it, wrapped it in `UniquePublicLayout` (another pair) and let the public shell add the old pair — 3 headers and 3 footers stacked. Exactly one of each renders now.
+- **navigation: the language selector survived the redesign.** `UniqueHeader` gains the 8-language switcher (dropdown on desktop, flag row in the mobile menu) that the proven header always had — losing it would have been a regression, not a design choice. The default route also serves the landing, as the sketch intended.
+
+### Fixed
+
+- **navigation: every link in the unique footer works.** The 15 footer links were `href="#"` placeholders; they now navigate to the real routes (courses, blog, testimonials, partners, the student area, the instructor area, terms/privacy/cookies/DMCA), and the social icons point to the real brand URLs instead of `#`.
+- **navigation: mobile «Entrar» actually enters.** The mobile menu's login button only closed the menu; it now navigates to the auth page (and only shows when there is no session, like on desktop).
+- **ui: the unique footer shows the real version.** The hardcoded `v2.178.0` marker reads `APP_VERSION` (2.185.0) like every other manifest.
+- **ui: the «Plataforma» footer column renders as a column.** In the redesign sketch it was nested inside the brand column (valid JSX, wrong layout); it is a sibling column again.
+
 ## [v2.184.0] — 2026-12-12
 
 *The database manager now accepts EVERY channel — and the OFFICIAL Supabase↔Vercel integration variables always take priority, with manual/legacy names demoted to fallback. The previous deployment (v2.183.0) was built BEFORE `SUPABASE_ACCESS_TOKEN` existed in Vercel — new variables only enter on a NEW deployment; that is why the editor reported not seeing them. This release ships already carrying them*

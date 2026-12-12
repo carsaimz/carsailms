@@ -2568,7 +2568,7 @@ export const PT: Dict = {
   'docs.features.t8': 'Aplicações e acesso',
   'docs.features.b8': 'Aplicação Android (Cordova) com notificações push e links que abrem no browser do sistema; versão para Windows (Electron); PWA instalável directamente do navegador. A verificação de certificados e as ferramentas funcionam sem sessão; os PDF dos certificados abrem em qualquer dispositivo.',
   'docs.features.t9': 'Idiomas, segurança e acessibilidade',
-  'docs.features.b9': '8 idiomas com conteúdo traduzido de verdade — interface, e-mails e documentação. Palavras-passe geridas por Supabase Auth; sessões httpOnly; controlo de acesso por papel (estudante, formador, admin) validado no servidor. Contraste verificado nos temas claro e escuro e navegação por teclado nas zonas principais.',,
+  'docs.features.b9': '8 idiomas com conteúdo traduzido de verdade — interface, e-mails e documentação. Palavras-passe geridas por Supabase Auth; sessões httpOnly; controlo de acesso por papel (estudante, formador, admin) validado no servidor. Contraste verificado nos temas claro e escuro e navegação por teclado nas zonas principais.',
 
 // ── Novo design único — navegação ──
   'nav.home': 'Início',
@@ -2647,5 +2647,5 @@ export const PT: Dict = {
 
   // ── chaves que faltavam no esboço do redesign ──
   'landing.apiError': 'Erro ao carregar dados da API',
-  'landing.noCourses': 'Ainda não há cursos em destaque — volta em breve.',,
+  'landing.noCourses': 'Ainda não há cursos em destaque — volta em breve.',
 }

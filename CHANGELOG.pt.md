@@ -10,6 +10,28 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.185.0] — 2026-12-12
+
+*O redesign volta à produção — por etapas, cada uma verificada. A etapa 1 traz de volta a fundação CSS Carsai (classes da paleta capulana + tokens de design) e as chaves i18n do design, puramente aditivas. A etapa 2 faz aterrar a home única com exactamente UM header e UM rodapé, o selector de idioma de volta ao chrome e um rodapé em que todos os links funcionam. As restantes peças do redesign (migração das outras páginas públicas, as shells únicas de área) voltam em etapas seguintes — um deploy de cada vez.*
+
+### Added
+
+- **ui: a fundação de design Carsai está de volta.** `unique-design.css` (396 linhas — `carsai-btn-*`, `carsai-card`, `carsai-badge-*`, `carsai-course-*`, as classes do padrão capulana e os tokens `--carsai-*` para claro e escuro) regressa do branch do redesign juntamente com as variáveis `:root` de que as suas 45 referências `var(--carsai-*)` precisam. Nada do que existe é substituído: a única sobreposição de classes com a folha de estilos actual é `.carsai-display` — a definição posterior continua a vencer, pelo que todas as páginas comprovadas ficam iguais.
+- **i18n: as chaves de dicionário do design regressam.** `nav.*`, `footer.*` e `landing.*` voltam à dict-pt/dict-en (bloco de 74 linhas), mais as duas chaves de que o esboço carecia (`landing.apiError`, `landing.noCourses`); as outras seis línguas continuam a cair no português exactamente como antes.
+
+### Changed
+
+- **navegação: a home veste o chrome único — e apenas um de cada.** A shell pública renderiza `UniqueHeader`/`UniqueFooter` na `home` e mantém o `Header`/`Footer` comprovado nas restantes páginas públicas até migrarem. A landing em si é agora um componente de conteúdo puro: o esboço original embutia um par header+rodapé dentro dela, embrulhava-a em `UniquePublicLayout` (outro par) e deixava a shell pública acrescentar o par antigo — 3 headers e 3 rodapés empilhados. Agora renderiza exactamente um de cada.
+- **navegação: o selector de idioma sobreviveu ao redesign.** O `UniqueHeader` ganha o seletor de 8 idiomas (dropdown no desktop, linha de bandeiras no menu móvel) que o header comprovado sempre teve — perdê-lo seria uma regressão, não uma escolha de design. A rota por omissão também serve a landing, como o esboço pretendia.
+
+### Fixed
+
+- **navegação: todos os links do rodapé único funcionam.** Os 15 links do rodapé eram marcadores `href="#"`; agora navegam para as rotas reais (cursos, blog, testemunhos, parceiros, área do estudante, área do formador, termos/privacidade/cookies/DMCA) e os ícones das redes sociais apontam para os URLs reais da marca em vez de `#`.
+- **navegação: «Entrar» no móvel entra de verdade.** O botão de login do menu móvel apenas fechava o menu; agora navega para a página de autenticação (e só aparece sem sessão, como no desktop).
+- **ui: o rodapé único mostra a versão real.** O marcador hardcodado `v2.178.0` passa a ler `APP_VERSION` (2.185.0) como todos os restantes manifestos.
+- **ui: a coluna «Plataforma» do rodapé renderiza como coluna.** No esboço do redesign estava aninhada dentro da coluna da marca (JSX válido, layout errado); volta a ser coluna irmã.
+
+
 ## [v2.184.0] — 2026-12-12
 
 *O gestor de base de dados passa a aceitar TODAS as vias — e as variáveis OFICIAIS da integração Supabase↔Vercel passam a ter SEMPRE prioridade, ficando as manuais/legadas como fallback. O deployment anterior (v2.183.0) foi construído ANTES de `SUPABASE_ACCESS_TOKEN` existir no Vercel — variáveis novas só entram num NOVO deployment; por isso o editor dizia que não as via. Esta versão nasce já com elas*
