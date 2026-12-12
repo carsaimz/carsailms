@@ -17,6 +17,15 @@ if (!version || !/^\d+\.\d+\.\d+$/.test(version.replace(/^v/, ''))) {
   console.error('❌ Uso / Usage: node scripts/bump-version.mjs <x.y.z>')
   process.exit(1)
 }
+/* v3.0.0 (ordem do dono, 2026-12-12): a versão está CONGELADA em v3.0.0 —
+   nenhum bump é aceite até o dono dizer o contrário. Para a destravar numa
+   corrida pontual: node scripts/bump-version.mjs <x.y.z> --unfreeze
+   (o dono pediu explicitamente: «a partir de agora, nunca mude versão até eu dizer»). */
+const VERSION_FROZEN = '3.0.0'
+if (VERSION_FROZEN && !process.argv.includes('--unfreeze')) {
+  console.error(`❌ A versão está CONGELADA em v${VERSION_FROZEN} (ordem do dono: «nunca mude versão até eu dizer»). Passe --unfreeze para a destravar.`)
+  process.exit(1)
+}
 const ver = version.replace(/^v/, '')
 const touched = []
 
